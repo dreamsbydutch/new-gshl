@@ -1,5 +1,7 @@
 "use client";
 
+import { useLeagueToday } from "./useLeagueToday";
+import { areStandingsAwardsOpen } from "@gshl-utils/features/season-awards";
 import { buildDraftTeamOptions } from "@gshl-utils/features/draft-hub";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -153,15 +155,17 @@ function useResolvedSeasonId(explicitSeasonId: string | null) {
     validSeasonIds,
   ]);
 
+  const effectiveSeasonId = usesSharedSeason
+    ? resolveId(
+        explicitSeasonId,
+        persistedSeasonId,
+        validSeasonIds,
+        fallbackSeasonId,
+      )
+    : (seasonState.selectedSeason?.id ?? fallbackSeasonId);
   return {
-    effectiveSeasonId: usesSharedSeason
-      ? resolveId(
-          explicitSeasonId,
-          persistedSeasonId,
-          validSeasonIds,
-          fallbackSeasonId,
-        )
-      : (seasonState.selectedSeason?.id ?? fallbackSeasonId),
+    effectiveSeasonId,
+    seasons: seasonState.seasons,
     isSeasonDataReady: !seasonState.isLoading,
     persistedSeasonId,
   };
@@ -441,14 +445,21 @@ export function useStandingsContextNavigation() {
   const persistedView = useNavStore((state) => state.selectedStandingsType);
   const setView = useNavStore((state) => state.setStandingsType);
   const setSeasonId = useNavStore((state) => state.setSeasonId);
+  const { effectiveSeasonId, isSeasonDataReady, persistedSeasonId, seasons } =
+    useResolvedSeasonId(query.season);
+  const today = useLeagueToday();
+  const awardsOpen = areStandingsAwardsOpen(
+    seasons.find((season) => season.id === effectiveSeasonId),
+    today,
+  );
   const view = resolveContextualSelection({
     explicitValue: query.view,
     persistedValue: persistedView,
-    validValues: STANDINGS_NAVIGATION_VIEWS,
+    validValues: awardsOpen
+      ? STANDINGS_NAVIGATION_VIEWS
+      : STANDINGS_NAVIGATION_VIEWS.filter((view) => view !== "awards"),
     fallbackValue: "overall",
   }).value;
-  const { effectiveSeasonId, isSeasonDataReady, persistedSeasonId } =
-    useResolvedSeasonId(query.season);
   const routeDataReady = hasHydrated && isSeasonDataReady;
   const storeMatches =
     persistedView === view &&
@@ -504,6 +515,7 @@ export function useStandingsContextNavigation() {
     isReady: routeDataReady && storeMatches,
     selectedSeasonId: effectiveSeasonId,
     selectedView: view,
+    awardsOpen,
     selectSeason,
     selectView,
   };

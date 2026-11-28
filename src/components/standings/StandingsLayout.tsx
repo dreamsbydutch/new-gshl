@@ -16,7 +16,7 @@ export function StandingsLayout({ children }: { children: React.ReactNode }) {
     { key: "wildcard", label: "Wildcard" },
     { key: "power", label: "Power rankings" },
     { key: "playoff", label: "Playoffs" },
-    { key: "awards", label: "Awards" },
+    ...(navigation.awardsOpen ? [{ key: "awards", label: "Awards" }] : []),
     { key: "nhl", label: "NHL" },
   ];
 

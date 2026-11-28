@@ -11,7 +11,11 @@ import {
   buildPowerRankings,
   buildPowerRankingJourney,
 } from "@gshl-utils/features/power-rankings";
-import { isSeasonAwardsInProgress } from "@gshl-utils/features/season-awards";
+import { useLeagueToday } from "./useLeagueToday";
+import {
+  areStandingsAwardsOpen,
+  isSeasonAwardsInProgress,
+} from "@gshl-utils/features/season-awards";
 import { buildAwardRaces } from "@gshl-utils/features/award-races";
 
 const STANDINGS_TROPHY_RACES = new Set([
@@ -42,7 +46,9 @@ export function useStandingsTeamPerformance(season: Season, teamId: string) {
     return buildPowerRankingJourney(rankings, null, teamId);
   }, [history, loadingTeams, loadingStats, teams, teamStats, teamId]);
 
-  const inProgress = isSeasonAwardsInProgress(season);
+  const today = useLeagueToday();
+  const inProgress =
+    areStandingsAwardsOpen(season, today) && isSeasonAwardsInProgress(season);
   const totals = usePlayerStats({
     seasonId: season.id,
     enabled: inProgress,

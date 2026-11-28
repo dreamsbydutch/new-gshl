@@ -4,6 +4,7 @@ import test from "node:test";
 import type { GSHLTeam, Player, PlayerAward, TeamAward } from "@gshl-types";
 import { AwardsList, PositionGroup } from "../domain/constants";
 import {
+  areStandingsAwardsOpen,
   buildAllStarTeamCards,
   buildPlayerAwardSections,
   buildSeasonAwardCards,
@@ -193,4 +194,13 @@ void test("uses the contender view through the season end date", () => {
     ),
     false,
   );
+});
+
+void test("standings awards open January 16 of the selected season", () => {
+  const season = { endDate: "2027-04-18" };
+  for (const day of ["2026-11-28", "2027-01-01", "2027-01-15"])
+    assert.equal(areStandingsAwardsOpen(season, day), false);
+  for (const day of ["2027-01-16", "2028-01-01"])
+    assert.equal(areStandingsAwardsOpen(season, day), true);
+  assert.equal(areStandingsAwardsOpen(undefined, "2027-01-16"), false);
 });
