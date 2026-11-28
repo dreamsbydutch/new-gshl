@@ -8,7 +8,7 @@ import type {
   StandingsTeamCardProps,
 } from "@gshl-types";
 import { useStandingsTeamDetail } from "@gshl-hooks";
-import { cn } from "@gshl-utils";
+import { cn, formatRank } from "@gshl-utils";
 import {
   formatStatValue,
   groupMatchupCategories,
@@ -185,7 +185,9 @@ function StandingsCategoryRanks({
                       </span>
                     )}
                     <span className="sr-only">League rank </span>
-                    {rank ? (category?.isTied ? "T" : "#") + rank : "\u2014"}
+                    {rank
+                      ? (category?.isTied ? "T-" : "") + formatRank(rank)
+                      : "\u2014"}
                     {category?.isLast && (
                       <span className="sr-only"> (last place)</span>
                     )}
