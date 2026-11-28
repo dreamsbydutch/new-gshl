@@ -12,7 +12,7 @@ export function ArenaNameEditor({ team }: { team: GSHLTeam }) {
   const defaultName = (team.name ?? "Team") + " Arena";
   if (draft === null) {
     return (
-      <div className="mb-2 flex items-center gap-2 text-xs text-slate-600">
+      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
         <span>{team.arenaName ?? defaultName}</span>
         <button
           type="button"
@@ -42,7 +42,7 @@ export function ArenaNameEditor({ team }: { team: GSHLTeam }) {
   }
   return (
     <form
-      className="mb-2 flex flex-wrap items-center gap-2 text-sm"
+      className="mt-1 flex flex-wrap items-center gap-2 text-sm"
       onSubmit={(event) => {
         event.preventDefault();
         void submit(draft);

@@ -1,5 +1,6 @@
 "use client";
 
+import { ArenaNameEditor } from "./ArenaNameEditor";
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
@@ -57,15 +58,25 @@ export function LockerRoomHeader({
   currentTeam,
   headingLevel,
   yahooTeamId,
+  canEditArena,
 }: LockerRoomHeaderProps) {
   return (
     <header className="mb-2 flex items-center gap-2 border-b border-slate-200 py-2">
       <TeamLogo currentTeam={currentTeam} />
-      <TeamInfo
-        currentTeam={currentTeam}
-        formattedOwnerName={formatOwnerName(currentTeam)}
-        headingLevel={headingLevel}
-      />
+      <div className="min-w-0">
+        <TeamInfo
+          currentTeam={currentTeam}
+          formattedOwnerName={formatOwnerName(currentTeam)}
+          headingLevel={headingLevel}
+        />
+        {canEditArena && currentTeam.arenaName !== undefined ? (
+          <ArenaNameEditor key={currentTeam.franchiseId} team={currentTeam} />
+        ) : (
+          <p className="mt-1 break-words text-xs text-slate-600">
+            {currentTeam.arenaName ?? (currentTeam.name ?? "Team") + " Arena"}
+          </p>
+        )}
+      </div>
       {yahooTeamId && (
         <a
           href={`https://hockey.fantasysports.yahoo.com/hockey/44541/${encodeURIComponent(yahooTeamId)}`}
