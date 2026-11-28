@@ -1,7 +1,7 @@
 "use client";
 
 import { useLeagueToday } from "./useLeagueToday";
-import { areStandingsAwardsOpen } from "@gshl-utils/features/season-awards";
+import { areMidseasonStandingsViewsOpen } from "@gshl-utils/features/season-awards";
 import { buildDraftTeamOptions } from "@gshl-utils/features/draft-hub";
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -448,16 +448,18 @@ export function useStandingsContextNavigation() {
   const { effectiveSeasonId, isSeasonDataReady, persistedSeasonId, seasons } =
     useResolvedSeasonId(query.season);
   const today = useLeagueToday();
-  const awardsOpen = areStandingsAwardsOpen(
+  const midseasonViewsOpen = areMidseasonStandingsViewsOpen(
     seasons.find((season) => season.id === effectiveSeasonId),
     today,
   );
   const view = resolveContextualSelection({
     explicitValue: query.view,
     persistedValue: persistedView,
-    validValues: awardsOpen
+    validValues: midseasonViewsOpen
       ? STANDINGS_NAVIGATION_VIEWS
-      : STANDINGS_NAVIGATION_VIEWS.filter((view) => view !== "awards"),
+      : STANDINGS_NAVIGATION_VIEWS.filter(
+          (view) => view !== "awards" && view !== "playoff",
+        ),
     fallbackValue: "overall",
   }).value;
   const routeDataReady = hasHydrated && isSeasonDataReady;
@@ -515,7 +517,7 @@ export function useStandingsContextNavigation() {
     isReady: routeDataReady && storeMatches,
     selectedSeasonId: effectiveSeasonId,
     selectedView: view,
-    awardsOpen,
+    midseasonViewsOpen,
     selectSeason,
     selectView,
   };

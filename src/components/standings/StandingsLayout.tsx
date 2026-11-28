@@ -14,9 +14,13 @@ export function StandingsLayout({ children }: { children: React.ReactNode }) {
     { key: "overall", label: "Overall" },
     { key: "conference", label: "Conference" },
     { key: "wildcard", label: "Wildcard" },
-    { key: "power", label: "Power rankings" },
-    { key: "playoff", label: "Playoffs" },
-    ...(navigation.awardsOpen ? [{ key: "awards", label: "Awards" }] : []),
+    { key: "power", label: "Power" },
+    ...(navigation.midseasonViewsOpen
+      ? [
+          { key: "playoff", label: "Playoffs" },
+          { key: "awards", label: "Awards" },
+        ]
+      : []),
     { key: "nhl", label: "NHL" },
   ];
 

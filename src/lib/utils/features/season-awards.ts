@@ -130,7 +130,7 @@ const PLAYER_AWARD_ORDER: AwardsListType[] = [
   AwardsList.LADY_BYNG,
 ];
 
-export function areStandingsAwardsOpen(
+export function areMidseasonStandingsViewsOpen(
   season: Pick<Season, "endDate"> | null | undefined,
   leagueDay: string,
 ): boolean {

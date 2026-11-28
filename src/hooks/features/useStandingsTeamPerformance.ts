@@ -13,7 +13,7 @@ import {
 } from "@gshl-utils/features/power-rankings";
 import { useLeagueToday } from "./useLeagueToday";
 import {
-  areStandingsAwardsOpen,
+  areMidseasonStandingsViewsOpen,
   isSeasonAwardsInProgress,
 } from "@gshl-utils/features/season-awards";
 import { buildAwardRaces } from "@gshl-utils/features/award-races";
@@ -48,7 +48,8 @@ export function useStandingsTeamPerformance(season: Season, teamId: string) {
 
   const today = useLeagueToday();
   const inProgress =
-    areStandingsAwardsOpen(season, today) && isSeasonAwardsInProgress(season);
+    areMidseasonStandingsViewsOpen(season, today) &&
+    isSeasonAwardsInProgress(season);
   const totals = usePlayerStats({
     seasonId: season.id,
     enabled: inProgress,

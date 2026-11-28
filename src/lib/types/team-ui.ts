@@ -143,6 +143,7 @@ export interface TeamHistoryMatchupLineProps {
 }
 
 export interface TeamScheduleItemProps {
+  today?: string;
   matchup: TeamScheduleMatchupSummary;
   week: TeamScheduleWeekSummary | null | undefined;
   teams: TeamScheduleTeamSummary[];
@@ -160,7 +161,6 @@ export interface OpponentDisplayProps {
 export interface GameResultProps {
   matchup: TeamScheduleMatchupSummary;
   selectedTeamId: string;
-  week: TeamScheduleWeekSummary | null | undefined;
 }
 
 export interface WeekDisplayProps {

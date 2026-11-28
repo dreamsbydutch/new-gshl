@@ -17,6 +17,7 @@ export interface TeamScheduleMatchupSummary {
 }
 
 export interface TeamScheduleWeekSummary {
+  startDate?: string | null;
   weekNum: string | number;
   endDate: string | null;
 }

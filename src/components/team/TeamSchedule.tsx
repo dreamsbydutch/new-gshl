@@ -11,6 +11,8 @@ export function TeamSchedule() {
     error,
     isLoading,
     matchups,
+    today,
+    weeksById,
     selectedOwnerId,
     selectedSeasonId,
     selectedTeam,
@@ -45,7 +47,8 @@ export function TeamSchedule() {
           <TeamScheduleItem
             key={`team-${matchup.id}`}
             matchup={matchup}
-            week={week}
+            week={weeksById.get(matchup.weekId) ?? week}
+            today={today}
             teams={teams}
             selectedTeamId={selectedTeam.id}
             matchupHref={buildMatchupNavigationHref(String(matchup.id), {
