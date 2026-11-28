@@ -127,7 +127,7 @@ function StandingsGroupTable({
   const showConference = standingsType === "overall";
 
   return (
-    <section className="mx-auto w-full max-w-full overflow-hidden rounded-lg border border-slate-200 sm:w-fit">
+    <section className="mx-auto w-full max-w-5xl overflow-hidden rounded-lg border border-slate-200">
       <div className="flex items-center gap-2.5 border-b border-slate-200 px-3 py-2 sm:px-4">
         {logoUrl ? (
           <Image
@@ -146,28 +146,28 @@ function StandingsGroupTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto bg-white max-sm:[container-type:inline-size]">
-        <table className="w-full table-auto border-collapse text-xs sm:w-max sm:table-auto sm:text-sm">
+      <div className="overflow-x-auto bg-white [container-type:inline-size]">
+        <table className="w-full table-auto border-collapse text-xs [@container(min-width:30rem)]:text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-[10px] uppercase tracking-[0.16em] text-slate-500">
-              <th className="w-10 px-1.5 py-2.5 text-center font-semibold sm:w-12 sm:px-3 sm:py-3">
+              <th className="w-10 px-1.5 py-2.5 text-center font-semibold [@container(min-width:30rem)]:w-12 [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
                 Rank
               </th>
-              <th className="min-w-0 px-1.5 py-2.5 text-left font-semibold sm:px-3 sm:py-3">
+              <th className="min-w-0 px-1.5 py-2.5 text-left font-semibold [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
                 Team
               </th>
               {showConference ? (
                 <th
                   scope="col"
-                  className="hidden px-2 py-3 text-center font-semibold lg:table-cell"
+                  className="hidden px-2 py-3 text-center font-semibold [@container(min-width:42rem)]:table-cell"
                 >
                   Conf
                 </th>
               ) : null}
-              <th className="w-[4.5rem] px-1.5 py-2.5 text-center font-semibold text-slate-700 sm:px-3 sm:py-3">
+              <th className="w-[4.5rem] px-1.5 py-2.5 text-center font-semibold text-slate-700 [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
                 Record
               </th>
-              <th className="w-14 px-1.5 py-2.5 text-center font-semibold sm:px-3 sm:py-3">
+              <th className="w-14 px-1.5 py-2.5 text-center font-semibold [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
                 PTS
               </th>
               {[
@@ -182,7 +182,7 @@ function StandingsGroupTable({
                   key={label}
                   scope="col"
                   title={description}
-                  className="hidden px-2 py-3 text-center font-semibold lg:table-cell"
+                  className="hidden px-2 py-3 text-center font-semibold [@container(min-width:42rem)]:table-cell"
                 >
                   <abbr
                     title={description}
@@ -210,7 +210,7 @@ function StandingsGroupTable({
                       isOpen && "bg-slate-50",
                     )}
                   >
-                    <td className="px-1.5 py-2.5 text-center font-mono text-[11px] font-semibold tabular-nums text-slate-500 sm:px-3 sm:py-3 sm:text-xs">
+                    <td className="px-1.5 py-2.5 text-center font-mono text-[11px] font-semibold tabular-nums text-slate-500 [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3 [@container(min-width:30rem)]:text-xs">
                       {getRank(
                         team,
                         standingsType,
@@ -220,7 +220,7 @@ function StandingsGroupTable({
                           : index + 1,
                       )}
                     </td>
-                    <th className="min-w-0 px-1 py-1.5 text-left font-normal sm:px-2 sm:py-2 lg:py-0.5">
+                    <th className="min-w-0 px-1 py-1.5 text-left font-normal [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-2 [@container(min-width:42rem)]:py-0.5">
                       <button
                         type="button"
                         aria-expanded={isOpen}
@@ -230,24 +230,24 @@ function StandingsGroupTable({
                             currentTeamId === team.id ? null : team.id,
                           )
                         }
-                        className="flex w-full min-w-0 items-center gap-1.5 rounded-lg bg-transparent px-0.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1 sm:gap-2.5 sm:px-1"
+                        className="flex w-full min-w-0 items-center gap-1.5 rounded-lg bg-transparent px-0.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1 [@container(min-width:30rem)]:gap-2.5 [@container(min-width:30rem)]:px-1"
                       >
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center sm:h-8 sm:w-8">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center [@container(min-width:30rem)]:h-8 [@container(min-width:30rem)]:w-8">
                           {team.logoUrl ? (
                             <Image
                               src={team.logoUrl}
                               alt=""
                               width={30}
                               height={30}
-                              className="h-6 w-6 object-contain sm:h-7 sm:w-7"
+                              className="h-6 w-6 object-contain [@container(min-width:30rem)]:h-7 [@container(min-width:30rem)]:w-7"
                             />
                           ) : (
-                            <span className="text-[9px] font-semibold text-slate-400 sm:text-[10px]">
+                            <span className="text-[9px] font-semibold text-slate-400 [@container(min-width:30rem)]:text-[10px]">
                               {(team.name ?? "TM").slice(0, 2).toUpperCase()}
                             </span>
                           )}
                         </div>
-                        <span className="min-w-0 flex-1 whitespace-normal text-pretty break-words font-semibold leading-snug text-slate-900">
+                        <span className="min-w-0 flex-1 whitespace-normal text-pretty font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere]">
                           {team.name}
                         </span>
                         <ChevronDown
@@ -260,7 +260,7 @@ function StandingsGroupTable({
                       </button>
                     </th>
                     {showConference ? (
-                      <td className="hidden px-2 py-2 text-center lg:table-cell">
+                      <td className="hidden px-2 py-2 text-center [@container(min-width:42rem)]:table-cell">
                         <span className="inline-flex items-center gap-1.5">
                           {team.confLogoUrl ? (
                             <Image
@@ -280,10 +280,10 @@ function StandingsGroupTable({
                         </span>
                       </td>
                     ) : null}
-                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 sm:px-3 sm:py-3">
+                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
                       {getStandingRecord(team, season)}
                     </td>
-                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 sm:px-3 sm:py-3">
+                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
                       {getStandingValue("points", team, season)}
                     </td>
                     {[
@@ -295,7 +295,7 @@ function StandingsGroupTable({
                     ].map((value, metricIndex) => (
                       <td
                         key={metricIndex}
-                        className="hidden px-2 py-2 text-center font-mono text-xs tabular-nums text-slate-600 lg:table-cell"
+                        className="hidden px-2 py-2 text-center font-mono text-xs tabular-nums text-slate-600 [@container(min-width:42rem)]:table-cell"
                       >
                         {value}
                       </td>
@@ -305,9 +305,9 @@ function StandingsGroupTable({
                     <tr id={detailsId}>
                       <td
                         colSpan={7 + (showConference ? 1 : 0)}
-                        className="bg-white px-2 pb-3 pt-1 sm:px-4 sm:pb-4"
+                        className="bg-white px-2 pb-3 pt-1 [@container(min-width:30rem)]:px-4 [@container(min-width:30rem)]:pb-4"
                       >
-                        <div className="w-full max-w-[calc(100cqi-1rem)] sm:max-w-none">
+                        <div className="w-full max-w-[calc(100cqi-1rem)] [@container(min-width:30rem)]:max-w-[calc(100cqi-2rem)]">
                           <StandingsTeamCard
                             seasonId={season.id}
                             seasonCategories={season.categories}

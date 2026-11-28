@@ -67,16 +67,16 @@ function StandingsGameList({
                 <span className="sr-only">{description}</span>
                 <div
                   aria-hidden="true"
-                  className="grid min-h-7 grid-cols-[auto_auto] items-center justify-center gap-x-0.5 sm:flex sm:flex-wrap sm:gap-x-1"
+                  className="grid min-h-7 grid-cols-[auto_auto] items-center justify-center gap-x-0.5 [@container(max-width:15rem)]:flex [@container(max-width:15rem)]:flex-col [@container(min-width:30rem)]:flex [@container(min-width:30rem)]:flex-wrap [@container(min-width:30rem)]:gap-x-1"
                 >
-                  <span className="relative inline-flex h-4 w-4 shrink-0 items-center justify-center sm:h-5 sm:w-5">
+                  <span className="relative inline-flex h-4 w-4 shrink-0 items-center justify-center [@container(min-width:30rem)]:h-5 [@container(min-width:30rem)]:w-5">
                     {game.opponentLogoUrl ? (
                       <Image
                         src={game.opponentLogoUrl}
                         alt=""
                         width={20}
                         height={20}
-                        className="h-4 w-4 object-contain sm:h-5 sm:w-5"
+                        className="h-4 w-4 object-contain [@container(min-width:30rem)]:h-5 [@container(min-width:30rem)]:w-5"
                       />
                     ) : (
                       <span className="rounded bg-slate-200 px-0.5 text-[9px]">
@@ -89,7 +89,7 @@ function StandingsGameList({
                       </span>
                     )}
                   </span>
-                  <span className="contents sm:flex sm:flex-none sm:flex-col sm:items-start">
+                  <span className="contents [@container(min-width:30rem)]:flex [@container(min-width:30rem)]:flex-none [@container(min-width:30rem)]:flex-col [@container(min-width:30rem)]:items-start">
                     <span className="whitespace-nowrap text-[9px] leading-3 text-slate-500">
                       {game.weekLabel}
                       <span className="[@container(max-width:275px)]:hidden">
@@ -130,7 +130,7 @@ function StandingsCategoryRanks({
   if (!columns.length || !categories.length)
     return <p className="text-xs text-slate-500">No category ranks yet.</p>;
   return (
-    <dl className="grid grid-cols-5 gap-x-2 gap-y-2 sm:grid-cols-[repeat(auto-fit,minmax(48px,1fr))]">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3rem),1fr))] gap-x-2 gap-y-2">
       {columns.map(({ label }) => {
         const category = categories.find((item) => item.label === label);
         const rank = category?.rank;
