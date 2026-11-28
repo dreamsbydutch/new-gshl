@@ -273,7 +273,7 @@ export function WeeklySchedule() {
         ))}
       </div>
       {usage.length > 0 && (
-        <div className="my-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+        <div className="mb-2 mt-5 grid gap-x-4 gap-y-1 sm:mt-6 sm:grid-cols-2">
           <UsageTable entries={usage.slice(0, Math.ceil(usage.length / 2))} />
           {usage.length > 1 && (
             <UsageTable entries={usage.slice(Math.ceil(usage.length / 2))} />
