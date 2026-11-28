@@ -24,6 +24,12 @@ import {
   canShareCommissionerContent,
 } from "@gshl-utils/features/whatsapp-share";
 
+const METRIC_VISIBILITY = {
+  pointsPercentage: "hidden [@container(min-width:30rem)]:table-cell",
+  streak: "hidden [@container(min-width:21rem)]:table-cell",
+  power: "hidden [@container(min-width:25rem)]:table-cell",
+} as const;
+
 const STANDINGS_PURPOSES = {
   overall: {
     label: "League table",
@@ -153,7 +159,7 @@ function StandingsGroupTable({
               {showConference ? (
                 <th
                   scope="col"
-                  className="hidden px-2 py-3 text-center font-semibold [@container(min-width:28rem)]:table-cell"
+                  className="hidden px-2 py-3 text-center font-semibold [@container(min-width:18rem)]:table-cell"
                 >
                   Conf
                 </th>
@@ -168,15 +174,19 @@ function StandingsGroupTable({
                 [
                   "Pts %",
                   "Standings points divided by the maximum available points",
+                  METRIC_VISIBILITY.pointsPercentage,
                 ],
-                ["Streak", "Current matchup streak"],
-                ["Power", "Season power rank"],
-              ].map(([label, description]) => (
+                ["Streak", "Current matchup streak", METRIC_VISIBILITY.streak],
+                ["Power", "Season power rank", METRIC_VISIBILITY.power],
+              ].map(([label, description, visibility]) => (
                 <th
                   key={label}
                   scope="col"
                   title={description}
-                  className="hidden px-2 py-3 text-center font-semibold [@container(min-width:28rem)]:table-cell"
+                  className={cn(
+                    "px-2 py-3 text-center font-semibold",
+                    visibility,
+                  )}
                 >
                   <abbr
                     title={description}
@@ -258,7 +268,7 @@ function StandingsGroupTable({
                       </button>
                     </th>
                     {showConference ? (
-                      <td className="hidden px-2 py-2 text-center [@container(min-width:28rem)]:table-cell">
+                      <td className="hidden px-2 py-2 text-center [@container(min-width:18rem)]:table-cell">
                         <span className="relative inline-flex h-8 w-8 items-center justify-center align-middle">
                           {team.confLogoUrl ? (
                             <Image
@@ -292,15 +302,27 @@ function StandingsGroupTable({
                       {getStandingValue("points", team, season)}
                     </td>
                     {[
-                      summary.pointsPercentage,
-                      team.seasonStats?.streak ?? "-",
-                      team.seasonStats && team.seasonStats.powerRk > 0
-                        ? `#${team.seasonStats.powerRk}`
-                        : "-",
-                    ].map((value, metricIndex) => (
+                      [
+                        summary.pointsPercentage,
+                        METRIC_VISIBILITY.pointsPercentage,
+                      ],
+                      [
+                        team.seasonStats?.streak ?? "-",
+                        METRIC_VISIBILITY.streak,
+                      ],
+                      [
+                        team.seasonStats && team.seasonStats.powerRk > 0
+                          ? `#${team.seasonStats.powerRk}`
+                          : "-",
+                        METRIC_VISIBILITY.power,
+                      ],
+                    ].map(([value, visibility], metricIndex) => (
                       <td
                         key={metricIndex}
-                        className="hidden px-2 py-2 text-center font-mono text-xs tabular-nums text-slate-600 [@container(min-width:28rem)]:table-cell"
+                        className={cn(
+                          "px-2 py-2 text-center font-mono text-xs tabular-nums text-slate-600",
+                          visibility,
+                        )}
                       >
                         {value}
                       </td>
