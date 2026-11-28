@@ -150,24 +150,24 @@ function StandingsGroupTable({
         <table className="w-full table-auto border-collapse text-xs [@container(min-width:30rem)]:text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-[10px] uppercase tracking-[0.16em] text-slate-500">
-              <th className="w-10 px-1.5 py-2.5 text-center font-semibold [@container(min-width:30rem)]:w-12 [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
+              <th className="w-10 px-1.5 py-2.5 text-center font-semibold [@container(min-width:30rem)]:w-12 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                 Rank
               </th>
-              <th className="min-w-0 px-1.5 py-2.5 text-left font-semibold [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
+              <th className="min-w-0 px-1.5 py-2.5 text-left font-semibold [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                 Team
               </th>
               {showConference ? (
                 <th
                   scope="col"
-                  className="hidden px-2 py-3 text-center font-semibold [@container(min-width:42rem)]:table-cell"
+                  className="hidden px-2 py-3 text-center font-semibold [@container(min-width:28rem)]:table-cell"
                 >
                   Conf
                 </th>
               ) : null}
-              <th className="w-[4.5rem] px-1.5 py-2.5 text-center font-semibold text-slate-700 [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
+              <th className="w-[4.5rem] px-1.5 py-2.5 text-center font-semibold text-slate-700 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                 Record
               </th>
-              <th className="w-14 px-1.5 py-2.5 text-center font-semibold [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
+              <th className="w-14 px-1.5 py-2.5 text-center font-semibold [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                 PTS
               </th>
               {[
@@ -182,7 +182,7 @@ function StandingsGroupTable({
                   key={label}
                   scope="col"
                   title={description}
-                  className="hidden px-2 py-3 text-center font-semibold [@container(min-width:42rem)]:table-cell"
+                  className="hidden px-2 py-3 text-center font-semibold [@container(min-width:28rem)]:table-cell"
                 >
                   <abbr
                     title={description}
@@ -210,7 +210,7 @@ function StandingsGroupTable({
                       isOpen && "bg-slate-50",
                     )}
                   >
-                    <td className="px-1.5 py-2.5 text-center font-mono text-[11px] font-semibold tabular-nums text-slate-500 [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3 [@container(min-width:30rem)]:text-xs">
+                    <td className="px-1.5 py-2.5 text-center font-mono text-[11px] font-semibold tabular-nums text-slate-500 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3 [@container(min-width:30rem)]:text-xs">
                       {getRank(
                         team,
                         standingsType,
@@ -247,7 +247,7 @@ function StandingsGroupTable({
                             </span>
                           )}
                         </div>
-                        <span className="min-w-0 flex-1 whitespace-normal text-pretty font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere]">
+                        <span className="sr-only [overflow-wrap:anywhere] [@container(min-width:44rem)]:not-sr-only [@container(min-width:44rem)]:min-w-0 [@container(min-width:44rem)]:flex-1 [@container(min-width:44rem)]:font-semibold">
                           {team.name}
                         </span>
                         <ChevronDown
@@ -260,7 +260,7 @@ function StandingsGroupTable({
                       </button>
                     </th>
                     {showConference ? (
-                      <td className="hidden px-2 py-2 text-center [@container(min-width:42rem)]:table-cell">
+                      <td className="hidden px-2 py-2 text-center [@container(min-width:28rem)]:table-cell">
                         <span className="relative inline-flex h-8 w-8 items-center justify-center align-middle">
                           {team.confLogoUrl ? (
                             <Image
@@ -287,10 +287,10 @@ function StandingsGroupTable({
                         </span>
                       </td>
                     ) : null}
-                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
+                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                       {getStandingRecord(team, season)}
                     </td>
-                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-3 [@container(min-width:30rem)]:py-3">
+                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                       {getStandingValue("points", team, season)}
                     </td>
                     {[
@@ -302,7 +302,7 @@ function StandingsGroupTable({
                     ].map((value, metricIndex) => (
                       <td
                         key={metricIndex}
-                        className="hidden px-2 py-2 text-center font-mono text-xs tabular-nums text-slate-600 [@container(min-width:42rem)]:table-cell"
+                        className="hidden px-2 py-2 text-center font-mono text-xs tabular-nums text-slate-600 [@container(min-width:28rem)]:table-cell"
                       >
                         {value}
                       </td>

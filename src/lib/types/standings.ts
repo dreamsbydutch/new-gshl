@@ -58,6 +58,7 @@ export interface StandingsTopPlayer {
 
 export interface StandingsTeamCardViewModel {
   asOfDay?: string;
+  scheduleWindowSize?: number;
   categoryRanks: StandingsCategoryRank[];
   conferenceLabel: string;
   ownerName: string;

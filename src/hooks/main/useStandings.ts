@@ -4,7 +4,9 @@ import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useMatchups } from "./useMatchups";
-import { restoreStandingsGameVenues } from "@gshl-utils/features/standings-container";
+import { useWeeks } from "./useWeek";
+import { useTeams, useTeamSeasonStats } from "./useTeam";
+import { buildStandingsTeamGames } from "@gshl-utils/features/standings-container";
 import type {
   StandingsTeamCardViewModel,
   UseStandingsTeamDetailOptions,
@@ -50,35 +52,34 @@ export function useStandingsTeamDetail(
   );
   const result = refreshDay && refreshed !== undefined ? refreshed : snapshot;
 
-  const needsVenueLookup = Boolean(
-    result &&
-      [...result.previousGames, ...result.upcomingGames].some(
-        (game) => !game.venueLabel,
-      ),
+  // Legacy snapshots contain only two games per side. Rebuild their window
+  // from the same season collections used by the standings and schedule pages.
+  const legacy = Boolean(
+    shouldQuery && result && (result.scheduleWindowSize ?? 0) < 3,
   );
-  const { data: matchups, isLoading: venuesLoading } = useMatchups({
-    seasonId: seasonId ?? undefined,
-    enabled: shouldQuery && needsVenueLookup,
-  });
-
+  const scope = { seasonId, enabled: legacy };
+  const matchups = useMatchups(scope);
+  const weeks = useWeeks(scope);
+  const teams = useTeams(scope);
+  const stats = useTeamSeasonStats({ ...scope, seasonType: "RS" });
+  const loadingSchedule =
+    matchups.isLoading || weeks.isLoading || teams.isLoading || stats.isLoading;
   return {
     data:
-      result && needsVenueLookup
+      legacy && result && teamId && !loadingSchedule
         ? {
             ...result,
-            previousGames: restoreStandingsGameVenues(
-              result.previousGames,
-              matchups,
-              teamId!,
-            ),
-            upcomingGames: restoreStandingsGameVenues(
-              result.upcomingGames,
-              matchups,
-              teamId!,
+            ...buildStandingsTeamGames(
+              teamId,
+              matchups.data,
+              weeks.data,
+              teams.data,
+              today,
+              stats.data,
             ),
           }
         : result,
-    isLoading: (shouldQuery && result === undefined) || venuesLoading,
+    isLoading: (shouldQuery && result === undefined) || loadingSchedule,
     error: null,
   };
 }

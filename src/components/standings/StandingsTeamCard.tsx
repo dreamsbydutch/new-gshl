@@ -146,14 +146,35 @@ function StandingsCategoryRanks({
       {columns.map(({ label, precision }) => {
         const category = categories.find((item) => item.label === label);
         const rank = category?.rank;
+        const medal =
+          rank === 1
+            ? "\u{1F947}"
+            : rank === 2
+              ? "\u{1F948}"
+              : rank === 3
+                ? "\u{1F949}"
+                : null;
         const count = category?.rankedTeams;
         const strength = rank && count ? (count - rank + 1) / count : null;
         return (
           <div key={label} className="min-w-0">
             <dt className="text-[10px] font-bold text-slate-600">{label}</dt>
-            <dd className="text-lg font-bold tabular-nums leading-6 text-slate-950">
+            <dd
+              className={cn(
+                "flex items-center gap-0.5 text-lg font-bold tabular-nums leading-6",
+                category?.isLast ? "text-rose-700" : "text-slate-950",
+              )}
+            >
+              {medal && (
+                <span aria-hidden="true" className="text-xs">
+                  {medal}
+                </span>
+              )}
               <span className="sr-only">League rank </span>
               {rank ? (category?.isTied ? "T" : "#") + rank : "\u2014"}
+              {category?.isLast && (
+                <span className="sr-only"> (last place)</span>
+              )}
             </dd>
             <dd className="pb-1 text-xs tabular-nums leading-4 text-slate-600">
               <span className="sr-only">Season value </span>

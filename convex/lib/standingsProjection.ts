@@ -464,6 +464,7 @@ export function projectStandingsTeamDetail(options: {
   );
 
   return {
+    scheduleWindowSize: 3,
     ...(options.today ? { asOfDay: options.today } : {}),
     awardRaces:
       options.today &&

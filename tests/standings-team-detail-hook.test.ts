@@ -11,13 +11,44 @@ void test("team detail sends a day only when a dated server snapshot needs refre
   const ids = { seasonId: "season", teamId: "team" };
   const today = "2026-11-27";
   const legacy = { previousGames: [], upcomingGames: [] };
-  let snapshot: typeof legacy & { asOfDay?: string } = legacy;
+  let snapshot: typeof legacy & {
+    asOfDay?: string;
+    scheduleWindowSize?: number;
+  } = legacy;
   const requests: unknown[] = [];
+  const weeks = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date(Date.UTC(2026, 10, 24 + i)).toISOString().slice(0, 10);
+    return { id: "w" + i, weekNum: i + 1, startDate: day, endDate: day };
+  });
+  const collections: Record<string, unknown[]> = {
+    "frontend:weeks": weeks,
+    "frontend:matchups": weeks.map((week, i) => ({
+      id: "m" + i,
+      weekId: week.id,
+      homeTeamId: "team",
+      awayTeamId: "opponent",
+      isComplete: i < 3,
+      homeScore: 4,
+      awayScore: 2,
+    })),
+    "frontend:teams": [
+      { id: "opponent", name: "Opponent", logoUrl: "opponent.png" },
+    ],
+    "frontend:teamSeasonStats": [{ gshlTeamId: "opponent", powerRk: 4 }],
+  };
+  let visibleIds: string[] = [];
   t.mock.method(
     client,
     "watchQuery",
     (ref: FunctionReference<"query">, args: object) => {
-      assert.equal(getFunctionName(ref), "standings:teamDetail");
+      if (getFunctionName(ref) !== "standings:teamDetail") {
+        assert.equal(snapshot.asOfDay, undefined);
+        assert.ok(getFunctionName(ref) in collections);
+        return {
+          localQueryResult: () => collections[getFunctionName(ref)],
+          onUpdate: () => () => undefined,
+        };
+      }
       requests.push(args);
       if (!snapshot.asOfDay) assert.deepEqual(args, ids);
       return {
@@ -27,12 +58,21 @@ void test("team detail sends a day only when a dated server snapshot needs refre
     },
   );
   function Probe() {
-    useStandingsTeamDetail({ ...ids, today });
+    const { data } = useStandingsTeamDetail({ ...ids, today });
+    visibleIds = data
+      ? [
+          ...data.previousGames,
+          ...(data.currentGame ? [data.currentGame] : []),
+          ...data.upcomingGames,
+        ].map((game) => game.id)
+      : [];
     return null;
   }
   try {
     for (const day of [undefined, today, "2026-11-26"]) {
-      snapshot = day ? { ...legacy, asOfDay: day } : legacy;
+      snapshot = day
+        ? { ...legacy, asOfDay: day, scheduleWindowSize: 3 }
+        : legacy;
       requests.length = 0;
       let renderer: ReactTestRenderer | undefined;
       act(() => {
@@ -42,6 +82,11 @@ void test("team detail sends a day only when a dated server snapshot needs refre
       });
       try {
         assert.ok(requests.length > 0);
+        if (!day)
+          assert.deepEqual(
+            visibleIds,
+            weeks.map((_, i) => "m" + i),
+          );
         assert.equal(
           requests.some((args) => Object.hasOwn(args as object, "today")),
           day === "2026-11-26",
