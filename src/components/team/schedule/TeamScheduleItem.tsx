@@ -5,13 +5,12 @@ import { WeekDisplay } from "./WeekDisplay";
 import Link from "next/link";
 import type { TeamScheduleItemProps } from "@gshl-types";
 import {
-  formatScheduleOpponent,
   getTeamMatchupResult,
   getScheduleGameLocation,
   getScheduleGameTypeDisplay,
 } from "@gshl-utils";
 import { GameResult } from "./GameResult";
-import { OpponentDisplay } from "./OpponentDisplay";
+import { ScheduleTeamIdentity } from "./ScheduleTeamIdentity";
 import { scheduleGrid } from "./TeamScheduleHeader";
 
 const shortDate = new Intl.DateTimeFormat("en-US", {
@@ -38,12 +37,7 @@ export function TeamScheduleItem({
     location: gameLocation,
     week: week ?? undefined,
   });
-  const opponentText = formatScheduleOpponent({
-    awayTeam,
-    homeTeam,
-    location: gameLocation,
-    matchup,
-  });
+  const away = gameLocation !== "HOME";
 
   const start = normalizeDateOnlyValue(week?.startDate);
   const end = normalizeDateOnlyValue(week?.endDate);
@@ -66,7 +60,7 @@ export function TeamScheduleItem({
       <Link
         href={matchupHref ?? `/matchup/${matchup.id}`}
         aria-current={current ? "date" : undefined}
-        className={`${scheduleGrid} ${tone} w-full py-2 text-center hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 ${gameDisplay.className}`}
+        className={`${scheduleGrid} ${tone} w-full py-1 text-center hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 ${gameDisplay.className}`}
       >
         <WeekDisplay label={gameDisplay.label} />
         <span className="hidden text-xs text-slate-600 lg:block">
@@ -76,7 +70,14 @@ export function TeamScheduleItem({
               ? shortDate.format(new Date(end))
               : "—"}
         </span>
-        <OpponentDisplay opponentText={opponentText} />
+        <div className="min-w-0 font-varela text-sm sm:text-base">
+          <ScheduleTeamIdentity
+            team={away ? homeTeam : awayTeam}
+            rank={away ? matchup.homeRank : matchup.awayRank}
+            fallbackName={away ? "Home Team" : "Away Team"}
+            away={away}
+          />
+        </div>
         <span className="hidden min-w-0 break-words text-sm text-slate-600 sm:block">
           {venue}
         </span>

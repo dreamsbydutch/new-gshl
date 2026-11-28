@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import type { GSHLTeam } from "@gshl-types";
 import { useSetArenaName } from "../../hooks/main/useTeam";
@@ -12,17 +13,21 @@ export function ArenaNameEditor({ team }: { team: GSHLTeam }) {
   const defaultName = (team.name ?? "Team") + " Arena";
   if (draft === null) {
     return (
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
-        <span>{team.arenaName ?? defaultName}</span>
+      <div className="mt-1 flex items-center gap-1 text-xs text-slate-600">
+        <span className="min-w-0 break-words">
+          {team.arenaName ?? defaultName}
+        </span>
         <button
           type="button"
-          className="font-semibold underline"
+          aria-label="Edit arena name"
+          title="Edit arena name"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-slate-500"
           onClick={() => {
             setError("");
             setDraft(team.arenaName ?? "");
           }}
         >
-          Edit arena name
+          <Pencil size={14} aria-hidden="true" />
         </button>
       </div>
     );
