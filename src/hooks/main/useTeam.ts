@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type {
   CollectionQueryResult,
@@ -17,6 +17,14 @@ import type {
   UseTeamWeekStatsOptions,
   UseTeamSeasonStatsOptions,
 } from "@gshl-types";
+
+import type { Id } from "../../../convex/_generated/dataModel";
+
+export function useSetArenaName(franchiseId: string) {
+  const save = useMutation(api.frontend.setArenaName);
+  return (arenaName: string) =>
+    save({ franchiseId: franchiseId as Id<"franchises">, arenaName });
+}
 
 const EMPTY_TEAMS: GSHLTeam[] = [];
 const EMPTY_NHL_TEAMS: NHLTeam[] = [];

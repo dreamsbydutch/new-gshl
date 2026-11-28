@@ -140,6 +140,7 @@ export interface Owner {
 }
 
 export interface Franchise {
+  arenaName?: string | null;
   id: string;
   ownerId: string;
   name: string;
@@ -170,6 +171,7 @@ export interface Team {
   updatedAt: Date;
 }
 export interface GSHLTeam {
+  arenaName?: string | null;
   id: string;
   seasonId: string;
   franchiseId: string;

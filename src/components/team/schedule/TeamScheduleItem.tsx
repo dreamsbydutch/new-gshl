@@ -51,7 +51,9 @@ export function TeamScheduleItem({
     today && start && end && start <= today && today <= end,
   );
   const result = getTeamMatchupResult(matchup, selectedTeamId);
-  const opponent = gameLocation === "HOME" ? awayTeam : homeTeam;
+  const venue =
+    homeTeam?.arenaName ??
+    (homeTeam?.name ? homeTeam.name + " Arena" : "Venue TBD");
   const tone = current
     ? "bg-sky-50 ring-1 ring-inset ring-sky-300"
     : result === "W"
@@ -66,14 +68,7 @@ export function TeamScheduleItem({
         aria-current={current ? "date" : undefined}
         className={`${scheduleGrid} ${tone} w-full py-2 text-center hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 ${gameDisplay.className}`}
       >
-        <div>
-          <WeekDisplay label={gameDisplay.label} />
-          {current && (
-            <span className="block text-[10px] font-bold leading-3 text-sky-800">
-              Current
-            </span>
-          )}
-        </div>
+        <WeekDisplay label={gameDisplay.label} />
         <span className="hidden text-xs text-slate-600 lg:block">
           {start && end && start <= end
             ? shortDate.formatRange(new Date(start), new Date(end))
@@ -82,15 +77,8 @@ export function TeamScheduleItem({
               : "—"}
         </span>
         <OpponentDisplay opponentText={opponentText} />
-        <span className="hidden text-sm text-slate-600 sm:block">
-          {gameLocation === "HOME" ? "Home" : "Away"}
-        </span>
-        <span className="hidden text-sm text-slate-600 lg:block">
-          {opponent?.confAbbr === "SV"
-            ? "Sunview"
-            : opponent?.confAbbr === "HH"
-              ? "Hickory Hotel"
-              : (opponent?.confAbbr ?? "—")}
+        <span className="hidden min-w-0 break-words text-sm text-slate-600 sm:block">
+          {venue}
         </span>
         <GameResult matchup={matchup} selectedTeamId={selectedTeamId} />
       </Link>

@@ -23,6 +23,7 @@ export interface TeamScheduleWeekSummary {
 }
 
 export interface TeamScheduleTeamSummary {
+  arenaName?: string | null;
   id: string;
   name: string | null;
   logoUrl: string | null;

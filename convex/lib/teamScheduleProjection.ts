@@ -30,6 +30,7 @@ type TeamSource = {
 type FranchiseSource = {
   [key: string]: unknown;
   name: string;
+  arenaName?: string | null;
   logoUrl?: string | null;
 };
 
@@ -121,6 +122,7 @@ export function projectTeamScheduleTeam(
   return {
     id: team._id,
     name: franchise?.name ?? null,
+    arenaName: franchise?.arenaName ?? null,
     logoUrl: franchise?.logoUrl ?? null,
     confAbbr: conference?.abbr ?? null,
   };

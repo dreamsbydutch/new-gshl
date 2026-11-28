@@ -25,6 +25,7 @@ type TeamHistoryFranchiseSource = {
   [key: string]: unknown;
   ownerId: string;
   name: string;
+  arenaName?: string | null;
   logoUrl?: string | null;
 };
 
@@ -117,6 +118,7 @@ export function projectTeamHistoryTeam(
   return {
     id: team._id,
     name: franchise?.name ?? null,
+    arenaName: franchise?.arenaName ?? null,
     logoUrl: franchise?.logoUrl ?? null,
     confAbbr: conference?.abbr ?? null,
     ownerId: owner?._id ?? franchise?.ownerId ?? null,

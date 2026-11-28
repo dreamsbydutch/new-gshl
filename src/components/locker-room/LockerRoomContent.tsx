@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { ArenaNameEditor } from "../team/ArenaNameEditor";
 import { LockerRoomHeader } from "@gshl-components/team/LockerRoomHeader";
 import {
   useAuthSession,
@@ -287,6 +288,13 @@ export function LockerRoomContent() {
         headingLevel={2}
         yahooTeamId={yahooTeamId}
       />
+      {session?.user.status === "active" &&
+        currentTeam.ownerId &&
+        session.user.ownerId === currentTeam.ownerId &&
+        (session.user.role === "owner" ||
+          session.user.role === "commissioner") && (
+          <ArenaNameEditor key={currentTeam.franchiseId} team={currentTeam} />
+        )}
       {isInactiveOwner && (
         <p className="mb-3 text-xs text-slate-500">
           <span className="font-semibold">Inactive owner</span>

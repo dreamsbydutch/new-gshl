@@ -374,6 +374,7 @@ export default defineSchema({
 
   franchises: table(
     {
+      arenaName: optionalNullableString,
       ownerId: id("owners"),
       name: stringValue,
       abbr: stringValue,

@@ -67,6 +67,7 @@ test("team history team projection exposes no owner contact or financial data", 
   assert.deepEqual(result, {
     id: "team-1",
     name: "Gem Stones",
+    arenaName: null,
     logoUrl: "https://example.com/gem.png",
     confAbbr: "SV",
     ownerId: "owner-1",
