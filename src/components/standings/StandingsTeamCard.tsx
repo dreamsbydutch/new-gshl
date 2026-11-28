@@ -11,7 +11,6 @@ import type {
 import { useStandingsTeamDetail } from "@gshl-hooks";
 import { cn, formatRank } from "@gshl-utils";
 import {
-  formatStatValue,
   groupMatchupCategories,
   resolveMatchupCategories,
 } from "@gshl-utils/features/matchup-details";
@@ -154,7 +153,7 @@ function StandingsCategoryRanks({
             {group.label}
           </h5>
           <dl className="grid grid-cols-4 gap-x-1 gap-y-1">
-            {group.columns.map(({ label, precision }) => {
+            {group.columns.map(({ label }) => {
               const category = categories.find((item) => item.label === label);
               const rank = category?.rank;
               const medal =
@@ -165,9 +164,6 @@ function StandingsCategoryRanks({
                     : rank === 3
                       ? "\u{1F949}"
                       : null;
-              const count = category?.rankedTeams;
-              const strength =
-                rank && count ? (count - rank + 1) / count : null;
               return (
                 <div key={label} className="min-w-0">
                   <dt className="text-[10px] font-bold text-slate-600">
@@ -192,30 +188,6 @@ function StandingsCategoryRanks({
                       <span className="sr-only"> (last place)</span>
                     )}
                   </dd>
-                  <dd className="pb-1 text-xs tabular-nums leading-4 text-slate-600">
-                    <span className="sr-only">Season value </span>
-                    {category?.value == null
-                      ? "\u2014"
-                      : formatStatValue(category.value, precision)}
-                  </dd>
-                  {strength != null && (
-                    <dd
-                      aria-hidden="true"
-                      className="h-1 rounded-full bg-slate-200"
-                    >
-                      <div
-                        className={cn(
-                          "h-full rounded-full",
-                          strength >= 0.7
-                            ? "bg-teal-600"
-                            : strength <= 0.3
-                              ? "bg-amber-600"
-                              : "bg-sky-600",
-                        )}
-                        style={{ width: strength * 100 + "%" }}
-                      />
-                    </dd>
-                  )}
                 </div>
               );
             })}
@@ -269,17 +241,11 @@ export function StandingsTeamCard({ season, teamId }: StandingsTeamCardProps) {
           emptyLabel="None scheduled"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-200 pt-1.5">
-        <h4 className="mr-auto text-xs font-semibold text-slate-800">
-          Season categories
-        </h4>
-        {isTopEight(context.powerRank) && (
-          <span className="rounded bg-slate-800 px-1.5 text-[10px] font-semibold text-white">
-            Power #{context.powerRank}
-          </span>
-        )}
-      </div>
-      <StandingsTeamPerformance season={season} teamId={teamId}>
+      <StandingsTeamPerformance
+        season={season}
+        teamId={teamId}
+        powerRank={isTopEight(context.powerRank) ? context.powerRank : null}
+      >
         <StandingsCategoryRanks
           categories={context.categoryRanks}
           seasonCategories={season.categories}

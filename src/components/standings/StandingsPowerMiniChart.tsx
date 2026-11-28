@@ -2,6 +2,7 @@
   CartesianGrid,
   LineChart,
   Line,
+  ReferenceLine,
   ResponsiveContainer,
   XAxis,
   YAxis,
@@ -52,6 +53,19 @@ export function StandingsPowerMiniChart({
             tick={{ fontSize: 9 }}
             tickLine={false}
           />
+          {lastRank > 8 && (
+            <ReferenceLine
+              y={8.5}
+              stroke="#64748b"
+              strokeDasharray="4 3"
+              label={{
+                value: "Top 8",
+                position: "insideTopRight",
+                fontSize: 9,
+                fill: "#475569",
+              }}
+            />
+          )}
           {orderedEntries.map((entry) => {
             const active = entry.team.id === teamId;
             return (
@@ -70,6 +84,8 @@ export function StandingsPowerMiniChart({
         </LineChart>
       </ResponsiveContainer>
       <figcaption className="sr-only">
+        {lastRank > 8 &&
+          "The dashed line separates the top eight from unranked teams. "}
         {chartData
           .flatMap((point) =>
             "weekId" in point && typeof point[teamId] === "number"

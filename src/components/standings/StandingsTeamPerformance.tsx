@@ -15,16 +15,22 @@ export function StandingsTeamPerformance({
   season,
   teamId,
   children,
-}: StandingsTeamCardProps & { children: ReactNode }) {
+  powerRank,
+}: StandingsTeamCardProps & { children: ReactNode; powerRank: number | null }) {
   const { journey, chartLoading, awards, awardsLoading, inProgress } =
     useStandingsTeamPerformance(season, teamId);
   return (
     <>
-      <div className="grid gap-2 [@container(min-width:36rem)]:grid-cols-2">
+      <div className="grid gap-2 border-t border-slate-200 pt-1 [@container(min-width:36rem)]:grid-cols-2">
         {children}
         <section className="min-w-0 border-t border-slate-200 pt-1 [@container(min-width:36rem)]:border-l [@container(min-width:36rem)]:border-t-0 [@container(min-width:36rem)]:pl-3">
-          <h5 className="text-xs font-semibold text-slate-800">
+          <h5 className="flex items-center justify-between text-xs font-semibold text-slate-800">
             Weekly power rank
+            {powerRank !== null && (
+              <span className="rounded bg-slate-800 px-1.5 text-[10px] font-semibold text-white">
+                Power #{powerRank}
+              </span>
+            )}
           </h5>
           {chartLoading ? (
             <p role="status" className="text-xs text-slate-500">
