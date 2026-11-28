@@ -27,7 +27,6 @@ import { NavContainer, LinkNavItem } from "./BaseComponents";
 import type { LinkNavItem as LinkNavItemType, NavbarProps } from "@gshl-types";
 import { useOwnerTeam } from "@gshl-hooks/features/useOwnerTeam";
 import { AuthNavControl } from "@gshl-components/auth";
-import { HeaderTeamSelect } from "./HeaderTeamSelect";
 import { MoreNavigationMenu } from "./MoreNavigationMenu";
 import {
   GlobalSeasonSelect,
@@ -43,7 +42,6 @@ export function MainNavbar({ className, search = "" }: NavbarProps) {
   const owner = useOwnerTeam();
   const { pathname } = useAppPathname();
   const routeContext = getAppShellRouteContext(pathname, search);
-  const showTeamControl = pathname === "/lockerroom";
   const seasonNavigation = useGlobalSeasonContextNavigation();
   const seasonOptions = useMemo(
     () => [...seasonNavigation.seasonOptions].sort((a, b) => b.year - a.year),
@@ -151,19 +149,15 @@ export function MainNavbar({ className, search = "" }: NavbarProps) {
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </Link>
             ) : null}
-            {showTeamControl ? (
-              <HeaderTeamSelect />
-            ) : (
-              <p
-                className={cn(
-                  "min-w-0 truncate text-center text-xs font-bold sm:text-sm",
-                  seasonNavigation.showSeasonControl &&
-                    "hidden min-[360px]:block",
-                )}
-              >
-                {pathname === "/lockerroom" ? "Team" : routeContext.title}
-              </p>
-            )}
+            <p
+              className={cn(
+                "min-w-0 truncate text-center text-xs font-bold sm:text-sm",
+                seasonNavigation.showSeasonControl &&
+                  "hidden min-[360px]:block",
+              )}
+            >
+              {routeContext.title}
+            </p>
             {seasonNavigation.showSeasonControl &&
               (seasonNavigation.isReady && seasonControlProps ? (
                 <GlobalSeasonSelect
@@ -260,7 +254,6 @@ export function MainNavbar({ className, search = "" }: NavbarProps) {
                 {routeContext.backLabel}
               </Link>
             ) : null}
-            {showTeamControl && <HeaderTeamSelect />}
             {seasonNavigation.showSeasonControl &&
               (seasonNavigation.isReady && seasonControlProps ? (
                 <GlobalSeasonSelect

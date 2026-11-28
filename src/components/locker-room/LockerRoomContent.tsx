@@ -283,6 +283,7 @@ export function LockerRoomContent() {
   return (
     <>
       <LockerRoomHeader
+        selectable
         currentTeam={currentTeam}
         headingLevel={2}
         yahooTeamId={yahooTeamId}

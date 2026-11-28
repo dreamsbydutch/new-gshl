@@ -18,6 +18,7 @@ import type {
 } from "./team-schedule";
 
 export interface LockerRoomHeaderProps {
+  selectable?: boolean;
   canEditArena?: boolean;
   yahooTeamId?: string;
   currentTeam: GSHLTeam;
