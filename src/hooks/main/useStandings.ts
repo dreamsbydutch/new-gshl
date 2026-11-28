@@ -69,6 +69,15 @@ export function useStandingsTeamDetail(
       legacy && result && teamId && !loadingSchedule
         ? {
             ...result,
+            categoryRanks: result.categoryRanks.map((category) => ({
+              ...category,
+              isLast:
+                category.isLast ??
+                (category.rank != null &&
+                  category.rank > 1 &&
+                  category.rank ===
+                    (category.rankedTeams ?? teams.data.length)),
+            })),
             ...buildStandingsTeamGames(
               teamId,
               matchups.data,

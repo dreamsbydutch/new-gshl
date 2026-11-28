@@ -10,7 +10,14 @@ void test("team detail sends a day only when a dated server snapshot needs refre
   const client = new ConvexReactClient("https://standings-test.convex.cloud");
   const ids = { seasonId: "season", teamId: "team" };
   const today = "2026-11-27";
-  const legacy = { previousGames: [], upcomingGames: [] };
+  const legacy = {
+    previousGames: [],
+    upcomingGames: [],
+    categoryRanks: [
+      { label: "G", rank: 14 },
+      { label: "A", rank: 13 },
+    ],
+  };
   let snapshot: typeof legacy & {
     asOfDay?: string;
     scheduleWindowSize?: number;
@@ -33,9 +40,11 @@ void test("team detail sends a day only when a dated server snapshot needs refre
     })),
     "frontend:teams": [
       { id: "opponent", name: "Opponent", logoUrl: "opponent.png" },
+      ...Array.from({ length: 13 }, (_, i) => ({ id: "team-" + i })),
     ],
     "frontend:teamSeasonStats": [{ gshlTeamId: "opponent", powerRk: 4 }],
   };
+  let lastPlaces: string[] = [];
   let visibleIds: string[] = [];
   t.mock.method(
     client,
@@ -59,6 +68,10 @@ void test("team detail sends a day only when a dated server snapshot needs refre
   );
   function Probe() {
     const { data } = useStandingsTeamDetail({ ...ids, today });
+    lastPlaces =
+      data?.categoryRanks
+        .filter((category) => category.isLast)
+        .map((category) => category.label) ?? [];
     visibleIds = data
       ? [
           ...data.previousGames,
@@ -82,6 +95,7 @@ void test("team detail sends a day only when a dated server snapshot needs refre
       });
       try {
         assert.ok(requests.length > 0);
+        if (!day) assert.deepEqual(lastPlaces, ["G"]);
         if (!day)
           assert.deepEqual(
             visibleIds,

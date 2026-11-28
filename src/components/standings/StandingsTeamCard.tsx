@@ -179,9 +179,9 @@ function StandingsCategoryRanks({
                       category?.isLast ? "text-rose-700" : "text-slate-950",
                     )}
                   >
-                    {medal && (
+                    {(medal || category?.isLast) && (
                       <span aria-hidden="true" className="text-xs">
-                        {medal}
+                        {category?.isLast ? "\u{1F4A9}" : medal}
                       </span>
                     )}
                     <span className="sr-only">League rank </span>
