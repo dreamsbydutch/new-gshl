@@ -3,10 +3,12 @@ import { test } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { require as loadComponent } from "tsx/cjs/api";
+import type * as ScheduleItemModule from "../src/components/team/schedule/TeamScheduleItem";
+
 const { TeamScheduleItem } = loadComponent(
   "../src/components/team/schedule/TeamScheduleItem.tsx",
   import.meta.url,
-) as typeof import("../src/components/team/schedule/TeamScheduleItem");
+) as typeof ScheduleItemModule;
 
 void test("the opponent logo carries the matchup rank only for a top-eight opponent", () => {
   Object.assign(globalThis, { React });
