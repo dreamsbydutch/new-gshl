@@ -1,4 +1,5 @@
-﻿import {
+﻿import { POWER_RANK_CUTOFF } from "./powerRankCutoff";
+import {
   CartesianGrid,
   LineChart,
   Line,
@@ -53,18 +54,8 @@ export function StandingsPowerMiniChart({
             tick={{ fontSize: 9 }}
             tickLine={false}
           />
-          {lastRank > 8 && (
-            <ReferenceLine
-              y={8.5}
-              stroke="#64748b"
-              strokeDasharray="4 3"
-              label={{
-                value: "Top 8",
-                position: "insideTopRight",
-                fontSize: 9,
-                fill: "#475569",
-              }}
-            />
+          {lastRank > POWER_RANK_CUTOFF.y && (
+            <ReferenceLine {...POWER_RANK_CUTOFF} />
           )}
           {orderedEntries.map((entry) => {
             const active = entry.team.id === teamId;

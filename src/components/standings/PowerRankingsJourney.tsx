@@ -1,10 +1,12 @@
 ﻿"use client";
 
 import Image from "next/image";
+import { POWER_RANK_CUTOFF } from "./powerRankCutoff";
 import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -62,6 +64,9 @@ export function PowerRankingsJourney({
                 labelFormatter={(week) => `Week ${week}`}
                 formatter={(value, name) => [`#${String(value)}`, name]}
               />
+              {orderedEntries.length > POWER_RANK_CUTOFF.y && (
+                <ReferenceLine {...POWER_RANK_CUTOFF} />
+              )}
               {orderedEntries.map((entry) => (
                 <Line
                   key={entry.team.id}
