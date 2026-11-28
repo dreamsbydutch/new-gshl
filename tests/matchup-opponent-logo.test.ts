@@ -2,14 +2,18 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { TeamScheduleItem } from "../src/components/team/schedule/TeamScheduleItem";
+import { require as loadComponent } from "tsx/cjs/api";
+const { TeamScheduleItem } = loadComponent(
+  "../src/components/team/schedule/TeamScheduleItem.tsx",
+  import.meta.url,
+) as typeof import("../src/components/team/schedule/TeamScheduleItem");
 
 void test("the opponent logo carries the matchup rank only for a top-eight opponent", () => {
   Object.assign(globalThis, { React });
   const teams = ["Home", "Away"].map((name) => ({
     id: name,
     name,
-    logoUrl: null,
+    logoUrl: "/" + name + ".png",
     confAbbr: null,
   }));
   const matchup = {
@@ -31,9 +35,9 @@ void test("the opponent logo carries the matchup rank only for a top-eight oppon
         week: null,
       }),
     );
-  assert.match(row("Home"), /Away<\/span>/);
+  assert.match(row("Home"), /<img[^>]+Away\.png/);
   assert.match(row("Home"), /Power rank <\/span>#8/);
-  assert.match(row("Away"), /Home<\/span>/);
+  assert.match(row("Away"), /<img[^>]+Home\.png/);
   assert.match(row("Away"), /@ Home/);
   assert.doesNotMatch(row("Away"), /Power rank/);
 });
