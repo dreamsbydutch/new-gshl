@@ -338,6 +338,25 @@ const GOALIE_CARD_STAT_KEYS = new Set<PlayerStatCategoryKey>([
   "SO",
 ]);
 
+export function groupMatchupCategories(
+  columns: readonly MatchupStatCategoryConfig[],
+) {
+  return [
+    {
+      label: "Skaters",
+      columns: columns.filter((column) =>
+        SKATER_CARD_STAT_KEYS.has(column.field),
+      ),
+    },
+    {
+      label: "Goalies",
+      columns: columns.filter((column) =>
+        GOALIE_CARD_STAT_KEYS.has(column.field),
+      ),
+    },
+  ].filter((group) => group.columns.length > 0);
+}
+
 type SeasonCategoryList = readonly string[] | undefined;
 type NumericStatValue = string | number | null | undefined;
 type PlayerStatCellValue = PlayerStatRow[

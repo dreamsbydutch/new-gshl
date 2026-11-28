@@ -11,6 +11,7 @@ import { useStandingsTeamDetail } from "@gshl-hooks";
 import { cn } from "@gshl-utils";
 import {
   formatStatValue,
+  groupMatchupCategories,
   resolveMatchupCategories,
 } from "@gshl-utils/features/matchup-details";
 
@@ -81,17 +82,17 @@ function StandingsGameList({
                   aria-hidden="true"
                   className="grid min-h-7 grid-cols-[auto_auto] items-center justify-center gap-x-0.5 [@container(max-width:15rem)]:flex [@container(max-width:15rem)]:flex-col [@container(min-width:30rem)]:flex [@container(min-width:30rem)]:flex-wrap [@container(min-width:30rem)]:gap-x-1"
                 >
-                  <span className="relative inline-flex h-4 w-4 shrink-0 items-center justify-center [@container(min-width:30rem)]:h-5 [@container(min-width:30rem)]:w-5">
+                  <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center [@container(min-width:30rem)]:h-8 [@container(min-width:30rem)]:w-8">
                     {game.opponentLogoUrl ? (
                       <Image
                         src={game.opponentLogoUrl}
                         alt=""
-                        width={20}
-                        height={20}
-                        className="h-4 w-4 object-contain [@container(min-width:30rem)]:h-5 [@container(min-width:30rem)]:w-5"
+                        width={32}
+                        height={32}
+                        className="h-full w-full object-contain"
                       />
                     ) : (
-                      <span className="rounded bg-slate-200 px-0.5 text-[9px]">
+                      <span className="flex h-full w-full items-center justify-center rounded bg-slate-200 text-[10px] font-semibold">
                         {game.opponentName.slice(0, 2).toUpperCase()}
                       </span>
                     )}
@@ -142,65 +143,84 @@ function StandingsCategoryRanks({
   if (!columns.length || !categories.length)
     return <p className="text-xs text-slate-500">No category ranks yet.</p>;
   return (
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3rem),1fr))] gap-x-2 gap-y-2">
-      {columns.map(({ label, precision }) => {
-        const category = categories.find((item) => item.label === label);
-        const rank = category?.rank;
-        const medal =
-          rank === 1
-            ? "\u{1F947}"
-            : rank === 2
-              ? "\u{1F948}"
-              : rank === 3
-                ? "\u{1F949}"
-                : null;
-        const count = category?.rankedTeams;
-        const strength = rank && count ? (count - rank + 1) / count : null;
-        return (
-          <div key={label} className="min-w-0">
-            <dt className="text-[10px] font-bold text-slate-600">{label}</dt>
-            <dd
-              className={cn(
-                "flex items-center gap-0.5 text-lg font-bold tabular-nums leading-6",
-                category?.isLast ? "text-rose-700" : "text-slate-950",
-              )}
-            >
-              {medal && (
-                <span aria-hidden="true" className="text-xs">
-                  {medal}
-                </span>
-              )}
-              <span className="sr-only">League rank </span>
-              {rank ? (category?.isTied ? "T" : "#") + rank : "\u2014"}
-              {category?.isLast && (
-                <span className="sr-only"> (last place)</span>
-              )}
-            </dd>
-            <dd className="pb-1 text-xs tabular-nums leading-4 text-slate-600">
-              <span className="sr-only">Season value </span>
-              {category?.value == null
-                ? "\u2014"
-                : formatStatValue(category.value, precision)}
-            </dd>
-            {strength != null && (
-              <dd aria-hidden="true" className="h-1 rounded-full bg-slate-200">
-                <div
-                  className={cn(
-                    "h-full rounded-full",
-                    strength >= 0.7
-                      ? "bg-teal-600"
-                      : strength <= 0.3
-                        ? "bg-amber-600"
-                        : "bg-sky-600",
+    <div className="flex flex-col gap-2 [@container(min-width:36rem)]:flex-row [@container(min-width:36rem)]:gap-3">
+      {groupMatchupCategories(columns).map((group) => (
+        <section
+          key={group.label}
+          style={{ flexGrow: group.columns.length }}
+          className="min-w-0 basis-0 border-slate-200 [&+section]:border-t [&+section]:pt-1.5 [@container(min-width:36rem)]:[&+section]:border-l [@container(min-width:36rem)]:[&+section]:border-t-0 [@container(min-width:36rem)]:[&+section]:pl-3 [@container(min-width:36rem)]:[&+section]:pt-0"
+        >
+          <h5 className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            {group.label}
+          </h5>
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3rem),1fr))] gap-x-2 gap-y-2">
+            {group.columns.map(({ label, precision }) => {
+              const category = categories.find((item) => item.label === label);
+              const rank = category?.rank;
+              const medal =
+                rank === 1
+                  ? "\u{1F947}"
+                  : rank === 2
+                    ? "\u{1F948}"
+                    : rank === 3
+                      ? "\u{1F949}"
+                      : null;
+              const count = category?.rankedTeams;
+              const strength =
+                rank && count ? (count - rank + 1) / count : null;
+              return (
+                <div key={label} className="min-w-0">
+                  <dt className="text-[10px] font-bold text-slate-600">
+                    {label}
+                  </dt>
+                  <dd
+                    className={cn(
+                      "flex items-center gap-0.5 text-sm font-semibold tabular-nums leading-5",
+                      category?.isLast ? "text-rose-700" : "text-slate-950",
+                    )}
+                  >
+                    {medal && (
+                      <span aria-hidden="true" className="text-xs">
+                        {medal}
+                      </span>
+                    )}
+                    <span className="sr-only">League rank </span>
+                    {rank ? (category?.isTied ? "T" : "#") + rank : "\u2014"}
+                    {category?.isLast && (
+                      <span className="sr-only"> (last place)</span>
+                    )}
+                  </dd>
+                  <dd className="pb-1 text-xs tabular-nums leading-4 text-slate-600">
+                    <span className="sr-only">Season value </span>
+                    {category?.value == null
+                      ? "\u2014"
+                      : formatStatValue(category.value, precision)}
+                  </dd>
+                  {strength != null && (
+                    <dd
+                      aria-hidden="true"
+                      className="h-1 rounded-full bg-slate-200"
+                    >
+                      <div
+                        className={cn(
+                          "h-full rounded-full",
+                          strength >= 0.7
+                            ? "bg-teal-600"
+                            : strength <= 0.3
+                              ? "bg-amber-600"
+                              : "bg-sky-600",
+                        )}
+                        style={{ width: strength * 100 + "%" }}
+                      />
+                    </dd>
                   )}
-                  style={{ width: strength * 100 + "%" }}
-                />
-              </dd>
-            )}
-          </div>
-        );
-      })}
-    </dl>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+      ))}
+    </div>
   );
 }
 
