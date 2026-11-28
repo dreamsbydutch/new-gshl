@@ -182,18 +182,13 @@ export function buildAwardRaces({
         );
         const player = players.find((p) => p.id === row.playerId);
         if (value === null || !player) return [];
-        const historicalTeam = (row.gshlTeamIds ?? [])
-          .map((id) => teams.find((t) => t.id === id))
-          .find(Boolean);
-        const team =
-          player.gshlTeamId === undefined
-            ? historicalTeam
-            : teams.find(
-                (t) =>
-                  t.id === player.gshlTeamId ||
-                  (t.franchiseId === player.gshlTeamId &&
-                    player.gshlTeamId != null),
-              );
+        const team = player.gshlTeamId
+          ? teams.find(
+              (t) =>
+                t.id === player.gshlTeamId ||
+                t.franchiseId === player.gshlTeamId,
+            )
+          : undefined;
         return [
           {
             teamId: team?.id,
