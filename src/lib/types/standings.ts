@@ -71,8 +71,7 @@ export interface StandingsTeamCardViewModel {
 }
 
 export interface StandingsTeamCardProps {
-  seasonId: string;
-  seasonCategories: string[];
+  season: Season;
   teamId: string;
 }
 

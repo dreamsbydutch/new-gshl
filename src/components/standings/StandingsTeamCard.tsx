@@ -1,6 +1,7 @@
 "use client";
 
 import { useLeagueToday } from "../../hooks/features/useLeagueToday";
+import { StandingsTeamPerformance } from "./StandingsTeamPerformance";
 import Image from "next/image";
 import type {
   StandingsCategoryRanksProps,
@@ -143,17 +144,16 @@ function StandingsCategoryRanks({
   if (!columns.length || !categories.length)
     return <p className="text-xs text-slate-500">No category ranks yet.</p>;
   return (
-    <div className="flex flex-col gap-2 [@container(min-width:36rem)]:flex-row [@container(min-width:36rem)]:gap-3">
+    <div className="grid min-w-0 content-start divide-y divide-slate-200">
       {groupMatchupCategories(columns).map((group) => (
         <section
           key={group.label}
-          style={{ flexGrow: group.columns.length }}
-          className="min-w-0 basis-0 border-slate-200 [&+section]:border-t [&+section]:pt-1.5 [@container(min-width:36rem)]:[&+section]:border-l [@container(min-width:36rem)]:[&+section]:border-t-0 [@container(min-width:36rem)]:[&+section]:pl-3 [@container(min-width:36rem)]:[&+section]:pt-0"
+          className="grid min-w-0 grid-cols-[3.2rem_1fr] items-center gap-1 py-1"
         >
           <h5 className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
             {group.label}
           </h5>
-          <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3rem),1fr))] gap-x-2 gap-y-2">
+          <dl className="grid grid-cols-4 gap-x-1 gap-y-1">
             {group.columns.map(({ label, precision }) => {
               const category = categories.find((item) => item.label === label);
               const rank = category?.rank;
@@ -226,14 +226,10 @@ function StandingsCategoryRanks({
   );
 }
 
-export function StandingsTeamCard({
-  seasonId,
-  seasonCategories,
-  teamId,
-}: StandingsTeamCardProps) {
+export function StandingsTeamCard({ season, teamId }: StandingsTeamCardProps) {
   const today = useLeagueToday();
   const { data: context, isLoading } = useStandingsTeamDetail({
-    seasonId,
+    seasonId: season.id,
     teamId,
     today,
   });
@@ -282,22 +278,13 @@ export function StandingsTeamCard({
             Power #{context.powerRank}
           </span>
         )}
-        {context.awardRaces?.map((award) => (
-          <span
-            key={award}
-            className="rounded bg-amber-50 px-1.5 text-[10px] font-semibold text-amber-900"
-            title={"Top four in the " + award + " race"}
-          >
-            <span aria-hidden="true">{"\u{1F3C6} "}</span>
-            <span className="sr-only">Award race: </span>
-            {award}
-          </span>
-        ))}
       </div>
-      <StandingsCategoryRanks
-        categories={context.categoryRanks}
-        seasonCategories={seasonCategories}
-      />
+      <StandingsTeamPerformance season={season} teamId={teamId}>
+        <StandingsCategoryRanks
+          categories={context.categoryRanks}
+          seasonCategories={season.categories}
+        />
+      </StandingsTeamPerformance>
     </div>
   );
 }

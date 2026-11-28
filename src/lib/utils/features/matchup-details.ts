@@ -316,17 +316,16 @@ const NON_NUMERIC_PLAYER_STAT_KEYS = new Set([
   "score",
 ]);
 
-const SKATER_CARD_STAT_KEYS = new Set<PlayerStatCategoryKey>([
-  "G",
-  "A",
-  "P",
+const SCORING_KEYS = new Set<PlayerStatCategoryKey>(["G", "A", "P", "PPP"]);
+const BACK_END_KEYS = new Set<PlayerStatCategoryKey>([
   "PM",
   "PIM",
-  "PPP",
   "SOG",
   "HIT",
   "BLK",
 ]);
+
+const SKATER_CARD_STAT_KEYS = new Set([...SCORING_KEYS, ...BACK_END_KEYS]);
 
 const GOALIE_CARD_STAT_KEYS = new Set<PlayerStatCategoryKey>([
   "W",
@@ -343,10 +342,12 @@ export function groupMatchupCategories(
 ) {
   return [
     {
-      label: "Skaters",
-      columns: columns.filter((column) =>
-        SKATER_CARD_STAT_KEYS.has(column.field),
-      ),
+      label: "Scoring",
+      columns: columns.filter((column) => SCORING_KEYS.has(column.field)),
+    },
+    {
+      label: "Back end",
+      columns: columns.filter((column) => BACK_END_KEYS.has(column.field)),
     },
     {
       label: "Goalies",

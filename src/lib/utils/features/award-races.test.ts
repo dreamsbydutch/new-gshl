@@ -51,8 +51,15 @@ void test("four finalists use ordered public stats and conceal rated award order
       posGroup: "F",
     })),
   } as unknown as SeasonAwardsProps;
+  input.players[1]!.gshlTeamId = "t3";
+  input.players[2]!.gshlTeamId = null;
   const before = JSON.stringify(input);
   const cards = buildAwardRaces(input);
+  const scoringRace = cards.find((card) => card.id === "player-gretzky")!;
+  assert.deepEqual(
+    scoringRace.contenders.map((player) => player.teamId),
+    ["t0", "t3", undefined, "t3"],
+  );
   for (const key of [
     "team-rocket",
     "player-ovechkin",

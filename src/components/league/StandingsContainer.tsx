@@ -214,7 +214,7 @@ function StandingsGroupTable({
                 <Fragment key={team.id}>
                   <tr
                     className={cn(
-                      "group transition-colors hover:bg-slate-50",
+                      "group relative transition-colors [--conf-logo:calc(var(--team-logo)_-_0.375rem)] [--team-logo:clamp(2rem,7cqi,2.5rem)] hover:bg-slate-50",
                       belowCutoff &&
                         "[&>*]:border-t-2 [&>*]:border-dashed [&>*]:border-slate-400",
                       isOpen && "bg-slate-50",
@@ -228,7 +228,7 @@ function StandingsGroupTable({
                       )}
                       {getRank(team, standingsType, group.title, index + 1)}
                     </td>
-                    <th className="min-w-0 px-1 py-1.5 text-left font-normal [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-2 [@container(min-width:42rem)]:py-0.5">
+                    <th className="min-w-0 px-1 py-0.5 text-left font-normal [@container(min-width:30rem)]:px-2">
                       <button
                         type="button"
                         aria-expanded={isOpen}
@@ -238,16 +238,16 @@ function StandingsGroupTable({
                             currentTeamId === team.id ? null : team.id,
                           )
                         }
-                        className="flex w-full min-w-0 items-center gap-1.5 rounded-lg bg-transparent px-0.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1 [@container(min-width:30rem)]:gap-2.5 [@container(min-width:30rem)]:px-1"
+                        className="flex w-full min-w-0 items-center gap-1.5 rounded-lg bg-transparent px-0.5 py-0 text-left outline-none after:absolute after:inset-0 after:z-10 after:cursor-pointer focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1 [@container(min-width:30rem)]:gap-2.5 [@container(min-width:30rem)]:px-1"
                       >
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center [@container(min-width:30rem)]:h-8 [@container(min-width:30rem)]:w-8">
+                        <div className="flex size-[var(--team-logo)] shrink-0 items-center justify-center">
                           {team.logoUrl ? (
                             <Image
                               src={team.logoUrl}
                               alt=""
-                              width={30}
-                              height={30}
-                              className="h-6 w-6 object-contain [@container(min-width:30rem)]:h-7 [@container(min-width:30rem)]:w-7"
+                              width={40}
+                              height={40}
+                              className="h-full w-full object-contain"
                             />
                           ) : (
                             <span className="text-[9px] font-semibold text-slate-400 [@container(min-width:30rem)]:text-[10px]">
@@ -268,15 +268,15 @@ function StandingsGroupTable({
                       </button>
                     </th>
                     {showConference ? (
-                      <td className="hidden px-2 py-2 text-center [@container(min-width:18rem)]:table-cell">
-                        <span className="relative inline-flex h-8 w-8 items-center justify-center align-middle">
+                      <td className="hidden px-2 py-1 text-center [@container(min-width:18rem)]:table-cell">
+                        <span className="relative inline-flex size-[var(--conf-logo)] items-center justify-center align-middle">
                           {team.confLogoUrl ? (
                             <Image
                               src={team.confLogoUrl}
                               alt={team.confName ?? "Conference"}
                               width={32}
                               height={32}
-                              className="h-8 w-8 object-contain"
+                              className="h-full w-full object-contain"
                             />
                           ) : (
                             <span className="text-[10px] text-slate-600">
@@ -335,11 +335,7 @@ function StandingsGroupTable({
                         className="bg-white px-2 pb-3 pt-1 [@container(min-width:30rem)]:px-4 [@container(min-width:30rem)]:pb-4"
                       >
                         <div className="w-full max-w-[calc(100cqi-1rem)] [@container(min-width:30rem)]:max-w-[calc(100cqi-2rem)]">
-                          <StandingsTeamCard
-                            seasonId={season.id}
-                            seasonCategories={season.categories}
-                            teamId={team.id}
-                          />
+                          <StandingsTeamCard season={season} teamId={team.id} />
                         </div>
                       </td>
                     </tr>
