@@ -3,6 +3,7 @@
 import { useLeagueToday } from "../../hooks/features/useLeagueToday";
 import { StandingsTeamPerformance } from "./StandingsTeamPerformance";
 import Image from "next/image";
+import Link from "next/link";
 import type {
   StandingsCategoryRanksProps,
   StandingsGameListProps,
@@ -77,10 +78,10 @@ function StandingsGameList({
                 )}
                 title={description}
               >
-                <span className="sr-only">{description}</span>
-                <div
-                  aria-hidden="true"
-                  className="grid min-h-7 grid-cols-[auto_auto] items-center justify-center gap-x-0.5 [@container(max-width:15rem)]:flex [@container(max-width:15rem)]:flex-col [@container(min-width:30rem)]:flex [@container(min-width:30rem)]:flex-wrap [@container(min-width:30rem)]:gap-x-1"
+                <Link
+                  href={`/matchup/${encodeURIComponent(game.id)}${venue === "@" ? "?side=away" : venue === "v" ? "?side=home" : ""}`}
+                  aria-label={description}
+                  className="grid min-h-7 rounded hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600 grid-cols-[auto_auto] items-center justify-center gap-x-0.5 [@container(max-width:15rem)]:flex [@container(max-width:15rem)]:flex-col [@container(min-width:30rem)]:flex [@container(min-width:30rem)]:flex-wrap [@container(min-width:30rem)]:gap-x-1"
                 >
                   <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center [@container(min-width:30rem)]:h-8 [@container(min-width:30rem)]:w-8">
                     {game.opponentLogoUrl ? (
@@ -121,7 +122,7 @@ function StandingsGameList({
                       </span>
                     )}
                   </span>
-                </div>
+                </Link>
               </li>
             );
           })}

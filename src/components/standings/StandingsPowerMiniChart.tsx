@@ -1,4 +1,4 @@
-﻿import { POWER_RANK_CUTOFF } from "./powerRankCutoff";
+import { POWER_RANK_CUTOFF } from "./powerRankCutoff";
 import {
   CartesianGrid,
   LineChart,
@@ -39,7 +39,7 @@ export function StandingsPowerMiniChart({
             type="number"
             width={24}
             domain={[1, lastRank]}
-            ticks={[1, Math.ceil(lastRank / 2), lastRank]}
+            ticks={[1, lastRank]}
             tick={{ fontSize: 9 }}
             axisLine={false}
             tickLine={false}
