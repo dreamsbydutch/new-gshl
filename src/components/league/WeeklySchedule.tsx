@@ -2,6 +2,7 @@
 
 import { MatchupRankBadge } from "@gshl-components/matchup/MatchupRankBadge";
 import { StarsCard } from "@gshl-components/matchup/StarsCard";
+import { CONFERENCE_ABBR } from "@gshl-utils/domain/schedule";
 import Image from "next/image";
 import Link from "next/link";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
@@ -134,10 +135,23 @@ const WeekScheduleItem = ({
   );
 };
 
-function UsageTable({ entries }: { entries: WeeklyTeamUsage[] }) {
+function UsageTable({
+  entries,
+  conference,
+  className = "",
+}: {
+  entries: WeeklyTeamUsage[];
+  conference: string;
+  className?: string;
+}) {
+  if (!entries.length) return null;
   return (
-    <table className="w-full table-fixed text-center text-xs tabular-nums">
-      <caption className="sr-only">Weekly team adds and goalie starts</caption>
+    <table
+      className={`w-full table-fixed text-center text-xs tabular-nums ${className}`}
+    >
+      <caption className="sr-only">
+        {conference} weekly adds and goalie starts
+      </caption>
       <thead>
         <tr>
           <td className="w-14" />
@@ -207,6 +221,17 @@ export function WeeklySchedule() {
   const ownTeamId = session?.user.ownerId
     ? usage.find(({ team }) => team.ownerId === session.user.ownerId)?.team.id
     : undefined;
+  const sunview = usage.filter(
+    ({ team }) => team.confAbbr === CONFERENCE_ABBR.SUNVIEW,
+  );
+  const hickory = usage.filter(
+    ({ team }) => team.confAbbr === CONFERENCE_ABBR.HICKORY_HOTEL,
+  );
+  const other = usage.filter(
+    ({ team }) =>
+      team.confAbbr !== CONFERENCE_ABBR.SUNVIEW &&
+      team.confAbbr !== CONFERENCE_ABBR.HICKORY_HOTEL,
+  );
   const shareLines = matchups.map((matchup, index) => {
     const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
     const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
@@ -274,10 +299,17 @@ export function WeeklySchedule() {
       </div>
       {usage.length > 0 && (
         <div className="mb-2 mt-5 grid gap-x-4 gap-y-1 sm:mt-6 sm:grid-cols-2">
-          <UsageTable entries={usage.slice(0, Math.ceil(usage.length / 2))} />
-          {usage.length > 1 && (
-            <UsageTable entries={usage.slice(Math.ceil(usage.length / 2))} />
-          )}
+          <UsageTable conference="Sunview" entries={sunview} />
+          <UsageTable
+            conference="Hickory Hotel"
+            entries={hickory}
+            className="sm:col-start-2"
+          />
+          <UsageTable
+            conference="Other teams"
+            entries={other}
+            className="sm:col-span-2"
+          />
         </div>
       )}
       {stars.length > 0 && (
