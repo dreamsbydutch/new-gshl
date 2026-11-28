@@ -175,7 +175,7 @@ test("standings power history strips wide rows and unranked statistics", () => {
 });
 
 test("standings detail selects only the rendered matchup window", () => {
-  const weeks = Array.from({ length: 6 }, (_, index) => ({
+  const weeks = Array.from({ length: 8 }, (_, index) => ({
     _id: `week-${index + 1}`,
     weekNum: index + 1,
   }));
@@ -186,6 +186,8 @@ test("standings detail selects only the rendered matchup window", () => {
     ["game-4", "week-4", false],
     ["game-5", "week-5", false],
     ["game-6", "week-6", false],
+    ["game-7", "week-7", false],
+    ["game-8", "week-8", false],
   ].map(([id, weekId, isComplete]) => ({
     _id: String(id),
     weekId: String(weekId),
@@ -198,7 +200,7 @@ test("standings detail selects only the rendered matchup window", () => {
     selectStandingsDetailMatchups("team-1", matchups, weeks).map(
       (matchup) => matchup._id,
     ),
-    ["game-2", "game-3", "game-4", "game-5"],
+    ["game-1", "game-2", "game-3", "game-4", "game-5", "game-6"],
   );
   const datedWeeks = weeks.map((week) => ({
     ...week,
@@ -212,7 +214,7 @@ test("standings detail selects only the rendered matchup window", () => {
       datedWeeks,
       "2026-01-04",
     ).map((game) => game._id),
-    ["game-2", "game-3", "game-4", "game-5", "game-6"],
+    ["game-1", "game-2", "game-3", "game-4", "game-5", "game-6", "game-7"],
   );
 });
 

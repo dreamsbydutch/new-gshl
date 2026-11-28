@@ -261,22 +261,29 @@ function StandingsGroupTable({
                     </th>
                     {showConference ? (
                       <td className="hidden px-2 py-2 text-center [@container(min-width:42rem)]:table-cell">
-                        <span className="inline-flex items-center gap-1.5">
+                        <span className="relative inline-flex h-8 w-8 items-center justify-center align-middle">
                           {team.confLogoUrl ? (
                             <Image
                               src={team.confLogoUrl}
                               alt={team.confName ?? "Conference"}
-                              width={20}
-                              height={20}
-                              className="h-5 w-5 object-contain"
+                              width={32}
+                              height={32}
+                              className="h-8 w-8 object-contain"
                             />
-                          ) : null}
-                          <span className="font-mono text-xs tabular-nums">
-                            {team.seasonStats &&
-                            team.seasonStats.conferenceRk > 0
-                              ? "#" + team.seasonStats.conferenceRk
-                              : "\u2014"}
-                          </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-600">
+                              {team.confName?.slice(0, 2) ?? "\u2014"}
+                            </span>
+                          )}
+                          {team.seasonStats &&
+                            team.seasonStats.conferenceRk > 0 && (
+                              <span className="absolute -right-2 -top-1 rounded bg-white px-1 text-[10px] font-bold tabular-nums leading-tight text-slate-900 ring-1 ring-slate-200">
+                                <span className="sr-only">
+                                  Conference rank{" "}
+                                </span>
+                                #{team.seasonStats.conferenceRk}
+                              </span>
+                            )}
                         </span>
                       </td>
                     ) : null}

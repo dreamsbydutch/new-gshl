@@ -9,7 +9,10 @@ import type {
 } from "@gshl-types";
 import { useStandingsTeamDetail } from "@gshl-hooks";
 import { cn } from "@gshl-utils";
-import { resolveMatchupCategories } from "@gshl-utils/features/matchup-details";
+import {
+  formatStatValue,
+  resolveMatchupCategories,
+} from "@gshl-utils/features/matchup-details";
 
 const RESULT_TONE_CLASS = {
   win: "text-emerald-700",
@@ -31,7 +34,9 @@ function StandingsGameList({
     <div
       className={cn(
         "min-w-0",
-        title === "Current" ? "rounded bg-sky-50" : "col-span-2",
+        title === "Current"
+          ? "rounded bg-sky-50"
+          : "[@container(min-width:24rem)]:col-span-2 [@container(min-width:42rem)]:col-span-3",
       )}
     >
       <p className="text-center text-[9px] font-bold uppercase leading-3 tracking-wide text-slate-500">
@@ -39,7 +44,9 @@ function StandingsGameList({
       </p>
       {games.length ? (
         <ul className="flex">
-          {games.map((game) => {
+          {games.map((game, index) => {
+            const distance =
+              title === "Recent" ? games.length - index - 1 : index;
             const venue =
               game.venueLabel ??
               (game.resultLabel === "@"
@@ -61,7 +68,12 @@ function StandingsGameList({
             return (
               <li
                 key={game.id}
-                className="min-w-0 flex-1 text-center"
+                className={cn(
+                  "min-w-0 flex-1 text-center",
+                  distance === 1 &&
+                    "hidden [@container(min-width:24rem)]:block",
+                  distance >= 2 && "hidden [@container(min-width:42rem)]:block",
+                )}
                 title={description}
               >
                 <span className="sr-only">{description}</span>
@@ -131,22 +143,23 @@ function StandingsCategoryRanks({
     return <p className="text-xs text-slate-500">No category ranks yet.</p>;
   return (
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,3rem),1fr))] gap-x-2 gap-y-2">
-      {columns.map(({ label }) => {
+      {columns.map(({ label, precision }) => {
         const category = categories.find((item) => item.label === label);
         const rank = category?.rank;
         const count = category?.rankedTeams;
         const strength = rank && count ? (count - rank + 1) / count : null;
         return (
           <div key={label} className="min-w-0">
-            <dt className="flex items-baseline justify-between gap-0.5 text-[10px] font-bold text-slate-600">
-              {label}
-              <span className="text-[9px] font-medium text-slate-500">
-                <span className="sr-only">League rank </span>
-                {rank ? (category?.isTied ? "T" : "#") + rank : ""}
-              </span>
-            </dt>
-            <dd className="text-sm font-bold tabular-nums leading-5 text-slate-900">
-              {category?.value ?? "\u2014"}
+            <dt className="text-[10px] font-bold text-slate-600">{label}</dt>
+            <dd className="text-lg font-bold tabular-nums leading-6 text-slate-950">
+              <span className="sr-only">League rank </span>
+              {rank ? (category?.isTied ? "T" : "#") + rank : "\u2014"}
+            </dd>
+            <dd className="pb-1 text-xs tabular-nums leading-4 text-slate-600">
+              <span className="sr-only">Season value </span>
+              {category?.value == null
+                ? "\u2014"
+                : formatStatValue(category.value, precision)}
             </dd>
             {strength != null && (
               <dd aria-hidden="true" className="h-1 rounded-full bg-slate-200">
@@ -200,9 +213,9 @@ export function StandingsTeamCard({
 
   return (
     <div className="space-y-2 rounded-md border border-slate-200 bg-white px-2 py-1.5">
-      <div className="grid grid-cols-5 divide-x divide-slate-200">
+      <div className="grid grid-cols-3 divide-x divide-slate-200 [@container(min-width:24rem)]:grid-cols-5 [@container(min-width:42rem)]:grid-cols-7">
         <StandingsGameList
-          title="Last two"
+          title="Recent"
           games={context.previousGames}
           emptyLabel="None yet"
         />
@@ -212,7 +225,7 @@ export function StandingsTeamCard({
           emptyLabel="No game"
         />
         <StandingsGameList
-          title="Next two"
+          title="Upcoming"
           games={context.upcomingGames}
           emptyLabel="None scheduled"
         />

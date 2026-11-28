@@ -233,14 +233,14 @@ export function selectStandingsDetailMatchups<T extends StandingsMatchupSource>(
       .map((week) => String(week._id)),
   );
   return [
-    ...ordered.filter((matchup) => matchup.isComplete).slice(-2),
+    ...ordered.filter((matchup) => matchup.isComplete).slice(-3),
     ...ordered.filter((m) => !m.isComplete && m.weekId === active?._id),
     ...ordered
       .filter(
         (m) =>
           !m.isComplete && m.weekId !== active?._id && !expired.has(m.weekId),
       )
-      .slice(0, 2),
+      .slice(0, 3),
   ];
 }
 
