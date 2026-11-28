@@ -310,8 +310,7 @@ export const groupTeamsByStandingsType = (
             title: CONFERENCE_TITLES.HICKORY_HOTEL,
             teams: hickoryHotelTeams,
           },
-          { title: "Wildcard", teams: wildcardPool.slice(0, 2) },
-          { title: "Out of the Playoffs", teams: wildcardPool.slice(2) },
+          { title: "Wildcard", teams: wildcardPool },
         ];
       }
       break;

@@ -51,9 +51,7 @@ function getRank(
 ): number | string {
   if (
     standingsType === "conference" ||
-    (standingsType === "wildcard" &&
-      groupTitle !== "Wildcard" &&
-      groupTitle !== "Out of the Playoffs")
+    (standingsType === "wildcard" && groupTitle !== "Wildcard")
   ) {
     return fallbackRank;
   }
@@ -62,8 +60,7 @@ function getRank(
   if (!stats) return fallbackRank;
 
   const rank =
-    standingsType === "wildcard" &&
-    (groupTitle === "Wildcard" || groupTitle === "Out of the Playoffs")
+    standingsType === "wildcard" && groupTitle === "Wildcard"
       ? stats.wildcardRk
       : stats.overallRk;
   const numericRank = Number(rank);
@@ -101,10 +98,7 @@ function getStandingRecord(team: StandingsTeamRow, season: Season): string {
 
 function getGroupDescription(standingsType: string, groupTitle: string) {
   if (standingsType === "wildcard") {
-    if (groupTitle === "Wildcard") return "Two best remaining teams";
-    if (groupTitle === "Out of the Playoffs") {
-      return "Six teams outside the playoff field";
-    }
+    if (groupTitle === "Wildcard") return "Top two qualify for the playoffs";
     return "Top three playoff seeds";
   }
 
@@ -196,6 +190,10 @@ function StandingsGroupTable({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {group.teams.map((team, index) => {
+              const belowCutoff =
+                standingsType === "wildcard" &&
+                group.title === "Wildcard" &&
+                index === 2;
               const isOpen = openTeamId === team.id;
               const summary = standingsMatchupSummary(team.seasonStats, season);
               const detailsId = `standings-team-${group.title
@@ -207,18 +205,18 @@ function StandingsGroupTable({
                   <tr
                     className={cn(
                       "group transition-colors hover:bg-slate-50",
+                      belowCutoff &&
+                        "[&>*]:border-t-2 [&>*]:border-dashed [&>*]:border-slate-400",
                       isOpen && "bg-slate-50",
                     )}
                   >
                     <td className="px-1.5 py-2.5 text-center font-mono text-[11px] font-semibold tabular-nums text-slate-500 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3 [@container(min-width:30rem)]:text-xs">
-                      {getRank(
-                        team,
-                        standingsType,
-                        group.title,
-                        group.title === "Out of the Playoffs"
-                          ? index + 3
-                          : index + 1,
+                      {belowCutoff && (
+                        <span className="sr-only">
+                          Below the playoff cutoff.{" "}
+                        </span>
                       )}
+                      {getRank(team, standingsType, group.title, index + 1)}
                     </td>
                     <th className="min-w-0 px-1 py-1.5 text-left font-normal [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-2 [@container(min-width:42rem)]:py-0.5">
                       <button
@@ -361,16 +359,20 @@ export function StandingsTable({
     lines: groups.flatMap((group) => [
       group.title,
       ...group.teams.map((team, index) => {
-        const fallbackRank =
-          group.title === "Out of the Playoffs" ? index + 3 : index + 1;
-        const rank = getRank(team, standingsType, group.title, fallbackRank);
+        const rank = getRank(team, standingsType, group.title, index + 1);
         const wins = getStandingValue("wins", team, selectedSeason);
         const losses = getStandingValue("losses", team, selectedSeason);
         const ties = selectedSeason.usesLegacyTies
           ? `-${getStandingValue("ties", team, selectedSeason)}`
           : "";
         const points = getStandingValue("points", team, selectedSeason);
-        return `${rank}. ${team.name ?? team.abbr ?? "Team"} · ${wins}-${losses}${ties} · ${points} pts`;
+        const cutoff =
+          standingsType === "wildcard" &&
+          group.title === "Wildcard" &&
+          index === 2
+            ? "Out of the Playoffs\n"
+            : "";
+        return `${cutoff}${rank}. ${team.name ?? team.abbr ?? "Team"} · ${wins}-${losses}${ties} · ${points} pts`;
       }),
     ]),
   });
@@ -409,8 +411,7 @@ export function StandingsTable({
             className={cn(
               "min-w-0",
               standingsType === "wildcard" &&
-                (group.title === "Wildcard" ||
-                  group.title === "Out of the Playoffs") &&
+                group.title === "Wildcard" &&
                 "lg:col-span-2",
             )}
           >
