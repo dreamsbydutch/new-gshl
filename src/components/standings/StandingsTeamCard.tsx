@@ -179,7 +179,7 @@ function StandingsCategoryRanks({
                       category?.isLast ? "text-rose-700" : "text-slate-950",
                     )}
                   >
-                    {(medal || category?.isLast) && (
+                    {(medal ?? category?.isLast) && (
                       <span aria-hidden="true" className="text-xs">
                         {category?.isLast ? "\u{1F4A9}" : medal}
                       </span>
