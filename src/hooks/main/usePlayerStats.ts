@@ -211,3 +211,17 @@ export function useLatestPlayerNhlStats(seasonId?: string, enabled = true) {
     isLoading: enabled && Boolean(seasonId) && result === undefined,
   };
 }
+
+/** The previous scoring day may belong to the preceding matchup week. */
+export function usePlayerDayStatsForDate(
+  seasonId: string | null,
+  date: string | null,
+) {
+  const rows = useQuery(
+    api.frontend.playerDayStats,
+    seasonId && date ? { where: { seasonId, date } } : "skip",
+  );
+  return (
+    (rows as unknown as PlayerDayStatLine[] | undefined) ?? EMPTY_DAY_STATS
+  );
+}

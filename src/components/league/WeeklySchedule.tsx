@@ -9,6 +9,7 @@ import {
   WeeklyScheduleSkeleton,
 } from "@gshl-skeletons";
 import type {
+  WeeklyTeamUsage,
   ScoreDisplayProps,
   TeamDisplayProps,
   WeekScheduleItemProps,
@@ -17,6 +18,7 @@ import {
   buildMatchupNavigationHref,
   buildScheduleNavigationHref,
   getMatchupOutcomeClass,
+  formatMatchupPlayerName,
   isScheduleItemComplete,
   isValidScheduleMatchup,
   TEAM_LOGO_DIMENSIONS,
@@ -100,7 +102,8 @@ const WeekScheduleItem = ({
   matchup,
   teams,
   matchupHref,
-}: WeekScheduleItemProps) => {
+  highlighted,
+}: WeekScheduleItemProps & { highlighted: boolean }) => {
   const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
   const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
 
@@ -115,8 +118,9 @@ const WeekScheduleItem = ({
   return (
     <Link
       href={matchupHref}
-      className="flex flex-col items-center py-1 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500"
+      className={`flex flex-col items-center py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 ${highlighted ? "bg-sky-50 shadow-[inset_3px_0_0_#0284c7] hover:bg-sky-100" : "hover:bg-slate-50"}`}
     >
+      {highlighted && <span className="sr-only">Your matchup. </span>}
       <div className="grid w-full grid-cols-10 items-center">
         <TeamDisplay
           team={awayTeam}
@@ -130,6 +134,62 @@ const WeekScheduleItem = ({
   );
 };
 
+function UsageTable({ entries }: { entries: WeeklyTeamUsage[] }) {
+  return (
+    <table className="w-full table-fixed text-center text-xs tabular-nums">
+      <caption className="sr-only">Weekly team adds and goalie starts</caption>
+      <thead>
+        <tr>
+          <td className="w-14" />
+          {entries.map(({ team }) => (
+            <th key={team.id} scope="col" title={team.name ?? "Team"}>
+              {team.logoUrl ? (
+                <Image
+                  src={team.logoUrl}
+                  alt={team.name ?? "Team"}
+                  width={24}
+                  height={24}
+                  className="mx-auto size-6 object-contain"
+                />
+              ) : (
+                <span>{team.abbr ?? team.name}</span>
+              )}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {(["adds", "starts"] as const).map((metric) => (
+          <tr key={metric}>
+            <th
+              scope="row"
+              className="text-left text-[11px] font-medium text-slate-600"
+            >
+              {metric === "adds" ? "Adds" : "G starts"}
+            </th>
+            {entries.map((entry) => {
+              const count = entry[metric];
+              const tone =
+                count == null
+                  ? "text-slate-400"
+                  : metric === "adds" && count >= 4
+                    ? "bg-slate-100 font-bold"
+                    : metric === "starts" && count < 2
+                      ? "bg-amber-50 font-bold text-amber-800"
+                      : "";
+              return (
+                <td key={entry.team.id} className={tone}>
+                  {count ?? "\u2014"}
+                </td>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export function WeeklySchedule() {
   const { session } = useAuthSession();
   const {
@@ -139,7 +199,13 @@ export function WeeklySchedule() {
     isLoading,
     selectedSeasonId,
     selectedWeekId,
+    usage,
+    stars,
+    starsLabel,
   } = useWeeklyScheduleData();
+  const ownTeamId = session?.user.ownerId
+    ? usage.find(({ team }) => team.ownerId === session.user.ownerId)?.team.id
+    : undefined;
   const shareLines = matchups.map((matchup, index) => {
     const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
     const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
@@ -189,6 +255,10 @@ export function WeeklySchedule() {
         {matchups.map((matchup) => (
           <WeekScheduleItem
             key={`week-${matchup.id}`}
+            highlighted={
+              matchup.homeTeamId === ownTeamId ||
+              matchup.awayTeamId === ownTeamId
+            }
             matchup={matchup}
             teams={teams}
             matchupHref={buildMatchupNavigationHref(String(matchup.id), {
@@ -196,11 +266,45 @@ export function WeeklySchedule() {
               view: "week",
               season: selectedSeasonId,
               week: selectedWeekId,
-              side: "away",
+              side: matchup.homeTeamId === ownTeamId ? "home" : "away",
             })}
           />
         ))}
       </div>
+      {usage.length > 0 && (
+        <div className="my-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+          <UsageTable entries={usage.slice(0, Math.ceil(usage.length / 2))} />
+          {usage.length > 1 && (
+            <UsageTable entries={usage.slice(Math.ceil(usage.length / 2))} />
+          )}
+        </div>
+      )}
+      {stars.length > 0 && (
+        <section
+          aria-label={starsLabel}
+          className="mt-2 border-t border-slate-200 pt-1.5"
+        >
+          <h2 className="text-xs font-semibold text-slate-600">{starsLabel}</h2>
+          <ol className="mt-1 grid grid-cols-3 gap-2">
+            {stars.map((star) => (
+              <li key={star.starRank} className="min-w-0 text-xs">
+                <span
+                  className="font-bold text-amber-700"
+                  aria-label={"Star " + star.starRank}
+                >
+                  {"\u2605".repeat(star.starRank)}
+                </span>
+                <span className="block font-semibold">
+                  {formatMatchupPlayerName(star)}
+                </span>
+                <span className="tabular-nums text-slate-600">
+                  {star.numericRating.toFixed(1)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </div>
   );
 }

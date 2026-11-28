@@ -6,10 +6,27 @@
  * Orchestrates the bounded weekly schedule projection for the selected week.
  */
 import { usePowerRankingsPreview } from "../main/usePowerRankings";
-import { useNav, useWeeklyScheduleSummary } from "../main";
+import { useLeagueToday } from "./useLeagueToday";
+import { usePlayerDayStatsForDate } from "../main/usePlayerStats";
+import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
+import {
+  sortWeeklyGames,
+  weeklySchedulePeriod,
+  weeklyGoalieStarts,
+} from "@gshl-utils/features/weekly-schedule";
+import { getStarPlayers } from "@gshl-utils/features/matchup-details";
+import {
+  useNav,
+  useWeeklyScheduleSummary,
+  usePlayerStats,
+  useTeamWeekStats,
+  useWeeks,
+  useTeams,
+  usePlayersByIds,
+} from "../main";
 import {
   type UseWeeklyScheduleDataOptions,
-  type UseWeeklyScheduleDataResult,
+  type PlayerStatRow,
 } from "@gshl-types";
 
 /**
@@ -33,7 +50,7 @@ import {
  */
 export function useWeeklyScheduleData(
   options: UseWeeklyScheduleDataOptions = {},
-): UseWeeklyScheduleDataResult {
+) {
   const { seasonId: optionSeasonId, weekId: optionWeekId } = options;
   const {
     selectedSeasonId: navigationSeasonId,
@@ -53,25 +70,118 @@ export function useWeeklyScheduleData(
   const { data, isLoading, error } = scheduleQuery;
   const { data: powerRankings } = usePowerRankingsPreview(
     selectedSeasonId ?? undefined,
-    8,
+    16,
     selectedWeekId ?? undefined,
   );
 
+  const today = useLeagueToday();
+  const { data: weeks } = useWeeks({
+    weekId: selectedWeekId ?? undefined,
+    seasonId: selectedSeasonId ?? undefined,
+    enabled: hasWeekScope,
+  });
+  const start = normalizeDateOnlyValue(weeks[0]?.startDate);
+  const end = normalizeDateOnlyValue(weeks[0]?.endDate);
+  const { started, completed, yesterday } = weeklySchedulePeriod(
+    start,
+    end,
+    today,
+  );
+  const scope = {
+    seasonId: selectedSeasonId,
+    weekId: selectedWeekId,
+    enabled: hasWeekScope && started,
+  };
+  const { data: teamStats } = useTeamWeekStats(scope);
+  const { weekly, ready: weeklyReady } = usePlayerStats({
+    ...scope,
+    includeDaily: false,
+    includeSplits: false,
+    includeTotals: false,
+  });
+  const daily = usePlayerDayStatsForDate(selectedSeasonId, yesterday);
+  const { data: seasonTeams } = useTeams({
+    seasonId: selectedSeasonId ?? undefined,
+    enabled: hasWeekScope,
+  });
+  const power = new Map(
+    powerRankings?.entries.map((entry) => [entry.team.id, entry]),
+  );
+  const stats = new Map(teamStats.map((row) => [row.gshlTeamId, row]));
+  const ratings = new Map(
+    seasonTeams.map((team) => {
+      const raw = started
+        ? stats.get(team.id)?.Rating
+        : power.get(team.id)?.rating;
+      return [
+        team.id,
+        raw == null || !Number.isFinite(Number(raw)) ? null : Number(raw),
+      ] as const;
+    }),
+  );
+  const starts = weeklyGoalieStarts(weekly);
+  const usage = (weeks.length ? seasonTeams : []).map((team) => ({
+    team,
+    adds: started
+      ? stats.has(team.id)
+        ? Number(stats.get(team.id)?.ADD) || 0
+        : null
+      : 0,
+    starts: started
+      ? weeklyReady && stats.has(team.id)
+        ? (starts.get(team.id) ?? 0)
+        : null
+      : 0,
+  }));
+  const starRows: PlayerStatRow[] = (completed ? weekly : daily)
+    .filter((row) => row.Rating != null && String(row.Rating).trim() !== "")
+    .map((row) => ({
+      id: row.playerId,
+      gshlTeamId: row.gshlTeamId,
+      Rating: row.Rating,
+      ratingVersion: row.ratingVersion,
+      GP: row.GP,
+      GS: row.GS,
+      G: row.G,
+      A: row.A,
+      P: row.P,
+      W: row.W,
+      SV: row.SV,
+    }));
+  // Hydrate contenders at or above the podium cutoff so name tiebreaks stay exact.
+  const preliminary = getStarPlayers(starRows, new Map());
+  const cutoff = preliminary.at(-1)?.Rating;
+  const contenders =
+    cutoff == null
+      ? []
+      : starRows.filter((row) => Number(row.Rating) >= Number(cutoff));
+  const players = usePlayersByIds(contenders.map((row) => row.id));
+  const identities = new Map(players.data.map((player) => [player.id, player]));
+  const stars = players.isLoading
+    ? []
+    : getStarPlayers(
+        contenders.map((row) => ({
+          ...row,
+          fullName: identities.get(row.id)?.fullName,
+          firstName: identities.get(row.id)?.firstName,
+          lastName: identities.get(row.id)?.lastName,
+        })),
+        new Map(),
+      );
   return {
     selectedSeasonId,
     selectedWeekId,
-    matchups: data.matchups.map((matchup) => ({
+    matchups: sortWeeklyGames(data.matchups, ratings).map((matchup) => ({
       ...matchup,
-      awayRank:
-        powerRankings?.entries.find(
-          (entry) => entry.team.id === matchup.awayTeamId,
-        )?.rank ?? null,
-      homeRank:
-        powerRankings?.entries.find(
-          (entry) => entry.team.id === matchup.homeTeamId,
-        )?.rank ?? null,
+      awayRank: power.get(matchup.awayTeamId)?.rank ?? null,
+      homeRank: power.get(matchup.homeTeamId)?.rank ?? null,
     })),
     teams: data.teams,
+    usage,
+    stars,
+    starsLabel: completed
+      ? "Three stars of the week"
+      : "Yesterday's three stars",
     isLoading,
     error,
     ready: !isLoading && !error,
