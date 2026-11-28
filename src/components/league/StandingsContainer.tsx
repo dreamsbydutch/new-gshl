@@ -127,7 +127,7 @@ function StandingsGroupTable({
   const showConference = standingsType === "overall";
 
   return (
-    <section className="mx-auto w-fit max-w-full overflow-hidden rounded-lg border border-slate-200">
+    <section className="mx-auto w-full max-w-full overflow-hidden rounded-lg border border-slate-200 sm:w-fit">
       <div className="flex items-center gap-2.5 border-b border-slate-200 px-3 py-2 sm:px-4">
         {logoUrl ? (
           <Image
@@ -146,7 +146,7 @@ function StandingsGroupTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto bg-white [container-type:inline-size]">
+      <div className="overflow-x-auto bg-white max-sm:[container-type:inline-size]">
         <table className="w-full table-auto border-collapse text-xs sm:w-max sm:table-auto sm:text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-[10px] uppercase tracking-[0.16em] text-slate-500">
