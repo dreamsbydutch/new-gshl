@@ -1,4 +1,4 @@
-﻿import { useMemo } from "react";
+import { useMemo } from "react";
 import type { Season } from "@gshl-types";
 import {
   useTeams,
@@ -13,6 +13,13 @@ import {
 } from "@gshl-utils/features/power-rankings";
 import { isSeasonAwardsInProgress } from "@gshl-utils/features/season-awards";
 import { buildAwardRaces } from "@gshl-utils/features/award-races";
+
+const STANDINGS_TROPHY_RACES = new Set([
+  "team-president",
+  "team-sunview",
+  "team-hickory",
+  "team-brophy",
+]);
 
 export function useStandingsTeamPerformance(season: Season, teamId: string) {
   const { data: teams, isLoading: loadingTeams } = useTeams({
@@ -67,6 +74,7 @@ export function useStandingsTeamPerformance(season: Season, teamId: string) {
       teamAwards: [],
       playerAwards: [],
     }).flatMap((race) => {
+      if (STANDINGS_TROPHY_RACES.has(race.id)) return [];
       const contenders = race.contenders.filter(
         (entry) => entry.teamId === teamId,
       );
