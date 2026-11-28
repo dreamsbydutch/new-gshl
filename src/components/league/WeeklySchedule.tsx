@@ -1,6 +1,7 @@
 "use client";
 
 import { MatchupRankBadge } from "@gshl-components/matchup/MatchupRankBadge";
+import { StarsCard } from "@gshl-components/matchup/StarsCard";
 import Image from "next/image";
 import Link from "next/link";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
@@ -18,7 +19,6 @@ import {
   buildMatchupNavigationHref,
   buildScheduleNavigationHref,
   getMatchupOutcomeClass,
-  formatMatchupPlayerName,
   isScheduleItemComplete,
   isValidScheduleMatchup,
   TEAM_LOGO_DIMENSIONS,
@@ -202,6 +202,7 @@ export function WeeklySchedule() {
     usage,
     stars,
     starsLabel,
+    weeklyStars,
   } = useWeeklyScheduleData();
   const ownTeamId = session?.user.ownerId
     ? usage.find(({ team }) => team.ownerId === session.user.ownerId)?.team.id
@@ -280,30 +281,11 @@ export function WeeklySchedule() {
         </div>
       )}
       {stars.length > 0 && (
-        <section
-          aria-label={starsLabel}
-          className="mt-2 border-t border-slate-200 pt-1.5"
-        >
-          <h2 className="text-xs font-semibold text-slate-600">{starsLabel}</h2>
-          <ol className="mt-1 grid grid-cols-3 gap-2">
-            {stars.map((star) => (
-              <li key={star.starRank} className="min-w-0 text-xs">
-                <span
-                  className="font-bold text-amber-700"
-                  aria-label={"Star " + star.starRank}
-                >
-                  {"\u2605".repeat(star.starRank)}
-                </span>
-                <span className="block font-semibold">
-                  {formatMatchupPlayerName(star)}
-                </span>
-                <span className="tabular-nums text-slate-600">
-                  {star.numericRating.toFixed(1)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <StarsCard
+          stars={stars}
+          title={starsLabel}
+          period={weeklyStars ? "Week" : "Day"}
+        />
       )}
     </div>
   );

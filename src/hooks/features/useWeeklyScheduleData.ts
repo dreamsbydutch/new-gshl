@@ -140,6 +140,14 @@ export function useWeeklyScheduleData(
       gshlTeamId: row.gshlTeamId,
       Rating: row.Rating,
       ratingVersion: row.ratingVersion,
+      nhlPos: row.nhlPos,
+      posGroup: row.posGroup,
+      GA: row.GA,
+      SO: row.SO,
+      SVP: row.SVP,
+      PPP: row.PPP,
+      HIT: row.HIT,
+      SOG: row.SOG,
       GP: row.GP,
       GS: row.GS,
       G: row.G,
@@ -166,7 +174,7 @@ export function useWeeklyScheduleData(
           firstName: identities.get(row.id)?.firstName,
           lastName: identities.get(row.id)?.lastName,
         })),
-        new Map(),
+        new Map(seasonTeams.map((team) => [team.id, team])),
       );
   return {
     selectedSeasonId,
@@ -179,6 +187,7 @@ export function useWeeklyScheduleData(
     teams: data.teams,
     usage,
     stars,
+    weeklyStars: completed,
     starsLabel: completed
       ? "Three stars of the week"
       : "Yesterday's three stars",
