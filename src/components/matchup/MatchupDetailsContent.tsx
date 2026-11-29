@@ -85,10 +85,32 @@ function CategoryResultsCard({
     return "text-slate-500";
   };
 
+  const categoryValue = (category: CategoryResult, side: "away" | "home") => {
+    const value = side === "away" ? category.awayValue : category.homeValue;
+    return (
+      <>
+        {value}
+        <MatchupTodayValue
+          activity={activity}
+          categories={details.season?.categories}
+          stat={category.key}
+          side={side}
+        />
+        <PerformanceRecordBadge
+          records={records}
+          entityId={details.teams[side]?.id ?? ""}
+          value={value}
+          stat={category.key}
+        />
+        <span className="sr-only">, {outcomeFor(category, side)}</span>
+      </>
+    );
+  };
+
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm sm:rounded-2xl sm:p-4">
+    <section className="rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm sm:rounded-2xl sm:p-4 lg:mx-auto lg:w-fit lg:max-w-full lg:p-2">
       <h2 className="sr-only">{title}</h2>
-      <div className="overflow-hidden">
+      <div className="overflow-hidden lg:hidden">
         <table className="w-full table-fixed border-collapse text-xs sm:text-sm">
           <caption className="sr-only">
             {awayLabel} (away) and {homeLabel} (home) matchup category
@@ -152,27 +174,6 @@ function CategoryResultsCard({
                 );
               })}
             </tr>
-            <tr className="border-b border-slate-200">
-              <td
-                colSpan={3}
-                className="px-2 pb-2 text-center text-xs font-normal text-slate-600"
-              >
-                {status}
-                {updatedAt ? (
-                  <span className="mt-1 block text-[10px] font-normal normal-case tracking-normal text-slate-500">
-                    Data last updated{" "}
-                    {new Intl.DateTimeFormat("en-CA", {
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                      timeZone: "America/Toronto",
-                      timeZoneName: "short",
-                    }).format(updatedAt)}
-                  </span>
-                ) : null}
-              </td>
-            </tr>
           </thead>
           <tbody>
             {categories.length === 0 ? (
@@ -193,22 +194,7 @@ function CategoryResultsCard({
                 <td
                   className={`px-2 py-1.5 text-center tabular-nums ${valueClassFor(category, "away")}`}
                 >
-                  {category.awayValue}
-                  <MatchupTodayValue
-                    activity={activity}
-                    categories={details.season?.categories}
-                    stat={category.key}
-                    side="away"
-                  />
-                  <PerformanceRecordBadge
-                    records={records}
-                    entityId={awayTeam?.id ?? ""}
-                    value={category.awayValue}
-                    stat={category.key}
-                  />
-                  <span className="sr-only">
-                    , {outcomeFor(category, "away")}
-                  </span>
+                  {categoryValue(category, "away")}
                 </td>
                 <th
                   scope="row"
@@ -221,27 +207,94 @@ function CategoryResultsCard({
                 <td
                   className={`px-2 py-1.5 text-center tabular-nums ${valueClassFor(category, "home")}`}
                 >
-                  {category.homeValue}
-                  <MatchupTodayValue
-                    activity={activity}
-                    categories={details.season?.categories}
-                    stat={category.key}
-                    side="home"
-                  />
-                  <PerformanceRecordBadge
-                    records={records}
-                    entityId={homeTeam?.id ?? ""}
-                    value={category.homeValue}
-                    stat={category.key}
-                  />
-                  <span className="sr-only">
-                    , {outcomeFor(category, "home")}
-                  </span>
+                  {categoryValue(category, "home")}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+      </div>
+      <div className="hidden overflow-x-auto lg:block">
+        <table className="w-full border-collapse text-center text-sm tabular-nums">
+          <caption className="sr-only">{title}</caption>
+          <thead className="bg-slate-50 text-xs text-slate-600">
+            <tr>
+              <th scope="col" className="px-3 py-2 text-left">
+                Team
+              </th>
+              {categories.map((category) => (
+                <th key={category.key} scope="col" className="px-2 py-2">
+                  {category.label}
+                </th>
+              ))}
+              <th scope="col" className="px-3 py-2">
+                Score
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {(["away", "home"] as const).map((side) => {
+              const team = details.teams[side];
+              return (
+                <tr key={side} className="border-t border-slate-200">
+                  <th scope="row" className="px-3 py-2 text-left">
+                    <div className="flex items-center gap-2">
+                      {team?.logoUrl && (
+                        <MatchupRankBadge teamId={team.id}>
+                          <Image
+                            src={team.logoUrl}
+                            alt=""
+                            width={28}
+                            height={28}
+                            className="h-7 w-7 shrink-0 object-contain"
+                          />
+                        </MatchupRankBadge>
+                      )}
+                      <span>{team?.name ?? side}</span>
+                    </div>
+                  </th>
+                  {categories.map((category) => (
+                    <td
+                      key={category.key}
+                      className={
+                        category.winner === side
+                          ? "bg-sky-50 px-2 py-2 font-bold text-slate-900"
+                          : "px-2 py-2 text-slate-600"
+                      }
+                    >
+                      {categoryValue(category, side)}
+                    </td>
+                  ))}
+                  <td className="bg-slate-50 px-3 py-2 text-lg font-bold">
+                    {scores[side]}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!categories.length && (
+          <p className="py-2 text-center text-sm text-slate-500">
+            No category data available yet.
+          </p>
+        )}
+      </div>
+      <div className="border-t border-slate-200 px-2 py-1 text-center text-xs text-slate-600">
+        {" "}
+        {status}
+        {updatedAt ? (
+          <span className="mt-1 block text-[10px] font-normal normal-case tracking-normal text-slate-500">
+            Data last updated{" "}
+            {new Intl.DateTimeFormat("en-CA", {
+              month: "short",
+              day: "numeric",
+              hour: "numeric",
+              minute: "2-digit",
+              timeZone: "America/Toronto",
+              timeZoneName: "short",
+            }).format(updatedAt)}
+          </span>
+        ) : null}
       </div>
     </section>
   );
@@ -269,13 +322,11 @@ function MatchupSummaryLayout({
 
   return (
     <div className="grid gap-3 sm:gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-4">
-      {categoryPanel}
-      <MatchupPlayersToWatch
-        details={details}
-        previewOnly
-        className="lg:order-first lg:col-span-2"
-      />
-      <MatchupNHLGames details={details} showActivePreview={false} />
+      <div className="lg:col-span-2">{categoryPanel}</div>
+      <MatchupPlayersToWatch details={details} previewOnly />
+      <div className="min-w-0 lg:[&:nth-child(2)]:col-span-2">
+        <MatchupNHLGames details={details} showActivePreview={false} />
+      </div>
     </div>
   );
 }
