@@ -651,6 +651,11 @@ export function MatchupDetailsContent({
               team={selectedTeam}
               nhlTeams={details?.nhlTeams ?? []}
               players={selectedPlayers}
+              opponentDays={
+                details?.playerDays?.[
+                  selectedSide === "away" ? "home" : "away"
+                ] ?? []
+              }
               playerDays={details?.playerDays?.[selectedSide] ?? []}
               currentRoster={details?.currentRosters?.[selectedSide]}
               seasonCategories={season?.categories}

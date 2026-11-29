@@ -53,6 +53,7 @@ export function PlayerStatsTable({
   nhlTeams,
   players,
   playerDays = [],
+  opponentDays,
   records = null,
   headline,
   seasonCategories,
@@ -63,6 +64,7 @@ export function PlayerStatsTable({
   team: MatchupDetailsTeam | null;
   nhlTeams: MatchupDetailsNhlTeam[];
   players: MatchupPlayerWeekRow[];
+  opponentDays?: MatchupPlayerDayRow[];
   playerDays?: MatchupPlayerDayRow[];
   records?: MatchupRecords | null;
   headline?: string;
@@ -74,14 +76,16 @@ export function PlayerStatsTable({
     week,
     players,
     playerDays,
+    opponentDays,
     categories: seasonCategories,
     currentRoster,
   });
   const injuryReport = useInjuryReport();
-  const injuries = injuryReport.data?.injuries ?? [];
+  const injuries =
+    table.view === "day" ? [] : (injuryReport.data?.injuries ?? []);
   const currentDailySlots = new Map(
     playerDays
-      .filter((player) => player.date === table.schedule.selectedDay?.date)
+      .filter((player) => player.date === table.date)
       .map((player) => [player.id, player.dailyPos]),
   );
   const playersByInjury = sortMatchupPlayersByInjury(
@@ -95,7 +99,7 @@ export function PlayerStatsTable({
     playersByInjury,
     table.isActive ? table.roster : playersByInjury,
     (player) => Boolean(matchupPlayerInjuryDesignation(player, injuries)),
-    table.view === "today",
+    table.view !== "week",
   );
   const { schedule, isActive, columns } = table;
   const getColumnClassName = (
@@ -153,7 +157,9 @@ export function PlayerStatsTable({
     headline ??
     (table.view === "today"
       ? "Today's player statistics"
-      : "Full week player statistics");
+      : table.view === "day"
+        ? "Daily player statistics"
+        : "Full week player statistics");
 
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm sm:rounded-2xl">
@@ -192,25 +198,49 @@ export function PlayerStatsTable({
         </div>
       </div>
 
-      {isActive && (
+      {(isActive || table.dates.length > 0) && (
         <div className="border-b border-slate-200 px-3 py-2 sm:px-4">
           {" "}
           <div
-            className="inline-flex rounded-lg bg-slate-100 p-1"
+            className="inline-flex flex-wrap items-center rounded-lg bg-slate-100 p-1"
             role="group"
             aria-label="Player statistics period"
           >
-            {(["today", "week"] as const).map((view) => (
-              <button
-                key={view}
-                type="button"
-                aria-pressed={table.view === view}
-                onClick={() => table.setView(view)}
-                className={`min-h-9 rounded-md px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${table.view === view ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+            {(["today", "week"] as const)
+              .filter((view) => view !== "today" || isActive)
+              .map((view) => (
+                <button
+                  key={view}
+                  type="button"
+                  aria-pressed={table.view === view}
+                  onClick={() => table.setView(view)}
+                  className={`min-h-9 rounded-md px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${table.view === view ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
+                >
+                  {view === "today" ? "Today" : "Full week"}
+                </button>
+              ))}
+            {table.dates.length > 0 && (
+              <select
+                aria-label="Choose matchup day"
+                className="min-h-9 rounded-md px-2 text-xs"
+                value={table.view === "day" ? table.date : ""}
+                onChange={(event) => table.setView(event.target.value)}
               >
-                {view === "today" ? "Today" : "Full week"}
-              </button>
-            ))}
+                <option value="" disabled>
+                  Choose day
+                </option>
+                {table.dates.map((date) => (
+                  <option key={date} value={date}>
+                    {new Intl.DateTimeFormat("en-CA", {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                      timeZone: "UTC",
+                    }).format(new Date(date + "T12:00:00Z"))}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
         </div>
       )}
@@ -224,7 +254,7 @@ export function PlayerStatsTable({
         </p>
       ) : null}
 
-      {isActive && schedule.error ? (
+      {isActive && table.view !== "day" && schedule.error ? (
         <p role="alert" className="px-3 py-2 text-xs text-slate-600 sm:px-4">
           {schedule.error}{" "}
           <button
@@ -345,7 +375,7 @@ export function PlayerStatsTable({
                     <>
                       {activeGroups.map((group) => (
                         <Fragment key={group.label}>
-                          {isActive ? (
+                          {isActive || table.view === "day" ? (
                             <tr>
                               <th
                                 scope="rowgroup"
@@ -362,7 +392,7 @@ export function PlayerStatsTable({
                           {group.players.map((player) => (
                             <tr
                               key={player.id}
-                              className={`group border-b border-slate-200 transition-colors last:border-0 hover:bg-slate-100 ${isActive && table.rosterIds.has(player.id) && playerActivity(player, schedule.games) === "live" ? "bg-emerald-50" : "odd:bg-white even:bg-slate-50"}`}
+                              className={`group border-b border-slate-200 transition-colors last:border-0 hover:bg-slate-100 ${isActive && table.view !== "day" && table.rosterIds.has(player.id) && playerActivity(player, schedule.games) === "live" ? "bg-emerald-50" : "odd:bg-white even:bg-slate-50"}`}
                             >
                               {tableColumns.map((column) => {
                                 if (column.key === "today")
@@ -391,7 +421,9 @@ export function PlayerStatsTable({
                                           player,
                                           schedule.games,
                                         ).length === 0 ? (
-                                        <span className="sr-only">No game today</span>
+                                        <span className="sr-only">
+                                          No game today
+                                        </span>
                                       ) : (
                                         getPlayerTodayGames(
                                           player,
@@ -451,14 +483,14 @@ export function PlayerStatsTable({
                                     : "",
                                 ].join(" ");
                                 const isTodayNonAppearance =
-                                  table.view === "today" &&
+                                  table.view !== "week" &&
                                   !hasMatchupPlayerContribution(player);
                                 const isPlayerIdentityColumn =
                                   column.key === "player" ||
                                   column.key === "pos" ||
                                   column.key === "dailyPos";
                                 const content =
-                                  ((table.view === "today" &&
+                                  ((table.view !== "week" &&
                                     (!table.hasToday ||
                                       isTodayNonAppearance)) ||
                                     (!table.rosterIds.has(player.id) &&
@@ -543,14 +575,14 @@ export function PlayerStatsTable({
                                 : "",
                             ].join(" ");
                             const isTodayNonAppearance =
-                              table.view === "today" &&
+                              table.view !== "week" &&
                               !hasMatchupPlayerContribution(player);
                             const isPlayerIdentityColumn =
                               column.key === "player" ||
                               column.key === "pos" ||
                               column.key === "dailyPos";
                             const content =
-                              table.view === "today" &&
+                              table.view !== "week" &&
                               (!table.hasToday || isTodayNonAppearance) &&
                               !isPlayerIdentityColumn
                                 ? ""

@@ -18,7 +18,7 @@ import {
   todayPlayerRows,
   type MatchupPlayerSort,
   type MatchupPlayerSortDirection,
-  type MatchupPlayerView,
+  hasMatchupPlayerContribution,
 } from "@gshl-utils/features/matchup-activity";
 
 import { matchupRosterForDate } from "@gshl-utils/features/matchup-roster";
@@ -28,6 +28,7 @@ export function useMatchupPlayerTable(input: {
   week: MatchupDetailsWeek | null;
   players: MatchupPlayerWeekRow[];
   playerDays: MatchupPlayerDayRow[];
+  opponentDays?: MatchupPlayerDayRow[];
   categories?: readonly string[];
   currentRoster?: PlayerStatRow[];
 }) {
@@ -37,24 +38,41 @@ export function useMatchupPlayerTable(input: {
     input.week,
     schedule.selectedDay?.date,
   );
-  const [chosenView, setView] = useState<MatchupPlayerView>("week");
+  const [chosenView, setView] = useState("week");
   const [sort, setSort] = useState<MatchupPlayerSort>("Rating");
   const [sortDirection, setSortDirection] =
     useState<MatchupPlayerSortDirection>("desc");
-  const view = isActive ? chosenView : "week";
-  const date = schedule.selectedDay?.date ?? "";
-  const today = todayPlayerRows(input.players, input.playerDays, date);
+  const dates = [
+    ...new Set(
+      [...input.playerDays, ...(input.opponentDays ?? [])]
+        .filter(hasMatchupPlayerContribution)
+        .map((row) => row.date),
+    ),
+  ].sort();
+  const historical = dates.includes(chosenView);
+  const view = historical
+    ? "day"
+    : isActive && chosenView === "today"
+      ? "today"
+      : "week";
+  const date = historical ? chosenView : (schedule.selectedDay?.date ?? "");
+  const today = todayPlayerRows(
+    historical ? [] : input.players,
+    input.playerDays,
+    date,
+  );
   const todayIds = new Set(
     input.playerDays.filter((p) => p.date === date).map((p) => p.id),
   );
-  const roster =
-    input.currentRoster ??
-    matchupRosterForDate(input.players, input.playerDays, date);
-  const source = view === "today" ? today : input.players;
+  const roster = historical
+    ? today
+    : (input.currentRoster ??
+      matchupRosterForDate(input.players, input.playerDays, date));
+  const source = view !== "week" ? today : input.players;
   const allPlayers = new Map<string, PlayerStatRow>(
     source.map((player) => [player.id, player]),
   );
-  if (isActive) {
+  if (isActive && !historical) {
     for (const member of roster) {
       const existing = allPlayers.get(member.id);
       allPlayers.set(
@@ -78,7 +96,7 @@ export function useMatchupPlayerTable(input: {
   }
   const players = sortMatchupPlayers(
     [...allPlayers.values()],
-    schedule.games,
+    historical ? [] : schedule.games,
     sort,
     sortDirection,
   );
@@ -89,12 +107,13 @@ export function useMatchupPlayerTable(input: {
     .filter((column) => column.key !== "nhlTeam")
     .filter(
       (column) =>
-        view !== "today" ||
+        view === "week" ||
         !["date", "pos", "Rating", "days", "GS", "GP"].includes(column.key),
     );
-  if (view === "today")
-    columns.splice(1, 0, { key: "dailyPos", label: "Slot" });
+  if (view !== "week") columns.splice(1, 0, { key: "dailyPos", label: "Slot" });
   return {
+    dates,
+    date,
     schedule,
     isActive,
     view,
