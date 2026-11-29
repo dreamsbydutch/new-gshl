@@ -6,6 +6,7 @@ import { useMatchupNHLGames } from "@gshl-hooks/features/useMatchupNHLGames";
 import { useInjuryReport } from "@gshl-hooks/main/useInjuryReport";
 import type { MatchupDetailsPayload } from "@gshl-types";
 import {
+  countScheduledStarters,
   formatMatchupPlayerName,
   matchupPlayerInjuryDesignation,
   sortMatchupPlayersByInjury,
@@ -48,6 +49,35 @@ export function MatchupNHLGames({
             {schedule.selectedDay?.dateLabel}
           </span>
         </div>
+        {schedule.selectedDay &&
+          schedule.data?.published &&
+          !schedule.isLoading && (
+            <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-1.5 text-xs">
+              <span className="font-medium text-slate-600">Starters</span>
+              {(["away", "home"] as const).map((side) => {
+                const players = schedule.rows.flatMap((row) =>
+                  side === "away" ? row.awayPlayers : row.homePlayers,
+                );
+                const count =
+                  injuryReport.data || !players.length
+                    ? countScheduledStarters(players, injuries)
+                    : null;
+                return (
+                  <span key={side} className="inline-flex items-center gap-1.5">
+                    <GameTeamLogo team={details.teams[side]} size={20} />
+                    <span
+                      className="text-sm font-semibold tabular-nums"
+                      title={
+                        count === null ? "Awaiting injury report" : undefined
+                      }
+                    >
+                      {count ?? "\u2014"}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          )}
         {schedule.error ? (
           <p role="alert" className="px-3 py-2 text-xs text-slate-700">
             {schedule.error}{" "}

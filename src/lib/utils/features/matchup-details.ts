@@ -175,6 +175,17 @@ export function getMatchupTodayGames(
     .filter((row) => row.awayPlayers.length > 0 || row.homePlayers.length > 0);
 }
 
+export function countScheduledStarters(
+  players: readonly PlayerStatRow[],
+  injuries: readonly PlayerInjury[],
+) {
+  return new Set(
+    players
+      .filter((player) => !matchupPlayerInjuryDesignation(player, injuries))
+      .map((player) => player.id),
+  ).size;
+}
+
 /** Match today's schedule against current affiliations, not a historical week. */
 export function getPlayerTodayGames(
   player: PlayerStatRow,

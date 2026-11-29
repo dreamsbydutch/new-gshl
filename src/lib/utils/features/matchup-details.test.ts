@@ -12,6 +12,7 @@ import {
   getPlayerStatCardColumns,
   getPlayerTodayGames,
   getMatchupTodayGames,
+  countScheduledStarters,
   isMatchupInPlay,
   isMatchupDetailsComplete,
   renderPlayerStatCell,
@@ -475,4 +476,24 @@ void test("weekly status columns remain visible when the payload has no status v
     }
     assert.equal(renderPlayerStatCell(player("G", { [key]: 2 }), key), "2");
   }
+});
+
+void test("starter totals count each scheduled player once and exclude reported injuries", () => {
+  const healthy = { id: "a", fullName: "Healthy Player", nhlTeam: ["TOR"] };
+  const injured = { id: "b", fullName: "Injured Player", nhlTeam: ["TOR"] };
+  const report = [
+    {
+      id: "inj",
+      name: injured.fullName,
+      team: "TOR",
+      status: "out",
+      designation: "OUT",
+      description: null,
+      comment: null,
+      updatedAt: null,
+      returnDate: null,
+    },
+  ];
+  assert.equal(countScheduledStarters([healthy, healthy, injured], report), 1);
+  assert.equal(countScheduledStarters([], report), 0);
 });
