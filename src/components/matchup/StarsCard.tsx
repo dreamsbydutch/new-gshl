@@ -96,9 +96,9 @@ function StarPodiumCard({
         {formatMatchupPlayerPositions(star)}
       </div>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:mt-0 sm:contents">
-        <div className="text-[10px] text-slate-500 sm:mt-1 sm:text-xs sm:font-semibold sm:text-slate-600">
+        <div className="text-xs font-semibold tabular-nums text-slate-900 sm:mt-1 sm:text-sm">
           {formatStatValue(star.numericRating, 2)}
-          <span className="ml-1 text-[10px] font-normal uppercase text-slate-400">
+          <span className="ml-1 text-[10px] font-medium uppercase text-slate-600">
             {period} rating / 100
           </span>
         </div>
@@ -106,10 +106,10 @@ function StarPodiumCard({
           {statItems.map(({ v, l }) => (
             <span
               key={l}
-              className="text-[10px] text-slate-500 sm:text-slate-400"
+              className="whitespace-nowrap text-xs font-semibold tabular-nums text-slate-900"
             >
               {v}
-              <span className="ml-0.5 text-slate-400 sm:text-slate-300">
+              <span className="ml-0.5 font-normal text-slate-600">
                 {l}
               </span>
             </span>

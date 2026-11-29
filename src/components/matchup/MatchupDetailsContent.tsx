@@ -108,7 +108,7 @@ function CategoryResultsCard({
   };
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm sm:rounded-2xl sm:p-4 lg:mx-auto lg:w-fit lg:max-w-full lg:p-2">
+    <section className="rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm sm:rounded-2xl sm:p-4 lg:mx-auto lg:w-full lg:max-w-5xl lg:p-2">
       <h2 className="sr-only">{title}</h2>
       <div className="overflow-hidden lg:hidden">
         <table className="w-full table-fixed border-collapse text-xs sm:text-sm">
@@ -223,7 +223,7 @@ function CategoryResultsCard({
                 Team
               </th>
               {categories.map((category) => (
-                <th key={category.key} scope="col" className="px-2 py-2">
+                <th key={category.key} scope="col" className="px-3 py-2">
                   {category.label}
                 </th>
               ))}
@@ -258,8 +258,8 @@ function CategoryResultsCard({
                       key={category.key}
                       className={
                         category.winner === side
-                          ? "bg-sky-50 px-2 py-2 font-bold text-slate-900"
-                          : "px-2 py-2 text-slate-600"
+                          ? "bg-sky-50 px-3 py-2 font-bold text-slate-900"
+                          : "px-3 py-2 text-slate-600"
                       }
                     >
                       {categoryValue(category, side)}
