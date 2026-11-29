@@ -2,6 +2,7 @@
 
 import { MatchupRankBadge, MatchupRanksContext } from "./MatchupRankBadge";
 import { usePowerRankingsPreview } from "@gshl-hooks/main/usePowerRankings";
+import { useTeams } from "@gshl-hooks/main/useTeam";
 import { useMatchupRecords } from "@gshl-hooks/main/useMatchupRecords";
 import type { MatchupRecords } from "@gshl-lib/types/performance-records";
 import { PerformanceRecordBadge } from "./PerformanceRecordBadge";
@@ -68,6 +69,14 @@ function CategoryResultsCard({
   details: MatchupDetailsPayload;
 }) {
   const activity = useMatchupActivity(details);
+  const { data: hosts, isLoading: venueLoading } = useTeams({
+    teamId: details.matchup.homeTeamId,
+    enabled: Boolean(details.matchup.homeTeamId),
+  });
+  const host = hosts[0];
+  const hostName = host?.name ?? homeTeam?.name;
+  const venue =
+    host?.arenaName ?? (hostName ? hostName + " Arena" : "Venue TBD");
 
   const awayLabel = awayTeam?.abbr ?? awayTeam?.name ?? "Away";
   const homeLabel = homeTeam?.abbr ?? homeTeam?.name ?? "Home";
@@ -282,6 +291,12 @@ function CategoryResultsCard({
       <div className="border-t border-slate-200 px-2 py-1 text-center text-xs text-slate-600">
         {" "}
         {status}
+        {!venueLoading && (
+          <span className="ml-2 inline-block font-medium text-slate-700">
+            <span className="sr-only">Venue: </span>
+            {venue}
+          </span>
+        )}
         {updatedAt ? (
           <span className="mt-1 block text-[10px] font-normal normal-case tracking-normal text-slate-500">
             Data last updated{" "}
