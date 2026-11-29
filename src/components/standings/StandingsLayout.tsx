@@ -13,7 +13,7 @@ export function StandingsLayout({ children }: { children: React.ReactNode }) {
   const standingsTypes: LabeledToggleOption[] = [
     { key: "overall", label: "Overall" },
     { key: "conference", label: "Conference" },
-    { key: "playoff", label: "Playoffs" },
+    { key: "playoff", label: "Playoff" },
     { key: "power", label: "Power" },
     ...(navigation.midseasonViewsOpen
       ? [{ key: "awards", label: "Awards" }]
