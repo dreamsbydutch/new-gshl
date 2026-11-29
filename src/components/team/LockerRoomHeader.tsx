@@ -1,5 +1,7 @@
 "use client";
 
+import { ArenaNameEditor } from "./ArenaNameEditor";
+import { TeamHeadingSelect } from "./TeamHeadingSelect";
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 import { useState } from "react";
@@ -32,14 +34,19 @@ const TeamLogo = ({ currentTeam }: TeamLogoProps) => {
 const TeamInfo = ({
   currentTeam,
   formattedOwnerName,
+  selectable,
   headingLevel = 1,
-}: TeamInfoProps) => {
+}: TeamInfoProps & { selectable?: boolean }) => {
   const Heading = headingLevel === 1 ? "h1" : "h2";
 
   return (
     <div className="flex min-w-0 flex-col">
       <Heading className="break-words text-base font-bold leading-tight text-slate-950 sm:text-lg">
-        {currentTeam.name}
+        {selectable ? (
+          <TeamHeadingSelect name={currentTeam.name ?? "Select team"} />
+        ) : (
+          currentTeam.name
+        )}
       </Heading>
       <span className="mt-1 text-xs text-slate-500 sm:text-sm">
         {formattedOwnerName}
@@ -57,15 +64,27 @@ export function LockerRoomHeader({
   currentTeam,
   headingLevel,
   yahooTeamId,
+  canEditArena,
+  selectable,
 }: LockerRoomHeaderProps) {
   return (
     <header className="mb-2 flex items-center gap-2 border-b border-slate-200 py-2">
       <TeamLogo currentTeam={currentTeam} />
-      <TeamInfo
-        currentTeam={currentTeam}
-        formattedOwnerName={formatOwnerName(currentTeam)}
-        headingLevel={headingLevel}
-      />
+      <div className="min-w-0">
+        <TeamInfo
+          currentTeam={currentTeam}
+          selectable={selectable}
+          formattedOwnerName={formatOwnerName(currentTeam)}
+          headingLevel={headingLevel}
+        />
+        {canEditArena ? (
+          <ArenaNameEditor key={currentTeam.franchiseId} team={currentTeam} />
+        ) : (
+          <p className="mt-1 break-words text-xs text-slate-600">
+            {currentTeam.arenaName ?? (currentTeam.name ?? "Team") + " Arena"}
+          </p>
+        )}
+      </div>
       {yahooTeamId && (
         <a
           href={`https://hockey.fantasysports.yahoo.com/hockey/44541/${encodeURIComponent(yahooTeamId)}`}

@@ -8,28 +8,22 @@ import {
   isScheduleItemComplete,
 } from "@gshl-utils";
 
-export function GameResult({
-  matchup,
-  selectedTeamId,
-  week,
-}: GameResultProps) {
-  if (!isScheduleItemComplete({ mode: "weekEnd", week: week ?? undefined })) {
-    return null;
-  }
-
+export function GameResult({ matchup, selectedTeamId }: GameResultProps) {
   const result = getTeamMatchupResult(matchup, selectedTeamId);
   const styleClass = getTeamScheduleResultClass({
     matchup,
     selectedTeamId,
   });
-  const scoreText = formatMatchupScore({
-    matchup,
-    perspectiveTeamId: selectedTeamId,
-  });
+  const scoreText = isScheduleItemComplete({ mode: "scores", matchup })
+    ? formatMatchupScore({
+        matchup,
+        perspectiveTeamId: selectedTeamId,
+      })
+    : "—";
 
   return (
-    <div className={`col-span-2 my-auto text-center font-varela text-sm ${styleClass}`}>
-      <span className="pr-2">{result ?? ""}</span>
+    <div className={`my-auto text-center font-varela text-sm ${styleClass}`}>
+      {result && <span className="pr-1">{result}</span>}
       <span>{scoreText}</span>
     </div>
   );

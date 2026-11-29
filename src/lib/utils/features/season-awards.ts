@@ -130,6 +130,14 @@ const PLAYER_AWARD_ORDER: AwardsListType[] = [
   AwardsList.LADY_BYNG,
 ];
 
+export function areMidseasonStandingsViewsOpen(
+  season: Pick<Season, "endDate"> | null | undefined,
+  leagueDay: string,
+): boolean {
+  const endDay = normalizeDateOnlyValue(season?.endDate);
+  return Boolean(endDay && leagueDay > endDay.slice(0, 4) + "-01-15");
+}
+
 /**
  * Returns whether an awards page should show the live contender view.
  */

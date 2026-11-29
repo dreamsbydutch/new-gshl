@@ -1,3 +1,5 @@
+import type { GSHLTeam } from "./database";
+
 export interface WeeklyScheduleMatchupSummary {
   id: string;
   homeTeamId: string;
@@ -28,4 +30,9 @@ export interface UseWeeklyScheduleSummaryOptions {
   seasonId: string | null;
   weekId: string | null;
   enabled?: boolean;
+}
+
+export interface WeeklyTeamUsage {
+  team: Pick<GSHLTeam, "id" | "name" | "abbr" | "logoUrl" | "ownerId">;
+  adds: number | null;
 }

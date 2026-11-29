@@ -7,6 +7,7 @@ import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { useMatchupPlayerTable } from "@gshl-hooks/features/useMatchupPlayerTable";
 import { useInjuryReport } from "@gshl-hooks/main/useInjuryReport";
 import {
+  columnsForMatchupPosition,
   getPlayerTodayGames,
   matchupPlayerInjuryDesignation,
   sortMatchupPlayersByInjury,
@@ -40,6 +41,11 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { groupMatchupPlayers } from "@gshl-utils/features/matchup-roster";
 
+function playerTableValue(player: PlayerStatRow, key: PlayerStatColumn["key"]) {
+  const value = renderPlayerStatCell(player, key);
+  return value === "-" ? "" : value;
+}
+
 export function PlayerStatsTable({
   matchup,
   week,
@@ -47,6 +53,7 @@ export function PlayerStatsTable({
   nhlTeams,
   players,
   playerDays = [],
+  opponentDays,
   records = null,
   headline,
   seasonCategories,
@@ -57,6 +64,7 @@ export function PlayerStatsTable({
   team: MatchupDetailsTeam | null;
   nhlTeams: MatchupDetailsNhlTeam[];
   players: MatchupPlayerWeekRow[];
+  opponentDays?: MatchupPlayerDayRow[];
   playerDays?: MatchupPlayerDayRow[];
   records?: MatchupRecords | null;
   headline?: string;
@@ -68,14 +76,16 @@ export function PlayerStatsTable({
     week,
     players,
     playerDays,
+    opponentDays,
     categories: seasonCategories,
     currentRoster,
   });
   const injuryReport = useInjuryReport();
-  const injuries = injuryReport.data?.injuries ?? [];
+  const injuries =
+    table.view === "day" ? [] : (injuryReport.data?.injuries ?? []);
   const currentDailySlots = new Map(
     playerDays
-      .filter((player) => player.date === table.schedule.selectedDay?.date)
+      .filter((player) => player.date === table.date)
       .map((player) => [player.id, player.dailyPos]),
   );
   const playersByInjury = sortMatchupPlayersByInjury(
@@ -89,26 +99,9 @@ export function PlayerStatsTable({
     playersByInjury,
     table.isActive ? table.roster : playersByInjury,
     (player) => Boolean(matchupPlayerInjuryDesignation(player, injuries)),
-    table.view === "today",
+    table.view !== "week",
   );
-  const activeGroups = groups.filter(
-    (group) => group.label !== "Injured / inactive",
-  );
-  const injuredPlayers =
-    groups.find((group) => group.label === "Injured / inactive")?.players ?? [];
   const { schedule, isActive, columns } = table;
-  const tableColumns: (
-    | PlayerStatColumn
-    | { key: "today"; label: string; className?: string }
-  )[] = columns.filter((column) => column.key !== "nhlTeam");
-  if (isActive) {
-    tableColumns.splice(
-      tableColumns.findIndex((column) => column.key === "player") + 1,
-      0,
-      { key: "today", label: "Today's game" },
-    );
-  }
-
   const getColumnClassName = (
     columnKey: string,
     columnClassName?: string,
@@ -164,7 +157,9 @@ export function PlayerStatsTable({
     headline ??
     (table.view === "today"
       ? "Today's player statistics"
-      : "Full week player statistics");
+      : table.view === "day"
+        ? "Daily player statistics"
+        : "Full week player statistics");
 
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm sm:rounded-2xl">
@@ -203,48 +198,58 @@ export function PlayerStatsTable({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-3 py-2 sm:px-4">
-        <div className="flex items-center gap-2">
-          {isActive ? (
-            <div
-              className="inline-flex rounded-lg bg-slate-100 p-1"
-              role="group"
-              aria-label="Player statistics period"
+      <div className="border-b border-slate-200 px-3 py-2 sm:px-4">
+        <div
+          className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1"
+          role="group"
+          aria-label="Player statistics period"
+        >
+          {(["week", "today"] as const).map((view) => (
+            <button
+              key={view}
+              type="button"
+              aria-pressed={table.view === view}
+              onClick={() => table.setView(view)}
+              className={`min-h-10 rounded-md border border-slate-300 px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${table.view === view ? "bg-slate-900 text-white" : "bg-white text-slate-700"}`}
             >
-              {(["today", "week"] as const).map((view) => (
-                <button
-                  key={view}
-                  type="button"
-                  aria-pressed={table.view === view}
-                  onClick={() => table.setView(view)}
-                  className={`min-h-9 rounded-md px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${table.view === view ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
-                >
-                  {view === "today" ? "Today" : "Full week"}
-                </button>
+              {view === "today" ? "Today" : "Full week"}
+            </button>
+          ))}
+          {table.dates.length > 0 && (
+            <select
+              aria-label="Choose matchup day"
+              className="min-h-9 rounded-md px-2 text-xs"
+              value={table.view === "day" ? table.date : ""}
+              onChange={(event) => table.setView(event.target.value)}
+            >
+              <option value="" disabled>
+                Choose day
+              </option>
+              {table.dates.map((date) => (
+                <option key={date} value={date}>
+                  {new Intl.DateTimeFormat("en-CA", {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                    timeZone: "UTC",
+                  }).format(new Date(date + "T12:00:00Z"))}
+                </option>
               ))}
-            </div>
-          ) : null}
+            </select>
+          )}
         </div>
-        <label className="flex min-h-9 items-center gap-2 text-xs text-slate-600">
-          <input
-            type="checkbox"
-            checked={table.advanced}
-            onChange={(event) => table.setAdvanced(event.target.checked)}
-          />
-          More stats
-        </label>
       </div>
       {table.view === "today" ? (
         <p className="border-b border-slate-200 px-3 py-2 text-xs text-slate-500 sm:px-4">
           {schedule.selectedDay?.dateLabel} · Day stats include bench
           performances; only starting slots count toward team totals.
           {!table.hasToday
-            ? " Today's roster and stats have not been recorded yet."
+            ? " No player stats recorded for today in this matchup."
             : ""}
         </p>
       ) : null}
 
-      {isActive && schedule.error ? (
+      {isActive && table.view !== "day" && schedule.error ? (
         <p role="alert" className="px-3 py-2 text-xs text-slate-600 sm:px-4">
           {schedule.error}{" "}
           <button
@@ -256,330 +261,385 @@ export function PlayerStatsTable({
           </button>
         </p>
       ) : null}
-      <TableViewport
-        ariaLabel={`${teamName} comprehensive player statistics`}
-        scrollHint="Scroll to review every player statistic"
-        viewportClassName="rounded-none border-0 focus-visible:ring-inset focus-visible:ring-offset-0"
-      >
-        <table className="w-max min-w-full border-collapse text-xs sm:text-sm">
-          <caption className="sr-only">
-            {teamName} comprehensive player statistics
-          </caption>
-          <thead className="bg-slate-50">
-            <tr className="border-b border-slate-200">
-              {tableColumns.map((column) => {
-                const sortable = column.key !== "today";
-                const isSorted = sortable && table.sort === column.key;
-                const direction =
-                  table.sortDirection === "asc" ? "ascending" : "descending";
-                return (
-                  <th
-                    key={column.key}
-                    scope="col"
-                    aria-sort={isSorted ? direction : undefined}
-                    className={getColumnClassName(
-                      column.key,
-                      column.className,
-                      true,
-                    )}
-                  >
-                    {sortable ? (
-                      <button
-                        type="button"
-                        onClick={() => table.toggleSort(column.key)}
-                        className="inline-flex min-h-6 items-center gap-1 rounded text-inherit hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                        title={`Sort by ${column.label}${isSorted ? `, currently ${direction}` : ""}`}
-                      >
-                        <span>{column.label}</span>
-                        <span
-                          aria-hidden="true"
-                          className={
-                            isSorted ? "text-slate-700" : "text-slate-300"
-                          }
-                        >
-                          {isSorted
-                            ? table.sortDirection === "asc"
-                              ? "↑"
-                              : "↓"
-                            : "↕"}
-                        </span>
-                      </button>
-                    ) : (
-                      column.label
-                    )}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {table.players.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={tableColumns.length}
-                  className="py-8 text-center text-sm text-slate-500"
-                >
-                  No player stats available yet.
-                </td>
-              </tr>
-            ) : (
-              <>
-                {activeGroups.map((group) => (
-                  <Fragment key={group.label}>
-                    {isActive ? (
-                      <tr>
-                        <th
-                          scope="rowgroup"
-                          className="sticky left-0 z-20 border-y-2 border-slate-300 bg-slate-100 px-3 py-1 text-left text-xs font-semibold text-slate-700"
-                        >
-                          {group.label}
-                        </th>
-                        <td
-                          colSpan={tableColumns.length - 1}
-                          className="border-y-2 border-slate-300 bg-slate-100"
-                        />
-                      </tr>
-                    ) : null}
-                    {group.players.map((player) => (
-                      <tr
-                        key={player.id}
-                        className={`group border-b border-slate-200 transition-colors last:border-0 hover:bg-slate-100 ${isActive && table.rosterIds.has(player.id) && playerActivity(player, schedule.games) === "live" ? "bg-emerald-50" : "odd:bg-white even:bg-slate-50"}`}
-                      >
-                        {tableColumns.map((column) => {
-                          if (column.key === "today")
-                            return (
-                              <td
-                                key="today"
-                                className={getColumnClassName("today")}
-                              >
-                                {schedule.isLoading ? (
-                                  <span className="text-slate-400">
-                                    Loading…
-                                  </span>
-                                ) : !table.rosterIds.has(player.id) ? (
-                                  <span className="text-[10px] text-slate-400">
-                                    Off roster today
-                                  </span>
-                                ) : !schedule.data ? (
-                                  <span className="text-slate-400">
-                                    Unavailable
-                                  </span>
-                                ) : !schedule.data.published ? (
-                                  <span className="text-slate-400">
-                                    Not scheduled
-                                  </span>
-                                ) : getPlayerTodayGames(player, schedule.games)
-                                    .length === 0 ? (
-                                  <span
-                                    aria-label="No game today"
-                                    className="text-slate-400"
-                                  >
-                                    -
-                                  </span>
-                                ) : (
-                                  getPlayerTodayGames(
-                                    player,
-                                    schedule.games,
-                                  ).map((game) => (
-                                    <Link
-                                      key={game.id}
-                                      href={`/nhl/matchup/${game.id}`}
-                                      prefetch={false}
-                                      aria-label={`${formatMatchupPlayerName(player)}: ${game.awayTeam.abbrev} at ${game.homeTeam.abbrev}. ${nhlGameStatus(game)}. View NHL matchup.`}
-                                      title={`${game.awayTeam.abbrev} at ${game.homeTeam.abbrev} · ${nhlGameStatus(game)}`}
-                                      className="inline-flex min-h-6 items-center justify-center gap-1 rounded px-1 text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                                    >
-                                      <NHLLogo
-                                        team={{
-                                          name: game.awayTeam.abbrev,
-                                          logoUrl: "",
-                                        }}
-                                        size={18}
-                                        className="!mx-0 shrink-0"
-                                      />
-                                      <span
-                                        aria-hidden="true"
-                                        className="text-[10px] text-slate-400"
-                                      >
-                                        @
-                                      </span>
-                                      <NHLLogo
-                                        team={{
-                                          name: game.homeTeam.abbrev,
-                                          logoUrl: "",
-                                        }}
-                                        size={18}
-                                        className="!mx-0 shrink-0"
-                                      />
-                                      <span className="ml-1 text-[10px] text-slate-500">
-                                        {nhlGameStatus(game)}
-                                        {typeof game.awayTeam.score ===
-                                          "number" &&
-                                        typeof game.homeTeam.score === "number"
-                                          ? ` · ${game.awayTeam.score}–${game.homeTeam.score}`
-                                          : ""}
-                                      </span>
-                                    </Link>
-                                  ))
-                                )}
-                              </td>
-                            );
-                          const cellClassName = [
-                            getColumnClassName(column.key, column.className),
-                            column.key === "player"
-                              ? "group-hover:bg-slate-100"
-                              : "",
-                          ].join(" ");
-                          const isTodayNonAppearance =
-                            table.view === "today" &&
-                            !hasMatchupPlayerContribution(player);
-                          const isPlayerIdentityColumn =
-                            column.key === "player" ||
-                            column.key === "pos" ||
-                            column.key === "dailyPos";
-                          const content =
-                            ((table.view === "today" &&
-                              (!table.hasToday || isTodayNonAppearance)) ||
-                              (!table.rosterIds.has(player.id) &&
-                                !hasMatchupPlayerContribution(player))) &&
-                            !isPlayerIdentityColumn
-                              ? "-"
-                              : renderPlayerStatCell(player, column.key);
+      {(["Skaters", "Goalies"] as const).map((label) => {
+        const goalie = label === "Goalies";
+        const positionGroups = groups
+          .map((group) => ({
+            ...group,
+            players: group.players.filter(
+              (player) =>
+                (player.posGroup === "G" ||
+                  player.nhlPos?.includes("G") === true ||
+                  player.dailyPos === "G") === goalie,
+            ),
+          }))
+          .filter((group) => group.players.length);
+        const activeGroups = positionGroups.filter(
+          (group) => group.label !== "Injured / inactive",
+        );
+        const injuredPlayers =
+          positionGroups.find((group) => group.label === "Injured / inactive")
+            ?.players ?? [];
 
-                          return column.key === "player" ? (
-                            <th
-                              key={`${player.id}-${column.key}`}
-                              scope="row"
-                              className={cellClassName}
-                              aria-label={formatMatchupPlayerName(player)}
-                            >
-                              <div className="flex min-w-0 items-center gap-1.5">
-                                {renderNhlTeamCell(player)}
-                                <span
-                                  className="truncate"
-                                  title={formatMatchupPlayerName(player)}
-                                >
-                                  {abbreviatePlayerName(content)}
-                                </span>
-                              </div>
-                            </th>
-                          ) : (
-                            <td
-                              key={`${player.id}-${column.key}`}
-                              className={cellClassName}
-                            >
-                              {content}
-                              {table.view === "week" &&
-                              column.key !== "Rating" ? (
-                                <PerformanceRecordBadge
-                                  records={records}
-                                  entityId={(team?.id ?? "") + ":" + player.id}
-                                  stat={column.key}
-                                  value={content}
-                                />
-                              ) : null}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </Fragment>
-                ))}
-                {injuredPlayers.length > 0 ? (
-                  <tr className="border-y border-red-100 bg-red-50/70">
-                    <td
-                      colSpan={tableColumns.length}
-                      className="px-3 py-1 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-red-700 sm:px-4 sm:text-xs"
-                    >
-                      Injured / inactive
-                    </td>
-                  </tr>
-                ) : null}
-                {injuredPlayers.map((player) => (
-                  <tr
-                    key={player.id}
-                    className="group border-b border-red-100 bg-red-50 transition-colors hover:bg-red-50"
-                  >
+        const tableColumns: (
+          | PlayerStatColumn
+          | { key: "today"; label: string; className?: string }
+        )[] = columnsForMatchupPosition(columns, goalie);
+        if (table.view === "today") {
+          tableColumns.splice(
+            tableColumns.findIndex((column) => column.key === "player") + 1,
+            0,
+            { key: "today", label: "Today's game" },
+          );
+        }
+
+        return (
+          <div key={label}>
+            <h3 className="border-b border-slate-200 px-3 py-2 text-sm font-semibold text-slate-800">
+              {label}
+            </h3>
+            <TableViewport
+              ariaLabel={`${teamName} ${label} statistics`}
+              scrollHint="Scroll to review every player statistic"
+              viewportClassName="rounded-none border-0 focus-visible:ring-inset focus-visible:ring-offset-0"
+            >
+              <table className="w-max min-w-full border-collapse text-xs sm:text-sm">
+                <caption className="sr-only">
+                  {teamName} {label} statistics
+                </caption>
+                <thead className="bg-slate-50">
+                  <tr className="border-b border-slate-200">
                     {tableColumns.map((column) => {
-                      if (column.key === "today")
-                        return (
-                          <td
-                            key="today"
-                            className={getColumnClassName("today")}
-                          >
-                            <span className="text-[10px] text-red-600">
-                              Injured
-                            </span>
-                          </td>
-                        );
-                      const cellClassName = [
-                        getColumnClassName(column.key, column.className),
-                        column.key === "player" ? "group-hover:bg-red-50" : "",
-                      ].join(" ");
-                      const isTodayNonAppearance =
-                        table.view === "today" &&
-                        !hasMatchupPlayerContribution(player);
-                      const isPlayerIdentityColumn =
-                        column.key === "player" ||
-                        column.key === "pos" ||
-                        column.key === "dailyPos";
-                      const content =
-                        table.view === "today" &&
-                        (!table.hasToday || isTodayNonAppearance) &&
-                        !isPlayerIdentityColumn
-                          ? "-"
-                          : renderPlayerStatCell(player, column.key);
-                      const designation = matchupPlayerInjuryDesignation(
-                        player,
-                        injuries,
-                      );
-
-                      return column.key === "player" ? (
+                      const sortable = column.key !== "today";
+                      const isSorted = sortable && table.sort === column.key;
+                      const direction =
+                        table.sortDirection === "asc"
+                          ? "ascending"
+                          : "descending";
+                      return (
                         <th
-                          key={`${player.id}-${column.key}`}
-                          scope="row"
-                          className={cellClassName}
-                          aria-label={formatMatchupPlayerName(player)}
+                          key={column.key}
+                          scope="col"
+                          aria-sort={isSorted ? direction : undefined}
+                          className={getColumnClassName(
+                            column.key,
+                            column.className,
+                            true,
+                          )}
                         >
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            {renderNhlTeamCell(player)}
-                            <span
-                              className="truncate text-red-700"
-                              title={formatMatchupPlayerName(player)}
+                          {sortable ? (
+                            <button
+                              type="button"
+                              onClick={() => table.toggleSort(column.key)}
+                              className="inline-flex min-h-6 items-center gap-1 rounded text-inherit hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                              title={`Sort by ${column.label}${isSorted ? `, currently ${direction}` : ""}`}
                             >
-                              {abbreviatePlayerName(content)}
-                            </span>
-                            {designation ? (
-                              <span className="inline-flex shrink-0 rounded bg-red-100 px-1 py-0.5 text-[10px] font-semibold leading-tight text-red-700">
-                                {designation}
+                              <span>{column.label}</span>
+                              <span
+                                aria-hidden="true"
+                                className={
+                                  isSorted ? "text-slate-700" : "text-slate-300"
+                                }
+                              >
+                                {isSorted
+                                  ? table.sortDirection === "asc"
+                                    ? "↑"
+                                    : "↓"
+                                  : "↕"}
                               </span>
-                            ) : null}
-                          </div>
+                            </button>
+                          ) : (
+                            column.label
+                          )}
                         </th>
-                      ) : (
-                        <td
-                          key={`${player.id}-${column.key}`}
-                          className={cellClassName}
-                        >
-                          {content}
-                          {table.view === "week" && column.key !== "Rating" ? (
-                            <PerformanceRecordBadge
-                              records={records}
-                              entityId={(team?.id ?? "") + ":" + player.id}
-                              stat={column.key}
-                              value={content}
-                            />
-                          ) : null}
-                        </td>
                       );
                     })}
                   </tr>
-                ))}
-              </>
-            )}
-          </tbody>
-        </table>
-      </TableViewport>
+                </thead>
+                <tbody>
+                  {positionGroups.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={tableColumns.length}
+                        className="py-8 text-center text-sm text-slate-500"
+                      >
+                        No player stats available yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    <>
+                      {activeGroups.map((group) => (
+                        <Fragment key={group.label}>
+                          {isActive || table.view === "day" ? (
+                            <tr>
+                              <th
+                                scope="rowgroup"
+                                className="sticky left-0 z-20 border-y-2 border-slate-300 bg-slate-100 px-3 py-1 text-left text-xs font-semibold text-slate-700"
+                              >
+                                {group.label}
+                              </th>
+                              <td
+                                colSpan={tableColumns.length - 1}
+                                className="border-y-2 border-slate-300 bg-slate-100"
+                              />
+                            </tr>
+                          ) : null}
+                          {group.players.map((player) => (
+                            <tr
+                              key={player.id}
+                              className={`group border-b border-slate-200 transition-colors last:border-0 hover:bg-slate-100 ${isActive && table.view !== "day" && table.rosterIds.has(player.id) && playerActivity(player, schedule.games) === "live" ? "bg-emerald-50" : "odd:bg-white even:bg-slate-50"}`}
+                            >
+                              {tableColumns.map((column) => {
+                                if (column.key === "today")
+                                  return (
+                                    <td
+                                      key="today"
+                                      className={getColumnClassName("today")}
+                                    >
+                                      {schedule.isLoading ? (
+                                        <span className="text-slate-400">
+                                          Loading…
+                                        </span>
+                                      ) : !table.rosterIds.has(player.id) ? (
+                                        <span className="text-[10px] text-slate-400">
+                                          Off roster today
+                                        </span>
+                                      ) : !schedule.data ? (
+                                        <span className="text-slate-400">
+                                          Unavailable
+                                        </span>
+                                      ) : !schedule.data.published ? (
+                                        <span className="text-slate-400">
+                                          Not scheduled
+                                        </span>
+                                      ) : getPlayerTodayGames(
+                                          player,
+                                          schedule.games,
+                                        ).length === 0 ? (
+                                        <span className="sr-only">
+                                          No game today
+                                        </span>
+                                      ) : (
+                                        getPlayerTodayGames(
+                                          player,
+                                          schedule.games,
+                                        ).map((game) => (
+                                          <Link
+                                            key={game.id}
+                                            href={`/nhl/matchup/${game.id}`}
+                                            prefetch={false}
+                                            aria-label={`${formatMatchupPlayerName(player)}: ${game.awayTeam.abbrev} at ${game.homeTeam.abbrev}. ${nhlGameStatus(game)}. View NHL matchup.`}
+                                            title={`${game.awayTeam.abbrev} at ${game.homeTeam.abbrev} · ${nhlGameStatus(game)}`}
+                                            className="inline-flex min-h-6 items-center justify-center gap-1 rounded px-1 text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                          >
+                                            <NHLLogo
+                                              team={{
+                                                name: game.awayTeam.abbrev,
+                                                logoUrl: "",
+                                              }}
+                                              size={18}
+                                              className="!mx-0 shrink-0"
+                                            />
+                                            <span
+                                              aria-hidden="true"
+                                              className="text-[10px] text-slate-400"
+                                            >
+                                              @
+                                            </span>
+                                            <NHLLogo
+                                              team={{
+                                                name: game.homeTeam.abbrev,
+                                                logoUrl: "",
+                                              }}
+                                              size={18}
+                                              className="!mx-0 shrink-0"
+                                            />
+                                            <span className="ml-1 text-[10px] text-slate-500">
+                                              {nhlGameStatus(game)}
+                                              {typeof game.awayTeam.score ===
+                                                "number" &&
+                                              typeof game.homeTeam.score ===
+                                                "number"
+                                                ? ` · ${game.awayTeam.score}–${game.homeTeam.score}`
+                                                : ""}
+                                            </span>
+                                          </Link>
+                                        ))
+                                      )}
+                                    </td>
+                                  );
+                                const cellClassName = [
+                                  getColumnClassName(
+                                    column.key,
+                                    column.className,
+                                  ),
+                                  column.key === "player"
+                                    ? "group-hover:bg-slate-100"
+                                    : "",
+                                ].join(" ");
+                                const isTodayNonAppearance =
+                                  table.view !== "week" &&
+                                  !hasMatchupPlayerContribution(player);
+                                const isPlayerIdentityColumn =
+                                  column.key === "player" ||
+                                  column.key === "pos" ||
+                                  column.key === "dailyPos";
+                                const content =
+                                  ((table.view !== "week" &&
+                                    (!table.hasToday ||
+                                      isTodayNonAppearance)) ||
+                                    (!table.rosterIds.has(player.id) &&
+                                      !hasMatchupPlayerContribution(player))) &&
+                                  !isPlayerIdentityColumn
+                                    ? ""
+                                    : playerTableValue(player, column.key);
+
+                                return column.key === "player" ? (
+                                  <th
+                                    key={`${player.id}-${column.key}`}
+                                    scope="row"
+                                    className={cellClassName}
+                                    aria-label={formatMatchupPlayerName(player)}
+                                  >
+                                    <div className="flex min-w-0 items-center gap-1.5">
+                                      {renderNhlTeamCell(player)}
+                                      <span
+                                        className="truncate"
+                                        title={formatMatchupPlayerName(player)}
+                                      >
+                                        {abbreviatePlayerName(content)}
+                                      </span>
+                                    </div>
+                                  </th>
+                                ) : (
+                                  <td
+                                    key={`${player.id}-${column.key}`}
+                                    className={cellClassName}
+                                  >
+                                    {content}
+                                    {table.view === "week" &&
+                                    content !== "" &&
+                                    column.key !== "Rating" ? (
+                                      <PerformanceRecordBadge
+                                        records={records}
+                                        entityId={
+                                          (team?.id ?? "") + ":" + player.id
+                                        }
+                                        stat={column.key}
+                                        value={content}
+                                      />
+                                    ) : null}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          ))}
+                        </Fragment>
+                      ))}
+                      {injuredPlayers.length > 0 ? (
+                        <tr className="border-y border-red-100 bg-red-50/70">
+                          <td
+                            colSpan={tableColumns.length}
+                            className="px-3 py-1 text-left text-[10px] font-semibold uppercase tracking-[0.12em] text-red-700 sm:px-4 sm:text-xs"
+                          >
+                            Injured / inactive
+                          </td>
+                        </tr>
+                      ) : null}
+                      {injuredPlayers.map((player) => (
+                        <tr
+                          key={player.id}
+                          className="group border-b border-red-100 bg-red-50 transition-colors hover:bg-red-50"
+                        >
+                          {tableColumns.map((column) => {
+                            if (column.key === "today")
+                              return (
+                                <td
+                                  key="today"
+                                  className={getColumnClassName("today")}
+                                >
+                                  <span className="text-[10px] text-red-600">
+                                    Injured
+                                  </span>
+                                </td>
+                              );
+                            const cellClassName = [
+                              getColumnClassName(column.key, column.className),
+                              column.key === "player"
+                                ? "group-hover:bg-red-50"
+                                : "",
+                            ].join(" ");
+                            const isTodayNonAppearance =
+                              table.view !== "week" &&
+                              !hasMatchupPlayerContribution(player);
+                            const isPlayerIdentityColumn =
+                              column.key === "player" ||
+                              column.key === "pos" ||
+                              column.key === "dailyPos";
+                            const content =
+                              table.view !== "week" &&
+                              (!table.hasToday || isTodayNonAppearance) &&
+                              !isPlayerIdentityColumn
+                                ? ""
+                                : playerTableValue(player, column.key);
+                            const designation = matchupPlayerInjuryDesignation(
+                              player,
+                              injuries,
+                            );
+
+                            return column.key === "player" ? (
+                              <th
+                                key={`${player.id}-${column.key}`}
+                                scope="row"
+                                className={cellClassName}
+                                aria-label={formatMatchupPlayerName(player)}
+                              >
+                                <div className="flex min-w-0 items-center gap-1.5">
+                                  {renderNhlTeamCell(player)}
+                                  <span
+                                    className="truncate text-red-700"
+                                    title={formatMatchupPlayerName(player)}
+                                  >
+                                    {abbreviatePlayerName(content)}
+                                  </span>
+                                  {designation ? (
+                                    <span className="inline-flex shrink-0 rounded bg-red-100 px-1 py-0.5 text-[10px] font-semibold leading-tight text-red-700">
+                                      {designation}
+                                    </span>
+                                  ) : null}
+                                </div>
+                              </th>
+                            ) : (
+                              <td
+                                key={`${player.id}-${column.key}`}
+                                className={cellClassName}
+                              >
+                                {content}
+                                {table.view === "week" &&
+                                content !== "" &&
+                                column.key !== "Rating" ? (
+                                  <PerformanceRecordBadge
+                                    records={records}
+                                    entityId={
+                                      (team?.id ?? "") + ":" + player.id
+                                    }
+                                    stat={column.key}
+                                    value={content}
+                                  />
+                                ) : null}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </>
+                  )}
+                </tbody>
+              </table>
+            </TableViewport>
+          </div>
+        );
+      })}
     </section>
   );
 }

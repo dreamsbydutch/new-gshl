@@ -50,6 +50,7 @@ export function buildAwardRaces({
       id: string;
       name: string;
       logoUrl: string | null;
+      teamId?: string;
       value: number;
       tie: number;
       stat?: string;
@@ -69,10 +70,11 @@ export function buildAwardRaces({
           displayOrder(`${key}:${a.id}`) - displayOrder(`${key}:${b.id}`) ||
           a.id.localeCompare(b.id),
       );
-    return finalists.map(({ id, name, logoUrl, stat }) => ({
+    return finalists.map(({ id, teamId, name, logoUrl, stat }) => ({
       id,
       name,
       logoUrl,
+      teamId,
       ...(ranked ? { stat } : {}),
     }));
   };
@@ -126,6 +128,7 @@ export function buildAwardRaces({
           return [
             {
               id: team.id,
+              teamId: team.id,
               name: team.name ?? team.abbr ?? "GSHL",
               logoUrl: team.logoUrl ?? null,
               value,
@@ -179,11 +182,16 @@ export function buildAwardRaces({
         );
         const player = players.find((p) => p.id === row.playerId);
         if (value === null || !player) return [];
-        const team = (row.gshlTeamIds ?? [])
-          .map((id) => teams.find((t) => t.id === id))
-          .find(Boolean);
+        const team = player.gshlTeamId
+          ? teams.find(
+              (t) =>
+                t.id === player.gshlTeamId ||
+                t.franchiseId === player.gshlTeamId,
+            )
+          : undefined;
         return [
           {
+            teamId: team?.id,
             id: player.id,
             name: player.fullName,
             logoUrl: team?.logoUrl ?? null,

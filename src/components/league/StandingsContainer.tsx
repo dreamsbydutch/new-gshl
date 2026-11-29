@@ -24,6 +24,12 @@ import {
   canShareCommissionerContent,
 } from "@gshl-utils/features/whatsapp-share";
 
+const METRIC_VISIBILITY = {
+  pointsPercentage: "hidden [@container(min-width:30rem)]:table-cell",
+  streak: "hidden [@container(min-width:21rem)]:table-cell",
+  power: "hidden [@container(min-width:25rem)]:table-cell",
+} as const;
+
 const STANDINGS_PURPOSES = {
   overall: {
     label: "League table",
@@ -34,7 +40,7 @@ const STANDINGS_PURPOSES = {
     label: "Conference race",
     description: "Each conference shown independently",
   },
-  wildcard: {
+  playoff: {
     label: "Playoff race",
     description:
       "The top three in each conference, two wildcards, and the six teams outside the field.",
@@ -51,9 +57,7 @@ function getRank(
 ): number | string {
   if (
     standingsType === "conference" ||
-    (standingsType === "wildcard" &&
-      groupTitle !== "Wildcard" &&
-      groupTitle !== "Out of the Playoffs")
+    (standingsType === "playoff" && groupTitle !== "Wildcard")
   ) {
     return fallbackRank;
   }
@@ -62,8 +66,7 @@ function getRank(
   if (!stats) return fallbackRank;
 
   const rank =
-    standingsType === "wildcard" &&
-    (groupTitle === "Wildcard" || groupTitle === "Out of the Playoffs")
+    standingsType === "playoff" && groupTitle === "Wildcard"
       ? stats.wildcardRk
       : stats.overallRk;
   const numericRank = Number(rank);
@@ -100,11 +103,8 @@ function getStandingRecord(team: StandingsTeamRow, season: Season): string {
 }
 
 function getGroupDescription(standingsType: string, groupTitle: string) {
-  if (standingsType === "wildcard") {
-    if (groupTitle === "Wildcard") return "Two best remaining teams";
-    if (groupTitle === "Out of the Playoffs") {
-      return "Six teams outside the playoff field";
-    }
+  if (standingsType === "playoff") {
+    if (groupTitle === "Wildcard") return "Top two qualify for the playoffs";
     return "Top three playoff seeds";
   }
 
@@ -127,7 +127,7 @@ function StandingsGroupTable({
   const showConference = standingsType === "overall";
 
   return (
-    <section className="mx-auto w-fit max-w-full overflow-hidden rounded-lg border border-slate-200">
+    <section className="mx-auto w-full max-w-5xl overflow-hidden rounded-lg border border-slate-200">
       <div className="flex items-center gap-2.5 border-b border-slate-200 px-3 py-2 sm:px-4">
         {logoUrl ? (
           <Image
@@ -146,43 +146,47 @@ function StandingsGroupTable({
         </div>
       </div>
 
-      <div className="overflow-x-auto bg-white">
-        <table className="w-full table-auto border-collapse text-xs sm:w-max sm:table-auto sm:text-sm">
+      <div className="overflow-x-auto bg-white [container-type:inline-size]">
+        <table className="w-full table-auto border-collapse text-xs [@container(min-width:30rem)]:text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-[10px] uppercase tracking-[0.16em] text-slate-500">
-              <th className="w-10 px-1.5 py-2.5 text-center font-semibold sm:w-12 sm:px-3 sm:py-3">
+              <th className="w-10 px-1.5 py-2.5 text-center font-semibold [@container(min-width:30rem)]:w-12 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                 Rank
               </th>
-              <th className="min-w-0 px-1.5 py-2.5 text-left font-semibold sm:px-3 sm:py-3">
+              <th className="min-w-0 px-1.5 py-2.5 text-left font-semibold [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                 Team
               </th>
               {showConference ? (
                 <th
                   scope="col"
-                  className="hidden px-2 py-3 text-center font-semibold lg:table-cell"
+                  className="hidden px-2 py-3 text-center font-semibold [@container(min-width:18rem)]:table-cell"
                 >
                   Conf
                 </th>
               ) : null}
-              <th className="w-[4.5rem] px-1.5 py-2.5 text-center font-semibold text-slate-700 sm:px-3 sm:py-3">
+              <th className="w-[4.5rem] px-1.5 py-2.5 text-center font-semibold text-slate-700 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                 Record
               </th>
-              <th className="w-14 px-1.5 py-2.5 text-center font-semibold sm:px-3 sm:py-3">
+              <th className="w-14 px-1.5 py-2.5 text-center font-semibold [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                 PTS
               </th>
               {[
                 [
                   "Pts %",
                   "Standings points divided by the maximum available points",
+                  METRIC_VISIBILITY.pointsPercentage,
                 ],
-                ["Streak", "Current matchup streak"],
-                ["Power", "Season power rank"],
-              ].map(([label, description]) => (
+                ["Streak", "Current matchup streak", METRIC_VISIBILITY.streak],
+                ["Power", "Season power rank", METRIC_VISIBILITY.power],
+              ].map(([label, description, visibility]) => (
                 <th
                   key={label}
                   scope="col"
                   title={description}
-                  className="hidden px-2 py-3 text-center font-semibold lg:table-cell"
+                  className={cn(
+                    "px-2 py-3 text-center font-semibold",
+                    visibility,
+                  )}
                 >
                   <abbr
                     title={description}
@@ -196,6 +200,10 @@ function StandingsGroupTable({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {group.teams.map((team, index) => {
+              const belowCutoff =
+                standingsType === "playoff" &&
+                group.title === "Wildcard" &&
+                index === 2;
               const isOpen = openTeamId === team.id;
               const summary = standingsMatchupSummary(team.seasonStats, season);
               const detailsId = `standings-team-${group.title
@@ -206,21 +214,21 @@ function StandingsGroupTable({
                 <Fragment key={team.id}>
                   <tr
                     className={cn(
-                      "group transition-colors hover:bg-slate-50",
+                      "group relative transition-colors [--conf-logo:calc(var(--team-logo)_-_0.375rem)] [--team-logo:clamp(2rem,7cqi,2.5rem)] hover:bg-slate-50",
+                      belowCutoff &&
+                        "[&>*]:border-t-2 [&>*]:border-dashed [&>*]:border-slate-400",
                       isOpen && "bg-slate-50",
                     )}
                   >
-                    <td className="px-1.5 py-2.5 text-center font-mono text-[11px] font-semibold tabular-nums text-slate-500 sm:px-3 sm:py-3 sm:text-xs">
-                      {getRank(
-                        team,
-                        standingsType,
-                        group.title,
-                        group.title === "Out of the Playoffs"
-                          ? index + 3
-                          : index + 1,
+                    <td className="px-1.5 py-2.5 text-center font-mono text-[11px] font-semibold tabular-nums text-slate-500 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3 [@container(min-width:30rem)]:text-xs">
+                      {belowCutoff && (
+                        <span className="sr-only">
+                          Below the playoff cutoff.{" "}
+                        </span>
                       )}
+                      {getRank(team, standingsType, group.title, index + 1)}
                     </td>
-                    <th className="min-w-0 px-1 py-1.5 text-left font-normal sm:px-2 sm:py-2 lg:py-0.5">
+                    <th className="min-w-0 px-1 py-0.5 text-left font-normal [@container(min-width:30rem)]:px-2">
                       <button
                         type="button"
                         aria-expanded={isOpen}
@@ -230,24 +238,24 @@ function StandingsGroupTable({
                             currentTeamId === team.id ? null : team.id,
                           )
                         }
-                        className="flex w-full min-w-0 items-center gap-1.5 rounded-lg bg-transparent px-0.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1 sm:gap-2.5 sm:px-1"
+                        className="flex w-full min-w-0 items-center gap-1.5 rounded-lg bg-transparent px-0.5 py-0 text-left outline-none after:absolute after:inset-0 after:z-10 after:cursor-pointer focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1 [@container(min-width:30rem)]:gap-2.5 [@container(min-width:30rem)]:px-1"
                       >
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center sm:h-8 sm:w-8">
+                        <div className="flex size-[var(--team-logo)] shrink-0 items-center justify-center">
                           {team.logoUrl ? (
                             <Image
                               src={team.logoUrl}
                               alt=""
-                              width={30}
-                              height={30}
-                              className="h-6 w-6 object-contain sm:h-7 sm:w-7"
+                              width={40}
+                              height={40}
+                              className="h-full w-full object-contain"
                             />
                           ) : (
-                            <span className="text-[9px] font-semibold text-slate-400 sm:text-[10px]">
+                            <span className="text-[9px] font-semibold text-slate-400 [@container(min-width:30rem)]:text-[10px]">
                               {(team.name ?? "TM").slice(0, 2).toUpperCase()}
                             </span>
                           )}
                         </div>
-                        <span className="min-w-0 flex-1 whitespace-normal text-pretty break-words font-semibold leading-snug text-slate-900">
+                        <span className="sr-only [overflow-wrap:anywhere] [@container(min-width:44rem)]:not-sr-only [@container(min-width:44rem)]:min-w-0 [@container(min-width:44rem)]:flex-1 [@container(min-width:44rem)]:font-semibold">
                           {team.name}
                         </span>
                         <ChevronDown
@@ -260,42 +268,61 @@ function StandingsGroupTable({
                       </button>
                     </th>
                     {showConference ? (
-                      <td className="hidden px-2 py-2 text-center lg:table-cell">
-                        <span className="inline-flex items-center gap-1.5">
+                      <td className="hidden px-2 py-1 text-center [@container(min-width:18rem)]:table-cell">
+                        <span className="relative inline-flex size-[var(--conf-logo)] items-center justify-center align-middle">
                           {team.confLogoUrl ? (
                             <Image
                               src={team.confLogoUrl}
                               alt={team.confName ?? "Conference"}
-                              width={20}
-                              height={20}
-                              className="h-5 w-5 object-contain"
+                              width={32}
+                              height={32}
+                              className="h-full w-full object-contain"
                             />
-                          ) : null}
-                          <span className="font-mono text-xs tabular-nums">
-                            {team.seasonStats &&
-                            team.seasonStats.conferenceRk > 0
-                              ? "#" + team.seasonStats.conferenceRk
-                              : "\u2014"}
-                          </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-600">
+                              {team.confName?.slice(0, 2) ?? "\u2014"}
+                            </span>
+                          )}
+                          {team.seasonStats &&
+                            team.seasonStats.conferenceRk > 0 && (
+                              <span className="absolute -right-2 -top-1 rounded bg-white px-1 text-[10px] font-bold tabular-nums leading-tight text-slate-900 ring-1 ring-slate-200">
+                                <span className="sr-only">
+                                  Conference rank{" "}
+                                </span>
+                                #{team.seasonStats.conferenceRk}
+                              </span>
+                            )}
                         </span>
                       </td>
                     ) : null}
-                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 sm:px-3 sm:py-3">
+                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                       {getStandingRecord(team, season)}
                     </td>
-                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 sm:px-3 sm:py-3">
+                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
                       {getStandingValue("points", team, season)}
                     </td>
                     {[
-                      summary.pointsPercentage,
-                      team.seasonStats?.streak ?? "-",
-                      team.seasonStats && team.seasonStats.powerRk > 0
-                        ? `#${team.seasonStats.powerRk}`
-                        : "-",
-                    ].map((value, metricIndex) => (
+                      [
+                        summary.pointsPercentage,
+                        METRIC_VISIBILITY.pointsPercentage,
+                      ],
+                      [
+                        team.seasonStats?.streak ?? "-",
+                        METRIC_VISIBILITY.streak,
+                      ],
+                      [
+                        team.seasonStats && team.seasonStats.powerRk > 0
+                          ? `#${team.seasonStats.powerRk}`
+                          : "-",
+                        METRIC_VISIBILITY.power,
+                      ],
+                    ].map(([value, visibility], metricIndex) => (
                       <td
                         key={metricIndex}
-                        className="hidden px-2 py-2 text-center font-mono text-xs tabular-nums text-slate-600 lg:table-cell"
+                        className={cn(
+                          "px-2 py-2 text-center font-mono text-xs tabular-nums text-slate-600",
+                          visibility,
+                        )}
                       >
                         {value}
                       </td>
@@ -305,13 +332,11 @@ function StandingsGroupTable({
                     <tr id={detailsId}>
                       <td
                         colSpan={7 + (showConference ? 1 : 0)}
-                        className="bg-white px-2 pb-3 pt-1 sm:px-4 sm:pb-4"
+                        className="bg-white px-2 pb-3 pt-1 [@container(min-width:30rem)]:px-4 [@container(min-width:30rem)]:pb-4"
                       >
-                        <StandingsTeamCard
-                          seasonId={season.id}
-                          seasonCategories={season.categories}
-                          teamId={team.id}
-                        />
+                        <div className="w-full max-w-[calc(100cqi-1rem)] [@container(min-width:30rem)]:max-w-[calc(100cqi-2rem)]">
+                          <StandingsTeamCard season={season} teamId={team.id} />
+                        </div>
                       </td>
                     </tr>
                   ) : null}
@@ -344,7 +369,7 @@ export function StandingsTable({
     STANDINGS_PURPOSES[standingsType as keyof typeof STANDINGS_PURPOSES] ??
     STANDINGS_PURPOSES.overall;
   const shareView =
-    standingsType === "conference" || standingsType === "wildcard"
+    standingsType === "conference" || standingsType === "playoff"
       ? standingsType
       : "overall";
   const shareMessage = buildWhatsAppShareMessage({
@@ -352,16 +377,20 @@ export function StandingsTable({
     lines: groups.flatMap((group) => [
       group.title,
       ...group.teams.map((team, index) => {
-        const fallbackRank =
-          group.title === "Out of the Playoffs" ? index + 3 : index + 1;
-        const rank = getRank(team, standingsType, group.title, fallbackRank);
+        const rank = getRank(team, standingsType, group.title, index + 1);
         const wins = getStandingValue("wins", team, selectedSeason);
         const losses = getStandingValue("losses", team, selectedSeason);
         const ties = selectedSeason.usesLegacyTies
           ? `-${getStandingValue("ties", team, selectedSeason)}`
           : "";
         const points = getStandingValue("points", team, selectedSeason);
-        return `${rank}. ${team.name ?? team.abbr ?? "Team"} · ${wins}-${losses}${ties} · ${points} pts`;
+        const cutoff =
+          standingsType === "playoff" &&
+          group.title === "Wildcard" &&
+          index === 2
+            ? "Out of the Playoffs\n"
+            : "";
+        return `${cutoff}${rank}. ${team.name ?? team.abbr ?? "Team"} · ${wins}-${losses}${ties} · ${points} pts`;
       }),
     ]),
   });
@@ -390,7 +419,7 @@ export function StandingsTable({
       <div
         className={cn(
           "grid grid-cols-1 items-start gap-3",
-          (standingsType === "conference" || standingsType === "wildcard") &&
+          (standingsType === "conference" || standingsType === "playoff") &&
             "lg:grid-cols-2",
         )}
       >
@@ -399,9 +428,8 @@ export function StandingsTable({
             key={group.title}
             className={cn(
               "min-w-0",
-              standingsType === "wildcard" &&
-                (group.title === "Wildcard" ||
-                  group.title === "Out of the Playoffs") &&
+              standingsType === "playoff" &&
+                group.title === "Wildcard" &&
                 "lg:col-span-2",
             )}
           >

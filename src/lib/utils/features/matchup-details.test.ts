@@ -9,9 +9,11 @@ import type {
 import type { NHLSchedule } from "@gshl-lib/types/nhl";
 import {
   buildPlayerStatColumns,
+  columnsForMatchupPosition,
   getPlayerStatCardColumns,
   getPlayerTodayGames,
   getMatchupTodayGames,
+  countScheduledStarters,
   isMatchupInPlay,
   isMatchupDetailsComplete,
   renderPlayerStatCell,
@@ -19,6 +21,18 @@ import {
   resolveMatchupScore,
   latestMatchupStatsUpdatedAt,
 } from "./matchup-details";
+
+void test("position tables keep shared stats and separate season-specific categories", () => {
+  const columns = buildPlayerStatColumns({
+    players: [],
+    categories: ["PIM", "SO", "G", "SV%"],
+  });
+  const skaters = columnsForMatchupPosition(columns, false).map((col) => col.key);
+  const goalies = columnsForMatchupPosition(columns, true).map((col) => col.key);
+  assert.deepEqual(skaters.filter((key) => !goalies.includes(key)), ["PIM", "G"]);
+  assert.deepEqual(goalies.filter((key) => !skaters.includes(key)), ["SO", "SVP"]);
+  for (const keys of [skaters, goalies]) assert.ok(keys.includes("ADD"));
+});
 
 void test("matchup update time follows the latest changed team, not the older team", () => {
   const earlier = Date.parse("2026-11-01T21:17:00Z");
@@ -475,4 +489,24 @@ void test("weekly status columns remain visible when the payload has no status v
     }
     assert.equal(renderPlayerStatCell(player("G", { [key]: 2 }), key), "2");
   }
+});
+
+void test("starter totals count each scheduled player once and exclude reported injuries", () => {
+  const healthy = { id: "a", fullName: "Healthy Player", nhlTeam: ["TOR"] };
+  const injured = { id: "b", fullName: "Injured Player", nhlTeam: ["TOR"] };
+  const report = [
+    {
+      id: "inj",
+      name: injured.fullName,
+      team: "TOR",
+      status: "out",
+      designation: "OUT",
+      description: null,
+      comment: null,
+      updatedAt: null,
+      returnDate: null,
+    },
+  ];
+  assert.equal(countScheduledStarters([healthy, healthy, injured], report), 1);
+  assert.equal(countScheduledStarters([], report), 0);
 });

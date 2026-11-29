@@ -596,6 +596,7 @@ async function enrichTeamRows(
     return {
       ...team,
       name: franchise?.name ?? null,
+      arenaName: franchise?.arenaName ?? null,
       abbr: franchise?.abbr ?? null,
       logoUrl: franchise?.logoUrl ?? null,
       isActive: franchise?.isActive ?? false,
@@ -612,6 +613,18 @@ async function enrichTeamRows(
     };
   });
 }
+
+export const setArenaName = mutation({
+  args: { franchiseId: v.id("franchises"), arenaName: v.string() },
+  handler: async (ctx, args) => {
+    const user = await requireOwnerOrCommissioner(ctx);
+    const franchise = await ctx.db.get(args.franchiseId);
+    if (!franchise || user.ownerId !== franchise.ownerId) throw new Error("Forbidden");
+    const name = args.arenaName.trim();
+    if (name.length > 80) throw new Error("Arena names must be 80 characters or fewer.");
+    await ctx.db.patch(franchise._id, { arenaName: name || null, updatedAt: Date.now() });
+  },
+});
 
 export const teams = query({
   args: listArgs,

@@ -1,6 +1,9 @@
 "use client";
 
+import { useLeagueToday } from "../../hooks/features/useLeagueToday";
+import { StandingsTeamPerformance } from "./StandingsTeamPerformance";
 import Image from "next/image";
+import Link from "next/link";
 import type {
   StandingsCategoryRanksProps,
   StandingsGameListProps,
@@ -8,7 +11,10 @@ import type {
 } from "@gshl-types";
 import { useStandingsTeamDetail } from "@gshl-hooks";
 import { cn, formatRank } from "@gshl-utils";
-import { resolveMatchupCategories } from "@gshl-utils/features/matchup-details";
+import {
+  groupMatchupCategories,
+  resolveMatchupCategories,
+} from "@gshl-utils/features/matchup-details";
 
 const RESULT_TONE_CLASS = {
   win: "text-emerald-700",
@@ -17,76 +23,112 @@ const RESULT_TONE_CLASS = {
   upcoming: "text-slate-600",
 } as const;
 
+function isTopEight(rank: number | null | undefined): rank is number {
+  return rank != null && Number.isInteger(rank) && rank >= 1 && rank <= 8;
+}
+
 function StandingsGameList({
   emptyLabel,
   games,
   title,
 }: StandingsGameListProps) {
   return (
-    <div>
-      <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+    <div
+      className={cn(
+        "min-w-0",
+        title === "Current"
+          ? "rounded bg-sky-50"
+          : "[@container(min-width:24rem)]:col-span-2 [@container(min-width:42rem)]:col-span-3",
+      )}
+    >
+      <p className="text-center text-[9px] font-bold uppercase leading-3 tracking-wide text-slate-500">
         {title}
       </p>
       {games.length ? (
-        <ul className="flex flex-wrap gap-x-4 gap-y-1">
-          {games.map((game) => {
-            // Older query responses carry venue only in upcoming result labels.
+        <ul className="flex">
+          {games.map((game, index) => {
+            const distance =
+              title === "Recent" ? games.length - index - 1 : index;
             const venue =
               game.venueLabel ??
               (game.resultLabel === "@"
                 ? "@"
                 : game.resultLabel === "vs"
                   ? "v"
-                  : null);
-            const venueDescription =
-              venue === "@" ? "Away at" : venue === "v" ? "Home vs" : "Against";
-            const weekLabel = game.weekLabel.replace(/^W(?=\d)/, "Week ");
+                  : "");
+            const description = [
+              game.weekLabel,
+              venue === "@" ? "Away at" : venue === "v" ? "Home vs" : "Against",
+              game.opponentName,
+              isTopEight(game.opponentRank)
+                ? "power rank " + game.opponentRank
+                : "",
+              game.resultLabel,
+            ]
+              .filter(Boolean)
+              .join(" ");
             return (
               <li
                 key={game.id}
-                title={`${weekLabel}: ${venueDescription} ${game.opponentName}`}
-                className="flex flex-col gap-0.5"
+                className={cn(
+                  "min-w-0 flex-1 text-center",
+                  distance === 1 &&
+                    "hidden [@container(min-width:24rem)]:block",
+                  distance >= 2 && "hidden [@container(min-width:42rem)]:block",
+                )}
+                title={description}
               >
-                <div className="flex min-h-7 items-center gap-1.5">
-                  <span className="sr-only">{venueDescription}</span>
-                  <span aria-hidden="true" className="text-xs text-slate-500">
-                    {venue}
+                <Link
+                  href={`/matchup/${encodeURIComponent(game.id)}${venue === "@" ? "?side=away" : venue === "v" ? "?side=home" : ""}`}
+                  aria-label={description}
+                  className="grid min-h-7 rounded hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-600 grid-cols-[auto_auto] items-center justify-center gap-x-0.5 [@container(max-width:15rem)]:flex [@container(max-width:15rem)]:flex-col [@container(min-width:30rem)]:flex [@container(min-width:30rem)]:flex-wrap [@container(min-width:30rem)]:gap-x-1"
+                >
+                  <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center [@container(min-width:30rem)]:h-8 [@container(min-width:30rem)]:w-8">
+                    {game.opponentLogoUrl ? (
+                      <Image
+                        src={game.opponentLogoUrl}
+                        alt=""
+                        width={32}
+                        height={32}
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center rounded bg-slate-200 text-[10px] font-semibold">
+                        {game.opponentName.slice(0, 2).toUpperCase()}
+                      </span>
+                    )}
+                    {isTopEight(game.opponentRank) && (
+                      <span className="absolute -bottom-px -left-0.5 rounded bg-white px-0.5 text-[8px] font-bold leading-none ring-1 ring-slate-200">
+                        #{game.opponentRank}
+                      </span>
+                    )}
                   </span>
-                  {game.opponentLogoUrl ? (
-                    <Image
-                      src={game.opponentLogoUrl}
-                      alt={game.opponentName}
-                      width={24}
-                      height={24}
-                      className="h-6 w-6 shrink-0 object-contain"
-                    />
-                  ) : (
-                    <span
-                      role="img"
-                      aria-label={game.opponentName}
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-slate-100 text-[9px] font-semibold text-slate-600"
-                    >
-                      {game.opponentName.slice(0, 2).toUpperCase()}
+                  <span className="contents [@container(min-width:30rem)]:flex [@container(min-width:30rem)]:flex-none [@container(min-width:30rem)]:flex-col [@container(min-width:30rem)]:items-start">
+                    <span className="whitespace-nowrap text-[9px] leading-3 text-slate-500">
+                      {game.weekLabel}
+                      <span className="[@container(max-width:275px)]:hidden">
+                        {" "}
+                        {venue}
+                      </span>
                     </span>
-                  )}
-                  {game.isComplete ? (
-                    <span
-                      className={cn(
-                        "whitespace-nowrap font-mono text-xs font-semibold tabular-nums",
-                        RESULT_TONE_CLASS[game.resultTone],
-                      )}
-                    >
-                      {game.resultLabel}
-                    </span>
-                  ) : null}
-                </div>
-                <span className="text-[10px] text-slate-400">{weekLabel}</span>
+                    {(game.isComplete || title === "Current") && (
+                      <span
+                        className={cn(
+                          "col-span-2 whitespace-nowrap text-center text-[10px] font-bold tabular-nums leading-3",
+                          RESULT_TONE_CLASS[game.resultTone],
+                        )}
+                      >
+                        {game.resultLabel}
+                      </span>
+                    )}
+                  </span>
+                </Link>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="py-1 text-xs text-slate-400">{emptyLabel}</p>
+        <p className="text-center text-[10px] text-slate-500">{emptyLabel}</p>
       )}
     </div>
   );
@@ -99,62 +141,70 @@ function StandingsCategoryRanks({
   const columns = seasonCategories.length
     ? resolveMatchupCategories(seasonCategories)
     : [];
+  if (!columns.length || !categories.length)
+    return <p className="text-xs text-slate-500">No category ranks yet.</p>;
   return (
-    <div className="border-t border-slate-200/70 pt-2">
-      <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-        Category ranks
-      </p>
-      {columns.length ? (
-        <dl
-          className="grid gap-0.5"
-          style={{
-            gridTemplateColumns: `repeat(${columns.length}, minmax(0, 1fr))`,
-          }}
+    <div className="grid min-w-0 content-start divide-y divide-slate-200">
+      {groupMatchupCategories(columns).map((group) => (
+        <section
+          key={group.label}
+          className="grid min-w-0 grid-cols-[3.2rem_1fr] items-center gap-1 py-1"
         >
-          {columns.map(({ label }) => {
-            const category = categories.find((item) => item.label === label);
-            return (
-              <div
-                key={label}
-                title={`${label}: ${category?.value ?? "—"}`}
-                className="flex min-w-0 flex-col items-center gap-0.5"
-              >
-                <dt className="order-2 text-[9px] text-slate-500 sm:text-[10px]">
-                  {label}
-                </dt>
-                <dd
-                  className={cn(
-                    "font-mono text-[10px] font-semibold tabular-nums text-slate-800 sm:text-xs",
-                    category?.rank === 1 && "font-bold text-yellow-700",
-                    category?.isLast && "text-red-700",
-                  )}
-                >
-                  {category?.rank == null
-                    ? "—"
-                    : `${category.isTied ? "T" : ""}${formatRank(category.rank)}`}
-                  {category?.isLast && (
-                    <span className="sr-only"> (last place)</span>
-                  )}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-      ) : (
-        <p className="text-xs text-slate-400">No category ranks yet.</p>
-      )}
+          <h5 className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            {group.label}
+          </h5>
+          <dl className="grid grid-cols-4 gap-x-1 gap-y-1">
+            {group.columns.map(({ label }) => {
+              const category = categories.find((item) => item.label === label);
+              const rank = category?.rank;
+              const medal =
+                rank === 1
+                  ? "\u{1F947}"
+                  : rank === 2
+                    ? "\u{1F948}"
+                    : rank === 3
+                      ? "\u{1F949}"
+                      : null;
+              return (
+                <div key={label} className="min-w-0">
+                  <dt className="text-[10px] font-bold text-slate-600">
+                    {label}
+                  </dt>
+                  <dd
+                    className={cn(
+                      "flex items-center gap-0.5 text-sm font-semibold tabular-nums leading-5",
+                      category?.isLast ? "text-rose-700" : "text-slate-950",
+                    )}
+                  >
+                    {(medal ?? category?.isLast) && (
+                      <span aria-hidden="true" className="text-xs">
+                        {category?.isLast ? "\u{1F4A9}" : medal}
+                      </span>
+                    )}
+                    <span className="sr-only">League rank </span>
+                    {rank
+                      ? (category?.isTied ? "T-" : "") + formatRank(rank)
+                      : "\u2014"}
+                    {category?.isLast && (
+                      <span className="sr-only"> (last place)</span>
+                    )}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        </section>
+      ))}
     </div>
   );
 }
 
-export function StandingsTeamCard({
-  seasonId,
-  seasonCategories,
-  teamId,
-}: StandingsTeamCardProps) {
+export function StandingsTeamCard({ season, teamId }: StandingsTeamCardProps) {
+  const today = useLeagueToday();
   const { data: context, isLoading } = useStandingsTeamDetail({
-    seasonId,
+    seasonId: season.id,
     teamId,
+    today,
   });
 
   if (isLoading) {
@@ -174,12 +224,17 @@ export function StandingsTeamCard({
   }
 
   return (
-    <div className="space-y-2 rounded-md bg-slate-50 px-3 py-2.5">
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3">
+    <div className="space-y-2 rounded-md border border-slate-200 bg-white px-2 py-1.5">
+      <div className="grid grid-cols-3 divide-x divide-slate-200 [@container(min-width:24rem)]:grid-cols-5 [@container(min-width:42rem)]:grid-cols-7">
         <StandingsGameList
-          title="Past games"
+          title="Recent"
           games={context.previousGames}
           emptyLabel="None yet"
+        />
+        <StandingsGameList
+          title="Current"
+          games={context.currentGame ? [context.currentGame] : []}
+          emptyLabel="No game"
         />
         <StandingsGameList
           title="Upcoming"
@@ -187,10 +242,16 @@ export function StandingsTeamCard({
           emptyLabel="None scheduled"
         />
       </div>
-      <StandingsCategoryRanks
-        categories={context.categoryRanks}
-        seasonCategories={seasonCategories}
-      />
+      <StandingsTeamPerformance
+        season={season}
+        teamId={teamId}
+        powerRank={isTopEight(context.powerRank) ? context.powerRank : null}
+      >
+        <StandingsCategoryRanks
+          categories={context.categoryRanks}
+          seasonCategories={season.categories}
+        />
+      </StandingsTeamPerformance>
     </div>
   );
 }

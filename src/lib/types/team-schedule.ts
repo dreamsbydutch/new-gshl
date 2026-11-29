@@ -17,11 +17,13 @@ export interface TeamScheduleMatchupSummary {
 }
 
 export interface TeamScheduleWeekSummary {
+  startDate?: string | null;
   weekNum: string | number;
   endDate: string | null;
 }
 
 export interface TeamScheduleTeamSummary {
+  arenaName?: string | null;
   id: string;
   name: string | null;
   logoUrl: string | null;

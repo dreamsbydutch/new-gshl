@@ -175,6 +175,17 @@ export function getMatchupTodayGames(
     .filter((row) => row.awayPlayers.length > 0 || row.homePlayers.length > 0);
 }
 
+export function countScheduledStarters(
+  players: readonly PlayerStatRow[],
+  injuries: readonly PlayerInjury[],
+) {
+  return new Set(
+    players
+      .filter((player) => !matchupPlayerInjuryDesignation(player, injuries))
+      .map((player) => player.id),
+  ).size;
+}
+
 /** Match today's schedule against current affiliations, not a historical week. */
 export function getPlayerTodayGames(
   player: PlayerStatRow,
@@ -316,17 +327,16 @@ const NON_NUMERIC_PLAYER_STAT_KEYS = new Set([
   "score",
 ]);
 
-const SKATER_CARD_STAT_KEYS = new Set<PlayerStatCategoryKey>([
-  "G",
-  "A",
-  "P",
+const SCORING_KEYS = new Set<PlayerStatCategoryKey>(["G", "A", "P", "PPP"]);
+const BACK_END_KEYS = new Set<PlayerStatCategoryKey>([
   "PM",
   "PIM",
-  "PPP",
   "SOG",
   "HIT",
   "BLK",
 ]);
+
+const SKATER_CARD_STAT_KEYS = new Set([...SCORING_KEYS, ...BACK_END_KEYS]);
 
 const GOALIE_CARD_STAT_KEYS = new Set<PlayerStatCategoryKey>([
   "W",
@@ -337,6 +347,37 @@ const GOALIE_CARD_STAT_KEYS = new Set<PlayerStatCategoryKey>([
   "SVP",
   "SO",
 ]);
+
+export function columnsForMatchupPosition(
+  columns: readonly PlayerStatColumn[],
+  goalie: boolean,
+) {
+  const excluded = goalie ? SKATER_CARD_STAT_KEYS : GOALIE_CARD_STAT_KEYS;
+  return columns.filter(
+    (column) => !excluded.has(column.key as PlayerStatCategoryKey),
+  );
+}
+
+export function groupMatchupCategories(
+  columns: readonly MatchupStatCategoryConfig[],
+) {
+  return [
+    {
+      label: "Scoring",
+      columns: columns.filter((column) => SCORING_KEYS.has(column.field)),
+    },
+    {
+      label: "Back end",
+      columns: columns.filter((column) => BACK_END_KEYS.has(column.field)),
+    },
+    {
+      label: "Goalies",
+      columns: columns.filter((column) =>
+        GOALIE_CARD_STAT_KEYS.has(column.field),
+      ),
+    },
+  ].filter((group) => group.columns.length > 0);
+}
 
 type SeasonCategoryList = readonly string[] | undefined;
 type NumericStatValue = string | number | null | undefined;

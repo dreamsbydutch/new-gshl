@@ -76,6 +76,7 @@ export interface AwardRaceCard {
   ranked: boolean;
   contenders: {
     id: string;
+    teamId?: string;
     name: string;
     logoUrl: string | null;
     stat?: string;

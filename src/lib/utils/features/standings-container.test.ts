@@ -94,7 +94,7 @@ function createMatchup(
   };
 }
 
-void test("buildStandingsTeamGames returns the two latest finals and two next games", () => {
+void test("buildStandingsTeamGames returns the three latest finals and available upcoming games", () => {
   const teams = [
     createTeam("team-a", "Aurora"),
     createTeam("team-b", "Bears"),
@@ -120,12 +120,12 @@ void test("buildStandingsTeamGames returns the two latest finals and two next ga
     restoreStandingsGameVenues(olderResults, matchups, "team-a").map(
       (game) => game.venueLabel,
     ),
-    ["@", "v"],
+    ["v", "@", "v"],
   );
 
   assert.deepEqual(
     result.previousGames.map((game) => game.venueLabel),
-    ["@", "v"],
+    ["v", "@", "v"],
   );
   assert.deepEqual(
     result.upcomingGames.map((game) => game.venueLabel),
@@ -140,6 +140,7 @@ void test("buildStandingsTeamGames returns the two latest finals and two next ga
       game.resultTone,
     ]),
     [
+      ["W1", "Bears", "W 7-4", "win"],
       ["W2", "Comets", "L 6-8", "loss"],
       ["W3", "Comets", "T 9-9", "tie"],
     ],

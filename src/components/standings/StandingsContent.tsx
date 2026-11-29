@@ -1,5 +1,8 @@
 "use client";
 
+import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
+import { areMidseasonStandingsViewsOpen } from "@gshl-utils/features/season-awards";
+import { useSeasonNavigation } from "@gshl-hooks/features/useNavigation";
 import dynamic from "next/dynamic";
 import {
   useNav,
@@ -60,6 +63,9 @@ export function StandingsContent() {
 }
 
 function GSHLStandingsContent() {
+  const { selectedSeason: navigationSeason } = useSeasonNavigation();
+  const today = useLeagueToday();
+  const bracketOpen = areMidseasonStandingsViewsOpen(navigationSeason, today);
   const {
     selectedSeason,
     selectedSeasonId,
@@ -70,7 +76,7 @@ function GSHLStandingsContent() {
     stats,
     powerRankings,
     isLoading,
-  } = useStandingsData({});
+  } = useStandingsData({ includeMatchups: bracketOpen });
   const isAwardsView = (standingsType ?? "overall") === "awards";
 
   const { data: playerAwards = [], isLoading: playerAwardsLoading } =
@@ -114,7 +120,7 @@ function GSHLStandingsContent() {
     if (isAwardsView) {
       return <SeasonAwardsSkeleton />;
     }
-    if ((standingsType ?? "overall") === "playoff") {
+    if (standingsType === "playoff" && bracketOpen) {
       return <PlayoffBracketSkeleton />;
     }
     if ((standingsType ?? "overall") === "power") {
@@ -137,17 +143,6 @@ function GSHLStandingsContent() {
     );
   }
 
-  if ((standingsType ?? "overall") === "playoff") {
-    return (
-      <PlayoffBracket
-        matchups={matchups}
-        teams={teams}
-        stats={stats}
-        season={selectedSeason ?? null}
-      />
-    );
-  }
-
   if ((standingsType ?? "overall") === "power") {
     return (
       <PowerRankings season={selectedSeason ?? null} rankings={powerRankings} />
@@ -155,10 +150,20 @@ function GSHLStandingsContent() {
   }
 
   return (
-    <StandingsTable
-      groups={groups}
-      selectedSeason={selectedSeason ?? null}
-      standingsType={standingsType ?? "overall"}
-    />
+    <>
+      {standingsType === "playoff" && bracketOpen && (
+        <PlayoffBracket
+          matchups={matchups}
+          teams={teams}
+          stats={stats}
+          season={selectedSeason ?? null}
+        />
+      )}
+      <StandingsTable
+        groups={groups}
+        selectedSeason={selectedSeason ?? null}
+        standingsType={standingsType ?? "overall"}
+      />
+    </>
   );
 }

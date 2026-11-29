@@ -172,14 +172,16 @@ void test("My Team draft picks use their own season control", () => {
 
 void test("My Team exposes a labelled team menu with logos in the header", () => {
   const navbar = readSource("src/components/nav/MainNavbar.tsx");
-  const selector = readSource("src/components/nav/HeaderTeamSelect.tsx");
+  const selector = readSource("src/components/team/TeamHeadingSelect.tsx");
   const layout = readSource("src/components/locker-room/LockerRoomLayout.tsx");
 
-  assert.match(navbar, /showTeamControl = pathname === "\/lockerroom"/);
+  assert.doesNotMatch(navbar, /TeamHeadingSelect|HeaderTeamSelect/);
+  assert.match(readSource("src/components/team/LockerRoomHeader.tsx"), /<TeamHeadingSelect/);
+  assert.match(selector, /grid-cols-2/);
+  assert.match(selector, /team.confName/);
   assert.match(selector, /<DropdownMenuRadioGroup\s+aria-label="View team"/);
-  assert.match(selector, /disabled=\{!navigation.isReady \|\| !hasTeams\}/);
+  assert.match(selector, /!navigation.isReady/);
   assert.match(selector, /<DropdownMenuRadioItem\s+key=\{team.id\}/);
-  assert.match(selector, /src=\{selectedTeam.logoUrl\}/);
   assert.match(selector, /src=\{team.logoUrl\}/);
   assert.doesNotMatch(layout, /<details|TeamsToggle/);
 });

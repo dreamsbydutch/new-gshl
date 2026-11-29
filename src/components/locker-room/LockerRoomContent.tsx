@@ -283,9 +283,17 @@ export function LockerRoomContent() {
   return (
     <>
       <LockerRoomHeader
+        selectable
         currentTeam={currentTeam}
         headingLevel={2}
         yahooTeamId={yahooTeamId}
+        canEditArena={Boolean(
+          session?.user.status === "active" &&
+            currentTeam.ownerId &&
+            session.user.ownerId === currentTeam.ownerId &&
+            (session.user.role === "owner" ||
+              session.user.role === "commissioner"),
+        )}
       />
       {isInactiveOwner && (
         <p className="mb-3 text-xs text-slate-500">

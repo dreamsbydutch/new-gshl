@@ -3,6 +3,7 @@
 import { useTeamScheduleView } from "@gshl-hooks";
 import { TeamScheduleSkeleton } from "@gshl-skeletons";
 import { TeamScheduleHeader } from "./schedule/TeamScheduleHeader";
+import { ScheduleTeamIdentity } from "./schedule/ScheduleTeamIdentity";
 import { TeamScheduleItem } from "./schedule/TeamScheduleItem";
 import { buildMatchupNavigationHref } from "@gshl-utils";
 
@@ -11,6 +12,8 @@ export function TeamSchedule() {
     error,
     isLoading,
     matchups,
+    today,
+    weeksById,
     selectedOwnerId,
     selectedSeasonId,
     selectedTeam,
@@ -39,13 +42,20 @@ export function TeamSchedule() {
 
   return (
     <div className="my-2">
+      <h2 className="mb-2 border-b px-2 py-1 text-sm font-semibold text-slate-900 sm:text-base">
+        <ScheduleTeamIdentity
+          team={selectedTeam}
+          fallbackName="Selected team"
+        />
+      </h2>
       <TeamScheduleHeader />
       <div>
         {matchups.map(({ matchup, week }) => (
           <TeamScheduleItem
             key={`team-${matchup.id}`}
             matchup={matchup}
-            week={week}
+            week={weeksById.get(matchup.weekId) ?? week}
+            today={today}
             teams={teams}
             selectedTeamId={selectedTeam.id}
             matchupHref={buildMatchupNavigationHref(String(matchup.id), {

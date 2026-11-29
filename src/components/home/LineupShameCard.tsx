@@ -70,7 +70,7 @@ export function LineupShameCard({ seasonId }: { seasonId: string }) {
 }
 
 function LineupShamePanel({ seasonId }: { seasonId: string }) {
-  const { data, isLoading, error } = useLineupShame(seasonId);
+  const { data, isLoading, error, addsByTeam } = useLineupShame(seasonId);
   return (
     <section
       aria-labelledby="lineup-shame-heading"
@@ -118,12 +118,13 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
             <div className="min-w-0">
               <table className="w-full table-fixed text-sm">
                 <caption className="sr-only">
-                  Season missed-start rankings and coaching percentages. Higher
-                  coaching percentages are better.
+                  Season adds, missed-start rankings and coaching percentages.
+                  Higher coaching percentages are better.
                 </caption>
                 <colgroup>
                   <col className="w-10" />
                   <col />
+                  <col className="w-10" />
                   <col className="w-10" />
                   <col className="w-24" />
                 </colgroup>
@@ -142,6 +143,9 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
                       >
                         MS
                       </abbr>
+                    </th>
+                    <th scope="col" className="py-1.5 text-center">
+                      Adds
                     </th>
                     <th scope="col" className="py-1.5 pr-1 text-right">
                       Coaching %
@@ -192,6 +196,9 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
                             +{entry.recentMisses.length}
                           </span>
                         ) : null}
+                      </td>
+                      <td className="py-1.5 text-center tabular-nums">
+                        {addsByTeam.get(entry.team.id) ?? "\u2014"}
                       </td>
                       <td className="py-1.5 pr-1 text-right">
                         <span className="font-semibold tabular-nums text-slate-800">

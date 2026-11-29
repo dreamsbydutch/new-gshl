@@ -55,6 +55,7 @@ test("team schedule branding excludes franchise and owner metadata", () => {
     { _id: "team-1", yahooId: "unused" },
     {
       name: "Gem Stones",
+      arenaName: "Stone Hall",
       logoUrl: "https://example.com/gem.png",
       ownerId: "owner-1",
     },
@@ -64,6 +65,7 @@ test("team schedule branding excludes franchise and owner metadata", () => {
   assert.deepEqual(result, {
     id: "team-1",
     name: "Gem Stones",
+    arenaName: "Stone Hall",
     logoUrl: "https://example.com/gem.png",
     confAbbr: "SV",
   });

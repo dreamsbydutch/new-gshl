@@ -1,6 +1,8 @@
 "use client";
 
 import { MatchupRankBadge } from "@gshl-components/matchup/MatchupRankBadge";
+import { StarsCard } from "@gshl-components/matchup/StarsCard";
+import { CONFERENCE_ABBR } from "@gshl-utils/domain/schedule";
 import Image from "next/image";
 import Link from "next/link";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
@@ -9,6 +11,7 @@ import {
   WeeklyScheduleSkeleton,
 } from "@gshl-skeletons";
 import type {
+  WeeklyTeamUsage,
   ScoreDisplayProps,
   TeamDisplayProps,
   WeekScheduleItemProps,
@@ -71,7 +74,12 @@ const ScoreDisplay = ({ matchup }: ScoreDisplayProps) => {
   );
 };
 
-const TeamDisplay = ({ team, rank, isAway = false }: TeamDisplayProps) => {
+const TeamDisplay = ({
+  team,
+  rank,
+  isAway = false,
+  goalieWarning,
+}: TeamDisplayProps & { goalieWarning?: string }) => {
   const logoAlt = `${team.name ?? (isAway ? "Away team" : "Home team")} logo`;
 
   return (
@@ -89,7 +97,28 @@ const TeamDisplay = ({ team, rank, isAway = false }: TeamDisplayProps) => {
           <div className="flex h-9 w-9 items-center justify-center rounded bg-gray-100" />
         )}
       </MatchupRankBadge>
-      <span className="sr-only font-oswald text-sm sm:not-sr-only sm:max-w-28 sm:truncate">
+      {goalieWarning && (
+        <svg
+          className="size-5 shrink-0 text-red-600"
+          viewBox="0 0 24 24"
+          role="img"
+          aria-label={goalieWarning}
+        >
+          <title>{goalieWarning}</title>
+          <path
+            fill="currentColor"
+            d="M12 1C6 1 3 5 3 11l2 7 5 5h4l5-5 2-7c0-6-3-10-9-10Z"
+          />
+          <path fill="white" d="m5 9 6 2-1 3-4-1zm14 0-1 4-4 1-1-3z" />
+          <path
+            fill="none"
+            stroke="white"
+            strokeWidth="1.3"
+            d="M8 16h8m-7 3h6m-4-4v6m2-6v6M8 5l1 2m7-2-1 2"
+          />
+        </svg>
+      )}
+      <span className="sr-only font-oswald text-sm sm:not-sr-only sm:min-w-0 sm:break-words">
         {team.name}
       </span>
     </div>
@@ -100,7 +129,14 @@ const WeekScheduleItem = ({
   matchup,
   teams,
   matchupHref,
-}: WeekScheduleItemProps) => {
+  highlighted,
+  goalieWarnings,
+  warningLabel,
+}: WeekScheduleItemProps & {
+  highlighted: boolean;
+  goalieWarnings: Set<string>;
+  warningLabel: string;
+}) => {
   const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
   const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
 
@@ -115,20 +151,93 @@ const WeekScheduleItem = ({
   return (
     <Link
       href={matchupHref}
-      className="flex flex-col items-center py-1 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500"
+      className={`flex flex-col items-center py-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 ${highlighted ? "bg-sky-50 shadow-[inset_3px_0_0_#0284c7] hover:bg-sky-100" : "hover:bg-slate-50"}`}
     >
+      {highlighted && <span className="sr-only">Your matchup. </span>}
       <div className="grid w-full grid-cols-10 items-center">
         <TeamDisplay
+          goalieWarning={
+            goalieWarnings.has(awayTeam.id) ? warningLabel : undefined
+          }
           team={awayTeam}
           rank={matchup.awayRank?.toString()}
           isAway
         />
         <ScoreDisplay matchup={matchup} />
-        <TeamDisplay team={homeTeam} rank={matchup.homeRank?.toString()} />
+        <TeamDisplay
+          goalieWarning={
+            goalieWarnings.has(homeTeam.id) ? warningLabel : undefined
+          }
+          team={homeTeam}
+          rank={matchup.homeRank?.toString()}
+        />
       </div>
     </Link>
   );
 };
+
+function UsageTable({
+  entries,
+  conference,
+  className = "",
+}: {
+  entries: WeeklyTeamUsage[];
+  conference: string;
+  className?: string;
+}) {
+  if (!entries.length) return null;
+  return (
+    <table
+      className={`w-full table-fixed text-center text-xs tabular-nums ${className}`}
+    >
+      <caption className="sr-only">{conference} weekly adds</caption>
+      <thead>
+        <tr>
+          <td className="w-14" />
+          {entries.map(({ team }) => (
+            <th key={team.id} scope="col" title={team.name ?? "Team"}>
+              {team.logoUrl ? (
+                <Image
+                  src={team.logoUrl}
+                  alt={team.name ?? "Team"}
+                  width={24}
+                  height={24}
+                  className="mx-auto size-6 object-contain"
+                />
+              ) : (
+                <span>{team.abbr ?? team.name}</span>
+              )}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="text-base leading-tight sm:text-lg">
+        <tr>
+          <th
+            scope="row"
+            className="text-left text-[11px] font-medium text-slate-600"
+          >
+            Adds
+          </th>
+          {entries.map(({ team, adds }) => (
+            <td
+              key={team.id}
+              className={
+                adds == null
+                  ? "text-slate-400"
+                  : adds >= 4
+                    ? "bg-slate-100 font-bold"
+                    : undefined
+              }
+            >
+              {adds ?? "\u2014"}
+            </td>
+          ))}
+        </tr>
+      </tbody>
+    </table>
+  );
+}
 
 export function WeeklySchedule() {
   const { session } = useAuthSession();
@@ -139,7 +248,27 @@ export function WeeklySchedule() {
     isLoading,
     selectedSeasonId,
     selectedWeekId,
+    usage,
+    hasWeekStarted,
+    stars,
+    starsLabel,
+    weeklyStars,
+    goalieWarnings,
   } = useWeeklyScheduleData();
+  const ownTeamId = session?.user.ownerId
+    ? usage.find(({ team }) => team.ownerId === session.user.ownerId)?.team.id
+    : undefined;
+  const sunview = usage.filter(
+    ({ team }) => team.confAbbr === CONFERENCE_ABBR.SUNVIEW,
+  );
+  const hickory = usage.filter(
+    ({ team }) => team.confAbbr === CONFERENCE_ABBR.HICKORY_HOTEL,
+  );
+  const other = usage.filter(
+    ({ team }) =>
+      team.confAbbr !== CONFERENCE_ABBR.SUNVIEW &&
+      team.confAbbr !== CONFERENCE_ABBR.HICKORY_HOTEL,
+  );
   const shareLines = matchups.map((matchup, index) => {
     const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
     const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
@@ -189,6 +318,16 @@ export function WeeklySchedule() {
         {matchups.map((matchup) => (
           <WeekScheduleItem
             key={`week-${matchup.id}`}
+            goalieWarnings={goalieWarnings}
+            warningLabel={
+              weeklyStars
+                ? "Missed the two goalie start minimum"
+                : "At risk of missing the two goalie start minimum"
+            }
+            highlighted={
+              matchup.homeTeamId === ownTeamId ||
+              matchup.awayTeamId === ownTeamId
+            }
             matchup={matchup}
             teams={teams}
             matchupHref={buildMatchupNavigationHref(String(matchup.id), {
@@ -196,11 +335,35 @@ export function WeeklySchedule() {
               view: "week",
               season: selectedSeasonId,
               week: selectedWeekId,
-              side: "away",
+              side: matchup.homeTeamId === ownTeamId ? "home" : "away",
             })}
           />
         ))}
       </div>
+      {stars.length > 0 && (
+        <div className="mt-5 sm:mt-6">
+          <StarsCard
+            stars={stars}
+            title={starsLabel}
+            period={weeklyStars ? "Week" : "Day"}
+          />
+        </div>
+      )}
+      {hasWeekStarted && usage.length > 0 && (
+        <div className="mb-2 mt-5 grid gap-x-4 gap-y-1 sm:mt-6 sm:grid-cols-2">
+          <UsageTable conference="Sunview" entries={sunview} />
+          <UsageTable
+            conference="Hickory Hotel"
+            entries={hickory}
+            className="sm:col-start-2"
+          />
+          <UsageTable
+            conference="Other teams"
+            entries={other}
+            className="sm:col-span-2"
+          />
+        </div>
+      )}{" "}
     </div>
   );
 }

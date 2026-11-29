@@ -117,3 +117,50 @@ export const getUpcomingWeekIds = (
     .map((week) => week.id)
     .filter(Boolean);
 };
+
+export function sortWeeklyGames<
+  T extends { awayTeamId: string; homeTeamId: string },
+>(games: readonly T[], ratings: Map<string, number | null>) {
+  function combined(game: T) {
+    const away = ratings.get(game.awayTeamId);
+    const home = ratings.get(game.homeTeamId);
+    return away == null || home == null ? -Infinity : away + home;
+  }
+  return [...games].sort((a, b) => combined(b) - combined(a));
+}
+
+export function weeklySchedulePeriod(
+  start: string | null,
+  end: string | null,
+  today: string,
+) {
+  const started = Boolean(start && start <= today);
+  const completed = Boolean(end && end < today);
+  const yesterday =
+    started && !completed
+      ? new Date(Date.parse(today) - 86400000).toISOString().slice(0, 10)
+      : null;
+  return { started, completed, yesterday };
+}
+
+export function goalieMinimumApplies(
+  started: boolean,
+  completed: boolean,
+  today: string,
+) {
+  const day = new Date(today).getUTCDay();
+  return started && (completed || day === 6 || day === 0);
+}
+
+export function teamsBelowGoalieMinimum(
+  rows: readonly Pick<PlayerWeekStatLine, "gshlTeamId" | "posGroup" | "GS">[],
+) {
+  const starts = new Map<string, number>();
+  for (const row of rows) {
+    const count = row.posGroup === "G" ? Number(row.GS) || 0 : 0;
+    starts.set(row.gshlTeamId, (starts.get(row.gshlTeamId) ?? 0) + count);
+  }
+  return new Set(
+    [...starts].filter(([, count]) => count < 2).map(([teamId]) => teamId),
+  );
+}

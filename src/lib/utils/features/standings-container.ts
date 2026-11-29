@@ -21,6 +21,7 @@ import type {
   Week,
 } from "@gshl-types";
 import { keyBy } from "../core";
+import { normalizeDateOnlyValue } from "../core/date";
 import { calculateStandingsPoints } from "../domain/season";
 
 // Re-export types for backward compatibility
@@ -270,6 +271,7 @@ export const groupTeamsByStandingsType = (
       ];
       break;
 
+    case STANDINGS_TYPES.PLAYOFF:
     case STANDINGS_TYPES.WILDCARD:
       {
         const sunviewTeams = filterTeamsByConference(
@@ -309,8 +311,7 @@ export const groupTeamsByStandingsType = (
             title: CONFERENCE_TITLES.HICKORY_HOTEL,
             teams: hickoryHotelTeams,
           },
-          { title: "Wildcard", teams: wildcardPool.slice(0, 2) },
-          { title: "Out of the Playoffs", teams: wildcardPool.slice(2) },
+          { title: "Wildcard", teams: wildcardPool },
         ];
       }
       break;
@@ -721,7 +722,12 @@ export function buildStandingsTeamGames(
   matchups: Matchup[],
   weeks: Week[],
   allTeams: GSHLTeam[],
-): Pick<StandingsTeamCardViewModel, "previousGames" | "upcomingGames"> {
+  today?: string,
+  stats: TeamSeasonStatLine[] = [],
+): Pick<
+  StandingsTeamCardViewModel,
+  "previousGames" | "currentGame" | "upcomingGames"
+> {
   const weekNumById = new Map(
     weeks.map((week) => [week.id, week.weekNum] as const),
   );
@@ -737,19 +743,56 @@ export function buildStandingsTeamGames(
         (weekNumById.get(right.weekId) ?? Number.MAX_SAFE_INTEGER),
     );
 
+  const activeWeek =
+    today &&
+    weeks.find(
+      (week) =>
+        (normalizeDateOnlyValue(week.startDate) ?? "9999") <= today &&
+        (normalizeDateOnlyValue(week.endDate) ?? "") >= today,
+    );
+  const current = games.find(
+    (game) => !game.isComplete && activeWeek && game.weekId === activeWeek.id,
+  );
+  const expired = new Set(
+    weeks
+      .filter(
+        (week) =>
+          today && (normalizeDateOnlyValue(week.endDate) ?? today) < today,
+      )
+      .map((week) => week.id),
+  );
+  const ranks = new Map(stats.map((row) => [row.gshlTeamId, row.powerRk]));
+  function project(game: Matchup): StandingsTeamGameContext {
+    const context = formatMatchupContext(teamId, game, weekNumById, teamById);
+    const home = game.homeTeamId === teamId;
+    const opponentRank = game.isComplete
+      ? home
+        ? game.awayRank
+        : game.homeRank
+      : ranks.get(home ? game.awayTeamId : game.homeTeamId);
+    if (game === current) {
+      context.resultLabel =
+        game.homeScore != null && game.awayScore != null
+          ? home
+            ? game.homeScore + "-" + game.awayScore
+            : game.awayScore + "-" + game.homeScore
+          : "Pending";
+    }
+    return { ...context, opponentRank: Number(opponentRank) || null };
+  }
   return {
     previousGames: games
-      .filter((matchup) => matchup.isComplete)
-      .slice(-2)
-      .map((matchup) =>
-        formatMatchupContext(teamId, matchup, weekNumById, teamById),
-      ),
+      .filter((game) => game.isComplete)
+      .slice(-3)
+      .map(project),
+    currentGame: current ? project(current) : null,
     upcomingGames: games
-      .filter((matchup) => !matchup.isComplete)
-      .slice(0, 2)
-      .map((matchup) =>
-        formatMatchupContext(teamId, matchup, weekNumById, teamById),
-      ),
+      .filter(
+        (game) =>
+          !game.isComplete && game !== current && !expired.has(game.weekId),
+      )
+      .slice(0, 3)
+      .map(project),
   };
 }
 
