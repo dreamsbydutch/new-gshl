@@ -12,24 +12,29 @@ import { playerWeekPerformanceRating } from "@gshl-utils/domain/player-week-rati
 export function GameTeamLogo({
   team,
   size = 24,
+  showRank = true,
 }: {
   team: MatchupDetailsTeam | null;
   size?: 20 | 24;
+  showRank?: boolean;
 }) {
-  return team?.logoUrl ? (
-    <MatchupRankBadge teamId={team.id}>
-      <Image
-        src={team.logoUrl}
-        alt={team.name ?? team.abbr ?? "GSHL team"}
-        width={size}
-        height={size}
-        className={`${size === 20 ? "h-5 w-5" : "h-6 w-6"} shrink-0 object-contain`}
-      />
-    </MatchupRankBadge>
+  const logo = team?.logoUrl ? (
+    <Image
+      src={team.logoUrl}
+      alt={team.name ?? team.abbr ?? "GSHL team"}
+      width={size}
+      height={size}
+      className={`${size === 20 ? "h-5 w-5" : "h-6 w-6"} shrink-0 object-contain`}
+    />
   ) : (
     <span className="shrink-0 text-[11px] font-semibold">
       {team?.abbr ?? "Team"}
     </span>
+  );
+  return showRank && team?.logoUrl ? (
+    <MatchupRankBadge teamId={team.id}>{logo}</MatchupRankBadge>
+  ) : (
+    logo
   );
 }
 

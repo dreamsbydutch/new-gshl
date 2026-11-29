@@ -41,7 +41,6 @@ export function useMatchupPlayerTable(input: {
   const [sort, setSort] = useState<MatchupPlayerSort>("Rating");
   const [sortDirection, setSortDirection] =
     useState<MatchupPlayerSortDirection>("desc");
-  const [advanced, setAdvanced] = useState(false);
   const view = isActive ? chosenView : "week";
   const date = schedule.selectedDay?.date ?? "";
   const today = todayPlayerRows(input.players, input.playerDays, date);
@@ -93,11 +92,6 @@ export function useMatchupPlayerTable(input: {
         view !== "today" ||
         !["date", "pos", "Rating", "days", "GS", "GP"].includes(column.key),
     )
-    .filter(
-      (column) =>
-        advanced ||
-        !["days", "MG", "MS", "BS", "ADD", "IR", "IRplus"].includes(column.key),
-    )
     .map((column) =>
       column.key === "Rating"
         ? { ...column, label: "Week rating / 100" }
@@ -122,8 +116,6 @@ export function useMatchupPlayerTable(input: {
         nextSort === "player" || nextSort === "pos" ? "asc" : "desc",
       );
     },
-    advanced,
-    setAdvanced,
     players,
     columns,
     hasToday: todayIds.size > 0,

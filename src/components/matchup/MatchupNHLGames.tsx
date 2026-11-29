@@ -64,7 +64,11 @@ export function MatchupNHLGames({
                     : null;
                 return (
                   <span key={side} className="inline-flex items-center gap-1.5">
-                    <GameTeamLogo team={details.teams[side]} size={20} />
+                    <GameTeamLogo
+                      team={details.teams[side]}
+                      size={20}
+                      showRank={false}
+                    />
                     <span
                       className="text-sm font-semibold tabular-nums"
                       title={
@@ -166,7 +170,11 @@ export function MatchupNHLGames({
                               key={side}
                               className="flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-slate-800"
                             >
-                              <GameTeamLogo team={team} size={20} />
+                              <GameTeamLogo
+                                team={team}
+                                size={20}
+                                showRank={false}
+                              />
                               <span
                                 className="min-w-0 break-words"
                                 title={`${team?.name ?? side}: ${names}`}

@@ -348,6 +348,16 @@ const GOALIE_CARD_STAT_KEYS = new Set<PlayerStatCategoryKey>([
   "SO",
 ]);
 
+export function columnsForMatchupPosition(
+  columns: readonly PlayerStatColumn[],
+  goalie: boolean,
+) {
+  const excluded = goalie ? SKATER_CARD_STAT_KEYS : GOALIE_CARD_STAT_KEYS;
+  return columns.filter(
+    (column) => !excluded.has(column.key as PlayerStatCategoryKey),
+  );
+}
+
 export function groupMatchupCategories(
   columns: readonly MatchupStatCategoryConfig[],
 ) {

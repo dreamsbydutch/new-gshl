@@ -9,6 +9,7 @@ import type {
 import type { NHLSchedule } from "@gshl-lib/types/nhl";
 import {
   buildPlayerStatColumns,
+  columnsForMatchupPosition,
   getPlayerStatCardColumns,
   getPlayerTodayGames,
   getMatchupTodayGames,
@@ -20,6 +21,18 @@ import {
   resolveMatchupScore,
   latestMatchupStatsUpdatedAt,
 } from "./matchup-details";
+
+void test("position tables keep shared stats and separate season-specific categories", () => {
+  const columns = buildPlayerStatColumns({
+    players: [],
+    categories: ["PIM", "SO", "G", "SV%"],
+  });
+  const skaters = columnsForMatchupPosition(columns, false).map((col) => col.key);
+  const goalies = columnsForMatchupPosition(columns, true).map((col) => col.key);
+  assert.deepEqual(skaters.filter((key) => !goalies.includes(key)), ["PIM", "G"]);
+  assert.deepEqual(goalies.filter((key) => !skaters.includes(key)), ["SO", "SVP"]);
+  for (const keys of [skaters, goalies]) assert.ok(keys.includes("ADD"));
+});
 
 void test("matchup update time follows the latest changed team, not the older team", () => {
   const earlier = Date.parse("2026-11-01T21:17:00Z");
