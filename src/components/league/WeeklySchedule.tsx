@@ -214,6 +214,7 @@ export function WeeklySchedule() {
     selectedSeasonId,
     selectedWeekId,
     usage,
+    hasWeekStarted,
     stars,
     starsLabel,
     weeklyStars,
@@ -297,7 +298,7 @@ export function WeeklySchedule() {
           />
         ))}
       </div>
-      {usage.length > 0 && (
+      {hasWeekStarted && usage.length > 0 && (
         <div className="mb-2 mt-5 grid gap-x-4 gap-y-1 sm:mt-6 sm:grid-cols-2">
           <UsageTable conference="Sunview" entries={sunview} />
           <UsageTable

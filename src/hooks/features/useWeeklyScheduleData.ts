@@ -186,6 +186,7 @@ export function useWeeklyScheduleData(
     })),
     teams: data.teams,
     usage,
+    hasWeekStarted: started,
     stars,
     weeklyStars: completed,
     starsLabel: completed
