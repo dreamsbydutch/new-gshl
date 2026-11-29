@@ -41,6 +41,11 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { groupMatchupPlayers } from "@gshl-utils/features/matchup-roster";
 
+function playerTableValue(player: PlayerStatRow, key: PlayerStatColumn["key"]) {
+  const value = renderPlayerStatCell(player, key);
+  return value === "-" ? "" : value;
+}
+
 export function PlayerStatsTable({
   matchup,
   week,
@@ -386,12 +391,7 @@ export function PlayerStatsTable({
                                           player,
                                           schedule.games,
                                         ).length === 0 ? (
-                                        <span
-                                          aria-label="No game today"
-                                          className="text-slate-400"
-                                        >
-                                          -
-                                        </span>
+                                        <span className="sr-only">No game today</span>
                                       ) : (
                                         getPlayerTodayGames(
                                           player,
@@ -464,8 +464,8 @@ export function PlayerStatsTable({
                                     (!table.rosterIds.has(player.id) &&
                                       !hasMatchupPlayerContribution(player))) &&
                                   !isPlayerIdentityColumn
-                                    ? "-"
-                                    : renderPlayerStatCell(player, column.key);
+                                    ? ""
+                                    : playerTableValue(player, column.key);
 
                                 return column.key === "player" ? (
                                   <th
@@ -491,6 +491,7 @@ export function PlayerStatsTable({
                                   >
                                     {content}
                                     {table.view === "week" &&
+                                    content !== "" &&
                                     column.key !== "Rating" ? (
                                       <PerformanceRecordBadge
                                         records={records}
@@ -552,8 +553,8 @@ export function PlayerStatsTable({
                               table.view === "today" &&
                               (!table.hasToday || isTodayNonAppearance) &&
                               !isPlayerIdentityColumn
-                                ? "-"
-                                : renderPlayerStatCell(player, column.key);
+                                ? ""
+                                : playerTableValue(player, column.key);
                             const designation = matchupPlayerInjuryDesignation(
                               player,
                               injuries,
@@ -588,6 +589,7 @@ export function PlayerStatsTable({
                               >
                                 {content}
                                 {table.view === "week" &&
+                                content !== "" &&
                                 column.key !== "Rating" ? (
                                   <PerformanceRecordBadge
                                     records={records}

@@ -91,11 +91,6 @@ export function useMatchupPlayerTable(input: {
       (column) =>
         view !== "today" ||
         !["date", "pos", "Rating", "days", "GS", "GP"].includes(column.key),
-    )
-    .map((column) =>
-      column.key === "Rating"
-        ? { ...column, label: "Week rating / 100" }
-        : column,
     );
   if (view === "today")
     columns.splice(1, 0, { key: "dailyPos", label: "Slot" });
