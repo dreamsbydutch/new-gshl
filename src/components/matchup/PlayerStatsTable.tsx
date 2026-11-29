@@ -198,58 +198,53 @@ export function PlayerStatsTable({
         </div>
       </div>
 
-      {(isActive || table.dates.length > 0) && (
-        <div className="border-b border-slate-200 px-3 py-2 sm:px-4">
-          {" "}
-          <div
-            className="inline-flex flex-wrap items-center rounded-lg bg-slate-100 p-1"
-            role="group"
-            aria-label="Player statistics period"
-          >
-            {(["today", "week"] as const)
-              .filter((view) => view !== "today" || isActive)
-              .map((view) => (
-                <button
-                  key={view}
-                  type="button"
-                  aria-pressed={table.view === view}
-                  onClick={() => table.setView(view)}
-                  className={`min-h-9 rounded-md px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${table.view === view ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
-                >
-                  {view === "today" ? "Today" : "Full week"}
-                </button>
-              ))}
-            {table.dates.length > 0 && (
-              <select
-                aria-label="Choose matchup day"
-                className="min-h-9 rounded-md px-2 text-xs"
-                value={table.view === "day" ? table.date : ""}
-                onChange={(event) => table.setView(event.target.value)}
-              >
-                <option value="" disabled>
-                  Choose day
+      <div className="border-b border-slate-200 px-3 py-2 sm:px-4">
+        <div
+          className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 p-1"
+          role="group"
+          aria-label="Player statistics period"
+        >
+          {(["week", "today"] as const).map((view) => (
+            <button
+              key={view}
+              type="button"
+              aria-pressed={table.view === view}
+              onClick={() => table.setView(view)}
+              className={`min-h-10 rounded-md border border-slate-300 px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${table.view === view ? "bg-slate-900 text-white" : "bg-white text-slate-700"}`}
+            >
+              {view === "today" ? "Today" : "Full week"}
+            </button>
+          ))}
+          {table.dates.length > 0 && (
+            <select
+              aria-label="Choose matchup day"
+              className="min-h-9 rounded-md px-2 text-xs"
+              value={table.view === "day" ? table.date : ""}
+              onChange={(event) => table.setView(event.target.value)}
+            >
+              <option value="" disabled>
+                Choose day
+              </option>
+              {table.dates.map((date) => (
+                <option key={date} value={date}>
+                  {new Intl.DateTimeFormat("en-CA", {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                    timeZone: "UTC",
+                  }).format(new Date(date + "T12:00:00Z"))}
                 </option>
-                {table.dates.map((date) => (
-                  <option key={date} value={date}>
-                    {new Intl.DateTimeFormat("en-CA", {
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                      timeZone: "UTC",
-                    }).format(new Date(date + "T12:00:00Z"))}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
+              ))}
+            </select>
+          )}
         </div>
-      )}
+      </div>
       {table.view === "today" ? (
         <p className="border-b border-slate-200 px-3 py-2 text-xs text-slate-500 sm:px-4">
           {schedule.selectedDay?.dateLabel} · Day stats include bench
           performances; only starting slots count toward team totals.
           {!table.hasToday
-            ? " Today's roster and stats have not been recorded yet."
+            ? " No player stats recorded for today in this matchup."
             : ""}
         </p>
       ) : null}

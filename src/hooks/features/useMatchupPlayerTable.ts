@@ -50,14 +50,10 @@ export function useMatchupPlayerTable(input: {
     ),
   ].sort();
   const historical = dates.includes(chosenView);
-  const view = historical
-    ? "day"
-    : isActive && chosenView === "today"
-      ? "today"
-      : "week";
+  const view = historical ? "day" : chosenView === "today" ? "today" : "week";
   const date = historical ? chosenView : (schedule.selectedDay?.date ?? "");
   const today = todayPlayerRows(
-    historical ? [] : input.players,
+    historical || !isActive ? [] : input.players,
     input.playerDays,
     date,
   );
