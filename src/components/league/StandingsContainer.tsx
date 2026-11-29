@@ -40,7 +40,7 @@ const STANDINGS_PURPOSES = {
     label: "Conference race",
     description: "Each conference shown independently",
   },
-  wildcard: {
+  playoff: {
     label: "Playoff race",
     description:
       "The top three in each conference, two wildcards, and the six teams outside the field.",
@@ -57,7 +57,7 @@ function getRank(
 ): number | string {
   if (
     standingsType === "conference" ||
-    (standingsType === "wildcard" && groupTitle !== "Wildcard")
+    (standingsType === "playoff" && groupTitle !== "Wildcard")
   ) {
     return fallbackRank;
   }
@@ -66,7 +66,7 @@ function getRank(
   if (!stats) return fallbackRank;
 
   const rank =
-    standingsType === "wildcard" && groupTitle === "Wildcard"
+    standingsType === "playoff" && groupTitle === "Wildcard"
       ? stats.wildcardRk
       : stats.overallRk;
   const numericRank = Number(rank);
@@ -103,7 +103,7 @@ function getStandingRecord(team: StandingsTeamRow, season: Season): string {
 }
 
 function getGroupDescription(standingsType: string, groupTitle: string) {
-  if (standingsType === "wildcard") {
+  if (standingsType === "playoff") {
     if (groupTitle === "Wildcard") return "Top two qualify for the playoffs";
     return "Top three playoff seeds";
   }
@@ -201,7 +201,7 @@ function StandingsGroupTable({
           <tbody className="divide-y divide-slate-100">
             {group.teams.map((team, index) => {
               const belowCutoff =
-                standingsType === "wildcard" &&
+                standingsType === "playoff" &&
                 group.title === "Wildcard" &&
                 index === 2;
               const isOpen = openTeamId === team.id;
@@ -369,7 +369,7 @@ export function StandingsTable({
     STANDINGS_PURPOSES[standingsType as keyof typeof STANDINGS_PURPOSES] ??
     STANDINGS_PURPOSES.overall;
   const shareView =
-    standingsType === "conference" || standingsType === "wildcard"
+    standingsType === "conference" || standingsType === "playoff"
       ? standingsType
       : "overall";
   const shareMessage = buildWhatsAppShareMessage({
@@ -385,7 +385,7 @@ export function StandingsTable({
           : "";
         const points = getStandingValue("points", team, selectedSeason);
         const cutoff =
-          standingsType === "wildcard" &&
+          standingsType === "playoff" &&
           group.title === "Wildcard" &&
           index === 2
             ? "Out of the Playoffs\n"
@@ -419,7 +419,7 @@ export function StandingsTable({
       <div
         className={cn(
           "grid grid-cols-1 items-start gap-3",
-          (standingsType === "conference" || standingsType === "wildcard") &&
+          (standingsType === "conference" || standingsType === "playoff") &&
             "lg:grid-cols-2",
         )}
       >
@@ -428,7 +428,7 @@ export function StandingsTable({
             key={group.title}
             className={cn(
               "min-w-0",
-              standingsType === "wildcard" &&
+              standingsType === "playoff" &&
                 group.title === "Wildcard" &&
                 "lg:col-span-2",
             )}

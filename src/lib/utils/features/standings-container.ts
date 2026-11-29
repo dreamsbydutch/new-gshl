@@ -271,6 +271,7 @@ export const groupTeamsByStandingsType = (
       ];
       break;
 
+    case STANDINGS_TYPES.PLAYOFF:
     case STANDINGS_TYPES.WILDCARD:
       {
         const sunviewTeams = filterTeamsByConference(

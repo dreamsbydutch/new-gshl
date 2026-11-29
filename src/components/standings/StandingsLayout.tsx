@@ -13,13 +13,10 @@ export function StandingsLayout({ children }: { children: React.ReactNode }) {
   const standingsTypes: LabeledToggleOption[] = [
     { key: "overall", label: "Overall" },
     { key: "conference", label: "Conference" },
-    { key: "wildcard", label: "Wildcard" },
+    { key: "playoff", label: "Playoffs" },
     { key: "power", label: "Power" },
     ...(navigation.midseasonViewsOpen
-      ? [
-          { key: "playoff", label: "Playoffs" },
-          { key: "awards", label: "Awards" },
-        ]
+      ? [{ key: "awards", label: "Awards" }]
       : []),
     { key: "nhl", label: "NHL" },
   ];
@@ -42,7 +39,6 @@ export function StandingsLayout({ children }: { children: React.ReactNode }) {
               if (
                 type.key === "overall" ||
                 type.key === "conference" ||
-                type.key === "wildcard" ||
                 type.key === "power" ||
                 type.key === "playoff" ||
                 type.key === "awards" ||

@@ -453,13 +453,11 @@ export function useStandingsContextNavigation() {
     today,
   );
   const view = resolveContextualSelection({
-    explicitValue: query.view,
-    persistedValue: persistedView,
+    explicitValue: query.view === "wildcard" ? "playoff" : query.view,
+    persistedValue: persistedView === "wildcard" ? "playoff" : persistedView,
     validValues: midseasonViewsOpen
       ? STANDINGS_NAVIGATION_VIEWS
-      : STANDINGS_NAVIGATION_VIEWS.filter(
-          (view) => view !== "awards" && view !== "playoff",
-        ),
+      : STANDINGS_NAVIGATION_VIEWS.filter((view) => view !== "awards"),
     fallbackValue: "overall",
   }).value;
   const routeDataReady = hasHydrated && isSeasonDataReady;

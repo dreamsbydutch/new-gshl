@@ -74,7 +74,12 @@ const ScoreDisplay = ({ matchup }: ScoreDisplayProps) => {
   );
 };
 
-const TeamDisplay = ({ team, rank, isAway = false }: TeamDisplayProps) => {
+const TeamDisplay = ({
+  team,
+  rank,
+  isAway = false,
+  goalieWarning,
+}: TeamDisplayProps & { goalieWarning?: string }) => {
   const logoAlt = `${team.name ?? (isAway ? "Away team" : "Home team")} logo`;
 
   return (
@@ -92,7 +97,28 @@ const TeamDisplay = ({ team, rank, isAway = false }: TeamDisplayProps) => {
           <div className="flex h-9 w-9 items-center justify-center rounded bg-gray-100" />
         )}
       </MatchupRankBadge>
-      <span className="sr-only font-oswald text-sm sm:not-sr-only sm:max-w-28 sm:truncate">
+      {goalieWarning && (
+        <svg
+          className="size-5 shrink-0 text-red-600"
+          viewBox="0 0 24 24"
+          role="img"
+          aria-label={goalieWarning}
+        >
+          <title>{goalieWarning}</title>
+          <path
+            fill="currentColor"
+            d="M12 1C6 1 3 5 3 11l2 7 5 5h4l5-5 2-7c0-6-3-10-9-10Z"
+          />
+          <path fill="white" d="m5 9 6 2-1 3-4-1zm14 0-1 4-4 1-1-3z" />
+          <path
+            fill="none"
+            stroke="white"
+            strokeWidth="1.3"
+            d="M8 16h8m-7 3h6m-4-4v6m2-6v6M8 5l1 2m7-2-1 2"
+          />
+        </svg>
+      )}
+      <span className="sr-only font-oswald text-sm sm:not-sr-only sm:min-w-0 sm:break-words">
         {team.name}
       </span>
     </div>
@@ -104,7 +130,13 @@ const WeekScheduleItem = ({
   teams,
   matchupHref,
   highlighted,
-}: WeekScheduleItemProps & { highlighted: boolean }) => {
+  goalieWarnings,
+  warningLabel,
+}: WeekScheduleItemProps & {
+  highlighted: boolean;
+  goalieWarnings: Set<string>;
+  warningLabel: string;
+}) => {
   const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
   const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
 
@@ -124,12 +156,21 @@ const WeekScheduleItem = ({
       {highlighted && <span className="sr-only">Your matchup. </span>}
       <div className="grid w-full grid-cols-10 items-center">
         <TeamDisplay
+          goalieWarning={
+            goalieWarnings.has(awayTeam.id) ? warningLabel : undefined
+          }
           team={awayTeam}
           rank={matchup.awayRank?.toString()}
           isAway
         />
         <ScoreDisplay matchup={matchup} />
-        <TeamDisplay team={homeTeam} rank={matchup.homeRank?.toString()} />
+        <TeamDisplay
+          goalieWarning={
+            goalieWarnings.has(homeTeam.id) ? warningLabel : undefined
+          }
+          team={homeTeam}
+          rank={matchup.homeRank?.toString()}
+        />
       </div>
     </Link>
   );
@@ -170,7 +211,7 @@ function UsageTable({
           ))}
         </tr>
       </thead>
-      <tbody>
+      <tbody className="text-base leading-tight sm:text-lg">
         <tr>
           <th
             scope="row"
@@ -212,6 +253,7 @@ export function WeeklySchedule() {
     stars,
     starsLabel,
     weeklyStars,
+    goalieWarnings,
   } = useWeeklyScheduleData();
   const ownTeamId = session?.user.ownerId
     ? usage.find(({ team }) => team.ownerId === session.user.ownerId)?.team.id
@@ -276,6 +318,12 @@ export function WeeklySchedule() {
         {matchups.map((matchup) => (
           <WeekScheduleItem
             key={`week-${matchup.id}`}
+            goalieWarnings={goalieWarnings}
+            warningLabel={
+              weeklyStars
+                ? "Missed the two goalie start minimum"
+                : "At risk of missing the two goalie start minimum"
+            }
             highlighted={
               matchup.homeTeamId === ownTeamId ||
               matchup.awayTeamId === ownTeamId
@@ -292,6 +340,15 @@ export function WeeklySchedule() {
           />
         ))}
       </div>
+      {stars.length > 0 && (
+        <div className="mt-5 sm:mt-6">
+          <StarsCard
+            stars={stars}
+            title={starsLabel}
+            period={weeklyStars ? "Week" : "Day"}
+          />
+        </div>
+      )}
       {hasWeekStarted && usage.length > 0 && (
         <div className="mb-2 mt-5 grid gap-x-4 gap-y-1 sm:mt-6 sm:grid-cols-2">
           <UsageTable conference="Sunview" entries={sunview} />
@@ -306,14 +363,7 @@ export function WeeklySchedule() {
             className="sm:col-span-2"
           />
         </div>
-      )}
-      {stars.length > 0 && (
-        <StarsCard
-          stars={stars}
-          title={starsLabel}
-          period={weeklyStars ? "Week" : "Day"}
-        />
-      )}
+      )}{" "}
     </div>
   );
 }

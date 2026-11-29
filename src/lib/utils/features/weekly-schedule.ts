@@ -142,3 +142,25 @@ export function weeklySchedulePeriod(
       : null;
   return { started, completed, yesterday };
 }
+
+export function goalieMinimumApplies(
+  started: boolean,
+  completed: boolean,
+  today: string,
+) {
+  const day = new Date(today).getUTCDay();
+  return started && (completed || day === 6 || day === 0);
+}
+
+export function teamsBelowGoalieMinimum(
+  rows: readonly Pick<PlayerWeekStatLine, "gshlTeamId" | "posGroup" | "GS">[],
+) {
+  const starts = new Map<string, number>();
+  for (const row of rows) {
+    const count = row.posGroup === "G" ? Number(row.GS) || 0 : 0;
+    starts.set(row.gshlTeamId, (starts.get(row.gshlTeamId) ?? 0) + count);
+  }
+  return new Set(
+    [...starts].filter(([, count]) => count < 2).map(([teamId]) => teamId),
+  );
+}

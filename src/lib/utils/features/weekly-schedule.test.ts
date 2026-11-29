@@ -1,4 +1,8 @@
-﻿import assert from "node:assert/strict";
+import {
+  goalieMinimumApplies,
+  teamsBelowGoalieMinimum,
+} from "./weekly-schedule";
+import assert from "node:assert/strict";
 import test from "node:test";
 import { weeklySchedulePeriod, sortWeeklyGames } from "./weekly-schedule";
 
@@ -35,4 +39,22 @@ void test("games sort by the sum of both team ratings; unrated games come last",
     games[0],
     games[2],
   ]);
+});
+
+void test("goalie masks apply on the weekend and after the week, only below two goalie starts", () => {
+  assert.equal(goalieMinimumApplies(true, false, "2026-11-27"), false);
+  assert.equal(goalieMinimumApplies(true, false, "2026-11-28"), true);
+  assert.equal(goalieMinimumApplies(true, false, "2026-11-29"), true);
+  assert.equal(goalieMinimumApplies(true, true, "2026-11-30"), true);
+  assert.equal(goalieMinimumApplies(false, false, "2026-11-28"), false);
+  assert.deepEqual(
+    [
+      ...teamsBelowGoalieMinimum([
+        { gshlTeamId: "a", posGroup: "F", GS: "5" },
+        { gshlTeamId: "a", posGroup: "G", GS: "1" },
+        { gshlTeamId: "b", posGroup: "G", GS: "2" },
+      ]),
+    ],
+    ["a"],
+  );
 });

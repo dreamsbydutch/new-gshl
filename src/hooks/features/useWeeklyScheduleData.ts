@@ -12,6 +12,8 @@ import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import {
   sortWeeklyGames,
   weeklySchedulePeriod,
+  goalieMinimumApplies,
+  teamsBelowGoalieMinimum,
 } from "@gshl-utils/features/weekly-schedule";
 import { getStarPlayers } from "@gshl-utils/features/matchup-details";
 import {
@@ -92,9 +94,10 @@ export function useWeeklyScheduleData(
     enabled: hasWeekScope && started,
   };
   const { data: teamStats } = useTeamWeekStats(scope);
+  const checkGoalieMinimum = goalieMinimumApplies(started, completed, today);
   const { weekly } = usePlayerStats({
     ...scope,
-    includeWeekly: completed,
+    includeWeekly: checkGoalieMinimum,
     includeDaily: false,
     includeSplits: false,
     includeTotals: false,
@@ -180,6 +183,7 @@ export function useWeeklyScheduleData(
     })),
     teams: data.teams,
     usage,
+    goalieWarnings: teamsBelowGoalieMinimum(weekly),
     hasWeekStarted: started,
     stars,
     weeklyStars: completed,

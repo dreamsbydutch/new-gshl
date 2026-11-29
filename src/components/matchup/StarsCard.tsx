@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { StarIcon } from "lucide-react";
 import type { StarPlayer } from "@gshl-types";
 import {
@@ -79,9 +80,19 @@ function StarPodiumCard({
       <div className="text-sm font-semibold leading-tight text-slate-800 sm:mt-1 sm:line-clamp-2">
         {formatMatchupPlayerName(star)}
       </div>
-      <div className="mt-0.5 text-xs text-slate-500 sm:mt-0 sm:max-w-full sm:truncate sm:text-slate-400">
+      <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 sm:mt-0 sm:justify-center sm:text-slate-400">
         <span className="sm:hidden">{config.label} · </span>
-        {star.team?.abbr ?? star.team?.name ?? "—"} ·{" "}
+        {star.team?.logoUrl ? (
+          <Image
+            src={star.team.logoUrl}
+            alt={star.team.name ?? "Team"}
+            width={24}
+            height={24}
+            className="size-5 shrink-0 object-contain sm:size-6"
+          />
+        ) : (
+          star.team?.name
+        )}
         {formatMatchupPlayerPositions(star)}
       </div>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5 sm:mt-0 sm:contents">
