@@ -149,9 +149,7 @@ function UsageTable({
     <table
       className={`w-full table-fixed text-center text-xs tabular-nums ${className}`}
     >
-      <caption className="sr-only">
-        {conference} weekly adds and goalie starts
-      </caption>
+      <caption className="sr-only">{conference} weekly adds</caption>
       <thead>
         <tr>
           <td className="w-14" />
@@ -173,32 +171,28 @@ function UsageTable({
         </tr>
       </thead>
       <tbody>
-        {(["adds", "starts"] as const).map((metric) => (
-          <tr key={metric}>
-            <th
-              scope="row"
-              className="text-left text-[11px] font-medium text-slate-600"
-            >
-              {metric === "adds" ? "Adds" : "G starts"}
-            </th>
-            {entries.map((entry) => {
-              const count = entry[metric];
-              const tone =
-                count == null
+        <tr>
+          <th
+            scope="row"
+            className="text-left text-[11px] font-medium text-slate-600"
+          >
+            Adds
+          </th>
+          {entries.map(({ team, adds }) => (
+            <td
+              key={team.id}
+              className={
+                adds == null
                   ? "text-slate-400"
-                  : metric === "adds" && count >= 4
+                  : adds >= 4
                     ? "bg-slate-100 font-bold"
-                    : metric === "starts" && count < 2
-                      ? "bg-amber-50 font-bold text-amber-800"
-                      : "";
-              return (
-                <td key={entry.team.id} className={tone}>
-                  {count ?? "\u2014"}
-                </td>
-              );
-            })}
-          </tr>
-        ))}
+                    : undefined
+              }
+            >
+              {adds ?? "\u2014"}
+            </td>
+          ))}
+        </tr>
       </tbody>
     </table>
   );

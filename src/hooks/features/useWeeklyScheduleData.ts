@@ -12,7 +12,6 @@ import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import {
   sortWeeklyGames,
   weeklySchedulePeriod,
-  weeklyGoalieStarts,
 } from "@gshl-utils/features/weekly-schedule";
 import { getStarPlayers } from "@gshl-utils/features/matchup-details";
 import {
@@ -93,8 +92,9 @@ export function useWeeklyScheduleData(
     enabled: hasWeekScope && started,
   };
   const { data: teamStats } = useTeamWeekStats(scope);
-  const { weekly, ready: weeklyReady } = usePlayerStats({
+  const { weekly } = usePlayerStats({
     ...scope,
+    includeWeekly: completed,
     includeDaily: false,
     includeSplits: false,
     includeTotals: false,
@@ -119,17 +119,11 @@ export function useWeeklyScheduleData(
       ] as const;
     }),
   );
-  const starts = weeklyGoalieStarts(weekly);
   const usage = (weeks.length ? seasonTeams : []).map((team) => ({
     team,
     adds: started
       ? stats.has(team.id)
         ? Number(stats.get(team.id)?.ADD) || 0
-        : null
-      : 0,
-    starts: started
-      ? weeklyReady && stats.has(team.id)
-        ? (starts.get(team.id) ?? 0)
         : null
       : 0,
   }));

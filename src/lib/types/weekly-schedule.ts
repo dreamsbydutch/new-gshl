@@ -35,5 +35,4 @@ export interface UseWeeklyScheduleSummaryOptions {
 export interface WeeklyTeamUsage {
   team: Pick<GSHLTeam, "id" | "name" | "abbr" | "logoUrl" | "ownerId">;
   adds: number | null;
-  starts: number | null;
 }

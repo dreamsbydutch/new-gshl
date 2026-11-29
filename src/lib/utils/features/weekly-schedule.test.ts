@@ -1,10 +1,6 @@
 ﻿import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  weeklyGoalieStarts,
-  weeklySchedulePeriod,
-  sortWeeklyGames,
-} from "./weekly-schedule";
+import { weeklySchedulePeriod, sortWeeklyGames } from "./weekly-schedule";
 
 void test("current weeks use yesterday across a month boundary; final and upcoming weeks do not request daily stars", () => {
   const period = (today: string) =>
@@ -39,12 +35,4 @@ void test("games sort by the sum of both team ratings; unrated games come last",
     games[0],
     games[2],
   ]);
-});
-void test("only goalie starts contribute to the minimum and counts can exceed two", () => {
-  const totals = weeklyGoalieStarts([
-    { gshlTeamId: "a", posGroup: "F", GS: "8" },
-    { gshlTeamId: "a", posGroup: "G", GS: "2" },
-    { gshlTeamId: "a", posGroup: "G", GS: "1" },
-  ]);
-  assert.equal(totals.get("a"), 3);
 });

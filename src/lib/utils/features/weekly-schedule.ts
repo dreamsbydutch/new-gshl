@@ -142,17 +142,3 @@ export function weeklySchedulePeriod(
       : null;
   return { started, completed, yesterday };
 }
-
-export function weeklyGoalieStarts(
-  weekly: readonly Pick<PlayerWeekStatLine, "gshlTeamId" | "posGroup" | "GS">[],
-) {
-  const starts = new Map<string, number>();
-  for (const row of weekly) {
-    if (row.posGroup === "G")
-      starts.set(
-        row.gshlTeamId,
-        (starts.get(row.gshlTeamId) ?? 0) + (Number(row.GS) || 0),
-      );
-  }
-  return starts;
-}
