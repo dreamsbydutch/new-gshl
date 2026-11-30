@@ -36,6 +36,7 @@ import {
   renderPlayerStatCell,
 } from "@gshl-utils";
 import { MatchupRankBadge } from "./MatchupRankBadge";
+import { ChevronDown } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
@@ -44,6 +45,10 @@ import { groupMatchupPlayers } from "@gshl-utils/features/matchup-roster";
 function playerTableValue(player: PlayerStatRow, key: PlayerStatColumn["key"]) {
   const value = renderPlayerStatCell(player, key);
   return value === "-" ? "" : value;
+}
+
+function periodControlClass(selected: boolean) {
+  return `min-h-10 rounded-md border border-slate-300 px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${selected ? "bg-slate-900 text-white" : "bg-white text-slate-700"}`;
 }
 
 export function PlayerStatsTable({
@@ -204,38 +209,52 @@ export function PlayerStatsTable({
           role="group"
           aria-label="Player statistics period"
         >
-          {(["week", "today"] as const).map((view) => (
-            <button
-              key={view}
-              type="button"
-              aria-pressed={table.view === view}
-              onClick={() => table.setView(view)}
-              className={`min-h-10 rounded-md border border-slate-300 px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${table.view === view ? "bg-slate-900 text-white" : "bg-white text-slate-700"}`}
-            >
-              {view === "today" ? "Today" : "Full week"}
-            </button>
-          ))}
+          {(["week", "today"] as const)
+            .filter((view) => view === "week" || table.includesToday)
+            .map((view) => (
+              <button
+                key={view}
+                type="button"
+                aria-pressed={table.view === view}
+                onClick={() => table.setView(view)}
+                className={periodControlClass(table.view === view)}
+              >
+                {view === "today" ? "Today" : "Full week"}
+              </button>
+            ))}
           {table.dates.length > 0 && (
-            <select
-              aria-label="Choose matchup day"
-              className="min-h-9 rounded-md px-2 text-xs"
-              value={table.view === "day" ? table.date : ""}
-              onChange={(event) => table.setView(event.target.value)}
-            >
-              <option value="" disabled>
-                Choose day
-              </option>
-              {table.dates.map((date) => (
-                <option key={date} value={date}>
-                  {new Intl.DateTimeFormat("en-CA", {
-                    weekday: "short",
-                    month: "short",
-                    day: "numeric",
-                    timeZone: "UTC",
-                  }).format(new Date(date + "T12:00:00Z"))}
+            <label className="relative inline-flex">
+              <select
+                aria-label="Choose matchup day"
+                className={
+                  periodControlClass(table.view === "day") +
+                  " cursor-pointer appearance-none pr-8"
+                }
+                value={table.view === "day" ? table.date : ""}
+                onChange={(event) => table.setView(event.target.value)}
+              >
+                <option value="" disabled>
+                  Choose day
                 </option>
-              ))}
-            </select>
+                {table.dates.map((date) => (
+                  <option key={date} value={date}>
+                    {new Intl.DateTimeFormat("en-CA", {
+                      weekday: "short",
+                      month: "short",
+                      day: "numeric",
+                      timeZone: "UTC",
+                    }).format(new Date(date + "T12:00:00Z"))}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown
+                aria-hidden="true"
+                className={
+                  "pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2 " +
+                  (table.view === "day" ? "text-white" : "text-slate-600")
+                }
+              />
+            </label>
           )}
         </div>
       </div>
