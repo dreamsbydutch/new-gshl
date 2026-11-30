@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { createPortal } from "react-dom";
 import { BookOpen, X } from "lucide-react";
 import { useLatestWeeklyEdition, useWeeklyEdition } from "@gshl-hooks";
 import { Skeleton } from "@gshl-ui";
 import { WEEKLY_EDITION_LOGO_URL } from "@gshl-utils";
-import { WeeklyEditionArticle } from "./WeeklyEditionArticle";
+
+const WeeklyEditionArticle = lazy(async () => ({
+  default: (await import("./WeeklyEditionArticle")).WeeklyEditionArticle,
+}));
 
 export function WeeklyEditionHomeCard() {
   const { data: edition, isLoading } = useLatestWeeklyEdition();
@@ -104,6 +107,33 @@ export function WeeklyEditionHomeCard() {
       </p>
     );
 
+  const readerPlaceholder = isOpen ? (
+    <div className="min-h-full px-4 py-4 sm:px-8 sm:py-6">
+      <div className="flex justify-end">
+        <button
+          type="button"
+          aria-label="Close newsletter"
+          onClick={() => setIsOpen(false)}
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+      {fullEdition.isLoading || fullEdition.data ? (
+        <div className="mx-auto mt-8 max-w-3xl space-y-4">
+          <Skeleton className="h-8 w-2/3" />
+          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-5 w-5/6" />
+          <Skeleton className="mt-8 h-64 w-full rounded-2xl" />
+        </div>
+      ) : (
+        <p className="mx-auto mt-16 max-w-xl text-center text-sm text-slate-600">
+          This Press Box issue is no longer available.
+        </p>
+      )}
+    </div>
+  ) : null;
+
   return (
     <>
       <section className="mx-auto w-full min-w-0 bg-white text-slate-950">
@@ -159,38 +189,17 @@ export function WeeklyEditionHomeCard() {
                 tabIndex={-1}
                 className="h-full overflow-y-auto bg-slate-100 outline-none sm:mx-auto sm:max-w-4xl sm:rounded-3xl sm:shadow-2xl"
               >
-                {fullEdition.data ? (
-                  <WeeklyEditionArticle
-                    edition={fullEdition.data}
-                    modal
-                    onClose={() => setIsOpen(false)}
-                  />
-                ) : (
-                  <div className="min-h-full px-4 py-4 sm:px-8 sm:py-6">
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        aria-label="Close newsletter"
-                        onClick={() => setIsOpen(false)}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-300 bg-white text-slate-700 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-                      >
-                        <X className="h-5 w-5" aria-hidden="true" />
-                      </button>
-                    </div>
-                    {fullEdition.isLoading ? (
-                      <div className="mx-auto mt-8 max-w-3xl space-y-4">
-                        <Skeleton className="h-8 w-2/3" />
-                        <Skeleton className="h-5 w-full" />
-                        <Skeleton className="h-5 w-5/6" />
-                        <Skeleton className="mt-8 h-64 w-full rounded-2xl" />
-                      </div>
-                    ) : (
-                      <p className="mx-auto mt-16 max-w-xl text-center text-sm text-slate-600">
-                        This Press Box issue is no longer available.
-                      </p>
-                    )}
-                  </div>
-                )}
+                <Suspense fallback={readerPlaceholder}>
+                  {fullEdition.data ? (
+                    <WeeklyEditionArticle
+                      edition={fullEdition.data}
+                      modal
+                      onClose={() => setIsOpen(false)}
+                    />
+                  ) : (
+                    readerPlaceholder
+                  )}
+                </Suspense>
               </div>
             </div>,
             document.body,

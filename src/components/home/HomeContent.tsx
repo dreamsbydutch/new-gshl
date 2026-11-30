@@ -4,14 +4,13 @@ import { ActivityTeamGroup } from "./ActivityTeamGroup";
 import Link from "next/link";
 import { Bell, ChevronRight } from "lucide-react";
 import { useHomeDashboard } from "@gshl-hooks/features/useHomeDashboard";
-import { HomeSkeleton } from "@gshl-skeletons";
 import { WeeklyEditionHomeCard } from "@gshl-components/headlines/WeeklyEditionHomeCard";
 import { SectionHeading } from "@gshl-components/ui/SectionHeading";
 import { MasonryGrid } from "@gshl-components/ui/MasonryGrid";
 import { NHLScheduleHomeCard } from "./NHLScheduleHomeCard";
 import { NHLStandingsHomeCard } from "./NHLStandingsHomeCard";
 import { DraftHubCard } from "./DraftHubCard";
-import { HomeScoreboard } from "./HomeScoreboard";
+import { HomeScoreboard, HomeScoreboardSkeleton } from "./HomeScoreboard";
 import { StandingsPreview } from "./StandingsPreview";
 import { PowerRankingsHomeCard } from "./PowerRankingsHomeCard";
 import { FreeAgencyNotice } from "./FreeAgencyNotice";
@@ -20,7 +19,6 @@ import { OwnerBriefing } from "./OwnerBriefing";
 
 export function HomeContent() {
   const view = useHomeDashboard();
-  if (view.isLoading) return <HomeSkeleton />;
   const owner = view.owner.data;
   return (
     <main
@@ -31,7 +29,9 @@ export function HomeContent() {
         <h1 id="home-dashboard-heading" className="sr-only">
           GSHL home
         </h1>
-        {view.season ? (
+        {view.seasonLoading ? (
+          <HomeScoreboardSkeleton />
+        ) : view.season ? (
           <HomeScoreboard
             seasonId={view.season.id}
             ownerTeamId={owner?.team?.id}
@@ -77,7 +77,9 @@ export function HomeContent() {
           </section>
         ) : null}
         <OwnerBriefing view={view} />
-        {!view.matchup && view.draftSeason?.draftStartAt ? (
+        {!view.owner.isLoading &&
+        !view.matchup &&
+        view.draftSeason?.draftStartAt ? (
           <DraftHubCard season={view.draftSeason} />
         ) : null}
         <FreeAgencyNotice />
