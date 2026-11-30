@@ -49,8 +49,20 @@ export function useMatchupPlayerTable(input: {
         .map((row) => row.date),
     ),
   ].sort();
+  const scoringDay = schedule.selectedDay?.date;
+  const includesToday = Boolean(
+    scoringDay &&
+      input.week?.startDate &&
+      input.week.endDate &&
+      input.week.startDate <= scoringDay &&
+      scoringDay <= input.week.endDate,
+  );
   const historical = dates.includes(chosenView);
-  const view = historical ? "day" : chosenView === "today" ? "today" : "week";
+  const view = historical
+    ? "day"
+    : includesToday && chosenView === "today"
+      ? "today"
+      : "week";
   const date = historical ? chosenView : (schedule.selectedDay?.date ?? "");
   const today = todayPlayerRows(
     historical || !isActive ? [] : input.players,
@@ -109,6 +121,7 @@ export function useMatchupPlayerTable(input: {
   if (view !== "week") columns.splice(1, 0, { key: "dailyPos", label: "Slot" });
   return {
     dates,
+    includesToday,
     date,
     schedule,
     isActive,
