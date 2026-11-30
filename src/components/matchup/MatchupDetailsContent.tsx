@@ -51,7 +51,6 @@ function CategoryResultsCard({
   records,
   title,
   scores,
-  status,
   updatedAt,
   categories,
   homeTeam,
@@ -61,7 +60,6 @@ function CategoryResultsCard({
   records: MatchupRecords | null;
   title: string;
   scores: { away: number; home: number };
-  status: string;
   updatedAt: number | null;
   categories: CategoryResult[];
   homeTeam: MatchupDetailsTeam | null;
@@ -140,7 +138,7 @@ function CategoryResultsCard({
                         aria-hidden="true"
                         className="font-oswald text-lg font-normal text-slate-800 sm:text-2xl"
                       >
-                        vs
+                        @
                       </span>
                       <span className="sr-only">Category</span>
                     </th>
@@ -173,9 +171,6 @@ function CategoryResultsCard({
                         </div>
                         <div className="mt-1 font-oswald text-2xl font-normal leading-none text-slate-900 sm:text-3xl">
                           {scores[side]}
-                        </div>
-                        <div className="mt-0.5 text-[10px] font-normal uppercase tracking-wider text-slate-500">
-                          {side}
                         </div>
                       </div>
                     </div>
@@ -289,10 +284,8 @@ function CategoryResultsCard({
         )}
       </div>
       <div className="border-t border-slate-200 px-2 py-1 text-center text-xs text-slate-600">
-        {" "}
-        {status}
         {!venueLoading && (
-          <span className="ml-2 inline-block font-medium text-slate-700">
+          <span className="inline-block font-medium text-slate-700">
             <span className="sr-only">Venue: </span>
             {venue}
           </span>
@@ -399,16 +392,6 @@ export function MatchupDetailsContent({
 
   const matchupScore = resolveMatchupScore(matchup, categoryResults);
 
-  const matchupStatus = useMemo(() => {
-    if (!matchup) return "Matchup unavailable";
-    if (matchup.homeWin)
-      return `${homeTeam?.name ?? "Home team"} won the matchup`;
-    if (matchup.awayWin)
-      return `${awayTeam?.name ?? "Away team"} won the matchup`;
-    if (matchup.tie) return "Matchup ended in a tie";
-    if (isComplete) return "Matchup complete";
-    return "Matchup in progress";
-  }, [awayTeam?.name, homeTeam?.name, matchup, isComplete]);
   const homePlayers = useMemo(() => {
     const players = details?.players.home ?? [];
 
@@ -549,7 +532,6 @@ export function MatchupDetailsContent({
                   details={details}
                   title="Matchup Breakdown"
                   scores={matchupScore}
-                  status={matchupStatus}
                   updatedAt={latestMatchupStatsUpdatedAt(
                     details.teamStatsUpdatedAt,
                   )}
