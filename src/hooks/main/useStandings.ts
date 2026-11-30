@@ -31,7 +31,7 @@ export function useStandingsPowerHistory(
       client.prewarmQuery({
         query: api.standings.powerHistory,
         args: { seasonId: seasonId as Id<"seasons"> },
-        extendSubscriptionFor: 30_000,
+        extendSubscriptionFor: 90_000,
       });
     };
   }, [client, seasonId, shouldQuery]);

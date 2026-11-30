@@ -85,7 +85,7 @@ function useTeamCollection<T>(
       client.prewarmQuery({
         query: reference,
         args: { where: { seasonId, ...(seasonType ? { seasonType } : {}) } },
-        extendSubscriptionFor: 30_000,
+        extendSubscriptionFor: 90_000,
       });
     };
   }, [client, reference, retainSeasonList, seasonId, seasonType]);

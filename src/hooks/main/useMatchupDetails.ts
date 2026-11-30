@@ -21,7 +21,7 @@ export function useMatchupDetails(matchupId: string) {
       client.prewarmQuery({
         query: api.matchup.details,
         args: { matchupId },
-        extendSubscriptionFor: 30_000,
+        extendSubscriptionFor: 90_000,
       });
     };
   }, [client, matchupId]);

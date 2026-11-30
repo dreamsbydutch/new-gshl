@@ -38,11 +38,14 @@ void test("leaving a matchup retains its current subscription until the return w
     let renderer = mount();
     act(() => renderer.unmount());
     assert.equal(active, 1);
+    t.mock.timers.tick(60_000);
     renderer = mount();
     assert.equal(loading, false);
     assert.equal(starts, 1);
     act(() => renderer.unmount());
-    t.mock.timers.tick(30_000);
+    t.mock.timers.tick(89_999);
+    assert.equal(active, 1);
+    t.mock.timers.tick(1);
     assert.equal(active, 0);
   } finally {
     await client.close();
