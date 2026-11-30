@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useLayoutEffect } from "react";
+import { useConvex, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useMatchups } from "./useMatchups";
@@ -21,6 +22,19 @@ export function useStandingsPowerHistory(
     api.standings.powerHistory,
     shouldQuery ? { seasonId: seasonId as Id<"seasons"> } : "skip",
   );
+
+  const client = useConvex();
+  // Keep the query live before Convex releases its watch in passive cleanup.
+  useLayoutEffect(() => {
+    if (!(shouldQuery && seasonId)) return;
+    return () => {
+      client.prewarmQuery({
+        query: api.standings.powerHistory,
+        args: { seasonId: seasonId as Id<"seasons"> },
+        extendSubscriptionFor: 30_000,
+      });
+    };
+  }, [client, seasonId, shouldQuery]);
 
   return {
     data: result,

@@ -121,24 +121,25 @@ export function useStandingsData(
     });
   }, [teamStats, teams, standingsType]);
 
-  const powerRankings = useMemo(
-    () =>
-      buildPowerRankings({
-        teams,
-        weeks: isPowerRankingsView ? powerWeeks : [],
-        weeklyStats,
-        seasonStats: teamStats,
-        preseason: powerHistoryQuery.data?.preseason,
-      }),
-    [
-      isPowerRankingsView,
-      powerWeeks,
-      teamStats,
+  const powerRankings = useMemo(() => {
+    if (!isPowerRankingsView) {
+      return { entries: [], series: [], chartData: [], latestWeek: null };
+    }
+    return buildPowerRankings({
       teams,
+      weeks: powerWeeks,
       weeklyStats,
-      powerHistoryQuery.data?.preseason,
-    ],
-  );
+      seasonStats: teamStats,
+      preseason: powerHistoryQuery.data?.preseason,
+    });
+  }, [
+    isPowerRankingsView,
+    powerWeeks,
+    teamStats,
+    teams,
+    weeklyStats,
+    powerHistoryQuery.data?.preseason,
+  ]);
 
   const isLoading =
     status.isLoading ||

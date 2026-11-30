@@ -1,6 +1,7 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useLayoutEffect } from "react";
+import { useConvex, useMutation, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type {
   CollectionQueryResult,
@@ -25,6 +26,9 @@ export function useSetArenaName(franchiseId: string) {
   return (arenaName: string) =>
     save({ franchiseId: franchiseId as Id<"franchises">, arenaName });
 }
+
+const seasonTeamsQuery = api.frontend.teams;
+const seasonStatsQuery = api.frontend.teamSeasonStats;
 
 const EMPTY_TEAMS: GSHLTeam[] = [];
 const EMPTY_NHL_TEAMS: NHLTeam[] = [];
@@ -64,6 +68,27 @@ function useTeamCollection<T>(
         }
       : "skip",
   );
+  // Standings and schedule views repeatedly revisit these season-wide lists.
+  const client = useConvex();
+  const { seasonId, seasonType } = options;
+  const retainSeasonList =
+    enabled &&
+    !orderBy &&
+    (reference === seasonTeamsQuery || reference === seasonStatsQuery) &&
+    Object.keys(where).every(
+      (key) => key === "seasonId" || key === "seasonType",
+    );
+  // Keep the query live before Convex releases its watch in passive cleanup.
+  useLayoutEffect(() => {
+    if (!retainSeasonList || !seasonId) return;
+    return () => {
+      client.prewarmQuery({
+        query: reference,
+        args: { where: { seasonId, ...(seasonType ? { seasonType } : {}) } },
+        extendSubscriptionFor: 30_000,
+      });
+    };
+  }, [client, reference, retainSeasonList, seasonId, seasonType]);
   return {
     data: result === undefined ? fallback : (result as unknown as T[]),
     isLoading: enabled && result === undefined,
@@ -71,7 +96,7 @@ function useTeamCollection<T>(
 }
 
 export function useTeams(options: UseTeamsOptions = {}) {
-  return useTeamCollection(api.frontend.teams, options, EMPTY_TEAMS);
+  return useTeamCollection(seasonTeamsQuery, options, EMPTY_TEAMS);
 }
 
 export function useNHLTeams(options: UseNHLTeamsOptions = {}) {
@@ -101,10 +126,5 @@ export function useTeamWeekStats(options: UseTeamWeekStatsOptions = {}) {
 }
 
 export function useTeamSeasonStats(options: UseTeamSeasonStatsOptions = {}) {
-  return useTeamCollection(
-    api.frontend.teamSeasonStats,
-    options,
-    EMPTY_SEASON_STATS,
-    true,
-  );
+  return useTeamCollection(seasonStatsQuery, options, EMPTY_SEASON_STATS, true);
 }

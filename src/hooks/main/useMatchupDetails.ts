@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useLayoutEffect } from "react";
+import { useConvex, useQuery } from "convex/react";
 
 import { api } from "../../../convex/_generated/api";
 import type { MatchupDetailsPayload } from "@gshl-types";
@@ -12,6 +13,19 @@ export function useMatchupDetails(matchupId: string) {
     api.matchup.details,
     enabled ? { matchupId } : "skip",
   );
+  const client = useConvex();
+  // Keep the query live before Convex releases its watch in passive cleanup.
+  useLayoutEffect(() => {
+    if (!matchupId) return;
+    return () => {
+      client.prewarmQuery({
+        query: api.matchup.details,
+        args: { matchupId },
+        extendSubscriptionFor: 30_000,
+      });
+    };
+  }, [client, matchupId]);
+
   const data: MatchupDetailsPayload | null = result ?? null;
 
   return {
