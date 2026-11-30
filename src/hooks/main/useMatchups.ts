@@ -1,16 +1,19 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useLayoutEffect } from "react";
+import { useConvex, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Matchup, UseMatchupsOptions } from "@gshl-types";
 import { normalizePlayoffMatchupOutcome } from "@gshl-utils/domain/matchup";
+
+const seasonOrder = { seasonId: "asc" } as const;
 
 export function useMatchups(options: UseMatchupsOptions = {}) {
   const {
     matchupId,
     weekId,
     seasonId,
-    orderBy = { seasonId: "asc" },
+    orderBy = seasonOrder,
     enabled = true,
   } = options;
   const where: Record<string, unknown> = {};
@@ -26,6 +29,19 @@ export function useMatchups(options: UseMatchupsOptions = {}) {
         }
       : "skip",
   );
+  const client = useConvex();
+  const retainSeasonList =
+    enabled && !weekId && !matchupId && orderBy === seasonOrder;
+  useLayoutEffect(() => {
+    if (!seasonId || !retainSeasonList) return;
+    return () => {
+      client.prewarmQuery({
+        query: api.frontend.matchups,
+        args: { where: { seasonId }, orderBy: seasonOrder },
+        extendSubscriptionFor: 90_000,
+      });
+    };
+  }, [client, retainSeasonList, seasonId]);
   const data = ((result ?? []) as unknown as Matchup[]).map(
     normalizePlayoffMatchupOutcome,
   );

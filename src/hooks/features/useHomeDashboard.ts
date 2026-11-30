@@ -53,7 +53,7 @@ export function useHomeDashboard() {
     owner,
     matchup,
     attention,
-    activityLoading: activity.isLoading,
+    activityLoading: seasonState.isLoading || activity.isLoading,
     activity: prioritizeHomeActivity(
       activity.data,
       own?.team?.id,
@@ -70,6 +70,6 @@ export function useHomeDashboard() {
         ? `/lockerroom?view=roster&owner=${team.ownerId}&season=${season?.id}`
         : "/activity";
     },
-    isLoading: seasonState.isLoading || owner.isLoading,
+    seasonLoading: seasonState.isLoading,
   };
 }
