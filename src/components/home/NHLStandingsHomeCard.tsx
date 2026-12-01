@@ -51,12 +51,16 @@ export function NHLStandingsHomeCard({
             </p>
           )}
           <div className="mx-auto grid max-w-md grid-cols-[1fr_1fr_1.5rem_1fr_1fr] sm:grid-cols-[1fr_1fr_2rem_1fr_1fr]">
-            <div className="col-span-2 border-b text-center text-[10px] font-semibold">
-              Eastern
-            </div>
-            <div className="col-span-2 col-start-4 border-b text-center text-[10px] font-semibold">
-              Western
-            </div>
+            {data.standings.some((team) => team.conferenceName) && (
+              <>
+                <div className="col-span-2 border-b text-center text-[10px] font-semibold">
+                  Eastern
+                </div>
+                <div className="col-span-2 col-start-4 border-b text-center text-[10px] font-semibold">
+                  Western
+                </div>
+              </>
+            )}
             <div aria-hidden="true" className="col-start-3 row-start-2">
               <div className="invisible border-b py-1 text-[10px]">Rank</div>
               {["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"].map(

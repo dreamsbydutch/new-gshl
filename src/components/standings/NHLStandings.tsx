@@ -60,9 +60,11 @@ export function NHLStandings() {
             >
               <h3 className="bg-gray-100 px-4 py-3 font-bold">
                 {division}{" "}
-                <span className="text-xs font-normal text-gray-500">
-                  · {teams[0]?.conferenceName}
-                </span>
+                {teams[0]?.conferenceName && (
+                  <span className="text-xs font-normal text-gray-500">
+                    &middot; {teams[0].conferenceName}
+                  </span>
+                )}
               </h3>
               <div className="overflow-x-auto">
                 <table className="w-max text-right text-sm tabular-nums">
