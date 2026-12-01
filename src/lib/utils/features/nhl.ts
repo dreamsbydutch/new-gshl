@@ -90,7 +90,7 @@ export const nhlStandingsSchema = z.object({
     z.object({
       teamName: localized,
       teamAbbrev: localized,
-      conferenceName: z.string(),
+      conferenceName: z.string().optional(),
       divisionName: z.string(),
       divisionSequence: z.number(),
       conferenceSequence: z.number().optional(),
@@ -110,7 +110,11 @@ export const nhlStandingsSchema = z.object({
 export function buildNHLDivisionStandings(
   standings: readonly z.infer<typeof nhlStandingsSchema>["standings"][number][],
 ) {
-  return NHL_DIVISION_ORDER.map((name) => ({
+  const divisions =
+    standings.length && standings.every((team) => !team.conferenceName)
+      ? [...new Set(standings.map((team) => team.divisionName))].sort()
+      : NHL_DIVISION_ORDER;
+  return divisions.map((name) => ({
     name,
     teams: standings
       .filter((team) => team.divisionName === name)

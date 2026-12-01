@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  nhlStandingsSchema,
   nhlDateRange,
   nhlGameSchema,
   nhlGameStatus,
@@ -59,6 +60,34 @@ void test("Home NHL divisions retain official order and points without mutating 
   );
 });
 
+void test("2020-21 standings accept division-only teams and retain the season's division names", () => {
+  const names = [
+    "Discover Central",
+    "Honda West",
+    "MassMutual East",
+    "Scotia North",
+  ];
+  const { standings } = nhlStandingsSchema.parse({
+    standings: names.map((divisionName, i) => ({
+      divisionName,
+      divisionSequence: 1,
+      teamName: { default: "Team " + i },
+      teamAbbrev: { default: String(i) },
+      gamesPlayed: 56,
+      wins: 28,
+      losses: 28,
+      otLosses: 0,
+      points: 56,
+      goalDifferential: 0,
+      date: "2021-05-19",
+      seasonId: 20202021,
+    })),
+  });
+  assert.deepEqual(
+    buildNHLDivisionStandings(standings).map((d) => [d.name, d.teams.length]),
+    names.map((name) => [name, 1]),
+  );
+});
 void test("Three Stars are available only for final NHL game states", () => {
   for (const state of ["FINAL", "OFF"])
     assert.equal(isNHLGameFinal(state), true);

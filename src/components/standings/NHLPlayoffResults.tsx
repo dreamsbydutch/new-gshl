@@ -19,6 +19,8 @@ export function NHLPlayoffResults({ data }: { data: NHLStandings }) {
     );
   }
 
+  const includesQualifiers = played.some((item) => item.playoffRound === 0);
+
   function feeders(item: Series) {
     return [item.topSeedTeam, item.bottomSeedTeam].map((team) =>
       played.find(
@@ -29,21 +31,35 @@ export function NHLPlayoffResults({ data }: { data: NHLStandings }) {
     );
   }
 
+  const conferenceByTeam = new Map(
+    data.standings.map((team) => [
+      team.teamAbbrev.default,
+      team.conferenceName,
+    ]),
+  );
+  function conference(team: Series["topSeedTeam"]) {
+    return team && conferenceByTeam.get(team.abbrev);
+  }
+
   function card(item: Series) {
+    const isFinal = item.seriesAbbrev === "SCF";
     return (
       <article
         aria-label={item.seriesTitle}
-        className="w-36 shrink-0 divide-y rounded-lg border bg-white text-sm shadow-sm"
+        className={`w-full max-w-36 divide-y rounded-lg border bg-white text-sm shadow-sm [container-type:inline-size] md:w-[var(--series-width)] md:shrink-0 ${isFinal ? "min-w-36 md:min-w-0" : ""}`}
       >
-        {(["top", "bottom"] as const).map((side) => {
+        {(isFinal && westFirst
+          ? (["bottom", "top"] as const)
+          : (["top", "bottom"] as const)
+        ).map((side) => {
           const team = item[`${side}SeedTeam`]!;
           return (
             <div
               key={team.id}
               title={team.name.default}
-              className={`flex items-center gap-1.5 px-2 py-2 ${team.id === item.winningTeamId ? "font-bold text-slate-950" : "text-slate-600"}`}
+              className={`items-center justify-items-center py-1 [@container(min-width:6.5rem)]:flex ${isFinal ? "grid grid-cols-[1fr_auto_1fr] px-1 text-xs" : "grid grid-cols-[1fr_auto_1fr] px-0.5 text-[10px]"} [@container(min-width:6.5rem)]:gap-1 [@container(min-width:6.5rem)]:px-1 [@container(min-width:6.5rem)]:py-1 [@container(min-width:6.5rem)]:text-xs ${team.id === item.winningTeamId ? "font-bold text-slate-950" : "text-slate-600"}`}
             >
-              <span className="w-7 shrink-0 text-center text-xs tabular-nums">
+              <span className="shrink-0 text-center tabular-nums [@container(min-width:6.5rem)]:w-6 [@container(min-width:6.5rem)]:text-xs">
                 {item[`${side}SeedRankAbbrev`]?.replace(/^D(?=\d+$)/, "")}
               </span>
               <NHLLogo
@@ -51,11 +67,14 @@ export function NHLPlayoffResults({ data }: { data: NHLStandings }) {
                 size={20}
                 className="!mx-0"
               />
-              <abbr title={team.name.default} className="no-underline">
+              <abbr
+                title={team.name.default}
+                className="col-span-3 row-start-2 no-underline"
+              >
                 {team.abbrev}
               </abbr>
               <span
-                className="ml-auto tabular-nums"
+                className="col-start-3 row-start-1 tabular-nums [@container(min-width:6.5rem)]:ml-auto"
                 aria-label={`${item[`${side}SeedWins`] ?? 0} series wins`}
               >
                 {item[`${side}SeedWins`] ?? 0}
@@ -67,7 +86,7 @@ export function NHLPlayoffResults({ data }: { data: NHLStandings }) {
     );
   }
 
-  function branch(item: Series, right: boolean) {
+  function branch(item: Series, right: boolean, belowFinal = false) {
     const previous = feeders(item).filter((seed): seed is Series =>
       Boolean(seed),
     );
@@ -87,19 +106,19 @@ export function NHLPlayoffResults({ data }: { data: NHLStandings }) {
     return (
       <div
         key={item.seriesLetter}
-        className={`flex min-w-0 flex-col items-center ${right ? "md:flex-row-reverse" : "md:flex-row"}`}
+        className={`flex min-w-0 flex-1 items-center ${belowFinal ? "flex-col-reverse" : "flex-col"} ${right ? "md:flex-row-reverse" : "md:flex-row"}`}
       >
         {previous.length > 0 && (
           <div
-            className={`grid w-full justify-items-center gap-3 border-slate-300 md:w-auto md:grid-cols-1 ${previous.every((seed) => feeders(seed).every((parent) => !parent)) ? "grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))]" : ""} ${right ? "md:border-l md:pl-3" : "md:border-r md:pr-3"}`}
+            className={`flex w-full gap-1 border-slate-300 md:grid md:w-auto md:grid-cols-1 md:gap-2 ${belowFinal ? "items-start" : "items-end"} ${right ? "md:border-l md:pl-1" : "md:border-r md:pr-1"}`}
           >
-            {previous.map((seed) => branch(seed, right))}
+            {previous.map((seed) => branch(seed, right, belowFinal))}
           </div>
         )}
         {previous.length > 0 && (
-          <span className="h-3 border-l border-slate-300 md:h-auto md:w-3 md:border-l-0 md:border-t" />
+          <span className="h-3 border-l border-slate-300 md:h-auto md:w-1 md:border-l-0 md:border-t" />
         )}
-        <div className="relative">
+        <div className="relative w-full max-w-36 md:w-auto">
           {division && NHL_DIVISION_ORDER.some((name) => name === division) && (
             <Image
               src={`/nhl-divisions/${division.toLowerCase()}.png`}
@@ -117,14 +136,11 @@ export function NHLPlayoffResults({ data }: { data: NHLStandings }) {
 
   const final = played.find((item) => item.seriesAbbrev === "SCF");
   const [left, right] = final ? feeders(final) : [];
-  const topConference = data.standings.find(
-    (team) => team.teamAbbrev.default === final?.topSeedTeam?.abbrev,
-  )?.conferenceName;
-  const bottomConference = data.standings.find(
-    (team) => team.teamAbbrev.default === final?.bottomSeedTeam?.abbrev,
-  )?.conferenceName;
+  const topConference = conference(final?.topSeedTeam);
+  const bottomConference = conference(final?.bottomSeedTeam);
   const westFirst =
-    topConference === "Western" && bottomConference === "Eastern";
+    (topConference === "Western" && bottomConference !== "Western") ||
+    (bottomConference === "Eastern" && topConference !== "Eastern");
   const upperBranch = westFirst ? right : left;
   const lowerBranch = westFirst ? left : right;
   const advanced = new Set(played.flatMap(feeders));
@@ -133,21 +149,33 @@ export function NHLPlayoffResults({ data }: { data: NHLStandings }) {
     <div
       role="region"
       aria-label="Playoff series results"
-      tabIndex={0}
-      className="overflow-x-auto"
+      className={`min-w-0 [container-type:inline-size] ${includesQualifiers ? "[--series-width:min(9rem,9.5cqw)]" : "[--series-width:min(9rem,12.5cqw)]"}`}
     >
-      <div className="mx-auto grid w-full min-w-0 gap-4 py-3 md:w-max">
-        {roots.map((item) => branch(item, false))}
+      <div className="mx-auto grid w-full min-w-0 gap-4 py-3 md:w-fit">
+        {roots.length > 0 && (
+          <div className="flex flex-col gap-4 md:flex-row">
+            {([false, true] as const).map((west) => {
+              const matches = roots.filter(
+                (item) => (conference(item.topSeedTeam) === "Western") === west,
+              );
+              return (
+                matches.length > 0 && (
+                  <div key={String(west)} className="grid flex-1 gap-3">
+                    {matches.map((item) => branch(item, west, west))}
+                  </div>
+                )
+              );
+            })}
+          </div>
+        )}
         {final && (
-          <div className="flex flex-col items-center gap-3 md:flex-row">
+          <div className="flex flex-col items-center gap-3 md:flex-row md:gap-1">
             {upperBranch && (
-              <div
-                className={`w-full md:w-auto ${westFirst ? "md:order-3" : "md:order-1"}`}
-              >
-                {branch(upperBranch, westFirst)}
+              <div className="w-full md:w-auto">
+                {branch(upperBranch, false)}
               </div>
             )}
-            <div className="flex items-center justify-center gap-2 md:order-2 md:flex-col">
+            <div className="flex items-center justify-center gap-2 md:flex-col">
               <Image
                 src="/awards/gshl-cup-transparent.png"
                 alt="Stanley Cup"
@@ -158,10 +186,8 @@ export function NHLPlayoffResults({ data }: { data: NHLStandings }) {
               {card(final)}
             </div>
             {lowerBranch && (
-              <div
-                className={`w-full md:w-auto ${westFirst ? "md:order-1" : "md:order-3"}`}
-              >
-                {branch(lowerBranch, !westFirst)}
+              <div className="w-full md:w-auto">
+                {branch(lowerBranch, true, true)}
               </div>
             )}
           </div>
