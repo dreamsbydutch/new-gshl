@@ -133,7 +133,7 @@ export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
   });
 
   return (
-    <div className="gshl-page space-y-2">
+    <div className="gshl-page min-w-0 space-y-2">
       {canShareCommissionerContent(session?.user.role) ? (
         <div className="flex justify-end">
           <WhatsAppShareButton
@@ -155,8 +155,8 @@ export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
           </p>
         </section>
       ) : (
-        <div className="grid items-start gap-3 lg:grid-cols-[auto_minmax(0,1fr)]">
-          <section className="mx-auto w-fit max-w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[fit-content(55%)_minmax(0,1fr)]">
+          <section className="mx-auto w-fit min-w-0 max-w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
             <TableViewport
               ariaLabel={`${snapshotLabel} team power rankings for ${season.name}`}
               scrollHint="Scroll to see all rankings"
@@ -212,9 +212,11 @@ export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
                         </span>
                       </th>
                       <td className="border-b border-slate-100 px-2 py-2 font-semibold leading-tight text-slate-900">
-                        <span className="flex items-center gap-2 whitespace-nowrap">
+                        <span className="flex items-center gap-2">
                           <TeamLogo entry={entry} />
-                          {entry.team.name ?? entry.team.abbr ?? "Team"}
+                          <span className="max-w-28 whitespace-normal sm:max-w-none">
+                            {entry.team.name ?? entry.team.abbr ?? "Team"}
+                          </span>
                         </span>
                       </td>
                       <td className="border-b border-slate-100 px-2.5 py-2 text-right font-mono font-semibold tabular-nums text-slate-700">
