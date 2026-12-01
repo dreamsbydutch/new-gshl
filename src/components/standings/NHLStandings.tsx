@@ -165,12 +165,12 @@ export function NHLStandings() {
                     {conference} Conference
                   </h3>
                   <div
-                    className={`relative md:before:absolute md:before:inset-y-1/4 md:before:border-slate-300 md:after:absolute md:after:top-1/2 md:after:w-2 md:after:border-t ${conference === "Western" ? "md:before:-left-3 md:before:border-l md:after:-left-5" : "md:before:-right-3 md:before:border-r md:after:-right-5"}`}
+                    className={`relative mt-4 grid auto-rows-fr gap-4 md:before:absolute md:before:inset-y-[calc(25%-0.25rem)] md:before:border-slate-300 md:after:absolute md:after:top-1/2 md:after:w-2 md:after:border-t ${conference === "Western" ? "md:before:-left-3 md:before:border-l md:after:-left-5" : "md:before:-right-3 md:before:border-r md:after:-right-5"}`}
                   >
                     {groups.map(({ division, matchups }) => (
                       <section
                         key={division}
-                        className={`relative mt-4 rounded-lg border bg-white p-3 md:after:absolute md:after:top-1/2 md:after:w-3 md:after:border-t md:after:border-slate-300 ${conference === "Western" ? "md:after:right-full" : "md:after:left-full"}`}
+                        className={`relative rounded-lg border bg-white p-3 md:after:absolute md:after:top-1/2 md:after:w-3 md:after:border-t md:after:border-slate-300 ${conference === "Western" ? "md:after:right-full" : "md:after:left-full"}`}
                       >
                         <h4 className="mb-2 flex items-center gap-2 font-semibold">
                           <Image
@@ -186,7 +186,7 @@ export function NHLStandings() {
                         >
                           {matchups.map((pair) => (
                             <div
-                              key={pair[0]!.teamAbbrev.default}
+                              key={pair[0].teamAbbrev.default}
                               className={`relative divide-y rounded-lg border bg-white after:absolute after:top-1/2 after:w-3 after:border-t ${conference === "Western" ? "after:right-full" : "after:left-full"}`}
                             >
                               {pair.map((team) => (
