@@ -3,7 +3,10 @@
 import { useNHLStandingsData } from "@gshl-hooks/features/useNHLStandingsData";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { StandingsSkeleton } from "@gshl-skeletons";
-import { NHL_DIVISION_ORDER } from "@gshl-utils/features/nhl";
+import {
+  NHL_DIVISION_ORDER,
+  getNHLPlayoffTeams,
+} from "@gshl-utils/features/nhl";
 import Image from "next/image";
 import { buildNHLPlayoffBracket } from "@gshl-utils/features/nhl";
 
@@ -23,6 +26,7 @@ export function NHLStandings() {
     };
     return order(a) - order(b);
   });
+  const playoffTeams = getNHLPlayoffTeams(data);
   const bracket = buildNHLPlayoffBracket(data?.standings ?? []);
   return (
     <div className="mx-auto max-w-screen-2xl space-y-6 px-3 py-6">
@@ -84,7 +88,10 @@ export function NHLStandings() {
                   </thead>
                   <tbody>
                     {teams.map((team) => (
-                      <tr key={team.teamAbbrev.default} className="border-t">
+                      <tr
+                        key={team.teamAbbrev.default}
+                        className={`border-t ${playoffTeams.has(team.teamAbbrev.default) ? "bg-slate-100" : ""}`}
+                      >
                         <th
                           scope="row"
                           className="whitespace-nowrap px-3 py-3 text-left font-normal"
@@ -110,6 +117,11 @@ export function NHLStandings() {
                             <span className="hidden sm:inline">
                               {team.teamName.default}
                             </span>
+                            {playoffTeams.has(team.teamAbbrev.default) && (
+                              <span className="sr-only">
+                                , in playoff position
+                              </span>
+                            )}
                           </span>
                         </th>
                         <td className="px-2">{team.gamesPlayed}</td>
@@ -198,7 +210,7 @@ export function NHLStandings() {
                                   key={team.teamAbbrev.default}
                                   className="flex items-center gap-2 px-2 py-1.5 text-sm"
                                 >
-                                  <span className="w-7 shrink-0 text-xs tabular-nums text-slate-500">
+                                  <span className="w-7 shrink-0 text-center text-xs tabular-nums text-slate-500">
                                     {team.divisionSequence <= 3
                                       ? team.divisionSequence
                                       : `WC${team.wildcardSequence}`}

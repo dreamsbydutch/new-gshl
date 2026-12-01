@@ -212,6 +212,29 @@ export const nhlStandingsResponseSchema = nhlStandingsSchema.extend({
   seasonId: z.number(),
   isPreseason: z.boolean(),
 });
+export function getNHLPlayoffTeams(
+  data?: z.infer<typeof nhlStandingsResponseSchema>,
+): Set<string> {
+  const teams = new Set<string>();
+  if (!data || data.isPreseason) return teams;
+  for (const series of data.playoffBracket?.series ?? []) {
+    if (series.topSeedTeam) teams.add(series.topSeedTeam.abbrev);
+    if (series.bottomSeedTeam) teams.add(series.bottomSeedTeam.abbrev);
+  }
+  if (!teams.size) {
+    for (const team of data.standings) {
+      const wildCard = team.wildcardSequence ?? 0;
+      if (
+        (team.divisionSequence > 0 && team.divisionSequence <= 3) ||
+        (wildCard > 0 && wildCard <= 2)
+      ) {
+        teams.add(team.teamAbbrev.default);
+      }
+    }
+  }
+  return teams;
+}
+
 export const nhlScheduleResponseSchema = nhlScheduleSchema.extend({
   updatedAt: z.number(),
   seasonId: z.number(),
