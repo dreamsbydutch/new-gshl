@@ -145,7 +145,11 @@ function GSHLStandingsContent() {
 
   if ((standingsType ?? "overall") === "power") {
     return (
-      <PowerRankings season={selectedSeason ?? null} rankings={powerRankings} />
+      <PowerRankings
+        season={selectedSeason ?? null}
+        rankings={powerRankings}
+        stats={stats}
+      />
     );
   }
 

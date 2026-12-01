@@ -11,6 +11,7 @@ import {
   countGshlPlayersByNhlTeam,
   isNHLGameFinal,
   buildNHLDivisionStandings,
+  buildNHLPlayoffBracket,
   NHL_DIVISION_ORDER,
 } from "./nhl";
 import {
@@ -232,4 +233,41 @@ void test("NHL views support deep links and preserve the picked week without a s
     }),
     "/schedule?view=nhl&season=season-1&week=week-5",
   );
+});
+
+void test("each conference leader draws WC2 even when both wild cards come from one division", () => {
+  const rows = NHL_DIVISION_ORDER.flatMap((divisionName, d) =>
+    Array.from({ length: d % 2 === 0 ? 5 : 3 }, (_, i) => ({
+      divisionName,
+      divisionSequence: i + 1,
+      conferenceSequence: d % 2 === 1 ? i + 1 : i + 4,
+      wildcardSequence: i > 2 ? i - 2 : 0,
+      conferenceName: d < 2 ? "Eastern" : "Western",
+      teamAbbrev: { default: divisionName + i },
+      teamName: { default: divisionName + i },
+      gamesPlayed: 20,
+      wins: 10,
+      losses: 10,
+      otLosses: 0,
+      points: 20,
+      goalDifferential: 0,
+      date: "2026-11-30",
+      seasonId: 20262027,
+    })),
+  );
+  for (const side of buildNHLPlayoffBracket(rows.reverse())) {
+    assert.equal(side.groups.length, 2);
+    for (const { matchups } of side.groups) {
+      const [[leader, wildcard], [second, third]] = matchups;
+      assert.equal(
+        wildcard.wildcardSequence,
+        leader.conferenceSequence === 1 ? 2 : 1,
+      );
+      assert.deepEqual(
+        [second.divisionSequence, third.divisionSequence],
+        [2, 3],
+      );
+      assert.equal(second.divisionName, third.divisionName);
+    }
+  }
 });

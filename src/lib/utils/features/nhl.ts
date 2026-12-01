@@ -93,6 +93,7 @@ export const nhlStandingsSchema = z.object({
       conferenceName: z.string(),
       divisionName: z.string(),
       divisionSequence: z.number(),
+      conferenceSequence: z.number().optional(),
       wildcardSequence: z.number().optional(),
       gamesPlayed: z.number(),
       wins: z.number(),
@@ -122,6 +123,39 @@ export function buildNHLDivisionStandings(
   }));
 }
 
+export function buildNHLPlayoffBracket(
+  standings: Parameters<typeof buildNHLDivisionStandings>[0],
+) {
+  return ["Eastern", "Western"].map((conference) => {
+    const teams = standings.filter(
+      (team) => team.conferenceName === conference,
+    );
+    const leaders = teams.filter((team) => team.divisionSequence === 1);
+    const groups = NHL_DIVISION_ORDER.flatMap((division) => {
+      const leader = leaders.find((team) => team.divisionName === division);
+      if (leaders.length !== 2 || !leader?.conferenceSequence) return [];
+      const wildRank = leader.conferenceSequence === 1 ? 2 : 1;
+      const wildcard = teams.find((team) => team.wildcardSequence === wildRank);
+      const runnerUp = teams.find(
+        (team) => team.divisionName === division && team.divisionSequence === 2,
+      );
+      const third = teams.find(
+        (team) => team.divisionName === division && team.divisionSequence === 3,
+      );
+      if (!wildcard || !runnerUp || !third) return [];
+      return [
+        {
+          division,
+          matchups: [
+            [leader, wildcard],
+            [runnerUp, third],
+          ] as const,
+        },
+      ];
+    });
+    return { conference, groups };
+  });
+}
 const gameTeam = z.object({
   abbrev: z.string(),
   placeName: localized,

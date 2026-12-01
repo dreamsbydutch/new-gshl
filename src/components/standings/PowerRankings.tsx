@@ -7,7 +7,10 @@ import type { PowerRankingEntry, PowerRankingsProps } from "@gshl-types";
 import { useAuthSession } from "@gshl-hooks";
 import { TableViewport } from "@gshl-ui";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
-import { buildStandingsNavigationHref } from "@gshl-utils";
+import {
+  buildStandingsNavigationHref,
+  formatStandingsRecord,
+} from "@gshl-utils";
 import {
   buildWhatsAppShareMessage,
   canShareCommissionerContent,
@@ -86,7 +89,7 @@ function TeamLogo({ entry }: { entry: PowerRankingEntry }) {
   );
 }
 
-export function PowerRankings({ season, rankings }: PowerRankingsProps) {
+export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
   const { session } = useAuthSession();
 
   if (!season) {
@@ -97,6 +100,7 @@ export function PowerRankings({ season, rankings }: PowerRankingsProps) {
     );
   }
 
+  const statsByTeam = new Map(stats.map((stat) => [stat.gshlTeamId, stat]));
   const snapshotLabel = rankings.isPreseason
     ? "Preseason"
     : season.isActive
@@ -151,17 +155,16 @@ export function PowerRankings({ season, rankings }: PowerRankingsProps) {
           </p>
         </section>
       ) : (
-        <>
+        <div className="grid items-start gap-3 lg:grid-cols-[auto_minmax(0,1fr)]">
           <section className="mx-auto w-fit max-w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
             <TableViewport
               ariaLabel={`${snapshotLabel} team power rankings for ${season.name}`}
-              scrollHint="Scroll to see rating inputs"
+              scrollHint="Scroll to see all rankings"
               viewportClassName="rounded-none border-0 focus-visible:ring-inset focus-visible:ring-offset-0"
             >
               <table className="w-max border-separate border-spacing-0 text-sm">
                 <caption className="sr-only">
-                  {snapshotLabel} team power rankings for {season.name}, with
-                  the inputs behind each rating
+                  {snapshotLabel} team power rankings for {season.name}
                 </caption>
                 <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
                   <tr>
@@ -183,24 +186,12 @@ export function PowerRankings({ season, rankings }: PowerRankingsProps) {
                     >
                       Rating
                     </th>
-                    {[
-                      ["Form", "Recent performance (0–100 display scale)"],
-                      ["Elo", "Matchup Elo"],
-                      [
-                        "Talent",
-                        "Projected roster category strength (0–100 display scale)",
-                      ],
-                    ].map(([label, description]) => (
-                      <th
-                        key={label}
-                        scope="col"
-                        className="whitespace-nowrap border-b border-slate-200 px-2.5 py-2 text-right text-[10px] tracking-normal"
-                      >
-                        <abbr title={description} className="no-underline">
-                          {label}
-                        </abbr>
-                      </th>
-                    ))}
+                    <th scope="col" className="border-b px-2">
+                      Conf.
+                    </th>
+                    <th scope="col" className="border-b px-2">
+                      Record
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -232,24 +223,25 @@ export function PowerRankings({ season, rankings }: PowerRankingsProps) {
                           change={entry.ratingChanges?.rating}
                         />
                       </td>
-                      {(["performance", "elo", "talent"] as const).map(
-                        (key) => (
-                          <td
-                            key={key}
-                            title={
-                              key === "talent"
-                                ? entry.talentExplanation
-                                : undefined
-                            }
-                            className="border-b border-slate-100 px-2.5 py-2 text-right font-mono tabular-nums text-slate-700"
-                          >
-                            <RatingValue
-                              value={entry[key]}
-                              change={entry.ratingChanges?.[key]}
-                            />
-                          </td>
-                        ),
-                      )}
+                      <td className="border-b px-2 text-center">
+                        {entry.team.confLogoUrl ? (
+                          <Image
+                            src={entry.team.confLogoUrl}
+                            alt={entry.team.confName ?? "Conference"}
+                            width={24}
+                            height={24}
+                            className="mx-auto h-6 w-6 object-contain"
+                          />
+                        ) : (
+                          (entry.team.confName ?? "?")
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap border-b px-2 text-center font-mono">
+                        {formatStandingsRecord(
+                          statsByTeam.get(entry.team.id),
+                          season,
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -257,7 +249,7 @@ export function PowerRankings({ season, rankings }: PowerRankingsProps) {
             </TableViewport>
           </section>
           <PowerRankingsJourney key={season.id} rankings={rankings} />
-        </>
+        </div>
       )}
     </div>
   );
