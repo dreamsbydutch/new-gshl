@@ -182,8 +182,32 @@ export const nhlScheduleSchema = z.object({
   ),
 });
 
+const playoffTeam = z.object({
+  id: z.number(),
+  abbrev: z.string(),
+  name: localized,
+});
+export const nhlPlayoffBracketSchema = z.object({
+  series: z.array(
+    z.object({
+      seriesLetter: z.string(),
+      seriesAbbrev: z.string().optional(),
+      seriesTitle: z.string(),
+      playoffRound: z.number(),
+      topSeedTeam: playoffTeam.nullish(),
+      bottomSeedTeam: playoffTeam.nullish(),
+      topSeedRankAbbrev: z.string().nullish(),
+      bottomSeedRankAbbrev: z.string().nullish(),
+      topSeedWins: z.number().nullish(),
+      bottomSeedWins: z.number().nullish(),
+      winningTeamId: z.number().nullish(),
+    }),
+  ),
+});
+
 // The timestamp is cached with the data, not regenerated for each visitor.
 export const nhlStandingsResponseSchema = nhlStandingsSchema.extend({
+  playoffBracket: nhlPlayoffBracketSchema.nullable().optional(),
   updatedAt: z.number(),
   seasonId: z.number(),
   isPreseason: z.boolean(),

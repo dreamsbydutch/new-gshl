@@ -7,6 +7,8 @@ import { NHL_DIVISION_ORDER } from "@gshl-utils/features/nhl";
 import Image from "next/image";
 import { buildNHLPlayoffBracket } from "@gshl-utils/features/nhl";
 
+import { NHLPlayoffResults } from "./NHLPlayoffResults";
+
 export function NHLStandings() {
   const { data, isLoading, error, retry, rosterCounts } = useNHLStandingsData();
   if (isLoading) return <StandingsSkeleton />;
@@ -141,11 +143,17 @@ export function NHLStandings() {
       </div>
       {data && (
         <section
-          aria-label="Projected NHL playoff bracket"
+          aria-label={
+            data.playoffBracket === undefined
+              ? "Projected NHL playoff bracket"
+              : "NHL playoff bracket"
+          }
           className="mx-auto max-w-5xl rounded-xl border bg-slate-50 p-4 sm:p-6"
         >
-          {data.isPreseason ||
-          bracket.some((side) => side.groups.length !== 2) ? (
+          {data.playoffBracket !== undefined ? (
+            <NHLPlayoffResults data={data} />
+          ) : data.isPreseason ||
+            bracket.some((side) => side.groups.length !== 2) ? (
             <p className="mt-4 text-center text-sm text-slate-500">
               Waiting for playoff seeds.
             </p>
@@ -190,6 +198,11 @@ export function NHLStandings() {
                                   key={team.teamAbbrev.default}
                                   className="flex items-center gap-2 px-2 py-1.5 text-sm"
                                 >
+                                  <span className="w-7 shrink-0 text-xs tabular-nums text-slate-500">
+                                    {team.divisionSequence <= 3
+                                      ? team.divisionSequence
+                                      : `WC${team.wildcardSequence}`}
+                                  </span>
                                   <NHLLogo
                                     team={{
                                       name: team.teamAbbrev.default,

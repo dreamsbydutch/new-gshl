@@ -194,13 +194,51 @@ void test("unpublished later seasons return empty standings and schedule without
 });
 
 void test("historical season uses its final standings date", async (t) => {
-  mockAPI(t, { "standings-season": catalog, "standings/2026-04-17": previous });
+  const final = {
+    seriesLetter: "O",
+    seriesAbbrev: "SCF",
+    seriesTitle: "Stanley Cup Final",
+    playoffRound: 4,
+    topSeedTeam: { id: 1, abbrev: "AAA", name: { default: "Team A" } },
+    bottomSeedTeam: { id: 2, abbrev: "BBB", name: { default: "Team B" } },
+    topSeedWins: 2,
+    bottomSeedWins: 4,
+    winningTeamId: 2,
+  };
+  mockAPI(t, {
+    "standings-season": catalog,
+    "standings/2026-04-17": previous,
+    "playoff-bracket/2026": { series: [final] },
+  });
   const data = await loadNHLStandings(
     20252026,
     new Date("2026-09-26T12:00:00Z"),
   );
+  assert.deepEqual(data.playoffBracket?.series, [final]);
   assert.equal(data.standings[0]?.points, 107);
   assert.equal(data.isPreseason, false);
+});
+
+void test("a lagging standings date keeps the current projection until playoff matchups exist", async (t) => {
+  mockAPI(t, {
+    "standings-season": {
+      seasons: [
+        {
+          id: 20252026,
+          standingsStart: "2025-10-07",
+          standingsEnd: "2025-11-30",
+        },
+      ],
+    },
+    "standings/2025-11-30": previous,
+    "playoff-bracket/2026": { series: [] },
+  });
+  const data = await loadNHLStandings(
+    20252026,
+    new Date("2025-12-01T15:00:00Z"),
+  );
+  assert.equal(data.playoffBracket, undefined);
+  assert.equal(data.standings.length, 1);
 });
 
 void test("schedule covers the selected dates and rejects games from another season", async (t) => {
