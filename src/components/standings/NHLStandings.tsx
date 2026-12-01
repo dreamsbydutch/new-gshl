@@ -210,7 +210,7 @@ export function NHLStandings() {
                                   key={team.teamAbbrev.default}
                                   className="flex items-center gap-2 px-2 py-1.5 text-sm"
                                 >
-                                  <span className="w-7 shrink-0 text-xs tabular-nums text-slate-500">
+                                  <span className="w-7 shrink-0 text-center text-xs tabular-nums text-slate-500">
                                     {team.divisionSequence <= 3
                                       ? team.divisionSequence
                                       : `WC${team.wildcardSequence}`}
