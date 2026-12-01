@@ -5,7 +5,6 @@ import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { StandingsSkeleton } from "@gshl-skeletons";
 import { NHL_DIVISION_ORDER } from "@gshl-utils/features/nhl";
 import Image from "next/image";
-import { Trophy } from "lucide-react";
 import { buildNHLPlayoffBracket } from "@gshl-utils/features/nhl";
 
 export function NHLStandings() {
@@ -141,48 +140,45 @@ export function NHLStandings() {
         })}
       </div>
       {data && (
-        <section className="mx-auto max-w-5xl rounded-xl border bg-slate-50 p-4 sm:p-6">
-          <h2 className="text-center font-oswald text-2xl">
-            Projected NHL playoff bracket
-          </h2>
+        <section
+          aria-label="Projected NHL playoff bracket"
+          className="mx-auto max-w-5xl rounded-xl border bg-slate-50 p-4 sm:p-6"
+        >
           {data.isPreseason ||
           bracket.some((side) => side.groups.length !== 2) ? (
             <p className="mt-4 text-center text-sm text-slate-500">
               Waiting for playoff seeds.
             </p>
           ) : (
-            <div className="mt-5 grid items-center gap-5 md:grid-cols-[1fr_auto_1fr]">
+            <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
               {bracket.map(({ conference, groups }) => (
                 <section
                   key={conference}
+                  aria-label={conference + " Conference"}
                   className={
                     conference === "Western"
-                      ? "md:col-start-3 md:row-start-1"
+                      ? "row-start-3 md:col-start-3 md:row-start-1"
                       : ""
                   }
                 >
-                  <h3 className="text-center font-oswald text-xl">
-                    {conference} Conference
-                  </h3>
                   <div
-                    className={`relative mt-4 grid auto-rows-fr gap-4 md:before:absolute md:before:inset-y-[calc(25%-0.25rem)] md:before:border-slate-300 md:after:absolute md:after:top-1/2 md:after:w-2 md:after:border-t ${conference === "Western" ? "md:before:-left-3 md:before:border-l md:after:-left-5" : "md:before:-right-3 md:before:border-r md:after:-right-5"}`}
+                    className={`relative grid auto-rows-fr gap-4 md:before:absolute md:before:inset-y-[calc(25%-0.25rem)] md:before:border-slate-300 md:after:absolute md:after:top-1/2 md:after:w-2 md:after:border-t ${conference === "Western" ? "md:before:-left-3 md:before:border-l md:after:-left-5" : "md:before:-right-3 md:before:border-r md:after:-right-5"}`}
                   >
                     {groups.map(({ division, matchups }) => (
                       <section
                         key={division}
-                        className={`relative rounded-lg border bg-white p-3 md:after:absolute md:after:top-1/2 md:after:w-3 md:after:border-t md:after:border-slate-300 ${conference === "Western" ? "md:after:right-full" : "md:after:left-full"}`}
+                        aria-label={division + " Division"}
+                        className={`relative flex items-center gap-2 rounded-lg border bg-white p-2 sm:p-3 md:after:absolute md:after:top-1/2 md:after:w-3 md:after:border-t md:after:border-slate-300 ${conference === "Western" ? "md:after:right-full" : "md:after:left-full"}`}
                       >
-                        <h4 className="mb-2 flex items-center gap-2 font-semibold">
-                          <Image
-                            alt=""
-                            width={48}
-                            height={33}
-                            src={`/nhl-divisions/${division.toLowerCase()}.png`}
-                          />
-                          {division}
-                        </h4>
+                        <Image
+                          alt=""
+                          width={64}
+                          height={44}
+                          src={`/nhl-divisions/${division.toLowerCase()}.png`}
+                          className={`h-auto w-12 shrink-0 lg:w-16 ${conference === "Western" ? "" : "order-last"}`}
+                        />
                         <div
-                          className={`grid gap-2 border-slate-300 ${conference === "Western" ? "border-l-2 pl-3" : "border-r-2 pr-3"}`}
+                          className={`grid min-w-0 flex-1 gap-2 border-slate-300 ${conference === "Western" ? "border-l-2 pl-3" : "border-r-2 pr-3"}`}
                         >
                           {matchups.map((pair) => (
                             <div
@@ -194,11 +190,6 @@ export function NHLStandings() {
                                   key={team.teamAbbrev.default}
                                   className="flex items-center gap-2 px-2 py-1.5 text-sm"
                                 >
-                                  <span className="w-8 text-xs text-slate-500">
-                                    {team.divisionSequence <= 3
-                                      ? team.divisionSequence
-                                      : `WC${team.wildcardSequence}`}
-                                  </span>
                                   <NHLLogo
                                     team={{
                                       name: team.teamAbbrev.default,
@@ -218,13 +209,13 @@ export function NHLStandings() {
                   </div>
                 </section>
               ))}
-              <div className="text-center font-oswald md:col-start-2 md:row-start-1">
-                <Trophy
-                  aria-hidden="true"
-                  className="mx-auto mb-2 size-8 text-slate-600"
-                />
-                Stanley Cup Final
-              </div>
+              <Image
+                src="/awards/gshl-cup-transparent.png"
+                alt="Stanley Cup"
+                width={96}
+                height={128}
+                className="row-start-2 mx-auto h-24 w-16 object-contain md:col-start-2 md:row-start-1 lg:h-32 lg:w-24"
+              />
             </div>
           )}
         </section>
