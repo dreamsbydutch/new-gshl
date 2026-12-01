@@ -7,6 +7,7 @@ import {
   nhlScheduleSchema,
   nhlSeasonsSchema,
   nhlStandingsSchema,
+  nhlPlayoffBracketSchema,
   nhlBoxscoreSchema,
   nhlLandingStarsSchema,
   isNHLGameFinal,
@@ -80,10 +81,25 @@ export async function loadNHLStandings(
       : null;
   const standings =
     data?.standings.filter((team) => team.seasonId === seasonId) ?? [];
+  if (today > season.standingsEnd) {
+    const playoffBracket = await fetchNHL(
+      `playoff-bracket/${seasonId % 10000}`,
+      nhlPlayoffBracketSchema,
+    ).catch(() => null);
+    const seasonHasPassed = today >= `${seasonId % 10000}-07-01`;
+    const hasMatchups = playoffBracket?.series.some(
+      (series) => series.topSeedTeam && series.bottomSeedTeam,
+    );
+    return {
+      ...empty,
+      standings,
+      ...(seasonHasPassed || hasMatchups ? { playoffBracket } : {}),
+      updatedAt: Date.now(),
+    };
+  }
   if (standings.length) return { ...empty, standings, updatedAt: Date.now() };
   // Initialize only an upcoming season whose regular-season schedule exists.
   // Toronto's full regular-season schedule identifies the participating clubs.
-  if (today > season.standingsEnd) return empty;
   const schedule = await fetchNHL(
     `club-schedule-season/TOR/${seasonId}`,
     nhlClubScheduleSchema,

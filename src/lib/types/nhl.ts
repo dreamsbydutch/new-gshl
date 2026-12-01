@@ -7,6 +7,9 @@ import type {
 } from "../utils/features/nhl";
 
 export type NHLStandings = z.infer<typeof nhlStandingsResponseSchema>;
+export type NHLPlayoffSeries = NonNullable<
+  NHLStandings["playoffBracket"]
+>["series"][number];
 export type NHLSchedule = z.infer<typeof nhlScheduleResponseSchema>;
 export type NHLGame = z.infer<typeof nhlGameResponseSchema>;
 export type NHLBoxscorePlayer = z.infer<typeof nhlBoxscorePlayerSchema>;

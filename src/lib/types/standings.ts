@@ -143,7 +143,8 @@ export interface StandingsTeamInfoProps {
 export type PowerRankingTeam = Pick<
   GSHLTeam,
   "id" | "name" | "abbr" | "logoUrl" | "ownerId"
->;
+> &
+  Partial<Pick<GSHLTeam, "confName" | "confLogoUrl">>;
 
 export type PowerRankingWeek = Pick<
   Week,
@@ -203,6 +204,7 @@ export interface PowerRankingsViewModel {
 }
 
 export interface PowerRankingsProps {
+  stats: TeamSeasonStatLine[];
   season: Season | null;
   rankings: PowerRankingsViewModel;
 }
