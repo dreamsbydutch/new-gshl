@@ -4,7 +4,10 @@ import { useNHLHomeStandings } from "@gshl-hooks/features/useNHLHomeStandings";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { SectionHeading } from "@gshl-components/ui/SectionHeading";
 import { NHLStandingsHomeCardSkeleton } from "@gshl-components/skeletons/HomeSkeleton";
-import { formatNHLUpdatedAt } from "@gshl-utils/features/nhl";
+import {
+  formatNHLUpdatedAt,
+  getNHLPlayoffTeams,
+} from "@gshl-utils/features/nhl";
 
 export function NHLStandingsHomeCard({
   seasonId,
@@ -16,6 +19,7 @@ export function NHLStandingsHomeCard({
   const { data, divisions, isLoading, error, retry } =
     useNHLHomeStandings(seasonYear);
   if (isLoading) return <NHLStandingsHomeCardSkeleton />;
+  const playoffTeams = getNHLPlayoffTeams(data);
   return (
     <section
       aria-labelledby="nhl-standings-home-heading"
@@ -83,13 +87,7 @@ export function NHLStandingsHomeCard({
                 </h3>
                 <ol className="divide-y divide-slate-100">
                   {teams.map((team) => {
-                    const qualifies =
-                      !data.isPreseason &&
-                      ((team.divisionSequence > 0 &&
-                        team.divisionSequence <= 3) ||
-                        (team.wildcardSequence != null &&
-                          team.wildcardSequence > 0 &&
-                          team.wildcardSequence <= 2));
+                    const qualifies = playoffTeams.has(team.teamAbbrev.default);
                     return (
                       <li
                         key={team.teamAbbrev.default}

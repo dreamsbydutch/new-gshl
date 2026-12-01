@@ -44,7 +44,7 @@ export function NHLPlayoffResults({ data }: { data: NHLStandings }) {
               className={`flex items-center gap-1.5 px-2 py-2 ${team.id === item.winningTeamId ? "font-bold text-slate-950" : "text-slate-600"}`}
             >
               <span className="w-7 shrink-0 text-xs tabular-nums">
-                {item[`${side}SeedRankAbbrev`]}
+                {item[`${side}SeedRankAbbrev`]?.replace(/^D(?=\d+$)/, "")}
               </span>
               <NHLLogo
                 team={{ name: team.abbrev, logoUrl: "" }}
