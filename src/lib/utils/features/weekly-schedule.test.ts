@@ -1,4 +1,5 @@
 import {
+  weeklyPlayerLeaders,
   goalieMinimumApplies,
   teamsBelowGoalieMinimum,
 } from "./weekly-schedule";
@@ -56,5 +57,28 @@ void test("goalie masks apply on the weekend and after the week, only below two 
       ]),
     ],
     ["a"],
+  );
+});
+
+void test("weekly leaders rank eligible players independently and cap each table", () => {
+  const rows = Array.from({ length: 20 }, (_, i) => ({
+    playerId: String(i),
+    posGroup: i < 13 ? ("F" as const) : ("G" as const),
+    Rating: String(i),
+    GP: "1",
+  }));
+  rows.push(
+    { ...rows[12]!, Rating: "11" },
+    { ...rows[12]!, playerId: "inactive", Rating: "99", GP: "0" },
+    { ...rows[12]!, playerId: "unrated", Rating: "" },
+  );
+  const result = weeklyPlayerLeaders(rows);
+  assert.deepEqual(
+    result.skaters.map((r) => r.rating),
+    [12, 11, 10, 9, 8, 7, 6, 5, 4, 3],
+  );
+  assert.deepEqual(
+    result.goalies.map((r) => r.rating),
+    [19, 18, 17, 16],
   );
 });

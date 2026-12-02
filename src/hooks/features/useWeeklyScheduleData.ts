@@ -7,15 +7,14 @@
  */
 import { usePowerRankingsPreview } from "../main/usePowerRankings";
 import { useLeagueToday } from "./useLeagueToday";
-import { usePlayerDayStatsForDate } from "../main/usePlayerStats";
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import {
+  weeklyPlayerLeaders,
   sortWeeklyGames,
   weeklySchedulePeriod,
   goalieMinimumApplies,
   teamsBelowGoalieMinimum,
 } from "@gshl-utils/features/weekly-schedule";
-import { getStarPlayers } from "@gshl-utils/features/matchup-details";
 import {
   useNav,
   useWeeklyScheduleSummary,
@@ -25,10 +24,7 @@ import {
   useTeams,
   usePlayersByIds,
 } from "../main";
-import {
-  type UseWeeklyScheduleDataOptions,
-  type PlayerStatRow,
-} from "@gshl-types";
+import type { UseWeeklyScheduleDataOptions } from "@gshl-types";
 
 /**
  * Fetches and prepares matchup data for the weekly schedule display.
@@ -83,11 +79,7 @@ export function useWeeklyScheduleData(
   });
   const start = normalizeDateOnlyValue(weeks[0]?.startDate);
   const end = normalizeDateOnlyValue(weeks[0]?.endDate);
-  const { started, completed, yesterday } = weeklySchedulePeriod(
-    start,
-    end,
-    today,
-  );
+  const { started, completed } = weeklySchedulePeriod(start, end, today);
   const scope = {
     seasonId: selectedSeasonId,
     weekId: selectedWeekId,
@@ -95,14 +87,13 @@ export function useWeeklyScheduleData(
   };
   const { data: teamStats } = useTeamWeekStats(scope);
   const checkGoalieMinimum = goalieMinimumApplies(started, completed, today);
-  const { weekly } = usePlayerStats({
+  const { weekly, queries } = usePlayerStats({
     ...scope,
-    includeWeekly: checkGoalieMinimum,
+    includeWeekly: true,
     includeDaily: false,
     includeSplits: false,
     includeTotals: false,
   });
-  const daily = usePlayerDayStatsForDate(selectedSeasonId, yesterday);
   const { data: seasonTeams } = useTeams({
     seasonId: selectedSeasonId ?? undefined,
     enabled: hasWeekScope,
@@ -130,49 +121,17 @@ export function useWeeklyScheduleData(
         : null
       : 0,
   }));
-  const starRows: PlayerStatRow[] = (completed ? weekly : daily)
-    .filter((row) => row.Rating != null && String(row.Rating).trim() !== "")
-    .map((row) => ({
-      id: row.playerId,
-      gshlTeamId: row.gshlTeamId,
-      Rating: row.Rating,
-      ratingVersion: row.ratingVersion,
-      nhlPos: row.nhlPos,
-      posGroup: row.posGroup,
-      GA: row.GA,
-      SO: row.SO,
-      SVP: row.SVP,
-      PPP: row.PPP,
-      HIT: row.HIT,
-      SOG: row.SOG,
-      GP: row.GP,
-      GS: row.GS,
-      G: row.G,
-      A: row.A,
-      P: row.P,
-      W: row.W,
-      SV: row.SV,
-    }));
-  // Hydrate contenders at or above the podium cutoff so name tiebreaks stay exact.
-  const preliminary = getStarPlayers(starRows, new Map());
-  const cutoff = preliminary.at(-1)?.Rating;
-  const contenders =
-    cutoff == null
-      ? []
-      : starRows.filter((row) => Number(row.Rating) >= Number(cutoff));
-  const players = usePlayersByIds(contenders.map((row) => row.id));
-  const identities = new Map(players.data.map((player) => [player.id, player]));
-  const stars = players.isLoading
-    ? []
-    : getStarPlayers(
-        contenders.map((row) => ({
-          ...row,
-          fullName: identities.get(row.id)?.fullName,
-          firstName: identities.get(row.id)?.firstName,
-          lastName: identities.get(row.id)?.lastName,
-        })),
-        new Map(seasonTeams.map((team) => [team.id, team])),
-      );
+  const leaders = weeklyPlayerLeaders(weekly);
+  const players = usePlayersByIds(
+    [...leaders.skaters, ...leaders.goalies].map(({ row }) => row.playerId),
+  );
+  const names = new Map(
+    players.data.map((player) => [
+      player.id,
+      player.fullName ||
+        [player.firstName, player.lastName].filter(Boolean).join(" "),
+    ]),
+  );
   return {
     selectedSeasonId,
     selectedWeekId,
@@ -183,13 +142,12 @@ export function useWeeklyScheduleData(
     })),
     teams: data.teams,
     usage,
-    goalieWarnings: teamsBelowGoalieMinimum(weekly),
+    goalieWarnings: teamsBelowGoalieMinimum(checkGoalieMinimum ? weekly : []),
     hasWeekStarted: started,
-    stars,
-    weeklyStars: completed,
-    starsLabel: completed
-      ? "Three stars of the week"
-      : "Yesterday's three stars",
+    leaders,
+    names,
+    completed,
+    loadingLeaders: queries.weekly.isLoading || players.isLoading,
     isLoading,
     error,
     ready: !isLoading && !error,
