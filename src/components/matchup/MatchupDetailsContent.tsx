@@ -329,12 +329,14 @@ function MatchupSummaryLayout({
   }
 
   return (
-    <div className="grid gap-3 sm:gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-4">
-      <div className="lg:col-span-2">{categoryPanel}</div>
-      <MatchupPlayersToWatch details={details} previewOnly />
-      <div className="min-w-0 lg:[&:nth-child(2)]:col-span-2">
-        <MatchupNHLGames details={details} showActivePreview={false} />
-      </div>
+    <div className="grid gap-3 sm:gap-6 md:grid-cols-[minmax(0,1fr)_min(42%,24rem)] md:items-start md:gap-4">
+      {categoryPanel}
+      <MatchupNHLGames details={details} showActivePreview={false} />
+      <MatchupPlayersToWatch
+        details={details}
+        previewOnly
+        className="md:col-span-2"
+      />
     </div>
   );
 }
