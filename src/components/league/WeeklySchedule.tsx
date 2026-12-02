@@ -393,7 +393,7 @@ function WeeklyLeadersTable({
           {rows.map(({ row, rating }) => (
             <tr key={row.playerId}>
               <th scope="row" className="px-1 py-1 text-left font-medium">
-                {names.get(row.playerId) || "Unknown player"}
+                {names.get(row.playerId) ?? "Unknown player"}
               </th>
               {columns.map((col) => (
                 <td className="px-1" key={col}>
