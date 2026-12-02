@@ -1,3 +1,4 @@
+import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import type { useScheduleBuilderView } from "@gshl-hooks/features/useScheduleBuilderView";
 import { Button } from "../ui/ButtonPrimitive";
 import { Input } from "../ui/InputPrimitive";
@@ -9,6 +10,10 @@ export function SeasonCalendar({
 }) {
   if (!view.context) return null;
   const saved = view.context.calendar;
+  const draftWeeks = view.calendarRows.map((week, index) => ({
+    ...week,
+    weekNum: index + 1,
+  }));
   return (
     <details
       className="rounded-lg border border-slate-200 p-4"
@@ -38,7 +43,7 @@ export function SeasonCalendar({
             <ol className="space-y-1 text-sm">
               {saved.map((week) => (
                 <li key={week.weekNum}>
-                  Week {week.weekNum} ·{" "}
+                  {formatWeekLabel(week, saved)} ·{" "}
                   {week.isPlayoffs ? "Playoffs" : "Regular season"} ·{" "}
                   {week.startDate ?? "Missing start date"} through{" "}
                   {week.endDate ?? "Missing end date"}
@@ -195,16 +200,16 @@ export function SeasonCalendar({
                 </tr>
               </thead>
               <tbody>
-                {view.calendarRows.map((week, index) => (
+                {draftWeeks.map((week, index) => (
                   <tr key={index}>
                     <td className="whitespace-nowrap p-2">
-                      {index + 1} ·{" "}
+                      {formatWeekLabel(week, draftWeeks, "")} ·{" "}
                       {week.isPlayoffs ? "Playoffs" : "Regular season"}
                     </td>
                     <td className="p-2">
                       <Input
                         type="date"
-                        aria-label={`Week ${index + 1} starts`}
+                        aria-label={`${formatWeekLabel(week, draftWeeks)} starts`}
                         value={week.startDate}
                         disabled={view.busy || view.lockedCalendarWeeks[index]}
                         onChange={(event) =>
@@ -217,7 +222,7 @@ export function SeasonCalendar({
                     <td className="p-2">
                       <Input
                         type="date"
-                        aria-label={`Week ${index + 1} ends`}
+                        aria-label={`${formatWeekLabel(week, draftWeeks)} ends`}
                         value={week.endDate}
                         disabled={view.busy || view.lockedCalendarWeeks[index]}
                         onChange={(event) =>
@@ -231,7 +236,7 @@ export function SeasonCalendar({
                       <Input
                         type="number"
                         min={1}
-                        aria-label={`Week ${index + 1} game days`}
+                        aria-label={`${formatWeekLabel(week, draftWeeks)} game days`}
                         value={week.gameDays}
                         disabled={view.busy || view.lockedCalendarWeeks[index]}
                         onChange={(event) =>

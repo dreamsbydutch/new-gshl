@@ -1,5 +1,6 @@
 "use client";
 
+import { DesktopPageSeasonSelect } from "@gshl-components/nav/SeasonNavigation";
 import { useScheduleContextNavigation } from "@gshl-hooks";
 import {
   HorizontalToggle,
@@ -31,24 +32,27 @@ export function ScheduleLayout({ children }: { children: React.ReactNode }) {
         role="group"
         aria-label="Schedule views"
       >
-        <SecondaryPageToolbar className="text-center sm:justify-center">
-          <HorizontalToggle<LabeledToggleOption>
-            items={scheduleTypes}
-            selectedItem={selectedScheduleType}
-            onSelect={(type: LabeledToggleOption) =>
-              navigation.selectView(
-                type.key === "team"
-                  ? "team"
-                  : type.key === "nhl"
-                    ? "nhl"
-                    : "week",
-              )
-            }
-            getItemKey={(type: LabeledToggleOption) => type.key}
-            getItemLabel={(type: LabeledToggleOption) => type.label}
-            itemClassName="text-sm"
-          />
-        </SecondaryPageToolbar>
+        <div className="flex items-center lg:pr-3">
+          <SecondaryPageToolbar className="text-center sm:justify-center">
+            <HorizontalToggle<LabeledToggleOption>
+              items={scheduleTypes}
+              selectedItem={selectedScheduleType}
+              onSelect={(type: LabeledToggleOption) =>
+                navigation.selectView(
+                  type.key === "team"
+                    ? "team"
+                    : type.key === "nhl"
+                      ? "nhl"
+                      : "week",
+                )
+              }
+              getItemKey={(type: LabeledToggleOption) => type.key}
+              getItemLabel={(type: LabeledToggleOption) => type.label}
+              itemClassName="text-sm"
+            />
+          </SecondaryPageToolbar>
+          <DesktopPageSeasonSelect />
+        </div>
         <TertiaryPageToolbar>
           {scheduleType === "team" && (
             <TeamsToggle

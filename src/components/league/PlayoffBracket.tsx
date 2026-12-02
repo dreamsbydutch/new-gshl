@@ -24,28 +24,28 @@ function TeamSlot({
   return (
     <div
       className={cn(
-        "flex min-w-0 flex-1 items-center justify-center gap-1 px-2 py-1.5 lg:justify-start lg:gap-2 lg:px-2.5",
+        "flex min-w-0 flex-1 items-center justify-center gap-0.5 px-1 py-0.5 lg:justify-start lg:gap-2 lg:px-2.5 lg:py-1",
         winner && "bg-emerald-50/80",
       )}
       title={team?.name ?? "TBD"}
     >
       <span
         className={cn(
-          "w-7 shrink-0 truncate text-[11px] font-semibold uppercase tracking-wide text-slate-500 lg:w-10",
+          "w-5 shrink-0 truncate text-center text-[10px] font-semibold uppercase tracking-wide text-slate-500 lg:w-10",
           winner && "text-emerald-700",
         )}
       >
         {label}
       </span>
       <div className="flex min-w-0 items-center lg:flex-1 lg:gap-2">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center">
+        <div className="flex size-6 shrink-0 items-center justify-center lg:size-8">
           {team?.logoUrl ? (
             <Image
               src={team.logoUrl}
               alt=""
               width={32}
               height={32}
-              className="h-8 w-8 object-contain"
+              className="size-6 object-contain lg:size-8"
             />
           ) : (
             <span className="text-[9px] font-bold text-slate-400">?</span>
@@ -72,7 +72,7 @@ function TeamSlot({
       <span
         aria-label={score === null ? "Score unavailable" : `${score} points`}
         className={cn(
-          "shrink-0 text-right font-mono text-sm font-bold tabular-nums text-slate-900 lg:w-7",
+          "shrink-0 text-right font-mono text-xs font-bold tabular-nums text-slate-900 lg:w-7 lg:text-sm",
           winner && "text-emerald-700",
         )}
       >
@@ -89,11 +89,11 @@ function getRoundRowSpan(matchupCount: number) {
 }
 
 function getConnectorLineClasses(
-  outputSide: "left" | "right" | null,
+  hasNextRound: boolean,
   pairIndex: number,
   matchupCount: number,
 ) {
-  if (!outputSide || matchupCount < 2) return null;
+  if (!hasNextRound || matchupCount < 2) return null;
 
   const positionClass =
     matchupCount === 2
@@ -101,13 +101,10 @@ function getConnectorLineClasses(
       : pairIndex === 0
         ? "top-[12.5%] h-[25%]"
         : "top-[62.5%] h-[25%]";
-  const sideClass =
-    outputSide === "right" ? "-right-2.5 lg:-right-5" : "-left-2.5 lg:-left-5";
-
   return cn(
     "pointer-events-none absolute w-px bg-slate-300",
     positionClass,
-    sideClass,
+    "-right-1 lg:-right-3",
   );
 }
 
@@ -137,12 +134,12 @@ function MatchupCard({
     <article
       aria-label={matchupLabel}
       className={cn(
-        "relative z-10 min-h-[92px] min-w-0 rounded-xl border border-slate-200 bg-white shadow-[0_8px_22px_-16px_rgba(15,23,42,0.55)]",
+        "relative z-10 my-1 min-w-0 rounded-xl border border-slate-200 bg-white shadow-[0_8px_22px_-16px_rgba(15,23,42,0.55)]",
         rowSpanClass,
         connectsLeft &&
-          "before:absolute before:-left-2.5 before:top-1/2 before:h-px before:w-2.5 before:bg-slate-300 before:content-[''] lg:before:-left-5 lg:before:w-5",
+          "before:absolute before:-left-1 before:top-1/2 before:h-px before:w-1 before:bg-slate-300 before:content-[''] lg:before:-left-3 lg:before:w-3",
         connectsRight &&
-          "after:absolute after:-right-2.5 after:top-1/2 after:h-px after:w-2.5 after:bg-slate-300 after:content-[''] lg:after:-right-5 lg:after:w-5",
+          "after:absolute after:-right-1 after:top-1/2 after:h-px after:w-1 after:bg-slate-300 after:content-[''] lg:after:-right-3 lg:after:w-3",
       )}
     >
       {conferenceLogoPlacement && matchup.logoUrl ? (
@@ -152,10 +149,10 @@ function MatchupCard({
           width={56}
           height={56}
           className={cn(
-            "absolute left-1/2 h-14 w-14 -translate-x-1/2 object-contain mix-blend-multiply",
+            "absolute left-1/2 size-6 -translate-x-1/2 object-contain mix-blend-multiply lg:size-10",
             conferenceLogoPlacement === "above"
-              ? "bottom-full mb-2"
-              : "top-full mt-2",
+              ? "bottom-full mb-0.5"
+              : "top-full mt-0.5",
           )}
         />
       ) : null}
@@ -167,7 +164,7 @@ function MatchupCard({
         />
       ) : null}
       <div className="overflow-hidden rounded-xl">
-        <div className="flex items-center justify-end border-b border-slate-200 bg-slate-50 px-2.5 py-1">
+        <div className="flex items-center justify-end border-b border-slate-200 bg-slate-50 px-1.5 py-0.5">
           <h3 className="sr-only">{matchup.title}</h3>
           <span
             className={cn(
@@ -210,24 +207,18 @@ function BracketColumn({
   index: number;
   columnCount: number;
 }) {
-  const centerColumnIndex = Math.floor((columnCount - 1) / 2);
-  const outputSide =
-    index < centerColumnIndex
-      ? "right"
-      : index > centerColumnIndex
-        ? "left"
-        : null;
+  const hasNextRound = index < columnCount - 1;
   const matchupCount = column.matchups.length;
   const rowSpanClass = getRoundRowSpan(matchupCount);
 
   return (
     <section className="min-w-0">
       <h2 className="sr-only">{column.title}</h2>
-      <div className="playoff-bracket-height relative grid grid-rows-4 gap-4">
+      <div className="relative grid h-full grid-rows-4">
         {Array.from({ length: Math.floor(matchupCount / 2) }).map(
           (_, pairIndex) => {
             const lineClass = getConnectorLineClasses(
-              outputSide,
+              hasNextRound,
               pairIndex,
               matchupCount,
             );
@@ -275,14 +266,14 @@ export function PlayoffBracket({
 
   return (
     <section className="py-2" aria-label={`${season.name} playoffs`}>
-      <div className="mx-auto max-w-[96rem] px-3 sm:px-6">
+      <div className="mx-auto max-w-md px-1.5 lg:max-w-5xl lg:px-4">
         <div
           role="region"
           aria-label="Playoff bracket, scroll horizontally to see all rounds"
           tabIndex={0}
           className="overflow-x-auto border-b border-slate-200 bg-white py-2"
         >
-          <div className="grid auto-cols-[minmax(148px,1fr)] grid-flow-col gap-5 lg:auto-cols-[minmax(280px,1fr)] lg:gap-10">
+          <div className="grid auto-cols-[minmax(5rem,1fr)] grid-flow-col gap-2 lg:gap-6">
             {bracket.columns.map((column, index) => (
               <BracketColumn
                 key={column.id}

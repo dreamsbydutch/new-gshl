@@ -3,8 +3,6 @@
 
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
-import { useAuthSession } from "@gshl-hooks";
 import {
   ALL_STAR_MEDAL_EMOJIS,
   AWARD_GROUP_ORDER,
@@ -18,15 +16,10 @@ import type {
 import { buildAwardRaces } from "@gshl-utils/features/award-races";
 import {
   buildAllStarTeamCards,
-  buildStandingsNavigationHref,
   buildPlayerAwardSections,
   buildSeasonAwardCards,
   isSeasonAwardsInProgress,
 } from "@gshl-utils";
-import {
-  buildWhatsAppShareMessage,
-  canShareOwnerContent,
-} from "@gshl-utils/features/whatsapp-share";
 
 function AwardIcon({
   imageUrl,
@@ -351,7 +344,6 @@ export function SeasonAwards({
   season,
   teams,
 }: SeasonAwardsProps) {
-  const { session } = useAuthSession();
   const awardCards = useMemo(
     () => buildSeasonAwardCards(teamAwards, teams),
     [teamAwards, teams],
@@ -398,34 +390,6 @@ export function SeasonAwards({
     awardCards.length > 0 ||
     playerAwardWinnerCount > 0 ||
     allStarWinnerCount > 0;
-  const canShare = canShareOwnerContent(session?.user.role);
-  const sharePath = season
-    ? buildStandingsNavigationHref("", {
-        view: "awards",
-        season: season.id,
-      })
-    : undefined;
-  const seasonLabel = season?.year ? String(season.year) : "Season";
-  const overallShareMessage = buildWhatsAppShareMessage({
-    title: `GSHL ${seasonLabel} Awards`,
-    lines: [
-      ...awardCards.map(
-        (card) => `${card.catalog.fullName}: ${card.winnerName}`,
-      ),
-      ...playerAwardSections.flatMap((section) =>
-        section.winners.map(
-          (winner) => `${section.title}: ${winner.playerName}`,
-        ),
-      ),
-      ...allStarCards
-        .filter((card) => card.winners.length > 0)
-        .map(
-          (card) =>
-            `${card.title}: ${card.winners.map((winner) => winner.playerName).join(", ")}`,
-        ),
-    ],
-  });
-
   if (isInProgress && !hasContenders) {
     return (
       <div className="gshl-page">
@@ -481,13 +445,6 @@ export function SeasonAwards({
           <p className="font-barlow text-sm uppercase text-slate-400">
             {season?.year ? `${season.year} Awards` : "Awards"}
           </p>
-          {canShare ? (
-            <WhatsAppShareButton
-              message={overallShareMessage}
-              path={sharePath}
-              label="Share season awards"
-            />
-          ) : null}
         </div>
       </header>
 

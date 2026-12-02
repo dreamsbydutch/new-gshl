@@ -1,5 +1,6 @@
 "use client";
 
+import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { useMemo, useState } from "react";
 import { useJobAdmin, useSeasons, useTeams, useWeeks } from "@gshl-hooks";
 import { Button } from "@gshl-ui";
@@ -184,7 +185,7 @@ export function JobManagement() {
               <option value="">All weeks</option>
               {weeks.map((week) => (
                 <option key={week.id} value={String(week.weekNum)}>
-                  Week {week.weekNum}
+                  {formatWeekLabel(week, weeks)}
                 </option>
               ))}
             </select>

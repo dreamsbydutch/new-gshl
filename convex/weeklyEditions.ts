@@ -1,3 +1,4 @@
+import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { scheduleAfter } from "./lib/scheduling";
 import { isCategoryImpactRating } from "../src/lib/utils/features/stat-rating";
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/prefer-optional-chain */
@@ -221,11 +222,22 @@ const publicRow = <Row extends { _id: string }>(
   }
   return output as PublicRow<Row>;
 };
+function editionWeekLabel(row: EditionRow) {
+  if (!/^Week \d+$/.test(row.issueLabel)) return row.issueLabel;
+  const facts = row.facts as WeeklyEditionFactPacket;
+  return (
+    facts.week?.label ??
+    facts.matchups?.find((matchup) =>
+      ["QF", "SF", "F"].includes(matchup.gameType ?? ""),
+    )?.gameType ??
+    row.issueLabel
+  );
+}
 const publicReaderRow = (row: EditionRow | null) => {
   if (!row) return null;
   return buildWeeklyEditionReaderDetail({
     issueType: row.issueType,
-    issueLabel: row.issueLabel,
+    issueLabel: editionWeekLabel(row),
     seasonName: row.seasonName,
     startDate: requiredPublicTimestamp("startDate", row.startDate),
     endDate: requiredPublicTimestamp("endDate", row.endDate),
@@ -1160,6 +1172,7 @@ async function buildSource(
     week: {
       id: String(week._id),
       number: asNumber(week.weekNum),
+      label: formatWeekLabel(week, weeks),
       startDate: dateKey(week.startDate),
       endDate: dateKey(week.endDate),
     },
@@ -1304,7 +1317,7 @@ async function generateForWeek(
       weekId: week._id,
       editionKey: `week:${String(week._id)}`,
       issueType: "weekly",
-      issueLabel: `Week ${asNumber(week.weekNum)}`,
+      issueLabel: facts.issueLabel,
       seasonName: season.name,
       weekNum: asNumber(week.weekNum),
       startDate: weekStart,
@@ -1962,7 +1975,7 @@ export const latestPublished = query({
     return latest
       ? buildWeeklyEditionHomeSummary({
           id: String(latest._id),
-          issueLabel: latest.issueLabel,
+          issueLabel: editionWeekLabel(latest),
           content: latest.content as WeeklyEditionContent,
           facts: latest.facts as WeeklyEditionFactPacket,
         })
@@ -1997,7 +2010,7 @@ export const publishedArchive = query({
       buildWeeklyEditionArchiveSummary({
         id: String(row._id),
         seasonName: row.seasonName,
-        issueLabel: row.issueLabel,
+        issueLabel: editionWeekLabel(row),
         content: row.content as WeeklyEditionContent,
       }),
     );
@@ -2021,7 +2034,7 @@ export const newsroom = query({
         buildWeeklyEditionNewsroomSummary({
           id: String(row._id),
           seasonName: row.seasonName,
-          issueLabel: row.issueLabel,
+          issueLabel: editionWeekLabel(row),
           generationMode: row.generationMode,
           status: row.status,
           isHomeActive: row.isHomeActive,
@@ -2485,7 +2498,7 @@ export const prepareAiGeneration = internalMutation({
       }
       facts = await buildSource(ctx, season, week);
       editionKey = `week:${String(week._id)}`;
-      issueLabel = `Week ${asNumber(week.weekNum)}`;
+      issueLabel = facts.issueLabel;
       scheduledForTimestamp = weekEnd;
     } else {
       facts = await buildMilestoneSource(

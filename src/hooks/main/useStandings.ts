@@ -66,10 +66,10 @@ export function useStandingsTeamDetail(
   );
   const result = refreshDay && refreshed !== undefined ? refreshed : snapshot;
 
-  // Legacy snapshots contain only two games per side. Rebuild their window
+  // Older snapshots can omit opponents needed at season boundaries. Rebuild their window
   // from the same season collections used by the standings and schedule pages.
   const legacy = Boolean(
-    shouldQuery && result && (result.scheduleWindowSize ?? 0) < 3,
+    shouldQuery && result && (result.scheduleWindowSize ?? 0) < 7,
   );
   const scope = { seasonId, enabled: legacy };
   const matchups = useMatchups(scope);

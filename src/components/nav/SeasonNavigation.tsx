@@ -1,5 +1,6 @@
 "use client";
 
+import { useGlobalSeasonContextNavigation } from "@gshl-hooks";
 import { CalendarRange, RotateCcw } from "lucide-react";
 
 import type {
@@ -83,6 +84,29 @@ export function GlobalSeasonSelect({
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       ) : null}
+    </div>
+  );
+}
+
+export function DesktopPageSeasonSelect() {
+  const navigation = useGlobalSeasonContextNavigation();
+  const selected = navigation.selectedSeasonSummary;
+  return (
+    <div className="hidden shrink-0 lg:block">
+      {navigation.isReady && selected ? (
+        <GlobalSeasonSelect
+          placement="desktop"
+          currentSeason={navigation.currentSeasonSummary}
+          isHistoricalSeason={navigation.isHistoricalSeason}
+          onSelectSeason={navigation.selectSeason}
+          options={[...navigation.seasonOptions].sort(
+            (a, b) => b.year - a.year,
+          )}
+          selectedSeason={selected}
+        />
+      ) : (
+        <GlobalSeasonSelectFallback placement="desktop" />
+      )}
     </div>
   );
 }

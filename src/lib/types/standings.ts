@@ -83,7 +83,6 @@ export interface UseStandingsTeamDetailOptions {
 }
 
 export interface StandingsGameListProps {
-  emptyLabel: string;
   games: StandingsTeamGameContext[];
   title: string;
 }
@@ -200,7 +199,7 @@ export interface PowerRankingsViewModel {
   chartData: PowerRankingChartPoint[];
   series: PowerRankingSeries[];
   regularSeasonLastWeek?: number;
-  latestWeek: PowerRankingWeek | null;
+  latestWeek: (PowerRankingWeek & { label?: string }) | null;
 }
 
 export interface PowerRankingsProps {
@@ -225,7 +224,7 @@ export interface PowerRankingPreviewEntry {
 export interface PowerRankingsPreview {
   isPreseason?: boolean;
   season: Pick<Season, "id" | "name" | "isActive">;
-  latestWeek: Pick<Week, "weekNum"> | null;
+  latestWeek: (Pick<Week, "weekNum"> & { label?: string }) | null;
   entries: PowerRankingPreviewEntry[];
 }
 

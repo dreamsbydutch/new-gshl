@@ -1151,7 +1151,7 @@ export function buildWeeklyEditionFactPacket(
     nextMatchups: input.nextMatchups,
     editorialCandidates: buildWeeklyEditionEditorialCandidates(input, matchups),
     issueType: "weekly" as const,
-    issueLabel: `Week ${input.week.number}`,
+    issueLabel: input.week.label ?? `Week ${input.week.number}`,
   };
 }
 
@@ -1681,21 +1681,21 @@ export function buildTemplateWeeklyEdition(
             [
               `${hero.homeTeamName} and ${hero.awayTeamName} own the spotlight`,
               `A week decided at the margins`,
-              `${hero.winnerTeamName ?? hero.homeTeamName} headlines Week ${packet.week.number}`,
+              `${hero.winnerTeamName ?? hero.homeTeamName} headlines ${packet.issueLabel}`,
             ],
             "lead",
           )
-        : `Week ${packet.week.number}: the main competition takes the week off`;
+        : `${packet.issueLabel}: the main competition takes the week off`;
   const editorialCandidates = pressBoxEditorialCandidates(packet);
   const leadCandidate = editorialCandidates[0];
   const leadIsMatchup = leadCandidate?.kind === "matchup";
   const leadHeadline = leadCandidate?.headlineHint ?? upsetHeadline;
   const deckText =
     leadCandidate && !leadIsMatchup
-      ? `${leadCandidate.summary} It leads a Week ${packet.week.number} edition built from ${editorialCandidates.length} verified story candidates.`
+      ? `${leadCandidate.summary} It leads a ${packet.issueLabel} edition built from ${editorialCandidates.length} verified story candidates.`
       : hero
-        ? `${scoreline(hero)} led a Week ${packet.week.number} slate with ${roundupMatchups.length} completed main-competition matchup${roundupMatchups.length === 1 ? "" : "s"}.`
-        : `Week ${packet.week.number} had no completed main-competition matchups, so the Press Box is looking elsewhere for the stories that matter.`;
+        ? `${scoreline(hero)} led a ${packet.issueLabel} slate with ${roundupMatchups.length} completed main-competition matchup${roundupMatchups.length === 1 ? "" : "s"}.`
+        : `${packet.issueLabel} had no completed main-competition matchups, so the Press Box is looking elsewhere for the stories that matter.`;
   const deck =
     deckText.length <= 220 ? deckText : `${deckText.slice(0, 217).trim()}…`;
   const sections: WeeklyEditionSection[] = [

@@ -254,15 +254,6 @@ export function MainNavbar({ className, search = "" }: NavbarProps) {
                 {routeContext.backLabel}
               </Link>
             ) : null}
-            {seasonNavigation.showSeasonControl &&
-              (seasonNavigation.isReady && seasonControlProps ? (
-                <GlobalSeasonSelect
-                  {...seasonControlProps}
-                  placement="desktop"
-                />
-              ) : (
-                <GlobalSeasonSelectFallback placement="desktop" />
-              ))}
           </div>
           <div className="hidden shrink-0 lg:block">
             <AuthNavControl />

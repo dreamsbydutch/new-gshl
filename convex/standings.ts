@@ -100,13 +100,15 @@ export const teamDetail = query({
         ]),
       ).values(),
     ];
-    const weekIds = [...new Set(matchupRows.map((matchup) => matchup.weekId))];
     const playerTotalLookupSplits = selectStandingsPlayerTotalLookupSplits(
       String(args.seasonId),
       teamPlayerSplits,
     );
     const [weekRows, playerTotalPages] = await Promise.all([
-      Promise.all(weekIds.map((weekId) => ctx.db.get(weekId))),
+      ctx.db
+        .query("weeks")
+        .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
+        .collect(),
       Promise.all(
         playerTotalLookupSplits.map((split) =>
           ctx.db

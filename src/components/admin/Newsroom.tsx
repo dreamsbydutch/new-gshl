@@ -1,5 +1,6 @@
 "use client";
 
+import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { useEffect, useMemo, useState } from "react";
 import {
   Check,
@@ -381,7 +382,7 @@ export function Newsroom() {
             <option value="">Choose week</option>
             {weeks.data.map((week) => (
               <option key={week.id} value={week.id}>
-                Week {week.weekNum} · {week.endDate}
+                {formatWeekLabel(week, weeks.data)} · {week.endDate}
               </option>
             ))}
           </select>

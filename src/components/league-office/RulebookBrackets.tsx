@@ -94,13 +94,13 @@ export function DraftOrderStructureBracket() {
           <p className="mb-2 text-xs font-semibold">Picks 1–6</p>
           <div className="overflow-x-auto pb-1">
             <div className="grid min-w-[48rem] grid-cols-[1fr_2rem_1.15fr_2rem_1fr] gap-2 rounded-md bg-muted/25 p-3">
-              <Stage title="Week 1">
+              <Stage title="QF">
                 <Matchup>9th vs. 10th</Matchup>
                 <Matchup>11th vs. 12th</Matchup>
                 <Matchup>13th vs. 14th</Matchup>
               </Stage>
               <Connector afterLabel />
-              <Stage title="Week 2">
+              <Stage title="SF">
                 <Matchup>Winner 11/12 vs. Winner 13/14</Matchup>
                 <Matchup>Winner 9/10 vs. Loser 13/14</Matchup>
                 <Matchup>
@@ -108,7 +108,7 @@ export function DraftOrderStructureBracket() {
                 </Matchup>
               </Stage>
               <Connector afterLabel />
-              <Stage title="Week 3">
+              <Stage title="F">
                 <Matchup>Semifinal winners → Winner: 1 / Loser: 2</Matchup>
                 <Matchup>Semifinal losers → Winner: 3 / Loser: 4</Matchup>
                 <Matchup>Two-week matchup → Winner: 5 / Loser: 6</Matchup>
@@ -121,14 +121,14 @@ export function DraftOrderStructureBracket() {
           <p className="mb-2 text-xs font-semibold">Picks 7–10</p>
           <div className="overflow-x-auto pb-1">
             <div className="grid min-w-[34rem] grid-cols-[1fr_2rem_1fr] gap-2 rounded-md bg-muted/25 p-3">
-              <Stage title="Week 2">
+              <Stage title="SF">
                 <Matchup>Sunview first-round losers play</Matchup>
                 <Matchup>Hickory Hotel first-round losers play</Matchup>
               </Stage>
               <Connector afterLabel />
-              <Stage title="Week 3">
-                <Matchup>Week 2 winners → Winner: 7 / Loser: 8</Matchup>
-                <Matchup>Week 2 losers → Winner: 9 / Loser: 10</Matchup>
+              <Stage title="F">
+                <Matchup>SF winners → Winner: 7 / Loser: 8</Matchup>
+                <Matchup>SF losers → Winner: 9 / Loser: 10</Matchup>
               </Stage>
             </div>
           </div>

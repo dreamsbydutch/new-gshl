@@ -84,7 +84,7 @@ void test("team detail sends a day only when a dated server snapshot needs refre
   try {
     for (const day of [undefined, today, "2026-11-26"]) {
       snapshot = day
-        ? { ...legacy, asOfDay: day, scheduleWindowSize: 3 }
+        ? { ...legacy, asOfDay: day, scheduleWindowSize: 7 }
         : legacy;
       requests.length = 0;
       let renderer: ReactTestRenderer | undefined;

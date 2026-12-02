@@ -1,5 +1,6 @@
 "use client";
 
+import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightLeft, CircleDollarSign } from "lucide-react";
@@ -144,7 +145,15 @@ export function OwnerCommandCenter() {
     .join(", ");
   const nextDate = shortDate(nextMatchup?.weekStartDate);
   const matchupDetail = [
-    nextMatchup?.weekNum ? `Week ${nextMatchup.weekNum}` : null,
+    nextMatchup?.weekLabel ??
+      (nextMatchup?.weekNum
+        ? formatWeekLabel(
+            { weekNum: nextMatchup.weekNum },
+            [],
+            "Week ",
+            nextMatchup.gameType,
+          )
+        : null),
     nextDate,
   ]
     .filter(Boolean)

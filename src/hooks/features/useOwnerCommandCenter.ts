@@ -1,5 +1,6 @@
 "use client";
 
+import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { useMemo, useState, useEffect } from "react";
 
 import {
@@ -43,6 +44,7 @@ function projectMatchup(options: {
 }): OwnerCommandCenterMatchup {
   const { matchup, teams, weeks, fallbackWeek, teamId } = options;
   const week = weeks.find((candidate) => candidate.id === matchup.weekId);
+  const displayWeek = week ?? fallbackWeek;
   const opponentTeamId =
     matchup.homeTeamId === teamId ? matchup.awayTeamId : matchup.homeTeamId;
   const opponent = teams.find((team) => team.id === opponentTeamId);
@@ -51,6 +53,9 @@ function projectMatchup(options: {
     id: matchup.id,
     weekId: matchup.weekId,
     weekNum: week?.weekNum ?? fallbackWeek?.weekNum ?? null,
+    weekLabel: displayWeek
+      ? formatWeekLabel(displayWeek, weeks, "Week ", matchup.gameType)
+      : null,
     weekStartDate: week?.startDate ?? null,
     weekEndDate: week?.endDate ?? fallbackWeek?.endDate ?? null,
     gameType: matchup.gameType,
