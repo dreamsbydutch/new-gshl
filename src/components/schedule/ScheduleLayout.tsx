@@ -32,7 +32,7 @@ export function ScheduleLayout({ children }: { children: React.ReactNode }) {
         role="group"
         aria-label="Schedule views"
       >
-        <div className="flex items-center lg:pr-3">
+        <div className="flex items-center lg:mx-auto lg:max-w-6xl lg:px-3">
           <SecondaryPageToolbar className="text-center sm:justify-center">
             <HorizontalToggle<LabeledToggleOption>
               items={scheduleTypes}
