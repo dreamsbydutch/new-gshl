@@ -64,7 +64,7 @@ const ScoreDisplay = ({
     <div className="xs:text-lg col-span-2 text-center font-oswald text-xl">
       <span className="relative inline-block whitespace-nowrap">
         {awayWarning && (
-          <span className="absolute right-full top-1/2 mr-0.5 -translate-y-1/2">
+          <span className="absolute right-full top-1/2 mr-1.5 -translate-y-1/2">
             <GoalieMask label={awayWarning} />
           </span>
         )}
@@ -96,7 +96,7 @@ const ScoreDisplay = ({
           "@"
         )}
         {homeWarning && (
-          <span className="absolute left-full top-1/2 ml-0.5 -translate-y-1/2">
+          <span className="absolute left-full top-1/2 ml-1.5 -translate-y-1/2">
             <GoalieMask label={homeWarning} />
           </span>
         )}
@@ -289,32 +289,34 @@ export function WeeklySchedule() {
 
   return (
     <div className="mx-2 mb-6 mt-3">
-      <ScheduleHeader />
-      <div className="divide-y divide-slate-200 border-y border-slate-200">
-        {matchups.map((matchup) => (
-          <WeekScheduleItem
-            key={`week-${matchup.id}`}
-            goalieWarnings={goalieWarnings}
-            warningLabel={
-              completed
-                ? "Missed the two goalie start minimum"
-                : "At risk of missing the two goalie start minimum"
-            }
-            highlighted={
-              matchup.homeTeamId === ownTeamId ||
-              matchup.awayTeamId === ownTeamId
-            }
-            matchup={matchup}
-            teams={teams}
-            matchupHref={buildMatchupNavigationHref(String(matchup.id), {
-              from: "schedule",
-              view: "week",
-              season: selectedSeasonId,
-              week: selectedWeekId,
-              side: matchup.homeTeamId === ownTeamId ? "home" : "away",
-            })}
-          />
-        ))}
+      <div className="mx-auto max-w-2xl">
+        <ScheduleHeader />
+        <div className="divide-y divide-slate-200 border-y border-slate-200">
+          {matchups.map((matchup) => (
+            <WeekScheduleItem
+              key={`week-${matchup.id}`}
+              goalieWarnings={goalieWarnings}
+              warningLabel={
+                completed
+                  ? "Missed the two goalie start minimum"
+                  : "At risk of missing the two goalie start minimum"
+              }
+              highlighted={
+                matchup.homeTeamId === ownTeamId ||
+                matchup.awayTeamId === ownTeamId
+              }
+              matchup={matchup}
+              teams={teams}
+              matchupHref={buildMatchupNavigationHref(String(matchup.id), {
+                from: "schedule",
+                view: "week",
+                season: selectedSeasonId,
+                week: selectedWeekId,
+                side: matchup.homeTeamId === ownTeamId ? "home" : "away",
+              })}
+            />
+          ))}
+        </div>
       </div>
       {hasWeekStarted &&
         (loadingLeaders ? (
@@ -322,7 +324,7 @@ export function WeeklySchedule() {
             Loading weekly leaders...
           </p>
         ) : (
-          <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+          <div className="mx-auto mt-4 flex max-w-2xl flex-col items-stretch gap-4 xl:max-w-none xl:flex-row xl:flex-wrap xl:items-start">
             <WeeklyLeadersTable
               title="Top 10 skaters"
               rows={leaders.skaters}
@@ -340,7 +342,7 @@ export function WeeklySchedule() {
           </div>
         ))}
       {hasWeekStarted && usage.length > 0 && (
-        <div className="mb-2 mt-5 grid gap-x-4 gap-y-1 sm:mt-6 sm:grid-cols-2">
+        <div className="mx-auto mb-2 mt-5 grid max-w-2xl gap-x-4 gap-y-1 sm:mt-6 sm:grid-cols-2">
           <UsageTable conference="Sunview" entries={sunview} />
           <UsageTable
             conference="Hickory Hotel"
@@ -383,7 +385,7 @@ function WeeklyLeadersTable({
   )[];
 }) {
   return (
-    <div className="min-w-0 overflow-x-auto">
+    <div className="min-w-0 max-w-full overflow-x-auto xl:flex-[1_1_max-content]">
       <table className="w-full text-center text-xs tabular-nums">
         <caption className="pb-1 text-left text-sm font-semibold">
           {title}
