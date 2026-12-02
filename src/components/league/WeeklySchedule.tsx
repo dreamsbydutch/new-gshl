@@ -249,6 +249,7 @@ export function WeeklySchedule() {
     loadingLeaders,
     goalieWarnings,
   } = useWeeklyScheduleData();
+  const teamsById = new Map(usage.map(({ team }) => [team.id, team]));
   const ownTeamId = session?.user.ownerId
     ? usage.find(({ team }) => team.ownerId === session.user.ownerId)?.team.id
     : undefined;
@@ -315,13 +316,15 @@ export function WeeklySchedule() {
               title="Top 10 skaters"
               rows={leaders.skaters}
               names={names}
+              teamsById={teamsById}
               columns={["G", "A", "P", "PPP", "SOG", "HIT", "BLK"]}
             />
             <WeeklyLeadersTable
               title="Top 4 goalies"
               rows={leaders.goalies}
               names={names}
-              columns={["W", "GAA", "SV", "SVP", "SO"]}
+              teamsById={teamsById}
+              columns={["W", "GAA", "SVP"]}
             />
           </div>
         ))}
@@ -348,11 +351,13 @@ function WeeklyLeadersTable({
   title,
   rows,
   names,
+  teamsById,
   columns,
 }: {
   title: string;
   rows: ReturnType<typeof useWeeklyScheduleData>["leaders"]["skaters"];
   names: ReadonlyMap<string, string>;
+  teamsById: ReadonlyMap<string, WeeklyTeamUsage["team"]>;
   columns: readonly (
     | "G"
     | "A"
@@ -363,14 +368,12 @@ function WeeklyLeadersTable({
     | "BLK"
     | "W"
     | "GAA"
-    | "SV"
     | "SVP"
-    | "SO"
   )[];
 }) {
   return (
     <div className="min-w-0 overflow-x-auto">
-      <table className="w-full text-right text-xs tabular-nums">
+      <table className="w-full text-center text-xs tabular-nums">
         <caption className="pb-1 text-left text-sm font-semibold">
           {title}
         </caption>
@@ -390,25 +393,42 @@ function WeeklyLeadersTable({
           </tr>
         </thead>
         <tbody className="divide-y">
-          {rows.map(({ row, rating }) => (
-            <tr key={row.playerId}>
-              <th scope="row" className="px-1 py-1 text-left font-medium">
-                {names.get(row.playerId) ?? "Unknown player"}
-              </th>
-              {columns.map((col) => (
-                <td className="px-1" key={col}>
-                  {row[col] == null || String(row[col]).trim() === ""
-                    ? "\u2013"
-                    : col === "SVP"
-                      ? Number(row[col]).toFixed(3)
-                      : col === "GAA"
-                        ? Number(row[col]).toFixed(2)
-                        : row[col]}
-                </td>
-              ))}
-              <td className="px-1 font-semibold">{rating.toFixed(1)}</td>
-            </tr>
-          ))}
+          {rows.map(({ row, rating }) => {
+            const team = teamsById.get(row.gshlTeamId);
+            return (
+              <tr key={row.playerId}>
+                <th scope="row" className="px-1 py-1 text-left font-medium">
+                  <span className="flex items-center gap-1.5">
+                    {team?.logoUrl ? (
+                      <Image
+                        src={team.logoUrl}
+                        alt={team.name ?? "GSHL team"}
+                        title={team.name ?? undefined}
+                        width={20}
+                        height={20}
+                        className="size-5 shrink-0 object-contain"
+                      />
+                    ) : team ? (
+                      <abbr title={team.name ?? undefined}>{team.abbr}</abbr>
+                    ) : null}
+                    <span>{names.get(row.playerId) ?? "Unknown player"}</span>
+                  </span>
+                </th>
+                {columns.map((col) => (
+                  <td className="px-1" key={col}>
+                    {row[col] == null || String(row[col]).trim() === ""
+                      ? "\u2013"
+                      : col === "SVP"
+                        ? Number(row[col]).toFixed(3)
+                        : col === "GAA"
+                          ? Number(row[col]).toFixed(2)
+                          : row[col]}
+                  </td>
+                ))}
+                <td className="px-1 font-semibold">{rating.toFixed(1)}</td>
+              </tr>
+            );
+          })}
           {!rows.length && (
             <tr>
               <td
