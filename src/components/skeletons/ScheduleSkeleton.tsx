@@ -79,7 +79,7 @@ export function TeamScheduleSkeleton() {
 
 export function WeeklyScheduleSkeleton() {
   return (
-    <div className="mx-2 mb-8 mt-4">
+    <div className="mx-auto mb-8 mt-4 w-[calc(100%-1rem)] max-w-2xl">
       <ScheduleColumnHeaderSkeleton variant="week" />
       <div>
         {Array.from({ length: 6 }).map((_, index) => (
