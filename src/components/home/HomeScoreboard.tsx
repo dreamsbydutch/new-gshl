@@ -81,6 +81,7 @@ export function HomeScoreboard({
                 matchups,
                 powerRankings,
                 week: matchupWeek,
+                weekLabel,
                 teams,
                 phase: matchupPhase,
                 isCurrentWeek,
@@ -91,7 +92,7 @@ export function HomeScoreboard({
                   className="w-max shrink-0 border-l-2 border-slate-300 pl-3 first:border-l-0 first:pl-0"
                 >
                   <h2 className="sticky left-0 mb-1 w-max max-w-full bg-white text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    Week {matchupWeek.weekNum} ·{" "}
+                    {weekLabel} ·{" "}
                     {matchupPhase === "current"
                       ? "This week"
                       : matchupPhase === "upcoming"
@@ -99,7 +100,7 @@ export function HomeScoreboard({
                         : "Previous"}
                   </h2>
                   <ul
-                    aria-label={`Week ${matchupWeek.weekNum} matchups`}
+                    aria-label={`${weekLabel} matchups`}
                     className="flex gap-2"
                   >
                     {matchups.map(({ matchup, isOwn }) => {
@@ -144,7 +145,7 @@ export function HomeScoreboard({
                                 return (
                                   <div
                                     key={side}
-                                    title={`${team?.name ?? "Team TBD"}${powerRankings?.latestWeek ? `; Rankings: Week ${powerRankings.latestWeek.weekNum}` : ""}`}
+                                    title={`${team?.name ?? "Team TBD"}${powerRankings?.latestWeek ? `; Rankings: ${powerRankings.latestWeek.label ?? `Week ${powerRankings.latestWeek.weekNum}`}` : ""}`}
                                     className="relative flex items-center"
                                   >
                                     <div className="flex items-center gap-0.5">

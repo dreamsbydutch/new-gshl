@@ -1,3 +1,4 @@
+import { formatWeekLabel } from "../lib/utils/domain/week-label";
 import type {
   MatchupRecords,
   RecordObservation,
@@ -97,6 +98,12 @@ export async function loadMatchupRecords(
     );
     for (const [index, result] of results.entries()) {
       const historicalWeek = batch[index]!;
+      const seasonWeeks = weeks
+        .filter((w) => w.seasonId === historicalWeek.seasonId)
+        .map((w) => ({
+          weekNum: Number(w.weekNum),
+          isPlayoffs: Boolean(w.isPlayoffs),
+        }));
       const season = seasons.find((row) => row.id === historicalWeek.seasonId);
       const seen = new Set<string>();
       for (const kind of ["team", "player"] as const) {
@@ -125,8 +132,16 @@ export async function loadMatchupRecords(
             stats: row,
             label:
               (typeof season?.name === "string" ? season.name : "Season") +
-              " - Week " +
-              String(historicalWeek.weekNum),
+              " - " +
+              formatWeekLabel(
+                {
+                  weekNum: Number(historicalWeek.weekNum),
+                  isPlayoffs: Boolean(historicalWeek.isPlayoffs),
+                },
+                seasonWeeks,
+                "Week ",
+                String(game.gameType),
+              ),
             matchupId: game.id,
           };
           if (game.id === matchupId) current.push(observation);

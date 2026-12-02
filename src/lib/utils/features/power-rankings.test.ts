@@ -263,7 +263,7 @@ void test("labels playoff snapshots for the accessible history table", () => {
     seasonStats: [],
   });
 
-  assert.equal(result.chartData[0]?.label, "Playoffs 3");
+  assert.equal(result.chartData[0]?.label, "QF");
   assert.equal(result.chartData[0]?.a, 1);
 });
 

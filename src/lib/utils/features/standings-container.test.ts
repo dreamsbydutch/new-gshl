@@ -1,3 +1,5 @@
+import { matchupWindow } from "../domain/matchup-window";
+import { formatWeekLabel } from "../domain/week-label";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { GSHLTeam, Matchup, Week } from "@gshl-types";
@@ -187,4 +189,39 @@ void test("standings views subscribe only to their rendered datasets", () => {
     getStandingsViewDataRequirements("playoff", false).includeMatchups,
     false,
   );
+});
+
+void test("the standings window pins both season edges at each responsive width", () => {
+  const games = Array.from({ length: 25 }, (_, i) => i + 1);
+  for (const width of [3, 5, 7]) {
+    for (let index = -1; index <= games.length; index++) {
+      const { recent, upcoming } = matchupWindow(
+        games.slice(0, Math.max(0, index)),
+        games[index],
+        games.slice(index + 1),
+        width,
+      );
+      const start = Math.max(
+        0,
+        Math.min(index - Math.floor(width / 2), games.length - width),
+      );
+      assert.deepEqual(
+        [...recent, ...(games[index] ? [games[index]] : []), ...upcoming],
+        games.slice(start, start + width),
+      );
+    }
+  }
+});
+void test("round labels follow the selected season calendar, including consolation games", () => {
+  for (const regular of [18, 22]) {
+    const weeks = Array.from({ length: regular + 3 }, (_, i) => ({
+      weekNum: i + 1,
+      weekType: i < regular ? "RS" : "PO",
+    }));
+    assert.deepEqual(
+      weeks.slice(-3).map((w) => formatWeekLabel(w, weeks, "W", "LT")),
+      ["QF", "SF", "F"],
+    );
+    assert.equal(formatWeekLabel(weeks[0]!, weeks, "W"), "W1");
+  }
 });

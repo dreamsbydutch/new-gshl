@@ -1,5 +1,6 @@
 "use client";
 
+import { DesktopPageSeasonSelect } from "@gshl-components/nav/SeasonNavigation";
 import { useSeasonState } from "@gshl-hooks";
 import { LeagueActivityCard } from "@gshl-components/home/LeagueActivityCard";
 import { PowerRankingsHomeCard } from "@gshl-components/home/PowerRankingsHomeCard";
@@ -16,16 +17,21 @@ export function LeagueOverview() {
         League overview
       </h1>
       <section aria-labelledby="league-matchups-heading">
-        <SectionHeading
-          id="league-matchups-heading"
-          title="Weekly matchups"
-          href={
-            season
-              ? `/schedule?view=week&season=${encodeURIComponent(season.id)}`
-              : "/schedule?view=week"
-          }
-          action="Full schedule"
-        />
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <SectionHeading
+              id="league-matchups-heading"
+              title="Weekly matchups"
+              href={
+                season
+                  ? `/schedule?view=week&season=${encodeURIComponent(season.id)}`
+                  : "/schedule?view=week"
+              }
+              action="Full schedule"
+            />
+          </div>
+          <DesktopPageSeasonSelect />
+        </div>
         {season ? (
           <HomeScoreboard seasonId={season.id} />
         ) : (

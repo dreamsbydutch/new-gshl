@@ -1,5 +1,6 @@
 "use client";
 
+import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { Fragment } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
@@ -92,7 +93,7 @@ export function StatsContent() {
             <option value="season">Season totals</option>
             {view.weeks.map((week) => (
               <option key={week.id} value={week.id}>
-                Week {week.weekNum}
+                {formatWeekLabel(week, view.weeks)}
               </option>
             ))}
           </select>

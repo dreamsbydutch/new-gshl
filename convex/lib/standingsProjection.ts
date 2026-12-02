@@ -1,3 +1,5 @@
+import { matchupWindow } from "../../src/lib/utils/domain/matchup-window";
+import { formatWeekLabel } from "../../src/lib/utils/domain/week-label";
 import type {
   StandingsPowerHistory,
   StandingsTeamCardViewModel,
@@ -35,6 +37,7 @@ type StandingsMatchupSource = {
   weekId: string;
   homeTeamId: string;
   awayTeamId: string;
+  gameType?: string | null;
   homeRank?: number | null;
   awayRank?: number | null;
   homeScore?: number | null;
@@ -47,6 +50,7 @@ type StandingsWeekSource = {
   endDate?: string | number | null;
   _id: string;
   weekNum: number | string;
+  weekType?: string | null;
 };
 
 type StandingsOpponentSource = {
@@ -232,16 +236,16 @@ export function selectStandingsDetailMatchups<T extends StandingsMatchupSource>(
       )
       .map((week) => String(week._id)),
   );
-  return [
-    ...ordered.filter((matchup) => matchup.isComplete).slice(-3),
-    ...ordered.filter((m) => !m.isComplete && m.weekId === active?._id),
-    ...ordered
-      .filter(
-        (m) =>
-          !m.isComplete && m.weekId !== active?._id && !expired.has(m.weekId),
-      )
-      .slice(0, 3),
-  ];
+  const current = ordered.find((m) => m.weekId === active?._id);
+  const { recent, upcoming } = matchupWindow(
+    ordered.filter((m) => m.isComplete && m !== current),
+    current,
+    ordered.filter(
+      (m) => !m.isComplete && m !== current && !expired.has(m.weekId),
+    ),
+    7,
+  );
+  return [...recent, ...(current ? [current] : []), ...upcoming];
 }
 
 /** Selects the same three rating-first player totals used by the snapshot. */
@@ -327,7 +331,7 @@ function buildCategoryRanks(
 function projectGame(
   teamId: string,
   matchup: StandingsMatchupSource,
-  weekNumById: ReadonlyMap<string, number>,
+  weekLabel: string,
   opponentById: ReadonlyMap<string, StandingsOpponentSource>,
   teamStats: readonly StandingsTeamStatSource[],
   currentWeekId?: string,
@@ -374,7 +378,7 @@ function projectGame(
     opponentName: opponent?.name ?? "Opponent",
     resultLabel,
     resultTone,
-    weekLabel: `W${weekNumById.get(String(matchup.weekId)) ?? "-"}`,
+    weekLabel,
   };
 }
 
@@ -442,21 +446,24 @@ export function projectStandingsTeamDetail(options: {
     weeks,
     options.today,
   );
-  const weekNumById = new Map(
-    weeks.map((week) => [String(week._id), Number(week.weekNum)] as const),
-  );
+  const weekById = new Map(weeks.map((week) => [String(week._id), week]));
   const opponentById = new Map(
     opponents.map((opponent) => [String(opponent.id), opponent] as const),
   );
   const currentWeek = weeks.find((week) => includesDay(week, options.today));
   const currentId = selectedMatchups.find(
-    (m) => !m.isComplete && m.weekId === currentWeek?._id,
+    (m) => m.weekId === currentWeek?._id,
   )?._id;
   const games = selectedMatchups.map((matchup) =>
     projectGame(
       teamId,
       matchup,
-      weekNumById,
+      formatWeekLabel(
+        weekById.get(String(matchup.weekId)) ?? { weekNum: "-" },
+        weeks,
+        "W",
+        matchup.gameType,
+      ),
       opponentById,
       teamStats,
       currentWeek?._id,
@@ -464,7 +471,7 @@ export function projectStandingsTeamDetail(options: {
   );
 
   return {
-    scheduleWindowSize: 3,
+    scheduleWindowSize: 7,
     ...(options.today ? { asOfDay: options.today } : {}),
     awardRaces:
       options.today &&
@@ -495,7 +502,9 @@ export function projectStandingsTeamDetail(options: {
     conferenceLabel: conference?.name ?? conference?.abbr ?? "Independent",
     ownerName,
     powerRank: Number.isFinite(powerRank) && powerRank > 0 ? powerRank : null,
-    previousGames: games.filter((game) => game.isComplete),
+    previousGames: games.filter(
+      (game) => game.isComplete && game.id !== currentId,
+    ),
     topPlayers: projectTopPlayers(playerTotals, players),
     upcomingGames: games.filter(
       (game) => !game.isComplete && game.id !== currentId,

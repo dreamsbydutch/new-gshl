@@ -6,6 +6,7 @@
  * Week selection functionality with playoff styling and horizontal scrollable interface.
  */
 
+import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { cn, SeasonType } from "@gshl-utils";
 import type { Week, WeeksToggleProps } from "@gshl-types";
 import { useNav, useWeekNavigation, useWeeks } from "@gshl-hooks";
@@ -52,7 +53,7 @@ export function WeeksToggle({
 
   const getWeekKey = (week: Week) => week.id.toString();
 
-  const getWeekLabel = (week: Week) => `W${week.weekNum}`;
+  const getWeekLabel = (week: Week) => formatWeekLabel(week, weeks ?? [], "W");
 
   const getWeekDescription = (week: Week) => {
     if (week.weekType === SeasonType.PLAYOFFS) {
@@ -74,7 +75,7 @@ export function WeeksToggle({
           week.weekType === SeasonType.PLAYOFFS && "font-bold text-amber-900",
         )}
       >
-        {week.weekNum}
+        {formatWeekLabel(week, weeks ?? [], "")}
       </div>
     </div>
   );

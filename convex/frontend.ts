@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/prefer-optional-chain */
 // @ts-nocheck
+import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import {
@@ -802,6 +803,9 @@ export const powerRankingsPreview = query({
       latestWeek: rankings.latestWeek
         ? {
             weekNum: rankings.latestWeek.weekNum,
+            ...(rankings.latestWeek.weekType === "PO"
+              ? { label: formatWeekLabel(rankings.latestWeek, weeks) }
+              : {}),
           }
         : null,
       isPreseason: rankings.isPreseason ?? false,

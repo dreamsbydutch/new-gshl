@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { useEffect, useRef, useState } from "react";
 import { TableViewport } from "@gshl-ui";
 import Image from "next/image";
 import { POWER_RANK_CUTOFF } from "./powerRankCutoff";
@@ -23,6 +24,20 @@ export function PowerRankingsJourney({
 }) {
   const { focused, chartData, lastWeek, orderedEntries, selectTeam } =
     usePowerRankingJourney(rankings);
+  const chartRef = useRef<HTMLDivElement>(null);
+  const [dismissed, setDismissed] = useState(false);
+  useEffect(() => {
+    const dismissOutside = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !chartRef.current?.contains(event.target)
+      )
+        setDismissed(true);
+    };
+    document.addEventListener("pointerdown", dismissOutside, true);
+    return () =>
+      document.removeEventListener("pointerdown", dismissOutside, true);
+  }, []);
   return (
     <section className="min-w-0 rounded-lg border border-slate-200 bg-white p-3 sm:p-5">
       <h2 className="font-oswald text-xl text-slate-900">The season journey</h2>
@@ -38,6 +53,10 @@ export function PowerRankingsJourney({
       >
         <div className="flex min-w-[20rem] gap-2 sm:gap-4">
           <div
+            ref={chartRef}
+            onPointerMove={() => setDismissed(false)}
+            onPointerDown={() => setDismissed(false)}
+            onKeyDown={() => setDismissed(false)}
             className="min-w-0 flex-1"
             style={{ height: Math.max(480, rankings.entries.length * 36) }}
           >
@@ -68,8 +87,19 @@ export function PowerRankingsJourney({
                   tick={{ fontSize: 11 }}
                 />
                 <Tooltip
-                  labelFormatter={(week) => `Week ${week}`}
-                  formatter={(value, name) => [`#${String(value)}`, name]}
+                  active={dismissed ? false : undefined}
+                  content={({ active, label, payload }) => {
+                    if (!active || !focused) return null;
+                    const rank = payload?.find(
+                      (item) => item.dataKey === focused.team.id,
+                    )?.value;
+                    if (typeof rank !== "number") return null;
+                    return (
+                      <div className="whitespace-nowrap rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700 shadow-sm">
+                        Week {label} · <strong>#{rank}</strong>
+                      </div>
+                    );
+                  }}
                 />
                 {orderedEntries.length > POWER_RANK_CUTOFF.y && (
                   <ReferenceLine {...POWER_RANK_CUTOFF} />
@@ -85,7 +115,7 @@ export function PowerRankingsJourney({
                     }
                     strokeWidth={entry.team.id === focused?.team.id ? 3 : 1.5}
                     dot={{ r: entry.team.id === focused?.team.id ? 3 : 1 }}
-                    activeDot={{ r: 5 }}
+                    activeDot={entry.team.id === focused?.team.id && { r: 4 }}
                     type="linear"
                     connectNulls={false}
                     isAnimationActive={false}

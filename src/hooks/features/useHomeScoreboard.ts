@@ -1,5 +1,6 @@
 "use client";
 
+import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { useEffect, useState } from "react";
 import { usePowerRankingsPreview } from "../main/usePowerRankings";
 import { useWeeks, useWeeklyScheduleSummary } from "../main";
@@ -106,6 +107,7 @@ export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
             ownerTeamId,
           ),
           week: matchupWeek,
+          weekLabel: formatWeekLabel(matchupWeek, weeks.data),
           teams: data.teams,
           phase: matchupPhase,
           isCurrentWeek: matchupWeek.id === week?.id,

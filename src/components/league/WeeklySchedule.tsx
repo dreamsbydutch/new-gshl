@@ -5,7 +5,6 @@ import { StarsCard } from "@gshl-components/matchup/StarsCard";
 import { CONFERENCE_ABBR } from "@gshl-utils/domain/schedule";
 import Image from "next/image";
 import Link from "next/link";
-import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import {
   WeeklyMatchupRowSkeleton,
   WeeklyScheduleSkeleton,
@@ -18,17 +17,12 @@ import type {
 } from "@gshl-types";
 import {
   buildMatchupNavigationHref,
-  buildScheduleNavigationHref,
   getMatchupOutcomeClass,
   isScheduleItemComplete,
   isValidScheduleMatchup,
   TEAM_LOGO_DIMENSIONS,
 } from "@gshl-utils";
 import { useAuthSession, useWeeklyScheduleData } from "@gshl-hooks";
-import {
-  buildWhatsAppShareMessage,
-  canShareCommissionerContent,
-} from "@gshl-utils/features/whatsapp-share";
 
 const ScheduleHeader = () => (
   <div className="mx-auto mb-2 grid grid-cols-10 text-center font-varela text-xs font-semibold">
@@ -269,26 +263,6 @@ export function WeeklySchedule() {
       team.confAbbr !== CONFERENCE_ABBR.SUNVIEW &&
       team.confAbbr !== CONFERENCE_ABBR.HICKORY_HOTEL,
   );
-  const shareLines = matchups.map((matchup, index) => {
-    const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
-    const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
-    const awayName = awayTeam?.name ?? "Away team";
-    const homeName = homeTeam?.name ?? "Home team";
-    const matchupLabel = isScheduleItemComplete({ matchup, mode: "scores" })
-      ? `${awayName} ${matchup.awayScore} - ${matchup.homeScore} ${homeName}`
-      : `${awayName} at ${homeName}`;
-    return `${index + 1}. ${matchupLabel}`;
-  });
-  const shareMessage = buildWhatsAppShareMessage({
-    title: "GSHL Weekly Schedule",
-    lines: shareLines,
-  });
-  const sharePath = buildScheduleNavigationHref("", {
-    view: "week",
-    season: selectedSeasonId,
-    week: selectedWeekId,
-  });
-
   if (isLoading) {
     return <WeeklyScheduleSkeleton />;
   }
@@ -303,16 +277,6 @@ export function WeeklySchedule() {
 
   return (
     <div className="mx-2 mb-6 mt-3">
-      {canShareCommissionerContent(session?.user.role) ? (
-        <div className="mb-3 flex justify-end">
-          <WhatsAppShareButton
-            message={shareMessage}
-            path={sharePath}
-            label="Share schedule"
-            disabled={matchups.length === 0}
-          />
-        </div>
-      ) : null}
       <ScheduleHeader />
       <div className="divide-y divide-slate-200 border-y border-slate-200">
         {matchups.map((matchup) => (

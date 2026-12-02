@@ -121,7 +121,7 @@ export function PowerRankingsHomeCard({
   };
 
   const latestLabel = data?.latestWeek
-    ? `Week ${data.latestWeek.weekNum}`
+    ? (data.latestWeek.label ?? `Week ${data.latestWeek.weekNum}`)
     : data?.isPreseason
       ? "Preseason"
       : selectedSeason?.isActive

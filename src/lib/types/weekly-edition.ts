@@ -373,6 +373,7 @@ export interface WeeklyEditionFactPacket {
     draftStartAt?: string;
   };
   week: {
+    label?: string;
     id: string;
     number: number;
     startDate: string;

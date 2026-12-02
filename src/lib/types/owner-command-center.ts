@@ -72,6 +72,7 @@ export interface OwnerCommandCenterTradeActivity {
 export interface OwnerCommandCenterMatchup {
   id: string;
   weekId: string;
+  weekLabel?: string | null;
   weekNum: number | string | null;
   weekStartDate: string | null;
   weekEndDate: string | null;

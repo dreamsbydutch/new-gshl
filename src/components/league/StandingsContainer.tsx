@@ -4,8 +4,6 @@ import { Fragment, useState } from "react";
 import Image from "next/image";
 import { ChevronDown } from "lucide-react";
 import { StandingsTeamCard } from "@gshl-components/standings/StandingsTeamCard";
-import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
-import { useAuthSession } from "@gshl-hooks";
 import type {
   Season,
   StandingsGroupTableProps,
@@ -14,15 +12,10 @@ import type {
 } from "@gshl-types";
 import {
   calculateStandingsPoints,
-  buildStandingsNavigationHref,
   cn,
   formatStandingsDetailStat,
 } from "@gshl-utils";
 import { standingsMatchupSummary } from "@gshl-utils/features/standings-container";
-import {
-  buildWhatsAppShareMessage,
-  canShareCommissionerContent,
-} from "@gshl-utils/features/whatsapp-share";
 
 const METRIC_VISIBILITY = {
   pointsPercentage: "hidden [@container(min-width:30rem)]:table-cell",
@@ -355,8 +348,6 @@ export function StandingsTable({
   selectedSeason,
   standingsType,
 }: StandingsTableProps) {
-  const { session } = useAuthSession();
-
   if (!selectedSeason) {
     return (
       <div className="border-y border-dashed py-6 text-center text-sm text-slate-500">
@@ -368,33 +359,6 @@ export function StandingsTable({
   const purpose =
     STANDINGS_PURPOSES[standingsType as keyof typeof STANDINGS_PURPOSES] ??
     STANDINGS_PURPOSES.overall;
-  const shareView =
-    standingsType === "conference" || standingsType === "playoff"
-      ? standingsType
-      : "overall";
-  const shareMessage = buildWhatsAppShareMessage({
-    title: `GSHL ${selectedSeason.name} ${purpose.label}`,
-    lines: groups.flatMap((group) => [
-      group.title,
-      ...group.teams.map((team, index) => {
-        const rank = getRank(team, standingsType, group.title, index + 1);
-        const wins = getStandingValue("wins", team, selectedSeason);
-        const losses = getStandingValue("losses", team, selectedSeason);
-        const ties = selectedSeason.usesLegacyTies
-          ? `-${getStandingValue("ties", team, selectedSeason)}`
-          : "";
-        const points = getStandingValue("points", team, selectedSeason);
-        const cutoff =
-          standingsType === "playoff" &&
-          group.title === "Wildcard" &&
-          index === 2
-            ? "Out of the Playoffs\n"
-            : "";
-        return `${cutoff}${rank}. ${team.name ?? team.abbr ?? "Team"} · ${wins}-${losses}${ties} · ${points} pts`;
-      }),
-    ]),
-  });
-
   return (
     <div className="mx-auto w-full max-w-screen-2xl space-y-3 px-2.5 py-3 sm:px-6 sm:py-4">
       <div className="border-b border-slate-300 pb-2">
@@ -402,17 +366,6 @@ export function StandingsTable({
           <p className="text-[13px] font-semibold uppercase text-slate-500">
             {selectedSeason.name} {purpose.label}
           </p>
-          {canShareCommissionerContent(session?.user.role) ? (
-            <WhatsAppShareButton
-              message={shareMessage}
-              path={buildStandingsNavigationHref("", {
-                view: shareView,
-                season: selectedSeason.id,
-              })}
-              label="Share standings"
-              disabled={groups.length === 0}
-            />
-          ) : null}
         </div>
       </div>
 

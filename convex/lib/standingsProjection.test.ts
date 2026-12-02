@@ -200,7 +200,7 @@ test("standings detail selects only the rendered matchup window", () => {
     selectStandingsDetailMatchups("team-1", matchups, weeks).map(
       (matchup) => matchup._id,
     ),
-    ["game-1", "game-2", "game-3", "game-4", "game-5", "game-6"],
+    ["game-1", "game-2", "game-3", "game-4", "game-5", "game-6", "game-7"],
   );
   const datedWeeks = weeks.map((week) => ({
     ...week,

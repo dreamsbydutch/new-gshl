@@ -1,3 +1,4 @@
+import { formatWeekLabel } from "../domain/week-label";
 import type {
   BuildPowerRankingsOptions,
   PowerRankingChartPoint,
@@ -130,10 +131,12 @@ const compareWeeks = (left: PowerRankingWeek, right: PowerRankingWeek) => {
   return dateDifference || left.weekNum - right.weekNum;
 };
 
-const getWeekLabel = (week: PowerRankingWeek) => {
-  if (week.weekType === "PO") return `Playoffs ${week.weekNum}`;
+const getWeekLabel = (
+  week: PowerRankingWeek,
+  weeks: readonly PowerRankingWeek[],
+) => {
   if (week.weekType === "LT") return `Losers ${week.weekNum}`;
-  return `Week ${week.weekNum}`;
+  return formatWeekLabel(week, weeks);
 };
 
 const getStatByTeam = (stats: PowerRankingWeeklyStat[]) =>
@@ -266,7 +269,7 @@ export function buildPowerRankings({
     const point: PowerRankingChartPoint = {
       weekId: week.id,
       weekNum: week.weekNum,
-      label: getWeekLabel(week),
+      label: getWeekLabel(week, weeks),
     };
     for (const stat of statsByWeek.get(week.id) ?? []) {
       const rank = validRank(stat.powerRk);
@@ -285,7 +288,9 @@ export function buildPowerRankings({
         .map((week) => week.weekNum),
     ),
     chartData,
-    latestWeek,
+    latestWeek: latestWeek
+      ? { ...latestWeek, label: getWeekLabel(latestWeek, weeks) }
+      : null,
     series: entries.map((entry) => ({
       teamId: entry.team.id,
       name: entry.team.name ?? entry.team.abbr ?? "Team",

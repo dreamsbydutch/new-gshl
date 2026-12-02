@@ -4,17 +4,8 @@ import { PowerRankingsJourney } from "./PowerRankingsJourney";
 import Image from "next/image";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import type { PowerRankingEntry, PowerRankingsProps } from "@gshl-types";
-import { useAuthSession } from "@gshl-hooks";
 import { TableViewport } from "@gshl-ui";
-import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
-import {
-  buildStandingsNavigationHref,
-  formatStandingsRecord,
-} from "@gshl-utils";
-import {
-  buildWhatsAppShareMessage,
-  canShareCommissionerContent,
-} from "@gshl-utils/features/whatsapp-share";
+import { formatStandingsRecord } from "@gshl-utils";
 
 function RankMovement({ entry }: { entry: PowerRankingEntry }) {
   if (entry.rankChange === null || entry.rankChange === 0) return null;
@@ -90,8 +81,6 @@ function TeamLogo({ entry }: { entry: PowerRankingEntry }) {
 }
 
 export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
-  const { session } = useAuthSession();
-
   if (!season) {
     return (
       <div className="border-y border-dashed py-6 text-center text-sm text-slate-500">
@@ -106,45 +95,8 @@ export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
     : season.isActive
       ? "Current"
       : "Final";
-  const latestWeekLabel = rankings.latestWeek
-    ? `through Week ${rankings.latestWeek.weekNum}`
-    : rankings.isPreseason
-      ? "projected from opening rosters"
-      : "from the season summary";
-  const shareMessage = buildWhatsAppShareMessage({
-    title: `GSHL ${snapshotLabel} Power Rankings`,
-    summary: `${season.name} · ${latestWeekLabel}`,
-    lines: rankings.entries.map((entry) => {
-      const teamName = entry.team.name ?? entry.team.abbr ?? "Team";
-      const movement =
-        entry.rankChange === null || entry.rankChange === 0
-          ? ""
-          : entry.rankChange > 0
-            ? ` (up ${entry.rankChange})`
-            : ` (down ${Math.abs(entry.rankChange)})`;
-      const rating =
-        entry.rating === null ? "" : ` · ${entry.rating.toFixed(1)}`;
-      return `${entry.rank}. ${teamName}${rating}${movement}`;
-    }),
-  });
-  const sharePath = buildStandingsNavigationHref("", {
-    view: "power",
-    season: String(season.id),
-  });
-
   return (
     <div className="gshl-page min-w-0 space-y-2">
-      {canShareCommissionerContent(session?.user.role) ? (
-        <div className="flex justify-end">
-          <WhatsAppShareButton
-            message={shareMessage}
-            path={sharePath}
-            label="Share rankings"
-            disabled={rankings.entries.length === 0}
-          />
-        </div>
-      ) : null}
-
       {!rankings.entries.length ? (
         <section className="border-y border-dashed border-slate-300 py-6 text-center">
           <h2 className="font-oswald text-xl text-slate-900">

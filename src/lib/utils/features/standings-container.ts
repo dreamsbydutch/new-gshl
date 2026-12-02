@@ -5,6 +5,7 @@
  * Type definitions are sourced from @gshl-types
  */
 
+import { formatWeekLabel } from "../domain/week-label";
 import type {
   GSHLTeam,
   Matchup,
@@ -660,7 +661,7 @@ export function getStandingsMatchupWindow(
 function formatMatchupContext(
   teamId: string,
   matchup: Matchup,
-  weekNumById: Map<string, number>,
+  weekLabel: string,
   teamById: Map<string, GSHLTeam>,
 ): StandingsTeamGameContext {
   const isHome = matchup.homeTeamId === teamId;
@@ -694,7 +695,7 @@ function formatMatchupContext(
     opponentName: opponent?.name ?? opponent?.abbr ?? "Opponent",
     resultLabel,
     resultTone,
-    weekLabel: `W${weekNumById.get(matchup.weekId) ?? "-"}`,
+    weekLabel,
   };
 }
 
@@ -751,7 +752,7 @@ export function buildStandingsTeamGames(
         (normalizeDateOnlyValue(week.endDate) ?? "") >= today,
     );
   const current = games.find(
-    (game) => !game.isComplete && activeWeek && game.weekId === activeWeek.id,
+    (game) => activeWeek && game.weekId === activeWeek.id,
   );
   const expired = new Set(
     weeks
@@ -763,14 +764,24 @@ export function buildStandingsTeamGames(
   );
   const ranks = new Map(stats.map((row) => [row.gshlTeamId, row.powerRk]));
   function project(game: Matchup): StandingsTeamGameContext {
-    const context = formatMatchupContext(teamId, game, weekNumById, teamById);
+    const context = formatMatchupContext(
+      teamId,
+      game,
+      formatWeekLabel(
+        weeks.find((week) => week.id === game.weekId) ?? { weekNum: "-" },
+        weeks,
+        "W",
+        game.gameType,
+      ),
+      teamById,
+    );
     const home = game.homeTeamId === teamId;
     const opponentRank = game.isComplete
       ? home
         ? game.awayRank
         : game.homeRank
       : ranks.get(home ? game.awayTeamId : game.homeTeamId);
-    if (game === current) {
+    if (game === current && !game.isComplete) {
       context.resultLabel =
         game.homeScore != null && game.awayScore != null
           ? home
@@ -782,8 +793,8 @@ export function buildStandingsTeamGames(
   }
   return {
     previousGames: games
-      .filter((game) => game.isComplete)
-      .slice(-3)
+      .filter((game) => game.isComplete && game !== current)
+      .slice(-7)
       .map(project),
     currentGame: current ? project(current) : null,
     upcomingGames: games
@@ -791,7 +802,7 @@ export function buildStandingsTeamGames(
         (game) =>
           !game.isComplete && game !== current && !expired.has(game.weekId),
       )
-      .slice(0, 3)
+      .slice(0, 7)
       .map(project),
   };
 }

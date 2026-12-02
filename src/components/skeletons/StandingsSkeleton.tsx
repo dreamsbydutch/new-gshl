@@ -85,17 +85,17 @@ export function PowerRankingsSkeleton() {
 
 function BracketMatchupSkeleton() {
   return (
-    <div className="min-h-[92px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+    <div className="my-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-end border-b bg-slate-50 px-2.5 py-1">
         <Skeleton className="h-2.5 w-12" />
       </div>
       {Array.from({ length: 2 }).map((_, index) => (
         <div
           key={index}
-          className="flex items-center justify-center gap-1 border-t border-slate-100 px-2.5 py-1.5 first:border-0 lg:justify-start lg:gap-2"
+          className="flex items-center justify-center gap-0.5 border-t border-slate-100 px-1 py-0.5 first:border-0 lg:justify-start lg:gap-2"
         >
-          <Skeleton className="h-2.5 w-8" />
-          <Skeleton className="h-8 w-8 rounded-md" />
+          <Skeleton className="h-2.5 w-5" />
+          <Skeleton className="size-6 rounded-md lg:size-8" />
           <Skeleton className="hidden h-3 flex-1 lg:block" />
           <Skeleton className="h-4 w-5" />
         </div>
@@ -107,17 +107,20 @@ function BracketMatchupSkeleton() {
 function BracketColumnSkeleton({ cards }: { cards: number }) {
   return (
     <section className="min-w-0">
-      <div
-        className={`playoff-bracket-height grid gap-4 ${
-          cards === 1
-            ? "content-center"
-            : cards === 2
-              ? "content-around"
-              : "grid-rows-4"
-        }`}
-      >
+      <div className="grid h-full grid-rows-4">
         {Array.from({ length: cards }).map((_, index) => (
-          <BracketMatchupSkeleton key={index} />
+          <div
+            key={index}
+            className={
+              cards === 1
+                ? "row-span-4 self-center"
+                : cards === 2
+                  ? "row-span-2 self-center"
+                  : "self-center"
+            }
+          >
+            <BracketMatchupSkeleton />
+          </div>
         ))}
       </div>
     </section>
@@ -127,9 +130,9 @@ function BracketColumnSkeleton({ cards }: { cards: number }) {
 export function PlayoffBracketSkeleton() {
   return (
     <section className="py-2">
-      <div className="mx-auto max-w-[96rem] px-3 sm:px-6">
+      <div className="mx-auto max-w-md px-1.5 lg:max-w-5xl lg:px-4">
         <div className="overflow-x-auto border-b border-slate-200 bg-white py-2">
-          <div className="grid auto-cols-[minmax(148px,1fr)] grid-flow-col gap-5 lg:auto-cols-[minmax(280px,1fr)] lg:gap-10">
+          <div className="grid auto-cols-[minmax(5rem,1fr)] grid-flow-col gap-2 lg:gap-6">
             <BracketColumnSkeleton cards={4} />
             <BracketColumnSkeleton cards={2} />
             <BracketColumnSkeleton cards={1} />

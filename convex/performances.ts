@@ -1,8 +1,9 @@
+import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { ConvexError, v } from "convex/values";
 import { action, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { requireActiveUser } from "./lib/auth";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   PLAYER_DAY_SCORES,
   type PlayerDayScore,
@@ -368,6 +369,18 @@ export const hydrate = internalQuery({
     await requireActiveUser(ctx);
     if (rows.length > 100) throw new Error("Too many performances");
     type TeamIdentity = { name: string; ownerId?: Id<"owners"> };
+    const calendars = new Map<string, Promise<Doc<"weeks">[]>>();
+    function calendar(seasonId: Id<"seasons">) {
+      let pending = calendars.get(seasonId);
+      if (!pending) {
+        pending = ctx.db
+          .query("weeks")
+          .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
+          .collect();
+        calendars.set(seasonId, pending);
+      }
+      return pending;
+    }
     const teamsById = new Map<string, Promise<TeamIdentity>>();
     const franchisesById = new Map<string, Promise<TeamIdentity>>();
     const ownerNamesById = new Map<string, Promise<string>>();
@@ -458,7 +471,12 @@ export const hydrate = internalQuery({
           team: teamNames.join(" / ") || row.team,
           period:
             row.period === "Season" && week
-              ? `Week ${week.weekNum}`
+              ? formatWeekLabel(
+                  week,
+                  week.weekType === "PO" || week.isPlayoffs
+                    ? await calendar(week.seasonId)
+                    : [],
+                )
               : row.period,
         };
       }),
