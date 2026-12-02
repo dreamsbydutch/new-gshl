@@ -167,7 +167,15 @@ export function teamsBelowGoalieMinimum(
   );
 }
 
-export function weeklyPlayerLeaders(rows: readonly PlayerWeekStatLine[]) {
+export function weeklyPlayerLeaders<
+  T extends Pick<PlayerWeekStatLine, "playerId" | "Rating" | "posGroup"> &
+    Partial<
+      Pick<
+        PlayerWeekStatLine,
+        "GP" | "GS" | "G" | "A" | "W" | "SV" | "P" | "ratingVersion"
+      >
+    >,
+>(rows: readonly T[]) {
   const ranked = rows
     .flatMap((row) => {
       if (
