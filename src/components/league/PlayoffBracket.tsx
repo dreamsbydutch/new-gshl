@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { buildPlayoffBracket, cn } from "@gshl-utils";
+import { buildPlayoffBracketPreview } from "@gshl-utils/features/playoff-bracket";
+import { cn } from "@gshl-utils";
 import type {
   BracketMatchup,
   PlayoffBracketColumn,
@@ -254,8 +255,6 @@ export function PlayoffBracket({
   matchups,
   season,
 }: PlayoffBracketProps) {
-  const bracket = buildPlayoffBracket(teams, stats, matchups, season);
-
   if (!season) {
     return (
       <div className="border-b py-3 text-sm text-slate-500">
@@ -264,6 +263,7 @@ export function PlayoffBracket({
     );
   }
 
+  const bracket = buildPlayoffBracketPreview(teams, stats, matchups ?? [], season);
   return (
     <section className="py-2" aria-label={`${season.name} playoffs`}>
       <div className="mx-auto max-w-md px-1.5 lg:max-w-5xl lg:px-4">
