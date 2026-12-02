@@ -1,3 +1,5 @@
+import { playerWeekPerformanceRating } from "../domain/player-week-rating";
+import { isCategoryImpactRating } from "./stat-rating";
 import type {
   Player,
   PlayerWeekStatLine,
@@ -163,4 +165,42 @@ export function teamsBelowGoalieMinimum(
   return new Set(
     [...starts].filter(([, count]) => count < 2).map(([teamId]) => teamId),
   );
+}
+
+export function weeklyPlayerLeaders(rows: readonly PlayerWeekStatLine[]) {
+  const ranked = rows
+    .flatMap((row) => {
+      if (
+        ![row.GP, row.GS, row.G, row.A, row.W, row.SV].some(
+          (value) => Number(value) > 0,
+        )
+      )
+        return [];
+      const legacy =
+        !isCategoryImpactRating(row.ratingVersion) &&
+        row.Rating != null &&
+        String(row.Rating).trim() !== ""
+          ? Number(row.Rating)
+          : null;
+      const rating = playerWeekPerformanceRating(row) ?? legacy;
+      if (rating === null || !Number.isFinite(rating)) return [];
+      return [{ row, rating }];
+    })
+    .sort(
+      (a, b) =>
+        b.rating - a.rating ||
+        (Number(b.row.P) || 0) - (Number(a.row.P) || 0) ||
+        (Number(b.row.SV) || 0) - (Number(a.row.SV) || 0) ||
+        a.row.playerId.localeCompare(b.row.playerId),
+    );
+  const players = new Set<string>();
+  const unique = ranked.filter(({ row }) => {
+    if (players.has(row.playerId)) return false;
+    players.add(row.playerId);
+    return true;
+  });
+  return {
+    skaters: unique.filter(({ row }) => row.posGroup !== "G").slice(0, 10),
+    goalies: unique.filter(({ row }) => row.posGroup === "G").slice(0, 4),
+  };
 }

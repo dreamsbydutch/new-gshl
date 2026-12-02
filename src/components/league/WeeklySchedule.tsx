@@ -1,7 +1,6 @@
 "use client";
 
 import { MatchupRankBadge } from "@gshl-components/matchup/MatchupRankBadge";
-import { StarsCard } from "@gshl-components/matchup/StarsCard";
 import { CONFERENCE_ABBR } from "@gshl-utils/domain/schedule";
 import Image from "next/image";
 import Link from "next/link";
@@ -244,9 +243,10 @@ export function WeeklySchedule() {
     selectedWeekId,
     usage,
     hasWeekStarted,
-    stars,
-    starsLabel,
-    weeklyStars,
+    leaders,
+    names,
+    completed,
+    loadingLeaders,
     goalieWarnings,
   } = useWeeklyScheduleData();
   const ownTeamId = session?.user.ownerId
@@ -284,7 +284,7 @@ export function WeeklySchedule() {
             key={`week-${matchup.id}`}
             goalieWarnings={goalieWarnings}
             warningLabel={
-              weeklyStars
+              completed
                 ? "Missed the two goalie start minimum"
                 : "At risk of missing the two goalie start minimum"
             }
@@ -304,15 +304,27 @@ export function WeeklySchedule() {
           />
         ))}
       </div>
-      {stars.length > 0 && (
-        <div className="mt-5 sm:mt-6">
-          <StarsCard
-            stars={stars}
-            title={starsLabel}
-            period={weeklyStars ? "Week" : "Day"}
-          />
-        </div>
-      )}
+      {hasWeekStarted &&
+        (loadingLeaders ? (
+          <p role="status" className="my-4 text-xs text-slate-500">
+            Loading weekly leaders...
+          </p>
+        ) : (
+          <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
+            <WeeklyLeadersTable
+              title="Top 10 skaters"
+              rows={leaders.skaters}
+              names={names}
+              columns={["G", "A", "P", "PPP", "SOG", "HIT", "BLK"]}
+            />
+            <WeeklyLeadersTable
+              title="Top 4 goalies"
+              rows={leaders.goalies}
+              names={names}
+              columns={["W", "GAA", "SV", "SVP", "SO"]}
+            />
+          </div>
+        ))}
       {hasWeekStarted && usage.length > 0 && (
         <div className="mb-2 mt-5 grid gap-x-4 gap-y-1 sm:mt-6 sm:grid-cols-2">
           <UsageTable conference="Sunview" entries={sunview} />
@@ -328,6 +340,87 @@ export function WeeklySchedule() {
           />
         </div>
       )}{" "}
+    </div>
+  );
+}
+
+function WeeklyLeadersTable({
+  title,
+  rows,
+  names,
+  columns,
+}: {
+  title: string;
+  rows: ReturnType<typeof useWeeklyScheduleData>["leaders"]["skaters"];
+  names: ReadonlyMap<string, string>;
+  columns: readonly (
+    | "G"
+    | "A"
+    | "P"
+    | "PPP"
+    | "SOG"
+    | "HIT"
+    | "BLK"
+    | "W"
+    | "GAA"
+    | "SV"
+    | "SVP"
+    | "SO"
+  )[];
+}) {
+  return (
+    <div className="min-w-0 overflow-x-auto">
+      <table className="w-full text-right text-xs tabular-nums">
+        <caption className="pb-1 text-left text-sm font-semibold">
+          {title}
+        </caption>
+        <thead className="border-y bg-slate-50 text-slate-600">
+          <tr>
+            <th scope="col" className="px-1 py-1 text-left">
+              Player
+            </th>
+            {columns.map((col) => (
+              <th scope="col" className="px-1" key={col}>
+                {col === "SVP" ? "SV%" : col}
+              </th>
+            ))}
+            <th scope="col" className="px-1">
+              Rating
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {rows.map(({ row, rating }) => (
+            <tr key={row.playerId}>
+              <th scope="row" className="px-1 py-1 text-left font-medium">
+                {names.get(row.playerId) || "Unknown player"}
+              </th>
+              {columns.map((col) => (
+                <td className="px-1" key={col}>
+                  {row[col] == null || String(row[col]).trim() === ""
+                    ? "\u2013"
+                    : col === "SVP"
+                      ? Number(row[col]).toFixed(3)
+                      : col === "GAA"
+                        ? Number(row[col]).toFixed(2)
+                        : row[col]}
+                </td>
+              ))}
+              <td className="px-1 font-semibold">{rating.toFixed(1)}</td>
+            </tr>
+          ))}
+          {!rows.length && (
+            <tr>
+              <td
+                colSpan={columns.length + 2}
+                className="py-2 text-left text-slate-500"
+              >
+                No rated performances yet.
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
     </div>
   );
 }
