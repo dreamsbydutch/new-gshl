@@ -115,8 +115,9 @@ export function PlayerStatsTable({
     const classes = [
       "whitespace-nowrap",
       isHeader
-        ? "h-8 px-0.5 py-1 text-[10px] font-semibold uppercase text-slate-500 sm:px-1 sm:text-xs"
-        : "px-0.5 py-1.5 text-xs tabular-nums text-slate-700 sm:px-1 sm:text-sm",
+        ? "h-8 p-0 text-[10px] font-semibold uppercase text-slate-500 sm:text-xs"
+        : "px-0.5 text-xs tabular-nums text-slate-700 sm:px-1 sm:text-sm",
+      !isHeader && columnKey !== "today" ? "py-1.5" : "",
       columnKey === "player" ? "" : (columnClassName ?? ""),
     ];
 
@@ -346,7 +347,7 @@ export function PlayerStatsTable({
                             <button
                               type="button"
                               onClick={() => table.toggleSort(column.key)}
-                              className="min-h-6 min-w-6 w-full rounded text-inherit [text-align:inherit] hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+                              className="min-h-8 w-full rounded px-1 text-inherit [text-align:inherit] hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
                               title={`Sort by ${column.label}${isSorted ? `, currently ${direction}` : ""}`}
                             >
                               {column.label}
@@ -433,19 +434,19 @@ export function PlayerStatsTable({
                                             prefetch={false}
                                             aria-label={`${formatMatchupPlayerName(player)}: ${game.awayTeam.abbrev} at ${game.homeTeam.abbrev}. ${nhlGameStatus(game)}. View NHL matchup.`}
                                             title={`${game.awayTeam.abbrev} at ${game.homeTeam.abbrev} · ${nhlGameStatus(game)}`}
-                                            className="inline-flex min-h-6 items-center justify-center gap-1 rounded px-1 text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                                            className="inline-grid grid-cols-[auto_auto_auto] items-center justify-center justify-items-center gap-x-0.5 rounded align-middle text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                                           >
                                             <NHLLogo
                                               team={{
                                                 name: game.awayTeam.abbrev,
                                                 logoUrl: "",
                                               }}
-                                              size={18}
+                                              size={14}
                                               className="!mx-0 shrink-0"
                                             />
                                             <span
                                               aria-hidden="true"
-                                              className="text-[10px] text-slate-400"
+                                              className="text-[9px] leading-none text-slate-400"
                                             >
                                               @
                                             </span>
@@ -454,10 +455,10 @@ export function PlayerStatsTable({
                                                 name: game.homeTeam.abbrev,
                                                 logoUrl: "",
                                               }}
-                                              size={18}
+                                              size={14}
                                               className="!mx-0 shrink-0"
                                             />
-                                            <span className="ml-1 text-[10px] text-slate-500">
+                                            <span className="col-span-3 text-[10px] leading-3 text-slate-600">
                                               {nhlGameStatus(game)}
                                               {typeof game.awayTeam.score ===
                                                 "number" &&
