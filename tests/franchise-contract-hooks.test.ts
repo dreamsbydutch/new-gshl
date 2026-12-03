@@ -159,6 +159,33 @@ void test("empty owner contracts are ready without player or salary reads", () =
   assert.deepEqual(result.currentContracts, []);
 });
 
+void test("a historical roster uses the contract covering that season while the cap table uses the later deal", () => {
+  const previous = {
+    ...season,
+    id: "season-0",
+    year: 2026,
+    name: "2025-26",
+    startDate: "2025-10-01",
+    endDate: "2026-04-20",
+  };
+  const earlier = {
+    ...contract,
+    id: "earlier",
+    seasonId: previous.id,
+    signingDate: previous.startDate,
+    startDate: previous.startDate,
+    expiryDate: previous.endDate,
+    capHitEndDate: previous.endDate,
+    contractSalary: 750_000,
+  };
+  const { result } = renderContractData(
+    { ...context, rosterSeason: previous, seasons: [previous, season] },
+    { "frontend:contracts": [earlier, contract] },
+  );
+  assert.deepEqual(result.rosterContracts.map((row) => row.id), [earlier.id]);
+  assert.ok(result.currentContracts.some((row) => row.id === contract.id));
+});
+
 void test("owner override scopes contracts and excludes other owners from dependent reads", () => {
   const { result, queries } = renderContractData(
     { ...context, ownerId: "owner-2" },
