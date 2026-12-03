@@ -265,7 +265,7 @@ const PLAYER_STAT_IDENTITY_COLUMNS: ReadonlyArray<
   }
 > = [
   { key: "player", label: "Player", className: "min-w-[180px]" },
-  { key: "pos", label: "Pos", className: "min-w-[72px]" },
+  { key: "pos", label: "Pos" },
   { key: "nhlTeam", label: "NHL" },
 ];
 

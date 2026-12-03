@@ -115,14 +115,14 @@ export function PlayerStatsTable({
     const classes = [
       "whitespace-nowrap",
       isHeader
-        ? "h-9 px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-500 sm:h-10 sm:px-3 sm:text-xs sm:tracking-[0.16em]"
-        : "px-2 py-2 text-xs text-slate-700 sm:px-3 sm:text-sm",
+        ? "h-8 px-0.5 py-1 text-[10px] font-semibold uppercase text-slate-500 sm:px-1 sm:text-xs"
+        : "px-0.5 py-1.5 text-xs tabular-nums text-slate-700 sm:px-1 sm:text-sm",
       columnKey === "player" ? "" : (columnClassName ?? ""),
     ];
 
     if (columnKey === "player") {
       classes.push(
-        `sticky left-0 w-36 min-w-36 max-w-36 overflow-hidden border-r border-slate-200 text-left sm:w-40 sm:min-w-40 sm:max-w-40 lg:w-auto lg:min-w-[180px] lg:max-w-none ${
+        `sticky left-0 w-28 min-w-28 max-w-28 overflow-hidden border-r border-slate-200 text-left sm:w-36 sm:min-w-36 sm:max-w-36 ${
           isHeader ? "z-30 bg-slate-50" : "z-20 bg-inherit"
         }`,
       );
@@ -305,11 +305,7 @@ export function PlayerStatsTable({
           | { key: "today"; label: string; className?: string }
         )[] = columnsForMatchupPosition(columns, goalie);
         if (table.view === "today") {
-          tableColumns.splice(
-            tableColumns.findIndex((column) => column.key === "player") + 1,
-            0,
-            { key: "today", label: "Today's game" },
-          );
+          tableColumns.push({ key: "today", label: "Today's game" });
         }
 
         return (
@@ -350,22 +346,10 @@ export function PlayerStatsTable({
                             <button
                               type="button"
                               onClick={() => table.toggleSort(column.key)}
-                              className="inline-flex min-h-6 items-center gap-1 rounded text-inherit hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                              className="min-h-6 min-w-6 w-full rounded text-inherit [text-align:inherit] hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
                               title={`Sort by ${column.label}${isSorted ? `, currently ${direction}` : ""}`}
                             >
-                              <span>{column.label}</span>
-                              <span
-                                aria-hidden="true"
-                                className={
-                                  isSorted ? "text-slate-700" : "text-slate-300"
-                                }
-                              >
-                                {isSorted
-                                  ? table.sortDirection === "asc"
-                                    ? "↑"
-                                    : "↓"
-                                  : "↕"}
-                              </span>
+                              {column.label}
                             </button>
                           ) : (
                             column.label
