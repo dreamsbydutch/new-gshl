@@ -90,7 +90,7 @@ function PickTable({
   );
 }
 
-export function TeamPicks({
+function PickInventory({
   team,
   teams,
   seasons,
@@ -100,7 +100,6 @@ export function TeamPicks({
   seasons: Season[];
 }) {
   const view = useTeamPicks(team, teams, seasons);
-  const [historyOpen, setHistoryOpen] = useState(false);
   const { owned, available, outgoing, signings } = view.inventory;
   const next = available[0]?.pick;
   return (
@@ -182,16 +181,27 @@ export function TeamPicks({
           </>
         )}
       </section>
+    </div>
+  );
+}
+
+export function TeamPicks(props: {
+  team: GSHLTeam;
+  teams: GSHLTeam[];
+  seasons: Season[];
+}) {
+  const [inventoryOpen, setInventoryOpen] = useState(false);
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <TeamDraftPickHistory currentTeam={props.team} seasons={props.seasons} />
       <details
         className="border-t border-slate-200"
-        onToggle={(event) => setHistoryOpen(event.currentTarget.open)}
+        onToggle={(event) => setInventoryOpen(event.currentTarget.open)}
       >
         <summary className="cursor-pointer py-4 text-base font-semibold">
-          Draft history &amp; results
+          Pick inventory and trades
         </summary>
-        {historyOpen && (
-          <TeamDraftPickHistory currentTeam={team} seasons={seasons} />
-        )}
+        {inventoryOpen && <PickInventory {...props} />}
       </details>
     </div>
   );
