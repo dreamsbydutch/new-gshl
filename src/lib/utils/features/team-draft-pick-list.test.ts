@@ -5,6 +5,7 @@ import type { DraftPick, GSHLTeam, Season } from "@gshl-types";
 import {
   buildDraftPickSeasonOptions,
   buildTeamDraftPickList,
+  buildTeamPickInventory,
   resolveDraftPickSeasonTeam,
 } from "./team-draft-pick-list";
 
@@ -144,6 +145,61 @@ void test("pick projection follows franchises across owners and keeps original-t
   assert.equal(result.processedDraftPicks[0]?.isAvailable, false);
   assert.equal(result.processedDraftPicks[0]?.selectedPlayer, undefined);
   assert.deepEqual(source, snapshot);
+});
+
+void test("season inventory separates owned picks, outgoing trades and signing slots", () => {
+  const current = team("current", "franchise-a", "owner");
+  const former = team("previous", "franchise-a", "former-owner");
+  const other = team("other", "franchise-b", "owner");
+  const picks = [
+    pick("outgoing", "season", other.id, { originalTeamId: former.id }),
+    pick("selected", "season", former.id, { pick: "10", playerId: "player" }),
+    pick("incoming", "season", current.franchiseId, {
+      originalTeamId: other.franchiseId,
+      pick: "2",
+    }),
+    pick("signing", "season", current.id, { isSigning: true }),
+    pick("unrelated", "season", other.id),
+    pick("wrong-season", "other-season", current.id),
+  ];
+  const view = buildTeamPickInventory(
+    picks,
+    current,
+    [current, former, other],
+    "season",
+  );
+  assert.deepEqual(
+    view.owned.map(({ pick }) => pick.id),
+    ["incoming", "selected"],
+  );
+  assert.deepEqual(
+    view.available.map(({ pick }) => pick.id),
+    ["incoming"],
+  );
+  assert.equal(view.available[0]?.original?.id, other.id);
+  assert.equal(view.outgoing[0]?.holder?.id, other.id);
+  assert.deepEqual(
+    view.signings.map(({ pick }) => pick.id),
+    ["signing"],
+  );
+});
+
+void test("next pick prioritizes numbered slots over TBD within the earliest available round", () => {
+  const current = team("current", "franchise", "owner");
+  const inventory = buildTeamPickInventory(
+    [
+      pick("unassigned", "season", current.id, { pick: "0" }),
+      pick("later-round", "season", current.id, { round: "2", pick: "20" }),
+      pick("known", "season", current.id, { pick: "5" }),
+    ],
+    current,
+    [current],
+    "season",
+  );
+  assert.deepEqual(
+    inventory.available.map(({ pick }) => pick.id),
+    ["known", "unassigned", "later-round"],
+  );
 });
 
 void test("explicit unknown opaque season retains its ID without manufacturing dates", () => {
