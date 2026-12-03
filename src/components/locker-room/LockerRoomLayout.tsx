@@ -6,7 +6,7 @@ import { cn } from "@gshl-utils";
 const sections = [
   ["roster", "Roster & cap"],
   ["tradeBlock", "Trade block"],
-  ["draft", "Draft picks"],
+  ["draft", "Draft history"],
   ["history", "History"],
 ] as const;
 const history = [

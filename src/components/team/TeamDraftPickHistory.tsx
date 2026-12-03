@@ -1,20 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";
-import { AWARD_CATALOG } from "../../lib/config/awards";
-import { buildTrophyCupShowcaseLayout } from "../../lib/utils/features/trophy-case";
 import type { TeamDraftPickHistoryProps } from "@gshl-types";
 import { useOwnerDraftReport } from "../../hooks/features/useOwnerDraftReport";
 import { DraftPickListSkeleton } from "@gshl-skeletons";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-  TableViewport,
-} from "@gshl-ui";
-import { Check, ChevronDown, Trophy } from "lucide-react";
-import { LockerRoomHeader } from "./LockerRoomHeader";
+import { TableViewport } from "@gshl-ui";
+import { findCurrentSeason } from "@gshl-utils/domain/season";
 import { formatMoney } from "../../lib/utils/core/format";
 import { isCategoryImpactRating } from "../../lib/utils/features/stat-rating";
 import { compactGshlPerformanceRating } from "../../lib/utils/domain/gshl-performance-rating";
@@ -63,270 +53,168 @@ const selectClassName =
 
 export function TeamDraftPickHistory({
   currentTeam,
+  seasons,
 }: TeamDraftPickHistoryProps) {
-  const report = useOwnerDraftReport(currentTeam.ownerId);
-  const [seasonPickerOpen, setSeasonPickerOpen] = useState(false);
-  if (report.isLoading)
-    return (
-      <>
-        <LockerRoomHeader currentTeam={currentTeam} headingLevel={2} />
-        <DraftPickListSkeleton />
-      </>
-    );
+  const currentSeasonId =
+    findCurrentSeason(seasons)?.id ?? currentTeam.seasonId;
+  const report = useOwnerDraftReport(currentTeam.ownerId, currentSeasonId);
+  if (report.isLoading && !report.data) return <DraftPickListSkeleton />;
   const { data, season } = report;
-  if (!data?.seasons.length)
+  if (!data?.seasons.length || !season)
     return (
-      <>
-        <LockerRoomHeader currentTeam={currentTeam} headingLevel={2} />
-        <p className="py-8 text-center text-sm text-muted-foreground">
-          No draft history is available for this owner.
-        </p>
-      </>
+      <p className="py-8 text-sm text-muted-foreground">
+        No draft history is available for this team.
+      </p>
     );
-  const calderWins = data.seasons.filter((entry) => entry.winner);
   const contributionRatings = data.picks.some((pick) =>
     isCategoryImpactRating(pick.ratingVersion),
   );
-  const calderLayout = buildTrophyCupShowcaseLayout(calderWins.length);
-  const calderImage = AWARD_CATALOG.find(
-    (award) => award.key === "calder",
-  )!.imageUrl;
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
-      {contributionRatings && (
-        <p className="text-xs text-muted-foreground">
-          Performance ratings use a fixed 0–100 historical scale. Draft-slot and
-          salary grades are unavailable for these ratings.
-        </p>
-      )}
-      <LockerRoomHeader currentTeam={currentTeam} headingLevel={2} />
-      <header className="space-y-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0 flex-1" aria-label="Calder trophies">
-            {calderWins.length ? (
-              <div
-                className="relative grid h-28 w-full grid-cols-1 items-start justify-items-center"
-                style={{ maxWidth: calderLayout.maxWidth }}
-              >
-                {calderLayout.positions.map((position) => {
-                  const entry = calderWins[position.itemIndex];
-                  if (!entry) return null;
-                  const offset = position.offsetRatio - 0.5;
-                  return (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      onClick={() => report.selectSeason(entry.id)}
-                      aria-label={`View Calder-winning ${entry.name} draft`}
-                      aria-pressed={entry.id === data.selectedSeasonId}
-                      title={`Calder Trophy, ${entry.name}`}
-                      className="relative col-start-1 row-start-1 h-24 w-16 origin-center rounded focus-visible:!z-[200] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
-                      style={{
-                        left:
-                          calderWins.length === 1
-                            ? 0
-                            : `calc(${offset * 100}% - ${offset * 64}px)`,
-                        zIndex: position.zIndex,
-                        transform: `translateY(${position.translateY}px) scale(${position.scale})`,
-                      }}
-                    >
-                      <Image
-                        src={calderImage}
-                        alt="Calder Trophy"
-                        width={64}
-                        height={96}
-                        unoptimized
-                        className="h-24 w-16 object-contain drop-shadow-md"
-                      />
-                      <span className="absolute bottom-1 left-1/2 -translate-x-1/2 rounded bg-slate-950/85 px-1.5 py-0.5 font-varela text-[11px] font-bold leading-none text-white shadow-sm">
-                        {entry.year}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-slate-400">No Calder trophies yet</p>
-            )}
-          </div>
-          <div className="flex shrink-0 flex-col gap-1.5">
-            <p className="text-right text-[11px] font-medium text-slate-500">
-              Draft season
+      <header className="space-y-3">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-xl font-semibold">
+              {season.name} draft review
+            </h2>
+            <p className="text-sm text-slate-600">
+              {report.selections.length} players drafted
+              {season.complete ? "" : " · Season in progress"}
+              {season.winner
+                ? " · Calder winner"
+                : season.calderRank
+                  ? ` · Calder rank #${season.calderRank}`
+                  : ""}
             </p>
-            <Popover open={seasonPickerOpen} onOpenChange={setSeasonPickerOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  aria-label={`Choose draft season, currently ${season?.name ?? "unselected"}`}
-                  className="flex min-h-11 items-center justify-between gap-3 rounded-md border border-slate-300 bg-white px-3 py-2 text-base font-semibold text-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2"
-                >
-                  {season?.name ?? "Choose season"}
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={`h-4 w-4 text-slate-500 transition-transform ${seasonPickerOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="end"
-                sideOffset={8}
-                aria-label="Choose draft season"
-                className="w-[min(26rem,calc(100vw-2rem))] overflow-hidden p-0"
-              >
-                <div className="border-b border-slate-200 px-3 py-2.5">
-                  <p className="text-sm font-semibold">Seasons</p>
-                  <p className="text-[11px] text-slate-500">
-                    Compare results and select a draft.
-                  </p>
-                </div>
-                <div className="max-h-[min(24rem,calc(var(--radix-popover-content-available-height)-5rem))] overflow-y-auto overscroll-contain">
-                  <table className="w-full text-right text-xs tabular-nums">
-                    <caption className="sr-only">
-                      Draft seasons, team ratings, Calder ratings and Calder
-                      ranks
-                    </caption>
-                    <thead className="sticky top-0 z-10 bg-gray-800 text-gray-200">
-                      <tr>
-                        <th
-                          scope="col"
-                          className="px-3 py-2 text-left font-normal"
-                        >
-                          Season
-                        </th>
-                        <th scope="col" className="px-2 py-2 font-normal">
-                          Team
-                        </th>
-                        <th scope="col" className="px-2 py-2 font-normal">
-                          Calder
-                        </th>
-                        <th scope="col" className="px-3 py-2 font-normal">
-                          Rank
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {data.seasons.map((entry) => {
-                        const selected = entry.id === data.selectedSeasonId;
-                        return (
-                          <tr
-                            key={entry.id}
-                            className={`relative focus-within:bg-slate-100 hover:bg-slate-100 ${selected ? "bg-slate-100 font-semibold text-slate-950" : "text-slate-600 odd:bg-white even:bg-gray-50"}`}
-                          >
-                            <th
-                              scope="row"
-                              className="px-3 text-left font-normal"
-                            >
-                              <button
-                                type="button"
-                                aria-pressed={selected}
-                                onClick={() => {
-                                  setSeasonPickerOpen(false);
-                                  report.selectSeason(entry.id);
-                                }}
-                                className="flex min-h-11 items-center gap-2 whitespace-nowrap text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-slate-500"
-                              >
-                                <Check
-                                  aria-hidden="true"
-                                  className={`h-3.5 w-3.5 shrink-0 ${selected ? "text-slate-900" : "invisible"}`}
-                                />
-                                <span
-                                  className={selected ? "font-semibold" : ""}
-                                >
-                                  {entry.name}
-                                </span>
-                                {entry.winner && (
-                                  <>
-                                    <Trophy
-                                      aria-hidden="true"
-                                      className="h-3.5 w-3.5 shrink-0 text-amber-600"
-                                    />
-                                    <span className="sr-only">
-                                      Calder winner
-                                    </span>
-                                  </>
-                                )}
-                              </button>
-                            </th>
-                            <td className="px-2 py-2">
-                              {number(entry.teamRating)}
-                            </td>
-                            <td className="px-2 py-2">
-                              {number(entry.calderRating)}
-                            </td>
-                            <td className="px-3 py-2">
-                              {entry.calderRank ? `#${entry.calderRank}` : "-"}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </PopoverContent>
-            </Popover>
           </div>
+          <label className="flex items-center gap-2 text-sm">
+            Draft season
+            <select
+              className={selectClassName}
+              value={report.pendingSeasonId ?? season.id}
+              onChange={(event) => report.selectSeason(event.target.value)}
+            >
+              {data.seasons.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-        <dl
-          className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 border-y border-slate-200 py-2 text-xs"
-          aria-label="Draft summary"
-        >
-          <dt className="text-slate-500">Best pick</dt>
-          <dd className="min-w-0">
-            {report.best ? (
-              <>
-                {report.best.name}{" "}
-                <span className="whitespace-nowrap text-emerald-700">
-                  (#{report.best.pick}, {signed(report.best.surplus)})
-                </span>
-              </>
-            ) : (
-              "-"
-            )}
-          </dd>
-          <dt className="text-slate-500">Worst pick</dt>
-          <dd className="min-w-0">
-            {report.worst ? (
-              <>
-                {report.worst.name}{" "}
-                <span className="whitespace-nowrap text-rose-700">
-                  (#{report.worst.pick}, {signed(report.worst.surplus)})
-                </span>
-              </>
-            ) : (
-              "-"
-            )}
-          </dd>
-          <dt className="text-slate-500">Above slot</dt>
-          <dd className="tabular-nums">
-            {report.graded.length
-              ? `${report.hits.length} / ${report.graded.length} picks`
-              : "-"}
-          </dd>
-          <dt className="text-slate-500">Calder</dt>
-          <dd className="tabular-nums">
-            {season?.calderRating != null ? (
-              <>
-                {season.winner
-                  ? "Winner"
-                  : season.calderRank
-                    ? `#${season.calderRank}`
-                    : "Unranked"}{" "}
-                ({number(season.calderRating)})
-              </>
-            ) : (
-              "-"
-            )}
-            {!season?.complete && (
-              <span className="ml-2 text-slate-400">Provisional</span>
-            )}
-          </dd>
-        </dl>
+        {report.isLoading && (
+          <p role="status" className="text-sm text-slate-600">
+            Loading selected draft…
+          </p>
+        )}
+        {report.selections.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-lg border border-slate-200 p-3">
+              <h3 className="text-sm font-semibold">
+                {report.graded.length
+                  ? "Biggest gain over slot"
+                  : "Most team roster days"}
+              </h3>
+              <p className="mt-1 text-sm">
+                {report.graded.length
+                  ? report.best
+                    ? `${report.best.name} · #${report.best.pick} overall · ${signed(report.best.surplus)} rating points above expected`
+                    : "No graded pick finished above its slot expectation."
+                  : report.mostUsed
+                    ? `${report.mostUsed.name} · ${report.mostUsed.days} days with the team`
+                    : "Team usage is not available yet."}
+              </p>
+            </div>
+            <div className="rounded-lg border border-slate-200 p-3">
+              <h3 className="text-sm font-semibold">
+                {report.graded.length
+                  ? "Biggest shortfall"
+                  : "First recorded drop"}
+              </h3>
+              <p className="mt-1 text-sm">
+                {report.graded.length
+                  ? report.worst
+                    ? `${report.worst.name} · #${report.worst.pick} overall · ${number(Math.abs(report.worst.surplus!))} rating points below expected`
+                    : "No graded pick fell below its slot expectation."
+                  : report.firstDrop
+                    ? `${report.firstDrop.name} · ${report.firstDrop.outcome.date}`
+                    : "No drop recorded for this class."}
+              </p>
+            </div>
+          </div>
+        )}
+        {report.graded.length > 0 && (
+          <p className="text-sm text-slate-600">
+            {report.hits.length} above slot and {report.misses.length} below
+            across {report.graded.length} graded selections. Average difference:{" "}
+            {signed(report.averageSurplus)} rating points.
+          </p>
+        )}
+        {contributionRatings && (
+          <p className="text-xs text-slate-500">
+            These picks use the 0–100 performance scale. Slot and salary grades
+            are unavailable on this scale.
+          </p>
+        )}
       </header>
 
+      <section>
+        <h3 className="mb-2 text-base font-semibold">
+          Draft results by season
+        </h3>
+        <table className="w-full text-right text-xs tabular-nums sm:text-sm">
+          <caption className="sr-only">
+            Team performance and Calder draft results by season
+          </caption>
+          <thead className="border-y bg-slate-50 text-slate-600">
+            <tr>
+              <th scope="col" className="px-2 py-2 text-left">
+                Season
+              </th>
+              <th scope="col" className="px-2">
+                Team rating
+              </th>
+              <th scope="col" className="px-2">
+                Calder rating
+              </th>
+              <th scope="col" className="px-2">
+                Calder rank
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {data.seasons.map((entry) => (
+              <tr
+                key={entry.id}
+                className={entry.id === season.id ? "bg-slate-100" : ""}
+              >
+                <th scope="row" className="px-2 py-1 text-left">
+                  <button
+                    className="min-h-8 underline underline-offset-2"
+                    aria-pressed={entry.id === season.id}
+                    onClick={() => report.selectSeason(entry.id)}
+                  >
+                    {entry.name}
+                  </button>
+                </th>
+                <td className="px-2">{number(entry.teamRating)}</td>
+                <td className="px-2">{number(entry.calderRating)}</td>
+                <td className="px-2">
+                  {entry.winner
+                    ? "Winner"
+                    : entry.calderRank
+                      ? `#${entry.calderRank}`
+                      : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
       <div>
         <div className="mb-2 flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">Draft Picks</h3>
+          <h3 className="text-sm font-semibold">{season.name} selections</h3>
           <label>
             <span className="sr-only">Filter draft picks</span>
             <select
@@ -335,8 +223,12 @@ export function TeamDraftPickHistory({
               onChange={(event) => report.setFilter(event.target.value)}
             >
               <option value="all">All picks</option>
-              <option value="hits">Above slot</option>
-              <option value="misses">Below slot</option>
+              {report.graded.length > 0 && (
+                <option value="hits">Above slot</option>
+              )}
+              {report.graded.length > 0 && (
+                <option value="misses">Below slot</option>
+              )}
             </select>
           </label>
         </div>
