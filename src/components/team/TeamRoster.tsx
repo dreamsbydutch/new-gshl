@@ -56,6 +56,7 @@ export function TeamRoster({
         contractedPlayerIds={contractedPlayerIds}
         showSalaries={showSalaries}
         nhlTeamByAbbr={nhlTeamByAbbr}
+        seasonId={currentTeam?.seasonId}
       />
 
       <RosterReserveSection
@@ -65,6 +66,7 @@ export function TeamRoster({
         contractedPlayerIds={contractedPlayerIds}
         showSalaries={showSalaries}
         nhlTeamByAbbr={nhlTeamByAbbr}
+        seasonId={currentTeam?.seasonId}
       />
 
       <RosterReserveSection
@@ -74,6 +76,7 @@ export function TeamRoster({
         contractedPlayerIds={contractedPlayerIds}
         showSalaries={showSalaries}
         nhlTeamByAbbr={nhlTeamByAbbr}
+        seasonId={currentTeam?.seasonId}
       />
 
       <RatingLegend />

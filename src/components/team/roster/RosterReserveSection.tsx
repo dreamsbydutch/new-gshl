@@ -11,6 +11,7 @@ export function RosterReserveSection({
   contractedPlayerIds,
   showSalaries,
   nhlTeamByAbbr,
+  seasonId,
 }: {
   players: Player[];
   title: "Bench" | "IR";
@@ -18,6 +19,7 @@ export function RosterReserveSection({
   contractByPlayerId: Map<string, Contract>;
   showSalaries: boolean;
   nhlTeamByAbbr: Map<string, NHLTeam>;
+  seasonId?: string;
 }) {
   if (players.length === 0) return null;
 
@@ -38,6 +40,7 @@ export function RosterReserveSection({
             contract={contractByPlayerId.get(player.id)}
             showSalaries={showSalaries}
             nhlTeamByAbbr={nhlTeamByAbbr}
+            seasonId={seasonId}
             className="my-2"
           />
         ))}

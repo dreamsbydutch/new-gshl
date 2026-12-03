@@ -541,13 +541,39 @@ export function MatchupDetailsContent({
                   homeTeam={homeTeam}
                   awayTeam={awayTeam}
                 />
-                {isComplete ? <StarsCard stars={stars} /> : null}
+                {isComplete ? (
+                  <StarsCard
+                    stars={stars}
+                    profileContext={
+                      details
+                        ? {
+                            seasonId: details.matchup.seasonId,
+                            weekId: details.matchup.weekId,
+                            weekLabel: `Week ${details.week?.weekNum ?? "?"}`,
+                          }
+                        : undefined
+                    }
+                  />
+                ) : null}
               </div>
             }
           />
         ) : (
           <div className="space-y-2 sm:space-y-4">
-            {isComplete ? <StarsCard stars={stars} /> : null}
+            {isComplete ? (
+              <StarsCard
+                stars={stars}
+                profileContext={
+                  details
+                    ? {
+                        seasonId: details.matchup.seasonId,
+                        weekId: details.matchup.weekId,
+                        weekLabel: `Week ${details.week?.weekNum ?? "?"}`,
+                      }
+                    : undefined
+                }
+              />
+            ) : null}
           </div>
         )}
 

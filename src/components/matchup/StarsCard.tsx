@@ -1,3 +1,5 @@
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import Image from "next/image";
 import { StarIcon } from "lucide-react";
 import type { StarPlayer } from "@gshl-types";
@@ -31,9 +33,11 @@ const STAR_RANK_CONFIG = {
 function StarPodiumCard({
   star,
   period,
+  profileContext,
 }: {
   star: StarPlayer;
   period: "Day" | "Week";
+  profileContext?: PlayerProfileContext;
 }) {
   const config = STAR_RANK_CONFIG[star.starRank];
   const isGoalie = star.posGroup === "G";
@@ -78,7 +82,19 @@ function StarPodiumCard({
         {config.label}
       </div>
       <div className="text-sm font-semibold leading-tight text-slate-800 sm:mt-1 sm:line-clamp-2">
-        {formatMatchupPlayerName(star)}
+        {profileContext ? (
+          <PlayerProfileTrigger
+            playerId={star.id}
+            name={formatMatchupPlayerName(star)}
+            context={{
+              ...profileContext,
+              teamId: star.gshlTeamId,
+              starRank: star.starRank,
+            }}
+          />
+        ) : (
+          formatMatchupPlayerName(star)
+        )}
       </div>
       <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 sm:mt-0 sm:justify-center sm:text-slate-400">
         <span className="sm:hidden">{config.label} · </span>
@@ -109,9 +125,7 @@ function StarPodiumCard({
               className="whitespace-nowrap text-xs font-semibold tabular-nums text-slate-900"
             >
               {v}
-              <span className="ml-0.5 font-normal text-slate-600">
-                {l}
-              </span>
+              <span className="ml-0.5 font-normal text-slate-600">{l}</span>
             </span>
           ))}
         </div>
@@ -124,10 +138,12 @@ export function StarsCard({
   stars,
   title = "Three Stars",
   period = "Week",
+  profileContext,
 }: {
   stars: StarPlayer[];
   title?: string;
   period?: "Day" | "Week";
+  profileContext?: PlayerProfileContext;
 }) {
   const rankedStars = [...stars].sort((a, b) => a.starRank - b.starRank);
 
@@ -155,7 +171,11 @@ export function StarsCard({
                     : "sm:col-start-3 sm:row-start-1 sm:pt-8"
               }`}
             >
-              <StarPodiumCard star={star} period={period} />
+              <StarPodiumCard
+                star={star}
+                period={period}
+                profileContext={profileContext}
+              />
             </li>
           ))}
         </ol>

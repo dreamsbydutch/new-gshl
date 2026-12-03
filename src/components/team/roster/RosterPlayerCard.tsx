@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { CircleDollarSign } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerInjuryBadge } from "@gshl-components/player/PlayerInjuryBadge";
@@ -22,6 +23,7 @@ export function RosterPlayerCard({
   showSalaries,
   nhlTeamByAbbr,
   className,
+  seasonId,
 }: {
   player: Player;
   contract?: Contract;
@@ -29,6 +31,7 @@ export function RosterPlayerCard({
   showSalaries: boolean;
   nhlTeamByAbbr: Map<string, NHLTeam>;
   className?: string;
+  seasonId?: string;
 }) {
   const playerNhlAbbr = getPlayerNhlAbbreviation(player);
   const playerNhlTeam = playerNhlAbbr
@@ -46,7 +49,11 @@ export function RosterPlayerCard({
   return (
     <div className={cn("grid grid-cols-2 px-2 text-center", className)}>
       <div className="col-span-3 text-sm">
-        {player.fullName}
+        <PlayerProfileTrigger
+          playerId={player.id}
+          name={player.fullName}
+          context={{ seasonId: seasonId ?? contract?.seasonId }}
+        />
         {isUnderContract && (
           <span
             className="ml-1 inline-block align-middle text-emerald-700"
