@@ -291,7 +291,6 @@ export const ownerDraftHistory = query({
       days,
       contracts,
       postseasonTotals,
-      postseasonSplits,
       seasonTeams,
       seasonWeeks,
     ] = await Promise.all([
@@ -339,19 +338,6 @@ export const ownerDraftHistory = query({
           q.eq("seasonId", selectedSeasonId).eq("seasonType", "PO"),
         )
         .collect(),
-      Promise.all(
-        teamIds.map((teamId) =>
-          ctx.db
-            .query("playerSplitStatLines")
-            .withIndex("by_seasonId_seasonType_gshlTeamId_playerId", (q) =>
-              q
-                .eq("seasonId", selectedSeasonId)
-                .eq("seasonType", "PO")
-                .eq("gshlTeamId", teamId),
-            )
-            .collect(),
-        ),
-      ).then((groups) => groups.flat()),
       ctx.db
         .query("teams")
         .withIndex("by_seasonId", (q) => q.eq("seasonId", selectedSeasonId))
@@ -364,7 +350,7 @@ export const ownerDraftHistory = query({
     const ownedPicks = picks.filter((pick) =>
       teamIds.includes(pick.gshlTeamId),
     );
-    const rosterWindow = draftSeasonWindow({
+    const calendar = {
       start: utcTimestampToDateKey(season?.startDate),
       end: utcTimestampToDateKey(season?.endDate),
       weeks: seasonWeeks.map((week) => ({
@@ -372,7 +358,9 @@ export const ownerDraftHistory = query({
         end: utcTimestampToDateKey(week.endDate),
         type: week.weekType,
       })),
-    });
+    };
+    const rosterWindow = draftSeasonWindow(calendar);
+    const regularSeasonDays = draftSeasonWindow(calendar, "regular").days;
     const signingTeamIds = new Set(
       picks
         .filter((pick) => pick.isSigning && pick.playerId)
@@ -468,6 +456,7 @@ export const ownerDraftHistory = query({
         signingValues: signingReport.values,
         outcomes,
         seasonDays: rosterWindow.days,
+        regularSeasonDays,
         picks: picks.map((pick) => ({
           ...pick,
           id: pick._id,
@@ -505,19 +494,6 @@ export const ownerDraftHistory = query({
           )
           .map((row) => ({
             playerId: row.playerId,
-            days: row.days,
-            rating: row.Rating,
-            ratingVersion: row.ratingVersion ?? undefined,
-            averageRating: row.averageRating ?? undefined,
-            position: row.posGroup,
-          })),
-        postseasonSplits: postseasonSplits
-          .map((row) =>
-            projectGshlPerformanceRating(row, "playerSplitStatLines"),
-          )
-          .map((row) => ({
-            playerId: row.playerId,
-            teamId: row.gshlTeamId,
             days: row.days,
             rating: row.Rating,
             ratingVersion: row.ratingVersion ?? undefined,

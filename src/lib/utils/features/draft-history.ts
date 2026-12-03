@@ -7,14 +7,20 @@ import type {
 import { expectedDraftRating } from "./draft-slot-curve";
 import { isCategoryImpactRating } from "./stat-rating";
 
-export function draftSeasonWindow(input: {
+type DraftCalendar = {
   start: string | null;
   end: string | null;
   weeks: { start: string | null; end: string | null; type: string }[];
-}) {
+};
+
+export function draftSeasonWindow(
+  input: DraftCalendar,
+  scope: "full" | "regular" = "full",
+) {
+  const types = scope === "regular" ? ["RS"] : ["RS", "PO", "LT"];
   const weeks = input.weeks.filter(
     (week) =>
-      ["RS", "PO", "LT"].includes(week.type) &&
+      types.includes(week.type) &&
       week.start &&
       week.end &&
       week.end >= week.start,
@@ -23,8 +29,8 @@ export function draftSeasonWindow(input: {
   const ends = weeks.map((week) => week.end!).sort();
   // Season metadata can extend to Sunday after the last NHL playing day.
   // Use the scheduled competition window, never the longest individual tenure.
-  const start = starts[0] ?? input.start;
-  const end = ends.at(-1) ?? input.end;
+  const start = starts[0] ?? (scope === "full" ? input.start : null);
+  const end = ends.at(-1) ?? (scope === "full" ? input.end : null);
   const days =
     start && end && end >= start
       ? Math.round(
@@ -53,15 +59,15 @@ export function buildDraftHistoryPicks(input: {
   totals: DraftPerformance[];
   splits: DraftPerformance[];
   postseasonTotals?: DraftPerformance[];
-  postseasonSplits?: DraftPerformance[];
+  regularSeasonDays?: number | null;
   players: { id: string; name: string; position: string }[];
   outcomes?: Map<string, DraftHistoryPick["outcome"]>;
   seasonDays?: number | null;
   signingValues?: Map<string, SigningValue>;
 }): DraftHistoryPick[] {
-  const percentage = (days: number | null) =>
-    days !== null && input.seasonDays && input.seasonDays > 0
-      ? (days / input.seasonDays) * 100
+  const percentage = (days: number | null, denominator?: number | null) =>
+    days !== null && denominator && denominator > 0
+      ? (days / denominator) * 100
       : null;
   const totals = new Map(input.totals.map((row) => [row.playerId, row]));
   const splits = new Map(
@@ -70,12 +76,6 @@ export function buildDraftHistoryPicks(input: {
   const players = new Map(input.players.map((row) => [row.id, row]));
   const postseasonTotals = new Map(
     (input.postseasonTotals ?? []).map((row) => [row.playerId, row]),
-  );
-  const postseasonSplits = new Map(
-    (input.postseasonSplits ?? []).map((row) => [
-      `${row.teamId}:${row.playerId}`,
-      row,
-    ]),
   );
   const rosterDays = (...rows: (DraftPerformance | undefined)[]) => {
     const counts = rows
@@ -105,10 +105,7 @@ export function buildDraftHistoryPicks(input: {
       const signingValue = pick.isSigning
         ? input.signingValues?.get(pick.id)
         : undefined;
-      const days = rosterDays(
-        split,
-        postseasonSplits.get(`${pick.teamId}:${pick.playerId}`),
-      );
+      const days = draftNumber(split?.days);
       const usageDays = rosterDays(
         total,
         postseasonTotals.get(pick.playerId ?? ""),
@@ -137,8 +134,8 @@ export function buildDraftHistoryPicks(input: {
         ...(ratingVersion ? { ratingVersion } : {}),
         days,
         usageDays,
-        teamDaysPercent: percentage(days),
-        usagePercent: percentage(usageDays),
+        teamDaysPercent: percentage(days, input.regularSeasonDays),
+        usagePercent: percentage(usageDays, input.seasonDays),
         outcome: input.outcomes?.get(pick.id) ?? {
           label: "Roster history unavailable",
           date: null,

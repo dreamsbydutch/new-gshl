@@ -108,38 +108,26 @@ export function TeamDraftPickHistory({
             Loading selected draft…
           </p>
         )}
-        {report.selections.length > 0 && (
+        {report.graded.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-slate-200 p-3">
               <h3 className="text-sm font-semibold">
-                {report.graded.length
-                  ? "Biggest gain over slot"
-                  : "Most team roster days"}
+                Biggest gain over slot
               </h3>
               <p className="mt-1 text-sm">
-                {report.graded.length
-                  ? report.best
-                    ? `${report.best.name} · #${report.best.pick} overall · ${signed(report.best.surplus)} rating points above expected`
-                    : "No graded pick finished above its slot expectation."
-                  : report.mostUsed
-                    ? `${report.mostUsed.name} · ${report.mostUsed.days} days with the team`
-                    : "Team usage is not available yet."}
+                {report.best
+                  ? `${report.best.name} · #${report.best.pick} overall · ${signed(report.best.surplus)} rating points above expected`
+                  : "No graded pick finished above its slot expectation."}
               </p>
             </div>
             <div className="rounded-lg border border-slate-200 p-3">
               <h3 className="text-sm font-semibold">
-                {report.graded.length
-                  ? "Biggest shortfall"
-                  : "First recorded drop"}
+                Biggest shortfall
               </h3>
               <p className="mt-1 text-sm">
-                {report.graded.length
-                  ? report.worst
-                    ? `${report.worst.name} · #${report.worst.pick} overall · ${number(Math.abs(report.worst.surplus!))} rating points below expected`
-                    : "No graded pick fell below its slot expectation."
-                  : report.firstDrop
-                    ? `${report.firstDrop.name} · ${report.firstDrop.outcome.date}`
-                    : "No drop recorded for this class."}
+                {report.worst
+                  ? `${report.worst.name} · #${report.worst.pick} overall · ${number(Math.abs(report.worst.surplus!))} rating points below expected`
+                  : "No graded pick fell below its slot expectation."}
               </p>
             </div>
           </div>
@@ -240,7 +228,8 @@ export function TeamDraftPickHistory({
           <table className="w-full whitespace-nowrap text-right text-xs">
             <caption className="sr-only">
               Draft outcomes for {season?.name}; ratings cover the regular
-              season. Usage and roster status include the playoffs.
+              season. Team usage covers regular-season roster days. League usage
+              and roster status include the playoffs.
             </caption>
             <thead className="[&_th]:align-bottom">
               <tr className="bg-gray-800 text-gray-200">
@@ -467,16 +456,15 @@ export function TeamDraftPickHistory({
             over-slot measure as one component of its team score.
           </p>
           <p>
-            Team usage counts roster days with this team. League usage counts
-            roster days across all teams. The smaller percentages show each
-            count as a share of the full season, including the regular season
-            and playoffs, even for seasons still in progress.
+            Team usage shows days on this team as a percentage of scheduled
+            regular-season days. League usage shows days across all teams as a
+            percentage of the full season, including playoffs.
           </p>
           <p>
             A drop is the first absent day after consecutive roster days from
             season opening, even if the player later returns. Dated contract
-            endings identify buyouts and trades. Usage and roster status cover
-            the regular season and playoffs; roster days include later returns.
+            endings identify buyouts and trades. Roster status covers
+            the regular season and playoffs.
             Buyouts show the recorded transaction date only when they occur
             between season opening and playoff end. Later buyouts do not change
             full-season status. Ratings cover the regular season. Incomplete

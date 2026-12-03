@@ -52,12 +52,6 @@ export function useOwnerDraftReport(
       : null,
     positions,
     season: data?.seasons.find((season) => season.id === data.selectedSeasonId),
-    mostUsed: [...retained]
-      .filter((pick) => pick.days! > 0)
-      .sort((a, b) => b.days! - a.days!)[0],
-    firstDrop: selections
-      .filter((pick) => pick.outcome.label === "Dropped" && pick.outcome.date)
-      .sort((a, b) => a.outcome.date!.localeCompare(b.outcome.date!))[0],
     averageDays: retained.length
       ? retained.reduce((sum, pick) => sum + pick.days!, 0) / retained.length
       : null,
