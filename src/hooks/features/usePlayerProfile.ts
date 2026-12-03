@@ -3,19 +3,19 @@
 import { useState } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import { usePlayersByIds } from "../main/usePlayer";
-import {
-  usePlayerStats,
-  usePlayerTotalsByPlayers,
-} from "../main/usePlayerStats";
+import { usePlayerStats } from "../main/usePlayerStats";
 import { useSeasons } from "../main/useSeason";
 import { useTeams } from "../main/useTeam";
 import { useWeeks } from "../main/useWeek";
 import { useContracts } from "../main/useContract";
+import { useNhlPlayerProfile } from "../main/useNhlPlayerProfile";
 
 export function usePlayerProfile(
   playerId: string,
   context: PlayerProfileContext,
+  tab = "overview",
 ) {
+  const loadStats = ["overview", "stats", "performance"].includes(tab);
   const playerQuery = usePlayersByIds([playerId]);
   const seasons = useSeasons({ orderBy: { year: "desc" } });
   const [selectedSeason, setSelectedSeason] = useState(context.seasonId);
@@ -23,32 +23,37 @@ export function usePlayerProfile(
     selectedSeason ??
     seasons.data.find((season) => season.isActive && !season.nhlOnly)?.id ??
     seasons.data.find((season) => !season.nhlOnly)?.id;
-  const history = usePlayerTotalsByPlayers([playerId]);
   const contracts = useContracts({
     filters: { playerIds: [playerId], seasonIds: seasonId ? [seasonId] : [] },
-    enabled: Boolean(seasonId),
+    enabled: Boolean(seasonId) && tab === "overview",
   });
   const stats = usePlayerStats({
     playerId,
     seasonId,
-    enabled: Boolean(seasonId),
+    enabled: Boolean(seasonId) && loadStats,
     includeDaily: false,
-    includeTotals: false,
+    includeTotals: tab !== "performance",
     includeSplits: false,
   });
   const dayStats = usePlayerStats({
     playerId,
     seasonId: context.seasonId,
     weekId: context.weekId,
-    enabled: Boolean(context.seasonId && context.weekId),
+    enabled:
+      Boolean(context.seasonId && context.weekId) && tab === "performance",
     includeWeekly: false,
     includeSplits: false,
     includeTotals: false,
   });
-  const weeks = useWeeks({ seasonId, enabled: Boolean(seasonId) });
-  const teams = useTeams({ seasonId, enabled: Boolean(seasonId) });
+  const weeks = useWeeks({ seasonId, enabled: Boolean(seasonId) && loadStats });
+  const teams = useTeams({
+    seasonId,
+    teamId: tab === "performance" ? context.teamId : undefined,
+    enabled: Boolean(seasonId) && loadStats,
+  });
   const player = playerQuery.data[0];
-  const seasonTotals = history.data.filter((row) => row.seasonId === seasonId);
+  const nhl = useNhlPlayerProfile(player?.nhlApiId);
+  const seasonTotals = stats.totals;
   const weekly = [...stats.weekly].sort(
     (a, b) =>
       (weeks.data.find((week) => week.id === b.weekId)?.weekNum ?? 0) -
@@ -58,12 +63,12 @@ export function usePlayerProfile(
     context.seasonId === seasonId ? context.weekId : undefined;
   return {
     player,
+    nhl,
     contracts: contracts.data,
     seasons: seasons.data.filter((season) => !season.nhlOnly),
     seasonId,
     setSelectedSeason,
     seasonTotals,
-    history: history.data,
     weekly,
     daily: dayStats.daily
       .filter(
@@ -82,7 +87,6 @@ export function usePlayerProfile(
     isLoading:
       playerQuery.isLoading ||
       seasons.isLoading ||
-      history.isLoading ||
       contracts.isLoading ||
       stats.status.isLoading ||
       dayStats.status.isLoading ||

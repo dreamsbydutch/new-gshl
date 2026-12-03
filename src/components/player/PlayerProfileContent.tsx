@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import type { PlayerProfileStatLine } from "@gshl-lib/types/player-profile";
 import { usePlayerProfile } from "@gshl-hooks/features/usePlayerProfile";
-import { formatMoney, getPlayerNhlAbbreviation } from "@gshl-utils";
+import { formatMoney } from "@gshl-utils";
 import { gshlPerformanceRating } from "@gshl-utils/domain/gshl-performance-rating";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
-import { PlayerInjuryBadge } from "./PlayerInjuryBadge";
+import { PlayerGshlHistory } from "./PlayerGshlHistory";
+import { PlayerNhlDetails } from "./PlayerNhlDetails";
+import { PlayerTeamLogo } from "./PlayerTeamLogo";
+import { PlayerRecentNews } from "./PlayerRecentNews";
+import { PlayerProfileHeader } from "./PlayerProfileHeader";
 
 const skaterColumns = [
   "GP",
@@ -40,7 +44,7 @@ function StatsTable({
   period,
   caption,
 }: {
-  rows: { key: string; label: string; stats: PlayerProfileStatLine }[];
+  rows: { key: string; label: ReactNode; stats: PlayerProfileStatLine }[];
   goalie: boolean;
   period: "playerDayStatLines" | "playerWeekStatLines" | "playerTotalStatLines";
   caption: string;
@@ -106,20 +110,19 @@ export function PlayerProfileContent({
   playerId: string;
   context: PlayerProfileContext;
 }) {
-  const profile = usePlayerProfile(playerId, context);
   const [tab, setTab] = useState(context.weekId ? "performance" : "overview");
+  const profile = usePlayerProfile(playerId, context, tab);
   const { player, seasonId } = profile;
   const contextual = context.weekId && seasonId === context.seasonId;
   const tabs = [
     ...(context.weekId ? [{ id: "performance", label: "This week" }] : []),
     { id: "overview", label: "Overview" },
-    { id: "stats", label: "Stats" },
+    { id: "stats", label: "GSHL stats" },
+    { id: "nhl", label: "NHL stats" },
     { id: "history", label: "GSHL history" },
     { id: "bio", label: "Bio" },
+    { id: "news", label: "News" },
   ];
-  const seasonName = (id: string) =>
-    profile.seasons.find((season) => season.id === id)?.name ??
-    "Historical season";
   const phaseName = (phase: string) =>
     phase === "RS"
       ? "Regular season"
@@ -135,11 +138,30 @@ export function PlayerProfileContent({
   }));
   const weeklyRows = profile.weekly.map((stats) => ({
     key: stats.id,
-    label: `Week ${profile.weeks.find((week) => week.id === stats.weekId)?.weekNum ?? "—"} · ${profile.teams.find((team) => team.id === stats.gshlTeamId)?.abbr ?? "Team"}`,
+    label: (
+      <span className="inline-flex items-center gap-2">
+        <PlayerTeamLogo
+          src={profile.teams.find((t) => t.id === stats.gshlTeamId)?.logoUrl}
+          name={
+            profile.teams.find((t) => t.id === stats.gshlTeamId)?.name ??
+            "GSHL team"
+          }
+          size={24}
+        />
+        Week {profile.weeks.find((w) => w.id === stats.weekId)?.weekNum ?? "?"}
+      </span>
+    ),
     stats,
   }));
   return (
     <>
+      {player && (
+        <PlayerProfileHeader
+          player={player}
+          nhl={profile.nhl.data}
+          context={context}
+        />
+      )}
       <nav
         aria-label="Player profile sections"
         className="flex shrink-0 gap-1 overflow-x-auto border-b px-3 py-2"
@@ -172,18 +194,7 @@ export function PlayerProfileContent({
           <p role="status">This player is no longer available.</p>
         ) : (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
-              <span>
-                {getPlayerNhlAbbreviation(player) ?? "NHL team unavailable"}
-              </span>
-              <span>·</span>
-              <span>{player.nhlPos?.join(" / ") || player.posGroup}</span>
-              <PlayerInjuryBadge
-                name={player.fullName}
-                teams={player.nhlTeam}
-              />
-            </div>
-            {tab !== "bio" && (
+            {["overview", "stats", "performance"].includes(tab) && (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-lg font-semibold">
                   {tab === "performance"
@@ -276,22 +287,27 @@ export function PlayerProfileContent({
                       : formatMoney(player.salary)}
                   </p>
                   <p>Season rank: {player.seasonRk ?? "Unavailable"}</p>
-                  <p>
-                    Selected-season teams:{" "}
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-slate-500">
+                      Selected-season teams
+                    </span>
                     {[
                       ...new Set(
                         profile.seasonTotals.flatMap(
                           (row) => row.gshlTeamIds ?? [],
                         ),
                       ),
-                    ]
-                      .map(
-                        (id) =>
-                          profile.teams.find((team) => team.id === id)?.name ??
-                          "Unknown team",
-                      )
-                      .join(", ") || "No recorded team"}
-                  </p>
+                    ].map((id) => {
+                      const team = profile.teams.find((t) => t.id === id);
+                      return (
+                        <PlayerTeamLogo
+                          key={id}
+                          src={team?.logoUrl}
+                          name={team?.name ?? "GSHL team"}
+                        />
+                      );
+                    })}
+                  </div>
                   {profile.contracts.map((contract) => (
                     <p key={contract.id}>
                       GSHL contract: {formatMoney(contract.contractSalary)} ·{" "}
@@ -323,64 +339,30 @@ export function PlayerProfileContent({
                 />
               </>
             )}
+            {tab === "news" && <PlayerRecentNews nhlApiId={player.nhlApiId} />}
             {tab === "history" && (
-              <>
-                <p className="text-sm text-slate-500">
-                  Recorded GSHL season totals. Draft, transaction, and award
-                  timelines will follow as historical coverage is verified.
-                </p>
-                <StatsTable
-                  rows={[...profile.history]
-                    .sort(
-                      (a, b) =>
-                        (profile.seasons.find(
-                          (season) => season.id === b.seasonId,
-                        )?.year ?? 0) -
-                        (profile.seasons.find(
-                          (season) => season.id === a.seasonId,
-                        )?.year ?? 0),
-                    )
-                    .map((stats) => ({
-                      key: stats.id,
-                      label: `${seasonName(stats.seasonId)} · ${phaseName(stats.seasonType)}`,
-                      stats,
-                    }))}
-                  goalie={player.posGroup === "G"}
-                  period="playerTotalStatLines"
-                  caption="GSHL career season totals"
-                />
-              </>
+              <PlayerGshlHistory
+                playerId={playerId}
+                goalie={player.posGroup === "G"}
+                initialSeasonId={seasonId}
+              />
+            )}
+            {tab === "nhl" && (
+              <PlayerNhlDetails
+                data={profile.nhl.data}
+                loading={profile.nhl.isLoading}
+                error={profile.nhl.error}
+              />
             )}
             {tab === "bio" && (
-              <>
-                <h3 className="text-lg font-semibold">Player bio</h3>
-                <dl className="grid grid-cols-2 gap-4 rounded-xl bg-slate-50 p-4 text-sm">
-                  {[
-                    ["Birthday", player.birthday],
-                    ["Nationality", player.country],
-                    ["Height", player.height],
-                    ["Weight (lb)", player.weight],
-                    ["Shoots / catches", player.handedness],
-                    ["Jersey", player.jerseyNum],
-                    ["NHL contract status", player.nhlContractStatus],
-                    [
-                      "NHL cap hit",
-                      player.nhlCapHit == null
-                        ? null
-                        : formatMoney(player.nhlCapHit),
-                    ],
-                  ].map(([label, value]) => (
-                    <div key={String(label)}>
-                      <dt className="text-xs text-slate-500">{label}</dt>
-                      <dd className="mt-1 font-medium">
-                        {value ?? "Unavailable"}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </>
+              <PlayerNhlDetails
+                bio
+                data={profile.nhl.data}
+                loading={profile.nhl.isLoading}
+                error={profile.nhl.error}
+              />
             )}
-            {tab !== "bio" && (
+            {["overview", "stats", "performance"].includes(tab) && (
               <p className="text-xs text-slate-500">
                 GSHL lineup stats, not full NHL totals. GP = games played; GS =
                 counted starts. Missing records display as —.

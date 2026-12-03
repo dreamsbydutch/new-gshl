@@ -83,7 +83,7 @@ export function PlayerProfileTrigger({
         }}
         className={
           className ??
-          "rounded text-inherit underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-600"
+          "rounded text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-600"
         }
         aria-label={`View ${name}'s player profile`}
       >
@@ -105,7 +105,7 @@ export function PlayerProfileTrigger({
             onClick={(event) => {
               if (event.target === event.currentTarget) dialog.current?.close();
             }}
-            className="fixed inset-0 m-auto h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/60 sm:h-[85dvh] sm:max-h-[85dvh]"
+            className="fixed inset-0 m-auto h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/60 sm:h-[85dvh] sm:max-h-[85dvh] [@media(max-height:500px)]:h-[calc(100dvh-1rem)] [@media(max-height:500px)]:max-h-[calc(100dvh-1rem)]"
           >
             <div className="flex h-full flex-col">
               <header className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
