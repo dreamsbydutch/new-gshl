@@ -352,10 +352,27 @@ export function columnsForMatchupPosition(
   columns: readonly PlayerStatColumn[],
   goalie: boolean,
 ) {
-  const excluded = goalie ? SKATER_CARD_STAT_KEYS : GOALIE_CARD_STAT_KEYS;
-  return columns.filter(
-    (column) => !excluded.has(column.key as PlayerStatCategoryKey),
+  if (!goalie) {
+    return columns.filter(
+      (column) => !GOALIE_CARD_STAT_KEYS.has(column.key as PlayerStatCategoryKey),
+    );
+  }
+
+  const goalieStats = [...GOALIE_CARD_STAT_KEYS]
+    .filter(
+      (key) => key !== "SO" || columns.some((column) => column.key === "SO"),
+    )
+    .map((key) => PLAYER_STAT_CATEGORY_COLUMNS[key]);
+  const contextColumns = columns.filter(
+    (column) => !(column.key in PLAYER_STAT_CATEGORY_COLUMNS),
   );
+  const rosterStart = contextColumns.findIndex((column) => column.key === "MS");
+  contextColumns.splice(
+    rosterStart < 0 ? contextColumns.length : rosterStart,
+    0,
+    ...goalieStats,
+  );
+  return contextColumns;
 }
 
 export function groupMatchupCategories(

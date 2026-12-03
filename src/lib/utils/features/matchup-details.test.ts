@@ -30,8 +30,18 @@ void test("position tables keep shared stats and separate season-specific catego
   const skaters = columnsForMatchupPosition(columns, false).map((col) => col.key);
   const goalies = columnsForMatchupPosition(columns, true).map((col) => col.key);
   assert.deepEqual(skaters.filter((key) => !goalies.includes(key)), ["PIM", "G"]);
-  assert.deepEqual(goalies.filter((key) => !skaters.includes(key)), ["SO", "SVP"]);
+  assert.deepEqual(goalies.slice(goalies.indexOf("W"), goalies.indexOf("MS")), [
+    "W", "GA", "GAA", "SV", "SA", "SVP", "SO",
+  ]);
   for (const keys of [skaters, goalies]) assert.ok(keys.includes("ADD"));
+});
+
+void test("goalie context precedes roster stats even in a skater-only scoring season", () => {
+  const columns = buildPlayerStatColumns({ players: [], categories: ["G"] });
+  const keys = columnsForMatchupPosition(columns, true).map(({ key }) => key);
+  assert.deepEqual(keys.slice(keys.indexOf("GP") + 1, keys.indexOf("MS")), [
+    "W", "GA", "GAA", "SV", "SA", "SVP",
+  ]);
 });
 
 void test("matchup update time follows the latest changed team, not the older team", () => {

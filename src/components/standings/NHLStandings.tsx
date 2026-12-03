@@ -49,7 +49,7 @@ export function NHLStandings() {
           NHL standings are not available yet.
         </p>
       )}
-      <div className="mx-auto grid w-fit max-w-full grid-cols-1 items-start gap-6 lg:grid-cols-2">
+      <div className="grid w-full grid-cols-1 items-start gap-6 lg:grid-cols-2">
         {divisions.map((division) => {
           const teams = data!.standings
             .filter((team) => team.divisionName === division)
@@ -57,7 +57,7 @@ export function NHLStandings() {
           return (
             <section
               key={division}
-              className="mx-auto w-fit min-w-0 max-w-full overflow-hidden rounded-lg border bg-white"
+              className="min-w-0 overflow-hidden rounded-lg border bg-white"
             >
               <h3 className="bg-gray-100 px-4 py-3 font-bold">
                 {division}{" "}
@@ -69,9 +69,10 @@ export function NHLStandings() {
               </h3>
               <TableViewport
                 ariaLabel={`${division} NHL standings`}
+                className="w-full [&_table]:!w-full"
                 viewportClassName="rounded-none border-0"
               >
-                <table className="w-max text-right text-sm tabular-nums max-sm:text-xs max-sm:[&_td]:px-1 max-sm:[&_th]:px-1">
+                <table className="w-full text-right text-sm tabular-nums max-sm:text-xs max-sm:[&_td]:px-1 max-sm:[&_th]:px-1">
                   <caption className="sr-only">
                     {division} NHL standings. OT means overtime and shootout
                     losses. RP counts all currently rostered GSHL players,
