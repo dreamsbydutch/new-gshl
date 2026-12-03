@@ -129,7 +129,9 @@ export function PlayerStatsTable({
       );
     }
 
-    if (columnKey === "MS" || columnKey === "MG") {
+    if (columnKey === "Rating" || columnKey === "today") {
+      classes.push("border-x border-slate-300");
+    } else if (columnKey === "MS" || columnKey === "MG") {
       classes.push("border-l border-slate-300");
     }
 
@@ -306,7 +308,11 @@ export function PlayerStatsTable({
           | { key: "today"; label: string; className?: string }
         )[] = columnsForMatchupPosition(columns, goalie);
         if (table.view === "today") {
-          tableColumns.push({ key: "today", label: "Today's game" });
+          const rosterStart = tableColumns.findIndex(({ key }) => key === "MS");
+          tableColumns.splice(rosterStart, 0, {
+            key: "today",
+            label: "Today's game",
+          });
         }
 
         return (
