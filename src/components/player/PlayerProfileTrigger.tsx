@@ -48,16 +48,24 @@ export function PlayerProfileTrigger({
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
+    const synchronizeHistory = () => {
+      const state = window.history.state as {
+        gshlPlayerProfile?: string;
+      } | null;
+      if (state?.gshlPlayerProfile === titleId) setOpen(true);
+      else if (dialog.current?.open) dialog.current.close();
+    };
+    window.addEventListener("popstate", synchronizeHistory);
+    return () => window.removeEventListener("popstate", synchronizeHistory);
+  }, [titleId]);
+  useEffect(() => {
     if (!open) return;
     const element = dialog.current;
     if (!element) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     element.showModal();
-    const onBack = () => element.close();
-    window.addEventListener("popstate", onBack);
     return () => {
-      window.removeEventListener("popstate", onBack);
       document.body.style.overflow = previousOverflow;
     };
   }, [open]);
@@ -87,7 +95,10 @@ export function PlayerProfileTrigger({
             ref={dialog}
             aria-labelledby={titleId}
             onClose={() => {
-              if (window.history.state?.gshlPlayerProfile === titleId)
+              const historyState = window.history.state as {
+                gshlPlayerProfile?: string;
+              } | null;
+              if (historyState?.gshlPlayerProfile === titleId)
                 window.history.back();
               setOpen(false);
             }}

@@ -1,15 +1,12 @@
-﻿"use client";
+"use client";
 
 import { useState } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import type { PlayerProfileStatLine } from "@gshl-lib/types/player-profile";
 import { usePlayerProfile } from "@gshl-hooks/features/usePlayerProfile";
-import {
-  formatMoney,
-  formatStatValue,
-  getPlayerNhlAbbreviation,
-} from "@gshl-utils";
+import { formatMoney, getPlayerNhlAbbreviation } from "@gshl-utils";
 import { gshlPerformanceRating } from "@gshl-utils/domain/gshl-performance-rating";
+import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerInjuryBadge } from "./PlayerInjuryBadge";
 
 const skaterColumns = [
@@ -82,14 +79,17 @@ function StatsTable({
               </th>
               {columns.map((column) => (
                 <td className="p-3 tabular-nums" key={column}>
-                  {formatStatValue(
+                  {formatPlayerProfileStat(
                     stats[column],
                     column === "SVP" ? 3 : column === "GAA" ? 2 : 0,
                   )}
                 </td>
               ))}
               <td className="p-3 tabular-nums">
-                {formatStatValue(gshlPerformanceRating(stats, period), 1)}
+                {formatPlayerProfileStat(
+                  gshlPerformanceRating(stats, period),
+                  1,
+                )}
               </td>
             </tr>
           ))}
