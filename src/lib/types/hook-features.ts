@@ -27,6 +27,7 @@ import type {
 import type { TeamScheduleRow, TeamScheduleTeamSummary } from "./team-schedule";
 
 export interface UseContractDataOptions {
+  rosterSeason?: Season;
   currentSeason?: Season;
   currentTeam?: GSHLTeam;
   ownerId?: string;
@@ -40,6 +41,7 @@ export interface UseContractDataOptions {
 }
 
 export interface UseContractDataResult extends FranchiseContractView {
+  rosterContracts: FranchiseContractView["currentContracts"];
   table: FranchiseContractView["table"] & { ready: boolean };
   isLoading: boolean;
   error: Error | null;
