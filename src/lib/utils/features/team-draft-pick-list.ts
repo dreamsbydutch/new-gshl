@@ -6,6 +6,63 @@ import type {
 } from "@gshl-types";
 import type { UseTeamDraftPickListDataOptions } from "@gshl-types";
 import type { DraftPickListProjection } from "@gshl-lib/types/draft-selection";
+import { draftPickHasPlayer } from "./draft-hub";
+
+/** Classify the selected draft's records by their current and original franchise. */
+export function buildTeamPickInventory(
+  picks: readonly DraftPick[],
+  team: GSHLTeam,
+  teams: readonly GSHLTeam[],
+  seasonId: string | undefined,
+) {
+  const seasonTeams = teams.filter((item) => item.seasonId === seasonId);
+  const byId = new Map(teams.map((item) => [item.id, item]));
+  const byFranchise = new Map(
+    [...teams, ...seasonTeams]
+      .filter((item) => item.franchiseId)
+      .map((item) => [item.franchiseId, item]),
+  );
+  const resolve = (id?: string | null) =>
+    id ? (byId.get(id) ?? byFranchise.get(id)) : undefined;
+  const belongs = (id?: string | null) => {
+    const source = resolve(id);
+    if (id === team.id || (team.franchiseId && id === team.franchiseId))
+      return true;
+    if (!source) return false;
+    return team.franchiseId
+      ? source.franchiseId === team.franchiseId
+      : Boolean(team.ownerId && source.ownerId === team.ownerId);
+  };
+  const rows = picks
+    .filter(
+      (pick) =>
+        pick.seasonId === seasonId &&
+        (belongs(pick.gshlTeamId) || belongs(pick.originalTeamId)),
+    )
+    .sort((left, right) => {
+      const roundOrder = Number(left.round) - Number(right.round);
+      if (roundOrder) return roundOrder;
+      const leftSlot = Number(left.pick);
+      const rightSlot = Number(right.pick);
+      if (leftSlot > 0 && rightSlot > 0) return leftSlot - rightSlot;
+      return Number(rightSlot > 0) - Number(leftSlot > 0);
+    })
+    .map((pick) => ({
+      pick,
+      owned: belongs(pick.gshlTeamId),
+      original: resolve(pick.originalTeamId),
+      holder: resolve(pick.gshlTeamId),
+      acquired: Boolean(pick.originalTeamId && !belongs(pick.originalTeamId)),
+    }));
+  const owned = rows.filter(({ owned, pick }) => owned && !pick.isSigning);
+  const available = owned.filter(({ pick }) => !draftPickHasPlayer(pick));
+  return {
+    owned,
+    available,
+    outgoing: rows.filter(({ owned, pick }) => !owned && !pick.isSigning),
+    signings: rows.filter(({ owned, pick }) => owned && pick.isSigning),
+  };
+}
 
 // Re-export types for backward compatibility
 export type { TeamDraftPickListProps, ProcessedDraftPick, DraftPickItemProps };

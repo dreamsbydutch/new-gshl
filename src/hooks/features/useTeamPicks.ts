@@ -1,9 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useDraftPicks, usePlayersByIds } from "../main";
 import type { GSHLTeam, Season } from "@gshl-types";
 import { resolveDraftHubSeason } from "@gshl-utils";
+
+import {
+  buildDraftPickSeasonOptions,
+  buildTeamPickInventory,
+} from "@gshl-utils/features/team-draft-pick-list";
 
 export function useTeamPicks(
   team: GSHLTeam,
@@ -19,22 +24,22 @@ export function useTeamPicks(
     seasonId: season?.id,
     enabled: Boolean(season),
   });
-  const franchiseTeamIds = new Set(
-    teams
-      .filter((item) => item.franchiseId === team.franchiseId)
-      .map((item) => item.id),
+  const inventory = useMemo(
+    () => buildTeamPickInventory(picks.data, team, teams, season?.id),
+    [picks.data, team, teams, season?.id],
   );
-  const ownedPicks = picks.data.filter((pick) =>
-    franchiseTeamIds.has(pick.gshlTeamId),
-  );
-  const players = usePlayersByIds(
-    ownedPicks.flatMap((pick) => (pick.playerId ? [pick.playerId] : [])),
-  );
+  const playerIds = [
+    ...inventory.owned,
+    ...inventory.outgoing,
+    ...inventory.signings,
+  ].flatMap(({ pick }) => (pick.playerId ? [pick.playerId] : []));
+  const players = usePlayersByIds(playerIds);
   return {
     season,
     selectSeason,
-    picks: ownedPicks,
-    players: players.data,
+    seasonOptions: buildDraftPickSeasonOptions(seasons),
+    inventory,
+    playerById: new Map(players.data.map((player) => [player.id, player])),
     isLoading: picks.isLoading || players.isLoading,
   };
 }
