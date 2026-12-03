@@ -26,7 +26,6 @@ import {
   ContractHistorySkeleton,
   DraftPickListSkeleton,
   LockerRoomHeaderSkeleton,
-  LockerRoomSalarySkeleton,
   LockerRoomSkeleton,
   TeamContractTableSkeleton,
   TeamHistorySkeleton,
@@ -113,14 +112,8 @@ export function LockerRoomContent() {
     () => resolveSalaryCapSeason(seasons, contextSeason, defaultSeason),
     [contextSeason, defaultSeason, seasons],
   );
-  const contractSeason =
-    selectedLockerRoomType === "salary"
-      ? salaryCapSeason
-      : (contextSeason ?? salaryCapSeason);
-
-  // Only fetch contract data when on a tab that needs it
-  const needsContractData =
-    selectedLockerRoomType === "salary" || selectedLockerRoomType === "roster";
+  const isRosterView =
+    selectedLockerRoomType === "roster" || selectedLockerRoomType === "salary";
   const teamCatalog = useLockerRoomTeamOptions();
   const teamsLoading = teamCatalog.isLoading;
   const allTeams = teamCatalog.allTeams;
@@ -139,12 +132,12 @@ export function LockerRoomContent() {
   );
   const isTrophyTab = selectedLockerRoomType === "trophy";
   const isRecordBookTab = selectedLockerRoomType === "recordbook";
-  const needsPlayers = needsContractData || isRecordBookTab;
+  const needsPlayers = isRosterView || isRecordBookTab;
   const { data: players = [], isLoading: playersLoading } = usePlayers({
     ownerId: currentTeam?.ownerId,
     enabled: needsPlayers && Boolean(currentTeam?.ownerId),
   });
-  const needsNhlTeams = selectedLockerRoomType === "salary" || isRecordBookTab;
+  const needsNhlTeams = isRosterView || isRecordBookTab;
   const { data: nhlTeamsRaw = [], isLoading: nhlTeamsLoading } = useNHLTeams({
     enabled: needsNhlTeams,
   });
@@ -207,23 +200,25 @@ export function LockerRoomContent() {
     table: teamContractTableData,
     history: teamContractHistory,
     currentContracts,
+    rosterContracts,
     contractPlayers,
     isLoading: contractDataLoading,
   } = useContractData({
-    currentSeason: contractSeason,
+    currentSeason: salaryCapSeason,
+    rosterSeason: contextSeason,
     currentTeam,
     players,
     nhlTeams,
     teams,
     allTeams,
     seasons,
-    enabled: needsContractData,
+    enabled: isRosterView,
   });
 
   const isLoading =
     teamsLoading ||
     (needsPlayers && playersLoading) ||
-    (needsContractData && contractDataLoading) ||
+    (isRosterView && contractDataLoading) ||
     (needsNhlTeams && nhlTeamsLoading) ||
     (isTrophyTab && teamAwardsLoading) ||
     (isRecordBookTab &&
@@ -235,9 +230,6 @@ export function LockerRoomContent() {
         seasonSplitsQuery.isLoading));
 
   if (isLoading) {
-    if (selectedLockerRoomType === "salary") {
-      return <LockerRoomSalarySkeleton />;
-    }
     if (selectedLockerRoomType === "history") {
       return (
         <>
@@ -301,46 +293,63 @@ export function LockerRoomContent() {
           {lastTeamSeason ? ` - Last team: ${lastTeamSeason.name}` : ""}
         </p>
       )}
-      {selectedLockerRoomType === "salary" && (
-        <>
-          <div
-            className="mb-3 flex gap-4 border-b border-slate-200"
-            role="group"
-            aria-label="Salary cap views"
-          >
-            {(
-              [
-                ["contracts", "Contracts"],
-                ["history", "History"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={capView === key}
-                onClick={() => setCapView(key)}
-                className={`min-h-11 border-b-2 px-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${capView === key ? "border-slate-950 font-semibold text-slate-950" : "border-transparent text-slate-500"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div hidden={capView !== "contracts"}>
-            <TeamContractTable
-              {...{
-                currentSeason: contractSeason,
-                players: contractPlayers,
-                nhlTeams,
-                contracts: currentContracts,
-                currentTeam,
-                ...teamContractTableData,
-              }}
+      {isRosterView && (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="min-w-0">
+            <TeamRoster
+              players={players}
+              contracts={rosterContracts}
+              currentTeam={currentTeam}
+              showSalaries={showRosterSalaries}
+              showContractIcons
             />
           </div>
-          <div hidden={capView !== "history"}>
-            <FranchiseContractHistory {...teamContractHistory} />
+          <div
+            className={
+              selectedLockerRoomType === "salary"
+                ? "order-first min-w-0 lg:order-none"
+                : "min-w-0"
+            }
+          >
+            <div
+              className="mb-3 flex gap-4 border-b border-slate-200"
+              role="group"
+              aria-label="Salary cap views"
+            >
+              {(
+                [
+                  ["contracts", "Contracts"],
+                  ["history", "History"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={capView === key}
+                  onClick={() => setCapView(key)}
+                  className={`min-h-11 border-b-2 px-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${capView === key ? "border-slate-950 font-semibold text-slate-950" : "border-transparent text-slate-500"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div hidden={capView !== "contracts"}>
+              <TeamContractTable
+                {...{
+                  currentSeason: salaryCapSeason,
+                  players: contractPlayers,
+                  nhlTeams,
+                  contracts: currentContracts,
+                  currentTeam,
+                  ...teamContractTableData,
+                }}
+              />
+            </div>
+            <div hidden={capView !== "history"}>
+              <FranchiseContractHistory {...teamContractHistory} />
+            </div>
           </div>
-        </>
+        </div>
       )}
       {selectedLockerRoomType === "tradeBlock" &&
         (session?.user.status === "active" ? (
@@ -356,17 +365,6 @@ export function LockerRoomContent() {
             </Link>
           </p>
         ))}
-      {selectedLockerRoomType === "roster" && (
-        <TeamRoster
-          {...{
-            players,
-            contracts: currentContracts,
-            currentTeam,
-            showSalaries: showRosterSalaries,
-            showContractIcons: true,
-          }}
-        />
-      )}
       {selectedLockerRoomType === "history" && (
         <TeamHistoryContainer
           key={currentTeam.ownerId}

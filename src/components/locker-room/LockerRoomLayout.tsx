@@ -4,8 +4,7 @@ import { PageContextNavigation } from "@gshl-nav";
 import { LockerRoomSkeleton } from "@gshl-skeletons";
 import { cn } from "@gshl-utils";
 const sections = [
-  ["roster", "Roster"],
-  ["salary", "Contracts & cap"],
+  ["roster", "Roster & cap"],
   ["tradeBlock", "Trade block"],
   ["draft", "Draft picks"],
   ["history", "History"],
@@ -27,7 +26,9 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
               key === "history"
                 ? isHistory
                 : navigation.selectedView === key ||
-                  (key === "roster" && navigation.selectedView === "overview");
+                  (key === "roster" &&
+                    (navigation.selectedView === "overview" ||
+                      navigation.selectedView === "salary"));
             return (
               <button
                 key={key}

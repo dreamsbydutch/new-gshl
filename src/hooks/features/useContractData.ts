@@ -6,6 +6,7 @@ import type {
   UseContractDataResult,
 } from "@gshl-types";
 import { buildFranchiseContractView, selectOwnerContracts } from "@gshl-utils";
+import { selectSeasonContracts } from "@gshl-utils/features/franchise-contracts";
 import {
   useContracts,
   useContractPlayerNhlSalaries,
@@ -84,8 +85,22 @@ export function useContractData(
     relatedPlayersQuery.isLoading ||
     salaryQuery.isLoading;
 
+  const rosterContracts = useMemo(
+    () =>
+      options.rosterSeason && options.rosterSeason.id !== currentSeason?.id
+        ? selectSeasonContracts(ownerContracts, options.rosterSeason, seasons)
+        : view.currentContracts,
+    [
+      options.rosterSeason,
+      currentSeason?.id,
+      ownerContracts,
+      seasons,
+      view.currentContracts,
+    ],
+  );
   return {
     ...view,
+    rosterContracts,
     table: {
       ...view.table,
       ready: Boolean(currentSeason && currentTeam) && !isLoading,

@@ -242,7 +242,14 @@ export function LockerRoomSkeleton() {
   return (
     <>
       <LockerRoomHeaderSkeleton />
-      <TeamRosterSkeleton />
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="min-w-0">
+          <TeamRosterSkeleton />
+        </div>
+        <div className="min-w-0">
+          <TeamContractTableSkeleton />
+        </div>
+      </div>
     </>
   );
 }

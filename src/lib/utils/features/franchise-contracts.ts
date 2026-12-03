@@ -31,6 +31,26 @@ export function selectOwnerContracts(
   );
 }
 
+export function selectSeasonContracts(
+  ownerContracts: readonly Contract[],
+  season: Season | undefined,
+  seasons: Season[] | undefined,
+  referenceDate = new Date(),
+) {
+  const endYear = getSeasonEndYear(season);
+  return ownerContracts
+    .filter((contract) =>
+      shouldDisplayInCurrentContracts(
+        contract,
+        season,
+        endYear,
+        seasons,
+        referenceDate,
+      ),
+    )
+    .sort((a, b) => toNumber(b.capHit, 0) - toNumber(a.capHit, 0));
+}
+
 /** Projects all franchise contract views from fetched data without changing its inputs. */
 export function buildFranchiseContractView(
   input: FranchiseContractViewInput,
@@ -99,17 +119,12 @@ export function buildFranchiseContractView(
       salary,
     );
   }
-  const currentContracts = ownerContracts
-    .filter((contract) =>
-      shouldDisplayInCurrentContracts(
-        contract,
-        currentSeason,
-        activeSeasonEndYear,
-        seasons,
-        referenceDate,
-      ),
-    )
-    .sort((a, b) => toNumber(b.capHit, 0) - toNumber(a.capHit, 0));
+  const currentContracts = selectSeasonContracts(
+    ownerContracts,
+    currentSeason,
+    seasons,
+    referenceDate,
+  );
   const activeCurrentContracts = ownerContracts.filter((contract) =>
     hasCurrentOrFutureCapImpact(contract, activeSeasonEndYear),
   );
