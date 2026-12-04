@@ -1,6 +1,8 @@
 import "server-only";
 import {
   combinePlayerGameLogs,
+  fillMissedPlayerGames,
+  playerTeamScheduleSchema,
   PLAYER_GAME_LOG_REFRESH_SECONDS,
 } from "@gshl-utils/features/player-game-log";
 import { z } from "zod";
@@ -73,5 +75,49 @@ export async function getPlayerGameLog(playerId: string) {
       /* Keep the game log available when supplemental stats are unavailable. */
     }
   }
-  return result;
+  let fallbackTeam: string | undefined;
+  if (!result.gameLog.length) {
+    try {
+      const response = await fetch(
+        `https://api-web.nhle.com/v1/player/${playerId}/landing`,
+        { next: { revalidate: 3600 }, signal: AbortSignal.timeout(10000) },
+      );
+      if (response.ok) {
+        const player = z
+          .object({
+            isActive: z.boolean(),
+            currentTeamAbbrev: z
+              .string()
+              .regex(/^[A-Z]{2,3}$/)
+              .optional(),
+          })
+          .safeParse(await response.json());
+        if (player.success && player.data.isActive)
+          fallbackTeam = player.data.currentTeamAbbrev;
+      }
+    } catch {
+      /* Keep an empty log available when current team data is missing. */
+    }
+  }
+  const teams = [...new Set(result.gameLog.map((game) => game.teamAbbrev))];
+  if (fallbackTeam) teams.push(fallbackTeam);
+  const schedules = await Promise.all(
+    teams.map(async (team) => {
+      try {
+        const response = await fetch(
+          `https://api-web.nhle.com/v1/club-schedule-season/${team}/${seasonId}`,
+          {
+            next: { revalidate: PLAYER_GAME_LOG_REFRESH_SECONDS },
+            signal: AbortSignal.timeout(10000),
+          },
+        );
+        if (response.ok)
+          return playerTeamScheduleSchema.parse(await response.json());
+      } catch {
+        /* Retain played games if a team schedule is unavailable. */
+      }
+      return { games: [] };
+    }),
+  );
+  return fillMissedPlayerGames(result, schedules, fallbackTeam);
 }

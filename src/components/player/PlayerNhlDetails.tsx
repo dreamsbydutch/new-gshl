@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { NhlPlayerProfile } from "@gshl-lib/types/nhl-player-profile";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
+import { nhlHistoryRows } from "@gshl-utils/features/nhl-player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 
 export function PlayerNhlDetails({
@@ -67,7 +68,7 @@ export function PlayerNhlDetails({
     savePctg: "SV%",
     shutouts: "SO",
   };
-  const rows = data.seasonTotals.filter((row) => row.gameTypeId === phase);
+  const rows = nhlHistoryRows(data.seasonTotals, phase);
   return (
     <section className="space-y-4">
       <h3 className="text-lg font-semibold">NHL season history</h3>
@@ -118,11 +119,20 @@ export function PlayerNhlDetails({
               >
                 <th scope="row" className="px-2 py-1.5 text-left">
                   <div className="flex items-center gap-2">
-                    <PlayerTeamLogo
-                      size={22}
-                      src={row.teamLogo}
-                      name={row.teamName?.default ?? "NHL team"}
-                    />
+                    {row.teamName ?? row.teamLogo ? (
+                      <PlayerTeamLogo
+                        size={22}
+                        src={row.teamLogo}
+                        name={row.teamName?.default ?? "NHL team"}
+                      />
+                    ) : (
+                      <span
+                        className="inline-block w-[22px] text-center text-slate-600"
+                        aria-label="No team recorded"
+                      >
+                        -
+                      </span>
+                    )}
                     <span>
                       {String(row.season).slice(0, 4)}–
                       {String(row.season).slice(6)}
@@ -134,7 +144,7 @@ export function PlayerNhlDetails({
                     {formatPlayerProfileStat(
                       row[c],
                       c === "savePctg" ? 3 : c === "goalsAgainstAvg" ? 2 : 0,
-                    )}
+                    ).replace("—", "-")}
                   </td>
                 ))}
               </tr>

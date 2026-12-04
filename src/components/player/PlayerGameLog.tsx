@@ -78,7 +78,11 @@ export function PlayerGameLog({
                     game.blockedShots,
                   ];
               return (
-                <tr key={game.gameId} className="border-t hover:bg-slate-50">
+                <tr
+                  key={game.gameId}
+                  className={`border-t hover:bg-slate-50 ${game.didNotPlay ? "text-slate-600" : ""}`}
+                  title={game.didNotPlay ? "Did not play" : undefined}
+                >
                   <th scope="row" className="px-2 py-1.5 font-medium">
                     <time dateTime={game.gameDate}>
                       {new Date(
@@ -118,17 +122,17 @@ export function PlayerGameLog({
                       className="px-2 py-1.5 tabular-nums"
                     >
                       {formatPlayerProfileStat(
-                        value,
+                        game.didNotPlay ? null : value,
                         goalie && index === 5
                           ? 3
                           : goalie && index === 2
                             ? 2
                             : 0,
-                      )}
+                      ).replace("—", "-")}
                     </td>
                   ))}
                   <td className="px-2 py-1.5 tabular-nums">
-                    {game.toi ?? "—"}
+                    {game.didNotPlay ? "-" : (game.toi ?? "-")}
                   </td>
                 </tr>
               );
@@ -142,8 +146,8 @@ export function PlayerGameLog({
         </p>
       )}
       <p className="text-xs text-slate-500">
-        NHL regular-season and playoff appearances. — indicates an unavailable
-        stat.
+        NHL regular season and playoffs. Rows of - indicate games not played;
+        individual - values indicate unavailable stats.
       </p>
     </section>
   );

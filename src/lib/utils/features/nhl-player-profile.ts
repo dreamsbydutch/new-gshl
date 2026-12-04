@@ -84,3 +84,32 @@ export function projectNhlPlayerProfile(
       .sort((a, b) => b.season - a.season || a.gameTypeId - b.gameTypeId),
   };
 }
+
+/** Keep career-year gaps visible in both regular-season and playoff views. */
+export function nhlHistoryRows(
+  totals: z.infer<typeof nhlPlayerProfileSchema>["seasonTotals"],
+  phase: number,
+) {
+  const seasons = totals
+    .filter(
+      (row) => row.leagueAbbrev === "NHL" && [2, 3].includes(row.gameTypeId),
+    )
+    .map((row) => Math.floor(row.season / 10000));
+  if (!seasons.length) return [];
+  const result: typeof totals = [];
+  for (let year = Math.max(...seasons); year >= Math.min(...seasons); year--) {
+    const season = year * 10000 + year + 1;
+    const rows = totals.filter(
+      (row) =>
+        row.season === season &&
+        row.gameTypeId === phase &&
+        row.leagueAbbrev === "NHL",
+    );
+    result.push(
+      ...(rows.length
+        ? rows
+        : [{ season, gameTypeId: phase, leagueAbbrev: "NHL" }]),
+    );
+  }
+  return result;
+}
