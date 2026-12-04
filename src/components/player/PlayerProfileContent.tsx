@@ -116,12 +116,12 @@ export function PlayerProfileContent({
   const { player, seasonId } = profile;
   const contextual = context.weekId && seasonId === context.seasonId;
   const tabs = [
-    ...(context.weekId ? [{ id: "performance", label: "This week" }] : []),
     { id: "overview", label: "Overview" },
-    { id: "nhl", label: "NHL stats" },
-    { id: "games", label: "Game log" },
-    { id: "history", label: "GSHL history" },
+    { id: "games", label: "Game Logs" },
+    { id: "history", label: "GSHL Stats" },
+    { id: "nhl", label: "NHL Stats" },
     { id: "news", label: "News" },
+    ...(context.weekId ? [{ id: "performance", label: "This week" }] : []),
   ];
   const phaseName = (phase: string) =>
     phase === "RS"
