@@ -65,7 +65,7 @@ void test("franchise pie combines season teams and phases by franchise ID withou
     playerFranchiseDays({
       ...summary,
       splits: [
-        { ...summary.splits[0]!, stats: { days: null } },
+        { ...summary.splits[0], stats: { days: null } },
         { ...summary.splits[1]!, stats: { days: "bad" } },
       ],
     }),
