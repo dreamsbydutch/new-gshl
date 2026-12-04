@@ -5,12 +5,12 @@ import { MATCHUP_CATEGORY_MAP } from "./matchup-details";
 /** Match the NHL log's year, not the season selected elsewhere in the popup. */
 export function playerGameLogColumns(
   seasonId: number,
-  seasons: readonly Pick<Season, "year" | "categories">[],
+  seasons: readonly { year: number | string; categories: Season["categories"] }[],
   goalie: boolean,
 ) {
   const categories = new Set(
     seasons
-      .find((season) => season.year === Math.floor(seasonId / 10000))
+      .find((season) => Number(season.year) === Math.floor(seasonId / 10000))
       ?.categories.map((category) => {
         const key = category.trim().toUpperCase();
         return key === "SV%" ? "SVP" : key === "+/-" ? "PM" : key;
