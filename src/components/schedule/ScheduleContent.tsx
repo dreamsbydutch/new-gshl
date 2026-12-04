@@ -30,7 +30,7 @@ export function ScheduleContent() {
 
   return (
     <div
-      className={`mx-auto w-full ${isTeamSchedule ? "max-w-5xl" : scheduleType === "week" ? "max-w-6xl" : "max-w-2xl"}`}
+      className={`mx-auto w-full ${isTeamSchedule ? "max-w-5xl" : scheduleType === "week" ? "max-w-6xl" : "max-w-[1600px]"}`}
     >
       {scheduleType === "week" && <WeeklySchedule />}
       {scheduleType === "nhl" && <NHLSchedule />}
