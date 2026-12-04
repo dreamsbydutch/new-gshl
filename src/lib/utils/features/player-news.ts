@@ -7,6 +7,7 @@ export const playerNewsSchema = z.object({
       headline: z.string(),
       date: z.string(),
       url: z.string().url(),
+      imageUrl: z.string().url().optional(),
     }),
   ),
 });
@@ -19,6 +20,10 @@ const sourceSchema = z.object({
       headline: z.string().optional(),
       contentDate: z.string(),
       tags: z.array(z.object({ slug: z.string() })),
+      thumbnail: z
+        .object({ templateUrl: z.string().optional() })
+        .nullish()
+        .catch(null),
     }),
   ),
 });
@@ -36,6 +41,21 @@ export function projectPlayerNews(value: unknown, playerId: string) {
         headline: item.headline ?? item.title,
         date: item.contentDate,
         url: `https://www.nhl.com/news/${item.slug}`,
+        imageUrl: newsImageUrl(item.thumbnail?.templateUrl),
       })),
   };
+}
+
+function newsImageUrl(template?: string): string | undefined {
+  if (!template) return undefined;
+  try {
+    const url = new URL(
+      template.replace("{formatInstructions}", "t_ratio16_9-size20"),
+    );
+    return url.protocol === "https:" && url.hostname === "media.d3.nhle.com"
+      ? url.href
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }

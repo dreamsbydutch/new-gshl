@@ -8,7 +8,10 @@ import { useSeasons } from "../main/useSeason";
 import { useTeams } from "../main/useTeam";
 import { useWeeks } from "../main/useWeek";
 import { useContracts } from "../main/useContract";
-import { useNhlPlayerProfile } from "../main/useNhlPlayerProfile";
+import {
+  useNhlPlayerProfile,
+  useNhlPlayerStats,
+} from "../main/useNhlPlayerProfile";
 
 export function usePlayerProfile(
   playerId: string,
@@ -53,6 +56,7 @@ export function usePlayerProfile(
   });
   const player = playerQuery.data[0];
   const nhl = useNhlPlayerProfile(player?.nhlApiId);
+  const nhlStats = useNhlPlayerStats(player?.nhlApiId, tab === "nhl");
   const seasonTotals = stats.totals;
   const weekly = [...stats.weekly].sort(
     (a, b) =>
@@ -64,6 +68,7 @@ export function usePlayerProfile(
   return {
     player,
     nhl,
+    nhlStats,
     contracts: contracts.data,
     seasons: seasons.data.filter((season) => !season.nhlOnly),
     seasonId,

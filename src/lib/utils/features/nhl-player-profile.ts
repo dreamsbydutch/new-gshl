@@ -40,6 +40,8 @@ export const nhlPlayerProfileSchema = z.object({
         pim: stat,
         powerPlayPoints: stat,
         shots: stat,
+        hits: stat,
+        blockedShots: stat,
         shootingPctg: stat,
         wins: stat,
         losses: stat,
@@ -47,6 +49,7 @@ export const nhlPlayerProfileSchema = z.object({
         goalsAgainst: stat,
         goalsAgainstAvg: stat,
         shotsAgainst: stat,
+        saves: stat,
         savePctg: stat,
         shutouts: stat,
       }),
@@ -67,6 +70,11 @@ export function projectNhlPlayerProfile(
         const team = teams.find((t) => t.fullName === row.teamName?.default);
         return {
           ...row,
+          saves:
+            row.saves ??
+            (row.shotsAgainst != null && row.goalsAgainst != null
+              ? row.shotsAgainst - row.goalsAgainst
+              : null),
           teamLogo:
             team && /^[A-Z]{2,3}$/.test(team.triCode)
               ? `https://assets.nhle.com/logos/nhl/svg/${team.triCode}_light.svg`

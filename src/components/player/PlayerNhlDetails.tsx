@@ -1,3 +1,5 @@
+"use client";
+import { useState } from "react";
 import type { NhlPlayerProfile } from "@gshl-lib/types/nhl-player-profile";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
@@ -11,6 +13,7 @@ export function PlayerNhlDetails({
   loading: boolean;
   error?: string;
 }) {
+  const [phase, setPhase] = useState(2);
   if (loading) return <p role="status">Loading NHL information…</p>;
   if (!data)
     return (
@@ -22,11 +25,10 @@ export function PlayerNhlDetails({
   const columns = goalie
     ? ([
         "gamesPlayed",
-        "gamesStarted",
         "wins",
-        "losses",
         "goalsAgainst",
         "goalsAgainstAvg",
+        "saves",
         "shotsAgainst",
         "savePctg",
         "shutouts",
@@ -40,7 +42,8 @@ export function PlayerNhlDetails({
         "pim",
         "powerPlayPoints",
         "shots",
-        "shootingPctg",
+        "hits",
+        "blockedShots",
       ] as const);
   const labels: Record<string, string> = {
     gamesPlayed: "GP",
@@ -57,44 +60,66 @@ export function PlayerNhlDetails({
     losses: "L",
     goalsAgainst: "GA",
     goalsAgainstAvg: "GAA",
+    hits: "HIT",
+    blockedShots: "BLK",
+    saves: "SV",
     shotsAgainst: "SA",
     savePctg: "SV%",
     shutouts: "SO",
   };
+  const rows = data.seasonTotals.filter((row) => row.gameTypeId === phase);
   return (
     <section className="space-y-4">
       <h3 className="text-lg font-semibold">NHL season history</h3>
       <p className="text-xs text-slate-500">
-        Official NHL totals, independent of GSHL lineup counting. Regular season
-        and playoff rows stay separate.
+        Official NHL totals. A dash means the NHL source has no value for that
+        category.
       </p>
+      <div
+        role="group"
+        aria-label="NHL season type"
+        className="inline-flex rounded-lg bg-slate-100 p-1"
+      >
+        {[
+          { id: 2, label: "Regular season" },
+          { id: 3, label: "Playoffs" },
+        ].map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={phase === option.id}
+            onClick={() => setPhase(option.id)}
+            className={`rounded-md px-3 py-2 text-xs font-medium ${phase === option.id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-white"}`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
       <div className="overflow-x-auto rounded-xl border">
         <table className="w-full whitespace-nowrap text-right text-xs">
           <caption className="sr-only">NHL season statistics</caption>
           <thead className="bg-slate-50">
             <tr>
-              <th scope="col" className="p-3 text-left">
+              <th scope="col" className="px-2 py-1.5 text-left">
                 Season / team
               </th>
-              <th scope="col" className="p-3">
-                Phase
-              </th>
               {columns.map((c) => (
-                <th scope="col" key={c} className="p-3">
+                <th scope="col" key={c} className="px-2 py-1.5">
                   {labels[c]}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {data.seasonTotals.map((row, index) => (
+            {rows.map((row, index) => (
               <tr
                 className="border-t"
                 key={`${row.season}:${row.gameTypeId}:${row.sequence ?? index}:${index}`}
               >
-                <th scope="row" className="p-3 text-left">
+                <th scope="row" className="px-2 py-1.5 text-left">
                   <div className="flex items-center gap-2">
                     <PlayerTeamLogo
+                      size={22}
                       src={row.teamLogo}
                       name={row.teamName?.default ?? "NHL team"}
                     />
@@ -104,22 +129,11 @@ export function PlayerNhlDetails({
                     </span>
                   </div>
                 </th>
-                <td className="p-3">
-                  {row.gameTypeId === 3 ? "Playoffs" : "Regular season"}
-                </td>
                 {columns.map((c) => (
-                  <td key={c} className="p-3 tabular-nums">
+                  <td key={c} className="px-2 py-1.5 tabular-nums">
                     {formatPlayerProfileStat(
-                      c === "shootingPctg" && row[c] != null
-                        ? row[c] * 100
-                        : row[c],
-                      c === "savePctg"
-                        ? 3
-                        : c === "shootingPctg"
-                          ? 1
-                          : c === "goalsAgainstAvg"
-                            ? 2
-                            : 0,
+                      row[c],
+                      c === "savePctg" ? 3 : c === "goalsAgainstAvg" ? 2 : 0,
                     )}
                   </td>
                 ))}
@@ -128,9 +142,9 @@ export function PlayerNhlDetails({
           </tbody>
         </table>
       </div>
-      {!data.seasonTotals.length && (
+      {!rows.length && (
         <p className="text-sm text-slate-500">
-          No NHL season totals available.
+          No NHL totals available for this season type.
         </p>
       )}
       <p className="text-xs text-slate-500">

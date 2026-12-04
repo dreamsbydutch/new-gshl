@@ -11,6 +11,7 @@ import { PlayerGshlHistory } from "./PlayerGshlHistory";
 import { PlayerNhlDetails } from "./PlayerNhlDetails";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import { PlayerRecentNews } from "./PlayerRecentNews";
+import { PlayerGameLog } from "./PlayerGameLog";
 import { PlayerProfileHeader } from "./PlayerProfileHeader";
 
 const skaterColumns = [
@@ -119,6 +120,7 @@ export function PlayerProfileContent({
     { id: "overview", label: "Overview" },
     { id: "stats", label: "GSHL stats" },
     { id: "nhl", label: "NHL stats" },
+    { id: "games", label: "Game log" },
     { id: "history", label: "GSHL history" },
     { id: "news", label: "News" },
   ];
@@ -341,6 +343,12 @@ export function PlayerProfileContent({
               </>
             )}
             {tab === "news" && <PlayerRecentNews nhlApiId={player.nhlApiId} />}
+            {tab === "games" && (
+              <PlayerGameLog
+                nhlApiId={player.nhlApiId}
+                goalie={player.posGroup === "G"}
+              />
+            )}
             {tab === "history" && (
               <PlayerGshlHistory
                 playerId={playerId}
@@ -350,9 +358,9 @@ export function PlayerProfileContent({
             )}
             {tab === "nhl" && (
               <PlayerNhlDetails
-                data={profile.nhl.data}
-                loading={profile.nhl.isLoading}
-                error={profile.nhl.error}
+                data={profile.nhlStats.data}
+                loading={profile.nhlStats.isLoading}
+                error={profile.nhlStats.error}
               />
             )}
             {["overview", "stats", "performance"].includes(tab) && (
