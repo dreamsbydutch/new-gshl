@@ -1,21 +1,30 @@
-﻿import { ArrowUpRight } from "lucide-react";
+﻿import { ShieldCheck, Users, Wallet, Trophy } from "lucide-react";
 import { SectionHeading } from "@gshl-components/ui/SectionHeading";
 
 const links = [
   {
-    label: "Daily Faceoff starting goalies",
-    description: "Check projected and confirmed starters.",
+    label: "Starting goalies",
+    accessibleLabel: "Daily Faceoff starting goalies",
     href: "https://www.dailyfaceoff.com/starting-goalies",
+    icon: ShieldCheck,
   },
   {
-    label: "Daily Faceoff line combinations",
-    description: "Forward lines, defensive pairs and special teams.",
+    label: "Line combos",
+    accessibleLabel: "Daily Faceoff line combinations",
     href: "https://www.dailyfaceoff.com/teams",
+    icon: Users,
   },
   {
     label: "PuckPedia",
-    description: "NHL contracts, salary caps and rosters.",
+    accessibleLabel: "PuckPedia",
     href: "https://puckpedia.com/",
+    icon: Wallet,
+  },
+  {
+    label: "Yahoo league",
+    accessibleLabel: "GSHL Yahoo league",
+    href: "https://hockey.fantasysports.yahoo.com/hockey/44541",
+    icon: Trophy,
   },
 ];
 
@@ -25,32 +34,23 @@ export function HockeyQuickLinksCard() {
       aria-labelledby="hockey-quick-links-heading"
       className="gshl-section"
     >
-      <SectionHeading
-        id="hockey-quick-links-heading"
-        title="Hockey quick links"
-      />
-      <ul className="mx-auto max-w-sm divide-y divide-slate-100">
-        {links.map((link) => (
-          <li key={link.href}>
+      <SectionHeading id="hockey-quick-links-heading" title="Quick links" />
+      <ul className="mx-auto grid max-w-sm grid-cols-2 gap-2 py-2">
+        {links.map(({ label, accessibleLabel, href, icon: Icon }) => (
+          <li key={href}>
             <a
-              href={link.href}
+              href={href}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={`${link.label} (opens in a new tab)`}
-              className="flex min-h-11 items-center justify-between gap-3 rounded py-3 text-slate-900 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+              aria-label={`${accessibleLabel} (opens in a new tab)`}
+              title={accessibleLabel}
+              className="flex min-h-14 items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-900 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
             >
-              <span>
-                <span className="block text-xs font-semibold">
-                  {link.label}
-                </span>
-                <span className="mt-0.5 block text-xs text-slate-500">
-                  {link.description}
-                </span>
-              </span>
-              <ArrowUpRight
-                className="h-4 w-4 shrink-0 text-slate-400"
+              <Icon
+                className="h-5 w-5 shrink-0 text-slate-500"
                 aria-hidden="true"
               />
+              <span>{label}</span>
             </a>
           </li>
         ))}
