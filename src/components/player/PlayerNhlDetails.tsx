@@ -4,12 +4,10 @@ import { PlayerTeamLogo } from "./PlayerTeamLogo";
 
 export function PlayerNhlDetails({
   data,
-  bio = false,
   loading,
   error,
 }: {
   data?: NhlPlayerProfile;
-  bio?: boolean;
   loading: boolean;
   error?: string;
 }) {
@@ -19,30 +17,6 @@ export function PlayerNhlDetails({
       <p role="status" className="text-sm text-slate-500">
         {error ?? "No NHL player ID is available for this player."}
       </p>
-    );
-  if (bio)
-    return (
-      <section>
-        <h3 className="mb-4 text-lg font-semibold">NHL bio</h3>
-        <dl className="grid grid-cols-2 gap-4 rounded-xl bg-slate-50 p-4 text-sm">
-          {(
-            [
-              ["Birthday", data.birthDate],
-              ["Birthplace", data.birthCity?.default],
-              ["Country", data.birthCountry],
-              ["Height (in)", data.heightInInches],
-              ["Weight (lb)", data.weightInPounds],
-              ["Shoots / catches", data.shootsCatches],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs text-slate-500">{label}</dt>
-              <dd className="mt-1 font-medium">{value ?? "Unavailable"}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-3 text-xs text-slate-500">Source: NHL API</p>
-      </section>
     );
   const goalie = data.position === "G";
   const columns = goalie

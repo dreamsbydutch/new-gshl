@@ -14,6 +14,7 @@ export const nhlPlayerProfileSchema = z.object({
   birthDate: z.string().nullish(),
   birthCountry: z.string().nullish(),
   birthCity: text,
+  birthStateProvince: text,
   shootsCatches: z.string().nullish(),
   heightInInches: stat,
   weightInPounds: stat,

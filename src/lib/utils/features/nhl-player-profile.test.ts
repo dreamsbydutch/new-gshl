@@ -4,6 +4,7 @@ import { projectNhlPlayerProfile } from "./nhl-player-profile";
 void test("NHL profile exposes only NHL seasons with API-derived team logos", () => {
   const profile = projectNhlPlayerProfile(
     {
+      birthStateProvince: { default: "Ontario" },
       seasonTotals: [
         {
           season: 20252026,
@@ -18,6 +19,7 @@ void test("NHL profile exposes only NHL seasons with API-derived team logos", ()
     [{ fullName: "Edmonton Oilers", triCode: "EDM" }],
   );
   assert.equal(profile.seasonTotals.length, 1);
+  assert.equal(profile.birthStateProvince?.default, "Ontario");
   assert.equal(profile.seasonTotals[0]?.points, 100);
   assert.equal(
     profile.seasonTotals[0]?.teamLogo,

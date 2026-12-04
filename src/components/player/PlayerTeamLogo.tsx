@@ -17,8 +17,8 @@ export function PlayerTeamLogo({
   return (
     <span
       title={name}
-      className="inline-flex shrink-0 items-center justify-center rounded-lg bg-white p-1 align-middle"
-      style={{ width: size + 8, height: size + 8 }}
+      className="inline-flex shrink-0 items-center justify-center align-middle"
+      style={{ width: size, height: size }}
     >
       {src && src !== failed ? (
         <Image

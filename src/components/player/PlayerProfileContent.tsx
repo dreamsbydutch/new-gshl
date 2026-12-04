@@ -120,7 +120,6 @@ export function PlayerProfileContent({
     { id: "stats", label: "GSHL stats" },
     { id: "nhl", label: "NHL stats" },
     { id: "history", label: "GSHL history" },
-    { id: "bio", label: "Bio" },
     { id: "news", label: "News" },
   ];
   const phaseName = (phase: string) =>
@@ -155,12 +154,14 @@ export function PlayerProfileContent({
   }));
   return (
     <>
-      {player && (
+      {player ? (
         <PlayerProfileHeader
           player={player}
           nhl={profile.nhl.data}
           context={context}
         />
+      ) : (
+        <div aria-hidden="true" className="h-14 shrink-0 bg-slate-950" />
       )}
       <nav
         aria-label="Player profile sections"
@@ -349,14 +350,6 @@ export function PlayerProfileContent({
             )}
             {tab === "nhl" && (
               <PlayerNhlDetails
-                data={profile.nhl.data}
-                loading={profile.nhl.isLoading}
-                error={profile.nhl.error}
-              />
-            )}
-            {tab === "bio" && (
-              <PlayerNhlDetails
-                bio
                 data={profile.nhl.data}
                 loading={profile.nhl.isLoading}
                 error={profile.nhl.error}
