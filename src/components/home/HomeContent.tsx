@@ -7,6 +7,7 @@ import { useHomeDashboard } from "@gshl-hooks/features/useHomeDashboard";
 import { WeeklyEditionHomeCard } from "@gshl-components/headlines/WeeklyEditionHomeCard";
 import { SectionHeading } from "@gshl-components/ui/SectionHeading";
 import { MasonryGrid } from "@gshl-components/ui/MasonryGrid";
+import { HockeyQuickLinksCard } from "./HockeyQuickLinksCard";
 import { NHLScheduleHomeCard } from "./NHLScheduleHomeCard";
 import { NHLStandingsHomeCard } from "./NHLStandingsHomeCard";
 import { DraftHubCard } from "./DraftHubCard";
@@ -120,6 +121,7 @@ export function HomeContent() {
         {view.season ? (
           <PowerRankingsHomeCard seasonId={view.season.id} />
         ) : null}
+        <HockeyQuickLinksCard />
         <NHLScheduleHomeCard />
         {view.season ? (
           <NHLStandingsHomeCard

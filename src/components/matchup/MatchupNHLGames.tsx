@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { useMatchupNHLGames } from "@gshl-hooks/features/useMatchupNHLGames";
 import { useInjuryReport } from "@gshl-hooks/main/useInjuryReport";
@@ -49,6 +50,16 @@ export function MatchupNHLGames({
             {schedule.selectedDay?.dateLabel}
           </span>
         </div>
+        <a
+          href="https://www.dailyfaceoff.com/starting-goalies"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Daily Faceoff starting goalies (opens in a new tab)"
+          className="flex min-h-11 items-center justify-between gap-2 border-b border-slate-100 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500"
+        >
+          Daily Faceoff starting goalies
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        </a>
         {schedule.selectedDay &&
           schedule.data?.published &&
           !schedule.isLoading && (
