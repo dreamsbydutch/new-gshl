@@ -18,7 +18,7 @@ export function usePlayerProfile(
   context: PlayerProfileContext,
   tab = "overview",
 ) {
-  const loadStats = ["overview", "stats", "performance"].includes(tab);
+  const loadStats = ["overview", "performance"].includes(tab);
   const playerQuery = usePlayersByIds([playerId]);
   const seasons = useSeasons({ orderBy: { year: "desc" } });
   const [selectedSeason, setSelectedSeason] = useState(context.seasonId);

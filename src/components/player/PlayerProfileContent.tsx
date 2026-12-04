@@ -118,7 +118,6 @@ export function PlayerProfileContent({
   const tabs = [
     ...(context.weekId ? [{ id: "performance", label: "This week" }] : []),
     { id: "overview", label: "Overview" },
-    { id: "stats", label: "GSHL stats" },
     { id: "nhl", label: "NHL stats" },
     { id: "games", label: "Game log" },
     { id: "history", label: "GSHL history" },
@@ -197,18 +196,14 @@ export function PlayerProfileContent({
           <p role="status">This player is no longer available.</p>
         ) : (
           <div className="space-y-5">
-            {["overview", "stats", "performance"].includes(tab) && (
+            {["overview", "performance"].includes(tab) && (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-lg font-semibold">
                   {tab === "performance"
                     ? (context.weekLabel ?? "Selected week")
-                    : tab === "history"
-                      ? "GSHL season history"
-                      : tab === "stats"
-                        ? "GSHL stats"
-                        : "Season overview"}
+                    : "Season overview"}
                 </h3>
-                {tab !== "history" && tab !== "performance" && (
+                {tab === "overview" && (
                   <label className="text-xs text-slate-500">
                     Season{" "}
                     <select
@@ -325,23 +320,6 @@ export function PlayerProfileContent({
                 </div>
               </>
             )}
-            {tab === "stats" && (
-              <>
-                <StatsTable
-                  rows={totalRows}
-                  goalie={player.posGroup === "G"}
-                  period="playerTotalStatLines"
-                  caption="Season GSHL totals"
-                />
-                <h4 className="font-semibold">Weekly results</h4>
-                <StatsTable
-                  rows={weeklyRows}
-                  goalie={player.posGroup === "G"}
-                  period="playerWeekStatLines"
-                  caption="Weekly GSHL results"
-                />
-              </>
-            )}
             {tab === "news" && <PlayerRecentNews nhlApiId={player.nhlApiId} />}
             {tab === "games" && (
               <PlayerGameLog
@@ -364,7 +342,7 @@ export function PlayerProfileContent({
                 error={profile.nhlStats.error}
               />
             )}
-            {["overview", "stats", "performance"].includes(tab) && (
+            {["overview", "performance"].includes(tab) && (
               <p className="text-xs text-slate-500">
                 GSHL lineup stats, not full NHL totals. GP = games played; GS =
                 counted starts. Missing records display as —.
