@@ -14,9 +14,17 @@ export interface PlayerHistoryEvent {
 }
 export interface PlayerHistoryTeam {
   id: string;
+  franchiseId?: string;
   name: string;
   seasonId: string;
   logoUrl: string | null;
+}
+
+export interface PlayerFranchiseDays {
+  franchiseId: string;
+  name: string;
+  logoUrl: string | null;
+  days: number;
 }
 export interface PlayerHistorySplit {
   id: string;

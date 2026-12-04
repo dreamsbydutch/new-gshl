@@ -3,6 +3,11 @@ import { useState } from "react";
 import { usePlayerHistory } from "@gshl-hooks/main/usePlayerHistory";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
+import { PlayerFranchiseDaysChart } from "./PlayerFranchiseDaysChart";
+import {
+  gshlHistoryRows,
+  playerFranchiseDays,
+} from "@gshl-utils/features/player-gshl-history";
 
 export function PlayerGshlHistory({
   playerId,
@@ -19,6 +24,7 @@ export function PlayerGshlHistory({
       ? summaryQuery.data
       : undefined;
   const [chosenSeason, setChosenSeason] = useState(initialSeasonId);
+  const [phase, setPhase] = useState("RS");
   const seasonId = summary?.seasons.some((s) => s.id === chosenSeason)
     ? chosenSeason
     : summary?.seasons[0]?.id;
@@ -30,9 +36,8 @@ export function PlayerGshlHistory({
   if (summaryQuery.error) return <p role="alert">{summaryQuery.error}</p>;
   if (!summary) return <p role="status">Loading GSHL career history…</p>;
   const columns = goalie
-    ? ["days", "GP", "GS", "W", "GA", "GAA", "SV", "SA", "SVP", "SO", "Rating"]
+    ? ["GP", "GS", "W", "GA", "GAA", "SV", "SA", "SVP", "SO", "Rating"]
     : [
-        "days",
         "GP",
         "GS",
         "G",
@@ -50,28 +55,31 @@ export function PlayerGshlHistory({
     ...summary.events.filter((e) => e.seasonId === seasonId),
     ...(activity?.events ?? []),
   ].sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
+  const rows = gshlHistoryRows(summary, phase);
+  const franchiseDays = playerFranchiseDays(summary);
   return (
     <section className="space-y-5">
       <h3 className="text-lg font-semibold">GSHL career history</h3>
-      <div>
-        <h4 className="mb-2 text-sm font-semibold">Teams played for</h4>
-        <div className="flex flex-wrap gap-2">
-          {summary.teams
-            .filter((team) =>
-              summary.splits.some((row) => row.teamId === team.id),
-            )
-            .map((team) => (
-              <div
-                key={team.id}
-                className="flex flex-col items-center rounded-xl border p-2"
-              >
-                <PlayerTeamLogo src={team.logoUrl} name={team.name} size={36} />
-                <span className="mt-1 text-[10px] text-slate-500">
-                  {summary.seasons.find((s) => s.id === team.seasonId)?.name}
-                </span>
-              </div>
-            ))}
-        </div>
+      <div
+        role="group"
+        aria-label="GSHL season type"
+        className="inline-flex flex-wrap rounded-lg bg-slate-100 p-1"
+      >
+        {[
+          { id: "RS", label: "Regular season" },
+          { id: "PO", label: "Playoffs" },
+          { id: "LT", label: "Losers tournament" },
+        ].map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={phase === option.id}
+            onClick={() => setPhase(option.id)}
+            className={`rounded-md px-3 py-2 text-xs font-medium ${phase === option.id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-white"}`}
+          >
+            {option.label}
+          </button>
+        ))}
       </div>
       <div className="overflow-x-auto rounded-xl border">
         <table className="w-full whitespace-nowrap text-right text-xs">
@@ -80,49 +88,51 @@ export function PlayerGshlHistory({
           </caption>
           <thead className="bg-slate-50">
             <tr>
-              <th className="p-3 text-left" scope="col">
+              <th className="px-2 py-1.5 text-left" scope="col">
                 Season / team
               </th>
-              <th scope="col" className="p-3">
-                Phase
-              </th>
               {columns.map((key) => (
-                <th scope="col" className="p-3" key={key}>
+                <th scope="col" className="px-2 py-1.5" key={key}>
                   {key === "Rating"
                     ? "Rating / 100"
-                    : key === "days"
-                      ? "Roster days"
-                      : key}
+                    : key === "PM"
+                      ? "+/−"
+                      : key === "SVP"
+                        ? "SV%"
+                        : key}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {summary.splits.map((row) => {
+            {rows.map((row) => {
               const team = summary.teams.find((t) => t.id === row.teamId);
               return (
                 <tr key={row.id} className="border-t">
-                  <th scope="row" className="p-3 text-left">
+                  <th scope="row" className="px-2 py-1.5 text-left">
                     <div className="flex items-center gap-2">
-                      <PlayerTeamLogo
-                        src={team?.logoUrl}
-                        name={team?.name ?? "Unknown team"}
-                      />
+                      {row.teamId ? (
+                        <PlayerTeamLogo
+                          size={22}
+                          src={team?.logoUrl}
+                          name={team?.name ?? "Unknown team"}
+                        />
+                      ) : (
+                        <span
+                          className="inline-block w-[22px] text-center text-slate-600"
+                          aria-label="No team recorded"
+                        >
+                          -
+                        </span>
+                      )}
                       <span>
                         {summary.seasons.find((s) => s.id === row.seasonId)
                           ?.name ?? "Historical season"}
                       </span>
                     </div>
                   </th>
-                  <td className="p-3">
-                    {row.phase === "RS"
-                      ? "Regular season"
-                      : row.phase === "PO"
-                        ? "Playoffs"
-                        : "Losers tournament"}
-                  </td>
                   {columns.map((key) => (
-                    <td key={key} className="p-3 tabular-nums">
+                    <td key={key} className="px-2 py-1.5 tabular-nums">
                       {formatPlayerProfileStat(
                         row.stats[key],
                         key === "SVP"
@@ -132,7 +142,7 @@ export function PlayerGshlHistory({
                             : key === "Rating"
                               ? 1
                               : 0,
-                      )}
+                      ).replace("—", "-")}
                     </td>
                   ))}
                 </tr>
@@ -147,7 +157,7 @@ export function PlayerGshlHistory({
         </p>
       )}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-semibold">Transactions</h4>
+        <h4 className="font-semibold">Transaction timeline</h4>
         <label className="text-xs">
           Season{" "}
           <select
@@ -173,11 +183,18 @@ export function PlayerGshlHistory({
           {activityQuery.error}
         </p>
       )}
-      <ol className="divide-y rounded-xl border">
+      <ol className="ml-2 border-l-2 border-slate-200">
         {events.map((event) => {
           const team = summary.teams.find((t) => t.id === event.teamId);
           return (
-            <li key={event.id} className="flex items-center gap-3 p-3">
+            <li
+              key={event.id}
+              className="relative flex items-center gap-3 py-4 pl-5"
+            >
+              <span
+                aria-hidden="true"
+                className={`absolute -left-[7px] top-6 h-3 w-3 rounded-full border-2 border-white ${event.type === "trade" ? "bg-violet-600" : event.type === "drop" ? "bg-rose-600" : event.type === "add" ? "bg-emerald-600" : "bg-cyan-700"}`}
+              />
               {event.fromTeamId && (
                 <>
                   <span className="sr-only">From</span>
@@ -205,7 +222,21 @@ export function PlayerGshlHistory({
                   {event.type === "trade" ? "Traded" : event.detail}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  {event.date ?? "Draft date not recorded"}
+                  {event.date ? (
+                    <time dateTime={event.date}>
+                      {new Date(`${event.date}T12:00:00Z`).toLocaleDateString(
+                        "en-US",
+                        {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                          timeZone: "UTC",
+                        },
+                      )}
+                    </time>
+                  ) : (
+                    "Date unavailable"
+                  )}
                   {event.type === "signing" && !event.teamId
                     ? " · Original signing team unverified"
                     : ""}
@@ -223,6 +254,7 @@ export function PlayerGshlHistory({
           No recorded transactions in this season.
         </p>
       )}
+      <PlayerFranchiseDaysChart entries={franchiseDays} />
       <p className="text-xs text-slate-500">
         GSHL roster days and counted stats. Transactions are shown for the
         selected season.{" "}

@@ -131,6 +131,15 @@ void test("a transferred contract is never attributed to the acquiring owner as 
     2,
     "Draft identity remains available for transaction logos",
   );
+  assert.equal(
+    result.teams.find((team) => team.id === "t2")?.franchiseId,
+    "f2",
+  );
+  assert.equal(
+    fixture.reads.length,
+    3,
+    "Franchise identity reuses existing summary reads",
+  );
 });
 
 void test("trade events retain both recorded team logos without reading extra team documents", async () => {

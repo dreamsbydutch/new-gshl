@@ -76,6 +76,7 @@ export const summary = query({
         ? [
             {
               id: team._id,
+              franchiseId: team.franchiseId,
               seasonId: team.seasonId,
               name:
                 franchises.find((f) => f?._id === team.franchiseId)?.name ??
