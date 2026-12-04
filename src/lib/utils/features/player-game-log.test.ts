@@ -3,7 +3,40 @@ import test from "node:test";
 import {
   combinePlayerGameLogs,
   fillMissedPlayerGames,
+  playerGameLogColumns,
 } from "./player-game-log";
+
+void test("game logs use the logged season's scoring categories in standard order", () => {
+  const seasons = [
+    { year: 2026, categories: ["SV%", "BLK", "W", "GAA", "G", "HIT"] },
+    { year: 2025, categories: ["SO", "PIM", "+/-", "A"] },
+  ];
+  assert.deepEqual(
+    playerGameLogColumns(20262027, seasons, false).map((c) => c.field),
+    ["G", "HIT", "BLK"],
+  );
+  assert.deepEqual(
+    playerGameLogColumns(20252026, seasons, false).map((c) => c.field),
+    ["A", "PM", "PIM"],
+  );
+  assert.deepEqual(
+    playerGameLogColumns(20262027, seasons, true).map((c) => [
+      c.field,
+      c.index,
+      c.precision ?? 0,
+    ]),
+    [
+      ["W", 0, 0],
+      ["GAA", 2, 2],
+      ["SVP", 5, 3],
+    ],
+  );
+  assert.deepEqual(
+    playerGameLogColumns(20252026, seasons, true).map((c) => c.field),
+    ["SO"],
+  );
+  assert.deepEqual(playerGameLogColumns(20242025, seasons, false), []);
+});
 const game = (gameId: number, gameDate: string) => ({
   gameId,
   gameDate,

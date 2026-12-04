@@ -97,9 +97,7 @@ export function PlayerProfileHeader({
               <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-300 sm:text-sm [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:text-xs">
                 {jersey != null && <span>#{jersey}</span>}
                 <span>
-                  {nhl?.position ??
-                    player.nhlPos?.join(" / ") ??
-                    player.posGroup}
+                  {player.nhlPos?.length ? player.nhlPos.join(", ") : "-"}
                 </span>
                 {nhl?.shootsCatches && (
                   <span>

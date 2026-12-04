@@ -1,4 +1,28 @@
 import { z } from "zod";
+import type { Season } from "@gshl-types";
+import { MATCHUP_CATEGORY_MAP } from "./matchup-details";
+
+/** Match the NHL log's year, not the season selected elsewhere in the popup. */
+export function playerGameLogColumns(
+  seasonId: number,
+  seasons: readonly Pick<Season, "year" | "categories">[],
+  goalie: boolean,
+) {
+  const categories = new Set(
+    seasons
+      .find((season) => season.year === Math.floor(seasonId / 10000))
+      ?.categories.map((category) => {
+        const key = category.trim().toUpperCase();
+        return key === "SV%" ? "SVP" : key === "+/-" ? "PM" : key;
+      }),
+  );
+  const keys = goalie
+    ? (["W", "GA", "GAA", "SV", "SA", "SVP", "SO"] as const)
+    : (["G", "A", "P", "PM", "PIM", "PPP", "SOG", "HIT", "BLK"] as const);
+  return keys
+    .map((key, index) => ({ ...MATCHUP_CATEGORY_MAP[key], index }))
+    .filter((column) => categories.has(column.field));
+}
 const stat = z.number().finite().nullish();
 export const PLAYER_GAME_LOG_REFRESH_SECONDS = 900;
 export const playerGameLogSchema = z.object({

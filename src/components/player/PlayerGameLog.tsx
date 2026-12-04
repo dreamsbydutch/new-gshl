@@ -2,12 +2,16 @@
 import { usePlayerGameLog } from "@gshl-hooks/main/usePlayerGameLog";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
+import type { Season } from "@gshl-types";
+import { playerGameLogColumns } from "@gshl-utils/features/player-game-log";
 export function PlayerGameLog({
   nhlApiId,
   goalie,
+  seasons,
 }: {
   nhlApiId?: string | null;
   goalie: boolean;
+  seasons: readonly Pick<Season, "year" | "categories">[];
 }) {
   const query = usePlayerGameLog(nhlApiId);
   if (query.isLoading) return <p role="status">Loading NHL game log…</p>;
@@ -18,9 +22,7 @@ export function PlayerGameLog({
       </p>
     );
   const { seasonId, gameLog } = query.data;
-  const headers = goalie
-    ? ["W", "GA", "GAA", "SV", "SA", "SV%", "SO", "TOI"]
-    : ["G", "A", "P", "+/−", "PIM", "PPP", "SOG", "HIT", "BLK", "TOI"];
+  const columns = playerGameLogColumns(seasonId, seasons, goalie);
   return (
     <section className="space-y-3">
       <h3 className="text-lg font-semibold">
@@ -39,7 +41,12 @@ export function PlayerGameLog({
           <caption className="sr-only">NHL games, newest first</caption>
           <thead className="bg-slate-50">
             <tr>
-              {["Date", "Team", "Opponent", ...headers].map((label) => (
+              {[
+                "Date",
+                "Opponent",
+                ...columns.map((column) => column.label),
+                "TOI",
+              ].map((label) => (
                 <th scope="col" key={label} className="px-2 py-2">
                   {label}
                 </th>
@@ -95,13 +102,6 @@ export function PlayerGameLog({
                     </time>
                   </th>
                   <td className="px-2 py-1.5">
-                    <PlayerTeamLogo
-                      size={22}
-                      src={`https://assets.nhle.com/logos/nhl/svg/${game.teamAbbrev}_light.svg`}
-                      name={game.commonName?.default ?? game.teamAbbrev}
-                    />
-                  </td>
-                  <td className="px-2 py-1.5">
                     <span className="inline-flex items-center gap-1">
                       <span className="text-slate-400">
                         {game.homeRoadFlag === "R" ? "@" : "vs"}
@@ -116,18 +116,11 @@ export function PlayerGameLog({
                       />
                     </span>
                   </td>
-                  {values.map((value, index) => (
-                    <td
-                      key={headers[index]}
-                      className="px-2 py-1.5 tabular-nums"
-                    >
+                  {columns.map((column) => (
+                    <td key={column.field} className="px-2 py-1.5 tabular-nums">
                       {formatPlayerProfileStat(
-                        game.didNotPlay ? null : value,
-                        goalie && index === 5
-                          ? 3
-                          : goalie && index === 2
-                            ? 2
-                            : 0,
+                        game.didNotPlay ? null : values[column.index],
+                        column.precision ?? 0,
                       ).replace("—", "-")}
                     </td>
                   ))}
@@ -143,6 +136,11 @@ export function PlayerGameLog({
       {!gameLog.length && (
         <p className="text-sm text-slate-500">
           No NHL appearances recorded this season.
+        </p>
+      )}
+      {!columns.length && (
+        <p className="text-sm text-slate-500">
+          Scoring categories are unavailable for this season.
         </p>
       )}
       <p className="text-xs text-slate-500">

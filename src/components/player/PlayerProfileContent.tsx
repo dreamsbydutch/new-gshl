@@ -347,6 +347,7 @@ export function PlayerProfileContent({
               <PlayerGameLog
                 nhlApiId={player.nhlApiId}
                 goalie={player.posGroup === "G"}
+                seasons={profile.seasons}
               />
             )}
             {tab === "history" && (
