@@ -37,13 +37,19 @@ void test("empty schedules stay empty and Sunday pads back to Monday", () => {
 void test("date sorting groups playing teams first, GP toggles totals, and Team restores alphabetical order", () => {
   const teams = ["TOR", "MTL", "BOS"];
   const game = (away: string, home: string) => ({
-    awayTeam: { abbrev: away },
-    homeTeam: { abbrev: home },
+    id: 1,
+    season: 20262027,
+    gameType: 2,
+    startTimeUTC: "2026-11-30T18:00:00Z",
+    gameState: "FUT",
+    gameScheduleState: "OK",
+    awayTeam: { abbrev: away, placeName: { default: away } },
+    homeTeam: { abbrev: home, placeName: { default: home } },
   });
   const days = [
     { date: "2026-11-30", games: [game("TOR", "MTL")] },
     { date: "2026-12-01", games: [game("TOR", "BOS")] },
-  ] as Parameters<typeof sortNHLScheduleTeams>[1];
+  ] satisfies Parameters<typeof sortNHLScheduleTeams>[1];
   assert.deepEqual(sortNHLScheduleTeams(teams, days, { date: "2026-11-30" }), [
     "MTL",
     "TOR",
