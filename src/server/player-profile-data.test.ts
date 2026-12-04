@@ -11,7 +11,13 @@ void test("header skips supplemental stats; traded season stats retain team attr
     { id: 25, triCode: "DAL", fullName: "Dallas Stars" },
   ];
   globalThis.fetch = async (input) => {
-    const url = new URL(String(input));
+    const url = new URL(
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url,
+    );
     requests.push(url.href);
     let result: unknown;
     if (url.pathname.endsWith("/landing"))
@@ -70,7 +76,12 @@ void test("retired player log uses league season rather than last active season"
   const original = globalThis.fetch;
   const requests: string[] = [];
   globalThis.fetch = async (input) => {
-    const url = String(input);
+    const url =
+      typeof input === "string"
+        ? input
+        : input instanceof URL
+          ? input.href
+          : input.url;
     requests.push(url);
     return new Response(
       JSON.stringify(
