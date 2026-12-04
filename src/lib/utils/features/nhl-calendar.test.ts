@@ -1,6 +1,10 @@
 ﻿import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildNHLCalendarWeeks } from "./nhl-calendar";
+import {
+  buildNHLCalendarWeeks,
+  countNHLTeamGames,
+  sortNHLScheduleTeams,
+} from "./nhl-calendar";
 
 void test("merged scoring weeks retain all selected dates in Monday-Sunday grids", () => {
   const days = Array.from({ length: 12 }, (_, i) => ({
@@ -28,4 +32,39 @@ void test("empty schedules stay empty and Sunday pads back to Monday", () => {
   assert.equal(week?.length, 7);
   assert.equal(week?.[0]?.date, "2026-11-30");
   assert.equal(week?.[6]?.date, "2026-12-06");
+});
+
+void test("date sorting groups playing teams first, GP toggles totals, and Team restores alphabetical order", () => {
+  const teams = ["TOR", "MTL", "BOS"];
+  const game = (away: string, home: string) => ({
+    awayTeam: { abbrev: away },
+    homeTeam: { abbrev: home },
+  });
+  const days = [
+    { date: "2026-11-30", games: [game("TOR", "MTL")] },
+    { date: "2026-12-01", games: [game("TOR", "BOS")] },
+  ] as Parameters<typeof sortNHLScheduleTeams>[1];
+  assert.deepEqual(sortNHLScheduleTeams(teams, days, { date: "2026-11-30" }), [
+    "MTL",
+    "TOR",
+    "BOS",
+  ]);
+  assert.deepEqual(sortNHLScheduleTeams(teams, days, { games: "desc" }), [
+    "TOR",
+    "BOS",
+    "MTL",
+  ]);
+  assert.deepEqual(sortNHLScheduleTeams(teams, days, { games: "asc" }), [
+    "BOS",
+    "MTL",
+    "TOR",
+  ]);
+  assert.deepEqual(sortNHLScheduleTeams(teams, days, null), [
+    "BOS",
+    "MTL",
+    "TOR",
+  ]);
+  assert.equal(countNHLTeamGames("TOR", days), 2);
+  assert.equal(countNHLTeamGames("SEA", days), 0);
+  assert.deepEqual(teams, ["TOR", "MTL", "BOS"]);
 });

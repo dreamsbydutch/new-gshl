@@ -5,10 +5,18 @@ import Link from "next/link";
 import { useNHLScheduleData } from "@gshl-hooks/features/useNHLScheduleData";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { WeeklyScheduleSkeleton } from "@gshl-skeletons";
-import { buildNHLCalendarWeeks } from "@gshl-utils/features/nhl-calendar";
+import {
+  buildNHLCalendarWeeks,
+  countNHLTeamGames,
+  sortNHLScheduleTeams,
+} from "@gshl-utils/features/nhl-calendar";
+import { getNhlTeamLinesHref } from "@gshl-utils/domain/player";
 import { nhlGameStatus } from "@gshl-utils/features/nhl";
 
 export function NHLSchedule() {
+  const [teamSort, setTeamSort] = useState<
+    { date: string } | { games: "asc" | "desc" } | null
+  >(null);
   const [view, setView] = useState<"games" | "teams">("games");
   const {
     data,
@@ -23,7 +31,9 @@ export function NHLSchedule() {
   } = useNHLScheduleData();
   if (isLoading) return <WeeklyScheduleSkeleton />;
   return (
-    <div className="space-y-5 px-3 py-6">
+    <div
+      className={`space-y-5 py-6 ${view === "teams" ? "px-1 sm:px-3" : "px-3"}`}
+    >
       {error && (
         <p role="alert" className="text-center text-sm">
           {error}{" "}
@@ -81,12 +91,12 @@ export function NHLSchedule() {
                 @ = away / vs = home / - = off day
               </p>
               <div
-                className="overflow-x-auto rounded-lg border"
+                className="mx-auto w-max max-w-full overflow-x-auto rounded-lg border"
                 role="region"
                 aria-label="Team weekly schedule"
                 tabIndex={0}
               >
-                <table className="w-full min-w-[800px] border-collapse bg-white text-center text-xs">
+                <table className="w-max border-collapse bg-white text-center text-xs">
                   <caption className="sr-only">
                     NHL opponents by team and day
                   </caption>
@@ -94,109 +104,192 @@ export function NHLSchedule() {
                     <tr className="bg-gray-100">
                       <th
                         scope="col"
-                        className="sticky left-0 z-10 bg-gray-100 p-3 text-left"
+                        aria-sort={teamSort === null ? "ascending" : undefined}
+                        className="sticky left-0 z-10 bg-gray-100 p-1 text-left sm:px-3 sm:py-2"
                       >
-                        Team
+                        <button
+                          type="button"
+                          onClick={() => setTeamSort(null)}
+                          className="min-h-8 focus-visible:outline focus-visible:outline-2"
+                          aria-label="Sort teams alphabetically"
+                        >
+                          Team
+                        </button>
                       </th>
                       {days.map((day) => (
-                        <th key={day.date} scope="col" className="p-3">
-                          {new Intl.DateTimeFormat("en-US", {
-                            weekday: "long",
-                            month: "short",
-                            day: "numeric",
-                            timeZone: "UTC",
-                          }).format(new Date(day.date + "T12:00:00Z"))}
+                        <th
+                          key={day.date}
+                          scope="col"
+                          aria-sort={
+                            teamSort &&
+                            "date" in teamSort &&
+                            teamSort.date === day.date
+                              ? "descending"
+                              : undefined
+                          }
+                          className="whitespace-nowrap px-1 py-1 text-[10px] sm:px-3 sm:py-2 sm:text-xs"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setTeamSort({ date: day.date })}
+                            aria-label={`Sort teams playing on ${day.date} first`}
+                            className="min-h-8 focus-visible:outline focus-visible:outline-2"
+                          >
+                            <time dateTime={day.date}>
+                              <span className="block">
+                                {new Intl.DateTimeFormat("en-US", {
+                                  weekday: "short",
+                                  timeZone: "UTC",
+                                }).format(new Date(day.date + "T12:00:00Z"))}
+                              </span>
+                              <span className="block font-normal sm:hidden">
+                                {new Date(day.date + "T12:00:00Z").getUTCDate()}
+                              </span>
+                              <span className="hidden font-normal sm:block">
+                                {new Intl.DateTimeFormat("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                  timeZone: "UTC",
+                                }).format(new Date(day.date + "T12:00:00Z"))}
+                              </span>
+                            </time>
+                          </button>
                         </th>
                       ))}
+                      <th
+                        scope="col"
+                        aria-sort={
+                          teamSort && "games" in teamSort
+                            ? teamSort.games === "desc"
+                              ? "descending"
+                              : "ascending"
+                            : undefined
+                        }
+                        className="border-l px-1 py-1 text-[10px] sm:px-3 sm:py-2 sm:text-xs"
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setTeamSort((current) => ({
+                              games:
+                                current &&
+                                "games" in current &&
+                                current.games === "desc"
+                                  ? "asc"
+                                  : "desc",
+                            }))
+                          }
+                          aria-label="Sort by total games this week"
+                          className="min-h-8 focus-visible:outline focus-visible:outline-2"
+                        >
+                          GP
+                        </button>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    {teams.map((team) => (
-                      <tr key={team} className="border-t">
-                        <th
-                          scope="row"
-                          className="sticky left-0 z-10 bg-white p-3 text-left"
-                        >
-                          <span className="flex items-center gap-2">
-                            <NHLLogo
-                              team={{ name: team, logoUrl: "" }}
-                              size={24}
-                              className="!mx-0"
-                            />
-                            {team}
-                          </span>
-                        </th>
-                        {days.map((day) => {
-                          const games = day.games
-                            .filter(
-                              (g) =>
-                                g.awayTeam.abbrev === team ||
-                                g.homeTeam.abbrev === team,
-                            )
-                            .sort((a, b) =>
-                              a.startTimeUTC.localeCompare(b.startTimeUTC),
-                            );
-                          return (
-                            <td
-                              key={day.date}
-                              className={`border-l p-2 ${games.length ? "bg-blue-50" : "text-gray-400"}`}
+                    {sortNHLScheduleTeams(teams, data.gameWeek, teamSort).map(
+                      (team) => (
+                        <tr key={team} className="border-t">
+                          <th
+                            scope="row"
+                            className="sticky left-0 z-10 bg-white p-1 text-left sm:px-3 sm:py-1"
+                          >
+                            <a
+                              href={getNhlTeamLinesHref(team)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`${team} line combinations on Daily Faceoff (opens in a new tab)`}
+                              className="flex items-center justify-center gap-0 text-inherit no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:justify-start sm:gap-1.5"
                             >
-                              {games.length ? (
-                                games.map((game) => {
-                                  const away = game.awayTeam.abbrev === team;
-                                  const opponent = away
-                                    ? game.homeTeam
-                                    : game.awayTeam;
-                                  return (
-                                    <Link
-                                      key={game.id}
-                                      href={getMatchupHref(game.id)}
-                                      prefetch={false}
-                                      title={nhlGameStatus(game)}
-                                      aria-label={
-                                        team +
-                                        (away ? " at " : " versus ") +
-                                        opponent.abbrev +
-                                        ". " +
-                                        nhlGameStatus(game)
-                                      }
-                                      className="flex min-h-11 items-center justify-center gap-1 rounded font-semibold hover:bg-blue-100 focus-visible:ring-2"
-                                    >
-                                      {away ? "@" : "vs"}{" "}
-                                      <NHLLogo
-                                        team={{
-                                          name: opponent.abbrev,
-                                          logoUrl: "",
-                                        }}
-                                        size={22}
-                                        className="!mx-0"
-                                      />
-                                      {opponent.abbrev}
-                                    </Link>
-                                  );
-                                })
-                              ) : (
-                                <span
-                                  aria-label={
-                                    data.gameWeek.some(
+                              <NHLLogo
+                                team={{ name: team, logoUrl: "" }}
+                                size={24}
+                                className="!mx-0"
+                              />
+                              <span className="sr-only sm:not-sr-only">
+                                {team}
+                              </span>
+                            </a>
+                          </th>
+                          {days.map((day) => {
+                            const games = day.games
+                              .filter(
+                                (g) =>
+                                  g.awayTeam.abbrev === team ||
+                                  g.homeTeam.abbrev === team,
+                              )
+                              .sort((a, b) =>
+                                a.startTimeUTC.localeCompare(b.startTimeUTC),
+                              );
+                            return (
+                              <td
+                                key={day.date}
+                                className={`border-l p-0.5 sm:px-2 sm:py-1 ${games.length ? "bg-blue-50" : "text-gray-400"}`}
+                              >
+                                {games.length ? (
+                                  games.map((game) => {
+                                    const away = game.awayTeam.abbrev === team;
+                                    const opponent = away
+                                      ? game.homeTeam
+                                      : game.awayTeam;
+                                    return (
+                                      <Link
+                                        key={game.id}
+                                        href={getMatchupHref(game.id)}
+                                        prefetch={false}
+                                        title={nhlGameStatus(game)}
+                                        aria-label={
+                                          team +
+                                          (away ? " at " : " versus ") +
+                                          opponent.abbrev +
+                                          ". " +
+                                          nhlGameStatus(game)
+                                        }
+                                        className="flex min-h-8 items-center justify-center gap-0.5 rounded text-[10px] font-semibold hover:bg-blue-100 focus-visible:ring-2 sm:min-h-9 sm:gap-1 sm:text-xs"
+                                      >
+                                        {away ? "@" : "vs"}{" "}
+                                        <NHLLogo
+                                          team={{
+                                            name: opponent.abbrev,
+                                            logoUrl: "",
+                                          }}
+                                          size={22}
+                                          className="!mx-0"
+                                        />
+                                        <span className="hidden sm:inline">
+                                          {opponent.abbrev}
+                                        </span>
+                                      </Link>
+                                    );
+                                  })
+                                ) : (
+                                  <span
+                                    aria-label={
+                                      data.gameWeek.some(
+                                        (selected) =>
+                                          selected.date === day.date,
+                                      )
+                                        ? "No game"
+                                        : "Outside selected week"
+                                    }
+                                  >
+                                    {data.gameWeek.some(
                                       (selected) => selected.date === day.date,
                                     )
-                                      ? "No game"
-                                      : "Outside selected week"
-                                  }
-                                >
-                                  {data.gameWeek.some(
-                                    (selected) => selected.date === day.date,
-                                  )
-                                    ? "-"
-                                    : "N/A"}
-                                </span>
-                              )}
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
+                                      ? "-"
+                                      : "N/A"}
+                                  </span>
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="border-l px-1 py-0.5 font-semibold tabular-nums sm:px-3 sm:py-1">
+                            {countNHLTeamGames(team, data.gameWeek)}
+                          </td>
+                        </tr>
+                      ),
+                    )}
                   </tbody>
                 </table>
               </div>

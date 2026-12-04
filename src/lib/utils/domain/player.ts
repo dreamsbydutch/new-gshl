@@ -303,3 +303,15 @@ export function formatPlayerPositionList(
 
   return fallback;
 }
+
+/** Daily Faceoff uses the same franchise slugs as our NHL team catalog. */
+export function getNhlTeamLinesHref(team: string): string | undefined {
+  const identifier = team.trim().toUpperCase();
+  const slug = Object.entries(NHL_LOGO_IDENTIFIERS_BY_SLUG).find(
+    ([, identifiers]) =>
+      identifiers.some((value) => value.toUpperCase() === identifier),
+  )?.[0];
+  return slug
+    ? `https://www.dailyfaceoff.com/teams/${slug}/line-combinations`
+    : undefined;
+}

@@ -111,8 +111,19 @@ try {
   await page.screenshot({ path: "nhl-schedule-mobile.png", fullPage: true });
   await page.click('button[aria-pressed="false"]');
   await page.waitForSelector("table");
-  assert.equal(await page.$$eval("thead th", (els) => els.length), 8);
+  assert.equal(await page.$$eval("thead th", (els) => els.length), 9);
   assert.equal(await page.$$eval("tbody tr", (els) => els.length), 3);
+  assert.equal(
+    await page.$eval("tbody th a", (e) => e.getAttribute("href")),
+    "https://www.dailyfaceoff.com/teams/boston-bruins/line-combinations",
+  );
+  assert.equal(
+    await page.$eval(
+      "tbody th a",
+      (e) => getComputedStyle(e).textDecorationLine,
+    ),
+    "none",
+  );
   const rows = await page.$$eval("tbody tr", (els) =>
     els.map((e) => e.textContent),
   );
@@ -121,7 +132,7 @@ try {
   assert.equal(
     await page.$eval(
       "tbody tr:nth-child(2)",
-      (e) => e.querySelectorAll("a").length,
+      (e) => e.querySelectorAll("td a").length,
     ),
     0,
   );
@@ -132,14 +143,62 @@ try {
     true,
   );
   assert.equal(
-    await page.$eval('[role="region"]', (e) => e.scrollWidth > e.clientWidth),
+    await page.$eval('[role="region"]', (e) => e.scrollWidth <= e.clientWidth),
     true,
   );
+  assert.equal(
+    await page.$eval(
+      "tbody tr:first-child th > a > span:last-child",
+      (e) => getComputedStyle(e).position,
+    ),
+    "absolute",
+  );
+  assert.equal(
+    await page.$eval(
+      "tbody td a > span:last-child",
+      (e) => getComputedStyle(e).display,
+    ),
+    "none",
+  );
+  const rowTeams = () =>
+    page.$$eval("tbody th a", (els) =>
+      els.map((e) => e.getAttribute("aria-label").split(" ")[0]),
+    );
+  await page.click("thead th:nth-child(2) button");
+  assert.deepEqual(await rowTeams(), ["BOS", "TOR", "MTL"]);
+  await page.click("thead th:last-child button");
+  assert.deepEqual(await rowTeams(), ["BOS", "TOR", "MTL"]);
+  assert.equal(
+    await page.$eval(
+      "tbody tr:first-child td:last-child",
+      (e) => e.textContent,
+    ),
+    "2",
+  );
+  await page.click("thead th:last-child button");
+  assert.deepEqual(await rowTeams(), ["MTL", "BOS", "TOR"]);
+  await page.click("thead th:first-child button");
+  assert.deepEqual(await rowTeams(), ["BOS", "MTL", "TOR"]);
+  await page.screenshot({
+    path: "nhl-schedule-teams-mobile.png",
+    fullPage: true,
+  });
   await page.setViewport({ width: 1440, height: 1000 });
+  assert.equal(
+    await page.$eval("table", (e) => e.getBoundingClientRect().width < 1000),
+    true,
+  );
+  assert.notEqual(
+    await page.$eval(
+      "tbody a > span:last-child",
+      (e) => getComputedStyle(e).display,
+    ),
+    "none",
+  );
   await page.screenshot({ path: "nhl-schedule-teams.png", fullPage: true });
   assert.deepEqual(errors, []);
   console.log(
-    "PASS: Monday-Sunday desktop columns, chronological games, mobile stacking, team opponents/off days, and mobile table scrolling.",
+    "PASS: Monday-Sunday desktop columns, chronological games, mobile stacking, team opponents/off days, compact desktop width, and logo-only mobile cells.",
   );
 } finally {
   await browser.close();

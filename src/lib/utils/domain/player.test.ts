@@ -3,6 +3,7 @@ import test from "node:test";
 import type { NHLTeam } from "@gshl-types";
 import {
   findNhlTeamByAbbreviation,
+  getNhlTeamLinesHref,
   getPlayerNhlAbbreviations,
   resolveNhlTeamLogoUrl,
 } from "./player";
@@ -105,4 +106,20 @@ void test("prefers canonical catalog entries and falls back to alias-only catalo
   assert.equal(findNhlTeamByAbbreviation([alias, canonical], "NJ"), canonical);
   assert.equal(findNhlTeamByAbbreviation([alias], "NJD"), alias);
   assert.equal(findNhlTeamByAbbreviation([canonical], " nj "), canonical);
+});
+
+void test("Daily Faceoff lines links use catalog slugs and abbreviation aliases", () => {
+  assert.equal(
+    getNhlTeamLinesHref("TOR"),
+    "https://www.dailyfaceoff.com/teams/toronto-maple-leafs/line-combinations",
+  );
+  assert.equal(
+    getNhlTeamLinesHref(" mtl "),
+    "https://www.dailyfaceoff.com/teams/montreal-canadiens/line-combinations",
+  );
+  assert.equal(
+    getNhlTeamLinesHref("UTA"),
+    "https://www.dailyfaceoff.com/teams/utah-mammoth/line-combinations",
+  );
+  assert.equal(getNhlTeamLinesHref("unknown"), undefined);
 });

@@ -27,3 +27,39 @@ export function buildNHLCalendarWeeks(days: readonly Day[]): Day[][] {
   }
   return weeks;
 }
+
+export function countNHLTeamGames(team: string, days: readonly Day[]): number {
+  return days.reduce(
+    (count, day) =>
+      count +
+      day.games.filter(
+        (game) =>
+          game.awayTeam.abbrev === team || game.homeTeam.abbrev === team,
+      ).length,
+    0,
+  );
+}
+
+export function sortNHLScheduleTeams(
+  teams: readonly string[],
+  days: readonly Day[],
+  sort: { date: string } | { games: "asc" | "desc" } | null,
+): string[] {
+  return [...teams].sort((a, b) => {
+    if (sort && "date" in sort) {
+      const day = days.filter((day) => day.date === sort.date);
+      return (
+        Number(countNHLTeamGames(b, day) > 0) -
+          Number(countNHLTeamGames(a, day) > 0) || a.localeCompare(b)
+      );
+    }
+    if (sort && "games" in sort) {
+      const difference =
+        countNHLTeamGames(a, days) - countNHLTeamGames(b, days);
+      return (
+        (sort.games === "asc" ? difference : -difference) || a.localeCompare(b)
+      );
+    }
+    return a.localeCompare(b);
+  });
+}
