@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import { buildNHLCalendarWeeks } from "./nhl-calendar";
 
-test("merged scoring weeks retain all selected dates in Monday-Sunday grids", () => {
+void test("merged scoring weeks retain all selected dates in Monday-Sunday grids", () => {
   const days = Array.from({ length: 12 }, (_, i) => ({
     date: new Date(Date.UTC(2026, 9, 7 + i)).toISOString().slice(0, 10),
     games: [],
@@ -22,7 +22,7 @@ test("merged scoring weeks retain all selected dates in Monday-Sunday grids", ()
   assert.equal(JSON.stringify(days), before);
 });
 
-test("empty schedules stay empty and Sunday pads back to Monday", () => {
+void test("empty schedules stay empty and Sunday pads back to Monday", () => {
   assert.deepEqual(buildNHLCalendarWeeks([]), []);
   const [week] = buildNHLCalendarWeeks([{ date: "2026-12-06", games: [] }]);
   assert.equal(week?.length, 7);
