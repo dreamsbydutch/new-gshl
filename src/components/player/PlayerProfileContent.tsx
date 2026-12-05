@@ -111,7 +111,7 @@ export function PlayerProfileContent({
 }) {
   const [tab, setTab] = useState(context.weekId ? "performance" : "overview");
   const profile = usePlayerProfile(playerId, context, tab);
-  const { player, seasonId } = profile;
+  const { player, seasonId, nhlSnapshot, snapshot: gshlSnapshot } = profile;
   const contextual = context.weekId && seasonId === context.seasonId;
   const tabs = [
     { id: "overview", label: "Overview" },
@@ -164,23 +164,23 @@ export function PlayerProfileContent({
         ) : !player ? (
           <p role="status">This player is no longer available.</p>
         ) : (
-          <div className="space-y-5">
+          <div className={tab === "overview" ? "space-y-2" : "space-y-5"}>
             {["overview", "performance"].includes(tab) && (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-lg font-semibold">
                   {tab === "performance"
                     ? (context.weekLabel ?? "Selected week")
-                    : "Season overview"}
+                    : "NHL regular season"}
                 </h3>
                 {tab === "overview" && (
                   <label className="text-xs text-slate-500">
-                    Season{" "}
+                    <span className="sr-only">Season</span>
                     <select
                       value={seasonId ?? ""}
                       onChange={(event) =>
                         profile.setSelectedSeason(event.target.value)
                       }
-                      className="ml-2 rounded-lg border bg-white p-2 text-sm text-slate-900"
+                      className="rounded-lg border bg-white px-2 py-1 text-sm text-slate-900"
                     >
                       {profile.seasons.map((season) => (
                         <option key={season.id} value={season.id}>
@@ -228,34 +228,34 @@ export function PlayerProfileContent({
                 )}
               </>
             )}
-            {tab === "overview" &&
-              (
-                [
-                  ["GSHL", profile.snapshot],
-                  ["NHL", profile.nhlSnapshot],
-                ] as const
-              ).map(([league, snapshot]) =>
-                snapshot ? (
-                  <section key={league} className="space-y-4">
-                    <div className="rounded-xl bg-slate-50 p-4">
-                      <h4 className="text-sm font-medium">
-                        {league} regular-season rating
-                      </h4>
-                      <p className="mt-1 text-3xl font-bold tabular-nums">
-                        {formatPlayerProfileStat(snapshot.rating?.value, 1)}
-                      </p>
-                      <p className="text-sm text-slate-600">
-                        {snapshot.rating
-                          ? `#${snapshot.rating.rank} of ${snapshot.rating.count} rated ${league} ${snapshot.group} · `
-                          : ""}
-                        {snapshot.appearances}{" "}
-                        {league === "GSHL" ? "counted starts" : "games played"}
-                      </p>
+            {tab === "overview" && (
+              <>
+                {nhlSnapshot ? (
+                  <>
+                    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+                      <span>
+                        NHL rating{" "}
+                        <strong className="ml-1 text-xl tabular-nums">
+                          {formatPlayerProfileStat(
+                            nhlSnapshot.rating?.value,
+                            1,
+                          )}
+                        </strong>
+                      </span>
+                      {nhlSnapshot.rating && (
+                        <span>
+                          #{nhlSnapshot.rating.rank} of{" "}
+                          {nhlSnapshot.rating.count} rated {nhlSnapshot.group}
+                        </span>
+                      )}
+                      <span className="text-slate-600">
+                        {nhlSnapshot.appearances} GP
+                      </span>
                     </div>
-                    {snapshot.categories.length > 0 && (
+                    {nhlSnapshot.categories.length > 0 && (
                       <table className="w-full text-right text-sm tabular-nums">
-                        <caption className="pb-2 text-left font-semibold">
-                          Scoring categories vs. {league} {snapshot.group}
+                        <caption className="sr-only">
+                          Scoring categories vs. NHL {nhlSnapshot.group}
                         </caption>
                         <thead>
                           <tr>
@@ -263,11 +263,11 @@ export function PlayerProfileContent({
                               Category
                             </th>
                             <th scope="col">Season stat</th>
-                            <th scope="col">Peer rank</th>
+                            <th scope="col">Rank among {nhlSnapshot.group}</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {snapshot.categories.map(
+                          {nhlSnapshot.categories.map(
                             ({ field, label, precision, result }) => (
                               <tr key={field} className="border-t">
                                 <th
@@ -293,16 +293,24 @@ export function PlayerProfileContent({
                         </tbody>
                       </table>
                     )}
-                  </section>
+                  </>
                 ) : (
-                  <p key={league} className="text-sm text-slate-500">
-                    {league === "GSHL"
-                      ? "No counted GSHL starts"
-                      : "No recorded NHL appearances"}{" "}
-                    for this player in the selected regular season.
+                  <p className="text-sm text-slate-500">
+                    No recorded NHL appearances for this regular season.
                   </p>
-                ),
-              )}
+                )}
+                {gshlSnapshot?.rating && (
+                  <p className="border-t pt-2 text-xs text-slate-600">
+                    GSHL rating{" "}
+                    <strong>
+                      {formatPlayerProfileStat(gshlSnapshot.rating.value, 1)}
+                    </strong>
+                    {" | "}#{gshlSnapshot.rating.rank} of{" "}
+                    {gshlSnapshot.rating.count} rated {gshlSnapshot.group}
+                  </p>
+                )}
+              </>
+            )}
             {tab === "news" && <PlayerRecentNews nhlApiId={player.nhlApiId} />}
             {tab === "games" && (
               <PlayerGameLog
