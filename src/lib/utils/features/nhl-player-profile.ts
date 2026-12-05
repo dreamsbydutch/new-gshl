@@ -113,12 +113,13 @@ export function nhlHistoryRows(
           row.gameTypeId === phase &&
           row.leagueAbbrev === "NHL",
       );
-      const olderTeam =
-        olderTeams.length === 1 ? olderTeams[0]?.teamName?.default : undefined;
+      const olderTeamNames = new Set(
+        olderTeams.map((row) => row.teamName?.default),
+      );
       const boundaryOrder = (row: (typeof rows)[number]) => {
         const team = row.teamName?.default;
         if (team && team === newerTeam) return -1;
-        if (team && team === olderTeam) return 1;
+        if (team && olderTeamNames.has(team)) return 1;
         return 0;
       };
       rows.sort(

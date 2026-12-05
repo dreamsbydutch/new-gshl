@@ -18,6 +18,24 @@ void test("split seasons keep adjacent franchise stints together in newest-first
     ["Florida", "Florida", "Calgary", "Calgary"],
   );
 });
+void test("consecutive split seasons meet at their shared team", () => {
+  const row = (season: number, team: string) => ({
+    season,
+    teamName: { default: team },
+    leagueAbbrev: "NHL",
+    gameTypeId: 2,
+  });
+  const totals = [
+    row(20212022, "Florida"),
+    row(20212022, "Calgary"),
+    row(20202021, "Toronto"),
+    row(20202021, "Florida"),
+  ];
+  assert.deepEqual(
+    nhlHistoryRows(totals, 2).map((r) => r.teamName?.default),
+    ["Calgary", "Florida", "Florida", "Toronto"],
+  );
+});
 void test("NHL profile exposes only NHL seasons with API-derived team logos", () => {
   const profile = projectNhlPlayerProfile(
     {
