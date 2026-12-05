@@ -302,7 +302,7 @@ export function PlayerProfileContent({
                               Period
                             </th>
                             <th scope="col">Rating</th>
-                            <th scope="col">Peer rank</th>
+                            <th scope="col">Rank</th>
                             <th scope="col">GP</th>
                             {nhlSnapshot.categories.map((c) => (
                               <th scope="col" key={c.field}>
@@ -349,7 +349,7 @@ export function PlayerProfileContent({
                               </td>
                               <td>
                                 {rating
-                                  ? `#${rating.rank} of ${rating.count}`
+                                  ? `#${rating.rank}`
                                   : "\u2014"}
                               </td>
                               {metrics.map((metric, i) => (
