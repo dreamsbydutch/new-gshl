@@ -11,13 +11,21 @@ export function playerGameLogColumns(
   }[],
   goalie: boolean,
 ) {
+  const season = seasons.find(
+    (row) => Number(row.year) === Math.floor(seasonId / 10000),
+  );
+  return playerSeasonColumns(season?.categories ?? [], goalie);
+}
+
+export function playerSeasonColumns(
+  active: readonly string[],
+  goalie: boolean,
+) {
   const categories = new Set(
-    seasons
-      .find((season) => Number(season.year) === Math.floor(seasonId / 10000))
-      ?.categories.map((category) => {
-        const key = category.trim().toUpperCase();
-        return key === "SV%" ? "SVP" : key === "+/-" ? "PM" : key;
-      }),
+    active.map((category) => {
+      const key = category.trim().toUpperCase();
+      return key === "SV%" ? "SVP" : key === "+/-" ? "PM" : key;
+    }),
   );
   const keys = goalie
     ? (["W", "GA", "GAA", "SV", "SA", "SVP", "SO"] as const)

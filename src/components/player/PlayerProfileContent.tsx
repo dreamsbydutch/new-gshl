@@ -4,12 +4,10 @@ import { useState, type ReactNode } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import type { PlayerProfileStatLine } from "@gshl-lib/types/player-profile";
 import { usePlayerProfile } from "@gshl-hooks/features/usePlayerProfile";
-import { formatMoney } from "@gshl-utils";
 import { gshlPerformanceRating } from "@gshl-utils/domain/gshl-performance-rating";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerGshlHistory } from "./PlayerGshlHistory";
 import { PlayerNhlDetails } from "./PlayerNhlDetails";
-import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import { PlayerRecentNews } from "./PlayerRecentNews";
 import { PlayerGameLog } from "./PlayerGameLog";
 import { PlayerProfileHeader } from "./PlayerProfileHeader";
@@ -123,31 +121,7 @@ export function PlayerProfileContent({
     { id: "news", label: "News" },
     ...(context.weekId ? [{ id: "performance", label: "This week" }] : []),
   ];
-  const seasonTotals = profile.seasonTotals.filter(
-    (stats) => stats.seasonType === "RS" || stats.seasonType === "PO",
-  );
-  const totalRows = seasonTotals.map((stats) => ({
-    key: stats.id,
-    label: stats.seasonType === "RS" ? "Regular season" : "Playoffs",
-    stats,
-  }));
-  const weeklyRows = profile.weekly.map((stats) => ({
-    key: stats.id,
-    label: (
-      <span className="inline-flex items-center gap-2">
-        <PlayerTeamLogo
-          src={profile.teams.find((t) => t.id === stats.gshlTeamId)?.logoUrl}
-          name={
-            profile.teams.find((t) => t.id === stats.gshlTeamId)?.name ??
-            "GSHL team"
-          }
-          size={24}
-        />
-        Week {profile.weeks.find((w) => w.id === stats.weekId)?.weekNum ?? "?"}
-      </span>
-    ),
-    stats,
-  }));
+  const snapshot = profile.snapshot;
   return (
     <>
       {player ? (
@@ -254,67 +228,71 @@ export function PlayerProfileContent({
                 )}
               </>
             )}
-            {tab === "overview" && (
-              <>
-                <StatsTable
-                  rows={totalRows}
-                  goalie={player.posGroup === "G"}
-                  period="playerTotalStatLines"
-                  caption="Season GSHL totals"
-                />
-                <h4 className="font-semibold">Recent weeks</h4>
-                <StatsTable
-                  rows={weeklyRows.slice(0, 5)}
-                  goalie={player.posGroup === "G"}
-                  period="playerWeekStatLines"
-                  caption="Recent GSHL weeks"
-                />
-                <div className="rounded-xl bg-slate-50 p-4 text-sm">
-                  <h4 className="mb-2 font-semibold">
-                    Current player information
-                  </h4>
-                  <p>
-                    GSHL salary:{" "}
-                    {player.salary == null
-                      ? "Unavailable"
-                      : formatMoney(player.salary)}
-                  </p>
-                  <p>Season rank: {player.seasonRk ?? "Unavailable"}</p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-slate-500">
-                      Selected-season teams
-                    </span>
-                    {[
-                      ...new Set(
-                        seasonTotals.flatMap(
-                          (row) => row.gshlTeamIds ?? [],
-                        ),
-                      ),
-                    ].map((id) => {
-                      const team = profile.teams.find((t) => t.id === id);
-                      return (
-                        <PlayerTeamLogo
-                          key={id}
-                          src={team?.logoUrl}
-                          name={team?.name ?? "GSHL team"}
-                        />
-                      );
-                    })}
-                  </div>
-                  {profile.contracts.map((contract) => (
-                    <p key={contract.id}>
-                      GSHL contract: {formatMoney(contract.contractSalary)} ·{" "}
-                      {contract.contractLength} year(s) ·{" "}
-                      {contract.expiryStatus} · expires {contract.expiryDate}
+            {tab === "overview" &&
+              (snapshot ? (
+                <section className="space-y-4">
+                  <div className="rounded-xl bg-slate-50 p-4">
+                    <h4 className="text-sm font-medium">
+                      Regular-season rating
+                    </h4>
+                    <p className="mt-1 text-3xl font-bold tabular-nums">
+                      {formatPlayerProfileStat(snapshot.rating?.value, 1)}
                     </p>
-                  ))}
-                  <p className="mt-2 text-xs text-slate-500">
-                    Current salary and rank may differ from the selected
-                    historical season.
-                  </p>
-                </div>
-              </>
-            )}
+                    <p className="text-sm text-slate-600">
+                      {snapshot.rating
+                        ? `#${snapshot.rating.rank} of ${snapshot.rating.count} rated GSHL ${snapshot.group} ? `
+                        : ""}
+                      {snapshot.starts} counted starts
+                    </p>
+                  </div>
+                  {snapshot.categories.length > 0 && (
+                    <table className="w-full text-right text-sm tabular-nums">
+                      <caption className="pb-2 text-left font-semibold">
+                        Scoring categories vs. GSHL {snapshot.group}
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col" className="text-left">
+                            Category
+                          </th>
+                          <th scope="col">Season stat</th>
+                          <th scope="col">Peer rank</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {snapshot.categories.map(
+                          ({ field, label, precision, result }) => (
+                            <tr key={field} className="border-t">
+                              <th
+                                scope="row"
+                                className="py-2 text-left font-medium"
+                              >
+                                {label}
+                              </th>
+                              <td>
+                                {formatPlayerProfileStat(
+                                  result?.value,
+                                  precision ?? 0,
+                                )}
+                              </td>
+                              <td>
+                                {result
+                                  ? `#${result.rank} of ${result.count}`
+                                  : "?"}
+                              </td>
+                            </tr>
+                          ),
+                        )}
+                      </tbody>
+                    </table>
+                  )}
+                </section>
+              ) : (
+                <p className="text-sm text-slate-500">
+                  No counted regular-season starts for this player in the
+                  selected season.
+                </p>
+              ))}
             {tab === "news" && <PlayerRecentNews nhlApiId={player.nhlApiId} />}
             {tab === "games" && (
               <PlayerGameLog
@@ -336,7 +314,7 @@ export function PlayerProfileContent({
                 error={profile.nhlStats.error}
               />
             )}
-            {["overview", "performance"].includes(tab) && (
+            {tab === "performance" && (
               <p className="text-xs text-slate-500">
                 GSHL lineup stats, not full NHL totals. GP = games played; GS =
                 counted starts. Missing records display as —.
