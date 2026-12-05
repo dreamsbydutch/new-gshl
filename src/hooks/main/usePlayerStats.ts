@@ -198,6 +198,18 @@ export function usePlayerNhlStatsByPlayers(
   };
 }
 
+export function useSeasonNhlStats(seasonId?: string) {
+  const result = useQuery(
+    api.frontend.playerNhlStats,
+    seasonId ? { where: { seasonId } } : "skip",
+  );
+  return {
+    data:
+      (result as unknown as PlayerNHLStatLine[] | undefined) ?? EMPTY_NHL_STATS,
+    isLoading: Boolean(seasonId) && result === undefined,
+  };
+}
+
 export function useLatestPlayerNhlStats(seasonId?: string, enabled = true) {
   const result = useQuery(
     api.frontend.latestPlayerNhlStats,

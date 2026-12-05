@@ -5,10 +5,14 @@ import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import { usePlayersByIds } from "../main/usePlayer";
 import {
   usePlayerNhlStatsByPlayers,
+  useSeasonNhlStats,
   usePlayerStats,
 } from "../main/usePlayerStats";
 import { useSeasons } from "../main/useSeason";
-import { seasonPeerSnapshot } from "@gshl-utils/features/player-season-peers";
+import {
+  nhlSeasonPeerSnapshot,
+  seasonPeerSnapshot,
+} from "@gshl-utils/features/player-season-peers";
 import {
   useNhlPlayerProfile,
   useNhlPlayerStats,
@@ -58,6 +62,8 @@ export function usePlayerProfile(
       row.seasonRating,
     ]),
   );
+  const season = seasons.data.find((s) => s.id === seasonId);
+  const nhlPeers = useSeasonNhlStats(tab === "overview" ? seasonId : undefined);
   const seasonTotals = stats.totals;
   const contextualWeek =
     context.seasonId === seasonId ? context.weekId : undefined;
@@ -66,13 +72,13 @@ export function usePlayerProfile(
     nhl,
     nhlStats,
     nhlSeasonRatings,
+    nhlSnapshot:
+      tab === "overview"
+        ? nhlSeasonPeerSnapshot(nhlPeers.data, playerId, season)
+        : null,
     snapshot:
       tab === "overview"
-        ? seasonPeerSnapshot(
-            seasonTotals,
-            playerId,
-            seasons.data.find((s) => s.id === seasonId),
-          )
+        ? seasonPeerSnapshot(seasonTotals, playerId, season)
         : null,
     seasons: seasons.data.filter((season) => !season.nhlOnly),
     seasonId,
@@ -92,6 +98,7 @@ export function usePlayerProfile(
     isLoading:
       playerQuery.isLoading ||
       seasons.isLoading ||
+      nhlPeers.isLoading ||
       stats.status.isLoading ||
       dayStats.status.isLoading,
   };

@@ -121,7 +121,7 @@ export function PlayerProfileContent({
     { id: "news", label: "News" },
     ...(context.weekId ? [{ id: "performance", label: "This week" }] : []),
   ];
-  const snapshot = profile.snapshot;
+
   return (
     <>
       {player ? (
@@ -229,70 +229,80 @@ export function PlayerProfileContent({
               </>
             )}
             {tab === "overview" &&
-              (snapshot ? (
-                <section className="space-y-4">
-                  <div className="rounded-xl bg-slate-50 p-4">
-                    <h4 className="text-sm font-medium">
-                      Regular-season rating
-                    </h4>
-                    <p className="mt-1 text-3xl font-bold tabular-nums">
-                      {formatPlayerProfileStat(snapshot.rating?.value, 1)}
-                    </p>
-                    <p className="text-sm text-slate-600">
-                      {snapshot.rating
-                        ? `#${snapshot.rating.rank} of ${snapshot.rating.count} rated GSHL ${snapshot.group} · `
-                        : ""}
-                      {snapshot.starts} counted starts
-                    </p>
-                  </div>
-                  {snapshot.categories.length > 0 && (
-                    <table className="w-full text-right text-sm tabular-nums">
-                      <caption className="pb-2 text-left font-semibold">
-                        Scoring categories vs. GSHL {snapshot.group}
-                      </caption>
-                      <thead>
-                        <tr>
-                          <th scope="col" className="text-left">
-                            Category
-                          </th>
-                          <th scope="col">Season stat</th>
-                          <th scope="col">Peer rank</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {snapshot.categories.map(
-                          ({ field, label, precision, result }) => (
-                            <tr key={field} className="border-t">
-                              <th
-                                scope="row"
-                                className="py-2 text-left font-medium"
-                              >
-                                {label}
-                              </th>
-                              <td>
-                                {formatPlayerProfileStat(
-                                  result?.value,
-                                  precision ?? 0,
-                                )}
-                              </td>
-                              <td>
-                                {result
-                                  ? `#${result.rank} of ${result.count}`
-                                  : "—"}
-                              </td>
-                            </tr>
-                          ),
-                        )}
-                      </tbody>
-                    </table>
-                  )}
-                </section>
-              ) : (
-                <p className="text-sm text-slate-500">
-                  No counted regular-season starts for this player in the
-                  selected season.
-                </p>
-              ))}
+              (
+                [
+                  ["GSHL", profile.snapshot],
+                  ["NHL", profile.nhlSnapshot],
+                ] as const
+              ).map(([league, snapshot]) =>
+                snapshot ? (
+                  <section key={league} className="space-y-4">
+                    <div className="rounded-xl bg-slate-50 p-4">
+                      <h4 className="text-sm font-medium">
+                        {league} regular-season rating
+                      </h4>
+                      <p className="mt-1 text-3xl font-bold tabular-nums">
+                        {formatPlayerProfileStat(snapshot.rating?.value, 1)}
+                      </p>
+                      <p className="text-sm text-slate-600">
+                        {snapshot.rating
+                          ? `#${snapshot.rating.rank} of ${snapshot.rating.count} rated ${league} ${snapshot.group} · `
+                          : ""}
+                        {snapshot.appearances}{" "}
+                        {league === "GSHL" ? "counted starts" : "games played"}
+                      </p>
+                    </div>
+                    {snapshot.categories.length > 0 && (
+                      <table className="w-full text-right text-sm tabular-nums">
+                        <caption className="pb-2 text-left font-semibold">
+                          Scoring categories vs. {league} {snapshot.group}
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col" className="text-left">
+                              Category
+                            </th>
+                            <th scope="col">Season stat</th>
+                            <th scope="col">Peer rank</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {snapshot.categories.map(
+                            ({ field, label, precision, result }) => (
+                              <tr key={field} className="border-t">
+                                <th
+                                  scope="row"
+                                  className="py-2 text-left font-medium"
+                                >
+                                  {label}
+                                </th>
+                                <td>
+                                  {formatPlayerProfileStat(
+                                    result?.value,
+                                    precision ?? 0,
+                                  )}
+                                </td>
+                                <td>
+                                  {result
+                                    ? `#${result.rank} of ${result.count}`
+                                    : "—"}
+                                </td>
+                              </tr>
+                            ),
+                          )}
+                        </tbody>
+                      </table>
+                    )}
+                  </section>
+                ) : (
+                  <p key={league} className="text-sm text-slate-500">
+                    {league === "GSHL"
+                      ? "No counted GSHL starts"
+                      : "No recorded NHL appearances"}{" "}
+                    for this player in the selected regular season.
+                  </p>
+                ),
+              )}
             {tab === "news" && <PlayerRecentNews nhlApiId={player.nhlApiId} />}
             {tab === "games" && (
               <PlayerGameLog

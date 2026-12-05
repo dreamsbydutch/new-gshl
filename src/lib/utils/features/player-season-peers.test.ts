@@ -1,7 +1,14 @@
 ﻿import assert from "node:assert/strict";
 import test from "node:test";
-import type { PlayerTotalStatLine, Season } from "@gshl-types";
-import { seasonPeerSnapshot } from "./player-season-peers";
+import type {
+  PlayerTotalStatLine,
+  PlayerNHLStatLine,
+  Season,
+} from "@gshl-types";
+import {
+  seasonPeerSnapshot,
+  nhlSeasonPeerSnapshot,
+} from "./player-season-peers";
 
 void test("goalie ranks use counted regular-season peers, preserve ties and exclude missing stats", () => {
   const season = {
@@ -40,4 +47,36 @@ void test("goalie ranks use counted regular-season peers, preserve ties and excl
   );
   assert.equal(snapshot?.rating, null);
   assert.equal(seasonPeerSnapshot(rows, "f", season), null);
+});
+void test("NHL ranks use played same-position season lines independently of GSHL starts", () => {
+  const season = { id: "s", categories: ["G"] } as Season;
+  const row = (playerId: string, extra: Partial<PlayerNHLStatLine> = {}) =>
+    ({
+      playerId,
+      seasonId: "s",
+      posGroup: "F",
+      GP: "10",
+      GS: "0",
+      seasonRating: "40",
+      G: "2",
+      ...extra,
+    }) as PlayerNHLStatLine;
+  const snapshot = nhlSeasonPeerSnapshot(
+    [
+      row("a"),
+      row("b", { G: "5" }),
+      row("c", { seasonRating: "", G: "0" }),
+      row("d", { seasonId: "other" }),
+      row("e", { GP: "0" }),
+      row("f", { posGroup: "D" }),
+    ],
+    "a",
+    season,
+  );
+  assert.deepEqual(snapshot?.rating, { value: 40, rank: 1, count: 2 });
+  assert.deepEqual(snapshot?.categories[0]?.result, {
+    value: 2,
+    rank: 2,
+    count: 3,
+  });
 });
