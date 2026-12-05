@@ -142,11 +142,9 @@ export function PlayerGshlHistory({
       {summary.truncated && (
         <p>Additional history may exist beyond the read limit.</p>
       )}
-      <section>
-        <h3 className="text-lg font-semibold">GSHL contract history</h3>
-        {contracts.isLoading ? (
-          <p role="status">Loading contracts...</p>
-        ) : contracts.data.length ? (
+      {contracts.data.length > 0 && (
+        <section className="rounded-xl border bg-slate-50 p-3">
+          <h3 className="text-lg font-semibold">GSHL contract history</h3>
           <ul className="divide-y">
             {contracts.data.map((c) => (
               <li
@@ -154,20 +152,21 @@ export function PlayerGshlHistory({
                 className="flex flex-wrap items-baseline gap-x-4 py-2 text-sm"
               >
                 <strong>
-                  {seasons.find((s) => s.id === c.seasonId)?.name ??
-                    "Season unavailable"}
+                  {seasons.find((s) => s.id === c.seasonId)?.name}
                 </strong>
                 <span>{c.signingStatus}</span>
-                <span>{c.contractLength ?? "\u2014"} yr</span>
-                <span>Salary {formatMoney(c.contractSalary)}</span>
-                <span>Cap hit {formatMoney(c.capHit)}</span>
+                {c.contractLength != null && <span>{c.contractLength} yr</span>}
+                {formatMoney(c.contractSalary) !== "-" && (
+                  <span>Salary {formatMoney(c.contractSalary)}</span>
+                )}
+                {formatMoney(c.capHit) !== "-" && (
+                  <span>Cap hit {formatMoney(c.capHit)}</span>
+                )}
               </li>
             ))}
           </ul>
-        ) : (
-          <p>No recorded GSHL contracts.</p>
-        )}
-      </section>
+        </section>
+      )}
       <PlayerAwardHistory
         playerId={playerId}
         seasons={seasons}

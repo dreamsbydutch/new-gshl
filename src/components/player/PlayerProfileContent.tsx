@@ -169,6 +169,55 @@ export function PlayerProfileContent({
           <p role="status">This player is no longer available.</p>
         ) : (
           <div className={tab === "overview" ? "space-y-2" : "space-y-5"}>
+            {tab === "overview" && profile.currentContract && (
+              <section
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                aria-label="Current GSHL contract"
+              >
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                  Current GSHL contract
+                </h3>
+                <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+                  {profile.currentTeam?.name && (
+                    <div className="flex items-center gap-2">
+                      <PlayerTeamLogo
+                        src={profile.currentTeam?.logoUrl}
+                        name={profile.currentTeam.name}
+                      />
+                      <strong>{profile.currentTeam.name}</strong>
+                    </div>
+                  )}
+                  <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                    {[
+                      [
+                        "Salary",
+                        formatMoney(profile.currentContract.contractSalary),
+                      ],
+                      ["Cap hit", formatMoney(profile.currentContract.capHit)],
+                      [
+                        "Term",
+                        profile.currentContract.contractLength == null
+                          ? "-"
+                          : profile.currentContract.contractLength + " yr",
+                      ],
+                      [
+                        "Expires",
+                        normalizeDateOnlyValue(
+                          profile.currentContract.expiryDate,
+                        ),
+                      ],
+                    ]
+                      .filter(([, value]) => value && value !== "-")
+                      .map(([label, value]) => (
+                        <div key={label}>
+                          <dt className="text-xs text-slate-500">{label}</dt>
+                          <dd className="font-medium">{value}</dd>
+                        </div>
+                      ))}
+                  </dl>
+                </div>
+              </section>
+            )}
             {["overview", "performance"].includes(tab) && (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-lg font-semibold">
@@ -357,60 +406,6 @@ export function PlayerProfileContent({
                     No recorded NHL appearances for this regular season.
                   </p>
                 )}
-                <section
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-3"
-                  aria-label="Current GSHL contract"
-                >
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    Current GSHL contract
-                  </h3>
-                  {profile.contractsLoading ? (
-                    <p role="status">Loading contract...</p>
-                  ) : profile.currentContract ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-                      <div className="flex items-center gap-2">
-                        <PlayerTeamLogo
-                          src={profile.currentTeam?.logoUrl}
-                          name={profile.currentTeam?.name ?? "Team unavailable"}
-                        />
-                        <strong>
-                          {profile.currentTeam?.name ?? "Team unavailable"}
-                        </strong>
-                      </div>
-                      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                        {[
-                          [
-                            "Salary",
-                            formatMoney(profile.currentContract.contractSalary),
-                          ],
-                          [
-                            "Cap hit",
-                            formatMoney(profile.currentContract.capHit),
-                          ],
-                          [
-                            "Term",
-                            profile.currentContract.contractLength == null
-                              ? "-"
-                              : profile.currentContract.contractLength + " yr",
-                          ],
-                          [
-                            "Expires",
-                            normalizeDateOnlyValue(
-                              profile.currentContract.expiryDate,
-                            ),
-                          ],
-                        ].map(([label, value]) => (
-                          <div key={label}>
-                            <dt className="text-xs text-slate-500">{label}</dt>
-                            <dd className="font-medium">{value}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    </div>
-                  ) : (
-                    <p className="text-sm">No current contract recorded.</p>
-                  )}
-                </section>
                 {gshlSnapshot?.rating && (
                   <p className="border-t pt-2 text-xs text-slate-600">
                     GSHL rating{" "}
@@ -448,25 +443,32 @@ export function PlayerProfileContent({
                   loading={profile.nhlStats.isLoading}
                   error={profile.nhlStats.error}
                 />
-                <section>
-                  <h3 className="font-semibold">Current player details</h3>
-                  <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-                    {[
-                      [
-                        "Overall rating",
-                        formatPlayerProfileStat(player.overallRating, 1),
-                      ],
-                      ["NHL salary", formatMoney(player.nhlSalary)],
-                      ["NHL cap hit", formatMoney(player.nhlCapHit)],
-                      ["Contract expiry", player.nhlExpiryYear ?? "\u2014"],
-                    ].map(([name, value]) => (
-                      <div key={name}>
-                        <dt className="text-slate-500">{name}</dt>
-                        <dd className="font-semibold">{value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </section>
+                {(player.overallRating != null ||
+                  formatMoney(player.salary) !== "-") && (
+                  <section
+                    className="rounded-xl border bg-slate-50 p-3"
+                    aria-label="Player valuation"
+                  >
+                    <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                      {[
+                        [
+                          "Overall rating",
+                          formatPlayerProfileStat(player.overallRating, 1),
+                        ],
+                        ["GSHL salary", formatMoney(player.salary)],
+                      ]
+                        .filter(
+                          ([, value]) => value !== "-" && value !== "\u2014",
+                        )
+                        .map(([name, value]) => (
+                          <div key={name}>
+                            <dt className="text-slate-500">{name}</dt>
+                            <dd className="font-semibold">{value}</dd>
+                          </div>
+                        ))}
+                    </dl>
+                  </section>
+                )}
               </>
             )}
             {tab === "performance" && (

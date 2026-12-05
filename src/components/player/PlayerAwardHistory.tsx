@@ -45,62 +45,61 @@ export function PlayerAwardHistory({
   return (
     <section aria-label="Awards history" className="space-y-3">
       <h3 className="text-lg font-semibold">Awards history</h3>
-      {history.personalLoading ? (
-        <p role="status">Loading player honours…</p>
-      ) : (
-        <div className="grid gap-3 sm:grid-cols-2">
-          {[false, true].map((allStar) => {
-            const rows = wins.filter((row) =>
-              allStar
-                ? ALL_STAR_AWARD_LABELS.has(row.award)
-                : PLAYER_TROPHY_LABELS.has(row.award),
-            );
-            if (!rows.length) return null;
-            return (
-              <section
-                key={String(allStar)}
-                className="rounded-xl border bg-slate-50 p-3"
-              >
-                <h4 className="font-semibold">
-                  {allStar ? "All-Star teams" : "Player awards"}
-                </h4>
-                {
-                  <ul className="mt-2 space-y-1">
-                    {rows.map((row) => (
-                      <li
-                        key={row.id}
-                        className="flex items-baseline justify-between gap-3 text-sm"
-                      >
-                        <strong className="font-medium">
-                          {getAwardLabel(row.award)}
-                        </strong>
-                        <span className="shrink-0 text-slate-600">
-                          {bySeason.get(row.seasonId)?.name ??
-                            "Season unavailable"}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                }
-              </section>
-            );
-          })}
-        </div>
-      )}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[false, true].map((allStar) => {
+          const rows = wins.filter((row) =>
+            allStar
+              ? ALL_STAR_AWARD_LABELS.has(row.award)
+              : PLAYER_TROPHY_LABELS.has(row.award),
+          );
+          if (!rows.length) return null;
+          return (
+            <section
+              key={String(allStar)}
+              className="rounded-xl border bg-slate-50 p-3"
+            >
+              <h4 className="font-semibold">
+                {allStar ? "All-Star teams" : "Player awards"}
+              </h4>
+              {
+                <ul className="mt-2 space-y-1">
+                  {rows.map((row) => (
+                    <li
+                      key={row.id}
+                      className="flex items-baseline justify-between gap-3 text-sm"
+                    >
+                      <strong className="font-medium">
+                        {getAwardLabel(row.award)}
+                      </strong>
+                      <span className="shrink-0 text-slate-600">
+                        {bySeason.get(row.seasonId)?.name}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              }
+            </section>
+          );
+        })}
+      </div>
       {trophies.length > 0 && (
-        <>
-          {" "}
+        <section className="rounded-xl border bg-slate-50 p-3">
           <h4 className="text-sm font-semibold">Team trophies</h4>
           <ul className="space-y-1 text-sm">
             {trophies.map((win) => (
               <li key={`${win.seasonId}:${win.team.id}:${win.label}`}>
-                <strong className="font-medium">{win.label}</strong> ·{" "}
-                {win.team.name ?? "Team unavailable"} ·{" "}
-                {bySeason.get(win.seasonId)?.name ?? "Season unavailable"}
+                <strong className="font-medium">{win.label}</strong>
+                {[win.team.name, bySeason.get(win.seasonId)?.name]
+                  .filter(Boolean)
+                  .map((detail, i) => (
+                    <span key={i} className="ml-2 text-slate-600">
+                      {detail}
+                    </span>
+                  ))}
               </li>
             ))}
           </ul>
-        </>
+        </section>
       )}
     </section>
   );
