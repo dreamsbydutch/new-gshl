@@ -166,6 +166,8 @@ void test("recent performance includes 14 or 28 calendar days and pools goalie w
   ];
   const short = recentGameTotals(games, "2026-11-30", 14);
   assert.equal(short.GP, 2);
+  assert.equal(recentGameTotals(games, "2026-11-30", 7).GP, 1);
+  assert.equal(recentGameTotals(games, "2026-11-30", "season").GP, 4);
   assert.equal(short.SVP, 25 / 30);
   assert.equal(short.GAA, (5 * 60) / 90);
   assert.equal(short.HIT, null);

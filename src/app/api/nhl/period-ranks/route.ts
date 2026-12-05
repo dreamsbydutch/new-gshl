@@ -10,7 +10,7 @@ const params = z.object({
     .transform(Number)
     .refine((s) => Math.floor(s / 10000) + 1 === s % 10000),
   end: z.string().date(),
-  days: z.enum(["7", "14", "28"]),
+  days: z.enum(["7", "14", "28", "season"]),
   group: z.enum(["F", "D", "G"]),
 });
 export async function GET(request: Request) {
@@ -22,8 +22,14 @@ export async function GET(request: Request) {
   const { player, season, end, days, group } = result.data;
   try {
     return NextResponse.json(
-      await loadPeriodRanks(Number(player), season, end, Number(days), group),
-      { headers: { "Cache-Control": "public, max-age=60, s-maxage=3600" } },
+      await loadPeriodRanks(
+        Number(player),
+        season,
+        end,
+        days === "season" ? "season" : Number(days),
+        group,
+      ),
+      { headers: { "Cache-Control": "public, max-age=60, s-maxage=60" } },
     );
   } catch {
     return NextResponse.json(

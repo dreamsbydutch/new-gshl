@@ -54,7 +54,13 @@ const summary: PlayerHistorySummary = {
       phase: "LT",
       stats: { days: 12 },
     },
-    { id: "4", seasonId: "s2", teamId: "b2", phase: "RS", stats: { days: 30 } },
+    {
+      id: "4",
+      seasonId: "s2",
+      teamId: "b2",
+      phase: "RS",
+      stats: { days: 30, GP: 8 },
+    },
   ],
   events: [],
   truncated: false,
@@ -70,4 +76,34 @@ void test("history phase rows are newest first, preserve team stints and fill mi
   assert.equal(playoffs[1]?.id, "2");
   assert.equal(gshlHistoryRows(summary, "LT").length, 2);
   assert.equal(summary.seasons[0]?.id, "s1");
+});
+
+void test("current GP counts distinct appearances per team and phase without changing counted stats", () => {
+  const day = {
+    seasonId: "s2",
+    weekId: "regular",
+    gshlTeamId: "a2",
+    date: "2026-11-01",
+    GP: "1",
+  };
+  const rows = gshlHistoryRows(summary, "RS", {
+    season: summary.seasons[1]!,
+    weeks: [
+      { id: "regular", weekType: "RS" },
+      { id: "playoffs", weekType: "PO" },
+    ],
+    days: [
+      day,
+      day,
+      { ...day, date: "2026-11-02" },
+      { ...day, date: "2026-11-03", GP: "0" },
+      { ...day, weekId: "playoffs", date: "2027-04-01" },
+      { ...day, gshlTeamId: "new-team" },
+      { ...day, gshlTeamId: "b2" },
+    ],
+  });
+  assert.deepEqual(rows.find((r) => r.id === "3")?.stats, { days: 50, GP: 2 });
+  assert.equal(rows.find((r) => r.teamId === "b2")?.stats.GP, 8);
+  assert.equal(rows.find((r) => r.teamId === "new-team")?.stats.GP, 1);
+  assert.equal(rows.find((r) => r.id === "1")?.stats.GP, 10);
 });

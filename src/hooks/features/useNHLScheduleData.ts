@@ -13,9 +13,17 @@ export function useNHLScheduleData() {
     enabled: Boolean(selectedSeasonId),
   });
   const week = weeks.data?.find((item) => item.id === selectedWeekId);
+  const startDate = week ? normalizeDateOnlyValue(week.startDate) : undefined;
+  const monday = startDate ? new Date(startDate + "T12:00:00Z") : undefined;
+  if (monday)
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() + 6) % 7));
+  const endDate = week ? normalizeDateOnlyValue(week.endDate) : undefined;
+  const sunday = endDate ? new Date(endDate + "T12:00:00Z") : undefined;
+  if (sunday)
+    sunday.setUTCDate(sunday.getUTCDate() + ((7 - sunday.getUTCDay()) % 7));
   const schedule = useNHLSchedule(
-    week ? (normalizeDateOnlyValue(week.startDate) ?? undefined) : undefined,
-    week ? (normalizeDateOnlyValue(week.endDate) ?? undefined) : undefined,
+    monday?.toISOString().slice(0, 10),
+    sunday?.toISOString().slice(0, 10),
     season.seasonId,
   );
   return {
