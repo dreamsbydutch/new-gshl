@@ -143,10 +143,6 @@ export function PlayerGameLog({
           Scoring categories are unavailable for this season.
         </p>
       )}
-      <p className="text-xs text-slate-500">
-        NHL regular season and playoffs. Rows of - indicate games not played;
-        individual - values indicate unavailable stats.
-      </p>
     </section>
   );
 }
