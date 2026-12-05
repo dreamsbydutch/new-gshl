@@ -2,6 +2,8 @@
 
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { formatMoney } from "@gshl-utils/core/format";
+import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
+import { Banknote } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import type { PlayerProfileStatLine } from "@gshl-lib/types/player-profile";
@@ -14,6 +16,64 @@ import { PlayerRecentNews } from "./PlayerRecentNews";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import { PlayerGameLog } from "./PlayerGameLog";
 import { PlayerProfileHeader } from "./PlayerProfileHeader";
+
+function PlayerMoneyCard({
+  title,
+  salary,
+  team,
+  details,
+}: {
+  title: string;
+  salary: string;
+  team?: { name?: string | null; logoUrl?: string | null };
+  details: [string, string | null | undefined][];
+}) {
+  const visible = details.filter(
+    ([, value]) => value && value !== "-" && value !== "\u2014",
+  );
+  if (salary === "-" && !team?.name && !visible.length) return null;
+  return (
+    <section
+      aria-label={title}
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border border-emerald-800 bg-gradient-to-r from-slate-950 to-emerald-950 px-4 py-3 text-white"
+    >
+      <div className="flex items-center gap-3">
+        <span className="rounded-lg border border-emerald-300/30 bg-emerald-300/10 p-2 text-emerald-200">
+          <Banknote aria-hidden="true" size={24} />
+        </span>
+        <div>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-emerald-200">
+            {title}
+          </h3>
+          {salary !== "-" && (
+            <p className="text-xl font-bold tabular-nums">
+              <span className="sr-only">GSHL salary </span>
+              {salary}
+            </p>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {team?.name && (
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <PlayerTeamLogo src={team.logoUrl} name={team.name} size={28} />
+            {team.name}
+          </div>
+        )}
+        {visible.length > 0 && (
+          <dl className="flex flex-wrap gap-3">
+            {visible.map(([label, value]) => (
+              <div key={label} className="border-l border-emerald-200/30 pl-3">
+                <dt className="text-xs text-emerald-100">{label}</dt>
+                <dd className="text-sm font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </section>
+  );
+}
 
 const skaterColumns = [
   "GP",
@@ -170,52 +230,23 @@ export function PlayerProfileContent({
         ) : (
           <div className={tab === "overview" ? "space-y-2" : "space-y-5"}>
             {tab === "overview" && profile.currentContract && (
-              <section
-                className="rounded-xl border border-slate-200 bg-slate-50 p-3"
-                aria-label="Current GSHL contract"
-              >
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
-                  Current GSHL contract
-                </h3>
-                <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
-                  {profile.currentTeam?.name && (
-                    <div className="flex items-center gap-2">
-                      <PlayerTeamLogo
-                        src={profile.currentTeam?.logoUrl}
-                        name={profile.currentTeam.name}
-                      />
-                      <strong>{profile.currentTeam.name}</strong>
-                    </div>
-                  )}
-                  <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                    {[
-                      [
-                        "Salary",
-                        formatMoney(profile.currentContract.contractSalary),
-                      ],
-                      [
-                        "Term",
-                        profile.currentContract.contractLength == null
-                          ? "-"
-                          : profile.currentContract.contractLength + " yr",
-                      ],
-                      [
-                        "Expires",
-                        normalizeDateOnlyValue(
-                          profile.currentContract.expiryDate,
-                        ),
-                      ],
-                    ]
-                      .filter(([, value]) => value && value !== "-")
-                      .map(([label, value]) => (
-                        <div key={label}>
-                          <dt className="text-xs text-slate-500">{label}</dt>
-                          <dd className="font-medium">{value}</dd>
-                        </div>
-                      ))}
-                  </dl>
-                </div>
-              </section>
+              <PlayerMoneyCard
+                title="Current GSHL contract"
+                salary={formatMoney(profile.currentContract.contractSalary)}
+                team={profile.currentTeam}
+                details={[
+                  [
+                    "Term",
+                    profile.currentContract.contractLength == null
+                      ? null
+                      : profile.currentContract.contractLength + " yr",
+                  ],
+                  [
+                    "Expires",
+                    normalizeDateOnlyValue(profile.currentContract.expiryDate),
+                  ],
+                ]}
+              />
             )}
             {["overview", "performance"].includes(tab) && (
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -312,39 +343,55 @@ export function PlayerProfileContent({
                         </thead>
                         <tbody>
                           {profile.rows.map(
-                            ({ label, played, rating, metrics }) => (
-                              <tr key={label} className="border-t">
-                                <th scope="row" className="text-left">
-                                  {label}
-                                </th>
-                                <td className="font-semibold">
-                                  {formatPlayerProfileStat(rating?.value, 1)}
-                                </td>
-                                <td>{rating ? `#${rating.rank}` : "\u2014"}</td>
-                                {metrics.map((metric, i) => (
-                                  <td key={i}>
-                                    {formatPlayerProfileStat(
-                                      metric?.value ??
-                                        (played === false && i === 0
-                                          ? 0
-                                          : null),
-                                      i === 0
-                                        ? 0
-                                        : nhlSnapshot.categories[i - 1]
-                                            ?.precision,
-                                    )}
-                                    {showRanks && metric.rank != null && (
-                                      <small
-                                        className="block text-slate-500"
-                                        aria-label={`Rank ${metric.rank} of ${metric.count}`}
-                                      >
-                                        #{metric.rank}/{metric.count}
-                                      </small>
-                                    )}
+                            ({ label, played, rating, metrics }) => {
+                              const tier = playerRatingTier(
+                                rating?.rank,
+                                nhlSnapshot.position === "TEAM"
+                                  ? "overall"
+                                  : nhlSnapshot.position,
+                              );
+                              return (
+                                <tr key={label} className="border-t">
+                                  <th scope="row" className="text-left">
+                                    {label}
+                                  </th>
+                                  <td
+                                    className={`font-semibold ${tier?.subtle ?? ""}`}
+                                    title={tier?.range}
+                                  >
+                                    {formatPlayerProfileStat(rating?.value, 1)}
                                   </td>
-                                ))}
-                              </tr>
-                            ),
+                                  <td
+                                    className={tier?.subtle}
+                                    title={tier?.range}
+                                  >
+                                    {rating ? `#${rating.rank}` : "\u2014"}
+                                  </td>
+                                  {metrics.map((metric, i) => (
+                                    <td key={i}>
+                                      {formatPlayerProfileStat(
+                                        metric?.value ??
+                                          (played === false && i === 0
+                                            ? 0
+                                            : null),
+                                        i === 0
+                                          ? 0
+                                          : nhlSnapshot.categories[i - 1]
+                                              ?.precision,
+                                      )}
+                                      {showRanks && metric.rank != null && (
+                                        <small
+                                          className="block text-slate-500"
+                                          aria-label={`Rank ${metric.rank} of ${metric.count}`}
+                                        >
+                                          #{metric.rank}/{metric.count}
+                                        </small>
+                                      )}
+                                    </td>
+                                  ))}
+                                </tr>
+                              );
+                            },
                           )}
                         </tbody>
                       </table>
@@ -401,32 +448,16 @@ export function PlayerProfileContent({
                   loading={profile.nhlStats.isLoading}
                   error={profile.nhlStats.error}
                 />
-                {(player.overallRating != null ||
-                  formatMoney(player.salary) !== "-") && (
-                  <section
-                    className="rounded-xl border bg-slate-50 p-3"
-                    aria-label="Player valuation"
-                  >
-                    <dl className="flex flex-wrap gap-x-8 gap-y-2 text-sm">
-                      {[
-                        [
-                          "Overall rating",
-                          formatPlayerProfileStat(player.overallRating, 1),
-                        ],
-                        ["GSHL salary", formatMoney(player.salary)],
-                      ]
-                        .filter(
-                          ([, value]) => value !== "-" && value !== "\u2014",
-                        )
-                        .map(([name, value]) => (
-                          <div key={name}>
-                            <dt className="text-slate-500">{name}</dt>
-                            <dd className="font-semibold">{value}</dd>
-                          </div>
-                        ))}
-                    </dl>
-                  </section>
-                )}
+                <PlayerMoneyCard
+                  title="GSHL valuation"
+                  salary={formatMoney(player.salary)}
+                  details={[
+                    [
+                      "Overall rating",
+                      formatPlayerProfileStat(player.overallRating, 1),
+                    ],
+                  ]}
+                />
               </>
             )}
             {tab === "performance" && (
