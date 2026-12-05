@@ -9,6 +9,14 @@ const logo = z
   .refine((value) => new URL(value).hostname === "assets.nhle.com")
   .nullish();
 export const nhlPlayerProfileSchema = z.object({
+  featuredStats: z
+    .object({
+      season: z.number().int(),
+      regularSeason: z
+        .object({ subSeason: z.object({ gamesPlayed: stat }).nullish() })
+        .nullish(),
+    })
+    .nullish(),
   firstName: text,
   lastName: text,
   birthDate: z.string().nullish(),
@@ -135,4 +143,27 @@ export function nhlHistoryRows(
     );
   }
   return result;
+}
+
+export function overviewSeasonGP(
+  seasonRows: readonly {
+    season: number;
+    gameTypeId: number;
+    leagueAbbrev: string;
+    gamesPlayed?: number | null;
+  }[],
+  season: number | undefined,
+  ...fallbacks: (number | null | undefined)[]
+): number | null {
+  const stints = seasonRows.filter(
+    (row) =>
+      row.season === season &&
+      row.gameTypeId === 2 &&
+      row.leagueAbbrev === "NHL",
+  );
+  if (stints.length && stints.every((row) => row.gamesPlayed != null)) {
+    return stints.reduce((total, row) => total + (row.gamesPlayed ?? 0), 0);
+  }
+  const known = fallbacks.filter((value): value is number => value != null);
+  return known.length ? Math.max(...known) : null;
 }

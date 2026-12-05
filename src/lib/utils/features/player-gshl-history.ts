@@ -11,7 +11,7 @@ export function gshlHistoryRows(
     season: Pick<Season, "id" | "year" | "name">;
     days: readonly Pick<
       PlayerDayStatLine,
-      "seasonId" | "weekId" | "gshlTeamId" | "date" | "GP"
+      "seasonId" | "weekId" | "gshlTeamId" | "date" | "GP" | "GS"
     >[];
     weeks: readonly Pick<Week, "id" | "weekType">[];
   },
@@ -22,7 +22,10 @@ export function gshlHistoryRows(
     const phaseWeeks = new Set(
       live.weeks.filter((w) => w.weekType === phase).map((w) => w.id),
     );
-    const datesByTeam = new Map<string, Set<string>>();
+    const datesByTeam = new Map<
+      string,
+      { played: Set<string>; started: Set<string> }
+    >();
     for (const day of live.days) {
       if (
         day.seasonId !== live.season.id ||
@@ -30,8 +33,12 @@ export function gshlHistoryRows(
         !day.gshlTeamId
       )
         continue;
-      const dates = datesByTeam.get(day.gshlTeamId) ?? new Set<string>();
-      if (Number(day.GP) > 0) dates.add(day.date);
+      const dates = datesByTeam.get(day.gshlTeamId) ?? {
+        played: new Set<string>(),
+        started: new Set<string>(),
+      };
+      if (Number(day.GP) > 0) dates.played.add(day.date);
+      if (Number(day.GS) > 0 && Number(day.GP) > 0) dates.started.add(day.date);
       datesByTeam.set(day.gshlTeamId, dates);
     }
     for (const [teamId, dates] of datesByTeam) {
@@ -47,7 +54,8 @@ export function gshlHistoryRows(
           ...row,
           stats: {
             ...row.stats,
-            GP: Math.max(Number(row.stats.GP) || 0, dates.size),
+            GP: Math.max(Number(row.stats.GP) || 0, dates.played.size),
+            GS: Math.max(Number(row.stats.GS) || 0, dates.started.size),
           },
         };
       } else {
@@ -56,7 +64,7 @@ export function gshlHistoryRows(
           seasonId: live.season.id,
           teamId,
           phase,
-          stats: { GP: dates.size },
+          stats: { GP: dates.played.size, GS: dates.started.size },
         });
       }
     }

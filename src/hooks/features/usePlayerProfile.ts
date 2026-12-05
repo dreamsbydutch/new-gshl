@@ -1,5 +1,6 @@
 "use client";
 
+import { overviewSeasonGP } from "@gshl-utils/features/nhl-player-profile";
 import { useTeams } from "../main/useTeam";
 import { useContracts } from "../main/useContract";
 import {
@@ -64,7 +65,10 @@ export function usePlayerProfile(
   });
   const player = playerQuery.data[0];
   const nhl = useNhlPlayerProfile(player?.nhlApiId);
-  const nhlStats = useNhlPlayerStats(player?.nhlApiId, tab === "nhl");
+  const nhlStats = useNhlPlayerStats(
+    player?.nhlApiId,
+    tab === "nhl" || tab === "overview",
+  );
   const nhlRatings = usePlayerNhlStatsByPlayers([playerId], tab === "nhl");
   const yearById = new Map(seasons.data.map((s) => [s.id, Number(s.year)]));
   const nhlSeasonRatings = new Map(
@@ -136,10 +140,28 @@ export function usePlayerProfile(
     base ? player?.nhlApiId : undefined,
     regularSeason,
   );
+  const featured = nhl.data?.featuredStats;
+  const officialGP =
+    featured && featured.season === regularSeason
+      ? featured.regularSeason?.subSeason?.gamesPlayed
+      : null;
+  const selectedLog = log.data?.seasonId === regularSeason ? log.data : null;
+  const seasonTotals = selectedLog
+    ? recentGameTotals(selectedLog.gameLog, today, "season")
+    : null;
+  const seasonGP = overviewSeasonGP(
+    nhlStats.data?.seasonTotals ?? nhl.data?.seasonTotals ?? [],
+    regularSeason,
+    officialGP,
+    storedSnapshot?.appearanceRank?.value,
+    fullSeason.data?.metrics.GP?.value,
+    seasonTotals?.GP,
+  );
   const nhlSnapshot =
     season &&
     position &&
-    (storedSnapshot ||
+    (seasonGP != null ||
+      storedSnapshot ||
       (base &&
         (fullSeason.data?.played !== false || !!log.data?.gameLog.length)))
       ? {
@@ -156,13 +178,11 @@ export function usePlayerProfile(
     ] as const
   ).map(([label, days, report]) => {
     const totals =
-      log.data && log.data.seasonId === regularSeason
-        ? recentGameTotals(
-            log.data.gameLog,
-            days === "season" ? today : through,
-            days,
-          )
-        : null;
+      days === "season"
+        ? seasonTotals
+        : selectedLog
+          ? recentGameTotals(selectedLog.gameLog, through, days)
+          : null;
     const fallback =
       days === "season" && !report?.played ? storedSnapshot : null;
     const knownGP =
@@ -185,7 +205,10 @@ export function usePlayerProfile(
           : report?.metrics[field];
         const logged =
           totals && (totals.GP > 0 || field === "GP") ? totals[field] : null;
-        const value = useLog ? logged : (metric?.value ?? logged);
+        let value = useLog ? logged : (metric?.value ?? logged);
+        if (field === "GP" && days === "season") {
+          value = seasonGP;
+        }
         return {
           value,
           rank: !useLog && value === metric?.value ? metric?.rank : undefined,

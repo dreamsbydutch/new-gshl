@@ -44,7 +44,8 @@ export function PlayerGshlHistory({
       : undefined;
   const [phase, setPhase] = useState("RS");
   if (summaryQuery.error) return <p role="alert">{summaryQuery.error}</p>;
-  if (!summary) return <p role="status">Loading GSHL career history…</p>;
+  if (!summary || days.queries.daily.isLoading || weeks.isLoading)
+    return <p role="status">Loading GSHL career history…</p>;
   const columns = goalie
     ? ["GP", "GS", "W", "GA", "GAA", "SV", "SA", "SVP", "SO", "Rating"]
     : [
