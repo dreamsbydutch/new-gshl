@@ -1,5 +1,6 @@
 "use client";
 
+import { overviewSeasonGP } from "@gshl-utils/features/nhl-player-profile";
 import { useTeams } from "../main/useTeam";
 import { useContracts } from "../main/useContract";
 import {
@@ -136,10 +137,16 @@ export function usePlayerProfile(
     base ? player?.nhlApiId : undefined,
     regularSeason,
   );
+  const featured = nhl.data?.featuredStats;
+  const officialGP =
+    featured && featured.season === regularSeason
+      ? featured.regularSeason?.subSeason?.gamesPlayed
+      : null;
   const nhlSnapshot =
     season &&
     position &&
-    (storedSnapshot ||
+    (officialGP != null ||
+      storedSnapshot ||
       (base &&
         (fullSeason.data?.played !== false || !!log.data?.gameLog.length)))
       ? {
@@ -185,7 +192,15 @@ export function usePlayerProfile(
           : report?.metrics[field];
         const logged =
           totals && (totals.GP > 0 || field === "GP") ? totals[field] : null;
-        const value = useLog ? logged : (metric?.value ?? logged);
+        let value = useLog ? logged : (metric?.value ?? logged);
+        if (field === "GP" && days === "season") {
+          value = overviewSeasonGP(
+            officialGP,
+            report?.metrics.GP?.value,
+            totals?.GP,
+            value,
+          );
+        }
         return {
           value,
           rank: !useLog && value === metric?.value ? metric?.rank : undefined,

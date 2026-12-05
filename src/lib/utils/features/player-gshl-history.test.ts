@@ -85,6 +85,7 @@ void test("current GP counts distinct appearances per team and phase without cha
     gshlTeamId: "a2",
     date: "2026-11-01",
     GP: "1",
+    GS: "1",
   };
   const rows = gshlHistoryRows(summary, "RS", {
     season: summary.seasons[1]!,
@@ -95,14 +96,18 @@ void test("current GP counts distinct appearances per team and phase without cha
     days: [
       day,
       day,
-      { ...day, date: "2026-11-02" },
+      { ...day, date: "2026-11-02", GS: "" },
       { ...day, date: "2026-11-03", GP: "0" },
       { ...day, weekId: "playoffs", date: "2027-04-01" },
       { ...day, gshlTeamId: "new-team" },
       { ...day, gshlTeamId: "b2" },
     ],
   });
-  assert.deepEqual(rows.find((r) => r.id === "3")?.stats, { days: 50, GP: 2 });
+  assert.deepEqual(rows.find((r) => r.id === "3")?.stats, {
+    days: 50,
+    GP: 2,
+    GS: 1,
+  });
   assert.equal(rows.find((r) => r.teamId === "b2")?.stats.GP, 8);
   assert.equal(rows.find((r) => r.teamId === "new-team")?.stats.GP, 1);
   assert.equal(rows.find((r) => r.id === "1")?.stats.GP, 10);

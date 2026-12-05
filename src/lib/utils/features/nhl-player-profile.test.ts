@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { projectNhlPlayerProfile, nhlHistoryRows } from "./nhl-player-profile";
+import {
+  projectNhlPlayerProfile,
+  nhlHistoryRows,
+  overviewSeasonGP,
+} from "./nhl-player-profile";
 void test("split seasons keep adjacent franchise stints together in newest-first history", () => {
   const totals = [
     [20212022, "Florida"],
@@ -85,4 +89,17 @@ void test("history fills missing years and phases without inventing stats or tea
   assert.equal(nhlHistoryRows(totals, 2)[0]?.goals, 0);
   assert.equal(totals.length, 2);
   assert.deepEqual(nhlHistoryRows([], 2), []);
+});
+
+void test("Overview uses official GP when the stored snapshot lags, and keeps newer live appearances", () => {
+  const profile = projectNhlPlayerProfile({
+    featuredStats: {
+      season: 20262027,
+      regularSeason: { subSeason: { gamesPlayed: 29 } },
+    },
+  });
+  const gp = profile.featuredStats?.regularSeason?.subSeason?.gamesPlayed;
+  assert.equal(overviewSeasonGP(gp, undefined, undefined, 28), 29);
+  assert.equal(overviewSeasonGP(gp, 29, 30, 28), 30);
+  assert.equal(overviewSeasonGP(undefined, undefined, undefined, 28), 28);
 });
