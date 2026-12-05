@@ -44,8 +44,8 @@ void test("trade listings link same-name players by player ID beside the listing
         React.createElement(TradeListingRows, {
           listings,
           nhlTeams: [],
-          onEdit: () => {},
-          onRemove: () => {},
+          onEdit: () => assert.fail("Unexpected edit"),
+          onRemove: () => assert.fail("Unexpected removal"),
         }),
       );
     });

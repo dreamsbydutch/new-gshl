@@ -478,8 +478,7 @@ function ContractSeasonTable({
     <div className="overflow-x-auto">
       <table className="w-full text-sm tabular-nums">
         <caption className="sr-only">
-          Season salary and holistic contribution for{" "}
-          <PlayerProfileTrigger playerId={row.playerId} name={row.playerName} />
+          Season salary and holistic contribution for {row.playerName}
         </caption>
         <thead>
           <tr className="text-left">

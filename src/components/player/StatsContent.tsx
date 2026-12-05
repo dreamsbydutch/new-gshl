@@ -286,17 +286,20 @@ export function StatsContent() {
                               name={row.name}
                             />
                           </div>
+                          <span className="block text-xs font-normal text-slate-500">
+                            {row.positions.join(" / ")} ·{" "}
+                            {row.nhlTeams.join(" / ") || "NHL"}
+                          </span>
                           <button
                             type="button"
-                            aria-label={`Toggle statistics for ${row.name}`}
+                            aria-label={`${view.selectedPlayer === row.id ? "Hide" : "Show"} stats for ${row.name}`}
                             onClick={() => view.selectPlayer(row.id)}
                             aria-expanded={view.selectedPlayer === row.id}
-                            className="min-h-6 rounded text-left focus-visible:ring-2 focus-visible:ring-slate-500"
+                            className="min-h-11 w-full rounded text-left text-xs font-semibold underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-slate-500"
                           >
-                            <span className="block text-xs font-normal text-slate-500">
-                              {row.positions.join(" / ")} ·{" "}
-                              {row.nhlTeams.join(" / ") || "NHL"}
-                            </span>
+                            {view.selectedPlayer === row.id
+                              ? "Hide stats"
+                              : "Show stats"}
                           </button>
                         </div>
                       </th>
