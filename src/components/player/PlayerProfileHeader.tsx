@@ -58,8 +58,20 @@ export function PlayerProfileHeader({
       >
         {jersey}
       </div>
-      <div className="relative flex items-center gap-3 px-3 pt-4 sm:gap-5 sm:px-6 sm:pt-5 [@media(max-height:500px)]:gap-3 [@media(max-height:500px)]:pt-2">
-        <div className="relative flex h-36 w-28 shrink-0 items-center justify-center self-end sm:h-48 sm:w-48 [@media(max-height:500px)]:h-24 [@media(max-height:500px)]:w-24">
+      <div className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-3 pt-3 sm:gap-x-5 sm:px-6">
+        <div className="col-span-full flex min-w-0 items-center justify-start gap-2 pr-12 text-left">
+          {nhl && (
+            <PlayerTeamLogo
+              src={nhl.teamLogo}
+              name={nhl.fullTeamName?.default ?? "NHL team"}
+              size={36}
+            />
+          )}
+          <h3 className="text-xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-4xl [@media(max-height:500px)]:text-lg">
+            {player.fullName}
+          </h3>
+        </div>
+        <div className="relative flex min-h-20 w-24 items-center justify-center self-stretch sm:w-28 [@media(max-height:500px)]:w-20">
           {photo && photo !== failedPhoto ? (
             <Image
               unoptimized
@@ -73,28 +85,16 @@ export function PlayerProfileHeader({
           ) : (
             <span
               aria-label="Player photo unavailable"
-              className="mb-4 flex h-20 w-20 items-center justify-center rounded-full border border-white/20 bg-white/10 text-2xl font-semibold sm:h-28 sm:w-28 sm:text-4xl [@media(max-height:500px)]:mb-1 [@media(max-height:500px)]:h-14 [@media(max-height:500px)]:w-14 [@media(max-height:500px)]:text-xl"
+              className="flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-white/10 text-2xl font-semibold sm:h-20 sm:w-20 sm:text-3xl [@media(max-height:500px)]:mb-1 [@media(max-height:500px)]:h-14 [@media(max-height:500px)]:w-14 [@media(max-height:500px)]:text-xl"
             >
               {initials || "—"}
             </span>
           )}
         </div>
-        <div className="min-w-0 flex-1 pb-4 pr-10 sm:pb-5 [@media(max-height:500px)]:pb-2">
-          <div className="mb-1 flex items-center gap-2 [@media(max-height:500px)]:h-6 [@media(max-height:500px)]:[&>span]:!h-6 [@media(max-height:500px)]:[&>span]:!w-6">
-            {nhl && (
-              <PlayerTeamLogo
-                src={nhl.teamLogo}
-                name={nhl.fullTeamName?.default ?? "NHL team"}
-                size={44}
-              />
-            )}
-          </div>
-          <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-6 [@media(max-height:500px)]:gap-1">
+        <div className="min-w-0 py-2">
+          <div className="grid gap-1.5">
             <div>
-              <h3 className="text-xl font-bold leading-tight tracking-tight sm:text-3xl lg:text-4xl [@media(max-height:500px)]:text-lg">
-                {player.fullName}
-              </h3>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-300 sm:text-sm [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300 sm:text-sm [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:text-xs">
                 {jersey != null && <span>#{jersey}</span>}
                 <span>
                   {player.nhlPos?.length ? player.nhlPos.join(", ") : "-"}

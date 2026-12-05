@@ -92,7 +92,7 @@ void test("missed games follow inferred team periods and exclude future/preseaso
     result.gameLog.find((row) => row.gameId === 11)?.didNotPlay,
     true,
   );
-  assert.equal(result.gameLog[0]?.goals, undefined);
+  assert.equal(result.gameLog.find((row) => row.gameId === 11)?.goals, undefined);
   assert.equal(result.gameLog.find((row) => row.gameId === 10)?.goals, 0);
   assert.equal(log.gameLog.length, 3);
 });
