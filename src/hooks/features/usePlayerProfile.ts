@@ -65,7 +65,10 @@ export function usePlayerProfile(
   });
   const player = playerQuery.data[0];
   const nhl = useNhlPlayerProfile(player?.nhlApiId);
-  const nhlStats = useNhlPlayerStats(player?.nhlApiId, tab === "nhl");
+  const nhlStats = useNhlPlayerStats(
+    player?.nhlApiId,
+    tab === "nhl" || tab === "overview",
+  );
   const nhlRatings = usePlayerNhlStatsByPlayers([playerId], tab === "nhl");
   const yearById = new Map(seasons.data.map((s) => [s.id, Number(s.year)]));
   const nhlSeasonRatings = new Map(
@@ -195,9 +198,12 @@ export function usePlayerProfile(
         let value = useLog ? logged : (metric?.value ?? logged);
         if (field === "GP" && days === "season") {
           value = overviewSeasonGP(
+            nhlStats.data?.seasonTotals ?? nhl.data?.seasonTotals ?? [],
+            regularSeason,
             officialGP,
             report?.metrics.GP?.value,
             totals?.GP,
+            storedSnapshot?.appearanceRank?.value,
             value,
           );
         }

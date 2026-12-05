@@ -91,15 +91,17 @@ void test("history fills missing years and phases without inventing stats or tea
   assert.deepEqual(nhlHistoryRows([], 2), []);
 });
 
-void test("Overview uses official GP when the stored snapshot lags, and keeps newer live appearances", () => {
-  const profile = projectNhlPlayerProfile({
-    featuredStats: {
-      season: 20262027,
-      regularSeason: { subSeason: { gamesPlayed: 29 } },
-    },
-  });
-  const gp = profile.featuredStats?.regularSeason?.subSeason?.gamesPlayed;
-  assert.equal(overviewSeasonGP(gp, undefined, undefined, 28), 29);
-  assert.equal(overviewSeasonGP(gp, 29, 30, 28), 30);
-  assert.equal(overviewSeasonGP(undefined, undefined, undefined, 28), 28);
+void test("Overview matches NHL Stats regular-season stints across independent refreshes", () => {
+  const season = 20262027;
+  const row = { season, leagueAbbrev: "NHL", gameTypeId: 2, gamesPlayed: 20 };
+  const rows = [
+    row,
+    { ...row, gamesPlayed: 9 },
+    { ...row, gameTypeId: 3 },
+    { ...row, season: 20252026 },
+  ];
+  assert.equal(overviewSeasonGP(rows, season, 29, 28, 30, 28), 29);
+  assert.equal(overviewSeasonGP([], season, 29, undefined, 28, 30), 30);
+  assert.equal(overviewSeasonGP([{ ...row, gamesPlayed: 0 }], season, 1), 0);
+  assert.equal(overviewSeasonGP([], season, undefined, null), null);
 });

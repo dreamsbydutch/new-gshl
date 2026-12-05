@@ -146,12 +146,24 @@ export function nhlHistoryRows(
 }
 
 export function overviewSeasonGP(
-  official: number | null | undefined,
-  report: number | null | undefined,
-  log: number | undefined,
-  fallback: number | null | undefined,
-) {
-  return official == null
-    ? fallback
-    : Math.max(official, report ?? 0, log ?? 0);
+  seasonRows: readonly {
+    season: number;
+    gameTypeId: number;
+    leagueAbbrev: string;
+    gamesPlayed?: number | null;
+  }[],
+  season: number | undefined,
+  ...fallbacks: (number | null | undefined)[]
+): number | null {
+  const stints = seasonRows.filter(
+    (row) =>
+      row.season === season &&
+      row.gameTypeId === 2 &&
+      row.leagueAbbrev === "NHL",
+  );
+  if (stints.length && stints.every((row) => row.gamesPlayed != null)) {
+    return stints.reduce((total, row) => total + (row.gamesPlayed ?? 0), 0);
+  }
+  const known = fallbacks.filter((value): value is number => value != null);
+  return known.length ? Math.max(...known) : null;
 }
