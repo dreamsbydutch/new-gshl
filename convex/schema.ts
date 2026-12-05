@@ -902,6 +902,7 @@ export default defineSchema({
       ["seasonId", "date"],
       ["seasonId", "ratingRank"],
       ["seasonId", "sourcePlayerDayId"],
+      ["seasonId", "playerId"],
     ],
   ),
 

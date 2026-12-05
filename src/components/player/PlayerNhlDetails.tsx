@@ -155,7 +155,7 @@ export function PlayerNhlDetails({
                   >
                     {formatPlayerProfileStat(
                       phase === 2 && row.gamesPlayed != null
-                        ? ratings.get(Math.floor(row.season / 10000))
+                        ? ratings.get(row.season % 10000)
                         : null,
                       1,
                     )}

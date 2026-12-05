@@ -17,7 +17,7 @@ export function PlayerGameLog({
   seasons: readonly Pick<Season, "id" | "year" | "categories">[];
 }) {
   const query = usePlayerGameLog(nhlApiId);
-  const year = Math.floor((query.data?.seasonId ?? 0) / 10000);
+  const year = (query.data?.seasonId ?? 0) % 10000;
   const ratings = usePlayerGameRatings(
     playerId,
     seasons.find((s) => Number(s.year) === year)?.id,

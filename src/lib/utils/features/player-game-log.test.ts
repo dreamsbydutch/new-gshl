@@ -8,8 +8,8 @@ import {
 
 void test("game logs use the logged season's scoring categories in standard order", () => {
   const seasons = [
-    { year: "2026", categories: ["SV%", "BLK", "W", "GAA", "G", "HIT"] },
-    { year: 2025, categories: ["SO", "PIM", "+/-", "A"] },
+    { year: "2027", categories: ["SV%", "BLK", "W", "GAA", "G", "HIT"] },
+    { year: 2026, categories: ["SO", "PIM", "+/-", "A"] },
   ];
   assert.deepEqual(
     playerGameLogColumns(20262027, seasons, false).map((c) => c.field),

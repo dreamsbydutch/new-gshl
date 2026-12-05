@@ -12,7 +12,7 @@ export function playerGameLogColumns(
   goalie: boolean,
 ) {
   const season = seasons.find(
-    (row) => Number(row.year) === Math.floor(seasonId / 10000),
+    (row) => Number(row.year) === seasonId % 10000,
   );
   return playerSeasonColumns(season?.categories ?? [], goalie);
 }
