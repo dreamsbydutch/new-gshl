@@ -1,6 +1,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { projectNhlPlayerProfile, nhlHistoryRows } from "./nhl-player-profile";
+void test("split seasons keep adjacent franchise stints together in newest-first history", () => {
+  const totals = [
+    [20212022, "Florida"],
+    [20202021, "Calgary"],
+    [20202021, "Florida"],
+    [20192020, "Calgary"],
+  ].map(([season, team]) => ({
+    season: Number(season),
+    teamName: { default: String(team) },
+    leagueAbbrev: "NHL",
+    gameTypeId: 2,
+  }));
+  assert.deepEqual(
+    nhlHistoryRows(totals, 2).map((row) => row.teamName?.default),
+    ["Florida", "Florida", "Calgary", "Calgary"],
+  );
+});
 void test("NHL profile exposes only NHL seasons with API-derived team logos", () => {
   const profile = projectNhlPlayerProfile(
     {

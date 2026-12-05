@@ -105,6 +105,28 @@ export function nhlHistoryRows(
         row.gameTypeId === phase &&
         row.leagueAbbrev === "NHL",
     );
+    if (rows.length > 1) {
+      const newerTeam = result.at(-1)?.teamName?.default;
+      const olderTeams = totals.filter(
+        (row) =>
+          row.season === season - 10001 &&
+          row.gameTypeId === phase &&
+          row.leagueAbbrev === "NHL",
+      );
+      const olderTeam =
+        olderTeams.length === 1 ? olderTeams[0]?.teamName?.default : undefined;
+      const boundaryOrder = (row: (typeof rows)[number]) => {
+        const team = row.teamName?.default;
+        if (team && team === newerTeam) return -1;
+        if (team && team === olderTeam) return 1;
+        return 0;
+      };
+      rows.sort(
+        (a, b) =>
+          boundaryOrder(a) - boundaryOrder(b) ||
+          (b.sequence ?? 0) - (a.sequence ?? 0),
+      );
+    }
     result.push(
       ...(rows.length
         ? rows
