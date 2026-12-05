@@ -115,10 +115,11 @@ export function usePlayerProfile(
     tab === "overview"
       ? nhlSeasonPeerSnapshot(nhlPeers.data, playerId, season)
       : null;
-  const base =
+  const periodUrl =
     tab === "overview" && player?.nhlApiId && regularSeason
-      ? `/api/nhl/period-ranks?player=${player.nhlApiId}&season=${regularSeason}&group=${storedSnapshot?.position ?? player.posGroup}&end=${through}`
+      ? `/api/nhl/period-ranks?player=${player.nhlApiId}&season=${regularSeason}&group=${storedSnapshot?.position ?? player.posGroup}`
       : null;
+  const base = periodUrl && `${periodUrl}&end=${through}`;
   const week = useNHLResource(base && base + "&days=7", periodRanksSchema, 60);
   const fortnight = useNHLResource(
     base && base + "&days=14",
@@ -236,6 +237,9 @@ export function usePlayerProfile(
     recentError:
       fullSeason.error ?? week.error ?? fortnight.error ?? month.error,
     through,
+    periodUrl,
+    weekReport: week,
+    firstGameDate: selectedLog?.gameLog.at(-1)?.gameDate,
     nhlSnapshot,
     seasons: seasons.data.filter((season) => !season.nhlOnly),
     seasonId,
