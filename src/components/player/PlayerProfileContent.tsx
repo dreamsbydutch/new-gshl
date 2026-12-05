@@ -386,7 +386,7 @@ export function PlayerProfileContent({
                       />
                       Show category ranks
                     </label>
-                    {(profile.recentError || profile.recentLoading) && (
+                    {(profile.recentError ?? profile.recentLoading) && (
                       <p className="text-xs text-slate-500" role="status">
                         {profile.recentError ?? "Loading recent games..."}
                       </p>
