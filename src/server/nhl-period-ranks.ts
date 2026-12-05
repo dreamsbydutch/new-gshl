@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { readReport } from "./nhl-leaders-data";
 import {
+  periodRating,
   rankMetric,
   type periodRanksSchema,
 } from "../lib/utils/features/nhl-period-ranks";
@@ -112,5 +113,7 @@ export async function loadPeriodRanks(
     );
     if (metric) metrics[field] = metric;
   }
+  const rating = periodRating(peers, playerId, group);
+  if (rating) metrics.Rating = rating;
   return { played: Boolean(player), metrics };
 }

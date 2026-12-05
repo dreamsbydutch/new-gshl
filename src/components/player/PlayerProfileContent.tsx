@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMoney } from "@gshl-utils/core/format";
 import { useState, type ReactNode } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import type { PlayerProfileStatLine } from "@gshl-lib/types/player-profile";
@@ -110,6 +111,7 @@ export function PlayerProfileContent({
   context: PlayerProfileContext;
 }) {
   const [tab, setTab] = useState(context.weekId ? "performance" : "overview");
+  const [showRanks, setShowRanks] = useState(false);
   const profile = usePlayerProfile(playerId, context, tab);
   const { player, seasonId, nhlSnapshot, snapshot: gshlSnapshot } = profile;
   const contextual = context.weekId && seasonId === context.seasonId;
@@ -232,26 +234,6 @@ export function PlayerProfileContent({
               <>
                 {nhlSnapshot ? (
                   <>
-                    <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-sm">
-                      <span>
-                        NHL rating{" "}
-                        <strong className="ml-1 text-xl tabular-nums">
-                          {formatPlayerProfileStat(
-                            nhlSnapshot.rating?.value,
-                            1,
-                          )}
-                        </strong>
-                      </span>
-                      {nhlSnapshot.rating && (
-                        <span>
-                          #{nhlSnapshot.rating.rank} of{" "}
-                          {nhlSnapshot.rating.count} rated {nhlSnapshot.group}
-                        </span>
-                      )}
-                      <span className="text-slate-600">
-                        {nhlSnapshot.appearances} GP
-                      </span>
-                    </div>
                     <div
                       className="overflow-x-auto rounded-lg border"
                       role="region"
@@ -268,6 +250,8 @@ export function PlayerProfileContent({
                             <th scope="col" className="text-left">
                               Period
                             </th>
+                            <th scope="col">Rating</th>
+                            <th scope="col">Peer rank</th>
                             <th scope="col">GP</th>
                             {nhlSnapshot.categories.map((c) => (
                               <th scope="col" key={c.field}>
@@ -280,6 +264,7 @@ export function PlayerProfileContent({
                           {[
                             {
                               label: "Season",
+                              rating: nhlSnapshot.rating,
                               played: true,
                               metrics: [
                                 nhlSnapshot.appearanceRank,
@@ -295,6 +280,7 @@ export function PlayerProfileContent({
                             ).map(([label, report]) => ({
                               label,
                               played: report?.played,
+                              rating: report?.metrics.Rating,
                               metrics: [
                                 report?.metrics.GP,
                                 ...nhlSnapshot.categories.map(
@@ -302,11 +288,19 @@ export function PlayerProfileContent({
                                 ),
                               ],
                             })),
-                          ].map(({ label, played, metrics }) => (
+                          ].map(({ label, played, rating, metrics }) => (
                             <tr key={label} className="border-t">
                               <th scope="row" className="text-left">
                                 {label}
                               </th>
+                              <td className="font-semibold">
+                                {formatPlayerProfileStat(rating?.value, 1)}
+                              </td>
+                              <td>
+                                {rating
+                                  ? `#${rating.rank} of ${rating.count}`
+                                  : "\u2014"}
+                              </td>
                               {metrics.map((metric, i) => (
                                 <td key={i}>
                                   {formatPlayerProfileStat(
@@ -317,7 +311,7 @@ export function PlayerProfileContent({
                                       : nhlSnapshot.categories[i - 1]
                                           ?.precision,
                                   )}
-                                  {metric && (
+                                  {showRanks && metric && (
                                     <small
                                       className="block text-slate-500"
                                       aria-label={`Rank ${metric.rank} of ${metric.count}`}
@@ -332,6 +326,23 @@ export function PlayerProfileContent({
                         </tbody>
                       </table>
                     </div>
+                    <button
+                      type="button"
+                      aria-pressed={showRanks}
+                      className="text-xs font-medium underline"
+                      onClick={() => setShowRanks(!showRanks)}
+                    >
+                      {showRanks
+                        ? "Hide category ranks"
+                        : "Show category ranks"}
+                    </button>
+                    <details className="text-xs text-slate-600">
+                      <summary>How ratings work</summary>Weekly ratings average
+                      position-group percentiles for points, shots, hits and
+                      blocks for skaters, or wins, saves, save percentage and
+                      GAA for goalies. Season uses the recorded NHL season
+                      rating.
+                    </details>
                     <p className="text-xs text-slate-500" role="status">
                       {profile.recentError ??
                         (profile.recentLoading
@@ -373,12 +384,34 @@ export function PlayerProfileContent({
               />
             )}
             {tab === "nhl" && (
-              <PlayerNhlDetails
-                ratings={profile.nhlSeasonRatings}
-                data={profile.nhlStats.data}
-                loading={profile.nhlStats.isLoading}
-                error={profile.nhlStats.error}
-              />
+              <>
+                {" "}
+                <PlayerNhlDetails
+                  ratings={profile.nhlSeasonRatings}
+                  data={profile.nhlStats.data}
+                  loading={profile.nhlStats.isLoading}
+                  error={profile.nhlStats.error}
+                />
+                <section>
+                  <h3 className="font-semibold">Current player details</h3>
+                  <dl className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                    {[
+                      [
+                        "Overall rating",
+                        formatPlayerProfileStat(player.overallRating, 1),
+                      ],
+                      ["NHL salary", formatMoney(player.nhlSalary)],
+                      ["NHL cap hit", formatMoney(player.nhlCapHit)],
+                      ["Contract expiry", player.nhlExpiryYear ?? "\u2014"],
+                    ].map(([name, value]) => (
+                      <div key={name}>
+                        <dt className="text-slate-500">{name}</dt>
+                        <dd className="font-semibold">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              </>
             )}
             {tab === "performance" && (
               <p className="text-xs text-slate-500">

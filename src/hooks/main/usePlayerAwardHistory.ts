@@ -1,4 +1,5 @@
-﻿import { useQueries, type RequestForQueries } from "convex/react";
+import { useMemo } from "react";
+import { useQueries, type RequestForQueries } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { GSHLTeam, TeamAward } from "@gshl-types";
 import { useAwards } from "./useAward";
@@ -10,12 +11,16 @@ export function usePlayerAwardHistory(
 ) {
   const current = usePlayerAwards({ playerId });
   const legacy = useAwards({ winnerId: playerId });
-  const requests: RequestForQueries = {};
-  for (const seasonId of seasonIds) {
-    const args = { where: { seasonId } };
-    requests[`teams-${seasonId}`] = { query: api.frontend.teams, args };
-    requests[`awards-${seasonId}`] = { query: api.frontend.teamAwards, args };
-  }
+  const key = [...new Set(seasonIds)].sort().join(",");
+  const requests = useMemo(() => {
+    const requests: RequestForQueries = {};
+    for (const seasonId of key.split(",").filter(Boolean)) {
+      const args = { where: { seasonId } };
+      requests[`teams-${seasonId}`] = { query: api.frontend.teams, args };
+      requests[`awards-${seasonId}`] = { query: api.frontend.teamAwards, args };
+    }
+    return requests;
+  }, [key]);
   const results: Record<string, unknown> = useQueries(requests);
   const teams: GSHLTeam[] = [];
   const trophies: TeamAward[] = [];

@@ -1,4 +1,6 @@
 "use client";
+import { useContracts } from "@gshl-hooks/main/useContract";
+import { formatMoney } from "@gshl-utils/core/format";
 import { useState } from "react";
 import { usePlayerHistory } from "@gshl-hooks/main/usePlayerHistory";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
@@ -16,6 +18,10 @@ export function PlayerGshlHistory({
   goalie: boolean;
   seasons: readonly Pick<Season, "id" | "name" | "year">[];
 }) {
+  const contracts = useContracts({
+    filters: { playerIds: [playerId] },
+    sort: { by: "signingDate", direction: "desc" },
+  });
   const summaryQuery = usePlayerHistory(playerId, undefined, true);
   const summary =
     summaryQuery.data && "splits" in summaryQuery.data
@@ -141,6 +147,32 @@ export function PlayerGshlHistory({
       {summary.truncated && (
         <p>Additional history may exist beyond the read limit.</p>
       )}
+      <section>
+        <h3 className="text-lg font-semibold">GSHL contract history</h3>
+        {contracts.isLoading ? (
+          <p role="status">Loading contracts...</p>
+        ) : contracts.data.length ? (
+          <ul className="divide-y">
+            {contracts.data.map((c) => (
+              <li
+                key={c.id}
+                className="flex flex-wrap items-baseline gap-x-4 py-2 text-sm"
+              >
+                <strong>
+                  {seasons.find((s) => s.id === c.seasonId)?.name ??
+                    "Season unavailable"}
+                </strong>
+                <span>{c.signingStatus}</span>
+                <span>{c.contractLength ?? "\u2014"} yr</span>
+                <span>Salary {formatMoney(c.contractSalary)}</span>
+                <span>Cap hit {formatMoney(c.capHit)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>No recorded GSHL contracts.</p>
+        )}
+      </section>
     </section>
   );
 }
