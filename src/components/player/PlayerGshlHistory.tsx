@@ -3,14 +3,18 @@ import { useState } from "react";
 import { usePlayerHistory } from "@gshl-hooks/main/usePlayerHistory";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
+import { PlayerAwardHistory } from "./PlayerAwardHistory";
+import type { Season } from "@gshl-types";
 import { gshlHistoryRows } from "@gshl-utils/features/player-gshl-history";
 
 export function PlayerGshlHistory({
   playerId,
   goalie,
+  seasons,
 }: {
   playerId: string;
   goalie: boolean;
+  seasons: readonly Pick<Season, "id" | "name" | "year">[];
 }) {
   const summaryQuery = usePlayerHistory(playerId, undefined, true);
   const summary =
@@ -39,6 +43,11 @@ export function PlayerGshlHistory({
   const rows = gshlHistoryRows(summary, phase);
   return (
     <section className="space-y-5">
+      <PlayerAwardHistory
+        playerId={playerId}
+        seasons={seasons}
+        splits={summary.splits}
+      />
       <h3 className="text-lg font-semibold">GSHL career history</h3>
       <div
         role="group"
