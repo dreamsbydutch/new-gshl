@@ -1,3 +1,4 @@
+import { playerRatingTier } from "./player-rating-tiers";
 import type { Contract, GSHLTeam, Player } from "@gshl-types";
 import { ContractStatus, RosterPosition } from "../domain/constants";
 import { CAP_CEILING } from "./contract-table";
@@ -21,37 +22,14 @@ export type {
   RosterCapSpaceDisplayProps as CapSpaceDisplayProps,
 };
 
-export const RATING_RANGES = [
-  { range: "Superstar", class: "bg-emerald-400" },
-  { range: "Star", class: "bg-emerald-200" },
-  { range: "Starter", class: "bg-yellow-200" },
-  { range: "Bench", class: "bg-orange-200" },
-  { range: "Waivers", class: "bg-rose-200" },
-] as const;
+export { RATING_RANGES } from "./player-rating-tiers";
 
-/**
- * Returns rating color class.
- *
- * @param seasonRk - The season rk to use.
- */
-export const getRatingColorClass = (seasonRk: number | null) => {
-  const rank = seasonRk ?? 500;
-  if (rank < 15) return "bg-emerald-400";
-  if (rank < 64) return "bg-emerald-200";
-  if (rank < 156) return "bg-yellow-200";
-  if (rank < 216) return "bg-orange-200";
-  return "bg-rose-200";
-};
+export function getRatingColorClass(rank: number | null) {
+  return playerRatingTier(rank)?.class ?? "bg-gray-200 text-gray-700";
+}
 
-/**
- * Returns roster rating class.
- *
- * @param seasonRk - The season rk to use.
- */
-export function getRosterRatingClass(seasonRk: Player["seasonRk"]) {
-  return typeof seasonRk === "number" && Number.isFinite(seasonRk)
-    ? getRatingColorClass(seasonRk)
-    : "bg-gray-200 text-gray-700";
+export function getRosterRatingClass(rank: Player["seasonRk"]) {
+  return getRatingColorClass(rank ?? null);
 }
 
 export function getContractedRosterPlayerIds(

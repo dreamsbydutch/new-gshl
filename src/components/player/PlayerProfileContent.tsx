@@ -2,6 +2,7 @@
 
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { formatMoney } from "@gshl-utils/core/format";
+import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { Banknote } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
@@ -342,39 +343,55 @@ export function PlayerProfileContent({
                         </thead>
                         <tbody>
                           {profile.rows.map(
-                            ({ label, played, rating, metrics }) => (
-                              <tr key={label} className="border-t">
-                                <th scope="row" className="text-left">
-                                  {label}
-                                </th>
-                                <td className="font-semibold">
-                                  {formatPlayerProfileStat(rating?.value, 1)}
-                                </td>
-                                <td>{rating ? `#${rating.rank}` : "\u2014"}</td>
-                                {metrics.map((metric, i) => (
-                                  <td key={i}>
-                                    {formatPlayerProfileStat(
-                                      metric?.value ??
-                                        (played === false && i === 0
-                                          ? 0
-                                          : null),
-                                      i === 0
-                                        ? 0
-                                        : nhlSnapshot.categories[i - 1]
-                                            ?.precision,
-                                    )}
-                                    {showRanks && metric.rank != null && (
-                                      <small
-                                        className="block text-slate-500"
-                                        aria-label={`Rank ${metric.rank} of ${metric.count}`}
-                                      >
-                                        #{metric.rank}/{metric.count}
-                                      </small>
-                                    )}
+                            ({ label, played, rating, metrics }) => {
+                              const tier = playerRatingTier(
+                                rating?.rank,
+                                nhlSnapshot.position === "TEAM"
+                                  ? "overall"
+                                  : nhlSnapshot.position,
+                              );
+                              return (
+                                <tr key={label} className="border-t">
+                                  <th scope="row" className="text-left">
+                                    {label}
+                                  </th>
+                                  <td
+                                    className={`font-semibold ${tier?.subtle ?? ""}`}
+                                    title={tier?.range}
+                                  >
+                                    {formatPlayerProfileStat(rating?.value, 1)}
                                   </td>
-                                ))}
-                              </tr>
-                            ),
+                                  <td
+                                    className={tier?.subtle}
+                                    title={tier?.range}
+                                  >
+                                    {rating ? `#${rating.rank}` : "\u2014"}
+                                  </td>
+                                  {metrics.map((metric, i) => (
+                                    <td key={i}>
+                                      {formatPlayerProfileStat(
+                                        metric?.value ??
+                                          (played === false && i === 0
+                                            ? 0
+                                            : null),
+                                        i === 0
+                                          ? 0
+                                          : nhlSnapshot.categories[i - 1]
+                                              ?.precision,
+                                      )}
+                                      {showRanks && metric.rank != null && (
+                                        <small
+                                          className="block text-slate-500"
+                                          aria-label={`Rank ${metric.rank} of ${metric.count}`}
+                                        >
+                                          #{metric.rank}/{metric.count}
+                                        </small>
+                                      )}
+                                    </td>
+                                  ))}
+                                </tr>
+                              );
+                            },
                           )}
                         </tbody>
                       </table>
