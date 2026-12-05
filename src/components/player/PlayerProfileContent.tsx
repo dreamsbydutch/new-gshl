@@ -252,47 +252,88 @@ export function PlayerProfileContent({
                         {nhlSnapshot.appearances} GP
                       </span>
                     </div>
-                    {nhlSnapshot.categories.length > 0 && (
-                      <table className="w-full text-right text-sm tabular-nums">
+                    <div
+                      className="overflow-x-auto rounded-lg border"
+                      role="region"
+                      aria-label="NHL performance by period"
+                      tabIndex={0}
+                    >
+                      <table className="w-full whitespace-nowrap text-right text-xs tabular-nums [&_td]:px-2 [&_td]:py-1.5 [&_th]:px-2 [&_th]:py-1.5">
                         <caption className="sr-only">
-                          Scoring categories vs. NHL {nhlSnapshot.group}
+                          NHL regular-season performance through{" "}
+                          {profile.through}
                         </caption>
-                        <thead>
+                        <thead className="bg-slate-50">
                           <tr>
                             <th scope="col" className="text-left">
-                              Category
+                              Period
                             </th>
-                            <th scope="col">Season stat</th>
-                            <th scope="col">Rank among {nhlSnapshot.group}</th>
+                            <th scope="col">GP</th>
+                            {nhlSnapshot.categories.map((c) => (
+                              <th scope="col" key={c.field}>
+                                {c.label}
+                              </th>
+                            ))}
                           </tr>
                         </thead>
                         <tbody>
-                          {nhlSnapshot.categories.map(
-                            ({ field, label, precision, result }) => (
-                              <tr key={field} className="border-t">
-                                <th
-                                  scope="row"
-                                  className="py-2 text-left font-medium"
-                                >
-                                  {label}
-                                </th>
-                                <td>
+                          <tr>
+                            <th scope="row" className="text-left">
+                              Season
+                            </th>
+                            <td>{nhlSnapshot.appearances}</td>
+                            {nhlSnapshot.categories.map((c) => (
+                              <td key={c.field}>
+                                {formatPlayerProfileStat(
+                                  c.result?.value,
+                                  c.precision,
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                          <tr className="border-t text-slate-600">
+                            <th scope="row" className="text-left">
+                              Season rank
+                            </th>
+                            <td>&mdash;</td>
+                            {nhlSnapshot.categories.map((c) => (
+                              <td key={c.field}>
+                                {c.result
+                                  ? `#${c.result.rank}/${c.result.count}`
+                                  : "\u2014"}
+                              </td>
+                            ))}
+                          </tr>
+                          {(
+                            [
+                              ["Last 2 weeks", profile.recent?.fortnight],
+                              ["Last 4 weeks", profile.recent?.month],
+                            ] as const
+                          ).map(([label, stats]) => (
+                            <tr key={label} className="border-t">
+                              <th scope="row" className="text-left">
+                                {label}
+                              </th>
+                              <td>{formatPlayerProfileStat(stats?.GP)}</td>
+                              {nhlSnapshot.categories.map((c) => (
+                                <td key={c.field}>
                                   {formatPlayerProfileStat(
-                                    result?.value,
-                                    precision ?? 0,
+                                    stats?.[c.field],
+                                    c.precision,
                                   )}
                                 </td>
-                                <td>
-                                  {result
-                                    ? `#${result.rank} of ${result.count}`
-                                    : "—"}
-                                </td>
-                              </tr>
-                            ),
-                          )}
+                              ))}
+                            </tr>
+                          ))}
                         </tbody>
                       </table>
-                    )}
+                    </div>
+                    <p className="text-xs text-slate-500" role="status">
+                      {profile.recentError ??
+                        (profile.recentLoading
+                          ? "Loading recent games..."
+                          : `Through ${profile.through} | season ranks among NHL ${nhlSnapshot.group}`)}
+                    </p>
                   </>
                 ) : (
                   <p className="text-sm text-slate-500">

@@ -11,9 +11,7 @@ export function playerGameLogColumns(
   }[],
   goalie: boolean,
 ) {
-  const season = seasons.find(
-    (row) => Number(row.year) === seasonId % 10000,
-  );
+  const season = seasons.find((row) => Number(row.year) === seasonId % 10000);
   return playerSeasonColumns(season?.categories ?? [], goalie);
 }
 
@@ -160,5 +158,56 @@ export function fillMissedPlayerGames(
     gameLog: [...games.values()].sort(
       (a, b) => b.gameDate.localeCompare(a.gameDate) || b.gameId - a.gameId,
     ),
+  };
+}
+type LoggedGame = z.infer<typeof playerGameLogSchema>["gameLog"][number];
+
+export function recentGameTotals(
+  games: readonly LoggedGame[],
+  through: string,
+  days: 14 | 28,
+) {
+  const cutoff = new Date(through + "T00:00:00Z");
+  cutoff.setUTCDate(cutoff.getUTCDate() - days + 1);
+  const start = cutoff.toISOString().slice(0, 10);
+  const played = games.filter(
+    (game) =>
+      !game.didNotPlay && game.gameDate >= start && game.gameDate <= through,
+  );
+  function sum(read: (game: LoggedGame) => number | null | undefined) {
+    let total = 0;
+    for (const game of played) {
+      const value = read(game);
+      if (value == null || !Number.isFinite(value)) return null;
+      total += value;
+    }
+    return total;
+  }
+  const ga = sum((g) => g.goalsAgainst);
+  const sa = sum((g) => g.shotsAgainst);
+  const sv = ga !== null && sa !== null ? sa - ga : null;
+  const seconds = sum((g) => {
+    if (!g.toi || !/^\d+:\d{2}$/.test(g.toi)) return null;
+    const [m, s] = g.toi.split(":").map(Number);
+    return m! * 60 + s!;
+  });
+  return {
+    GP: played.length,
+    G: sum((g) => g.goals),
+    A: sum((g) => g.assists),
+    P: sum((g) => g.points),
+    PM: sum((g) => g.plusMinus),
+    PIM: sum((g) => g.pim),
+    PPP: sum((g) => g.powerPlayPoints),
+    SOG: sum((g) => g.shots),
+    HIT: sum((g) => g.hits),
+    BLK: sum((g) => g.blockedShots),
+    W: sum((g) => Number(g.decision === "W")),
+    GA: ga,
+    SA: sa,
+    SV: sv,
+    GAA: ga !== null && seconds ? (ga * 3600) / seconds : null,
+    SVP: sv !== null && sa ? sv / sa : null,
+    SO: sum((g) => g.shutouts),
   };
 }

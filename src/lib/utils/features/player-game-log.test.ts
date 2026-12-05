@@ -1,6 +1,7 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  recentGameTotals,
   combinePlayerGameLogs,
   fillMissedPlayerGames,
   playerGameLogColumns,
@@ -92,7 +93,10 @@ void test("missed games follow inferred team periods and exclude future/preseaso
     result.gameLog.find((row) => row.gameId === 11)?.didNotPlay,
     true,
   );
-  assert.equal(result.gameLog.find((row) => row.gameId === 11)?.goals, undefined);
+  assert.equal(
+    result.gameLog.find((row) => row.gameId === 11)?.goals,
+    undefined,
+  );
   assert.equal(result.gameLog.find((row) => row.gameId === 10)?.goals, 0);
   assert.equal(log.gameLog.length, 3);
 });
@@ -135,4 +139,36 @@ void test("current-season game log combines phases, deduplicates and sorts newes
     2,
   );
   assert.throws(() => combinePlayerGameLogs(regular, { seasonId: 20242025 }));
+});
+void test("recent performance includes 14 or 28 calendar days and pools goalie workload", () => {
+  const games = [
+    {
+      ...game(1, "2026-11-17"),
+      goalsAgainst: 4,
+      shotsAgainst: 20,
+      toi: "60:00",
+    },
+    {
+      ...game(2, "2026-11-30"),
+      goalsAgainst: 1,
+      shotsAgainst: 10,
+      toi: "30:00",
+    },
+    {
+      ...game(3, "2026-11-16"),
+      goalsAgainst: 0,
+      shotsAgainst: 10,
+      toi: "10:00",
+    },
+    { ...game(4, "2026-11-29"), didNotPlay: true },
+    game(5, "2026-12-01"),
+    game(6, "2026-11-02"),
+  ];
+  const short = recentGameTotals(games, "2026-11-30", 14);
+  assert.equal(short.GP, 2);
+  assert.equal(short.SVP, 25 / 30);
+  assert.equal(short.GAA, (5 * 60) / 90);
+  assert.equal(short.HIT, null);
+  assert.equal(recentGameTotals(games, "2026-11-30", 28).GP, 3);
+  assert.equal(recentGameTotals([], "2026-11-30", 14).SVP, null);
 });

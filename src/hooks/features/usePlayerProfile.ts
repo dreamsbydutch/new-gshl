@@ -1,5 +1,7 @@
 "use client";
 
+import { usePlayerGameLog } from "../main/usePlayerGameLog";
+import { recentGameTotals } from "@gshl-utils/features/player-game-log";
 import { useState } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import { usePlayersByIds } from "../main/usePlayer";
@@ -63,6 +65,32 @@ export function usePlayerProfile(
     ]),
   );
   const season = seasons.data.find((s) => s.id === seasonId);
+  const regularSeason = season
+    ? (Number(season.year) - 1) * 10000 + Number(season.year)
+    : undefined;
+  const recentLog = usePlayerGameLog(
+    tab === "overview" && regularSeason ? player?.nhlApiId : undefined,
+    regularSeason,
+  );
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const end = season?.endDate ? new Date(season.endDate) : undefined;
+  const endKey =
+    end && Number.isFinite(end.getTime())
+      ? end.toISOString().slice(0, 10)
+      : today;
+  const through = endKey < today ? endKey : today;
+  const recent =
+    recentLog.data && recentLog.data.seasonId === regularSeason
+      ? {
+          fortnight: recentGameTotals(recentLog.data.gameLog, through, 14),
+          month: recentGameTotals(recentLog.data.gameLog, through, 28),
+        }
+      : null;
   const nhlPeers = useSeasonNhlStats(tab === "overview" ? seasonId : undefined);
   const seasonTotals = stats.totals;
   const contextualWeek =
@@ -72,6 +100,10 @@ export function usePlayerProfile(
     nhl,
     nhlStats,
     nhlSeasonRatings,
+    recent,
+    recentLoading: recentLog.isLoading,
+    recentError: recentLog.error,
+    through,
     nhlSnapshot:
       tab === "overview"
         ? nhlSeasonPeerSnapshot(nhlPeers.data, playerId, season)
