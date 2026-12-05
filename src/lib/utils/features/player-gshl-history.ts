@@ -1,3 +1,4 @@
+import type { PlayerDayStatLine, Week, Season } from "@gshl-types";
 import type {
   PlayerHistorySummary,
   PlayerHistorySplit,
@@ -6,11 +7,66 @@ import type {
 export function gshlHistoryRows(
   summary: PlayerHistorySummary,
   phase: string,
+  live?: {
+    season: Pick<Season, "id" | "year" | "name">;
+    days: readonly Pick<
+      PlayerDayStatLine,
+      "seasonId" | "weekId" | "gshlTeamId" | "date" | "GP"
+    >[];
+    weeks: readonly Pick<Week, "id" | "weekType">[];
+  },
 ): PlayerHistorySplit[] {
-  return [...summary.seasons]
+  const splits = [...summary.splits];
+  const seasons = [...summary.seasons];
+  if (live) {
+    const phaseWeeks = new Set(
+      live.weeks.filter((w) => w.weekType === phase).map((w) => w.id),
+    );
+    const datesByTeam = new Map<string, Set<string>>();
+    for (const day of live.days) {
+      if (
+        day.seasonId !== live.season.id ||
+        !phaseWeeks.has(day.weekId) ||
+        !day.gshlTeamId
+      )
+        continue;
+      const dates = datesByTeam.get(day.gshlTeamId) ?? new Set<string>();
+      if (Number(day.GP) > 0) dates.add(day.date);
+      datesByTeam.set(day.gshlTeamId, dates);
+    }
+    for (const [teamId, dates] of datesByTeam) {
+      const index = splits.findIndex(
+        (r) =>
+          r.teamId === teamId &&
+          r.seasonId === live.season.id &&
+          r.phase === phase,
+      );
+      if (index >= 0) {
+        const row = splits[index]!;
+        splits[index] = {
+          ...row,
+          stats: {
+            ...row.stats,
+            GP: Math.max(Number(row.stats.GP) || 0, dates.size),
+          },
+        };
+      } else {
+        splits.push({
+          id: [live.season.id, phase, teamId].join(":"),
+          seasonId: live.season.id,
+          teamId,
+          phase,
+          stats: { GP: dates.size },
+        });
+      }
+    }
+    if (datesByTeam.size && !seasons.some((s) => s.id === live.season.id))
+      seasons.push({ ...live.season, year: Number(live.season.year) });
+  }
+  return seasons
     .sort((a, b) => b.year - a.year)
     .flatMap((season) => {
-      const rows = summary.splits.filter(
+      const rows = splits.filter(
         (row) => row.seasonId === season.id && row.phase === phase,
       );
       return rows.length

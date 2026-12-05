@@ -1,4 +1,6 @@
 "use client";
+import { usePlayerStats } from "@gshl-hooks/main/usePlayerStats";
+import { useWeeks } from "@gshl-hooks/main/useWeek";
 import { useContracts } from "@gshl-hooks/main/useContract";
 import { formatMoney } from "@gshl-utils/core/format";
 import { useState } from "react";
@@ -16,11 +18,24 @@ export function PlayerGshlHistory({
 }: {
   playerId: string;
   goalie: boolean;
-  seasons: readonly Pick<Season, "id" | "name" | "year">[];
+  seasons: readonly Pick<Season, "id" | "name" | "year" | "isActive">[];
 }) {
   const contracts = useContracts({
     filters: { playerIds: [playerId] },
     sort: { by: "signingDate", direction: "desc" },
+  });
+  const activeSeason = seasons.find((s) => s.isActive);
+  const weeks = useWeeks({
+    seasonId: activeSeason?.id,
+    enabled: !!activeSeason,
+  });
+  const days = usePlayerStats({
+    playerId,
+    seasonId: activeSeason?.id,
+    enabled: !!activeSeason,
+    includeWeekly: false,
+    includeSplits: false,
+    includeTotals: false,
   });
   const summaryQuery = usePlayerHistory(playerId, undefined, true);
   const summary =
@@ -46,7 +61,13 @@ export function PlayerGshlHistory({
         "PIM",
         "Rating",
       ];
-  const rows = gshlHistoryRows(summary, phase);
+  const rows = gshlHistoryRows(
+    summary,
+    phase,
+    activeSeason
+      ? { season: activeSeason, days: days.daily, weeks: weeks.data }
+      : undefined,
+  );
   return (
     <section className="space-y-5">
       <h3 className="text-lg font-semibold">GSHL career history</h3>
@@ -109,8 +130,8 @@ export function PlayerGshlHistory({
                         </span>
                       )}
                       <span>
-                        {summary.seasons.find((s) => s.id === row.seasonId)
-                          ?.name ?? "Historical season"}
+                        {seasons.find((s) => s.id === row.seasonId)?.name ??
+                          "Historical season"}
                       </span>
                     </div>
                   </th>
@@ -134,7 +155,7 @@ export function PlayerGshlHistory({
           </tbody>
         </table>
       </div>
-      {!summary.splits.length && (
+      {!rows.some((row) => row.teamId) && (
         <p className="text-sm text-slate-500">
           No team-season aggregate records are available.
         </p>

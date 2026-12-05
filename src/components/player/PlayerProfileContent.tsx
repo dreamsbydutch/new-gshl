@@ -311,64 +311,41 @@ export function PlayerProfileContent({
                           </tr>
                         </thead>
                         <tbody>
-                          {[
-                            ...(
-                              [
-                                ["Last week", profile.recent.week],
-                                ["Last 2 weeks", profile.recent.fortnight],
-                                ["Last 4 weeks", profile.recent.month],
-                              ] as const
-                            ).map(([label, report]) => ({
-                              label,
-                              played: report?.played,
-                              rating: report?.metrics.Rating,
-                              metrics: [
-                                report?.metrics.GP,
-                                ...nhlSnapshot.categories.map(
-                                  (c) => report?.metrics[c.field],
-                                ),
-                              ],
-                            })),
-                            {
-                              label: "Season",
-                              rating: nhlSnapshot.rating,
-                              played: true,
-                              metrics: [
-                                nhlSnapshot.appearanceRank,
-                                ...nhlSnapshot.categories.map((c) => c.result),
-                              ],
-                            },
-                          ].map(({ label, played, rating, metrics }) => (
-                            <tr key={label} className="border-t">
-                              <th scope="row" className="text-left">
-                                {label}
-                              </th>
-                              <td className="font-semibold">
-                                {formatPlayerProfileStat(rating?.value, 1)}
-                              </td>
-                              <td>{rating ? `#${rating.rank}` : "\u2014"}</td>
-                              {metrics.map((metric, i) => (
-                                <td key={i}>
-                                  {formatPlayerProfileStat(
-                                    metric?.value ??
-                                      (played === false && i === 0 ? 0 : null),
-                                    i === 0
-                                      ? 0
-                                      : nhlSnapshot.categories[i - 1]
-                                          ?.precision,
-                                  )}
-                                  {showRanks && metric && (
-                                    <small
-                                      className="block text-slate-500"
-                                      aria-label={`Rank ${metric.rank} of ${metric.count}`}
-                                    >
-                                      #{metric.rank}/{metric.count}
-                                    </small>
-                                  )}
+                          {profile.rows.map(
+                            ({ label, played, rating, metrics }) => (
+                              <tr key={label} className="border-t">
+                                <th scope="row" className="text-left">
+                                  {label}
+                                </th>
+                                <td className="font-semibold">
+                                  {formatPlayerProfileStat(rating?.value, 1)}
                                 </td>
-                              ))}
-                            </tr>
-                          ))}
+                                <td>{rating ? `#${rating.rank}` : "\u2014"}</td>
+                                {metrics.map((metric, i) => (
+                                  <td key={i}>
+                                    {formatPlayerProfileStat(
+                                      metric?.value ??
+                                        (played === false && i === 0
+                                          ? 0
+                                          : null),
+                                      i === 0
+                                        ? 0
+                                        : nhlSnapshot.categories[i - 1]
+                                            ?.precision,
+                                    )}
+                                    {showRanks && metric.rank != null && (
+                                      <small
+                                        className="block text-slate-500"
+                                        aria-label={`Rank ${metric.rank} of ${metric.count}`}
+                                      >
+                                        #{metric.rank}/{metric.count}
+                                      </small>
+                                    )}
+                                  </td>
+                                ))}
+                              </tr>
+                            ),
+                          )}
                         </tbody>
                       </table>
                     </div>

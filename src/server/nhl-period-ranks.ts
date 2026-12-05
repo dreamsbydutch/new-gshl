@@ -35,7 +35,7 @@ const goalie = base.extend({
 
 async function read(url: string): Promise<unknown> {
   const r = await fetch(url, {
-    next: { revalidate: 3600 },
+    next: { revalidate: 60 },
     signal: AbortSignal.timeout(10000),
   });
   if (!r.ok) throw Error("NHL period stats unavailable");
@@ -46,12 +46,15 @@ export async function loadPeriodRanks(
   playerId: number,
   season: number,
   end: string,
-  days: number,
+  days: number | "season",
   group: "F" | "D" | "G",
 ) {
   const first = new Date(end + "T00:00:00Z");
-  first.setUTCDate(first.getUTCDate() - days + 1);
-  const dates = { start: first.toISOString().slice(0, 10), end };
+  if (typeof days === "number") first.setUTCDate(first.getUTCDate() - days + 1);
+  const dates =
+    days === "season"
+      ? undefined
+      : { start: first.toISOString().slice(0, 10), end };
   let peers: { id: number; stats: Record<string, number | null> }[];
   if (group === "G") {
     const rows = await readReport(
@@ -113,7 +116,8 @@ export async function loadPeriodRanks(
     );
     if (metric) metrics[field] = metric;
   }
-  const rating = periodRating(peers, playerId, group);
+  const rating =
+    days === "season" ? null : periodRating(peers, playerId, group);
   if (rating) metrics.Rating = rating;
   return { played: Boolean(player), metrics };
 }

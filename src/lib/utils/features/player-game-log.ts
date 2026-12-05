@@ -33,7 +33,7 @@ export function playerSeasonColumns(
     .filter((column) => categories.has(column.field));
 }
 const stat = z.number().finite().nullish();
-export const PLAYER_GAME_LOG_REFRESH_SECONDS = 900;
+export const PLAYER_GAME_LOG_REFRESH_SECONDS = 60;
 export const playerGameLogSchema = z.object({
   seasonId: z.number().int(),
   gameLog: z
@@ -165,14 +165,17 @@ type LoggedGame = z.infer<typeof playerGameLogSchema>["gameLog"][number];
 export function recentGameTotals(
   games: readonly LoggedGame[],
   through: string,
-  days: 14 | 28,
+  days: 7 | 14 | 28 | "season",
 ) {
   const cutoff = new Date(through + "T00:00:00Z");
-  cutoff.setUTCDate(cutoff.getUTCDate() - days + 1);
+  if (typeof days === "number")
+    cutoff.setUTCDate(cutoff.getUTCDate() - days + 1);
   const start = cutoff.toISOString().slice(0, 10);
   const played = games.filter(
     (game) =>
-      !game.didNotPlay && game.gameDate >= start && game.gameDate <= through,
+      !game.didNotPlay &&
+      (days === "season" || game.gameDate >= start) &&
+      game.gameDate <= through,
   );
   function sum(read: (game: LoggedGame) => number | null | undefined) {
     let total = 0;

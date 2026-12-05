@@ -23,7 +23,7 @@ export async function GET(
   try {
     return NextResponse.json(await getPlayerGameLog(playerId, season), {
       headers: {
-        "Cache-Control": `public, max-age=60, s-maxage=${PLAYER_GAME_LOG_REFRESH_SECONDS}, stale-while-revalidate=300`,
+        "Cache-Control": `public, max-age=60, s-maxage=${PLAYER_GAME_LOG_REFRESH_SECONDS}`,
       },
     });
   } catch {
