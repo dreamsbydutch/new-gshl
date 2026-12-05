@@ -8,10 +8,12 @@ import { PlayerTeamLogo } from "./PlayerTeamLogo";
 export function PlayerNhlDetails({
   data,
   loading,
+  ratings,
   error,
 }: {
   data?: NhlPlayerProfile;
   loading: boolean;
+  ratings: ReadonlyMap<number | undefined, string>;
   error?: string;
 }) {
   const [phase, setPhase] = useState(2);
@@ -104,6 +106,9 @@ export function PlayerNhlDetails({
                   {labels[c]}
                 </th>
               ))}
+              <th scope="col" className="px-2 py-1.5">
+                Rating
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -114,7 +119,7 @@ export function PlayerNhlDetails({
               >
                 <th scope="row" className="px-2 py-1.5 text-left">
                   <div className="flex items-center gap-2">
-                    {row.teamName ?? row.teamLogo ? (
+                    {(row.teamName ?? row.teamLogo) ? (
                       <PlayerTeamLogo
                         size={22}
                         src={row.teamLogo}
@@ -142,6 +147,20 @@ export function PlayerNhlDetails({
                     ).replace("—", "-")}
                   </td>
                 ))}
+                {rows[index - 1]?.season !== row.season && (
+                  <td
+                    className="px-2 py-1.5 tabular-nums"
+                    rowSpan={rows.filter((r) => r.season === row.season).length}
+                    title="Full regular-season rating"
+                  >
+                    {formatPlayerProfileStat(
+                      phase === 2 && row.gamesPlayed != null
+                        ? ratings.get(Math.floor(row.season / 10000))
+                        : null,
+                      1,
+                    )}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

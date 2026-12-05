@@ -3,7 +3,10 @@
 import { useState } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import { usePlayersByIds } from "../main/usePlayer";
-import { usePlayerStats } from "../main/usePlayerStats";
+import {
+  usePlayerNhlStatsByPlayers,
+  usePlayerStats,
+} from "../main/usePlayerStats";
 import { useSeasons } from "../main/useSeason";
 import { seasonPeerSnapshot } from "@gshl-utils/features/player-season-peers";
 import {
@@ -47,6 +50,14 @@ export function usePlayerProfile(
   const player = playerQuery.data[0];
   const nhl = useNhlPlayerProfile(player?.nhlApiId);
   const nhlStats = useNhlPlayerStats(player?.nhlApiId, tab === "nhl");
+  const nhlRatings = usePlayerNhlStatsByPlayers([playerId], tab === "nhl");
+  const yearById = new Map(seasons.data.map((s) => [s.id, Number(s.year)]));
+  const nhlSeasonRatings = new Map(
+    nhlRatings.data.map((row) => [
+      yearById.get(row.seasonId),
+      row.seasonRating,
+    ]),
+  );
   const seasonTotals = stats.totals;
   const contextualWeek =
     context.seasonId === seasonId ? context.weekId : undefined;
@@ -54,6 +65,7 @@ export function usePlayerProfile(
     player,
     nhl,
     nhlStats,
+    nhlSeasonRatings,
     snapshot:
       tab === "overview"
         ? seasonPeerSnapshot(

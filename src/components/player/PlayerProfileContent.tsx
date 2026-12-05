@@ -70,7 +70,7 @@ function StatsTable({
               </th>
             ))}
             <th scope="col" className="p-3">
-              Rating / 100
+              Rating
             </th>
           </tr>
         </thead>
@@ -296,6 +296,7 @@ export function PlayerProfileContent({
             {tab === "news" && <PlayerRecentNews nhlApiId={player.nhlApiId} />}
             {tab === "games" && (
               <PlayerGameLog
+                playerId={playerId}
                 nhlApiId={player.nhlApiId}
                 goalie={player.posGroup === "G"}
                 seasons={profile.seasons}
@@ -309,6 +310,7 @@ export function PlayerProfileContent({
             )}
             {tab === "nhl" && (
               <PlayerNhlDetails
+                ratings={profile.nhlSeasonRatings}
                 data={profile.nhlStats.data}
                 loading={profile.nhlStats.isLoading}
                 error={profile.nhlStats.error}

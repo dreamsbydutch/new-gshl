@@ -32,13 +32,13 @@ export function PlayerGshlHistory({
         "G",
         "A",
         "P",
-        "PM",
-        "PIM",
         "PPP",
         "SOG",
         "HIT",
         "BLK",
         "Rating",
+        "PM",
+        "PIM",
       ];
   const rows = gshlHistoryRows(summary, phase);
   const franchiseDays = playerFranchiseDays(summary);
@@ -77,13 +77,7 @@ export function PlayerGshlHistory({
               </th>
               {columns.map((key) => (
                 <th scope="col" className="px-2 py-1.5" key={key}>
-                  {key === "Rating"
-                    ? "Rating / 100"
-                    : key === "PM"
-                      ? "+/−"
-                      : key === "SVP"
-                        ? "SV%"
-                        : key}
+                  {key === "PM" ? "+/−" : key === "SVP" ? "SV%" : key}
                 </th>
               ))}
             </tr>

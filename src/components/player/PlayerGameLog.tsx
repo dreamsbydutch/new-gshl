@@ -1,4 +1,5 @@
 "use client";
+import { usePlayerGameRatings } from "@gshl-hooks/main/usePlayerStats";
 import { usePlayerGameLog } from "@gshl-hooks/main/usePlayerGameLog";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
@@ -6,14 +7,21 @@ import type { Season } from "@gshl-types";
 import { playerGameLogColumns } from "@gshl-utils/features/player-game-log";
 export function PlayerGameLog({
   nhlApiId,
+  playerId,
   goalie,
   seasons,
 }: {
+  playerId: string;
   nhlApiId?: string | null;
   goalie: boolean;
-  seasons: readonly Pick<Season, "year" | "categories">[];
+  seasons: readonly Pick<Season, "id" | "year" | "categories">[];
 }) {
   const query = usePlayerGameLog(nhlApiId);
+  const year = Math.floor((query.data?.seasonId ?? 0) / 10000);
+  const ratings = usePlayerGameRatings(
+    playerId,
+    seasons.find((s) => Number(s.year) === year)?.id,
+  );
   if (query.isLoading) return <p role="status">Loading NHL game log…</p>;
   if (!query.data)
     return (
@@ -46,6 +54,7 @@ export function PlayerGameLog({
                 "Opponent",
                 ...columns.map((column) => column.label),
                 "TOI",
+                "Rating",
               ].map((label) => (
                 <th scope="col" key={label} className="px-2 py-2">
                   {label}
@@ -126,6 +135,12 @@ export function PlayerGameLog({
                   ))}
                   <td className="px-2 py-1.5 tabular-nums">
                     {game.didNotPlay ? "-" : (game.toi ?? "-")}
+                  </td>
+                  <td className="px-2 py-1.5 tabular-nums">
+                    {formatPlayerProfileStat(
+                      game.didNotPlay ? null : ratings.get(game.gameDate),
+                      1,
+                    )}
                   </td>
                 </tr>
               );
