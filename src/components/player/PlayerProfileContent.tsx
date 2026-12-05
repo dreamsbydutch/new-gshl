@@ -416,7 +416,7 @@ export function PlayerProfileContent({
                         key={profile.periodUrl}
                         periodUrl={profile.periodUrl}
                         through={profile.through}
-                        firstGameDate={profile.firstGameDate}
+                        trendStartDate={profile.trendStartDate}
                         weekReport={profile.weekReport}
                       />
                     )}

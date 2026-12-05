@@ -21,12 +21,12 @@ function useWeekReport(url: string, end: string, enabled: boolean) {
 export function useWeeklyRatingTrend({
   periodUrl,
   through,
-  firstGameDate,
+  trendStartDate,
   weekReport,
 }: {
   periodUrl: string;
   through: string;
-  firstGameDate?: string;
+  trendStartDate?: string;
   weekReport: {
     data?: z.infer<typeof periodRanksSchema>;
     isLoading: boolean;
@@ -37,7 +37,7 @@ export function useWeeklyRatingTrend({
   const ends = [3, 2, 1, 0].map((offset) =>
     weeksBefore(through, page * 4 + offset),
   );
-  const eligible = (end: string) => !firstGameDate || end >= firstGameDate;
+  const eligible = (end: string) => !trendStartDate || end >= trendStartDate;
   const a = useWeekReport(periodUrl, ends[0]!, eligible(ends[0]!));
   const b = useWeekReport(periodUrl, ends[1]!, eligible(ends[1]!));
   const c = useWeekReport(periodUrl, ends[2]!, eligible(ends[2]!));
@@ -57,7 +57,7 @@ export function useWeeklyRatingTrend({
     hasPoints,
     loading: reports.some((r) => r.isLoading),
     error: reports.some((r) => r.error),
-    canGoEarlier: !!firstGameDate && weeksBefore(ends[0]!, 1) >= firstGameDate,
+    canGoEarlier: !!trendStartDate && weeksBefore(ends[0]!, 1) >= trendStartDate,
     canGoLater: page > 0,
     earlier: () => setPage(page + 1),
     later: () => setPage(page - 1),

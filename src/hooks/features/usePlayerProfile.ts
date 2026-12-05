@@ -239,7 +239,9 @@ export function usePlayerProfile(
     through,
     periodUrl,
     weekReport: week,
-    firstGameDate: selectedLog?.gameLog.at(-1)?.gameDate,
+    trendStartDate: selectedLog
+      ? selectedLog.gameLog.at(-1)?.gameDate
+      : (normalizeDateOnlyValue(season?.startDate) ?? undefined),
     nhlSnapshot,
     seasons: seasons.data.filter((season) => !season.nhlOnly),
     seasonId,
