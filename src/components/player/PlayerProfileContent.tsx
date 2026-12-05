@@ -123,17 +123,12 @@ export function PlayerProfileContent({
     { id: "news", label: "News" },
     ...(context.weekId ? [{ id: "performance", label: "This week" }] : []),
   ];
-  const phaseName = (phase: string) =>
-    phase === "RS"
-      ? "Regular season"
-      : phase === "PO"
-        ? "Playoffs"
-        : phase === "LT"
-          ? "Losers tournament"
-          : phase;
-  const totalRows = profile.seasonTotals.map((stats) => ({
+  const seasonTotals = profile.seasonTotals.filter(
+    (stats) => stats.seasonType === "RS" || stats.seasonType === "PO",
+  );
+  const totalRows = seasonTotals.map((stats) => ({
     key: stats.id,
-    label: phaseName(stats.seasonType),
+    label: stats.seasonType === "RS" ? "Regular season" : "Playoffs",
     stats,
   }));
   const weeklyRows = profile.weekly.map((stats) => ({
@@ -291,7 +286,7 @@ export function PlayerProfileContent({
                     </span>
                     {[
                       ...new Set(
-                        profile.seasonTotals.flatMap(
+                        seasonTotals.flatMap(
                           (row) => row.gshlTeamIds ?? [],
                         ),
                       ),
