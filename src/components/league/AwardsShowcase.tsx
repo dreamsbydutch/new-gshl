@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import {
   AWARD_CATALOG_BY_KEY,
   getAwardLabel,
@@ -94,7 +95,16 @@ export function AwardsShowcase({
               image={<AwardImage award={award.award} alt={label} />}
               title={label}
             >
-              <p>{player?.fullName ?? `Player ${playerId}`}</p>
+              <p>
+                {player ? (
+                  <PlayerProfileTrigger
+                    playerId={playerId}
+                    name={player.fullName}
+                  />
+                ) : (
+                  `Player ${playerId}`
+                )}
+              </p>
               <p className="text-xs font-normal text-muted-foreground">
                 {team?.name ?? "Team unavailable"}
               </p>

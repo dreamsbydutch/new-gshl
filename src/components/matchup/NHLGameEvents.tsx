@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useState } from "react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { TableViewport } from "@gshl-ui";
@@ -36,11 +37,13 @@ export function NHLGameEvents({
         className="inline-flex items-center gap-1 whitespace-nowrap"
       >
         {index > 0 ? <span className="mr-1">,</span> : null}
-        {player.isGshl ? (
-          <strong className="font-bold">{player.name}</strong>
-        ) : (
-          player.name
-        )}
+        <PlayerProfileTrigger nhlId={player.nhlId} name={player.name}>
+          {player.isGshl ? (
+            <strong className="font-bold">{player.name}</strong>
+          ) : (
+            player.name
+          )}
+        </PlayerProfileTrigger>
       </span>
     ));
   };

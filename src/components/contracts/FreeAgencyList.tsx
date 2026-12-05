@@ -21,6 +21,7 @@
  * ```
  */
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useFreeAgencyData } from "@gshl-hooks";
 import { FreeAgencyListSkeleton } from "@gshl-skeletons";
 import { Table } from "@gshl-ui";
@@ -55,7 +56,9 @@ const FreeAgentRow = ({
       <td>
         <NHLLogo team={nhlTeam} size={24} />
       </td>
-      <td className="whitespace-nowrap">{player.fullName}</td>
+      <td className="whitespace-nowrap">
+        <PlayerProfileTrigger playerId={player.id} name={player.fullName} />
+      </td>
       <td className="whitespace-nowrap">{player.nhlPos.toString()}</td>
       <td className="whitespace-nowrap">
         {(+formatNumber(player.age, 1)).toFixed(1)}

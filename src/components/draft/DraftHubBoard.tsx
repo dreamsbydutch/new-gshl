@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import {
   AlertTriangle,
@@ -142,9 +143,18 @@ function DraftFlowPick({
       </div>
       <div className="min-w-0 flex-1">
         <p className="line-clamp-2 break-words text-[11px] font-bold leading-tight sm:text-sm">
-          {isRecent
-            ? (pick.player?.fullName ?? "Player unavailable")
-            : (pick.team?.name ?? "Team TBD")}
+          {isRecent ? (
+            pick.player ? (
+              <PlayerProfileTrigger
+                playerId={pick.player.id}
+                name={pick.player.fullName}
+              />
+            ) : (
+              "Player unavailable"
+            )
+          ) : (
+            (pick.team?.name ?? "Team TBD")
+          )}
         </p>
         <p className="mt-0.5 truncate text-[10px] leading-tight text-muted-foreground sm:text-xs">
           {isRecent
@@ -153,7 +163,11 @@ function DraftFlowPick({
         </p>
         {!isRecent && mockProjection ? (
           <p className="mt-0.5 truncate text-[9px] leading-tight text-slate-400 sm:text-[10px]">
-            Mock: {mockProjection.fullName}
+            Mock:{" "}
+            <PlayerProfileTrigger
+              playerId={mockProjection.playerId}
+              name={mockProjection.fullName}
+            />
           </p>
         ) : null}
       </div>
@@ -342,7 +356,10 @@ function DraftStatusHero({
               <p className="mt-1 text-xs text-slate-500">
                 Potential auto-pick:{" "}
                 <span className="font-semibold text-slate-700">
-                  {mockProjection.fullName}
+                  <PlayerProfileTrigger
+                    playerId={mockProjection.playerId}
+                    name={mockProjection.fullName}
+                  />
                   {mockProjection.nhlPos.length
                     ? ` · ${mockProjection.nhlPos.join("/")}`
                     : ""}

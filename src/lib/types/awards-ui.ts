@@ -49,7 +49,7 @@ export interface PlayerAwardWinner {
   positions: string;
   teamName: string | null;
   teamLogoUrl: string | null;
-  nomineeNames: string[];
+  nominees: { id: string; name: string }[];
 }
 
 export interface PlayerAwardSection {

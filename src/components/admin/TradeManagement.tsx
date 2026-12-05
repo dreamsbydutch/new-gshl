@@ -1,4 +1,5 @@
 "use client";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useTradeManagement } from "@gshl-hooks/features/useTradeManagement";
 import { Button, Input, Select } from "@gshl-ui";
 import { AdminPanelSkeleton } from "@gshl-skeletons";
@@ -90,12 +91,13 @@ export function TradeManagement() {
                   </legend>
                   <div className="max-h-64 overflow-y-auto">
                     {side.players.map((player) => (
-                      <label
+                      <div
                         key={player.id}
                         className="flex min-h-10 items-center gap-2 text-sm"
                       >
                         <input
                           type="checkbox"
+                          aria-label={`Select ${player.name} for trade`}
                           checked={side.selectedPlayers.includes(player.id)}
                           disabled={player.disabled}
                           onChange={() =>
@@ -103,13 +105,16 @@ export function TradeManagement() {
                           }
                           className="h-4 w-4"
                         />
-                        <span>{player.name}</span>
+                        <PlayerProfileTrigger
+                          playerId={player.id}
+                          name={player.name}
+                        />
                         {player.alreadyMoved ? (
                           <span className="ml-auto text-xs text-slate-400">
                             On receiver
                           </span>
                         ) : null}
-                      </label>
+                      </div>
                     ))}
                   </div>
                 </fieldset>
@@ -187,7 +192,10 @@ export function TradeManagement() {
                         .map((player) => (
                           <li key={player.playerId}>
                             <span className="font-semibold">
-                              {player.playerName}
+                              <PlayerProfileTrigger
+                                playerId={player.playerId}
+                                name={player.playerName}
+                              />
                             </span>
                             {player.contracts.map((contract, index) => (
                               <p key={index} className="text-xs text-slate-600">
@@ -215,7 +223,11 @@ export function TradeManagement() {
                     {vm.preview.reservations.map((reservation) => (
                       <li key={reservation.pickId}>
                         {reservation.teamName} · {reservation.seasonName} ·{" "}
-                        {reservation.pickLabel} · {reservation.playerName}
+                        {reservation.pickLabel} ·{" "}
+                        <PlayerProfileTrigger
+                          playerId={reservation.playerId}
+                          name={reservation.playerName}
+                        />
                       </li>
                     ))}
                   </ul>

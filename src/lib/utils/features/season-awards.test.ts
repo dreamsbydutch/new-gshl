@@ -96,9 +96,9 @@ void test("groups every non-all-star player award for the standings awards page"
     [AwardsList.CROSBY, AwardsList.GRETZKY, AwardsList.CONN_SMYTHE],
   );
   assert.equal(sections[0]?.winners[0]?.playerName, "Alex Example");
-  assert.deepEqual(sections[0]?.winners[0]?.nomineeNames, [
-    "Blake Finalist",
-    "Casey Finalist",
+  assert.deepEqual(sections[0]?.winners[0]?.nominees, [
+    { id: "player-2", name: "Blake Finalist" },
+    { id: "player-3", name: "Casey Finalist" },
   ]);
   assert.equal(sections[0]?.iconUrl !== null, true);
   assert.equal(sections[2]?.title, "Playoff MVP");

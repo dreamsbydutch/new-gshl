@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useMemo, useState, type FormEvent } from "react";
 import {
   useContracts,
@@ -226,7 +227,17 @@ export function ContractManagement() {
           </label>
 
           <div className="space-y-1 text-sm font-medium">
-            <span>Signable player</span>
+            <div className="flex justify-between">
+              <span>Signable player</span>
+              {selectedPlayer && (
+                <PlayerProfileTrigger
+                  playerId={selectedPlayer.id}
+                  name={selectedPlayer.fullName}
+                >
+                  View profile
+                </PlayerProfileTrigger>
+              )}
+            </div>
             <Popover open={playerPickerOpen} onOpenChange={setPlayerPickerOpen}>
               <PopoverTrigger asChild>
                 <Button

@@ -93,7 +93,10 @@ function StarPodiumCard({
             }}
           />
         ) : (
-          formatMatchupPlayerName(star)
+          <PlayerProfileTrigger
+            playerId={star.id}
+            name={formatMatchupPlayerName(star)}
+          />
         )}
       </div>
       <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500 sm:mt-0 sm:justify-center sm:text-slate-400">

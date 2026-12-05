@@ -154,6 +154,7 @@ export interface UseInteractiveContractTableResult {
 }
 
 export interface FranchiseContractHistoryRowType {
+  playerId?: string;
   id: string;
   ownerId: string;
   playerName: string;

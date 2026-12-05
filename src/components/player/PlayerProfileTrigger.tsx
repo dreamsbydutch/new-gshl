@@ -10,7 +10,22 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
-import { PlayerProfileContent } from "./PlayerProfileContent";
+import { usePlayerIdByNhlId } from "@gshl-hooks/main/usePlayerIdByNhlId";
+import dynamic from "next/dynamic";
+
+const PlayerProfileContent = dynamic(
+  () =>
+    import("./PlayerProfileContent").then(
+      (module) => module.PlayerProfileContent,
+    ),
+  {
+    loading: () => (
+      <p role="status" className="p-6">
+        Loading player profile...
+      </p>
+    ),
+  },
+);
 
 class ProfileErrorBoundary extends Component<
   { children: ReactNode },
@@ -31,23 +46,46 @@ class ProfileErrorBoundary extends Component<
   }
 }
 
+function NhlProfileContent({
+  nhlId,
+  context,
+}: {
+  nhlId: number;
+  context: PlayerProfileContext;
+}) {
+  const playerId = usePlayerIdByNhlId(nhlId);
+  if (!playerId)
+    return (
+      <p role="status" className="p-6">
+        {playerId === undefined
+          ? "Loading player profile..."
+          : "No matching GSHL player profile."}
+      </p>
+    );
+  return <PlayerProfileContent playerId={playerId} context={context} />;
+}
+
 export function PlayerProfileTrigger({
   playerId,
+  nhlId,
   name,
   context = {},
   children,
   className,
 }: {
-  playerId: string;
+  playerId?: string | null;
+  nhlId?: number | null;
   name: string;
   context?: PlayerProfileContext;
   children?: ReactNode;
   className?: string;
 }) {
+  const [visited, setVisited] = useState(false);
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
+    if (!visited) return;
     const synchronizeHistory = () => {
       const state = window.history.state as {
         gshlPlayerProfile?: string;
@@ -57,7 +95,7 @@ export function PlayerProfileTrigger({
     };
     window.addEventListener("popstate", synchronizeHistory);
     return () => window.removeEventListener("popstate", synchronizeHistory);
-  }, [titleId]);
+  }, [titleId, visited]);
   useEffect(() => {
     if (!open) return;
     const element = dialog.current;
@@ -69,12 +107,15 @@ export function PlayerProfileTrigger({
       document.body.style.overflow = previousOverflow;
     };
   }, [open]);
+  if (!playerId && !nhlId) return <>{children ?? name}</>;
   return (
     <>
       <button
         type="button"
         aria-haspopup="dialog"
-        onClick={() => {
+        onClick={(event) => {
+          event.stopPropagation();
+          setVisited(true);
           window.history.pushState(
             { ...window.history.state, gshlPlayerProfile: titleId },
             "",
@@ -83,7 +124,7 @@ export function PlayerProfileTrigger({
         }}
         className={
           className ??
-          "rounded text-inherit focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-600"
+          "max-w-full truncate rounded text-inherit hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-slate-600"
         }
         aria-label={`View ${name}'s player profile`}
       >
@@ -103,6 +144,7 @@ export function PlayerProfileTrigger({
               setOpen(false);
             }}
             onClick={(event) => {
+              event.stopPropagation();
               if (event.target === event.currentTarget) dialog.current?.close();
             }}
             className="fixed inset-0 m-auto h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-5xl overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/60 sm:h-[85dvh] sm:max-h-[85dvh] [@media(max-height:500px)]:h-[calc(100dvh-1rem)] [@media(max-height:500px)]:max-h-[calc(100dvh-1rem)]"
@@ -132,7 +174,11 @@ export function PlayerProfileTrigger({
                 </svg>
               </button>
               <ProfileErrorBoundary>
-                <PlayerProfileContent playerId={playerId} context={context} />
+                {playerId ? (
+                  <PlayerProfileContent playerId={playerId} context={context} />
+                ) : nhlId ? (
+                  <NhlProfileContent nhlId={nhlId} context={context} />
+                ) : null}
               </ProfileErrorBoundary>
             </div>
           </dialog>,

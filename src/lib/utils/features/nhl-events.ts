@@ -80,11 +80,16 @@ export function buildNHLGameEvents(
     .map((play) => {
       const details = play.details ?? {};
       const goal = play.typeDescKey === "goal";
-      const participants: { role: string; name: string; isGshl: boolean }[] =
-        [];
+      const participants: {
+        nhlId: number;
+        role: string;
+        name: string;
+        isGshl: boolean;
+      }[] = [];
       const add = (role: string, id?: number) => {
         if (id === undefined) return;
         participants.push({
+          nhlId: id,
           role,
           name: names.get(id) ?? gshlPlayers.get(id) ?? `Player #${id}`,
           isGshl: gshlPlayers.has(id),

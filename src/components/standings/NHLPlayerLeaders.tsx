@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useNHLLeadersData } from "@gshl-hooks/features/useNHLLeadersData";
 import {
   formatNHLLeaderStat,
@@ -119,7 +120,7 @@ function LeaderTable({
               <tr key={player.id} className="border-t hover:bg-gray-50">
                 <td className="px-2 py-2 text-gray-400">{index + 1}</td>
                 <th scope="row" className="px-2 py-2 text-left font-medium">
-                  {player.name}
+                  <PlayerProfileTrigger nhlId={player.id} name={player.name} />
                 </th>
                 <td className="px-2 py-2 text-left text-gray-500">
                   {player.team}

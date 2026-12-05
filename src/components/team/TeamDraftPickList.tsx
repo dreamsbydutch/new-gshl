@@ -13,6 +13,7 @@
  * @module components/team/TeamDraftPickList
  */
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { DraftPickListSkeleton } from "@gshl-skeletons";
 import type {
   DraftPickItemProps,
@@ -51,7 +52,13 @@ const DraftPickItem = ({ processedPick, teams }: DraftPickItemProps) => {
   return (
     <div className="text-slate-500">
       <div className="border-b border-slate-100 py-1 text-sm leading-5">
-        {selectedPlayer?.fullName}, {selectedPlayer?.nhlPos?.toString() ?? ""} (
+        {selectedPlayer && (
+          <PlayerProfileTrigger
+            playerId={selectedPlayer.id}
+            name={selectedPlayer.fullName}
+          />
+        )}
+        , {selectedPlayer?.nhlPos?.toString() ?? ""} (
         {formatDraftPickDescription(draftPick)})
       </div>
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
@@ -227,8 +228,18 @@ export function TradeBlock({
               void saveListing();
             }}
           >
-            <label className="text-xs text-slate-600">
-              Player
+            <div className="text-xs text-slate-600">
+              <div className="flex items-center justify-between">
+                <label htmlFor="trade-block-player">Player</label>
+                {selectedCandidate && (
+                  <PlayerProfileTrigger
+                    playerId={selectedCandidate.playerId}
+                    name={selectedCandidate.fullName}
+                  >
+                    View profile
+                  </PlayerProfileTrigger>
+                )}
+              </div>
               <Select
                 id="trade-block-player"
                 value={selectedPlayerId}
@@ -242,7 +253,7 @@ export function TradeBlock({
                   </option>
                 ))}
               </Select>
-            </label>
+            </div>
             <label className="text-xs text-slate-600">
               Looking for
               <Input
@@ -365,7 +376,7 @@ export function TradeBlock({
   );
 }
 
-function TradeListingRows({
+export function TradeListingRows({
   listings,
   nhlTeams,
   onEdit,
@@ -405,7 +416,10 @@ function TradeListingRows({
               )}
               <div className="min-w-0 flex-1">
                 <h4 className="truncate text-xs font-semibold">
-                  {listing.fullName}
+                  <PlayerProfileTrigger
+                    playerId={listing.playerId}
+                    name={listing.fullName}
+                  />
                 </h4>
                 <div className="flex items-center gap-1 text-[10px] text-slate-500">
                   <NHLLogo team={nhlTeam} size={12} className="mx-0" />
@@ -423,11 +437,14 @@ function TradeListingRows({
                   <>
                     <p>{formatMoney(listing.capHit ?? 0)}</p>
                     <p className="text-[10px] text-slate-500">
-                      Under contract through {listing.expiryDate?.slice(0, 4) ?? "-"}
+                      Under contract through{" "}
+                      {listing.expiryDate?.slice(0, 4) ?? "-"}
                     </p>
                   </>
                 ) : (
-                  <p className="text-[10px] text-slate-500">No active contract</p>
+                  <p className="text-[10px] text-slate-500">
+                    No active contract
+                  </p>
                 )}
               </div>
               {onEdit ? (

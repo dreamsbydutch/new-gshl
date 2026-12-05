@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -278,20 +279,29 @@ export function StatsContent() {
                         scope="row"
                         className="sticky left-0 z-10 max-w-44 bg-white px-3 text-left group-hover:bg-slate-50"
                       >
-                        <button
-                          type="button"
-                          onClick={() => view.selectPlayer(row.id)}
-                          aria-expanded={view.selectedPlayer === row.id}
-                          className="min-h-14 w-full rounded py-2 text-left focus-visible:ring-2 focus-visible:ring-slate-500"
-                        >
-                          <span className="block truncate font-semibold">
-                            {row.name}
-                          </span>
+                        <div className="py-2">
+                          <div className="truncate font-semibold">
+                            <PlayerProfileTrigger
+                              playerId={row.id}
+                              name={row.name}
+                            />
+                          </div>
                           <span className="block text-xs font-normal text-slate-500">
                             {row.positions.join(" / ")} ·{" "}
                             {row.nhlTeams.join(" / ") || "NHL"}
                           </span>
-                        </button>
+                          <button
+                            type="button"
+                            aria-label={`${view.selectedPlayer === row.id ? "Hide" : "Show"} stats for ${row.name}`}
+                            onClick={() => view.selectPlayer(row.id)}
+                            aria-expanded={view.selectedPlayer === row.id}
+                            className="min-h-11 w-full rounded text-left text-xs font-semibold underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-slate-500"
+                          >
+                            {view.selectedPlayer === row.id
+                              ? "Hide stats"
+                              : "Show stats"}
+                          </button>
+                        </div>
                       </th>
                       <td className="px-3 text-xs text-slate-500">
                         {row.teams.map((team) => team.name).join(" / ") || "—"}
@@ -312,7 +322,12 @@ export function StatsContent() {
                           className="bg-slate-50 p-4"
                         >
                           <div className="max-w-xl whitespace-normal">
-                            <h2 className="font-semibold">{row.name}</h2>
+                            <h2 className="font-semibold">
+                              <PlayerProfileTrigger
+                                playerId={row.id}
+                                name={row.name}
+                              />
+                            </h2>
                             <p className="mt-1 text-xs text-slate-500">
                               {view.selected?.name} ·{" "}
                               {filters.weekId

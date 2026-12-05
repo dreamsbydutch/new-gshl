@@ -1,3 +1,4 @@
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { formatMoney, formatNumber, formatUfaStat } from "@gshl-utils";
 import type { UfaFreeAgentView } from "@gshl-types";
@@ -69,7 +70,7 @@ function UfaPlayerDecisionCard({ player }: { player: UfaFreeAgentView }) {
             id={playerHeadingId}
             className="break-words text-base font-bold leading-tight"
           >
-            {player.fullName}
+            <PlayerProfileTrigger playerId={player.id} name={player.fullName} />
           </h3>
           <p className="mt-1 text-xs text-muted-foreground">
             {player.nhlTeam || "Unassigned"}

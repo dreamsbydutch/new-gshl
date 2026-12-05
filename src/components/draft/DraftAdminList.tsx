@@ -12,6 +12,7 @@
  * keeping this component purely presentational.
  */
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { RefreshCw, Undo2 } from "lucide-react";
 
@@ -156,7 +157,12 @@ export function DraftAdminList(): JSX.Element {
                   <td>
                     <NHLLogo team={nhlTeam} />
                   </td>
-                  <td className="whitespace-nowrap">{player.fullName}</td>
+                  <td className="whitespace-nowrap">
+                    <PlayerProfileTrigger
+                      playerId={player.id}
+                      name={player.fullName}
+                    />
+                  </td>
                   <td className="whitespace-nowrap">
                     {player.nhlPos?.toString() ?? "—"}
                   </td>

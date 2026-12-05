@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { formatDraftPickDescription } from "@gshl-utils";
 import type { FranchiseDraftPickSummaryProps } from "@gshl-types";
 
@@ -47,9 +48,19 @@ export function FranchiseDraftPickSummary({
                               : "px-4 py-2 text-center text-xs text-gray-800"
                           }
                         >
-                          {selectedPlayer
-                            ? `${selectedPlayer.fullName}, ${selectedPlayer.nhlPos?.toString() ?? ""} (${formatDraftPickDescription(draftPick)}${originalTeamSuffix})`
-                            : `${formatDraftPickDescription(draftPick)}${originalTeamSuffix}`}
+                          {selectedPlayer ? (
+                            <>
+                              <PlayerProfileTrigger
+                                playerId={selectedPlayer.id}
+                                name={selectedPlayer.fullName}
+                              />
+                              , {selectedPlayer.nhlPos?.toString() ?? ""} (
+                              {formatDraftPickDescription(draftPick)}
+                              {originalTeamSuffix})
+                            </>
+                          ) : (
+                            `${formatDraftPickDescription(draftPick)}${originalTeamSuffix}`
+                          )}
                         </div>
                       );
                     },

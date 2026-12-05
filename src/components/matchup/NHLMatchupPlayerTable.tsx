@@ -1,3 +1,4 @@
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { TableViewport } from "@gshl-ui";
 import {
@@ -102,7 +103,10 @@ export function NHLMatchupPlayerTable({
                           className="max-w-36 truncate sm:max-w-none"
                           title={player.fullName}
                         >
-                          {player.fullName}
+                          <PlayerProfileTrigger
+                            playerId={player.id}
+                            name={player.fullName}
+                          />
                         </span>
                       </span>
                     </th>

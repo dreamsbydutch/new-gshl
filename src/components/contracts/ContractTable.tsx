@@ -19,6 +19,7 @@
  * keeping this component purely presentational.
  */
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useMemo } from "react";
 import { CompactPlayerName } from "@gshl-components/player/CompactPlayerName";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
@@ -238,7 +239,9 @@ const PlayerContractRow = ({
         scope="row"
         className={`sticky left-0 z-20 w-28 min-w-28 max-w-28 whitespace-nowrap border-b border-t border-gray-300 text-center text-xs font-normal lg:w-32 lg:min-w-32 lg:max-w-32 ${stickyCellPadding} ${isGhost ? "bg-gray-100" : "bg-gray-50"}`}
       >
-        <CompactPlayerName name={player.fullName} />
+        <PlayerProfileTrigger playerId={player.id} name={player.fullName}>
+          <CompactPlayerName name={player.fullName} />
+        </PlayerProfileTrigger>
         {note ? (
           <span className="block text-[9px] font-normal text-slate-500">
             {note}
@@ -593,7 +596,10 @@ export function TeamBuyoutTable({
                       scope="row"
                       className="bg-white px-2 py-1 text-center font-normal lg:sticky lg:left-0 lg:z-20"
                     >
-                      {player?.fullName ?? "Unknown"}
+                      <PlayerProfileTrigger
+                        playerId={player?.id}
+                        name={player?.fullName ?? "Unknown"}
+                      />
                     </th>
                     <td className="px-2 py-1 text-center">
                       {player?.nhlPos?.toString() ?? "-"}

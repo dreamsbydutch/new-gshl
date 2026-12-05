@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { MonitorUp } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
@@ -62,7 +63,9 @@ function RosterPlayer({
           muted ? "font-medium" : "font-bold",
         )}
       >
-        {abbreviatePlayerName(player.fullName)}
+        <PlayerProfileTrigger playerId={player.id} name={player.fullName}>
+          {abbreviatePlayerName(player.fullName)}
+        </PlayerProfileTrigger>
       </p>
       <div className="mt-0.5 flex flex-wrap items-center justify-center gap-x-1 gap-y-0.5">
         <NHLLogo
@@ -456,7 +459,12 @@ export function CompactBestAvailableTable({
                   title={player.fullName}
                   aria-label={player.fullName}
                 >
-                  {abbreviatePlayerName(player.fullName)}
+                  <PlayerProfileTrigger
+                    playerId={player.id}
+                    name={player.fullName}
+                  >
+                    {abbreviatePlayerName(player.fullName)}
+                  </PlayerProfileTrigger>
                 </td>
                 <td className="whitespace-nowrap px-px py-0 text-center align-top leading-tight text-slate-600">
                   {player.nhlPos.join("/")}

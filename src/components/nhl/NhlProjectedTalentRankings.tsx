@@ -1,4 +1,5 @@
 "use client";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Button } from "@gshl-ui";
 import { useNhlProjectedTalentRankings } from "../../hooks/features/useNhlProjectedTalentRankings";
 import type { NhlTalentConfidenceReason } from "../../lib/types/nhl-conditional-talent";
@@ -148,7 +149,10 @@ export function NhlProjectedTalentRankings() {
                 {view.rows.map((row) => (
                   <tr key={row.id} className="border-t">
                     <th scope="row" className="px-4 py-3 text-left font-medium">
-                      {row.playerName}
+                      <PlayerProfileTrigger
+                        playerId={row.id}
+                        name={row.playerName}
+                      />
                     </th>
                     <td className="px-4 py-3">{row.position}</td>
                     <td className="px-4 py-3">

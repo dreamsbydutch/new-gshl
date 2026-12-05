@@ -24,6 +24,7 @@ export interface ProjectedDraftPick<
 }
 
 export interface MockDraftDisplayPlayer {
+  id?: string;
   fullName: string;
   nhlTeam?: string | string[] | null;
   nhlPos?: string | string[] | null;

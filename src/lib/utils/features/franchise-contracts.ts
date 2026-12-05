@@ -342,6 +342,7 @@ function createHistoryRow(
   return {
     id: contract.id,
     ownerId,
+    playerId: player?.id,
     playerName: player?.fullName ?? "Unknown",
     season: season?.name ?? String(contract.seasonId),
     type: Array.isArray(contract.contractType)
