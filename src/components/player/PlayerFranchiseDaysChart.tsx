@@ -1,73 +1,99 @@
-import type { PlayerFranchiseDays } from "@gshl-lib/types/player-history";
+﻿import type { PlayerFranchiseDays } from "@gshl-lib/types/player-history";
+import { useTeamColor } from "@gshl-hooks/features/useTeamColor";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
-const colors = [
-  "#0891b2",
-  "#7c3aed",
-  "#ea580c",
-  "#16a34a",
-  "#e11d48",
-  "#2563eb",
-  "#a16207",
-  "#0f766e",
-];
+
+function FranchiseSlice({
+  entry,
+  start,
+  share,
+}: {
+  entry: PlayerFranchiseDays;
+  start: number;
+  share: number;
+}) {
+  const { teamColor } = useTeamColor(entry.logoUrl);
+  const angle = (start + share / 2) * 2 * Math.PI;
+  const radius = share === 1 ? 0 : 90;
+  const width = Math.min(
+    60,
+    2 * radius * Math.sin(Math.PI * Math.min(share, 0.5)) || 60,
+  );
+  const x = 150 + radius * Math.sin(angle);
+  const y = 150 - radius * Math.cos(angle);
+  const percent = (share * 100).toFixed(1);
+  return (
+    <g>
+      <title>
+        {entry.name} · {entry.days} days · {percent}%
+      </title>
+      <circle
+        cx="150"
+        cy="150"
+        r="75"
+        fill="none"
+        stroke={teamColor ?? "#64748b"}
+        strokeWidth="150"
+        pathLength="1"
+        strokeDasharray={`${share} 1`}
+        transform={`rotate(${360 * start - 90} 150 150)`}
+      />
+      <foreignObject
+        x={x - width / 2}
+        y={y - width / 2}
+        width={width}
+        height={width}
+      >
+        <div
+          className="flex h-full flex-col items-center justify-center rounded-full bg-white/95 font-bold text-slate-900"
+          style={{ fontSize: width / 5 }}
+        >
+          <PlayerTeamLogo
+            name={entry.name}
+            src={entry.logoUrl}
+            size={width / 2}
+          />
+          {percent}%
+        </div>
+      </foreignObject>
+    </g>
+  );
+}
+
 export function PlayerFranchiseDaysChart({
   entries,
 }: {
   entries: PlayerFranchiseDays[];
 }) {
   const total = entries.reduce((sum, entry) => sum + entry.days, 0);
-  let cursor = 0;
-  const slices = entries.map((entry, index) => {
-    const start = cursor;
-    cursor += (entry.days / total) * 100;
-    return `${colors[index % colors.length]} ${start}% ${cursor}%`;
-  });
+  let days = 0;
   return (
     <section className="rounded-2xl border p-4 sm:p-5">
       <h4 className="font-semibold">Roster days by franchise</h4>
-      <p className="mt-1 text-xs text-slate-500">
-        All recorded seasons and phases · {total.toLocaleString()} total days
-      </p>
       {total > 0 ? (
-        <div className="mt-5 flex flex-col items-center gap-6 sm:flex-row">
-          <div
-            role="img"
-            aria-label={`Roster days: ${entries.map((entry) => `${entry.name}, ${entry.days} days`).join("; ")}`}
-            className="h-44 w-44 shrink-0 rounded-full border-4 border-white shadow-sm sm:h-48 sm:w-48"
-            style={{ background: `conic-gradient(${slices.join(",")})` }}
-          />
-          <ul className="grid w-full flex-1 gap-2 sm:grid-cols-2">
-            {entries.map((entry, index) => (
-              <li
+        <svg
+          viewBox="0 0 300 300"
+          role="img"
+          className="mx-auto mt-4 w-full max-w-80"
+          aria-label={entries
+            .map(
+              (entry) =>
+                `${entry.name}, ${entry.days} days, ${((100 * entry.days) / total).toFixed(1)}%`,
+            )
+            .join("; ")}
+        >
+          {entries.map((entry) => {
+            const start = days / total;
+            days += entry.days;
+            return (
+              <FranchiseSlice
                 key={entry.franchiseId}
-                className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2"
-              >
-                <span
-                  aria-hidden="true"
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: colors[index % colors.length] }}
-                />
-                <PlayerTeamLogo
-                  src={entry.logoUrl}
-                  name={entry.name}
-                  size={28}
-                />
-                <span className="sr-only">{entry.name}</span>
-                <div className="ml-auto text-right">
-                  <span className="text-sm font-semibold tabular-nums">
-                    {entry.days.toLocaleString()}{" "}
-                    <span className="text-xs font-normal text-slate-500">
-                      days
-                    </span>
-                  </span>
-                  <p className="text-xs tabular-nums text-slate-500">
-                    {((entry.days / total) * 100).toFixed(1)}%
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+                entry={entry}
+                start={start}
+                share={entry.days / total}
+              />
+            );
+          })}
+        </svg>
       ) : (
         <p className="mt-4 text-sm text-slate-500">
           No recorded franchise-day totals are available.

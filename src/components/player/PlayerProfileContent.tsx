@@ -332,7 +332,6 @@ export function PlayerProfileContent({
               <PlayerGshlHistory
                 playerId={playerId}
                 goalie={player.posGroup === "G"}
-                initialSeasonId={seasonId}
               />
             )}
             {tab === "nhl" && (

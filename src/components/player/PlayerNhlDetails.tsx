@@ -71,11 +71,6 @@ export function PlayerNhlDetails({
   const rows = nhlHistoryRows(data.seasonTotals, phase);
   return (
     <section className="space-y-4">
-      <h3 className="text-lg font-semibold">NHL season history</h3>
-      <p className="text-xs text-slate-500">
-        Official NHL totals. A dash means the NHL source has no value for that
-        category.
-      </p>
       <div
         role="group"
         aria-label="NHL season type"
