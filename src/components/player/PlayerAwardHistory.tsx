@@ -91,6 +91,7 @@ export function PlayerAwardHistory({
       "";
     return {
       id: [seasonId, award, team?.id].join(":"),
+      award,
       catalog: { fullName, imageUrl },
       seasonYear: bySeason.get(seasonId)?.year ?? "",
       franchiseName: team?.name ?? null,
@@ -107,16 +108,21 @@ export function PlayerAwardHistory({
       {sections.map(({ title, rows }) => (
         <section key={title} className="rounded-xl border bg-slate-50 p-3">
           <h4 className="font-semibold">{title}</h4>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {rows.map((r) => (
-              <li key={r.id} className="w-24 text-center">
-                <TrophyWin card={r} symbol={r.symbol} />
-                <span className="text-xs font-medium">
-                  {r.catalog.fullName}
-                </span>
-              </li>
-            ))}
-          </ul>
+          {[...new Set(rows.map((row) => row.award))].map((award) => {
+            const cards = rows.filter((row) => row.award === award);
+            return (
+              <section key={award} className="mt-3">
+                <h5 className="text-sm font-semibold">
+                  {cards[0]?.catalog.fullName}
+                </h5>
+                <div className="mt-1 grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 lg:grid-cols-12">
+                  {cards.map((card) => (
+                    <TrophyWin key={card.id} card={card} symbol={card.symbol} />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
         </section>
       ))}
     </section>
