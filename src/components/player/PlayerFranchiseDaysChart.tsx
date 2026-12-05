@@ -68,12 +68,12 @@ export function PlayerFranchiseDaysChart({
   let days = 0;
   return (
     <section className="rounded-2xl border p-4 sm:p-5">
-      <h4 className="font-semibold">Roster days by franchise</h4>
+      <h4 className="sr-only">Roster days by franchise</h4>
       {total > 0 ? (
         <svg
           viewBox="0 0 300 300"
           role="img"
-          className="mx-auto mt-4 w-full max-w-80"
+          className="mx-auto w-full max-w-80"
           aria-label={entries
             .map(
               (entry) =>
