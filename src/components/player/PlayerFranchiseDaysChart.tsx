@@ -2,24 +2,42 @@
 import { useTeamColor } from "@gshl-hooks/features/useTeamColor";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 
+function layoutSlices(entries: PlayerFranchiseDays[], total: number) {
+  let days = 0;
+  const slices = entries.map((entry) => {
+    const start = days / total;
+    days += entry.days;
+    const share = entry.days / total;
+    const angle = share === 1 ? Math.PI / 2 : (start + share / 2) * 2 * Math.PI;
+    const x = 100 * Math.sin(angle);
+    const y = -100 * Math.cos(angle);
+    return { entry, start, share, x, y, labelY: y };
+  });
+  let height = 220;
+  for (const right of [false, true]) {
+    const side = slices
+      .filter((s) => s.x >= 0 === right)
+      .sort((a, b) => a.y - b.y);
+    height = Math.max(height, side.length * 34);
+    let previous = -height / 2 - 17;
+    side.forEach((slice, index) => {
+      const upper = height / 2 - 17 - (side.length - index - 1) * 34;
+      slice.labelY = Math.min(upper, Math.max(slice.y, previous + 34));
+      previous = slice.labelY;
+    });
+  }
+  return { slices, height };
+}
+
 function FranchiseSlice({
-  entry,
-  start,
-  share,
+  slice,
 }: {
-  entry: PlayerFranchiseDays;
-  start: number;
-  share: number;
+  slice: ReturnType<typeof layoutSlices>["slices"][number];
 }) {
+  const { entry, start, share, x, y, labelY } = slice;
   const { teamColor } = useTeamColor(entry.logoUrl);
-  const angle = (start + share / 2) * 2 * Math.PI;
-  const radius = share === 1 ? 0 : 90;
-  const width = Math.min(
-    60,
-    2 * radius * Math.sin(Math.PI * Math.min(share, 0.5)) || 60,
-  );
-  const x = 150 + radius * Math.sin(angle);
-  const y = 150 - radius * Math.cos(angle);
+  const right = x >= 0;
+  const endX = right ? 117 : -117;
   const percent = (share * 100).toFixed(1);
   return (
     <g>
@@ -27,31 +45,29 @@ function FranchiseSlice({
         {entry.name} · {entry.days} days · {percent}%
       </title>
       <circle
-        cx="150"
-        cy="150"
-        r="75"
+        r="50"
         fill="none"
         stroke={teamColor ?? "#64748b"}
-        strokeWidth="150"
+        strokeWidth="100"
         pathLength="1"
         strokeDasharray={`${share} 1`}
-        transform={`rotate(${360 * start - 90} 150 150)`}
+        transform={`rotate(${360 * start - 90})`}
+      />
+      <polyline
+        points={`${x},${y} ${right ? 109 : -109},${labelY} ${endX},${labelY}`}
+        fill="none"
+        stroke="#64748b"
       />
       <foreignObject
-        x={x - width / 2}
-        y={y - width / 2}
-        width={width}
-        height={width}
+        x={right ? 120 : -202}
+        y={labelY - 15}
+        width="82"
+        height="30"
       >
         <div
-          className="flex h-full flex-col items-center justify-center rounded-full bg-white/95 font-bold text-slate-900"
-          style={{ fontSize: width / 5 }}
+          className={`flex h-full items-center gap-1 text-sm font-semibold tabular-nums text-slate-900 ${right ? "" : "flex-row-reverse"}`}
         >
-          <PlayerTeamLogo
-            name={entry.name}
-            src={entry.logoUrl}
-            size={width / 2}
-          />
+          <PlayerTeamLogo name={entry.name} src={entry.logoUrl} size={25} />
           {percent}%
         </div>
       </foreignObject>
@@ -65,34 +81,25 @@ export function PlayerFranchiseDaysChart({
   entries: PlayerFranchiseDays[];
 }) {
   const total = entries.reduce((sum, entry) => sum + entry.days, 0);
-  let days = 0;
+  const { slices, height } = layoutSlices(total > 0 ? entries : [], total);
   return (
     <section className="rounded-2xl border p-4 sm:p-5">
       <h4 className="mb-4 font-semibold">Career Franchise History</h4>
       {total > 0 ? (
         <svg
-          viewBox="0 0 300 300"
+          viewBox={`-204 ${-height / 2} 408 ${height}`}
           role="img"
-          className="mx-auto w-full max-w-80"
-          aria-label={entries
+          className="mx-auto w-full max-w-lg"
+          aria-label={slices
             .map(
-              (entry) =>
-                `${entry.name}, ${entry.days} days, ${((100 * entry.days) / total).toFixed(1)}%`,
+              ({ entry, share }) =>
+                `${entry.name}, ${entry.days} days, ${(100 * share).toFixed(1)}%`,
             )
             .join("; ")}
         >
-          {entries.map((entry) => {
-            const start = days / total;
-            days += entry.days;
-            return (
-              <FranchiseSlice
-                key={entry.franchiseId}
-                entry={entry}
-                start={start}
-                share={entry.days / total}
-              />
-            );
-          })}
+          {slices.map((slice) => (
+            <FranchiseSlice key={slice.entry.franchiseId} slice={slice} />
+          ))}
         </svg>
       ) : (
         <p className="mt-4 text-sm text-slate-500">
