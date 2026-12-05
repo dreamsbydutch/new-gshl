@@ -1,7 +1,7 @@
 "use client";
 
-import { usePlayerGameLog } from "../main/usePlayerGameLog";
-import { recentGameTotals } from "@gshl-utils/features/player-game-log";
+import { useNHLResource } from "../main/useNHL";
+import { periodRanksSchema } from "@gshl-utils/features/nhl-period-ranks";
 import { useState } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import { usePlayersByIds } from "../main/usePlayer";
@@ -68,10 +68,6 @@ export function usePlayerProfile(
   const regularSeason = season
     ? (Number(season.year) - 1) * 10000 + Number(season.year)
     : undefined;
-  const recentLog = usePlayerGameLog(
-    tab === "overview" && regularSeason ? player?.nhlApiId : undefined,
-    regularSeason,
-  );
   const today = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Toronto",
     year: "numeric",
@@ -84,14 +80,30 @@ export function usePlayerProfile(
       ? end.toISOString().slice(0, 10)
       : today;
   const through = endKey < today ? endKey : today;
-  const recent =
-    recentLog.data && recentLog.data.seasonId === regularSeason
-      ? {
-          fortnight: recentGameTotals(recentLog.data.gameLog, through, 14),
-          month: recentGameTotals(recentLog.data.gameLog, through, 28),
-        }
-      : null;
   const nhlPeers = useSeasonNhlStats(tab === "overview" ? seasonId : undefined);
+  const nhlSnapshot =
+    tab === "overview"
+      ? nhlSeasonPeerSnapshot(nhlPeers.data, playerId, season)
+      : null;
+  const base =
+    nhlSnapshot && player?.nhlApiId && regularSeason
+      ? `/api/nhl/period-ranks?player=${player.nhlApiId}&season=${regularSeason}&group=${nhlSnapshot.position}&end=${through}`
+      : null;
+  const week = useNHLResource(
+    base && base + "&days=7",
+    periodRanksSchema,
+    3600,
+  );
+  const fortnight = useNHLResource(
+    base && base + "&days=14",
+    periodRanksSchema,
+    3600,
+  );
+  const month = useNHLResource(
+    base && base + "&days=28",
+    periodRanksSchema,
+    3600,
+  );
   const seasonTotals = stats.totals;
   const contextualWeek =
     context.seasonId === seasonId ? context.weekId : undefined;
@@ -100,14 +112,11 @@ export function usePlayerProfile(
     nhl,
     nhlStats,
     nhlSeasonRatings,
-    recent,
-    recentLoading: recentLog.isLoading,
-    recentError: recentLog.error,
+    recent: { week: week.data, fortnight: fortnight.data, month: month.data },
+    recentLoading: week.isLoading || fortnight.isLoading || month.isLoading,
+    recentError: week.error ?? fortnight.error ?? month.error,
     through,
-    nhlSnapshot:
-      tab === "overview"
-        ? nhlSeasonPeerSnapshot(nhlPeers.data, playerId, season)
-        : null,
+    nhlSnapshot,
     snapshot:
       tab === "overview"
         ? seasonPeerSnapshot(seasonTotals, playerId, season)

@@ -43,20 +43,25 @@ async function readNHLStats(url: string): Promise<unknown> {
 }
 
 // The NHL caps each response at 100 rows. Stable IDs keep page boundaries consistent.
-async function readReport<T>(
+export async function readReport<T>(
   report: string,
   seasonId: number,
   schema: z.ZodType<T>,
   read: (url: string) => Promise<unknown>,
+  dates?: { start: string; end: string },
 ): Promise<T[]> {
   const rows: T[] = [];
   for (let start = 0; start < 2000; start += 100) {
     const params = new URLSearchParams({
-      isAggregate: "false",
+      isAggregate: dates ? "true" : "false",
       isGame: "false",
       start: String(start),
       limit: "100",
-      cayenneExp: `seasonId=${seasonId} and gameTypeId=2`,
+      cayenneExp:
+        `seasonId=${seasonId} and gameTypeId=2` +
+        (dates
+          ? ` and gameDate>="${dates.start}" and gameDate<="${dates.end}"`
+          : ""),
       sort: JSON.stringify([{ property: "playerId", direction: "ASC" }]),
     });
     const page = z

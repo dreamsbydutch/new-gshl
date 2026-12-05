@@ -277,49 +277,53 @@ export function PlayerProfileContent({
                           </tr>
                         </thead>
                         <tbody>
-                          <tr>
-                            <th scope="row" className="text-left">
-                              Season
-                            </th>
-                            <td>{nhlSnapshot.appearances}</td>
-                            {nhlSnapshot.categories.map((c) => (
-                              <td key={c.field}>
-                                {formatPlayerProfileStat(
-                                  c.result?.value,
-                                  c.precision,
-                                )}
-                              </td>
-                            ))}
-                          </tr>
-                          <tr className="border-t text-slate-600">
-                            <th scope="row" className="text-left">
-                              Season rank
-                            </th>
-                            <td>&mdash;</td>
-                            {nhlSnapshot.categories.map((c) => (
-                              <td key={c.field}>
-                                {c.result
-                                  ? `#${c.result.rank}/${c.result.count}`
-                                  : "\u2014"}
-                              </td>
-                            ))}
-                          </tr>
-                          {(
-                            [
-                              ["Last 2 weeks", profile.recent?.fortnight],
-                              ["Last 4 weeks", profile.recent?.month],
-                            ] as const
-                          ).map(([label, stats]) => (
+                          {[
+                            {
+                              label: "Season",
+                              played: true,
+                              metrics: [
+                                nhlSnapshot.appearanceRank,
+                                ...nhlSnapshot.categories.map((c) => c.result),
+                              ],
+                            },
+                            ...(
+                              [
+                                ["Last week", profile.recent.week],
+                                ["Last 2 weeks", profile.recent.fortnight],
+                                ["Last 4 weeks", profile.recent.month],
+                              ] as const
+                            ).map(([label, report]) => ({
+                              label,
+                              played: report?.played,
+                              metrics: [
+                                report?.metrics.GP,
+                                ...nhlSnapshot.categories.map(
+                                  (c) => report?.metrics[c.field],
+                                ),
+                              ],
+                            })),
+                          ].map(({ label, played, metrics }) => (
                             <tr key={label} className="border-t">
                               <th scope="row" className="text-left">
                                 {label}
                               </th>
-                              <td>{formatPlayerProfileStat(stats?.GP)}</td>
-                              {nhlSnapshot.categories.map((c) => (
-                                <td key={c.field}>
+                              {metrics.map((metric, i) => (
+                                <td key={i}>
                                   {formatPlayerProfileStat(
-                                    stats?.[c.field],
-                                    c.precision,
+                                    metric?.value ??
+                                      (played === false && i === 0 ? 0 : null),
+                                    i === 0
+                                      ? 0
+                                      : nhlSnapshot.categories[i - 1]
+                                          ?.precision,
+                                  )}
+                                  {metric && (
+                                    <small
+                                      className="block text-slate-500"
+                                      aria-label={`Rank ${metric.rank} of ${metric.count}`}
+                                    >
+                                      #{metric.rank}/{metric.count}
+                                    </small>
                                   )}
                                 </td>
                               ))}
@@ -332,7 +336,7 @@ export function PlayerProfileContent({
                       {profile.recentError ??
                         (profile.recentLoading
                           ? "Loading recent games..."
-                          : `Through ${profile.through} | season ranks among NHL ${nhlSnapshot.group}`)}
+                          : `Through ${profile.through} | ranks among NHL ${nhlSnapshot.group}`)}
                     </p>
                   </>
                 ) : (
