@@ -145,10 +145,22 @@ export function usePlayerProfile(
     featured && featured.season === regularSeason
       ? featured.regularSeason?.subSeason?.gamesPlayed
       : null;
+  const selectedLog = log.data?.seasonId === regularSeason ? log.data : null;
+  const seasonTotals = selectedLog
+    ? recentGameTotals(selectedLog.gameLog, today, "season")
+    : null;
+  const seasonGP = overviewSeasonGP(
+    nhlStats.data?.seasonTotals ?? nhl.data?.seasonTotals ?? [],
+    regularSeason,
+    officialGP,
+    storedSnapshot?.appearanceRank?.value,
+    fullSeason.data?.metrics.GP?.value,
+    seasonTotals?.GP,
+  );
   const nhlSnapshot =
     season &&
     position &&
-    (officialGP != null ||
+    (seasonGP != null ||
       storedSnapshot ||
       (base &&
         (fullSeason.data?.played !== false || !!log.data?.gameLog.length)))
@@ -166,13 +178,11 @@ export function usePlayerProfile(
     ] as const
   ).map(([label, days, report]) => {
     const totals =
-      log.data && log.data.seasonId === regularSeason
-        ? recentGameTotals(
-            log.data.gameLog,
-            days === "season" ? today : through,
-            days,
-          )
-        : null;
+      days === "season"
+        ? seasonTotals
+        : selectedLog
+          ? recentGameTotals(selectedLog.gameLog, through, days)
+          : null;
     const fallback =
       days === "season" && !report?.played ? storedSnapshot : null;
     const knownGP =
@@ -197,15 +207,7 @@ export function usePlayerProfile(
           totals && (totals.GP > 0 || field === "GP") ? totals[field] : null;
         let value = useLog ? logged : (metric?.value ?? logged);
         if (field === "GP" && days === "season") {
-          value = overviewSeasonGP(
-            nhlStats.data?.seasonTotals ?? nhl.data?.seasonTotals ?? [],
-            regularSeason,
-            officialGP,
-            report?.metrics.GP?.value,
-            totals?.GP,
-            storedSnapshot?.appearanceRank?.value,
-            value,
-          );
+          value = seasonGP;
         }
         return {
           value,
