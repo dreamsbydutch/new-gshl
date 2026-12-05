@@ -31,6 +31,11 @@ export function PlayerGameLog({
     );
   const { seasonId, gameLog } = query.data;
   const columns = playerGameLogColumns(seasonId, seasons, goalie);
+  const displayColumns = [
+    ...columns.filter(({ field }) => field !== "PM" && field !== "PIM"),
+    { field: "TOI", label: "TOI" } as const,
+    ...columns.filter(({ field }) => field === "PM" || field === "PIM"),
+  ];
   return (
     <section className="space-y-3">
       <h3 className="text-lg font-semibold">
@@ -52,8 +57,7 @@ export function PlayerGameLog({
               {[
                 "Date",
                 "Opponent",
-                ...columns.map((column) => column.label),
-                "TOI",
+                ...displayColumns.map((column) => column.label),
                 "Rating",
               ].map((label) => (
                 <th scope="col" key={label} className="px-2 py-2">
@@ -125,17 +129,18 @@ export function PlayerGameLog({
                       />
                     </span>
                   </td>
-                  {columns.map((column) => (
+                  {displayColumns.map((column) => (
                     <td key={column.field} className="px-2 py-1.5 tabular-nums">
-                      {formatPlayerProfileStat(
-                        game.didNotPlay ? null : values[column.index],
-                        column.precision ?? 0,
-                      ).replace("—", "-")}
+                      {column.field === "TOI"
+                        ? game.didNotPlay
+                          ? "-"
+                          : (game.toi ?? "-")
+                        : formatPlayerProfileStat(
+                            game.didNotPlay ? null : values[column.index],
+                            column.precision ?? 0,
+                          ).replace("—", "-")}
                     </td>
                   ))}
-                  <td className="px-2 py-1.5 tabular-nums">
-                    {game.didNotPlay ? "-" : (game.toi ?? "-")}
-                  </td>
                   <td className="px-2 py-1.5 tabular-nums">
                     {formatPlayerProfileStat(
                       game.didNotPlay ? null : ratings.get(game.gameDate),

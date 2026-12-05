@@ -32,9 +32,9 @@ export function PlayerGshlHistory({
         "SOG",
         "HIT",
         "BLK",
-        "Rating",
         "PM",
         "PIM",
+        "Rating",
       ];
   const rows = gshlHistoryRows(summary, phase);
   return (

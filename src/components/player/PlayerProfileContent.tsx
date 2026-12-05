@@ -18,12 +18,12 @@ const skaterColumns = [
   "G",
   "A",
   "P",
-  "PM",
-  "PIM",
   "PPP",
   "SOG",
   "HIT",
   "BLK",
+  "PM",
+  "PIM",
 ] as const;
 const goalieColumns = [
   "GP",

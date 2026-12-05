@@ -41,12 +41,12 @@ export function PlayerNhlDetails({
         "goals",
         "assists",
         "points",
-        "plusMinus",
-        "pim",
         "powerPlayPoints",
         "shots",
         "hits",
         "blockedShots",
+        "plusMinus",
+        "pim",
       ] as const);
   const labels: Record<string, string> = {
     gamesPlayed: "GP",
