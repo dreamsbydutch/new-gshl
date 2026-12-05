@@ -198,6 +198,18 @@ export function usePlayerNhlStatsByPlayers(
   };
 }
 
+export function useSeasonNhlStats(seasonId?: string) {
+  const result = useQuery(
+    api.frontend.playerNhlStats,
+    seasonId ? { where: { seasonId } } : "skip",
+  );
+  return {
+    data:
+      (result as unknown as PlayerNHLStatLine[] | undefined) ?? EMPTY_NHL_STATS,
+    isLoading: Boolean(seasonId) && result === undefined,
+  };
+}
+
 export function useLatestPlayerNhlStats(seasonId?: string, enabled = true) {
   const result = useQuery(
     api.frontend.latestPlayerNhlStats,
@@ -224,4 +236,20 @@ export function usePlayerDayStatsForDate(
   return (
     (rows as unknown as PlayerDayStatLine[] | undefined) ?? EMPTY_DAY_STATS
   );
+}
+
+export function usePlayerGameRatings(playerId: string, seasonId?: string) {
+  const args = seasonId ? { where: { playerId, seasonId } } : ("skip" as const);
+  const live = useQuery(api.frontend.playerDayStats, args);
+  const highlights = useQuery(api.frontend.playerDayHighlights, args);
+  const ratings = new Map<string, number>();
+  for (const row of [...(highlights ?? []), ...(live ?? [])]) {
+    if (
+      typeof row.date === "string" &&
+      typeof row.Rating === "number" &&
+      Number(row.GP) > 0
+    )
+      ratings.set(row.date, row.Rating);
+  }
+  return ratings;
 }

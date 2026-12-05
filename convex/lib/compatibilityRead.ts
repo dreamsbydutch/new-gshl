@@ -150,6 +150,7 @@ const indexFieldsByTable: Record<string, readonly (readonly string[])[]> = {
     ["seasonId", "date"],
     ["seasonId", "ratingRank"],
     ["seasonId", "sourcePlayerDayId"],
+    ["seasonId", "playerId"],
   ],
   playerWeekStatLines: [
     ["legacyId"],
@@ -294,7 +295,7 @@ const validatedIdFieldsByTable: Record<string, readonly string[]> = {
   playerAwards: ["seasonId", "playerId"],
   teamAwards: ["seasonId", "ownerId", "teamId"],
   playerDayStatLines: ["seasonId", "gshlTeamId", "playerId", "weekId"],
-  playerDayHighlights: ["seasonId"],
+  playerDayHighlights: ["seasonId", "playerId"],
   playerWeekStatLines: ["seasonId", "gshlTeamId", "playerId", "weekId"],
   playerSplitStatLines: ["seasonId", "gshlTeamId", "playerId"],
   playerTotalStatLines: ["seasonId", "playerId"],

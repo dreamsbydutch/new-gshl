@@ -9,12 +9,14 @@ export function RosterLineup({
   contractedPlayerIds,
   showSalaries,
   nhlTeamByAbbr,
+  seasonId,
 }: {
   teamLineup: Array<Array<Array<Player | null>>>;
   contractedPlayerIds: ReadonlySet<string>;
   contractByPlayerId: Map<string, Contract>;
   showSalaries: boolean;
   nhlTeamByAbbr: Map<string, NHLTeam>;
+  seasonId?: string;
 }) {
   return (
     <div className="mx-auto flex max-w-md flex-col rounded-xl border bg-gray-50">
@@ -34,6 +36,7 @@ export function RosterLineup({
                     contract={contractByPlayerId.get(player.id)}
                     showSalaries={showSalaries}
                     nhlTeamByAbbr={nhlTeamByAbbr}
+                    seasonId={seasonId}
                     className="col-span-2"
                   />
                 ) : (
