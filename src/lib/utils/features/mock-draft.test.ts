@@ -209,6 +209,7 @@ void test("compacts Home mock-draft cards to their exact display shape", () => {
         logoUrl: "https://example.com/team.png",
       },
       projectedPlayer: {
+        id: "player-1",
         fullName: "player-1 Player",
         nhlTeam: "TOR/MTL",
         nhlPos: ["C", "RW"],

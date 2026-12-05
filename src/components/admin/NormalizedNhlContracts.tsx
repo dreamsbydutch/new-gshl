@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Component, Fragment, type ReactNode } from "react";
 import { useNormalizedNhlContracts } from "../../hooks/features/useNormalizedNhlContracts";
 import { Button } from "@gshl-ui";
@@ -272,7 +273,10 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                         scope="row"
                         className="whitespace-nowrap px-1.5 py-1.5 text-left font-medium"
                       >
-                        {row.playerName}
+                        <PlayerProfileTrigger
+                          playerId={row.playerId}
+                          name={row.playerName}
+                        />
                         <span className="ml-1 text-[10px] text-muted-foreground">
                           {row.position}
                         </span>
@@ -321,7 +325,11 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                       >
                         <td colSpan={10} className="p-4">
                           <p className="mb-2 font-medium">
-                            {row.playerName} · signed{" "}
+                            <PlayerProfileTrigger
+                              playerId={row.playerId}
+                              name={row.playerName}
+                            />{" "}
+                            · signed{" "}
                             {new Date(row.signingDate)
                               .toISOString()
                               .slice(0, 10)}
@@ -470,7 +478,8 @@ function ContractSeasonTable({
     <div className="overflow-x-auto">
       <table className="w-full text-sm tabular-nums">
         <caption className="sr-only">
-          Season salary and holistic contribution for {row.playerName}
+          Season salary and holistic contribution for{" "}
+          <PlayerProfileTrigger playerId={row.playerId} name={row.playerName} />
         </caption>
         <thead>
           <tr className="text-left">

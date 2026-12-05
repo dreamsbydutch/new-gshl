@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { MatchupRankBadge } from "./MatchupRankBadge";
 import Image from "next/image";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
@@ -39,7 +40,10 @@ function TeamPlayers({ teamId }: { teamId: string }) {
                   className="truncate font-semibold text-slate-900"
                   title={player.fullName}
                 >
-                  {player.fullName}
+                  <PlayerProfileTrigger
+                    playerId={player.id}
+                    name={player.fullName}
+                  />
                 </div>
                 <div className="truncate text-slate-600">
                   {player.nhlPos.join(" / ")}

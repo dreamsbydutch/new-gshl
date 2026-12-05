@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useEffect, useRef } from "react";
 import { Button, TableViewport } from "@gshl-ui";
 import { AdminPanelSkeleton } from "@gshl-skeletons";
@@ -274,7 +275,10 @@ export function DraftPickManagement() {
                         <p>
                           Round {pick.round}, pick {pick.pick}:{" "}
                           {vm.teamName(pick.gshlTeamId)} —{" "}
-                          {pick.playerName ?? "No player"}
+                          <PlayerProfileTrigger
+                            playerId={pick.playerId}
+                            name={pick.playerName ?? "No player"}
+                          />
                         </p>
                         <p className="text-xs text-muted-foreground">
                           Original: {vm.teamName(pick.originalTeamId)}; traded:{" "}
@@ -375,7 +379,12 @@ export function DraftPickManagement() {
                     <td className="px-2 py-2">
                       {vm.teamName(pick.originalTeamId)}
                     </td>
-                    <td className="px-2 py-2">{pick.playerName ?? "—"}</td>
+                    <td className="px-2 py-2">
+                      <PlayerProfileTrigger
+                        playerId={pick.playerId}
+                        name={pick.playerName ?? "—"}
+                      />
+                    </td>
                     <td className="px-2 py-2">
                       {pick.isTraded ? "Yes" : "No"}
                     </td>

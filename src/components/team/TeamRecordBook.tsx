@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
 import { CompactPlayerName } from "@gshl-components/player/CompactPlayerName";
@@ -479,7 +480,12 @@ function PlayerHistoryTable({
                 scope="row"
                 className="sticky left-0 z-20 w-28 min-w-28 max-w-28 bg-inherit px-2 py-1 text-left font-normal lg:w-auto lg:max-w-none"
               >
-                <CompactPlayerName name={row.playerName} />
+                <PlayerProfileTrigger
+                  playerId={row.playerId}
+                  name={row.playerName}
+                >
+                  <CompactPlayerName name={row.playerName} />
+                </PlayerProfileTrigger>
               </th>
               {hasSeasonColumn ? (
                 <td className="px-2 py-1 tabular-nums">{row.yearsLabel}</td>

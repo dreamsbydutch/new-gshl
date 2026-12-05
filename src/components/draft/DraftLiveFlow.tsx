@@ -1,4 +1,5 @@
 "use client";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowDown, ArrowUp } from "lucide-react";
@@ -195,11 +196,20 @@ export function DraftPickRail({
                     title={recent ? pick.player?.fullName : pick.team?.name}
                     aria-label={recent ? pick.player?.fullName : undefined}
                   >
-                    {recent
-                      ? pick.player
-                        ? abbreviatePlayerName(pick.player.fullName)
-                        : "Player unavailable"
-                      : (pick.team?.name ?? "Team pending")}
+                    {recent ? (
+                      pick.player ? (
+                        <PlayerProfileTrigger
+                          playerId={pick.player.id}
+                          name={pick.player.fullName}
+                        >
+                          {abbreviatePlayerName(pick.player.fullName)}
+                        </PlayerProfileTrigger>
+                      ) : (
+                        "Player unavailable"
+                      )
+                    ) : (
+                      (pick.team?.name ?? "Team pending")
+                    )}
                   </p>
                   {(!compact || recent || pick.pick.isTraded) && (
                     <p

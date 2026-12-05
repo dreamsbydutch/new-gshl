@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { cn, formatMoney, showDate } from "@gshl-utils";
 import { TableViewport } from "@gshl-ui";
 import type {
@@ -41,7 +42,7 @@ const ContractHistoryRow = ({
           rowBg,
         )}
       >
-        {row.playerName}
+        <PlayerProfileTrigger playerId={row.playerId} name={row.playerName} />
       </th>
       <td className="whitespace-nowrap px-2 py-1">{row.season}</td>
       <td className="px-2 py-1 text-right">

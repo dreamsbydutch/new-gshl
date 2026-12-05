@@ -827,6 +827,17 @@ export const playersPage = query({
   },
 });
 
+export const playerIdByNhlApiId = query({
+  args: { nhlApiId: v.string() },
+  handler: async (ctx, { nhlApiId }) => {
+    const matches = await ctx.db
+      .query("players")
+      .withIndex("by_nhlApiId", (q) => q.eq("nhlApiId", nhlApiId))
+      .take(2);
+    return matches.length === 1 ? matches[0]!._id : null;
+  },
+});
+
 export const playersByIds = query({
   args: { ids: v.array(v.id("players")) },
   handler: async (ctx, args) =>

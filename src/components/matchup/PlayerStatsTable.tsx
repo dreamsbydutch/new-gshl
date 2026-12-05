@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type { MatchupRecords } from "@gshl-lib/types/performance-records";
 import { PerformanceRecordBadge } from "./PerformanceRecordBadge";
 import { NHLLogoList } from "@gshl-components/player/NHLLogoList";
@@ -517,7 +518,12 @@ export function PlayerStatsTable({
                                         className="truncate"
                                         title={formatMatchupPlayerName(player)}
                                       >
-                                        {abbreviatePlayerName(content)}
+                                        <PlayerProfileTrigger
+                                          playerId={player.id}
+                                          name={formatMatchupPlayerName(player)}
+                                        >
+                                          {abbreviatePlayerName(content)}
+                                        </PlayerProfileTrigger>
                                       </span>
                                     </div>
                                   </th>
@@ -610,7 +616,12 @@ export function PlayerStatsTable({
                                     className="truncate text-red-700"
                                     title={formatMatchupPlayerName(player)}
                                   >
-                                    {abbreviatePlayerName(content)}
+                                    <PlayerProfileTrigger
+                                      playerId={player.id}
+                                      name={formatMatchupPlayerName(player)}
+                                    >
+                                      {abbreviatePlayerName(content)}
+                                    </PlayerProfileTrigger>
                                   </span>
                                   {designation ? (
                                     <span className="inline-flex shrink-0 rounded bg-red-100 px-1 py-0.5 text-[10px] font-semibold leading-tight text-red-700">

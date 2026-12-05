@@ -31,6 +31,7 @@ function compactMockDraftPlayer(
   player: MockDraftDisplayPlayer,
 ): MockDraftDisplayPlayer {
   return {
+    ...(player.id ? { id: player.id } : {}),
     fullName: player.fullName,
     ...(player.nhlTeam !== undefined ? { nhlTeam: player.nhlTeam } : {}),
     ...(player.nhlPos !== undefined ? { nhlPos: player.nhlPos } : {}),

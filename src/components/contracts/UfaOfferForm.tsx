@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useEffect, useId, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { useSubmitUfaOffer } from "@gshl-hooks";
@@ -104,9 +105,14 @@ export function UfaOfferForm({
             className="text-xs leading-snug text-amber-950"
           >
             Submit a binding {years}-year offer to{" "}
-            <span className="font-bold">{player.fullName}</span> at{" "}
-            <span className="font-bold">{formatMoney(player.salary)}</span> per
-            season? This salary is reserved while the offer is pending.
+            <span className="font-bold">
+              <PlayerProfileTrigger
+                playerId={player.id}
+                name={player.fullName}
+              />
+            </span>{" "}
+            at <span className="font-bold">{formatMoney(player.salary)}</span>{" "}
+            per season? This salary is reserved while the offer is pending.
           </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Button

@@ -25,6 +25,7 @@
  * ```
  */
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -88,7 +89,9 @@ function DraftBoardPlayerListing({
       <td>
         <NHLLogo team={nhlTeam} />
       </td>
-      <td className="whitespace-nowrap px-2">{player.fullName}</td>
+      <td className="whitespace-nowrap px-2">
+        <PlayerProfileTrigger playerId={player.id} name={player.fullName} />
+      </td>
       <td className="whitespace-nowrap px-2">{player.nhlPos.join(", ")}</td>
       <td className="whitespace-nowrap px-2">{player.handedness}</td>
       <td className="whitespace-nowrap px-2">
@@ -266,7 +269,10 @@ function MockDraftPickCard({
             <NHLLogo size={24} team={projectedPlayerNhlTeam} />
             <div className="flex min-w-0 flex-col leading-tight">
               <span className="truncate text-[13px] font-semibold md:text-sm">
-                {projectedPlayer.fullName}
+                <PlayerProfileTrigger
+                  playerId={projectedPlayer.id}
+                  name={projectedPlayer.fullName}
+                />
               </span>
               <span className="whitespace-nowrap text-[10px] opacity-75">
                 {projectedPlayer.nhlPos?.toString() ?? ""} • Age{" "}

@@ -1,8 +1,38 @@
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import type { NhlRosterTalentPlayer } from "@gshl-lib/types/nhl-roster-talent";
 import { Fragment } from "react";
 import type { useNormalizedNhlRosters } from "../../hooks/features/useNormalizedNhlRosters";
 
 const gar = (value: number | null) =>
   value === null ? "\u2014" : `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
+
+function TalentPlayerName({
+  player,
+}: {
+  player: Pick<NhlRosterTalentPlayer, "id" | "playerName">;
+}) {
+  return player.id.startsWith("nhl:") ? (
+    <PlayerProfileTrigger
+      nhlId={Number(player.id.slice(4))}
+      name={player.playerName}
+    />
+  ) : (
+    <PlayerProfileTrigger playerId={player.id} name={player.playerName} />
+  );
+}
+
+function TalentPlayerList({
+  players,
+}: {
+  players: readonly Pick<NhlRosterTalentPlayer, "id" | "playerName">[];
+}) {
+  return players.map((player, index) => (
+    <Fragment key={player.id}>
+      {index > 0 && ", "}
+      <TalentPlayerName player={player} />
+    </Fragment>
+  ));
+}
 
 export function NhlRosterTalentRankings({
   teams,
@@ -186,7 +216,8 @@ export function NhlRosterTalentRankings({
                                     }
                                   >
                                     <span>
-                                      {i + 1}. {player.playerName}
+                                      {i + 1}.{" "}
+                                      <TalentPlayerName player={player} />
                                       {player.membership ? (
                                         <span className="ml-1 text-xs text-muted-foreground">
                                           {player.membership === "nhl-roster"
@@ -268,10 +299,7 @@ export function NhlRosterTalentRankings({
                       {team.researchPlayers.length ? (
                         <p className="mt-3 text-muted-foreground">
                           Lower-confidence ratings (included in total):{" "}
-                          {team.researchPlayers
-                            .map((player) => player.playerName)
-                            .join(", ")}
-                          .
+                          <TalentPlayerList players={team.researchPlayers} />.
                         </p>
                       ) : null}
                       {team.unmodeled.length ? (
@@ -279,10 +307,7 @@ export function NhlRosterTalentRankings({
                           {basis === "historical"
                             ? "No supported season GAR: "
                             : "Unrated selected players: "}
-                          {team.unmodeled
-                            .map((player) => player.playerName)
-                            .join(", ")}
-                          .{" "}
+                          <TalentPlayerList players={team.unmodeled} />.{" "}
                           {basis === "historical"
                             ? "Their contribution remains unknown."
                             : "Their roster slots are retained. The team total is incomplete."}
@@ -291,11 +316,8 @@ export function NhlRosterTalentRankings({
                       {team.unallocated.length ? (
                         <p className="mt-3 text-muted-foreground">
                           Club contribution not yet allocated:{" "}
-                          {team.unallocated
-                            .map((player) => player.playerName)
-                            .join(", ")}
-                          . Their full-season GAR is not copied to multiple
-                          teams.
+                          <TalentPlayerList players={team.unallocated} />. Their
+                          full-season GAR is not copied to multiple teams.
                         </p>
                       ) : null}
                     </details>

@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
@@ -218,12 +219,17 @@ export function DraftPlayerTable({
                       title={player.fullName}
                       aria-label={player.fullName}
                     >
-                      <span className="block truncate lg:hidden">
-                        {abbreviatePlayerName(player.fullName)}
-                      </span>
-                      <span className="hidden lg:inline">
-                        {player.fullName}
-                      </span>
+                      <PlayerProfileTrigger
+                        playerId={player.id}
+                        name={player.fullName}
+                      >
+                        <span className="block truncate lg:hidden">
+                          {abbreviatePlayerName(player.fullName)}
+                        </span>
+                        <span className="hidden lg:inline">
+                          {player.fullName}
+                        </span>
+                      </PlayerProfileTrigger>
                     </th>
                     <td className="px-2 py-1">
                       <NHLLogo
@@ -319,7 +325,14 @@ export function DraftPlayerTable({
         }}
       >
         <h3 id="draft-confirm-title" className="text-lg font-semibold">
-          {actionLabel} {confirmingPlayer?.fullName}?
+          {actionLabel}{" "}
+          {confirmingPlayer && (
+            <PlayerProfileTrigger
+              playerId={confirmingPlayer.id}
+              name={confirmingPlayer.fullName}
+            />
+          )}
+          ?
         </h3>
         <p
           id="draft-confirm-description"

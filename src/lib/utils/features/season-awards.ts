@@ -369,10 +369,10 @@ export function buildPlayerAwardSections(
         const team = (total?.gshlTeamIds ?? [])
           .map((teamId) => teamsById.get(String(teamId)))
           .find((candidate): candidate is GSHLTeam => Boolean(candidate));
-        const nomineeNames = normalizeIdList(award.nomineeIds).map(
-          (nomineeId) =>
-            playersById.get(nomineeId)?.fullName ?? `Player ${nomineeId}`,
-        );
+        const nominees = normalizeIdList(award.nomineeIds).map((id) => ({
+          id,
+          name: playersById.get(id)?.fullName ?? `Player ${id}`,
+        }));
 
         return {
           playerId,
@@ -380,7 +380,7 @@ export function buildPlayerAwardSections(
           positions: formatPlayerPositionList(total?.nhlPos ?? player?.nhlPos),
           teamName: team?.name ?? null,
           teamLogoUrl: team?.logoUrl ?? null,
-          nomineeNames,
+          nominees,
         };
       })
       .sort((left, right) => left.playerName.localeCompare(right.playerName));

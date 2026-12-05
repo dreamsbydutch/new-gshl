@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useState } from "react";
 import type { GSHLTeam, Season } from "@gshl-types";
 import { useTeamPicks } from "@gshl-hooks/features/useTeamPicks";
@@ -65,8 +66,16 @@ function PickTable({
                     {Number(pick.pick) > 0 ? pick.pick : "TBD"}
                   </td>
                   <td className="break-words px-2 py-2">
-                    {player?.fullName ??
-                      (pick.playerId ? "Player unavailable" : "Available")}
+                    {player ? (
+                      <PlayerProfileTrigger
+                        playerId={player.id}
+                        name={player.fullName}
+                      />
+                    ) : pick.playerId ? (
+                      "Player unavailable"
+                    ) : (
+                      "Available"
+                    )}
                     {player?.nhlPos?.length ? (
                       <span className="block text-xs text-slate-500">
                         {player.nhlPos.join(" / ")}
@@ -169,10 +178,17 @@ function PickInventory({
                 <ul className="mt-2 divide-y divide-slate-100 border-t border-slate-200 text-sm">
                   {signings.map(({ pick }) => (
                     <li key={pick.id} className="py-2">
-                      {pick.playerId
-                        ? (view.playerById.get(pick.playerId)?.fullName ??
-                          "Player unavailable")
-                        : "Unfilled signing slot"}
+                      {pick.playerId ? (
+                        <PlayerProfileTrigger
+                          playerId={pick.playerId}
+                          name={
+                            view.playerById.get(pick.playerId)?.fullName ??
+                            "Player unavailable"
+                          }
+                        />
+                      ) : (
+                        "Unfilled signing slot"
+                      )}
                     </li>
                   ))}
                 </ul>

@@ -1,3 +1,4 @@
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { ChevronDown } from "lucide-react";
 import { NHLLogoList } from "@gshl-components/player/NHLLogoList";
 import type {
@@ -81,7 +82,10 @@ export function MatchupPlayerPerformanceList({
               <header className="flex min-w-0 items-start justify-between gap-3">
                 <div className="min-w-0">
                   <h3 className="break-words text-sm font-semibold leading-snug text-slate-900">
-                    {playerName}
+                    <PlayerProfileTrigger
+                      playerId={player.id}
+                      name={playerName}
+                    />
                   </h3>
                   <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                     <span>{formatMatchupPlayerPositions(player)}</span>

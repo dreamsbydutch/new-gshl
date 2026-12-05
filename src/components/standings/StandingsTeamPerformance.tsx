@@ -1,4 +1,5 @@
 ﻿import type { ReactNode } from "react";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import type { StandingsTeamCardProps } from "@gshl-types";
@@ -82,7 +83,10 @@ export function StandingsTeamPerformance({
                         className="block text-[10px] leading-tight text-slate-600"
                         key={player.id}
                       >
-                        {player.name}
+                        <PlayerProfileTrigger
+                          playerId={player.id}
+                          name={player.name}
+                        />
                       </span>
                     ))}
                 </li>

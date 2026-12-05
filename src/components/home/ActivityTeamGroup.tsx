@@ -1,3 +1,4 @@
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import Link from "next/link";
 import { Plus, Minus, ArrowLeftRight } from "lucide-react";
@@ -85,7 +86,10 @@ export function ActivityTeamGroup({
                       ? "Dropped: "
                       : event.type + ": "}
                 </span>
-                {event.playerName || event.teamName}
+                <PlayerProfileTrigger
+                  playerId={event.playerId}
+                  name={event.playerName || event.teamName}
+                />
                 {showCounts &&
                   event.type === "add" &&
                   event.weeklyAddCount != null && (

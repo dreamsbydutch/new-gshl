@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { Search, SlidersHorizontal } from "lucide-react";
 
@@ -233,7 +234,10 @@ export function DraftClasses() {
                               className="block truncate font-semibold text-slate-950"
                               title={row.player.fullName}
                             >
-                              {row.player.fullName}
+                              <PlayerProfileTrigger
+                                playerId={row.player.id}
+                                name={row.player.fullName}
+                              />
                             </span>
                             <span className="block text-[10px] text-slate-500 sm:text-xs">
                               {row.player.nhlPos?.join("/") ||

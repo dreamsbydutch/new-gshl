@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -100,7 +101,10 @@ function PlayerRows({
                 />
                 <div className="min-w-0">
                   <p className="truncate" title={player.fullName}>
-                    {player.fullName}
+                    <PlayerProfileTrigger
+                      playerId={player.id}
+                      name={player.fullName}
+                    />
                   </p>
                 </div>
               </div>
@@ -387,7 +391,12 @@ function ActiveOffers({
                           className="truncate"
                           title={group.player?.fullName ?? "Unavailable player"}
                         >
-                          {group.player?.fullName ?? "Unavailable player"}
+                          <PlayerProfileTrigger
+                            playerId={group.player?.id}
+                            name={
+                              group.player?.fullName ?? "Unavailable player"
+                            }
+                          />
                         </span>
                       </div>
                     </th>
@@ -469,7 +478,10 @@ function HomeActiveOffers({ groups }: { groups: UfaOfferGroupView[] }) {
                     className="mx-0 shrink-0"
                   />
                   <p className="min-w-0 truncate text-sm font-semibold">
-                    {group.player?.fullName ?? "Unavailable player"}
+                    <PlayerProfileTrigger
+                      playerId={group.player?.id}
+                      name={group.player?.fullName ?? "Unavailable player"}
+                    />
                   </p>
                 </div>
                 <p className="mt-0.5 truncate pl-[22px] text-xs text-muted-foreground">
@@ -530,7 +542,12 @@ function HomeFreeAgents({ players }: { players: UfaFreeAgentView[] }) {
             className="mx-0 shrink-0"
           />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{player.fullName}</p>
+            <p className="truncate text-sm font-semibold">
+              <PlayerProfileTrigger
+                playerId={player.id}
+                name={player.fullName}
+              />
+            </p>
             <p className="text-xs text-muted-foreground">
               {player.positions.join("/") || "—"}
             </p>

@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import {
@@ -157,7 +158,14 @@ function AwardRaceRow({ card }: { card: AwardRaceCard }) {
               </span>
             ) : null}
             <WinnerLogo logoUrl={contender.logoUrl} fallbackLabel="GSHL" />
-            <span className="min-w-0 break-words">{contender.name}</span>
+            <span className="min-w-0 break-words">
+              <PlayerProfileTrigger
+                playerId={
+                  card.id.startsWith("player-") ? contender.id : undefined
+                }
+                name={contender.name}
+              />
+            </span>
             {card.ranked ? (
               <span className="ml-auto shrink-0 pl-1 text-xs tabular-nums text-slate-400">
                 {contender.stat}
@@ -190,7 +198,10 @@ function AllStarPlayerTile({
   return (
     <div className="col-span-2 min-w-0 px-1 py-2 text-center">
       <p className="break-words font-oswald text-sm leading-tight text-slate-950 sm:text-base">
-        {player.playerName}
+        <PlayerProfileTrigger
+          playerId={player.playerId}
+          name={player.playerName}
+        />
       </p>
       <div className="mt-1.5 flex items-center justify-center gap-1.5">
         <span className="font-barlow text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
@@ -255,17 +266,17 @@ function AwardListRow({
   winnerDetail,
   winnerLogoUrl,
   winnerFallbackLabel = "GSHL",
-  nomineeNames = [],
+  nominees,
 }: {
   awardLabel: string;
   awardImageUrl: string | null;
   awardFallbackLabel?: string;
   awardFallbackIcon?: string;
-  winnerName: string;
+  winnerName: ReactNode;
   winnerDetail: string | null;
   winnerLogoUrl: string | null;
   winnerFallbackLabel?: string;
-  nomineeNames?: string[];
+  nominees?: ReactNode;
 }) {
   return (
     <li className="px-4 py-3 sm:px-5">
@@ -299,12 +310,12 @@ function AwardListRow({
           </div>
         </div>
       </div>
-      {nomineeNames.length > 0 ? (
+      {nominees ? (
         <p className="mt-3 border-t border-slate-100 pt-2.5 text-xs leading-snug text-slate-500">
           <span className="mr-2 font-barlow text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-400">
             Nominees
           </span>
-          {nomineeNames.join(", ")}
+          {nominees}
         </p>
       ) : null}
     </li>
@@ -464,7 +475,7 @@ export function SeasonAwards({
                   winnerName={card.winnerName}
                   winnerDetail={card.winnerDetail}
                   winnerLogoUrl={card.logoUrl}
-                  nomineeNames={card.nomineeNames}
+                  nominees={card.nomineeNames.join(", ")}
                 />
               ))}
             </AwardSection>
@@ -479,13 +490,29 @@ export function SeasonAwards({
                   key={`${section.awardKey}-${winner.playerId}`}
                   awardLabel={section.title}
                   awardImageUrl={section.iconUrl}
-                  winnerName={winner.playerName}
+                  winnerName={
+                    <PlayerProfileTrigger
+                      playerId={winner.playerId}
+                      name={winner.playerName}
+                    />
+                  }
                   winnerDetail={
                     winner.positions +
                     (winner.teamName ? ` - ${winner.teamName}` : "")
                   }
                   winnerLogoUrl={winner.teamLogoUrl}
-                  nomineeNames={winner.nomineeNames}
+                  nominees={
+                    winner.nominees.length > 0 &&
+                    winner.nominees.map((nominee, index) => (
+                      <span key={nominee.id}>
+                        {index > 0 && ", "}
+                        <PlayerProfileTrigger
+                          playerId={nominee.id}
+                          name={nominee.name}
+                        />
+                      </span>
+                    ))
+                  }
                 />
               )),
             )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Component, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { Button } from "@gshl-ui";
@@ -173,7 +174,10 @@ function PlayerGarTable() {
                       {row.rank ?? "—"}
                     </td>
                     <th scope="row" className="px-4 py-3 text-left font-medium">
-                      {row.name}
+                      <PlayerProfileTrigger
+                        playerId={row.playerId}
+                        name={row.name}
+                      />
                     </th>
                     <td className="px-4 py-3">{row.position}</td>
                     <td className="px-4 py-3">

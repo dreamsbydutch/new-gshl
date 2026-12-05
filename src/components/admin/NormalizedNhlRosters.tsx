@@ -1,4 +1,5 @@
 "use client";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Component, type ReactNode } from "react";
 import { Button } from "@gshl-ui";
 import { useNormalizedNhlRosters } from "../../hooks/features/useNormalizedNhlRosters";
@@ -263,7 +264,10 @@ function RosterContent() {
                       {team.roster.map((player) => (
                         <tr key={player.id} className="border-b">
                           <th scope="row" className="p-2 text-left font-medium">
-                            {player.playerName}
+                            <PlayerProfileTrigger
+                              playerId={player.id}
+                              name={player.playerName}
+                            />
                           </th>
                           <td className="p-2">{player.position}</td>
                           <td className="p-2">

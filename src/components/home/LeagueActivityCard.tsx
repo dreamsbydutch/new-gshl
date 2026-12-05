@@ -1,5 +1,6 @@
 "use client";
 
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useState } from "react";
 import Image from "next/image";
 import { ChevronDown, ChevronUp } from "lucide-react";
@@ -72,7 +73,12 @@ function TradeActivityRow({ trade }: { trade: LeagueTradeSummary }) {
               </h4>
               <ul className="space-y-1 text-sm text-slate-700">
                 {players.map((player) => (
-                  <li key={player.playerId}>{player.playerName}</li>
+                  <li key={player.playerId}>
+                    <PlayerProfileTrigger
+                      playerId={player.playerId}
+                      name={player.playerName}
+                    />
+                  </li>
                 ))}
                 {picks.map((pick) => (
                   <li key={pick.pickId}>{pick.label}</li>
@@ -123,7 +129,10 @@ export function ActivityRow({
       )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-semibold text-slate-900">
-          {event.playerName}
+          <PlayerProfileTrigger
+            playerId={event.playerId}
+            name={event.playerName}
+          />
         </p>
         {event.type === "signing" || event.type === "trade" ? (
           <p className="line-clamp-2 text-xs leading-4 text-slate-500">
