@@ -24,8 +24,7 @@ export function playerTeamTrophies(
     const team = getTeamAwardTeam(award, teams);
     const phase = award.award === "gshlCup" ? "PO" : "RS";
     if (
-      !team ||
-      team.seasonId !== award.seasonId ||
+      team?.seasonId !== award.seasonId ||
       !splits.some(
         (row) =>
           row.teamId === team.id &&
