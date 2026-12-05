@@ -2,6 +2,8 @@
 import { useTeamColor } from "@gshl-hooks/features/useTeamColor";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 
+const labelSpacing = 84;
+
 function layoutSlices(entries: PlayerFranchiseDays[], total: number) {
   let days = 0;
   const slices = entries.map((entry) => {
@@ -18,11 +20,14 @@ function layoutSlices(entries: PlayerFranchiseDays[], total: number) {
     const side = slices
       .filter((s) => s.x >= 0 === right)
       .sort((a, b) => a.y - b.y);
-    height = Math.max(height, side.length * 34);
-    let previous = -height / 2 - 17;
+    height = Math.max(height, side.length * labelSpacing);
+    let previous = -height / 2 - labelSpacing / 2;
     side.forEach((slice, index) => {
-      const upper = height / 2 - 17 - (side.length - index - 1) * 34;
-      slice.labelY = Math.min(upper, Math.max(slice.y, previous + 34));
+      const upper = height / 2 - (side.length - index - 0.5) * labelSpacing;
+      slice.labelY = Math.min(
+        upper,
+        Math.max(slice.y, previous + labelSpacing),
+      );
       previous = slice.labelY;
     });
   }
@@ -59,16 +64,21 @@ function FranchiseSlice({
         stroke="#64748b"
       />
       <foreignObject
-        x={right ? 120 : -202}
-        y={labelY - 15}
-        width="82"
-        height="30"
+        x={right ? 120 : -264}
+        y={labelY - labelSpacing / 2}
+        width="144"
+        height={labelSpacing}
       >
         <div
-          className={`flex h-full items-center gap-1 text-sm font-semibold tabular-nums text-slate-900 ${right ? "" : "flex-row-reverse"}`}
+          className={`flex h-full flex-col justify-center text-base leading-tight text-slate-900 ${right ? "items-start text-left" : "items-end text-right"}`}
         >
-          <PlayerTeamLogo name={entry.name} src={entry.logoUrl} size={25} />
-          {percent}%
+          <span className="flex items-center gap-1 font-semibold tabular-nums">
+            <PlayerTeamLogo name={entry.name} src={entry.logoUrl} size={25} />
+            {percent}%
+          </span>
+          <span className="max-w-full break-words font-medium">
+            {entry.name}
+          </span>
         </div>
       </foreignObject>
     </g>
@@ -87,7 +97,7 @@ export function PlayerFranchiseDaysChart({
       <h4 className="mb-4 font-semibold">Career Franchise History</h4>
       {total > 0 ? (
         <svg
-          viewBox={`-204 ${-height / 2} 408 ${height}`}
+          viewBox={`-266 ${-height / 2} 532 ${height}`}
           role="img"
           className="mx-auto w-full max-w-lg"
           aria-label={slices
