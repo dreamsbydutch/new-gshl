@@ -240,7 +240,7 @@ export function PlayerProfileContent({
                     </p>
                     <p className="text-sm text-slate-600">
                       {snapshot.rating
-                        ? `#${snapshot.rating.rank} of ${snapshot.rating.count} rated GSHL ${snapshot.group} ? `
+                        ? `#${snapshot.rating.rank} of ${snapshot.rating.count} rated GSHL ${snapshot.group} · `
                         : ""}
                       {snapshot.starts} counted starts
                     </p>
@@ -278,7 +278,7 @@ export function PlayerProfileContent({
                               <td>
                                 {result
                                   ? `#${result.rank} of ${result.count}`
-                                  : "?"}
+                                  : "—"}
                               </td>
                             </tr>
                           ),

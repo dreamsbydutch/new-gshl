@@ -54,7 +54,7 @@ export function seasonPeerSnapshot(
             ? Number(value)
             : null;
         },
-        column.isInverse || column.field === "GA",
+        column.field === "GA" || column.isInverse === true,
       ),
     })),
   };
