@@ -1,8 +1,8 @@
-﻿import { z } from "zod";
+import { z } from "zod";
 import { readReport } from "./nhl-leaders-data";
 import {
   rankMetric,
-  periodRanksSchema,
+  type periodRanksSchema,
 } from "../lib/utils/features/nhl-period-ranks";
 
 const n = z.number();
