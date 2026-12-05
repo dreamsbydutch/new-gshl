@@ -21,9 +21,15 @@ export function useNHLScheduleData() {
   const sunday = endDate ? new Date(endDate + "T12:00:00Z") : undefined;
   if (sunday)
     sunday.setUTCDate(sunday.getUTCDate() + ((7 - sunday.getUTCDay()) % 7));
+  const fitsScheduleRange =
+    monday && sunday && (sunday.getTime() - monday.getTime()) / 86400000 < 31;
   const schedule = useNHLSchedule(
-    monday?.toISOString().slice(0, 10),
-    sunday?.toISOString().slice(0, 10),
+    fitsScheduleRange
+      ? monday.toISOString().slice(0, 10)
+      : (startDate ?? undefined),
+    fitsScheduleRange
+      ? sunday.toISOString().slice(0, 10)
+      : (endDate ?? undefined),
     season.seasonId,
   );
   return {

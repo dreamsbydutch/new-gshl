@@ -139,8 +139,9 @@ export function usePlayerProfile(
   const nhlSnapshot =
     season &&
     position &&
-    base &&
-    (fullSeason.data?.played !== false || !!log.data?.gameLog.length)
+    (storedSnapshot ||
+      (base &&
+        (fullSeason.data?.played !== false || !!log.data?.gameLog.length)))
       ? {
           position,
           categories: playerSeasonColumns(season.categories, position === "G"),
@@ -162,27 +163,32 @@ export function usePlayerProfile(
             days,
           )
         : null;
-    const useLog =
-      totals && (!report || totals.GP > (report.metrics.GP?.value ?? 0));
+    const fallback =
+      days === "season" && !report?.played ? storedSnapshot : null;
+    const knownGP =
+      fallback?.appearanceRank?.value ?? report?.metrics.GP?.value;
+    const useLog = totals && (knownGP == null || totals.GP > knownGP);
     const fields = [
       "GP" as const,
       ...(nhlSnapshot?.categories.map((c) => c.field) ?? []),
     ];
     return {
       label,
-      played: useLog ? totals.GP > 0 : report?.played,
+      played: useLog ? totals.GP > 0 : fallback ? true : report?.played,
       rating:
         days === "season" ? storedSnapshot?.rating : report?.metrics.Rating,
       metrics: fields.map((field) => {
-        const metric = report?.metrics[field];
+        const metric = fallback
+          ? field === "GP"
+            ? fallback.appearanceRank
+            : fallback.categories.find((c) => c.field === field)?.result
+          : report?.metrics[field];
         const logged =
           totals && (totals.GP > 0 || field === "GP") ? totals[field] : null;
-        const value = useLog
-          ? (logged ?? metric?.value)
-          : (metric?.value ?? logged);
+        const value = useLog ? logged : (metric?.value ?? logged);
         return {
           value,
-          rank: value === metric?.value ? metric?.rank : undefined,
+          rank: !useLog && value === metric?.value ? metric?.rank : undefined,
           count: metric?.count,
         };
       }),
