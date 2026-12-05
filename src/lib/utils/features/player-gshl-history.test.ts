@@ -47,6 +47,13 @@ const summary: PlayerHistorySummary = {
     },
     { id: "2", seasonId: "s1", teamId: "a1", phase: "PO", stats: { days: 20 } },
     { id: "3", seasonId: "s2", teamId: "a2", phase: "RS", stats: { days: 50 } },
+    {
+      id: "lt",
+      seasonId: "s2",
+      teamId: "a2",
+      phase: "LT",
+      stats: { days: 12 },
+    },
     { id: "4", seasonId: "s2", teamId: "b2", phase: "RS", stats: { days: 30 } },
   ],
   events: [],

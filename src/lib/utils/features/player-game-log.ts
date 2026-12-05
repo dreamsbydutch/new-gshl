@@ -5,7 +5,10 @@ import { MATCHUP_CATEGORY_MAP } from "./matchup-details";
 /** Match the NHL log's year, not the season selected elsewhere in the popup. */
 export function playerGameLogColumns(
   seasonId: number,
-  seasons: readonly { year: number | string; categories: Season["categories"] }[],
+  seasons: readonly {
+    year: number | string;
+    categories: Season["categories"];
+  }[],
   goalie: boolean,
 ) {
   const categories = new Set(
@@ -91,11 +94,10 @@ export const playerTeamScheduleSchema = z.object({
   ),
 });
 
-/** Team changes take effect on the first appearance with the new team. */
+/** Infer missed games only between appearances in the same team stint. */
 export function fillMissedPlayerGames(
   log: z.infer<typeof playerGameLogSchema>,
   schedules: z.infer<typeof playerTeamScheduleSchema>[],
-  fallbackTeam?: string,
 ) {
   const appearances = [...log.gameLog].sort(
     (a, b) => a.gameDate.localeCompare(b.gameDate) || a.gameId - b.gameId,
@@ -103,16 +105,16 @@ export function fillMissedPlayerGames(
   const periods: { team: string; start: string; end: string }[] = [];
   for (const game of appearances) {
     const last = periods.at(-1);
-    if (last?.team === game.teamAbbrev) continue;
-    if (last) last.end = game.gameDate;
-    periods.push({
-      team: game.teamAbbrev,
-      start: last ? game.gameDate : "",
-      end: "9999",
-    });
+    if (last?.team === game.teamAbbrev) {
+      last.end = game.gameDate;
+    } else {
+      periods.push({
+        team: game.teamAbbrev,
+        start: game.gameDate,
+        end: game.gameDate,
+      });
+    }
   }
-  if (!periods.length && fallbackTeam)
-    periods.push({ team: fallbackTeam, start: "", end: "9999" });
   const games = new Map(log.gameLog.map((game) => [game.gameId, game]));
   for (const schedule of schedules)
     for (const game of schedule.games) {

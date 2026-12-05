@@ -53,7 +53,6 @@ export function PlayerGshlHistory({
         {[
           { id: "RS", label: "Regular season" },
           { id: "PO", label: "Playoffs" },
-          { id: "LT", label: "Losers tournament" },
         ].map((option) => (
           <button
             key={option.id}

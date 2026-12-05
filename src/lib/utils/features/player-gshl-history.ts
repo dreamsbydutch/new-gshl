@@ -34,6 +34,7 @@ export function playerFranchiseDays(
 ): PlayerFranchiseDays[] {
   const result = new Map<string, PlayerFranchiseDays>();
   for (const row of summary.splits) {
+    if (row.phase !== "RS" && row.phase !== "PO") continue;
     const team = summary.teams.find((team) => team.id === row.teamId);
     const raw = row.stats.days;
     const days = raw == null ? 0 : Number(raw);

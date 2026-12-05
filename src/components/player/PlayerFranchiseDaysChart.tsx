@@ -68,7 +68,7 @@ export function PlayerFranchiseDaysChart({
   let days = 0;
   return (
     <section className="rounded-2xl border p-4 sm:p-5">
-      <h4 className="sr-only">Roster days by franchise</h4>
+      <h4 className="mb-4 font-semibold">Career Franchise History</h4>
       {total > 0 ? (
         <svg
           viewBox="0 0 300 300"
