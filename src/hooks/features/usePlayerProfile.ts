@@ -1,5 +1,9 @@
 "use client";
 
+import { useTeams } from "../main/useTeam";
+import { useContracts } from "../main/useContract";
+import { isPlayingContract } from "@gshl-utils/domain/contracts";
+import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { useNHLResource } from "../main/useNHL";
 import { periodRanksSchema } from "@gshl-utils/features/nhl-period-ranks";
 import { useState } from "react";
@@ -74,6 +78,28 @@ export function usePlayerProfile(
     month: "2-digit",
     day: "2-digit",
   }).format(new Date());
+  const contracts = useContracts({
+    enabled: tab === "overview",
+    filters: { playerIds: [playerId] },
+    sort: { by: "startDate", direction: "desc" },
+  });
+  const currentContract = contracts.data.find((c) => {
+    const start = normalizeDateOnlyValue(c.startDate);
+    const expiry = normalizeDateOnlyValue(c.expiryDate);
+    return (
+      isPlayingContract(c) &&
+      start &&
+      expiry &&
+      start <= today &&
+      today <= expiry
+    );
+  });
+  const activeSeason = seasons.data.find((s) => s.isActive && !s.nhlOnly);
+  const currentTeams = useTeams({
+    enabled: Boolean(currentContract?.ownerId && activeSeason),
+    ownerId: currentContract?.ownerId,
+    seasonId: activeSeason?.id,
+  });
   const end = season?.endDate ? new Date(season.endDate) : undefined;
   const endKey =
     end && Number.isFinite(end.getTime())
@@ -112,6 +138,9 @@ export function usePlayerProfile(
     nhl,
     nhlStats,
     nhlSeasonRatings,
+    currentContract,
+    currentTeam: currentTeams.data[0],
+    contractsLoading: contracts.isLoading || currentTeams.isLoading,
     recent: { week: week.data, fortnight: fortnight.data, month: month.data },
     recentLoading: week.isLoading || fortnight.isLoading || month.isLoading,
     recentError: week.error ?? fortnight.error ?? month.error,

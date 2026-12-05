@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { formatMoney } from "@gshl-utils/core/format";
 import { useState, type ReactNode } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
@@ -10,6 +11,7 @@ import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerGshlHistory } from "./PlayerGshlHistory";
 import { PlayerNhlDetails } from "./PlayerNhlDetails";
 import { PlayerRecentNews } from "./PlayerRecentNews";
+import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import { PlayerGameLog } from "./PlayerGameLog";
 import { PlayerProfileHeader } from "./PlayerProfileHeader";
 
@@ -262,15 +264,6 @@ export function PlayerProfileContent({
                         </thead>
                         <tbody>
                           {[
-                            {
-                              label: "Season",
-                              rating: nhlSnapshot.rating,
-                              played: true,
-                              metrics: [
-                                nhlSnapshot.appearanceRank,
-                                ...nhlSnapshot.categories.map((c) => c.result),
-                              ],
-                            },
                             ...(
                               [
                                 ["Last week", profile.recent.week],
@@ -288,6 +281,15 @@ export function PlayerProfileContent({
                                 ),
                               ],
                             })),
+                            {
+                              label: "Season",
+                              rating: nhlSnapshot.rating,
+                              played: true,
+                              metrics: [
+                                nhlSnapshot.appearanceRank,
+                                ...nhlSnapshot.categories.map((c) => c.result),
+                              ],
+                            },
                           ].map(({ label, played, rating, metrics }) => (
                             <tr key={label} className="border-t">
                               <th scope="row" className="text-left">
@@ -355,6 +357,60 @@ export function PlayerProfileContent({
                     No recorded NHL appearances for this regular season.
                   </p>
                 )}
+                <section
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-3"
+                  aria-label="Current GSHL contract"
+                >
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">
+                    Current GSHL contract
+                  </h3>
+                  {profile.contractsLoading ? (
+                    <p role="status">Loading contract...</p>
+                  ) : profile.currentContract ? (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+                      <div className="flex items-center gap-2">
+                        <PlayerTeamLogo
+                          src={profile.currentTeam?.logoUrl}
+                          name={profile.currentTeam?.name ?? "Team unavailable"}
+                        />
+                        <strong>
+                          {profile.currentTeam?.name ?? "Team unavailable"}
+                        </strong>
+                      </div>
+                      <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                        {[
+                          [
+                            "Salary",
+                            formatMoney(profile.currentContract.contractSalary),
+                          ],
+                          [
+                            "Cap hit",
+                            formatMoney(profile.currentContract.capHit),
+                          ],
+                          [
+                            "Term",
+                            profile.currentContract.contractLength == null
+                              ? "-"
+                              : profile.currentContract.contractLength + " yr",
+                          ],
+                          [
+                            "Expires",
+                            normalizeDateOnlyValue(
+                              profile.currentContract.expiryDate,
+                            ),
+                          ],
+                        ].map(([label, value]) => (
+                          <div key={label}>
+                            <dt className="text-xs text-slate-500">{label}</dt>
+                            <dd className="font-medium">{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ) : (
+                    <p className="text-sm">No current contract recorded.</p>
+                  )}
+                </section>
                 {gshlSnapshot?.rating && (
                   <p className="border-t pt-2 text-xs text-slate-600">
                     GSHL rating{" "}

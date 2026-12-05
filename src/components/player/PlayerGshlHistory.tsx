@@ -49,11 +49,6 @@ export function PlayerGshlHistory({
   const rows = gshlHistoryRows(summary, phase);
   return (
     <section className="space-y-5">
-      <PlayerAwardHistory
-        playerId={playerId}
-        seasons={seasons}
-        splits={summary.splits}
-      />
       <h3 className="text-lg font-semibold">GSHL career history</h3>
       <div
         role="group"
@@ -173,6 +168,11 @@ export function PlayerGshlHistory({
           <p>No recorded GSHL contracts.</p>
         )}
       </section>
+      <PlayerAwardHistory
+        playerId={playerId}
+        seasons={seasons}
+        splits={summary.splits}
+      />
     </section>
   );
 }

@@ -34,6 +34,14 @@ export function PlayerAwardHistory({
     history.teams,
     splits,
   ).sort(newest);
+  if (
+    !wins.some(
+      (r) =>
+        ALL_STAR_AWARD_LABELS.has(r.award) || PLAYER_TROPHY_LABELS.has(r.award),
+    ) &&
+    !trophies.length
+  )
+    return null;
   return (
     <section aria-label="Awards history" className="space-y-3">
       <h3 className="text-lg font-semibold">Awards history</h3>
@@ -47,6 +55,7 @@ export function PlayerAwardHistory({
                 ? ALL_STAR_AWARD_LABELS.has(row.award)
                 : PLAYER_TROPHY_LABELS.has(row.award),
             );
+            if (!rows.length) return null;
             return (
               <section
                 key={String(allStar)}
@@ -55,7 +64,7 @@ export function PlayerAwardHistory({
                 <h4 className="font-semibold">
                   {allStar ? "All-Star teams" : "Player awards"}
                 </h4>
-                {rows.length ? (
+                {
                   <ul className="mt-2 space-y-1">
                     {rows.map((row) => (
                       <li
@@ -72,35 +81,26 @@ export function PlayerAwardHistory({
                       </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="mt-1 text-sm text-slate-500">
-                    {allStar ? "No recorded selections." : "No recorded wins."}
-                  </p>
-                )}
+                }
               </section>
             );
           })}
         </div>
       )}
-      <h4 className="text-sm font-semibold">Team trophies</h4>
-      {history.teamError ? (
-        <p role="alert">Team trophies could not be loaded.</p>
-      ) : history.teamLoading ? (
-        <p role="status">Loading team trophies…</p>
-      ) : trophies.length ? (
-        <ul className="space-y-1 text-sm">
-          {trophies.map((win) => (
-            <li key={`${win.seasonId}:${win.team.id}:${win.label}`}>
-              <strong className="font-medium">{win.label}</strong> ·{" "}
-              {win.team.name ?? "Team unavailable"} ·{" "}
-              {bySeason.get(win.seasonId)?.name ?? "Season unavailable"}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="text-sm text-slate-500">
-          No recorded team trophies for these roster stints.
-        </p>
+      {trophies.length > 0 && (
+        <>
+          {" "}
+          <h4 className="text-sm font-semibold">Team trophies</h4>
+          <ul className="space-y-1 text-sm">
+            {trophies.map((win) => (
+              <li key={`${win.seasonId}:${win.team.id}:${win.label}`}>
+                <strong className="font-medium">{win.label}</strong> ·{" "}
+                {win.team.name ?? "Team unavailable"} ·{" "}
+                {bySeason.get(win.seasonId)?.name ?? "Season unavailable"}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );
