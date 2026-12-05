@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { PlayerHistorySummary } from "@gshl-lib/types/player-history";
-import { gshlHistoryRows, playerFranchiseDays } from "./player-gshl-history";
+import { gshlHistoryRows } from "./player-gshl-history";
 const summary: PlayerHistorySummary = {
   teams: [
     {
@@ -59,26 +59,6 @@ const summary: PlayerHistorySummary = {
   events: [],
   truncated: false,
 };
-void test("franchise pie combines season teams and phases by franchise ID without draft-only teams", () => {
-  assert.deepEqual(
-    playerFranchiseDays(summary).map((row) => [row.franchiseId, row.days]),
-    [
-      ["a", 170],
-      ["b", 30],
-    ],
-  );
-  assert.equal(summary.splits[0]?.stats.days, 100);
-  assert.deepEqual(
-    playerFranchiseDays({
-      ...summary,
-      splits: [
-        { ...summary.splits[0], stats: { days: null } },
-        { ...summary.splits[1]!, stats: { days: "bad" } },
-      ],
-    }),
-    [],
-  );
-});
 void test("history phase rows are newest first, preserve team stints and fill missing seasons", () => {
   assert.deepEqual(
     gshlHistoryRows(summary, "RS").map((row) => row.id),

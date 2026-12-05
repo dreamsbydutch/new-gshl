@@ -3,11 +3,7 @@ import { useState } from "react";
 import { usePlayerHistory } from "@gshl-hooks/main/usePlayerHistory";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
-import { PlayerFranchiseDaysChart } from "./PlayerFranchiseDaysChart";
-import {
-  gshlHistoryRows,
-  playerFranchiseDays,
-} from "@gshl-utils/features/player-gshl-history";
+import { gshlHistoryRows } from "@gshl-utils/features/player-gshl-history";
 
 export function PlayerGshlHistory({
   playerId,
@@ -41,7 +37,6 @@ export function PlayerGshlHistory({
         "PIM",
       ];
   const rows = gshlHistoryRows(summary, phase);
-  const franchiseDays = playerFranchiseDays(summary);
   return (
     <section className="space-y-5">
       <h3 className="text-lg font-semibold">GSHL career history</h3>
@@ -134,7 +129,6 @@ export function PlayerGshlHistory({
           No team-season aggregate records are available.
         </p>
       )}
-      <PlayerFranchiseDaysChart entries={franchiseDays} />
       {summary.truncated && (
         <p>Additional history may exist beyond the read limit.</p>
       )}
