@@ -159,9 +159,6 @@ export function PlayerGshlHistory({
                 {formatMoney(c.contractSalary) !== "-" && (
                   <span>Salary {formatMoney(c.contractSalary)}</span>
                 )}
-                {formatMoney(c.capHit) !== "-" && (
-                  <span>Cap hit {formatMoney(c.capHit)}</span>
-                )}
               </li>
             ))}
           </ul>

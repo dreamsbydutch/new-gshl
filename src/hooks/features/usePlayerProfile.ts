@@ -2,7 +2,10 @@
 
 import { useTeams } from "../main/useTeam";
 import { useContracts } from "../main/useContract";
-import { isPlayingContract } from "@gshl-utils/domain/contracts";
+import {
+  getTorontoDate,
+  isPlayingContract,
+} from "@gshl-utils/domain/contracts";
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { useNHLResource } from "../main/useNHL";
 import { periodRanksSchema } from "@gshl-utils/features/nhl-period-ranks";
@@ -15,10 +18,7 @@ import {
   usePlayerStats,
 } from "../main/usePlayerStats";
 import { useSeasons } from "../main/useSeason";
-import {
-  nhlSeasonPeerSnapshot,
-  seasonPeerSnapshot,
-} from "@gshl-utils/features/player-season-peers";
+import { nhlSeasonPeerSnapshot } from "@gshl-utils/features/player-season-peers";
 import {
   useNhlPlayerProfile,
   useNhlPlayerStats,
@@ -39,12 +39,12 @@ export function usePlayerProfile(
     seasons.data.find((season) => !season.nhlOnly)?.id;
 
   const stats = usePlayerStats({
-    playerId: tab === "overview" ? undefined : playerId,
+    playerId,
     seasonId,
-    enabled: Boolean(seasonId) && (loadStats || tab === "overview"),
+    enabled: Boolean(seasonId) && loadStats,
     includeDaily: false,
     includeWeekly: loadStats,
-    includeTotals: tab === "overview",
+    includeTotals: false,
     includeSplits: false,
   });
   const dayStats = usePlayerStats({
@@ -72,12 +72,7 @@ export function usePlayerProfile(
   const regularSeason = season
     ? (Number(season.year) - 1) * 10000 + Number(season.year)
     : undefined;
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Toronto",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+  const today = getTorontoDate();
   const contracts = useContracts({
     enabled: tab === "overview",
     filters: { playerIds: [playerId] },
@@ -130,7 +125,6 @@ export function usePlayerProfile(
     periodRanksSchema,
     3600,
   );
-  const seasonTotals = stats.totals;
   const contextualWeek =
     context.seasonId === seasonId ? context.weekId : undefined;
   return {
@@ -146,10 +140,6 @@ export function usePlayerProfile(
     recentError: week.error ?? fortnight.error ?? month.error,
     through,
     nhlSnapshot,
-    snapshot:
-      tab === "overview"
-        ? seasonPeerSnapshot(seasonTotals, playerId, season)
-        : null,
     seasons: seasons.data.filter((season) => !season.nhlOnly),
     seasonId,
     setSelectedSeason,

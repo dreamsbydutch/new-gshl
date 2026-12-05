@@ -16,7 +16,7 @@ export function playerTeamTrophies(
 ) {
   const wins = new Map<
     string,
-    { seasonId: string; label: string; team: GSHLTeam }
+    { award: AwardsList; seasonId: string; label: string; team: GSHLTeam }
   >();
   for (const award of awards) {
     const label = teamTrophies.get(award.award);
@@ -35,6 +35,7 @@ export function playerTeamTrophies(
     )
       continue;
     wins.set(`${award.seasonId}:${award.award}:${team.id}`, {
+      award: award.award,
       seasonId: award.seasonId,
       label,
       team,

@@ -115,7 +115,7 @@ export function PlayerProfileContent({
   const [tab, setTab] = useState(context.weekId ? "performance" : "overview");
   const [showRanks, setShowRanks] = useState(false);
   const profile = usePlayerProfile(playerId, context, tab);
-  const { player, seasonId, nhlSnapshot, snapshot: gshlSnapshot } = profile;
+  const { player, seasonId, nhlSnapshot } = profile;
   const contextual = context.weekId && seasonId === context.seasonId;
   const tabs = [
     { id: "overview", label: "Overview" },
@@ -193,7 +193,6 @@ export function PlayerProfileContent({
                         "Salary",
                         formatMoney(profile.currentContract.contractSalary),
                       ],
-                      ["Cap hit", formatMoney(profile.currentContract.capHit)],
                       [
                         "Term",
                         profile.currentContract.contractLength == null
@@ -347,11 +346,7 @@ export function PlayerProfileContent({
                               <td className="font-semibold">
                                 {formatPlayerProfileStat(rating?.value, 1)}
                               </td>
-                              <td>
-                                {rating
-                                  ? `#${rating.rank}`
-                                  : "\u2014"}
-                              </td>
+                              <td>{rating ? `#${rating.rank}` : "\u2014"}</td>
                               {metrics.map((metric, i) => (
                                 <td key={i}>
                                   {formatPlayerProfileStat(
@@ -377,43 +372,29 @@ export function PlayerProfileContent({
                         </tbody>
                       </table>
                     </div>
-                    <button
-                      type="button"
-                      aria-pressed={showRanks}
-                      className="text-xs font-medium underline"
-                      onClick={() => setShowRanks(!showRanks)}
-                    >
-                      {showRanks
-                        ? "Hide category ranks"
-                        : "Show category ranks"}
-                    </button>
-                    <details className="text-xs text-slate-600">
-                      <summary>How ratings work</summary>Weekly ratings average
-                      position-group percentiles for points, shots, hits and
-                      blocks for skaters, or wins, saves, save percentage and
-                      GAA for goalies. Season uses the recorded NHL season
-                      rating.
-                    </details>
-                    <p className="text-xs text-slate-500" role="status">
-                      {profile.recentError ??
-                        (profile.recentLoading
-                          ? "Loading recent games..."
-                          : `Through ${profile.through} | ranks among NHL ${nhlSnapshot.group}`)}
-                    </p>
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium">
+                      <input
+                        type="checkbox"
+                        role="switch"
+                        checked={showRanks}
+                        onChange={(event) => setShowRanks(event.target.checked)}
+                        className="peer sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="relative h-5 w-9 rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-slate-900 peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-2"
+                      />
+                      Show category ranks
+                    </label>
+                    {(profile.recentError || profile.recentLoading) && (
+                      <p className="text-xs text-slate-500" role="status">
+                        {profile.recentError ?? "Loading recent games..."}
+                      </p>
+                    )}
                   </>
                 ) : (
                   <p className="text-sm text-slate-500">
                     No recorded NHL appearances for this regular season.
-                  </p>
-                )}
-                {gshlSnapshot?.rating && (
-                  <p className="border-t pt-2 text-xs text-slate-600">
-                    GSHL rating{" "}
-                    <strong>
-                      {formatPlayerProfileStat(gshlSnapshot.rating.value, 1)}
-                    </strong>
-                    {" | "}#{gshlSnapshot.rating.rank} of{" "}
-                    {gshlSnapshot.rating.count} rated {gshlSnapshot.group}
                   </p>
                 )}
               </>

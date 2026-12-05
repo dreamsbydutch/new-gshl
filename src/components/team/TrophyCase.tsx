@@ -175,7 +175,16 @@ function FeaturedCupShowcase({ section }: { section: TrophyCaseAwardSection }) {
   );
 }
 
-function TrophyWin({ card }: { card: TrophyCaseCard }) {
+export function TrophyWin({
+  card,
+  symbol,
+}: {
+  card: Pick<
+    TrophyCaseCard,
+    "seasonYear" | "franchiseName" | "franchiseLogoUrl"
+  > & { catalog: Pick<TrophyCaseCard["catalog"], "fullName" | "imageUrl"> };
+  symbol?: string;
+}) {
   return (
     <article
       className="flex min-w-0 flex-col items-center px-1 py-2 text-center"
@@ -184,16 +193,24 @@ function TrophyWin({ card }: { card: TrophyCaseCard }) {
       }`}
     >
       <div className="relative flex w-full items-end justify-center pb-1">
-        <TrophyImage
-          imageUrl={card.catalog.imageUrl}
-          alt={card.catalog.fullName}
-        />
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2">
-          <FranchiseLogo
-            logoUrl={card.franchiseLogoUrl}
-            teamName={card.franchiseName}
+        {symbol ? (
+          <span className="h-8 text-2xl" aria-label={card.catalog.fullName}>
+            {symbol}
+          </span>
+        ) : (
+          <TrophyImage
+            imageUrl={card.catalog.imageUrl}
+            alt={card.catalog.fullName}
           />
-        </div>
+        )}
+        {card.franchiseLogoUrl && (
+          <div className="absolute bottom-0 left-1/2 -translate-x-1/2">
+            <FranchiseLogo
+              logoUrl={card.franchiseLogoUrl}
+              teamName={card.franchiseName}
+            />
+          </div>
+        )}
       </div>
       <div className="mt-1 font-varela text-[9px] font-bold leading-none text-slate-700 sm:text-[10px]">
         {card.seasonYear}

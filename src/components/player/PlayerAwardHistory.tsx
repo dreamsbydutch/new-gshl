@@ -1,7 +1,13 @@
-﻿import type { Season } from "@gshl-types";
+﻿import { TrophyWin } from "../team/TrophyCase";
+import { AwardsList } from "@gshl-utils/domain/constants";
+import type { GSHLTeam, Season } from "@gshl-types";
 import type { PlayerHistorySplit } from "@gshl-lib/types/player-history";
 import {
   ALL_STAR_AWARD_LABELS,
+  ALL_STAR_MEDAL_EMOJIS,
+  AWARD_CATALOG_BY_KEY,
+  PLAYER_TROPHY_ICON_AWARDS,
+  PLAYER_TROPHY_ICON_URLS,
   PLAYER_TROPHY_LABELS,
   getAwardLabel,
 } from "@gshl-lib/config/awards";
@@ -34,73 +40,85 @@ export function PlayerAwardHistory({
     history.teams,
     splits,
   ).sort(newest);
-  if (
-    !wins.some(
-      (r) =>
-        ALL_STAR_AWARD_LABELS.has(r.award) || PLAYER_TROPHY_LABELS.has(r.award),
-    ) &&
-    !trophies.length
-  )
-    return null;
+  const sections = [
+    {
+      title: "Player awards",
+      rows: wins
+        .filter((r) => PLAYER_TROPHY_LABELS.has(r.award))
+        .map(personalCard),
+    },
+    {
+      title: "All-Star teams",
+      rows: wins
+        .filter((r) => ALL_STAR_AWARD_LABELS.has(r.award))
+        .map(personalCard),
+    },
+    {
+      title: "Team trophies",
+      rows: trophies.map((r) => card(r.award, r.label, r.seasonId, r.team)),
+    },
+  ].filter((section) => section.rows.length);
+  function personalCard(row: (typeof wins)[number]) {
+    const phase =
+      row.award === AwardsList.PLAYOFF_AS ||
+      row.award === AwardsList.CONN_SMYTHE
+        ? "PO"
+        : "RS";
+    const ids = new Set(
+      splits
+        .filter(
+          (s) =>
+            s.seasonId === row.seasonId &&
+            s.phase === phase &&
+            (Number(s.stats.days) > 0 || Number(s.stats.GP) > 0),
+        )
+        .map((s) => s.teamId),
+    );
+    const team =
+      ids.size === 1 ? history.teams.find((t) => ids.has(t.id)) : undefined;
+    return card(row.award, getAwardLabel(row.award), row.seasonId, team);
+  }
+  function card(
+    award: (typeof wins)[number]["award"],
+    fullName: string,
+    seasonId: string,
+    team?: GSHLTeam,
+  ) {
+    const imageUrl =
+      PLAYER_TROPHY_ICON_URLS.get(award) ??
+      AWARD_CATALOG_BY_KEY.get(PLAYER_TROPHY_ICON_AWARDS.get(award) ?? award)
+        ?.imageUrl ??
+      "";
+    return {
+      id: [seasonId, award, team?.id].join(":"),
+      catalog: { fullName, imageUrl },
+      seasonYear: bySeason.get(seasonId)?.year ?? "",
+      franchiseName: team?.name ?? null,
+      franchiseLogoUrl: team?.logoUrl ?? null,
+      symbol: ALL_STAR_AWARD_LABELS.has(award)
+        ? (ALL_STAR_MEDAL_EMOJIS.get(award) ?? String.fromCodePoint(0x2b50))
+        : undefined,
+    };
+  }
+  if (!sections.length) return null;
   return (
     <section aria-label="Awards history" className="space-y-3">
       <h3 className="text-lg font-semibold">Awards history</h3>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {[false, true].map((allStar) => {
-          const rows = wins.filter((row) =>
-            allStar
-              ? ALL_STAR_AWARD_LABELS.has(row.award)
-              : PLAYER_TROPHY_LABELS.has(row.award),
-          );
-          if (!rows.length) return null;
-          return (
-            <section
-              key={String(allStar)}
-              className="rounded-xl border bg-slate-50 p-3"
-            >
-              <h4 className="font-semibold">
-                {allStar ? "All-Star teams" : "Player awards"}
-              </h4>
-              {
-                <ul className="mt-2 space-y-1">
-                  {rows.map((row) => (
-                    <li
-                      key={row.id}
-                      className="flex items-baseline justify-between gap-3 text-sm"
-                    >
-                      <strong className="font-medium">
-                        {getAwardLabel(row.award)}
-                      </strong>
-                      <span className="shrink-0 text-slate-600">
-                        {bySeason.get(row.seasonId)?.name}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              }
-            </section>
-          );
-        })}
-      </div>
-      {trophies.length > 0 && (
-        <section className="rounded-xl border bg-slate-50 p-3">
-          <h4 className="text-sm font-semibold">Team trophies</h4>
-          <ul className="space-y-1 text-sm">
-            {trophies.map((win) => (
-              <li key={`${win.seasonId}:${win.team.id}:${win.label}`}>
-                <strong className="font-medium">{win.label}</strong>
-                {[win.team.name, bySeason.get(win.seasonId)?.name]
-                  .filter(Boolean)
-                  .map((detail, i) => (
-                    <span key={i} className="ml-2 text-slate-600">
-                      {detail}
-                    </span>
-                  ))}
+      {sections.map(({ title, rows }) => (
+        <section key={title} className="rounded-xl border bg-slate-50 p-3">
+          <h4 className="font-semibold">{title}</h4>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {rows.map((r) => (
+              <li key={r.id} className="w-24 text-center">
+                <TrophyWin card={r} symbol={r.symbol} />
+                <span className="text-xs font-medium">
+                  {r.catalog.fullName}
+                </span>
               </li>
             ))}
           </ul>
         </section>
-      )}
+      ))}
     </section>
   );
 }
