@@ -94,6 +94,47 @@ function fixture() {
   return { f, request };
 }
 
+void test("a package can contain both upcoming drafts and cannot transfer a third draft", async () => {
+  const { f, request } = fixture();
+  const year = Number(request.effectiveDate.slice(0, 4));
+  for (const offset of [2, 3]) {
+    const id = "later" + offset;
+    f.put("seasons", id, {
+      year: year + offset,
+      name: id,
+      startDate: `${year + offset}-01-01`,
+      endDate: `${year + offset}-12-31`,
+    });
+    for (const side of ["A", "B"])
+      f.put("teams", id + side, {
+        seasonId: id,
+        franchiseId: "franchise" + side,
+      });
+    f.put("draftPicks", id, {
+      seasonId: id,
+      gshlTeamId: id + "A",
+      originalTeamId: id + "A",
+      round: 1,
+      pick: 1,
+      isSigning: false,
+    });
+  }
+  const proposal = {
+    ...request,
+    playerIdsA: [],
+    playerIdsB: [],
+    pickIdsA: ["A1", "later2"] as TradeRequest["pickIdsA"],
+  };
+  await prepareTrade(f.ctx, proposal);
+  await assert.rejects(
+    prepareTrade(f.ctx, {
+      ...proposal,
+      pickIdsA: ["later3"] as TradeRequest["pickIdsA"],
+    }),
+    /next two drafts/,
+  );
+});
+
 void test("live contract signing instants use the Toronto trade date", () => {
   const contract = {
     contractType: "STANDARD",

@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { Contract } from "@gshl-types";
+import { buildTradeAssets } from "./trade-values";
+
+void test("prices equal talent on the pick scale and discounts contract costs for each controlled year", () => {
+  const players = [100, 80, 40, 100].map((r, i) => ({
+    id: String(i),
+    fullName: String(i),
+    overallRating: r,
+  }));
+  const picks = ["a", "b"].map((id) => ({
+    id,
+    round: "1",
+    pick: "",
+    isSigning: false,
+  }));
+  const contract = {
+    contractType: ["STANDARD"],
+    playerId: "3",
+    startDate: "2026-09-01",
+    expiryDate: "2029-06-30",
+    capHit: 2500000,
+  } as Contract;
+  const nextSeason = { startDate: "2027-10-01", endDate: "2028-04-19" };
+  const assets = buildTradeAssets(nextSeason, picks, players, [contract]);
+  const noDepth = buildTradeAssets(nextSeason, picks, players.slice(0, 2), []);
+  assert.ok(noDepth.find((a) => a.id === "player-0")?.unpriced);
+  const traded = buildTradeAssets(nextSeason, picks, players, [
+    { ...contract, expiryStatus: "Trade" as Contract["expiryStatus"] },
+  ]);
+  assert.deepEqual(traded, buildTradeAssets(nextSeason, picks, players, []));
+  const shortCap = buildTradeAssets(nextSeason, picks, players, [
+    { ...contract, capHitEndDate: "2027-12-31" },
+  ]).find((a) => a.id === "player-3")!.seasons!;
+  assert.equal(shortCap[1]!.share, 1);
+  assert.equal(shortCap[1]!.capCost, 0);
+  const points = (id: string) => assets.find((a) => a.id === id)!.points;
+  assert.equal(points("player-0"), points("pick-a"));
+  assert.equal(points("player-1"), points("pick-b"));
+  assert.equal(points("player-2"), 0);
+  assert.equal(
+    points("player-3"),
+    Math.round((points("pick-a") * 1.3 - points("pick-b")) * 1.8),
+  );
+  for (const [capHit, expected] of [
+    [2_500_000, 240],
+    [10_000_000, 0],
+    [12_500_000, -80],
+  ] as const) {
+    const entry = buildTradeAssets(nextSeason, picks, players, [
+      { ...contract, capHit },
+    ]).find((a) => a.id === "player-3")!.seasons![0]!;
+    assert.equal(entry.projectedSalary, 10_000_000);
+    assert.equal(entry.salaryAdjustment, expected);
+  }
+  const today = buildTradeAssets(
+    nextSeason,
+    picks,
+    players,
+    [contract],
+    [{ startDate: "2026-10-01", endDate: "2027-04-19" }, nextSeason],
+    "2026-12-05",
+  );
+  const term = today.find((a) => a.id === "player-3")!.seasons!;
+  assert.deepEqual(
+    term.map((s) => s.weight),
+    [1, 0.8, 0.8 ** 2],
+  );
+  assert.ok(term[0]!.share > 0 && term[0]!.share < 1);
+  assert.equal(term[0]!.pickCost, 0);
+  const current = { startDate: "2026-10-01", endDate: "2027-04-19" };
+  const playoff = { startDate: "2027-04-01", endDate: "2027-04-19" };
+  const rental = (date: string, expiryDate: string) =>
+    buildTradeAssets(
+      nextSeason,
+      picks,
+      players.map((p) => ({ ...p, ownerId: "team" })),
+      [{ ...contract, expiryDate }],
+      [current, nextSeason],
+      date,
+      undefined,
+      playoff,
+    );
+  const opening = rental(playoff.startDate, current.endDate);
+  const unsigned = opening.find((a) => a.id === "player-0")!.seasons![0]!;
+  const atStart = rental(current.startDate, current.endDate).find(
+    (a) => a.id === "player-0",
+  )!.seasons![0]!;
+  assert.ok(Math.abs(unsigned.playing - atStart.playing * 0.3) < 1e-8);
+  assert.equal(unsigned.capCost, 0);
+  const signed = opening.find((a) => a.id === "player-3")!.seasons![0]!;
+  assert.equal(signed.playoff, signed.playing);
+  assert.ok(signed.capCost > 0 && signed.share < 0.1);
+  const last = rental(current.endDate, current.endDate).find(
+    (a) => a.id === "player-3",
+  )!.seasons![0]!;
+  assert.ok(Math.abs(last.playoff * 19 - signed.playoff) < 1e-8);
+  assert.equal(term[1]!.share, 1);
+  const later = {
+    startDate: "2030-10-01",
+    endDate: "2031-04-19",
+    name: "2030–31",
+  };
+  const first = {
+    startDate: "2029-10-01",
+    endDate: "2030-04-19",
+    name: "2029–30",
+  };
+  const laterPicks = picks.map((p) => ({ ...p, id: "later-" + p.id }));
+  const expiring = { ...contract, expiryDate: "2030-04-19" };
+  const twoDrafts = buildTradeAssets(
+    first,
+    picks,
+    players,
+    [expiring],
+    [first, later],
+    "2029-07-01",
+    { season: later, picks: laterPicks },
+  );
+  const standalone = buildTradeAssets(later, laterPicks, players, [expiring]);
+  assert.equal(
+    twoDrafts.find((a) => a.id === "pick-later-b")!.points,
+    Math.round(standalone.find((a) => a.id === "pick-later-b")!.points * 0.8),
+  );
+  assert.notEqual(
+    twoDrafts.find((a) => a.id === "pick-later-b")!.points,
+    Math.round(twoDrafts.find((a) => a.id === "pick-b")!.points * 0.8),
+  );
+  assert.equal(twoDrafts.filter((a) => a.id === "player-3").length, 1);
+  assert.equal(
+    today.find((a) => a.id === "pick-a")!.points,
+    Math.round(points("pick-a") * 0.8),
+  );
+});

@@ -134,6 +134,13 @@ export interface UseDraftHubStatusOptions {
 }
 
 export interface DraftHubBoardViewModel {
+  pickValues: {
+    round: string;
+    pick: string;
+    points: number;
+    trendPoints: number;
+    adjusted: boolean;
+  }[];
   season: Season | undefined;
   state: DraftHubStateData | undefined;
   activePick: DraftHubPickView | null;
