@@ -6,6 +6,9 @@ import {
   type UseTeamRosterDataResult,
 } from "@gshl-types";
 import { buildCurrentRoster, calculateTotalCapHit } from "@gshl-utils";
+import { withNhlOveralls } from "@gshl-utils/features/team-roster";
+import { useSeasons } from "../main/useSeason";
+import { useSeasonNhlStats } from "../main/usePlayerStats";
 import { useInjuryReport } from "../main/useInjuryReport";
 import { buildAvailableTeamRoster } from "@gshl-utils/features/available-team-roster";
 
@@ -36,9 +39,21 @@ export function useTeamRosterData(
   const { players, contracts, currentTeam } = options;
   const injuryReport = useInjuryReport();
 
+  const seasonId = currentTeam?.seasonId;
+  const { data: seasons } = useSeasons({ enabled: Boolean(seasonId) });
+  const season = seasons.find((row) => row.id === seasonId);
+  const previous = seasons.find(
+    (row) => Number(row.year) === Number(season?.year) - 1,
+  );
+  const currentStats = useSeasonNhlStats(seasonId);
+  const previousStats = useSeasonNhlStats(previous?.id);
   const currentRoster = useMemo(
-    () => buildCurrentRoster(players, currentTeam),
-    [players, currentTeam],
+    () =>
+      buildCurrentRoster(
+        withNhlOveralls(players, currentStats.data, previousStats.data),
+        currentTeam,
+      ),
+    [players, currentTeam, currentStats.data, previousStats.data],
   );
 
   const { teamLineup, benchPlayers, irPlayers } = useMemo(

@@ -7,6 +7,7 @@ import { buildAvailableTeamRoster } from "./available-team-roster";
 import { ResignableStatus, RosterPosition } from "../domain/constants";
 import {
   buildCurrentRoster,
+  withNhlOveralls,
   buildTeamLineup,
   getBenchPlayers,
 } from "./team-roster";
@@ -249,4 +250,29 @@ void test("an IR goalie leaves an empty goalie slot when no replacement is eligi
   const result = buildAvailableTeamRoster(roster, reportFor("goalie"));
   assert.equal(result.teamLineup[2]?.[0]?.[2], null);
   assert.equal(result.irPlayers[0]?.id, "goalie");
+});
+
+void test("roster badges rank published NHL overalls across teams, preserve zero and clear stale grades", () => {
+  const roster = withNhlOveralls(
+    [player("a"), player("b"), player("c", { overallRating: 99 }), player("d")],
+    [
+      { playerId: "outside", overallRating: 94 },
+      { playerId: "a", overallRating: "80" },
+      { playerId: "d", overallRating: 0 },
+    ],
+    [
+      { playerId: "a", overallRating: 90 },
+      { playerId: "b", overallRating: 80 },
+      { playerId: "outside-prior", overallRating: 85 },
+    ],
+  )!;
+  assert.deepEqual(
+    roster.map((p) => [p.overallRating, p.overallRk]),
+    [
+      [80, 3],
+      [80, 3],
+      [null, null],
+      [0, 5],
+    ],
+  );
 });

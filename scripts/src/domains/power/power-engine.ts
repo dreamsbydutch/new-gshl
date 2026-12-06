@@ -209,7 +209,7 @@ async function loadModelCache(
     fetchModel<DatabaseRecord>("TeamAward"),
     fetchSeasonModel<DatabaseRecord>("PlayerDayStatLine", seasonId),
     fetchSeasonModel<DatabaseRecord>("PlayerWeekStatLine", seasonId),
-    fetchSeasonHistory("PlayerNHLStatLine", priorSeasonIds),
+    fetchSeasonHistory("PlayerNHLStatLine", replaySeasonIds),
     fetchSeasonHistory("Matchup", replaySeasonIds),
     fetchSeasonHistory("TeamWeekStatLine", replaySeasonIds),
     fetchSeasonDraftPicks<DatabaseRecord>(seasonId),
@@ -278,6 +278,12 @@ function createPowerEngineContext(
   });
   const playerNhlRows = modelCache.get("PlayerNHLStatLine") ?? [];
   const talentSnapshots = buildWeeklyTalentSnapshots({
+    observationDate: new Intl.DateTimeFormat("en-CA", {
+      timeZone: "America/Toronto",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date()),
     season,
     seasons,
     teams,
@@ -288,7 +294,10 @@ function createPowerEngineContext(
     teamWeeks: modelCache.get("TeamWeekStatLine") ?? [],
   });
   const preseason =
-    rosters.length && playerNhlRows.some((row) => Number(row.GP) > 0)
+    rosters.length &&
+    playerNhlRows.some(
+      (row) => String(row.seasonId) !== seasonId && Number(row.GP) > 0,
+    )
       ? buildPreseasonStandingsProjections({
           season,
           seasons,

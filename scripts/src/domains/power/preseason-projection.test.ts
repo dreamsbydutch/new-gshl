@@ -356,7 +356,7 @@ void test("opening evidence shrinks smoothly as completed-week evidence accumula
       ) || 1;
     const regular =
       0.75 * Number(row.powerStatEwma) +
-      0.15 * ((Number(row.powerTalent) - 50) / 25) +
+      0.15 * ((Number(row.powerTalent ?? 50) - 50) / 25) +
       (0.1 * (Number(row.powerEloPre) - eloMean)) / eloSd;
     assert.ok(
       Math.abs(

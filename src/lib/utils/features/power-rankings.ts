@@ -121,7 +121,7 @@ const performanceDisplayRating = (value: unknown) =>
   inputDisplayRating(value, 0, 40);
 // Raw talent 60 -> 20, 67.5 -> 50, 75 -> 80.
 const talentDisplayRating = (value: unknown, model?: string | null) =>
-  model === "weekly-roster-category-v1"
+  model === "weekly-roster-category-v1" || model === "weekly-roster-overall-v1"
     ? inputDisplayRating(value, 50, 1)
     : inputDisplayRating(value, 67.5, 4);
 
@@ -237,9 +237,12 @@ export function buildPowerRankings({
         performance,
         elo: latestStat?.powerEloPre ?? null,
         talent,
-        talentExplanation: latestStat?.powerTalentDetails
-          ? `Projected category strength on a typical schedule. ${latestStat.powerTalentDetails.rosterSize} rostered; ${latestStat.powerTalentDetails.unprovenPlayers} without played history; ${latestStat.powerTalentDetails.unavailablePlayers} on IR. Roster snapshot: ${latestStat.powerTalentDetails.snapshotDate || "draft"}. Reference: ${latestStat.powerTalentDetails.reference}.`
-          : "Historical roster rating average.",
+        talentExplanation:
+          latestStat?.powerTalentModel === "weekly-roster-overall-v1"
+            ? "NHL overall ratings weighted by projected active-lineup appearances, relative to the league that week."
+            : latestStat?.powerTalentDetails
+              ? `Projected category strength on a typical schedule. ${latestStat.powerTalentDetails.rosterSize} rostered; ${latestStat.powerTalentDetails.unprovenPlayers} without played history; ${latestStat.powerTalentDetails.unavailablePlayers} on IR. Roster snapshot: ${latestStat.powerTalentDetails.snapshotDate || "draft"}. Reference: ${latestStat.powerTalentDetails.reference}.`
+              : "Historical roster rating average.",
         ratingChanges: {
           rating: change(latestStat?.powerRating, previousStat?.powerRating),
           performance: change(
