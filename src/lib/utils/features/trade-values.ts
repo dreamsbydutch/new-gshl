@@ -143,6 +143,51 @@ function priceDraft(
   return { chart, pool, assets };
 }
 
+export function nextProjectedDraft(previous: DraftSeason, today: string) {
+  const shift = (date: string, years: number) => {
+    const shifted = new Date(date);
+    shifted.setUTCFullYear(shifted.getUTCFullYear() + years);
+    return shifted.toISOString().slice(0, 10);
+  };
+  let years = Math.max(
+    1,
+    Number(today.slice(0, 4)) - Number(previous.startDate.slice(0, 4)),
+  );
+  if (shift(previous.startDate, years) <= today) years++;
+  const startDate = shift(previous.startDate, years),
+    endDate = shift(previous.endDate, years);
+  return {
+    name: startDate.slice(0, 4) + "-" + endDate.slice(2, 4),
+    startDate,
+    endDate,
+  };
+}
+
+function projectedInventory(
+  season: DraftSeason,
+  template: TradePick[],
+  contracts: Contract[],
+): TradePick[] {
+  const keepers = new Set(
+    contracts
+      .filter(
+        (c) =>
+          c.startDate <= season.startDate && c.expiryDate >= season.startDate,
+      )
+      .map((c) => c.playerId),
+  );
+  return [...template]
+    .sort((a, b) => Number(a.round) - Number(b.round))
+    .slice(0, Math.max(0, template.length - keepers.size))
+    .map((p, i) => ({
+      id: season.startDate + "-projection-" + i,
+      round: p.round,
+      pick: "",
+      isSigning: false,
+      playerId: null,
+    }));
+}
+
 export function buildTradeAssets(
   season: DraftSeason,
   picks: Pick<DraftPick, "id" | "pick" | "round" | "isSigning" | "playerId">[],
@@ -152,6 +197,7 @@ export function buildTradeAssets(
   asOf = season.startDate,
   following?: { season: DraftSeason; picks: TradePick[] },
   playoffs?: { startDate: string; endDate: string },
+  template: TradePick[] = picks,
 ): TradeAsset[] {
   contracts = contracts.filter(transferableContractKind);
   const start = new Date(season.startDate);
@@ -176,36 +222,15 @@ export function buildTradeAssets(
   }
   const { chart, pool, assets } = priceDraft(
     season,
-    picks,
+    picks.length ? picks : projectedInventory(season, template, contracts),
     players,
     contracts,
     draftWeight,
   );
   if (following) {
-    let inventory = following.picks;
-    if (!inventory.length) {
-      // Before issuance, estimate the number of open slots from the league's
-      // configured draft size and the contracts covering the later opener.
-      const keepers = new Set(
-        contracts
-          .filter(
-            (c) =>
-              c.startDate <= following.season.startDate &&
-              c.expiryDate >= following.season.startDate,
-          )
-          .map((c) => c.playerId),
-      );
-      inventory = [...picks]
-        .sort((a, b) => Number(a.round) - Number(b.round))
-        .slice(0, Math.max(0, picks.length - keepers.size))
-        .map((p, i) => ({
-          id: following.season.startDate + "-projection-" + i,
-          round: p.round,
-          pick: "",
-          isSigning: false,
-          playerId: null,
-        }));
-    }
+    const inventory = following.picks.length
+      ? following.picks
+      : projectedInventory(following.season, template, contracts);
     assets.push(
       ...priceDraft(
         following.season,

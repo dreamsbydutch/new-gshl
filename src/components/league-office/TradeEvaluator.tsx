@@ -136,18 +136,30 @@ function Packages({ assets }: { assets: TradeAsset[] }) {
 }
 
 export function TradeEvaluator() {
-  const { season, following, awaitingPicks, assets, loading } =
-    useTradeValues();
+  const {
+    season,
+    following,
+    awaitingPicks,
+    awaitingFirstPicks,
+    assets,
+    loading,
+  } = useTradeValues();
   return (
     <section className="gshl-page">
       <h1 className="gshl-section-title">
         Trade evaluator{season && ` · ${season.name}`}
         {following && ` and ${following.name}`}
       </h1>
-      {!loading && awaitingPicks && (
+      {!loading && (awaitingFirstPicks || awaitingPicks) && (
         <p className="mb-3 text-sm">
-          {following?.name} slots are estimates until the league issues those
-          picks. Recording a trade requires an issued pick.
+          {[
+            awaitingFirstPicks && season?.name,
+            awaitingPicks && following?.name,
+          ]
+            .filter(Boolean)
+            .join(" and ")}{" "}
+          slots are estimates until the league issues those picks. Recording a
+          trade requires an issued pick.
         </p>
       )}
       {loading ? (

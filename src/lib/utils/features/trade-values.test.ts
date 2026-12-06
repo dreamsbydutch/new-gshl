@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Contract } from "@gshl-types";
-import { buildTradeAssets } from "./trade-values";
+import { buildTradeAssets, nextProjectedDraft } from "./trade-values";
 
 void test("prices equal talent on the pick scale and discounts contract costs for each controlled year", () => {
   const players = [100, 80, 40, 100].map((r, i) => ({
@@ -132,4 +132,46 @@ void test("prices equal talent on the pick scale and discounts contract costs fo
     today.find((a) => a.id === "pick-a")!.points,
     Math.round(points("pick-a") * 0.8),
   );
+});
+
+void test("both upcoming drafts can be valued before future seasons or pick records exist", () => {
+  const previous = { startDate: "2026-10-01", endDate: "2027-04-19" };
+  const today = "2026-12-05";
+  const first = nextProjectedDraft(previous, today);
+  const second = nextProjectedDraft(first, today);
+  assert.deepEqual([first.name, second.name], ["2027-28", "2028-29"]);
+  const template = [
+    {
+      id: "old",
+      round: "1",
+      pick: "1",
+      playerId: "old-player",
+      isSigning: false,
+    },
+  ];
+  const players = [90, 80, 70].map((overallRating, i) => ({
+    id: String(i),
+    fullName: String(i),
+    overallRating,
+  }));
+  const assets = buildTradeAssets(
+    first,
+    [],
+    players,
+    [],
+    [previous],
+    today,
+    { season: second, picks: [] },
+    undefined,
+    template,
+  );
+  assert.ok(assets.some((asset) => asset.id === "player-0" && !asset.unpriced));
+  for (const season of [first, second]) {
+    assert.ok(
+      assets.some(
+        (asset) => asset.id.includes(season.startDate) && asset.points > 0,
+      ),
+    );
+  }
+  assert.ok(!assets.some((asset) => asset.id === "pick-old"));
 });
