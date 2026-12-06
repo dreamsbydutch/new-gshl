@@ -4,17 +4,15 @@ import { useState } from "react";
 import { useTradeValues } from "@gshl-hooks/features/useTradeValues";
 import type { TradeAsset } from "@gshl-utils/features/trade-values";
 
-type FranchisePackages = Pick<
-  ReturnType<typeof useTradeValues>,
-  "assets" | "franchises" | "ownFranchise" | "franchiseByAsset"
->;
-
 function Packages({
   assets,
   franchises,
   ownFranchise,
   franchiseByAsset,
-}: FranchisePackages) {
+}: Pick<
+  ReturnType<typeof useTradeValues>,
+  "assets" | "franchises" | "ownFranchise" | "franchiseByAsset"
+>) {
   const [chosen, setChosen] = useState<[string | undefined, string]>([
     undefined,
     "",
