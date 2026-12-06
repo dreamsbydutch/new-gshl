@@ -1,3 +1,11 @@
+export interface PlayerTransaction {
+  transactionId: string;
+  kind: "add" | "drop" | "trade";
+  date: string;
+  timeShown: string;
+  description: string;
+}
+
 export interface PlayerHistoryEvent {
   id: string;
   seasonId: string;

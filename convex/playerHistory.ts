@@ -31,6 +31,35 @@ const STAT_KEYS = [
   "SO",
 ] as const;
 
+export const transactions = query({
+  args: {
+    playerId: v.id("players"),
+    seasonId: v.id("seasons"),
+    cursor: v.union(v.string(), v.null()),
+  },
+  handler: async (ctx, { playerId, seasonId, cursor }) => {
+    const batch = await ctx.db
+      .query("yahooTransactions")
+      .withIndex("by_seasonId_date", (q) => q.eq("seasonId", seasonId))
+      .order("desc")
+      .paginate({ cursor, numItems: 200 });
+    return {
+      cursor: batch.isDone ? null : batch.continueCursor,
+      moves: batch.page
+        .filter((move) =>
+          move.assets.some((asset) => asset.playerId === playerId),
+        )
+        .map(({ transactionId, kind, date, timeShown, description }) => ({
+          transactionId,
+          kind,
+          date,
+          timeShown,
+          description,
+        })),
+    };
+  },
+});
+
 /** Compact career records only; never reads career daily snapshots or league-wide collections. */
 export const summary = query({
   args: { playerId: v.id("players") },

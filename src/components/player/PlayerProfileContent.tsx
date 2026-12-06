@@ -11,10 +11,12 @@ import { usePlayerProfile } from "@gshl-hooks/features/usePlayerProfile";
 import { gshlPerformanceRating } from "@gshl-utils/domain/gshl-performance-rating";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerGshlHistory } from "./PlayerGshlHistory";
+import { PlayerTransactionList } from "./PlayerTransactionList";
 import { PlayerNhlDetails } from "./PlayerNhlDetails";
 import { PlayerRecentNews } from "./PlayerRecentNews";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import { WeeklyRatingChart } from "./WeeklyRatingChart";
+import { RatingLegend } from "../team/roster/RatingLegend";
 import { PlayerGameLog } from "./PlayerGameLog";
 import { PlayerProfileHeader } from "./PlayerProfileHeader";
 
@@ -231,23 +233,25 @@ export function PlayerProfileContent({
         ) : (
           <div className={tab === "overview" ? "space-y-2" : "space-y-5"}>
             {tab === "overview" && profile.currentContract && (
-              <PlayerMoneyCard
-                title="Current GSHL contract"
-                salary={formatMoney(profile.currentContract.contractSalary)}
-                team={profile.currentTeam}
-                details={[
-                  [
-                    "Term",
-                    profile.currentContract.contractLength == null
-                      ? null
-                      : profile.currentContract.contractLength + " yr",
-                  ],
-                  [
-                    "Expires",
-                    normalizeDateOnlyValue(profile.currentContract.expiryDate),
-                  ],
-                ]}
-              />
+              <div className="md:w-fit md:max-w-full">
+                <PlayerMoneyCard
+                  title="Current GSHL contract"
+                  salary={formatMoney(profile.currentContract.contractSalary)}
+                  team={profile.currentTeam}
+                  details={[
+                    [
+                      "Years remaining",
+                      profile.remainingContractYears?.toString(),
+                    ],
+                    [
+                      "Expires",
+                      normalizeDateOnlyValue(
+                        profile.currentContract.expiryDate,
+                      ),
+                    ],
+                  ]}
+                />
+              </div>
             )}
             {["overview", "performance"].includes(tab) && (
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -397,6 +401,7 @@ export function PlayerProfileContent({
                         </tbody>
                       </table>
                     </div>
+                    <RatingLegend />
                     <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium">
                       <input
                         type="checkbox"
@@ -443,11 +448,19 @@ export function PlayerProfileContent({
               />
             )}
             {tab === "history" && (
-              <PlayerGshlHistory
-                seasons={profile.seasons}
-                playerId={playerId}
-                goalie={player.posGroup === "G"}
-              />
+              <div className="space-y-5">
+                <PlayerGshlHistory
+                  seasons={profile.seasons}
+                  playerId={playerId}
+                  goalie={player.posGroup === "G"}
+                />
+                <PlayerTransactionList
+                  key={playerId}
+                  seasons={profile.seasons}
+                  playerId={playerId}
+                  initialSeasonId={seasonId}
+                />
+              </div>
             )}
             {tab === "nhl" && (
               <>
