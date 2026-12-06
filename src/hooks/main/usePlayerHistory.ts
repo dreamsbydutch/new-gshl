@@ -35,12 +35,6 @@ export function usePlayerTransactions(playerId: string, seasonId?: string) {
         moves.push(...batch.moves);
         cursor = batch.cursor;
       } while (cursor);
-      // Yahoo's padded transaction sequence breaks ties within a displayed date.
-      moves.sort(
-        (a, b) =>
-          b.date.localeCompare(a.date) ||
-          b.transactionId.localeCompare(a.transactionId),
-      );
       setResult({ playerId, seasonId: season, moves });
     }
     void load().catch(() => {

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { PlayerHistorySummary } from "@gshl-lib/types/player-history";
-import { gshlHistoryRows } from "./player-gshl-history";
+import {
+  gshlHistoryRows,
+  seasonPlayerTransactions,
+} from "./player-gshl-history";
 const summary: PlayerHistorySummary = {
   teams: [
     {
@@ -65,6 +68,49 @@ const summary: PlayerHistorySummary = {
   events: [],
   truncated: false,
 };
+void test("draft picks anchor the selected season's moves with the selecting team and pick", () => {
+  const pick = {
+    id: "draft:1",
+    type: "draft" as const,
+    seasonId: "s2",
+    teamId: "draft",
+    date: null,
+    detail: "Drafted · round 3, pick 29",
+  };
+  const history = {
+    teams: summary.teams,
+    events: [
+      pick,
+      {
+        ...pick,
+        id: "draft:2",
+        seasonId: "s1",
+        detail: "Retained at draft · round 5, pick 61",
+      },
+    ],
+  };
+  const trade = {
+    transactionId: "trade:1",
+    kind: "trade" as const,
+    date: "2026-01-10",
+    timeShown: "1:00 pm",
+    description: "Player traded",
+  };
+  assert.deepEqual(seasonPlayerTransactions("s2", [trade], history), [
+    trade,
+    {
+      transactionId: "draft:1",
+      kind: "draft",
+      date: null,
+      timeShown: "",
+      description: "Draft only · Drafted · round 3, pick 29",
+    },
+  ]);
+  assert.equal(
+    seasonPlayerTransactions("s1", [], history)[0]?.description,
+    "Draft only · Retained at draft · round 5, pick 61",
+  );
+});
 void test("history phase rows are newest first, preserve team stints and fill missing seasons", () => {
   assert.deepEqual(
     gshlHistoryRows(summary, "RS").map((row) => row.id),

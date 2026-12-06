@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { usePlayerTransactions } from "@gshl-hooks/main/usePlayerHistory";
+import {
+  usePlayerHistory,
+  usePlayerTransactions,
+} from "@gshl-hooks/main/usePlayerHistory";
+import { seasonPlayerTransactions } from "@gshl-utils/features/player-gshl-history";
 import type { Season } from "@gshl-types";
 
 export function PlayerTransactionList({
@@ -20,6 +24,12 @@ export function PlayerTransactionList({
     leagueSeasons.find((s) => s.isActive) ??
     leagueSeasons[0];
   const result = usePlayerTransactions(playerId, season?.id);
+  const history = usePlayerHistory(playerId, undefined, !!season);
+  const moves = seasonPlayerTransactions(
+    season?.id,
+    result?.moves ?? [],
+    history.data && "teams" in history.data ? history.data : undefined,
+  );
 
   return (
     <section
@@ -43,30 +53,41 @@ export function PlayerTransactionList({
           </select>
         )}
       </div>
+      {result?.failed && (
+        <p role="alert" className="text-sm">
+          Roster moves could not be loaded.
+        </p>
+      )}
+      {history.error && (
+        <p role="alert" className="text-sm">
+          Draft history could not be loaded.
+        </p>
+      )}
       {!season ? (
         <p className="text-sm text-slate-600">No GSHL season available.</p>
-      ) : result?.failed ? (
-        <p role="alert" className="text-sm">
-          Transaction history could not be loaded.
-        </p>
-      ) : !result?.moves ? (
+      ) : !result || history.isLoading ? (
         <p role="status" className="text-sm text-slate-600">
           Loading transactions…
         </p>
-      ) : result.moves.length === 0 ? (
-        <p className="text-sm text-slate-600">
-          No recorded transactions for this player in {season.name}.
-        </p>
+      ) : moves.length === 0 ? (
+        !result.failed &&
+        !history.error && (
+          <p className="text-sm text-slate-600">
+            No recorded transactions for this player in {season.name}.
+          </p>
+        )
       ) : (
         <ol className="divide-y">
-          {result.moves.map((move) => (
+          {moves.map((move) => (
             <li key={move.transactionId} className="space-y-1 py-2">
               <div className="flex flex-wrap items-baseline gap-x-3 text-xs">
                 <strong className="capitalize">{move.kind}</strong>
-                <span className="tabular-nums text-slate-600">
-                  <time dateTime={move.date}>{move.date}</time> ·{" "}
-                  {move.timeShown}
-                </span>
+                {move.date && (
+                  <span className="tabular-nums text-slate-600">
+                    <time dateTime={move.date}>{move.date}</time>
+                    {move.timeShown && ` · ${move.timeShown}`}
+                  </span>
+                )}
               </div>
               <p className="break-words text-sm">{move.description}</p>
             </li>
