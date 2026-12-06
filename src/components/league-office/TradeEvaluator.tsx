@@ -1,17 +1,106 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTradeValues } from "@gshl-hooks/features/useTradeValues";
 import type { TradeAsset } from "@gshl-utils/features/trade-values";
+
+function AssetPicker({
+  assets,
+  years,
+  contractedAssetIds,
+  name,
+  onAdd,
+}: {
+  assets: TradeAsset[];
+  years: string[];
+  contractedAssetIds: Set<string>;
+  name: string;
+  onAdd: (id: string) => void;
+}) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const trigger = useRef<HTMLElement>(null);
+  const players = assets
+    .filter((a) => !a.draftYear)
+    .sort((a, b) => a.label.localeCompare(b.label));
+  function option(asset: TradeAsset) {
+    return (
+      <button
+        key={asset.id}
+        type="button"
+        disabled={asset.unpriced}
+        className="flex w-full items-center justify-between gap-3 rounded px-2 py-2 text-left text-sm hover:bg-slate-100 focus-visible:outline disabled:opacity-60"
+        onClick={() => {
+          onAdd(asset.id);
+          if (menu.current) menu.current.open = false;
+          trigger.current?.focus();
+        }}
+      >
+        <span>
+          {asset.label}{" "}
+          {contractedAssetIds.has(asset.id) && (
+            <span className="inline-block rounded bg-blue-100 px-1.5 py-0.5 text-xs font-semibold text-blue-900">
+              Under contract
+            </span>
+          )}
+        </span>
+        <span className="text-right tabular-nums">
+          {asset.unpriced ? asset.detail : asset.points + " pts"}
+        </span>
+      </button>
+    );
+  }
+  return (
+    <details ref={menu} className="rounded border">
+      <summary
+        ref={trigger}
+        aria-label={`Add an asset to package ${name}`}
+        className="cursor-pointer p-2"
+      >
+        Add a player or pick
+      </summary>
+      <div className="border-t p-2">
+        <p className="px-2 text-sm font-semibold">Players</p>
+        <div className="max-h-60 overflow-y-auto">
+          {players.length ? (
+            players.map(option)
+          ) : (
+            <p className="p-2 text-sm">No players available.</p>
+          )}
+        </div>
+        {years.map((year) => {
+          const picks = assets.filter((a) => a.draftYear === year);
+          return (
+            <details key={year} className="mt-1 border-t">
+              <summary className="cursor-pointer px-2 py-2 text-sm font-semibold">
+                {year} draft picks ({picks.length})
+              </summary>
+              {picks.length ? (
+                picks.map(option)
+              ) : (
+                <p className="px-2 pb-2 text-sm">No picks available.</p>
+              )}
+            </details>
+          );
+        })}
+      </div>
+    </details>
+  );
+}
 
 function Packages({
   assets,
   franchises,
   ownFranchise,
   franchiseByAsset,
-}: Pick<
+  contractedAssetIds,
+  years,
+}: { years: string[] } & Pick<
   ReturnType<typeof useTradeValues>,
-  "assets" | "franchises" | "ownFranchise" | "franchiseByAsset"
+  | "assets"
+  | "franchises"
+  | "ownFranchise"
+  | "franchiseByAsset"
+  | "contractedAssetIds"
 >) {
   const [chosen, setChosen] = useState<[string | undefined, string]>([
     undefined,
@@ -101,32 +190,28 @@ function Packages({
                     ))}
                 </select>
               </label>
-              <select
-                disabled={!franchiseIds[side]}
-                aria-label={`Add an asset to package ${name}`}
-                value=""
-                className="w-full rounded border p-2"
-                onChange={(e) => update(side, e.target.value, true)}
-              >
-                <option value="">Add a player or pick…</option>
-                {assets
-                  .filter(
-                    (asset) =>
-                      franchiseIds[side] &&
-                      franchiseByAsset.get(asset.id) === franchiseIds[side] &&
-                      !used.has(asset.id),
-                  )
-                  .map((asset) => (
-                    <option
-                      key={asset.id}
-                      value={asset.id}
-                      disabled={asset.unpriced}
-                    >
-                      {asset.label} (
-                      {asset.unpriced ? asset.detail : asset.points + " pts"})
-                    </option>
-                  ))}
-              </select>
+              {franchiseIds[side] ? (
+                <AssetPicker
+                  key={franchiseIds[side]}
+                  name={name}
+                  years={years}
+                  contractedAssetIds={contractedAssetIds}
+                  assets={assets.filter(
+                    (a) =>
+                      franchiseByAsset.get(a.id) === franchiseIds[side] &&
+                      !used.has(a.id),
+                  )}
+                  onAdd={(id) => update(side, id, true)}
+                />
+              ) : (
+                <button
+                  type="button"
+                  disabled
+                  className="w-full rounded border p-2 text-left opacity-60"
+                >
+                  Choose a franchise to add assets
+                </button>
+              )}
               <ul>
                 {items.map((asset) => (
                   <li
@@ -140,6 +225,11 @@ function Packages({
                           ? "Value unavailable"
                           : asset.points + " pts"}
                       </strong>
+                      {contractedAssetIds.has(asset.id) && (
+                        <span className="ml-2 text-xs font-semibold text-blue-800">
+                          Under contract
+                        </span>
+                      )}
                       <p>{asset.detail}</p>
                       {asset.seasons?.map((s, index) => (
                         <p key={index} className="mt-1 text-xs">
@@ -194,6 +284,7 @@ export function TradeEvaluator() {
     franchises,
     ownFranchise,
     franchiseByAsset,
+    contractedAssetIds,
     loading,
   } = useTradeValues();
   return (
@@ -210,7 +301,8 @@ export function TradeEvaluator() {
           ]
             .filter(Boolean)
             .join(" and ")}{" "}
-          slot estimates inform valuations. Each franchise can offer its issued picks.
+          slot estimates inform valuations. Each franchise can offer its issued
+          picks.
         </p>
       )}
       {loading ? (
@@ -223,6 +315,10 @@ export function TradeEvaluator() {
         franchises={franchises}
         ownFranchise={ownFranchise}
         franchiseByAsset={franchiseByAsset}
+        contractedAssetIds={contractedAssetIds}
+        years={[season, following].flatMap((s) =>
+          s ? [s.startDate.slice(0, 4)] : [],
+        )}
       />
       <details className="mt-4 text-sm">
         <summary>How trade points work</summary>

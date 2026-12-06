@@ -16,6 +16,7 @@ import { buildPickValues } from "./draft-pick-values";
 import { buildSalaryByPlayerId } from "../../../../scripts/src/runtime/player-market-salary";
 
 export interface TradeAsset {
+  draftYear?: string;
   id: string;
   label: string;
   points: number;
@@ -136,17 +137,18 @@ function priceDraft(
     return [
       {
         id: "pick-" + slot.id,
+        draftYear: season.startDate.slice(0, 4),
         label:
-          (season.name ? season.name + " ? " : "") +
+          (season.name ? season.name + " / " : "") +
           (projected ? "Projected pick " : "Pick ") +
           row.pick,
         points: Math.round(row.points * draftWeight),
         detail:
           "Round " +
           row.round +
-          " ? " +
+          " / " +
           row.points +
-          " draft-day pts ? " +
+          " draft-day pts x " +
           draftWeight.toFixed(2),
       },
     ];
@@ -479,7 +481,7 @@ export function buildTradeAssets(
   return assets;
 }
 
-export function tradeAssetFranchises(
+export function tradeAssetOwnership(
   franchises: Pick<Franchise, "id" | "ownerId">[],
   teams: Pick<Team, "id" | "franchiseId">[],
   players: Pick<Player, "id" | "ownerId" | "gshlTeamId">[],
@@ -529,5 +531,10 @@ export function tradeAssetFranchises(
     const franchise = byTeam.get(pick.gshlTeamId);
     if (franchise) result.set("pick-" + pick.id, franchise);
   }
-  return result;
+  return {
+    franchiseByAsset: result,
+    contractedAssetIds: new Set(
+      Array.from(rights.keys(), (id) => "player-" + id),
+    ),
+  };
 }

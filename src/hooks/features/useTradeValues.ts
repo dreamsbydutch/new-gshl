@@ -14,7 +14,7 @@ import {
 } from "@gshl-hooks";
 import {
   buildTradeAssets,
-  tradeAssetFranchises,
+  tradeAssetOwnership,
   tradeDraftWindow,
 } from "@gshl-utils/features/trade-values";
 import { getTorontoDate } from "@gshl-utils/domain/contracts";
@@ -107,9 +107,9 @@ export function useTradeValues() {
       priorPicks.data,
     ],
   );
-  const franchiseByAsset = useMemo(
+  const { franchiseByAsset, contractedAssetIds } = useMemo(
     () =>
-      tradeAssetFranchises(
+      tradeAssetOwnership(
         franchises.data,
         [...rosterTeams.data, ...firstTeams.data, ...laterTeams.data],
         players.data,
@@ -133,6 +133,7 @@ export function useTradeValues() {
     franchises: franchises.data,
     ownFranchise,
     franchiseByAsset,
+    contractedAssetIds,
     season,
     following,
     awaitingPicks: Boolean(following && !laterPicks.data.length),

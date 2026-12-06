@@ -5,7 +5,7 @@ import {
   buildTradeAssets,
   nextProjectedDraft,
   tradeDraftWindow,
-  tradeAssetFranchises,
+  tradeAssetOwnership,
 } from "./trade-values";
 
 void test("prices equal talent on the pick scale and discounts contract costs for each controlled year", () => {
@@ -225,18 +225,18 @@ void test("franchise packages use playing rights and the current holder of issue
     { signingDate: "2026-11-01" },
   ]) {
     const holder = (today: string) =>
-      tradeAssetFranchises(
+      tradeAssetOwnership(
         franchises,
         teams,
         [{ id: "signed", ownerId: "oa" }],
         [{ ...contract, ...signing }],
         [],
         today,
-      ).get("player-signed");
+      ).franchiseByAsset.get("player-signed");
     assert.equal(holder("2026-11-01"), "B");
     assert.equal(holder("2026-10-31"), "A");
   }
-  const rights = tradeAssetFranchises(
+  const rights = tradeAssetOwnership(
     franchises,
     teams,
     players,
@@ -244,7 +244,8 @@ void test("franchise packages use playing rights and the current holder of issue
     [{ id: "traded", gshlTeamId: "futureB" }],
     "2026-12-06",
   );
-  assert.deepEqual(Object.fromEntries(rights), {
+  assert.deepEqual([...rights.contractedAssetIds], ["player-signed"]);
+  assert.deepEqual(Object.fromEntries(rights.franchiseByAsset), {
     "player-signed": "B",
     "player-rostered": "A",
     "player-owned": "A",
