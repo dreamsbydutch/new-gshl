@@ -27,16 +27,22 @@ export function tradeCalendar(seasons: Doc<"seasons">[]) {
     .map((s) => {
       const draftTime = toUtcTimestamp(s.draftStartAt);
       return {
-      id: s._id,
-      name: s.name,
-      startDate: day(s.startDate) ?? "",
-      endDate: day(s.endDate) ?? "",
-      draftStartAt: draftTime===null ? null : new Date(draftTime).toISOString(),
-    };})
+        id: s._id,
+        name: s.name,
+        startDate: day(s.startDate) ?? "",
+        endDate: day(s.endDate) ?? "",
+        draftStartAt:
+          draftTime === null ? null : new Date(draftTime).toISOString(),
+      };
+    })
     .filter((s) => s.startDate && s.endDate);
 }
 export function pendingTradeDrafts(seasons: Doc<"seasons">[], date: string) {
-  const window = tradeDraftWindow(tradeCalendar(seasons), getTorontoDate(), Date.now());
+  const window = tradeDraftWindow(
+    tradeCalendar(seasons),
+    getTorontoDate(),
+    Date.now(),
+  );
   const ids = new Set([window.season?.id, window.following?.id]);
   return seasons.filter(
     (s) => ids.has(s._id) && (day(s.startDate) ?? "") > date,

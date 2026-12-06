@@ -44,10 +44,12 @@ export function TradeManagement() {
             onSubmit={(event) => {
               event.preventDefault();
               const data = new FormData(event.currentTarget);
+                const start = data.get("startDate");
+                const end = data.get("endDate");
               void vm.issueDraft(
                 d.year,
-                d.configured ? undefined : String(data.get("startDate")),
-                d.configured ? undefined : String(data.get("endDate")),
+                typeof start === "string" ? start : undefined,
+                typeof end === "string" ? end : undefined,
               );
             }}
           >

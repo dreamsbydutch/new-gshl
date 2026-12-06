@@ -279,7 +279,8 @@ export const issueFuturePicks = mutation({
     );
     if (!target)
       throw Error("Only the next two pending GSHL drafts can be issued.");
-    if (!day(current.startDate) || !Number.isInteger(Number(current.year))) throw Error("Resolve the active season calendar before issuing picks.");
+    if (!day(current.startDate) || !Number.isInteger(Number(current.year)))
+      throw Error("Resolve the active season calendar before issuing picks.");
     const seasonYear = String(
       Number(current.year) +
         Number(args.year) -
