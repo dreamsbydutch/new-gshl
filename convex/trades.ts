@@ -312,7 +312,7 @@ export const issueFuturePicks = mutation({
         Number(end.slice(0, 4)) > Number(args.year) + 1
       )
         throw Error("Enter the end date for the new season.");
-      if (seasons.some((s) => s.nhlOnly && String(s.year) === args.year))
+      if (seasons.some((s) => s.nhlOnly && String(s.year) === seasonYear))
         throw Error(
           "Configure the existing NHL reference season for GSHL use first.",
         );

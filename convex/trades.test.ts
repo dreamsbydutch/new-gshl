@@ -398,6 +398,7 @@ void test("commissioner can issue unnumbered picks, trade one, and rerun issuanc
         p.round === 2,
     )!;
   assert.equal(pick.pick, null);
+  f.put("draftPicks", pick._id, { ...pick, round: "02" });
   const proposal = {
     ...request,
     playerIdsA: [],
@@ -420,4 +421,22 @@ void test("commissioner can issue unnumbered picks, trade one, and rerun issuanc
     }),
     /next two/,
   );
+});
+
+void test("issuance checks NHL reference collisions against the season's canonical end year", async () => {
+  const { f, request } = fixture();
+  const base = Number(request.effectiveDate.slice(0, 4));
+  f.put("seasons", "current", { ...f.get("current"), year: String(base + 1) });
+  f.put("seasons", "future", { ...f.get("future"), year: String(base + 2) });
+  f.put("seasons", "reference", { nhlOnly: true, year: String(base + 3) });
+  await assert.rejects(
+    invokeMutation(issueFuturePicks, f.ctx, {
+      activeSeasonId: "current",
+      year: String(base + 2),
+      startDate: base + 2 + "-10-01",
+      endDate: base + 3 + "-04-20",
+    }),
+    /NHL reference season/,
+  );
+  assert.equal(f.rows("seasons").length, 3);
 });

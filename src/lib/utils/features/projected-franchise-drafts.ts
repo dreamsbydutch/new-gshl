@@ -171,7 +171,7 @@ export function franchiseDraftInventory(
   const byTeam = new Map(teams.map((t) => [t.id, t.franchiseId]));
   const origin = (p: Issued) => byTeam.get(p.originalTeamId ?? p.gshlTeamId);
   const rank = new Map(order.map((f, i) => [f.id, i]));
-  const slots = new Set(issued.map((p) => p.round + "-" + origin(p)));
+  const slots = new Set(issued.map((p) => Number(p.round) + "-" + origin(p)));
   const result: InventoryPick[] = issued.map((p) => ({ ...p }));
   for (let round = 1; round <= 15; round++) {
     for (const club of order) {
