@@ -7,7 +7,8 @@ import {
   useTeams,
   useContracts,
   useDraftPicks,
-  useDraftTemplate,
+  useTeamSeasonStats,
+  useMatchups,
   usePlayers,
   useSeasons,
   useWeeks,
@@ -17,6 +18,10 @@ import {
   tradeAssetOwnership,
   tradeDraftWindow,
 } from "@gshl-utils/features/trade-values";
+import {
+  projectedFranchiseOrder,
+  franchiseDraftInventory,
+} from "@gshl-utils/features/projected-franchise-drafts";
 import { getTorontoDate } from "@gshl-utils/domain/contracts";
 
 export function useTradeValues() {
@@ -42,11 +47,11 @@ export function useTradeValues() {
     enabled: Boolean(rosterSeason),
   });
   const playoffWeeks = useWeeks({
-    seasonId: current?.id,
-    enabled: Boolean(current),
+    seasonId: rosterSeason?.id,
+    enabled: Boolean(rosterSeason),
     isPlayoffs: true,
   });
-  const { season, following, history } = tradeDraftWindow(
+  const { season, following } = tradeDraftWindow(
     seasons.data,
     today,
     Date.now(),
@@ -67,23 +72,78 @@ export function useTradeValues() {
     seasonId: season?.id,
     enabled: Boolean(season?.id),
   });
-  const priorPicks = useDraftTemplate(
-    !picks.isLoading && !picks.data.length ? history : [],
-  );
+  const standings = useTeamSeasonStats({
+    seasonId: rosterSeason?.id,
+    seasonType: "RS",
+    enabled: Boolean(rosterSeason),
+  });
+  const matchups = useMatchups({
+    seasonId: rosterSeason?.id,
+    enabled: Boolean(rosterSeason),
+  });
   const players = usePlayers({ isActive: true, enabled: Boolean(season) });
   const contracts = useContracts({ enabled: Boolean(season) });
+  const [firstInventory, laterInventory] = useMemo(() => {
+    const teams = [...rosterTeams.data, ...firstTeams.data, ...laterTeams.data];
+    const baseline = projectedFranchiseOrder(
+      franchises.data,
+      rosterTeams.data,
+      standings.data,
+      [],
+      [],
+    );
+    const nextYear = Number(rosterSeason?.startDate.slice(0, 4)) + 1;
+    function inventory(draft: typeof season, issued: typeof picks.data) {
+      if (!draft) return [];
+      const order =
+        Number(draft.startDate.slice(0, 4)) === nextYear
+          ? projectedFranchiseOrder(
+              baseline,
+              rosterTeams.data,
+              standings.data,
+              playoffWeeks.data.map((w) => w.id),
+              matchups.data,
+            )
+          : baseline;
+      return franchiseDraftInventory(
+        draft.startDate,
+        order,
+        teams,
+        issued,
+        contracts.data,
+      );
+    }
+    return [
+      inventory(season, picks.data),
+      inventory(following, laterPicks.data),
+    ] as const;
+  }, [
+    rosterTeams.data,
+    firstTeams.data,
+    laterTeams.data,
+    franchises.data,
+    standings.data,
+    matchups.data,
+    playoffWeeks.data,
+    rosterSeason,
+    season,
+    following,
+    picks.data,
+    laterPicks.data,
+    contracts.data,
+  ]);
   const assets = useMemo(
     () =>
       season
         ? buildTradeAssets(
             season,
-            picks.data,
+            firstInventory,
             players.data,
             contracts.data,
             seasons.data.filter((s) => !s.nhlOnly),
             today,
             following
-              ? { season: following, picks: laterPicks.data }
+              ? { season: following, picks: laterInventory }
               : undefined,
             playoffWeeks.data.length
               ? {
@@ -91,20 +151,18 @@ export function useTradeValues() {
                   endDate: playoffWeeks.data.at(-1)!.endDate,
                 }
               : undefined,
-            picks.data.length ? picks.data : priorPicks.data,
           )
         : [],
     [
       season,
       following,
-      laterPicks.data,
-      picks.data,
+      laterInventory,
+      firstInventory,
       players.data,
       contracts.data,
       seasons.data,
       today,
       playoffWeeks.data,
-      priorPicks.data,
     ],
   );
   const { franchiseByAsset, contractedAssetIds } = useMemo(
@@ -114,7 +172,7 @@ export function useTradeValues() {
         [...rosterTeams.data, ...firstTeams.data, ...laterTeams.data],
         players.data,
         contracts.data,
-        [...picks.data, ...laterPicks.data],
+        [...firstInventory, ...laterInventory],
         today,
       ),
     [
@@ -124,8 +182,8 @@ export function useTradeValues() {
       laterTeams.data,
       players.data,
       contracts.data,
-      picks.data,
-      laterPicks.data,
+      firstInventory,
+      laterInventory,
       today,
     ],
   );
@@ -136,8 +194,10 @@ export function useTradeValues() {
     contractedAssetIds,
     season,
     following,
-    awaitingPicks: Boolean(following && !laterPicks.data.length),
-    awaitingFirstPicks: Boolean(season && !picks.data.length),
+    awaitingPicks: laterInventory.some((p) => !p.isSigning && !Number(p.pick)),
+    awaitingFirstPicks: firstInventory.some(
+      (p) => !p.isSigning && !Number(p.pick),
+    ),
     assets,
     loading:
       franchises.isLoading ||
@@ -147,7 +207,8 @@ export function useTradeValues() {
       seasons.isLoading ||
       playoffWeeks.isLoading ||
       picks.isLoading ||
-      priorPicks.isLoading ||
+      standings.isLoading ||
+      matchups.isLoading ||
       laterPicks.isLoading ||
       players.isLoading ||
       contracts.isLoading,

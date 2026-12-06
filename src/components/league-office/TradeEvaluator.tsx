@@ -301,8 +301,9 @@ export function TradeEvaluator() {
           ]
             .filter(Boolean)
             .join(" and ")}{" "}
-          slot estimates inform valuations. Each franchise can offer its issued
-          picks.
+          pick numbers are estimates. Reverse standings set the starting order.
+          Placement games update the next draft, and issued pick numbers take
+          precedence.
         </p>
       )}
       {loading ? (
@@ -334,10 +335,10 @@ export function TradeEvaluator() {
           Each draft uses its own projected eligible class and contract-era
           chart. The second draft receives one additional 20% discount for the
           extra season of waiting. Until the order is set, projected picks are
-          numbered within rounds after excluding signings. Player ratings are
-          compared with the eligible draft class to estimate an equivalent pick
-          price. Tied ratings share the average price. Replacement-level talent
-          is worth zero.
+          valued in the league?s delayed snake order after reserving keeper
+          slots. Player ratings are compared with the eligible draft class to
+          estimate an equivalent pick price. Tied ratings share the average
+          price. Replacement-level talent is worth zero.
         </p>
         <p className="mt-2">
           Signed players include the remaining days of this season and each

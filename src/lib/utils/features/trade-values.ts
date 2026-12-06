@@ -140,7 +140,7 @@ function priceDraft(
         draftYear: season.startDate.slice(0, 4),
         label:
           (season.name ? season.name + " / " : "") +
-          (projected ? "Projected pick " : "Pick ") +
+          (projected ? "Round " + row.round + " / Estimated pick " : "Pick ") +
           row.pick,
         points: Math.round(row.points * draftWeight),
         detail:
@@ -496,7 +496,9 @@ export function tradeAssetOwnership(
     | "signingDate"
     | "expiryDate"
   >[],
-  picks: Pick<DraftPick, "id" | "gshlTeamId">[],
+  picks: (Pick<DraftPick, "id" | "gshlTeamId"> & {
+    projectedFranchiseId?: string;
+  })[],
   today: string,
 ) {
   const byOwner = new Map(franchises.map((f) => [f.ownerId, f.id]));
@@ -528,7 +530,7 @@ export function tradeAssetOwnership(
     if (franchise) result.set("player-" + p.id, franchise);
   }
   for (const pick of picks) {
-    const franchise = byTeam.get(pick.gshlTeamId);
+    const franchise = pick.projectedFranchiseId ?? byTeam.get(pick.gshlTeamId);
     if (franchise) result.set("pick-" + pick.id, franchise);
   }
   return {
