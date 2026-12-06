@@ -219,6 +219,23 @@ void test("franchise packages use playing rights and the current holder of issue
     startDate: "2026-10-01",
     expiryDate: "2027-06-30",
   } as Contract;
+  for (const signing of [
+    { signingDate: "2026-11-02T02:00:00Z" },
+    { signingDate: "2026-11-02", tradeSigningDate: "2026-11-01" },
+    { signingDate: "2026-11-01" },
+  ]) {
+    const holder = (today: string) =>
+      tradeAssetFranchises(
+        franchises,
+        teams,
+        [{ id: "signed", ownerId: "oa" }],
+        [{ ...contract, ...signing }],
+        [],
+        today,
+      ).get("player-signed");
+    assert.equal(holder("2026-11-01"), "B");
+    assert.equal(holder("2026-10-31"), "A");
+  }
   const rights = tradeAssetFranchises(
     franchises,
     teams,

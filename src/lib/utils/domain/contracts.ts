@@ -73,6 +73,15 @@ export function getTorontoDate(referenceDate: Date = new Date()): string {
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
+/** Imported midnight dates retain their key; live signings use Toronto time. */
+export function tradeSigningDay(instant: number | null): string | null {
+  if (instant === null || !Number.isFinite(instant)) return null;
+  const date = new Date(instant);
+  return instant % 86400000 === 0
+    ? date.toISOString().slice(0, 10)
+    : getTorontoDate(date);
+}
+
 /** Free agency opens on the first Toronto date after the signing deadline. */
 export function isUfaFreeAgencyOpen(
   signingSeason: Pick<Season, "signingEndDate"> | null | undefined,

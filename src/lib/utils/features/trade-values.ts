@@ -9,6 +9,7 @@ import type {
 import { SALARY_CAP } from "../domain/constants";
 import {
   isPendingTradeDraft,
+  tradeSigningDay,
   transferableContractKind,
 } from "../domain/contracts";
 import { buildPickValues } from "./draft-pick-values";
@@ -489,6 +490,7 @@ export function tradeAssetFranchises(
     | "contractType"
     | "expiryStatus"
     | "startDate"
+    | "tradeSigningDate"
     | "signingDate"
     | "expiryDate"
   >[],
@@ -499,12 +501,18 @@ export function tradeAssetFranchises(
   const byTeam = new Map(teams.map((t) => [t.id, t.franchiseId]));
   const rights = new Map(
     contracts
-      .filter(
-        (c) =>
+      .filter((c) => {
+        const signed =
+          c.tradeSigningDate === undefined
+            ? tradeSigningDay(Date.parse(c.signingDate ?? c.startDate))
+            : c.tradeSigningDate;
+        return (
           transferableContractKind(c) &&
-          (c.signingDate || c.startDate)?.slice(0, 10) <= today &&
-          c.expiryDate >= today,
-      )
+          signed !== null &&
+          signed <= today &&
+          c.expiryDate >= today
+        );
+      })
       .map((c) => [c.playerId, c.ownerId]),
   );
   const result = new Map<string, string>();

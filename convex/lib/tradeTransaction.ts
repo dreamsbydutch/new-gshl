@@ -3,6 +3,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { selectSeasonScope } from "../../src/lib/utils/domain/season-scope";
 import {
   getTorontoDate,
+  tradeSigningDay,
   isPendingTradeDraft,
   transferableContractKind as transferableKind,
 } from "../../src/lib/utils/domain/contracts";
@@ -54,12 +55,7 @@ export function tradeFingerprint(request: TradeRequest) {
 }
 function signedDay(contract: Doc<"contracts">) {
   const value = contract.signingDate ?? contract.startDate;
-  const instant = toUtcTimestamp(value);
-  if (instant === null) return null;
-  // Imported date-only values retain their key; live signing instants use Toronto.
-  return instant % 86400000 === 0
-    ? day(value)
-    : getTorontoDate(new Date(instant));
+  return tradeSigningDay(toUtcTimestamp(value));
 }
 export function playingTradeContract(contract: Doc<"contracts">, date: string) {
   const signed = signedDay(contract),
