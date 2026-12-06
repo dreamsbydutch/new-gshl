@@ -2,6 +2,9 @@
 
 import { useMemo } from "react";
 import {
+  useAuthSession,
+  useFranchises,
+  useTeams,
   useContracts,
   useDraftPicks,
   useDraftTemplate,
@@ -11,6 +14,7 @@ import {
 } from "@gshl-hooks";
 import {
   buildTradeAssets,
+  tradeAssetFranchises,
   tradeDraftWindow,
 } from "@gshl-utils/features/trade-values";
 import { getTorontoDate } from "@gshl-utils/domain/contracts";
@@ -21,6 +25,22 @@ export function useTradeValues() {
   const current = seasons.data.find(
     (s) => !s.nhlOnly && s.startDate <= today && today <= s.endDate,
   );
+  const { session, status } = useAuthSession();
+  const franchises = useFranchises({
+    isActive: true,
+    orderBy: { name: "asc" },
+  });
+  const ownFranchise =
+    status === "authenticated" && session?.user.status === "active"
+      ? franchises.data.find((f) => f.ownerId === session.user.ownerId)?.id
+      : undefined;
+  const rosterSeason =
+    current ??
+    seasons.data.filter((s) => !s.nhlOnly && s.startDate <= today).at(-1);
+  const rosterTeams = useTeams({
+    seasonId: rosterSeason?.id,
+    enabled: Boolean(rosterSeason),
+  });
   const playoffWeeks = useWeeks({
     seasonId: current?.id,
     enabled: Boolean(current),
@@ -31,6 +51,14 @@ export function useTradeValues() {
     today,
     Date.now(),
   );
+  const firstTeams = useTeams({
+    seasonId: season?.id,
+    enabled: Boolean(season?.id),
+  });
+  const laterTeams = useTeams({
+    seasonId: following?.id,
+    enabled: Boolean(following?.id),
+  });
   const laterPicks = useDraftPicks({
     seasonId: following?.id,
     enabled: Boolean(following?.id),
@@ -79,13 +107,42 @@ export function useTradeValues() {
       priorPicks.data,
     ],
   );
+  const franchiseByAsset = useMemo(
+    () =>
+      tradeAssetFranchises(
+        franchises.data,
+        [...rosterTeams.data, ...firstTeams.data, ...laterTeams.data],
+        players.data,
+        contracts.data,
+        [...picks.data, ...laterPicks.data],
+        today,
+      ),
+    [
+      franchises.data,
+      rosterTeams.data,
+      firstTeams.data,
+      laterTeams.data,
+      players.data,
+      contracts.data,
+      picks.data,
+      laterPicks.data,
+      today,
+    ],
+  );
   return {
+    franchises: franchises.data,
+    ownFranchise,
+    franchiseByAsset,
     season,
     following,
     awaitingPicks: Boolean(following && !laterPicks.data.length),
     awaitingFirstPicks: Boolean(season && !picks.data.length),
     assets,
     loading:
+      franchises.isLoading ||
+      rosterTeams.isLoading ||
+      firstTeams.isLoading ||
+      laterTeams.isLoading ||
       seasons.isLoading ||
       playoffWeeks.isLoading ||
       picks.isLoading ||

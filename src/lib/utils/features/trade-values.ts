@@ -1,4 +1,11 @@
-import type { Contract, DraftPick, Player, Season } from "@gshl-types";
+import type {
+  Contract,
+  DraftPick,
+  Franchise,
+  Team,
+  Player,
+  Season,
+} from "@gshl-types";
 import { SALARY_CAP } from "../domain/constants";
 import {
   isPendingTradeDraft,
@@ -469,4 +476,50 @@ export function buildTradeAssets(
     });
   }
   return assets;
+}
+
+export function tradeAssetFranchises(
+  franchises: Pick<Franchise, "id" | "ownerId">[],
+  teams: Pick<Team, "id" | "franchiseId">[],
+  players: Pick<Player, "id" | "ownerId" | "gshlTeamId">[],
+  contracts: Pick<
+    Contract,
+    | "playerId"
+    | "ownerId"
+    | "contractType"
+    | "expiryStatus"
+    | "startDate"
+    | "signingDate"
+    | "expiryDate"
+  >[],
+  picks: Pick<DraftPick, "id" | "gshlTeamId">[],
+  today: string,
+) {
+  const byOwner = new Map(franchises.map((f) => [f.ownerId, f.id]));
+  const byTeam = new Map(teams.map((t) => [t.id, t.franchiseId]));
+  const rights = new Map(
+    contracts
+      .filter(
+        (c) =>
+          transferableContractKind(c) &&
+          (c.signingDate || c.startDate)?.slice(0, 10) <= today &&
+          c.expiryDate >= today,
+      )
+      .map((c) => [c.playerId, c.ownerId]),
+  );
+  const result = new Map<string, string>();
+  for (const p of players) {
+    const owner = rights.get(p.id) ?? p.ownerId;
+    const franchise = owner
+      ? byOwner.get(owner)
+      : p.gshlTeamId
+        ? byTeam.get(p.gshlTeamId)
+        : undefined;
+    if (franchise) result.set("player-" + p.id, franchise);
+  }
+  for (const pick of picks) {
+    const franchise = byTeam.get(pick.gshlTeamId);
+    if (franchise) result.set("pick-" + pick.id, franchise);
+  }
+  return result;
 }

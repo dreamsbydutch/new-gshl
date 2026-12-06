@@ -4,16 +4,42 @@ import { useState } from "react";
 import { useTradeValues } from "@gshl-hooks/features/useTradeValues";
 import type { TradeAsset } from "@gshl-utils/features/trade-values";
 
-function Packages({ assets }: { assets: TradeAsset[] }) {
+type FranchisePackages = Pick<
+  ReturnType<typeof useTradeValues>,
+  "assets" | "franchises" | "ownFranchise" | "franchiseByAsset"
+>;
+
+function Packages({
+  assets,
+  franchises,
+  ownFranchise,
+  franchiseByAsset,
+}: FranchisePackages) {
+  const [chosen, setChosen] = useState<[string | undefined, string]>([
+    undefined,
+    "",
+  ]);
+  const franchiseIds = [
+    chosen[0] ?? (ownFranchise !== chosen[1] ? ownFranchise : "") ?? "",
+    chosen[1],
+  ];
+  function changeFranchise(side: number, id: string) {
+    setChosen((current) => (side === 0 ? [id, current[1]] : [current[0], id]));
+    setPackages((current) =>
+      side === 0 ? [[], current[1]] : [current[0], []],
+    );
+  }
   const [packages, setPackages] = useState<[TradeAsset[], TradeAsset[]]>([
     [],
     [],
   ]);
   const byId = new Map(assets.map((asset) => [asset.id, asset]));
-  const sides = packages.map((items) =>
+  const sides = packages.map((items, side) =>
     items.map(
       (item) =>
-        byId.get(item.id) ?? {
+        (franchiseByAsset.get(item.id) === franchiseIds[side]
+          ? byId.get(item.id)
+          : undefined) ?? {
           ...item,
           points: 0,
           unpriced: true,
@@ -34,6 +60,7 @@ function Packages({ assets }: { assets: TradeAsset[] }) {
       if (
         add &&
         (!asset ||
+          franchiseByAsset.get(id) !== franchiseIds[side] ||
           asset.unpriced ||
           current.some((items) => items.some((item) => item.id === id)))
       )
@@ -58,7 +85,26 @@ function Packages({ assets }: { assets: TradeAsset[] }) {
                   ? "Value unavailable"
                   : totals[side] + " pts"}
               </legend>
+              <label className="mb-2 block">
+                Franchise
+                <select
+                  aria-label={`Franchise for package ${name}`}
+                  className="w-full rounded border p-2"
+                  value={franchiseIds[side]}
+                  onChange={(e) => changeFranchise(side, e.target.value)}
+                >
+                  <option value="">Choose a franchise</option>
+                  {franchises
+                    .filter((f) => f.id !== franchiseIds[1 - side])
+                    .map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
               <select
+                disabled={!franchiseIds[side]}
                 aria-label={`Add an asset to package ${name}`}
                 value=""
                 className="w-full rounded border p-2"
@@ -66,7 +112,12 @@ function Packages({ assets }: { assets: TradeAsset[] }) {
               >
                 <option value="">Add a player or pick…</option>
                 {assets
-                  .filter((asset) => !used.has(asset.id))
+                  .filter(
+                    (asset) =>
+                      franchiseIds[side] &&
+                      franchiseByAsset.get(asset.id) === franchiseIds[side] &&
+                      !used.has(asset.id),
+                  )
                   .map((asset) => (
                     <option
                       key={asset.id}
@@ -142,6 +193,9 @@ export function TradeEvaluator() {
     awaitingPicks,
     awaitingFirstPicks,
     assets,
+    franchises,
+    ownFranchise,
+    franchiseByAsset,
     loading,
   } = useTradeValues();
   return (
@@ -158,8 +212,7 @@ export function TradeEvaluator() {
           ]
             .filter(Boolean)
             .join(" and ")}{" "}
-          slots are estimates until the league issues those picks. Recording a
-          trade requires an issued pick.
+          slot estimates inform valuations. Each franchise can offer its issued picks.
         </p>
       )}
       {loading ? (
@@ -167,7 +220,12 @@ export function TradeEvaluator() {
       ) : !assets.length ? (
         <p>Upcoming draft values are unavailable.</p>
       ) : null}
-      <Packages assets={loading ? [] : assets} />
+      <Packages
+        assets={loading ? [] : assets}
+        franchises={franchises}
+        ownFranchise={ownFranchise}
+        franchiseByAsset={franchiseByAsset}
+      />
       <details className="mt-4 text-sm">
         <summary>How trade points work</summary>
         <p className="mt-2">

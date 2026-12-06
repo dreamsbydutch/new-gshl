@@ -5,6 +5,7 @@ import {
   buildTradeAssets,
   nextProjectedDraft,
   tradeDraftWindow,
+  tradeAssetFranchises,
 } from "./trade-values";
 
 void test("prices equal talent on the pick scale and discounts contract costs for each controlled year", () => {
@@ -194,4 +195,42 @@ void test("fills calendar gaps and considers contract-era templates newest first
   assert.equal(season?.name, "2027-28");
   assert.equal(following?.id, "2028");
   assert.deepEqual(history, ["2026", "2025"]);
+});
+
+void test("franchise packages use playing rights and the current holder of issued picks", () => {
+  const franchises = [
+    { id: "A", ownerId: "oa" },
+    { id: "B", ownerId: "ob" },
+  ];
+  const teams = [
+    { id: "futureB", franchiseId: "B" },
+    { id: "currentA", franchiseId: "A" },
+  ];
+  const players = [
+    { id: "signed" },
+    { id: "rostered", gshlTeamId: "currentA" },
+    { id: "unsigned" },
+    { id: "owned", ownerId: "oa" },
+  ];
+  const contract = {
+    playerId: "signed",
+    ownerId: "ob",
+    contractType: ["STANDARD"],
+    startDate: "2026-10-01",
+    expiryDate: "2027-06-30",
+  } as Contract;
+  const rights = tradeAssetFranchises(
+    franchises,
+    teams,
+    players,
+    [contract],
+    [{ id: "traded", gshlTeamId: "futureB" }],
+    "2026-12-06",
+  );
+  assert.deepEqual(Object.fromEntries(rights), {
+    "player-signed": "B",
+    "player-rostered": "A",
+    "player-owned": "A",
+    "pick-traded": "B",
+  });
 });
