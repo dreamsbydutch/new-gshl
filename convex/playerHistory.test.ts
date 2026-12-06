@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { summary, activity } from "./playerHistory";
+import { summary, activity, transactions } from "./playerHistory";
 import type {
   PlayerHistorySummary,
   PlayerHistoryActivity,
@@ -70,6 +70,67 @@ function invoke<T>(fn: unknown, ctx: unknown, args: unknown): Promise<T> {
     fn as { _handler: (ctx: unknown, args: unknown) => Promise<T> }
   )._handler(ctx, args);
 }
+
+void test("transaction pages retain the cursor past nonmatches and group every asset of a trade", async () => {
+  const move = {
+    kind: "trade",
+    transactionId: "42-00017",
+    date: "2025-11-01",
+    timeShown: "1:02 pm",
+    description: "Team A received Smith; Team B received Jones and Round 2",
+  };
+  const ctx = {
+    db: {
+      query(table: string) {
+        assert.equal(table, "yahooTransactions");
+        return {
+          withIndex(index: string, range: (q: unknown) => void) {
+            assert.equal(index, "by_seasonId_date");
+            range({
+              eq(field: string, value: string) {
+                assert.equal(field, "seasonId");
+                assert.equal(value, "season");
+              },
+            });
+            return {
+              order: () => ({
+                paginate: ({ cursor }: { cursor: string | null }) =>
+                  cursor
+                    ? {
+                        page: [
+                          {
+                            ...move,
+                            assets: [
+                              { playerId: "other" },
+                              { playerId: "target" },
+                              {},
+                            ],
+                          },
+                        ],
+                        isDone: true,
+                      }
+                    : {
+                        page: [{ ...move, assets: [{ playerId: "other" }] }],
+                        isDone: false,
+                        continueCursor: "next",
+                      },
+              }),
+            };
+          },
+        };
+      },
+    },
+  };
+  const args = { playerId: "target", seasonId: "season", cursor: null };
+  assert.deepEqual(await invoke(transactions, ctx, args), {
+    moves: [],
+    cursor: "next",
+  });
+  assert.deepEqual(
+    await invoke(transactions, ctx, { ...args, cursor: "next" }),
+    { moves: [move], cursor: null },
+  );
+});
 
 void test("a transferred contract is never attributed to the acquiring owner as its original signing team", async () => {
   const fixture = database({

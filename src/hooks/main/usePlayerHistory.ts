@@ -4,9 +4,56 @@ import { useConvex } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type {
+  PlayerTransaction,
   PlayerHistorySummary,
   PlayerHistoryActivity,
 } from "@gshl-lib/types/player-history";
+
+export function usePlayerTransactions(playerId: string, seasonId?: string) {
+  const client = useConvex();
+  const [result, setResult] = useState<{
+    playerId: string;
+    seasonId: string;
+    moves?: PlayerTransaction[];
+    failed?: boolean;
+  }>();
+  useEffect(() => {
+    if (!seasonId) return;
+    let active = true;
+    const season = seasonId;
+    async function load() {
+      const moves: PlayerTransaction[] = [];
+      let cursor: string | null = null;
+      do {
+        const batch: { moves: PlayerTransaction[]; cursor: string | null } =
+          await client.query(api.playerHistory.transactions, {
+            playerId: playerId as Id<"players">,
+            seasonId: season as Id<"seasons">,
+            cursor,
+          });
+        if (!active) return;
+        moves.push(...batch.moves);
+        cursor = batch.cursor;
+      } while (cursor);
+      // Yahoo's padded transaction sequence breaks ties within a displayed date.
+      moves.sort(
+        (a, b) =>
+          b.date.localeCompare(a.date) ||
+          b.transactionId.localeCompare(a.transactionId),
+      );
+      setResult({ playerId, seasonId: season, moves });
+    }
+    void load().catch(() => {
+      if (active) setResult({ playerId, seasonId: season, failed: true });
+    });
+    return () => {
+      active = false;
+    };
+  }, [client, playerId, seasonId]);
+  return result?.playerId === playerId && result.seasonId === seasonId
+    ? result
+    : undefined;
+}
 
 // History is a snapshot: reopening a tab within five minutes reuses the same promise,
 // rather than creating subscriptions that rerun for every live stat refresh.
