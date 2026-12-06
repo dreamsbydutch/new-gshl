@@ -28,6 +28,56 @@ export function TradeManagement() {
           {vm.error}
         </p>
       ) : null}
+      <details className="rounded border p-3">
+        <summary className="cursor-pointer font-semibold">
+          Issue future draft picks
+        </summary>
+        <p className="mt-2 text-sm">
+          Create missing picks for each franchise. Overall pick numbers stay
+          blank until the order is published. Keepers reserve the latest
+          available rounds.
+        </p>
+        {vm.upcoming.map((d) => (
+          <form
+            key={d.year}
+            className="mt-3 flex flex-wrap items-end gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+              void vm.issueDraft(
+                d.year,
+                d.configured ? undefined : String(data.get("startDate")),
+                d.configured ? undefined : String(data.get("endDate")),
+              );
+            }}
+          >
+            {!d.configured && (
+              <>
+                <label>
+                  {d.year} season start{" "}
+                  <Input
+                    name="startDate"
+                    type="date"
+                    min={d.year + "-01-01"}
+                    max={d.year + "-12-31"}
+                    required
+                  />
+                </label>
+                <label>
+                  Season end <Input name="endDate" type="date" required />
+                </label>
+              </>
+            )}
+            <Button
+              type="submit"
+              disabled={vm.issuing || vm.pending || Boolean(vm.review)}
+            >
+              {d.configured ? "Issue" : "Create season and issue"} {d.year}{" "}
+              picks
+            </Button>
+          </form>
+        ))}
+      </details>
       <form
         onSubmit={(event) => {
           event.preventDefault();

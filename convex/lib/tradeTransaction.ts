@@ -4,9 +4,9 @@ import { selectSeasonScope } from "../../src/lib/utils/domain/season-scope";
 import {
   getTorontoDate,
   tradeSigningDay,
-  isPendingTradeDraft,
   transferableContractKind as transferableKind,
 } from "../../src/lib/utils/domain/contracts";
+import { tradeDraftWindow } from "../../src/lib/utils/domain/trade-draft-window";
 import { SALARY_CAP } from "../../src/lib/utils/domain/constants";
 import { toUtcTimestamp, utcTimestampToDateKey as day } from "./timestamps";
 
@@ -22,18 +22,25 @@ export type TradeRequest = {
   notes: string;
 };
 type Ctx = QueryCtx | MutationCtx;
+export function tradeCalendar(seasons: Doc<"seasons">[]) {
+  return selectSeasonScope(seasons)
+    .map((s) => {
+      const draftTime = toUtcTimestamp(s.draftStartAt);
+      return {
+      id: s._id,
+      name: s.name,
+      startDate: day(s.startDate) ?? "",
+      endDate: day(s.endDate) ?? "",
+      draftStartAt: draftTime===null ? null : new Date(draftTime).toISOString(),
+    };})
+    .filter((s) => s.startDate && s.endDate);
+}
 export function pendingTradeDrafts(seasons: Doc<"seasons">[], date: string) {
-  return seasons
-    .filter((s) => {
-      const start = day(s.startDate);
-      const draft = toUtcTimestamp(s.draftStartAt);
-      return (
-        start &&
-        start > date &&
-        isPendingTradeDraft(start, draft, getTorontoDate(), Date.now())
-      );
-    })
-    .slice(0, 2);
+  const window = tradeDraftWindow(tradeCalendar(seasons), getTorontoDate(), Date.now());
+  const ids = new Set([window.season?.id, window.following?.id]);
+  return seasons.filter(
+    (s) => ids.has(s._id) && (day(s.startDate) ?? "") > date,
+  );
 }
 function bounded<T>(rows: T[], maximum: number, label: string): T[] {
   if (rows.length > maximum)
@@ -67,6 +74,22 @@ export function playingTradeContract(contract: Doc<"contracts">, date: string) {
     expires !== null &&
     expires >= date
   );
+}
+export function tradePickLabel(
+  season: string,
+  pick: Doc<"draftPicks">,
+  names: Map<Id<"teams">, string | undefined>,
+) {
+  const original = pick.originalTeamId ?? pick.gshlTeamId;
+  const franchise = original ? names.get(original) : null;
+  return [
+    season,
+    franchise,
+    "Round " + pick.round,
+    Number(pick.pick) > 0 ? "Pick " + pick.pick : "Order pending",
+  ]
+    .filter(Boolean)
+    .join(" / ");
 }
 export async function tradeSources(
   ctx: Ctx,
@@ -119,6 +142,10 @@ export async function tradeSources(
       ),
     )
   ).flatMap((rows) => bounded(rows, 64, "Season teams"));
+  const franchiseNames = new Map(franchises.map((f) => [f._id, f.name]));
+  const originNameByTeam = new Map(
+    seasonTeams.map((t) => [t._id, franchiseNames.get(t.franchiseId)]),
+  );
   const teams = seasonTeams.filter((t) =>
     [franchiseA.ownerId, franchiseB.ownerId].includes(
       ownerByFranchise.get(t.franchiseId)!,
@@ -156,6 +183,7 @@ export async function tradeSources(
     contracts,
     picks,
     ownerByFranchise,
+    originNameByTeam,
   };
 }
 
@@ -358,7 +386,7 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
     const destination = receivingTeam(pick.seasonId, teamOwner(to));
     pickTransfers.push({
       pickId: id,
-      label: `${season.name} · Round ${pick.round}, pick ${pick.pick ?? "—"}`,
+      label: tradePickLabel(season.name, pick, source.originNameByTeam),
       fromTeamId: from._id,
       toTeamId: to._id,
     });

@@ -158,10 +158,18 @@ export function franchiseDraftInventory(
   order: Club[],
   teams: ClubTeam[],
   issued: Issued[],
-  contracts: Contract[],
+  contracts: Pick<
+    Contract,
+    | "playerId"
+    | "ownerId"
+    | "startDate"
+    | "expiryDate"
+    | "contractType"
+    | "expiryStatus"
+  >[],
 ): InventoryPick[] {
   const byTeam = new Map(teams.map((t) => [t.id, t.franchiseId]));
-  const origin = (p: Issued) => byTeam.get(p.originalTeamId || p.gshlTeamId);
+  const origin = (p: Issued) => byTeam.get(p.originalTeamId ?? p.gshlTeamId);
   const rank = new Map(order.map((f, i) => [f.id, i]));
   const slots = new Set(issued.map((p) => p.round + "-" + origin(p)));
   const result: InventoryPick[] = issued.map((p) => ({ ...p }));
@@ -187,7 +195,7 @@ export function franchiseDraftInventory(
       (Number(a.round) > 1 && Number(a.round) % 2 === 1 ? -1 : 1) *
         (seed(a) - seed(b)),
   );
-  // Reserve each keeper once, from the current holder's latest unissued slot.
+  // Reserve each keeper once, from the current holder's latest available slot.
   const reserved = new Set(
     issued.filter((p) => p.isSigning).map((p) => p.playerId),
   );
@@ -206,8 +214,11 @@ export function franchiseDraftInventory(
   }
   const owners = new Map(order.map((f) => [f.id, f.ownerId]));
   for (const p of [...result].reverse()) {
-    if (!p.projectedFranchiseId) continue;
-    const ids = keepers.get(owners.get(p.projectedFranchiseId) ?? "");
+    if (p.isSigning || p.playerId) continue;
+    const ids = keepers.get(
+      owners.get(p.projectedFranchiseId ?? byTeam.get(p.gshlTeamId) ?? "") ??
+        "",
+    );
     const id = ids?.values().next().value;
     if (id && ids) {
       p.isSigning = true;

@@ -44,6 +44,16 @@ void test("projects stable franchise/round assets, respects delays in the snake,
     [issued],
     [contract],
   );
+  const last = {
+    ...issued,
+    round: "15",
+    pick: "199",
+    gshlTeamId: "t14",
+    originalTeamId: "t14",
+  };
+  const mixed = franchiseDraftInventory(date, order, teams, [last], [contract]);
+  assert.equal(mixed.find((p) => p.playerId === "p")?.pick, "199");
+  assert.equal(last.playerId, null);
   assert.equal(picks.length, 210);
   assert.equal(picks[0]?.id, "trade");
   assert.equal(picks[14]?.projectedFranchiseId, "f14");

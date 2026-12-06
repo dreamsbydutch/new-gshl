@@ -9,7 +9,7 @@ import {
   playingTradeContract,
   type TradeRequest,
 } from "./lib/tradeTransaction";
-import { record } from "./trades";
+import { issueFuturePicks, record } from "./trades";
 import { getTorontoDate } from "../src/lib/utils/domain/contracts";
 import { projectTrade } from "./lib/tradeProjection";
 import type { Doc } from "./_generated/dataModel";
@@ -359,4 +359,65 @@ void test("rejects active draft clocks, missing receiving teams and overlapping 
     assert.equal(f.rows("trades").length, 0);
     assert.equal(f.get("contractA")?.ownerId, "ownerA");
   }
+});
+
+void test("commissioner can issue unnumbered picks, trade one, and rerun issuance without changing its owner", async () => {
+  const { f, request } = fixture();
+  const year = Number(request.effectiveDate.slice(0, 4)) + 2;
+  for (const side of ["A", "B"])
+    f.put("franchises", "franchise" + side, {
+      ...f.get("franchise" + side),
+      isActive: true,
+    });
+  const args = {
+    activeSeasonId: "current",
+    year: String(year),
+    startDate: year + "-10-01",
+    endDate: year + 1 + "-04-20",
+  };
+  f.signIn(null);
+  await assert.rejects(invokeMutation(issueFuturePicks, f.ctx, args));
+  f.signIn("commissioner");
+  assert.deepEqual(await invokeMutation(issueFuturePicks, f.ctx, args), {
+    created: 30,
+  });
+  const season = f.rows("seasons").find((s) => s.year === String(year))!;
+  const team = (side: string) =>
+    f
+      .rows("teams")
+      .find(
+        (t) =>
+          t.seasonId === season._id && t.franchiseId === "franchise" + side,
+      )!._id;
+  const pick = f
+    .rows("draftPicks")
+    .find(
+      (p) =>
+        p.seasonId === season._id &&
+        p.gshlTeamId === team("A") &&
+        p.round === 2,
+    )!;
+  assert.equal(pick.pick, null);
+  const proposal = {
+    ...request,
+    playerIdsA: [],
+    playerIdsB: [],
+    pickIdsA: [pick._id] as TradeRequest["pickIdsA"],
+    pickIdsB: [],
+  };
+  await execute(f, proposal);
+  assert.equal(f.get(pick._id)?.gshlTeamId, team("B"));
+  assert.equal(f.get(pick._id)?.originalTeamId, team("A"));
+  assert.deepEqual(await invokeMutation(issueFuturePicks, f.ctx, args), {
+    created: 0,
+  });
+  assert.equal(f.get(pick._id)?.gshlTeamId, team("B"));
+  await assert.rejects(prepareTrade(f.ctx, proposal), /no longer belongs/);
+  await assert.rejects(
+    invokeMutation(issueFuturePicks, f.ctx, {
+      ...args,
+      year: String(year + 1),
+    }),
+    /next two/,
+  );
 });

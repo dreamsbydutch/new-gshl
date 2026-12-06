@@ -1,5 +1,6 @@
 "use client";
 
+import type { DraftPick } from "@gshl-types";
 import { useMemo } from "react";
 import {
   useAuthSession,
@@ -93,7 +94,7 @@ export function useTradeValues() {
       [],
     );
     const nextYear = Number(rosterSeason?.startDate.slice(0, 4)) + 1;
-    function inventory(draft: typeof season, issued: typeof picks.data) {
+    function inventory(draft: typeof season, issued: DraftPick[]) {
       if (!draft) return [];
       const order =
         Number(draft.startDate.slice(0, 4)) === nextYear

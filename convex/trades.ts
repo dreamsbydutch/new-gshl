@@ -4,10 +4,21 @@ import { requireCommissioner } from "./lib/auth";
 import {
   prepareTrade,
   tradeFingerprint,
+  tradePickLabel,
+  tradeCalendar,
   tradeSources,
   playingTradeContract,
   pendingTradeDrafts,
 } from "./lib/tradeTransaction";
+import type { Id } from "./_generated/dataModel";
+
+import { utcTimestampToDateKey as day } from "./lib/timestamps";
+
+import { tradeDraftWindow } from "../src/lib/utils/domain/trade-draft-window";
+import { franchiseDraftInventory } from "../src/lib/utils/features/projected-franchise-drafts";
+import { getTorontoDate } from "../src/lib/utils/domain/contracts";
+import type { Contract } from "../src/lib/types/database";
+
 import { rebuildTeamLineup } from "./lib/teamLineup";
 
 const tradeArgs = {
@@ -94,7 +105,7 @@ export const catalog = query({
             {
               id: p._id,
               ownerId: source.ownerByFranchise.get(team.franchiseId)!,
-              label: `${season.name} · Round ${p.round}, pick ${p.pick ?? "—"}`,
+              label: tradePickLabel(season.name, p, source.originNameByTeam),
             },
           ]
         : [];
@@ -241,5 +252,240 @@ export const record = mutation({
           updatedAt: now,
         });
     return id;
+  },
+});
+
+export const issueFuturePicks = mutation({
+  args: {
+    activeSeasonId: v.id("seasons"),
+    year: v.string(),
+    startDate: v.optional(v.string()),
+    endDate: v.optional(v.string()),
+  },
+  handler: async (ctx, args) => {
+    await requireCommissioner(ctx);
+    const current = await ctx.db.get(args.activeSeasonId);
+    if (!current?.isActive || current.nhlOnly)
+      throw Error("Choose the active GSHL season.");
+    const seasons = await ctx.db.query("seasons").take(201);
+    if (seasons.length > 200)
+      throw Error("Season list exceeds supported scope.");
+    const calendar = tradeCalendar(seasons);
+    const now = Date.now(),
+      today = getTorontoDate(new Date(now));
+    const window = tradeDraftWindow(calendar, today, now);
+    const target = [window.season, window.following].find(
+      (s) => s?.startDate.slice(0, 4) === args.year,
+    );
+    if (!target)
+      throw Error("Only the next two pending GSHL drafts can be issued.");
+    if (!day(current.startDate) || !Number.isInteger(Number(current.year))) throw Error("Resolve the active season calendar before issuing picks.");
+    const seasonYear = String(
+      Number(current.year) +
+        Number(args.year) -
+        Number(day(current.startDate)?.slice(0, 4)),
+    );
+    const matches = seasons.filter(
+      (s) =>
+        !s.nhlOnly &&
+        (day(s.startDate)?.slice(0, 4) === args.year ||
+          String(s.year) === seasonYear),
+    );
+    if (matches.length > 1 || (matches.length && target.id !== matches[0]?._id))
+      throw Error("Resolve the season calendar before issuing picks.");
+    let seasonId = matches[0]?._id;
+    const start = matches[0] ? day(matches[0].startDate) : args.startDate;
+    if (
+      !start ||
+      start <= today ||
+      day(start) !== start ||
+      start.slice(0, 4) !== args.year
+    )
+      throw Error("Enter the future season start date.");
+    if (!seasonId) {
+      const end = args.endDate;
+      if (
+        !end ||
+        day(end) !== end ||
+        end <= start ||
+        Number(end.slice(0, 4)) > Number(args.year) + 1
+      )
+        throw Error("Enter the end date for the new season.");
+      if (seasons.some((s) => s.nhlOnly && String(s.year) === args.year))
+        throw Error(
+          "Configure the existing NHL reference season for GSHL use first.",
+        );
+      if (calendar.some((s) => s.startDate <= end && s.endDate >= start))
+        throw Error("The season dates overlap another GSHL season.");
+      seasonId = await ctx.db.insert("seasons", {
+        year: seasonYear,
+        name: args.year + "-" + end.slice(2, 4),
+        categories: current.categories,
+        rosterSpots: current.rosterSpots,
+        startDate: Date.parse(start),
+        endDate: Date.parse(end),
+        isActive: false,
+        usesLegacyTies: current.usesLegacyTies,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
+    const targetId = seasonId;
+    const [allClubs, teams, issued] = await Promise.all([
+      ctx.db.query("franchises").take(65),
+      ctx.db
+        .query("teams")
+        .withIndex("by_seasonId", (q) => q.eq("seasonId", targetId))
+        .take(65),
+      ctx.db
+        .query("draftPicks")
+        .withIndex("by_seasonId", (q) => q.eq("seasonId", targetId))
+        .take(1001),
+    ]);
+    if (allClubs.length > 64 || teams.length > 64 || issued.length > 1000)
+      throw Error("The draft exceeds the supported league size.");
+    if (
+      issued.some(
+        (p) =>
+          p.onClockStartedAt != null ||
+          p.onClockExpiresAt != null ||
+          p.onClockEndedAt != null ||
+          (!p.isSigning && p.playerId),
+      )
+    )
+      throw Error("Draft selections have already started.");
+    const clubs = allClubs.filter((f) => f.isActive);
+    if (!clubs.length) throw Error("No active franchises found.");
+    const teamIds = new Map(teams.map((t) => [t.franchiseId, t._id]));
+    if (teamIds.size !== teams.length)
+      throw Error("Resolve duplicate franchise teams before issuing picks.");
+    for (const club of clubs) {
+      if (!teamIds.has(club._id))
+        teamIds.set(
+          club._id,
+          await ctx.db.insert("teams", {
+            seasonId: targetId,
+            franchiseId: club._id,
+            confId: club.confId ?? null,
+            yahooId: null,
+            createdAt: now,
+            updatedAt: now,
+          }),
+        );
+    }
+    const allTeams = Array.from(teamIds, ([franchiseId, id]) => ({
+      id,
+      franchiseId,
+    }));
+    const seasonTeamIds = new Set(teamIds.values());
+    const known = new Set<string>();
+    for (const p of issued) {
+      const original = p.originalTeamId ?? p.gshlTeamId;
+      if (
+        !original ||
+        !p.gshlTeamId ||
+        !seasonTeamIds.has(original) ||
+        !seasonTeamIds.has(p.gshlTeamId) ||
+        (p.isTraded && !p.originalTeamId)
+      )
+        throw Error(
+          "Resolve existing pick ownership before issuing the draft.",
+        );
+      const key = original + "/" + Number(p.round);
+      if (
+        known.has(key) ||
+        !Number.isInteger(Number(p.round)) ||
+        Number(p.round) < 1 ||
+        Number(p.round) > 15
+      )
+        throw Error(
+          "Resolve duplicate or invalid original round picks before issuance.",
+        );
+      known.add(key);
+    }
+    const contracts = (
+      await Promise.all(
+        clubs.map(async (f) => {
+          const list = await ctx.db
+            .query("contracts")
+            .withIndex("by_ownerId", (q) => q.eq("ownerId", f.ownerId))
+            .take(301);
+          if (list.length > 300)
+            throw Error("Contract inventory exceeds the supported scope.");
+          return list
+            .filter(
+              (c) => playingTradeContract(c, today) && c.playerId && c.ownerId,
+            )
+            .map((c) => ({
+              ownerId: String(c.ownerId),
+              playerId: String(c.playerId),
+              contractType: [c.contractType] as Contract["contractType"],
+              expiryStatus: c.expiryStatus as Contract["expiryStatus"],
+              startDate: day(c.startDate) ?? "",
+              expiryDate: day(c.expiryDate) ?? "",
+            }));
+        }),
+      )
+    ).flat();
+    const inventory = franchiseDraftInventory(
+      start,
+      clubs.map((f) => ({ id: f._id, ownerId: String(f.ownerId) })),
+      allTeams,
+      issued.map((p) => ({
+        id: p._id,
+        pick: String(p.pick ?? ""),
+        round: String(p.round),
+        gshlTeamId: String(p.gshlTeamId),
+        originalTeamId: p.originalTeamId,
+        playerId: p.playerId,
+        isSigning: p.isSigning,
+      })),
+      contracts,
+    );
+    const reserved = new Set(
+      inventory.filter((p) => p.isSigning).map((p) => p.playerId),
+    );
+    if (
+      contracts.some(
+        (c) =>
+          c.startDate <= start &&
+          c.expiryDate >= start &&
+          !reserved.has(c.playerId),
+      )
+    )
+      throw Error(
+        "A franchise lacks enough picks to reserve its keeper contracts.",
+      );
+    const existing = new Map(issued.map((p) => [String(p._id), p]));
+    let created = 0;
+    for (const slot of inventory) {
+      const prior = existing.get(slot.id);
+      const playerId = slot.playerId as Id<"players"> | null;
+      if (prior) {
+        if (slot.isSigning && !prior.isSigning)
+          await ctx.db.patch(prior._id, {
+            isSigning: true,
+            playerId,
+            updatedAt: now,
+          });
+        continue;
+      }
+      const team = teamIds.get(slot.projectedFranchiseId as Id<"franchises">);
+      if (!team) throw Error("The projected pick has no franchise team.");
+      await ctx.db.insert("draftPicks", {
+        seasonId: targetId,
+        gshlTeamId: team,
+        originalTeamId: team,
+        round: Number(slot.round),
+        pick: null,
+        isTraded: false,
+        isSigning: slot.isSigning,
+        playerId,
+        createdAt: now,
+        updatedAt: now,
+      });
+      created++;
+    }
+    return { created };
   },
 });
