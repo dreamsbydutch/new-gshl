@@ -11,6 +11,7 @@ import { usePlayerProfile } from "@gshl-hooks/features/usePlayerProfile";
 import { gshlPerformanceRating } from "@gshl-utils/domain/gshl-performance-rating";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerGshlHistory } from "./PlayerGshlHistory";
+import { PlayerTransactionList } from "./PlayerTransactionList";
 import { PlayerNhlDetails } from "./PlayerNhlDetails";
 import { PlayerRecentNews } from "./PlayerRecentNews";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
@@ -437,11 +438,19 @@ export function PlayerProfileContent({
               />
             )}
             {tab === "history" && (
-              <PlayerGshlHistory
-                seasons={profile.seasons}
-                playerId={playerId}
-                goalie={player.posGroup === "G"}
-              />
+              <div className="space-y-5">
+                <PlayerGshlHistory
+                  seasons={profile.seasons}
+                  playerId={playerId}
+                  goalie={player.posGroup === "G"}
+                />
+                <PlayerTransactionList
+                  key={playerId}
+                  seasons={profile.seasons}
+                  playerId={playerId}
+                  initialSeasonId={seasonId}
+                />
+              </div>
             )}
             {tab === "nhl" && (
               <>

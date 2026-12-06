@@ -191,6 +191,51 @@ const performanceScoreFields = Object.fromEntries(
 ) as Record<PlayerDayScore, typeof optionalPerformanceScore>;
 
 export default defineSchema({
+  yahooTransactions: defineTable({
+    transactionId: v.string(),
+    seasonId: v.id("seasons"),
+    season: v.string(),
+    kind: v.union(v.literal("add"), v.literal("drop"), v.literal("trade")),
+    date: v.string(),
+    timeShown: v.string(),
+    description: v.string(),
+    yahooLeagueId: v.string(),
+    sourcePage: v.string(),
+    sourceRow: v.number(),
+    assets: v.array(
+      v.object({
+        label: v.string(),
+        teamName: v.string(),
+        yahooTeamId: v.string(),
+        teamId: v.id("teams"),
+        yahooPlayerId: v.optional(v.string()),
+        playerId: v.optional(v.id("players")),
+        details: v.optional(v.string()),
+      }),
+    ),
+    waiver: v.optional(
+      v.object({
+        winningPriority: v.string(),
+        sourcePage: v.string(),
+        sourceRow: v.number(),
+        claims: v.array(
+          v.object({
+            teamName: v.string(),
+            yahooTeamId: v.string(),
+            teamId: v.id("teams"),
+            detail: v.string(),
+          }),
+        ),
+      }),
+    ),
+  })
+    .index("by_transactionId", ["transactionId"])
+    .index("by_seasonId_date", ["seasonId", "date"])
+    .index("by_seasonId_kind_date", ["seasonId", "kind", "date"])
+    .searchIndex("search_description", {
+      searchField: "description",
+      filterFields: ["seasonId", "kind"],
+    }),
   playerDayPerformanceIndex: table(
     {
       sourceId: v.string(),
