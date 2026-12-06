@@ -15,6 +15,7 @@ import { PlayerTransactionList } from "./PlayerTransactionList";
 import { PlayerNhlDetails } from "./PlayerNhlDetails";
 import { PlayerRecentNews } from "./PlayerRecentNews";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
+import { WeeklyRatingChart } from "./WeeklyRatingChart";
 import { RatingLegend } from "../team/roster/RatingLegend";
 import { PlayerGameLog } from "./PlayerGameLog";
 import { PlayerProfileHeader } from "./PlayerProfileHeader";
@@ -415,6 +416,15 @@ export function PlayerProfileContent({
                       />
                       Show category ranks
                     </label>
+                    {profile.periodUrl && (
+                      <WeeklyRatingChart
+                        key={profile.periodUrl}
+                        periodUrl={profile.periodUrl}
+                        through={profile.through}
+                        trendStartDate={profile.trendStartDate}
+                        weekReport={profile.weekReport}
+                      />
+                    )}
                     {(profile.recentError ?? profile.recentLoading) && (
                       <p className="text-xs text-slate-500" role="status">
                         {profile.recentError ?? "Loading recent games..."}
