@@ -19,17 +19,28 @@ export function PlayerTransactionList({
 }) {
   const leagueSeasons = seasons.filter((season) => !season.nhlOnly);
   const [selection, setSelection] = useState<string>();
-  const season =
-    leagueSeasons.find((s) => s.id === (selection ?? initialSeasonId)) ??
-    leagueSeasons.find((s) => s.isActive) ??
-    leagueSeasons[0];
-  const result = usePlayerTransactions(playerId, season?.id);
-  const history = usePlayerHistory(playerId, undefined, !!season);
-  const moves = seasonPlayerTransactions(
-    season?.id,
-    result?.moves ?? [],
-    history.data && "teams" in history.data ? history.data : undefined,
+  const result = usePlayerTransactions(
+    playerId,
+    leagueSeasons.map((s) => s.id),
   );
+  const history = usePlayerHistory(playerId, undefined, !!playerId);
+  const summary =
+    history.data && "teams" in history.data ? history.data : undefined;
+  const available = leagueSeasons
+    .map((s) => ({
+      season: s,
+      moves: seasonPlayerTransactions(s.id, result?.moves[s.id] ?? [], summary),
+    }))
+    .filter(({ moves }) => moves.length > 0);
+  const selected =
+    available.find(
+      ({ season }) => season.id === (selection ?? initialSeasonId),
+    ) ??
+    available.find(({ season }) => season.isActive) ??
+    available[0];
+  const season = selected?.season;
+  const moves = selected?.moves ?? [];
+  const loading = !result || result.loading || history.isLoading;
 
   return (
     <section
@@ -45,7 +56,7 @@ export function PlayerTransactionList({
             value={season.id}
             onChange={(event) => setSelection(event.target.value)}
           >
-            {leagueSeasons.map((s) => (
+            {available.map(({ season: s }) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
@@ -63,17 +74,17 @@ export function PlayerTransactionList({
           Draft history could not be loaded.
         </p>
       )}
-      {!season ? (
-        <p className="text-sm text-slate-600">No GSHL season available.</p>
-      ) : moves.length === 0 && (!result || history.isLoading) ? (
+      {loading && (
         <p role="status" className="text-sm text-slate-600">
           Loading transactions…
         </p>
-      ) : moves.length === 0 ? (
+      )}
+      {moves.length === 0 ? (
+        !loading &&
         !result?.failed &&
         !history.error && (
           <p className="text-sm text-slate-600">
-            No recorded transactions for this player in {season.name}.
+            No recorded transactions for this player.
           </p>
         )
       ) : (
