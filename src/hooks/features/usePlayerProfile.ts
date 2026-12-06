@@ -99,6 +99,14 @@ export function usePlayerProfile(
     );
   });
   const activeSeason = seasons.data.find((s) => s.isActive && !s.nhlOnly);
+  const expiryDate = normalizeDateOnlyValue(currentContract?.expiryDate);
+  const remainingContractYears =
+    expiryDate && activeSeason
+      ? Math.max(
+          1,
+          Number(expiryDate.slice(0, 4)) - Number(activeSeason.year) + 1,
+        )
+      : null;
   const currentTeams = useTeams({
     enabled: Boolean(currentContract?.ownerId && activeSeason),
     ownerId: currentContract?.ownerId,
@@ -225,6 +233,7 @@ export function usePlayerProfile(
     nhlStats,
     nhlSeasonRatings,
     currentContract,
+    remainingContractYears,
     currentTeam: currentTeams.data[0],
     contractsLoading: contracts.isLoading || currentTeams.isLoading,
     rows,
