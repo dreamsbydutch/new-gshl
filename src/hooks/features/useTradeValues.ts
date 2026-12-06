@@ -4,18 +4,16 @@ import { useMemo } from "react";
 import {
   useContracts,
   useDraftPicks,
+  useDraftTemplate,
   usePlayers,
   useSeasons,
   useWeeks,
 } from "@gshl-hooks";
 import {
   buildTradeAssets,
-  nextProjectedDraft,
+  tradeDraftWindow,
 } from "@gshl-utils/features/trade-values";
-import {
-  getTorontoDate,
-  isPendingTradeDraft,
-} from "@gshl-utils/domain/contracts";
+import { getTorontoDate } from "@gshl-utils/domain/contracts";
 
 export function useTradeValues() {
   const seasons = useSeasons({ orderBy: { year: "asc" } });
@@ -28,39 +26,22 @@ export function useTradeValues() {
     enabled: Boolean(current),
     isPlayoffs: true,
   });
-  const [issued, laterIssued] = seasons.data.filter(
-    (s) =>
-      !s.nhlOnly &&
-      isPendingTradeDraft(
-        s.startDate,
-        s.draftStartAt ? Date.parse(s.draftStartAt) : null,
-        today,
-        Date.now(),
-      ),
-  );
-  const previous = seasons.data
-    .filter((s) => !s.nhlOnly && (!issued || s.startDate < issued.startDate))
-    .at(-1);
-  const season = useMemo(
-    () => issued ?? (previous && nextProjectedDraft(previous, today)),
-    [issued, previous, today],
-  );
-  const following = useMemo(
-    () => laterIssued ?? (season && nextProjectedDraft(season, today)),
-    [laterIssued, season, today],
+  const { season, following, history } = tradeDraftWindow(
+    seasons.data,
+    today,
+    Date.now(),
   );
   const laterPicks = useDraftPicks({
-    seasonId: laterIssued?.id,
-    enabled: Boolean(laterIssued),
+    seasonId: following?.id,
+    enabled: Boolean(following?.id),
   });
   const picks = useDraftPicks({
-    seasonId: issued?.id,
-    enabled: Boolean(issued),
+    seasonId: season?.id,
+    enabled: Boolean(season?.id),
   });
-  const priorPicks = useDraftPicks({
-    seasonId: previous?.id,
-    enabled: Boolean(previous && !picks.isLoading && !picks.data.length),
-  });
+  const priorPicks = useDraftTemplate(
+    !picks.isLoading && !picks.data.length ? history : [],
+  );
   const players = usePlayers({ isActive: true, enabled: Boolean(season) });
   const contracts = useContracts({ enabled: Boolean(season) });
   const assets = useMemo(

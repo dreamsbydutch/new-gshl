@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Contract } from "@gshl-types";
-import { buildTradeAssets, nextProjectedDraft } from "./trade-values";
+import {
+  buildTradeAssets,
+  nextProjectedDraft,
+  tradeDraftWindow,
+} from "./trade-values";
 
 void test("prices equal talent on the pick scale and discounts contract costs for each controlled year", () => {
   const players = [100, 80, 40, 100].map((r, i) => ({
@@ -174,4 +178,20 @@ void test("both upcoming drafts can be valued before future seasons or pick reco
     );
   }
   assert.ok(!assets.some((asset) => asset.id === "pick-old"));
+});
+
+void test("fills calendar gaps and considers contract-era templates newest first", () => {
+  const data = [2020, 2025, 2026, 2028].map((year) => ({
+    id: String(year),
+    startDate: year + "-10-01",
+    endDate: year + 1 + "-04-19",
+  }));
+  const { season, following, history } = tradeDraftWindow(
+    data,
+    "2026-12-05",
+    0,
+  );
+  assert.equal(season?.name, "2027-28");
+  assert.equal(following?.id, "2028");
+  assert.deepEqual(history, ["2026", "2025"]);
 });
