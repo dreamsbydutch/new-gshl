@@ -2,7 +2,32 @@ import type { PlayerDayStatLine, Week, Season } from "@gshl-types";
 import type {
   PlayerHistorySummary,
   PlayerHistorySplit,
+  PlayerTransaction,
 } from "@gshl-lib/types/player-history";
+
+export function seasonPlayerTransactions(
+  seasonId: string | undefined,
+  moves: readonly PlayerTransaction[],
+  summary?: Pick<PlayerHistorySummary, "teams" | "events">,
+) {
+  const picks = (summary?.events ?? [])
+    .filter((event) => event.type === "draft" && event.seasonId === seasonId)
+    .map((event) => ({
+      transactionId: event.id,
+      kind: "draft" as const,
+      date: event.date,
+      timeShown: "",
+      description: `${summary?.teams.find((team) => team.id === event.teamId)?.name ?? "Unknown team"} · ${event.detail}`,
+    }));
+  // Draft summaries have day precision. Place the draft beneath timed moves on
+  // the same day, and leave undated picks at the beginning of the season.
+  return [...moves, ...picks].sort(
+    (a, b) =>
+      (b.date ?? "").localeCompare(a.date ?? "") ||
+      Number(a.kind === "draft") - Number(b.kind === "draft") ||
+      b.transactionId.localeCompare(a.transactionId),
+  );
+}
 
 export function gshlHistoryRows(
   summary: PlayerHistorySummary,
