@@ -152,11 +152,10 @@ export function TradeEvaluator() {
       )}
       {loading ? (
         <p>Loading players and picks…</p>
-      ) : assets.length ? (
-        <Packages key={season?.id} assets={assets} />
-      ) : (
+      ) : !assets.length ? (
         <p>Upcoming draft values are unavailable.</p>
-      )}
+      ) : null}
+      <Packages assets={loading ? [] : assets} />
       <details className="mt-4 text-sm">
         <summary>How trade points work</summary>
         <p className="mt-2">
