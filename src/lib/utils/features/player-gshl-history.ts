@@ -19,6 +19,8 @@ export function seasonPlayerTransactions(
       timeShown: "",
       description: `${summary?.teams.find((team) => team.id === event.teamId)?.name ?? "Unknown team"} · ${event.detail}`,
     }));
+  // Draft summaries have day precision. Place the draft beneath timed moves on
+  // the same day, and leave undated picks at the beginning of the season.
   return [...moves, ...picks].sort(
     (a, b) =>
       (b.date ?? "").localeCompare(a.date ?? "") ||

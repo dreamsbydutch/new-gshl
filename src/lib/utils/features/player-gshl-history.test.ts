@@ -110,6 +110,14 @@ void test("draft picks anchor the selected season's moves with the selecting tea
     seasonPlayerTransactions("s1", [], history)[0]?.description,
     "Draft only · Retained at draft · round 5, pick 61",
   );
+  const earlier = { ...trade, transactionId: "earlier", date: "2026-01-09" };
+  assert.deepEqual(
+    seasonPlayerTransactions("s2", [earlier, trade], {
+      teams: history.teams,
+      events: [{ ...pick, date: trade.date }],
+    }).map((row) => row.transactionId),
+    [trade.transactionId, pick.id, earlier.transactionId],
+  );
 });
 void test("history phase rows are newest first, preserve team stints and fill missing seasons", () => {
   assert.deepEqual(

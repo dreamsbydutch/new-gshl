@@ -65,12 +65,12 @@ export function PlayerTransactionList({
       )}
       {!season ? (
         <p className="text-sm text-slate-600">No GSHL season available.</p>
-      ) : !result || history.isLoading ? (
+      ) : moves.length === 0 && (!result || history.isLoading) ? (
         <p role="status" className="text-sm text-slate-600">
           Loading transactions…
         </p>
       ) : moves.length === 0 ? (
-        !result.failed &&
+        !result?.failed &&
         !history.error && (
           <p className="text-sm text-slate-600">
             No recorded transactions for this player in {season.name}.
