@@ -1,4 +1,4 @@
-/** Prospective category forecast. No owner, matchup result, or performance-rating inputs. */
+/** Project available lineup talent from published NHL player overalls. */
 import {
   projectPreseasonPlayers,
   seasonCategories,
@@ -7,8 +7,9 @@ import {
   type ProjectedPlayer,
 } from "./preseason-projection";
 
+type DatedOverall = { date: string; grade: number };
 type Row = Record<string, unknown>;
-export const TALENT_MODEL = "weekly-roster-category-v1";
+export const TALENT_MODEL = "weekly-roster-overall-v1";
 export const TALENT_CONFIG = {
   gamesPerWeek: 3.2,
   currentHalfLifeDays: 28,
@@ -52,7 +53,7 @@ const n = (value: unknown) =>
     ? null
     : Number(value);
 const day = (value: unknown) =>
-  typeof value === "number"
+  value instanceof Date || typeof value === "number"
     ? new Date(value).toISOString().slice(0, 10)
     : String(value ?? "").slice(0, 10);
 const id = (row: Row) => String(row.playerId ?? row.id ?? row._id ?? "");
@@ -85,6 +86,7 @@ function random(playerId: string, sample: number): number {
 }
 
 export type WeeklyTalentInput = Omit<PreseasonInput, "rosters"> & {
+  observationDate: string;
   weeks: Row[];
   playerDays: Row[];
   draftPicks: Row[];
@@ -94,6 +96,7 @@ export type TalentSnapshot = {
   teamId: string;
   weekId: string;
   model: string;
+  overallGrades: Record<string, DatedOverall[]>;
   score: number;
   rating: number | null;
   expectedCategoryPoints: number;
@@ -221,6 +224,7 @@ function projectTeam(
     { length: slots.filter((slot) => slot === "G").length + 1 },
     () => 0,
   );
+  let overallContribution = 0;
   let appearances = 0,
     goalieAppearances = 0;
   for (let sample = 0; sample < TALENT_CONFIG.samples; sample++) {
@@ -250,6 +254,7 @@ function projectTeam(
     for (const player of selected) {
       const weight = 7 / TALENT_CONFIG.samples;
       appearances += weight;
+      overallContribution += weight * (value.get(player.playerId) ?? 0);
       if (player.goalie) goalieAppearances += weight;
       for (const field of player.goalie
         ? ["W", "SV", "SA", "GA", "TOI", "SO"]
@@ -276,6 +281,7 @@ function projectTeam(
   }
   return {
     stats,
+    overallContribution,
     appearances,
     goalieAppearances,
     qualification:
@@ -330,29 +336,42 @@ export function buildWeeklyTalentSnapshots(
       }),
     ]),
   );
-  // Fixed positional reference prevents an added bench player changing everyone else's utility.
-  const priorRoster = input.playerNhlRows
-    .filter((row) => previousSeasons.has(String(row.seasonId)))
-    .map((row) => ({ ...row, playerId: id(row) }));
-  const priorPlayers = [
-    ...projectPreseasonPlayers({ ...input, rosters: priorRoster }).values(),
-  ];
-  const utilityReference = new Map(
-    categories.map((field) => {
-      const pool = priorPlayers
-        .filter((p) => p.goalie === GOALIE.has(field))
-        .map((p) => p.rates[field] ?? 0);
-      const mean = pool.length
-        ? pool.reduce((a, b) => a + b, 0) / pool.length
-        : 0;
-      const sd =
-        Math.sqrt(
-          pool.reduce((a, b) => a + (b - mean) ** 2, 0) /
-            Math.max(1, pool.length),
-        ) || 1;
-      return [field, { mean, sd }];
-    }),
+  const prior = input.seasons.find(
+    (s) => n(s.year ?? s.seasonYear) === targetYear - 1,
   );
+  const priorGrades = new Map<string, number>();
+  const datedGrades: { playerId: string; date: string; grade: number }[] = [];
+  // NHL season rows are refreshed in place. Retain the dated inputs from earlier runs.
+  for (const row of input.teamWeeks) {
+    if (
+      String(row.seasonId) !== String(input.season.id) ||
+      row.powerTalentModel !== TALENT_MODEL
+    )
+      continue;
+    const details = row.powerTalentDetails as
+      | { overallGrades?: Record<string, DatedOverall[]> }
+      | undefined;
+    for (const [playerId, entry] of Object.entries(
+      details?.overallGrades ?? {},
+    )) {
+      for (const observation of entry)
+        datedGrades.push({ playerId, ...observation });
+    }
+  }
+  for (const row of input.playerNhlRows) {
+    const grade = n(row.overallRating);
+    if (grade === null) continue;
+    if (prior && String(row.seasonId) === String(prior.id))
+      priorGrades.set(id(row), grade);
+    if (String(row.seasonId) === String(input.season.id)) {
+      datedGrades.push({
+        playerId: id(row),
+        date: input.observationDate,
+        grade,
+      });
+    }
+  }
+  datedGrades.sort((a, b) => a.date.localeCompare(b.date));
   const snapshots: TalentSnapshot[] = [];
   for (const week of input.weeks.filter(
     (w) => String(w.seasonId) === String(input.season.id),
@@ -392,18 +411,36 @@ export function buildWeeklyTalentSnapshots(
         ];
       }),
     );
-    const value = new Map<string, number>();
-    for (const player of players.values()) {
-      let utility = 0;
-      for (const field of categories.filter(
-        (field) => GOALIE.has(field) === player.goalie,
-      )) {
-        const { mean, sd } = utilityReference.get(field)!;
-        utility +=
-          ((field === "GAA" ? -1 : 1) * ((player.rates[field] ?? 0) - mean)) /
-          sd;
-      }
-      value.set(player.playerId, utility);
+    const value = new Map(priorGrades);
+    const currentGrades = new Map<string, DatedOverall>();
+    for (const row of datedGrades) {
+      if (row.date >= cutoff) break;
+      value.set(row.playerId, row.grade);
+      currentGrades.set(row.playerId, { date: row.date, grade: row.grade });
+    }
+    // Keep the last observation during this week for the next opening lineup.
+    const closingGrades = new Map<string, DatedOverall>();
+    const endDate = day(week.endDate);
+    for (const row of datedGrades) {
+      if (row.date > endDate) break;
+      if (row.date >= cutoff)
+        closingGrades.set(row.playerId, { date: row.date, grade: row.grade });
+    }
+    // Partition the league pool across team-week documents, including free agents.
+    const gradePartitions = rosters.map(
+      (): Record<string, DatedOverall[]> => ({}),
+    );
+    const observedIds = new Set([
+      ...currentGrades.keys(),
+      ...closingGrades.keys(),
+    ]);
+    if (gradePartitions.length) {
+      [...observedIds].sort().forEach((playerId, index) => {
+        gradePartitions[index % gradePartitions.length]![playerId] = [
+          currentGrades.get(playerId),
+          closingGrades.get(playerId),
+        ].filter((entry): entry is DatedOverall => entry !== undefined);
+      });
     }
     const projections = rosters.map((roster) => ({
       roster,
@@ -414,7 +451,7 @@ export function buildWeeklyTalentSnapshots(
         minimum,
       ),
     }));
-    const rows = projections.map(({ roster, projection }) => {
+    const rows = projections.map(({ roster, projection }, index) => {
       const categoryPoints: Record<string, number> = {};
       for (const field of categories) {
         const historical = reference.get(field) ?? [];
@@ -447,6 +484,9 @@ export function buildWeeklyTalentSnapshots(
         teamId: roster.teamId,
         weekId: String(week.id),
         model: TALENT_MODEL,
+        overallGrades: gradePartitions[index]!,
+        overallContribution: projection.overallContribution,
+        hasGrade: roster.rows.some((row) => value.has(id(row))),
         score: 0,
         rating: 50,
         expectedCategoryPoints: Object.values(categoryPoints).reduce(
@@ -478,9 +518,9 @@ export function buildWeeklyTalentSnapshots(
         goalieQualification: projection.qualification,
       };
     });
-    const supported = rows.filter((row) => row.rosterSize > 0);
+    const supported = rows.filter((row) => row.hasGrade);
     const scores = standardized(
-      supported.map((row) => row.expectedCategoryPoints),
+      supported.map((row) => row.overallContribution),
     );
     const scoresByTeam = new Map(
       supported.map((row, index) => [row.teamId, scores[index]!]),
@@ -491,7 +531,7 @@ export function buildWeeklyTalentSnapshots(
         return {
           ...row,
           score,
-          rating: row.rosterSize ? 50 + 25 * score : null,
+          rating: row.hasGrade ? 50 + 25 * score : null,
         };
       }),
     );

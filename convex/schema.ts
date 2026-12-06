@@ -1153,6 +1153,12 @@ export default defineSchema({
       powerTalentModel: v.optional(v.string()),
       powerTalentDetails: v.optional(
         v.object({
+          overallGrades: v.optional(
+            v.record(
+              v.string(),
+              v.array(v.object({ date: v.string(), grade: v.number() })),
+            ),
+          ),
           rosterSize: v.number(),
           unprovenPlayers: v.number(),
           unavailablePlayers: v.number(),

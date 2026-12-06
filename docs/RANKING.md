@@ -810,9 +810,14 @@ The standard in-season composite is:
 career ladder snapshots for diagnostics. The ladder no longer contributes
 directly to weekly power; owner history already informs the opening forecast.
 
+The Current Roster badge shows the selected season's NHL overall, falling back to
+the preceding season for players without a grade. Badge colours use overall rank
+across the combined NHL player pool, counting each player once. Tied grades share
+a rank and missing grades show a dash.
+
 ### Weekly roster talent
 
-`weekly-roster-category-v1` replaces the weighted player-rating average. The
+`weekly-roster-overall-v1` uses published NHL player-season overall ratings. The
 latest full player-day roster snapshot on or before the week's start supplies
 membership, positional eligibility and IR status; completed draft picks are
 the fallback before snapshots exist. Departed players are never unioned into a
@@ -822,8 +827,7 @@ position priors and explicit coverage counts for unproven players.
 The shared preseason player projection supplies rates and availability from the
 preceding three NHL seasons, with small-sample shrinkage and stale-history
 workload reduction. Finalized current-season player-day appearances strictly
-before the week starts update those rates, including bench appearances. Player
-ratings, owner history and actual matchup results never enter talent. Traded
+before the week starts update those rates, including bench appearances. Owner history and actual matchup results do not enter this calculation. Traded
 player appearances are deduplicated by player/date. Current evidence has a
 28-day half-life and 20 prior appearances of rate shrinkage. Availability uses
 ten prior NHL opportunities; only a played appearance or verified missed-game
@@ -833,8 +837,13 @@ no projected appearances; this is an availability assumption, not a medical fore
 A deterministic 512-sample daily lineup allocation enforces the season's active
 slots and multi-position eligibility on a typical 3.2-game NHL week. Player-keyed
 stratified draws keep existing player opportunities unchanged when depth is added.
-The lineup maximizes an additive category-rate utility using a fixed historical
-player reference. Goalie ratios pool projected saves/shots and goals/minutes;
+Players with higher NHL overalls have first claim on eligible lineup slots.
+Each projected active appearance contributes the player's overall to team talent.
+Use the newest current-season grade observed by the power calculation before the week,
+falling back to the preceding season's overall. Weekly snapshots retain the league-wide pool of dated
+opening grades and the latest observations during the week so a later nightly NHL refresh can replay the opening and seed the next week. Historical weeks
+without a surviving current-season observation use the preceding season.
+A missing grade contributes zero. A roster with no grades receives no talent score. Goalie ratios pool projected saves/shots and goals/minutes;
 the seven-day appearance distribution supplies goalie-minimum qualification risk.
 
 Projected categories are compared with neutral team weeks from the preceding
@@ -843,8 +852,8 @@ empirical comparison supplies category-point estimates; goalie estimates are
 discounted by qualification probability. The smoothing width is 0.35 historical
 standard deviations, with floors of one count, 0.1 GAA and 0.005 save percentage.
 When a category lacks history, its comparison uses the projected current league,
-explicitly marked as a fallback. Summed category-point estimates are standardized
-across teams; `powerTalent = 50 + 25 * Z`, with a bounded 0–100 UI display. Older
+explicitly marked as a fallback. Category points are diagnostics. Total appearance-weighted overall is standardized
+across teams with at least one rated player; `powerTalent = 50 + 25 * Z`, with a bounded 0–100 UI display. Older
 unversioned snapshots retain their original display conversion, and changes across
 talent model versions are hidden.
 

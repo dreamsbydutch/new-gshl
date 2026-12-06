@@ -492,7 +492,7 @@ void test("completed prior-season awards seed the next season", async () => {
   );
 });
 
-void test("roster talent uses raw prior appearances and excludes the rated week's results", async () => {
+void test("equal NHL overalls and availability give equal talent despite different weekly results", async () => {
   const data = fixture(4, 4);
   data.seasons.unshift({
     id: "season-0",
@@ -595,9 +595,9 @@ void test("roster talent uses raw prior appearances and excludes the rated week'
     rowByTeamWeek(rows, "week-1", "team-a").powerTalent,
     rowByTeamWeek(rows, "week-1", "team-b").powerTalent,
   );
-  assert.ok(
-    Number(rowByTeamWeek(rows, "week-2", "team-a").powerTalent) >
-      Number(rowByTeamWeek(rows, "week-2", "team-b").powerTalent),
+  assert.equal(
+    rowByTeamWeek(rows, "week-2", "team-a").powerTalent,
+    rowByTeamWeek(rows, "week-2", "team-b").powerTalent,
   );
 });
 

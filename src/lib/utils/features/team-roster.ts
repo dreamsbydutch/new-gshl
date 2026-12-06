@@ -101,8 +101,41 @@ export function normalizeRosterPlayer(player: Player): Player {
 }
 
 /**
- * Builds a sorted roster for the current franchise team.
+ * Attach published NHL overalls and their league-wide competition ranks.
  */
+export function withNhlOveralls(
+  players: Player[] | undefined,
+  current: readonly NhlOverall[],
+  previous: readonly NhlOverall[],
+): Player[] | undefined {
+  if (!players) return undefined;
+  const grades = new Map<string, number>();
+  for (const row of previous) {
+    const grade = toNullableNumber(row.overallRating);
+    if (grade !== null) grades.set(row.playerId, grade);
+  }
+  for (const row of current) {
+    const grade = toNullableNumber(row.overallRating);
+    if (grade !== null) grades.set(row.playerId, grade);
+  }
+  const ranks = new Map<number, number>();
+  [...grades.values()]
+    .sort((a, b) => b - a)
+    .forEach((grade, index) => {
+      if (!ranks.has(grade)) ranks.set(grade, index + 1);
+    });
+  return players.map((player) => {
+    const overallRating = grades.get(player.id) ?? null;
+    return {
+      ...player,
+      overallRating,
+      overallRk: overallRating === null ? null : ranks.get(overallRating),
+    };
+  });
+}
+
+type NhlOverall = { playerId: string; overallRating?: string | number | null };
+
 export function buildCurrentRoster(
   players: Player[] | undefined,
   currentTeam: GSHLTeam | undefined,
