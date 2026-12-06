@@ -6,9 +6,9 @@ import {
   tradeFingerprint,
   tradeSources,
   playingTradeContract,
+  pendingTradeDrafts,
 } from "./lib/tradeTransaction";
 import { rebuildTeamLineup } from "./lib/teamLineup";
-import { toUtcTimestamp, utcTimestampToDateKey } from "./lib/timestamps";
 
 const tradeArgs = {
   seasonId: v.id("seasons"),
@@ -79,16 +79,12 @@ export const catalog = query({
           : [],
       )
       .sort((a, b) => a.name.localeCompare(b.name));
+    const drafts = pendingTradeDrafts(source.futureSeasons, args.effectiveDate);
     const picks = source.picks.flatMap((p) => {
-      const season = source.seasons.find((s) => s._id === p.seasonId);
+      const season = drafts.find((s) => s._id === p.seasonId);
       const team = source.teams.find((t) => t._id === p.gshlTeamId);
-      const draft = toUtcTimestamp(season?.draftStartAt);
-      const start = utcTimestampToDateKey(season?.startDate);
       return season &&
         team &&
-        start &&
-        start > args.effectiveDate &&
-        (draft === null || draft > Date.now()) &&
         !p.playerId &&
         !p.isSigning &&
         p.onClockStartedAt == null &&

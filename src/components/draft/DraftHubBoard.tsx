@@ -2,6 +2,17 @@
 
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
+import Link from "next/link";
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
   AlertTriangle,
   ArrowDown,
@@ -487,6 +498,98 @@ export function DraftHubBoard() {
         onUndoLastPick={() => void board.undoLastPick()}
       />
 
+      <Link href="/trade-evaluator" className="gshl-text-action">
+        Compare players and picks
+      </Link>
+      <details className="rounded-lg border bg-white p-3">
+        <summary className="cursor-pointer font-semibold">
+          Draft pick values · {board.state.season.name}
+        </summary>
+        <p className="my-2 text-sm">
+          Points estimate first-season value. The historical scale starts at
+          1,000 for the first pick, based on 863 rated GSHL selections from
+          2021–22 through 2025–26. Signing slots are excluded.
+        </p>
+        {board.pickValues.length ? (
+          <>
+            <p className="mb-2 text-sm">
+              {board.pickValues[0]?.adjusted
+                ? "The top and bottom 10% of the projected class adjust this season’s points range. Each end blends historical points with the group’s average NHL rating advantage over the first player outside the projected class. Picks follow the historical curve between those endpoints."
+                : "Showing historical points only. The eligible class needs a rated player beyond the final selection to estimate replacement value."}
+            </p>
+            <figure>
+              <figcaption className="text-sm">
+                Pick value in points. The gap between the lines reflects how
+                nearby selections performed across five completed contract-era
+                drafts, grouped by draft depth.
+              </figcaption>
+              <div className="my-2 h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={board.pickValues}
+                    margin={{ top: 8, right: 14, bottom: 6, left: 0 }}
+                  >
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="pick"
+                      type="number"
+                      domain={["dataMin", "dataMax"]}
+                      allowDecimals={false}
+                      name="Overall pick"
+                    />
+                    <YAxis width={44} />
+                    <Tooltip
+                      labelFormatter={(pick) => `Overall pick ${pick}`}
+                    />
+                    <Legend />
+                    <Line
+                      dataKey="trendPoints"
+                      name="Season baseline"
+                      stroke="#64748b"
+                      strokeDasharray="4 4"
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      dataKey="points"
+                      name="Estimated pick value"
+                      stroke="#0f766e"
+                      strokeWidth={2}
+                      dot={board.pickValues.length === 1}
+                      isAnimationActive={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </figure>
+            <div className="max-h-80 overflow-auto">
+              <table className="w-full text-right text-sm tabular-nums">
+                <caption className="sr-only">
+                  Estimated points by overall draft pick
+                </caption>
+                <thead className="sticky top-0 bg-white">
+                  <tr>
+                    <th>Round</th>
+                    <th>Overall pick</th>
+                    <th>Points</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {board.pickValues.map((row) => (
+                    <tr key={row.pick} className="border-t">
+                      <td>{row.round}</td>
+                      <th scope="row">{row.pick}</th>
+                      <td>{row.points}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : (
+          <p>No numbered draft picks are available.</p>
+        )}
+      </details>
       <section>
         <div className="mb-2">
           <h2 className="gshl-section-title">Best available</h2>

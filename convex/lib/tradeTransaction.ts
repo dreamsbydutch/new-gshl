@@ -1,7 +1,11 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { selectSeasonScope } from "../../src/lib/utils/domain/season-scope";
-import { getTorontoDate } from "../../src/lib/utils/domain/contracts";
+import {
+  getTorontoDate,
+  isPendingTradeDraft,
+  transferableContractKind as transferableKind,
+} from "../../src/lib/utils/domain/contracts";
 import { SALARY_CAP } from "../../src/lib/utils/domain/constants";
 import { toUtcTimestamp, utcTimestampToDateKey as day } from "./timestamps";
 
@@ -17,6 +21,19 @@ export type TradeRequest = {
   notes: string;
 };
 type Ctx = QueryCtx | MutationCtx;
+export function pendingTradeDrafts(seasons: Doc<"seasons">[], date: string) {
+  return seasons
+    .filter((s) => {
+      const start = day(s.startDate);
+      const draft = toUtcTimestamp(s.draftStartAt);
+      return (
+        start &&
+        start > date &&
+        isPendingTradeDraft(start, draft, getTorontoDate(), Date.now())
+      );
+    })
+    .slice(0, 2);
+}
 function bounded<T>(rows: T[], maximum: number, label: string): T[] {
   if (rows.length > maximum)
     throw Error(`${label} exceeds the supported trade scope`);
@@ -34,14 +51,6 @@ export function tradeFingerprint(request: TradeRequest) {
     pickIdsA: [...request.pickIdsA].sort(),
     pickIdsB: [...request.pickIdsB].sort(),
   });
-}
-function transferableKind(contract: Doc<"contracts">) {
-  return (
-    ["STANDARD", "EXTENSION"].includes(contract.contractType) &&
-    !["Buyout", "Trade", "Retired", "Injured"].includes(
-      contract.expiryStatus ?? "",
-    )
-  );
 }
 function signedDay(contract: Doc<"contracts">) {
   const value = contract.signingDate ?? contract.startDate;
@@ -327,6 +336,7 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
     fromTeamId: Id<"teams">;
     toTeamId: Id<"teams">;
   }> = [];
+  const tradeDrafts = pendingTradeDrafts(futureSeasons, request.effectiveDate);
   for (const id of pickIds) {
     const pick = pickById.get(id);
     const from = request.pickIdsA.includes(id) ? teamA : teamB;
@@ -335,6 +345,8 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
     const season = pick && seasonById.get(pick.seasonId);
     if (!pick || !pickTeam || teamOwner(pickTeam) !== teamOwner(from))
       throw Error("A selected pick no longer belongs to the sending team");
+    if (season && pendingDraft(season) && !tradeDrafts.includes(season))
+      throw Error("Only picks in the next two drafts can be traded");
     if (
       !season ||
       !pendingDraft(season) ||

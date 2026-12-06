@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
+import { calderPickPoints } from "./calder-pick-values";
 import { tryRankUniformImpactRows } from "../../integrations/ranking/uniform-impact";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
 import {
@@ -186,6 +187,14 @@ function createRankingEngineContext(
     console,
     RankingEngine: {},
     LeagueRuntime: {
+      calderPickPoints(seasonId: string) {
+        return calderPickPoints(
+          String(seasonId),
+          rankingRows.seasonRows,
+          rankingRows.draftPickRows,
+          rankingRows.playerNhlRows,
+        );
+      },
       readModel(name: string) {
         return models[name] ?? [];
       },
