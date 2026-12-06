@@ -51,11 +51,17 @@ void test("transaction picker offers only seasons with this player's Yahoo moves
     isActive: id === "empty",
     nhlOnly: id === "nhl",
   }));
-  const view = (playerId: string) => (
-    <ConvexProvider client={client}>
-      <PlayerTransactionList key={playerId} playerId={playerId} seasons={seasons} initialSeasonId="empty" />
-    </ConvexProvider>
-  );
+  const view = (playerId: string) =>
+    React.createElement(
+      ConvexProvider,
+      { client },
+      React.createElement(PlayerTransactionList, {
+        key: playerId,
+        playerId,
+        seasons,
+        initialSeasonId: "empty",
+      }),
+    );
   let renderer!: ReactTestRenderer;
   try {
     await act(async () => {
