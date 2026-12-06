@@ -9,7 +9,6 @@ import type {
   PlayerHistoryActivity,
 } from "@gshl-lib/types/player-history";
 
-type SeasonMoves = Record<string, PlayerTransaction[]>;
 const transactionCache = new Map<
   string,
   { at: number; moves: PlayerTransaction[] }
@@ -24,13 +23,13 @@ export function usePlayerTransactions(
   const key = playerId + ":" + seasonKey;
   const [state, setState] = useState<{
     key: string;
-    moves: SeasonMoves;
+    moves: Record<string, PlayerTransaction[]>;
     failed: boolean;
     loading: boolean;
   }>();
   useEffect(() => {
     let active = true;
-    const moves: SeasonMoves = {};
+    const moves: Record<string, PlayerTransaction[]> = {};
     let failed = false;
     async function load() {
       for (const seasonId of seasonKey.split(",").filter(Boolean)) {
