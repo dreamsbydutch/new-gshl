@@ -27,7 +27,7 @@ void test("prices equal talent on the pick scale and discounts contract costs fo
   const noDepth = buildTradeAssets(nextSeason, picks, players.slice(0, 2), []);
   assert.ok(noDepth.find((a) => a.id === "player-0")?.unpriced);
   const traded = buildTradeAssets(nextSeason, picks, players, [
-    { ...contract, expiryStatus: "Trade" as Contract["expiryStatus"] },
+    { ...contract, expiryStatus: "Trade" },
   ]);
   assert.deepEqual(traded, buildTradeAssets(nextSeason, picks, players, []));
   const shortCap = buildTradeAssets(nextSeason, picks, players, [
