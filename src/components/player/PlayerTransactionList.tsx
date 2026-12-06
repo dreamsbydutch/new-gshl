@@ -40,6 +40,7 @@ export function PlayerTransactionList({
     available[0];
   const season = selected?.season;
   const moves = selected?.moves ?? [];
+  const loading = !result || result.loading || history.isLoading;
 
   return (
     <section
@@ -73,12 +74,13 @@ export function PlayerTransactionList({
           Draft history could not be loaded.
         </p>
       )}
-      {moves.length === 0 &&
-      (!result || result.loading || history.isLoading) ? (
+      {loading && (
         <p role="status" className="text-sm text-slate-600">
           Loading transactions…
         </p>
-      ) : moves.length === 0 ? (
+      )}
+      {moves.length === 0 ? (
+        !loading &&
         !result?.failed &&
         !history.error && (
           <p className="text-sm text-slate-600">

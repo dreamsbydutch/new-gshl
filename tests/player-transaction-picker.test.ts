@@ -9,6 +9,10 @@ import { PlayerTransactionList } from "../src/components/player/PlayerTransactio
 void test("transaction picker offers only seasons with this player's Yahoo moves or draft picks", async (t) => {
   Object.assign(globalThis, { React });
   const client = new ConvexReactClient("https://fixture.convex.cloud");
+  let release!: () => void;
+  const delayedTrade = new Promise<void>((resolve) => {
+    release = resolve;
+  });
   t.mock.method(
     client,
     "query",
@@ -32,13 +36,13 @@ void test("transaction picker offers only seasons with this player's Yahoo moves
               : [],
         });
       const matches = args.playerId === "target" && args.seasonId === "trade";
-      return Promise.resolve({
+      return (matches ? delayedTrade : Promise.resolve()).then(() => ({
         moves:
           matches && args.cursor
             ? [{ transactionId: "move", kind: "trade", description: "Traded" }]
             : [],
         cursor: matches && !args.cursor ? "next" : null,
-      });
+      }));
     },
   );
   const seasons = ["empty", "trade", "draft", "nhl"].map((id) => ({
@@ -62,15 +66,21 @@ void test("transaction picker offers only seasons with this player's Yahoo moves
     await act(async () => {
       renderer = create(view("target"));
     });
-    assert.deepEqual(
-      renderer.root.findAllByType("option").map((o) => o.props.value),
-      ["trade", "draft"],
-    );
-    assert.equal(renderer.root.findByType("select").props.value, "trade");
+    assert.equal(renderer.root.findAllByProps({ role: "status" }).length, 1);
+    assert.equal(renderer.root.findByType("select").props.value, "draft");
     const select = renderer.root.findByType("select").props as {
       onChange: (event: { target: { value: string } }) => void;
     };
     act(() => select.onChange({ target: { value: "draft" } }));
+    await act(async () => {
+      release();
+      await delayedTrade;
+    });
+    assert.equal(renderer.root.findAllByProps({ role: "status" }).length, 0);
+    assert.deepEqual(
+      renderer.root.findAllByType("option").map((o) => o.props.value),
+      ["trade", "draft"],
+    );
     assert.equal(renderer.root.findByType("strong").children[0], "draft");
     await act(async () => {
       renderer.update(view("empty-player"));
