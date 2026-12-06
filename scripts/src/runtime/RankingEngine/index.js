@@ -2216,6 +2216,8 @@ var RankingEngine = RankingEngine || {};
       }),
     );
     var talentContext = componentContext.talentContext;
+    var slotPoints = LeagueRuntime.calderPickPoints(seasonId);
+    var legacyScale = ns.TuningConfig.draftSlot;
     var pickEntries = draftRows.map(function (row) {
       var teamKey = getTeamKey(row);
       var playerKey = getPlayerKey(row);
@@ -2241,7 +2243,10 @@ var RankingEngine = RankingEngine || {};
           getFirstFiniteNumber(splitRow, ["Rating"]) !== null
             ? getFirstFiniteNumber(splitRow, ["Rating"])
             : 0,
-        expectedRating: ns.TeamPure.expectedDraftRating(pickNumber, maxPick),
+        // Convert first-season opportunity points to Calder's legacy RS units.
+        expectedRating: slotPoints.has(pickNumber)
+          ? legacyScale.floor + legacyScale.span * slotPoints.get(pickNumber) / 1000
+          : ns.TeamPure.expectedDraftRating(pickNumber, maxPick),
       };
     });
     pickEntries.forEach(function (entry) {

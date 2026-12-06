@@ -748,8 +748,19 @@ It is a fixed retrospective benchmark fitted to eight recorded drafts, rather
 than a scale stretched between each season's strongest and weakest selections.
 See [the research](product/draft-slot-quality-curve.md) for coverage and validation.
 
-Calder's over-slot component uses the same actual regular-season total rating
-minus slot expectation as the draft page. The existing percentile combination
+For 2021–22 onward, the Draft Hub, trade evaluator and Calder share the
+first-season points model in `scripts/src/runtime/draft-pick-values.ts`.
+Calder reconstructs the pool from the preceding NHL season's overall ratings
+and the target draft's signing slots. This is a draft-time proxy. Rookies
+without prior ratings and differences between offseason and prior-season
+ratings can make it differ from the live board. With insufficient rated
+depth the model uses its contract-era historical curve. Earlier drafts use
+the fixed retrospective benchmark above.
+
+Calder converts points to legacy regular-season rating units with
+`draftSlot.floor + draftSlot.span * points / 1000` before subtracting the
+expectation from the player's actual legacy regular-season rating. The
+undiscounted chart supplies the points independently of trade date. The percentile combination
 and weights remain: over-slot value 31.5%, NHL value 24.5%, GSHL total 14%, and
 team production 30%, followed by the existing first-eight/later-picks weighting.
 Signings and selections missing regular-season ratings do not receive draft grades.
