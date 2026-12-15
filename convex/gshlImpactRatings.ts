@@ -1,3 +1,8 @@
+import {
+  MARKET_RATING_VERSION,
+  gshlPerformanceRating,
+  isGshlRatingPeriod,
+} from "../src/lib/utils/domain/gshl-performance-rating";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
@@ -319,6 +324,97 @@ export const rollbackBatch = mutationGeneric({
       updated: args.apply === true ? changes.length : 0,
       wouldUpdate: args.apply === true ? 0 : changes.length,
       already,
+    };
+  },
+});
+
+/** A full-row compare-and-set for the market model. The requested table
+ * determines the only fields this endpoint can change. */
+export const applyMarketBatch = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    table: v.string(),
+    apply: v.optional(v.boolean()),
+    rows: v.array(
+      v.object({
+        id: v.string(),
+        expected: v.record(v.string(), v.any()),
+        next: v.union(
+          v.object({ seasonRating: v.number() }),
+          v.object({
+            Rating: v.number(),
+            averageRating: v.number(),
+            ratingAppearances: v.number(),
+            ratingVersion: v.literal(MARKET_RATING_VERSION),
+          }),
+        ),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const nhl = args.table === "playerNhlStatLines";
+    authorize(
+      args.serverSecret,
+      nhl ? "playerDayStatLines" : args.table,
+      args.rows.map((r) => r.id),
+    );
+    const changes: { id: string; patch: Row; postimage: Row }[] = [];
+    for (const { id, expected, next } of args.rows) {
+      expectedIdentity(expected, id);
+      if (nhl !== "seasonRating" in next) throw Error("Wrong rating scope");
+      const patch: Row = { ...next };
+      if ("seasonRating" in next) {
+        if (
+          !Number.isFinite(next.seasonRating) ||
+          next.seasonRating < 0 ||
+          next.seasonRating > 100
+        )
+          throw Error("Invalid NHL season rating");
+      } else {
+        validNext({ ...next, ratingVersion: VERSION });
+        if (
+          (!next.ratingAppearances &&
+            (next.Rating !== 0 || next.averageRating !== 0)) ||
+          (next.ratingAppearances &&
+            Math.abs(
+              next.Rating / next.ratingAppearances - next.averageRating,
+            ) > 0.000011)
+        )
+          throw Error("Inconsistent market average");
+        if (args.table.startsWith("player") && isGshlRatingPeriod(args.table)) {
+          patch.performanceRating = gshlPerformanceRating(next, args.table);
+          patch.performanceValue = next.ratingAppearances ? next.Rating : null;
+          patch.performanceRatingVersion = MARKET_RATING_VERSION;
+        }
+      }
+      const normalized: unknown = ctx.db.normalizeId(args.table as never, id);
+      const current: unknown =
+        typeof normalized === "string"
+          ? await ctx.db.get(normalized as never)
+          : null;
+      if (!object(current))
+        throw Error("Rating source row missing or wrong table");
+      const postimage = { ...expected, ...patch };
+      if (equal(current, postimage)) continue;
+      if (!equal(current, expected))
+        throw Error("Rating source preimage changed");
+      changes.push({ id, patch, postimage });
+    }
+    if (args.apply)
+      for (const { id, patch, postimage } of changes) {
+        await ctx.db.patch(id as never, patch);
+        await syncPlayerDayPerformanceIndex(
+          ctx.db as never,
+          args.table,
+          id,
+          postimage,
+        );
+      }
+    return {
+      total: args.rows.length,
+      already: args.rows.length - changes.length,
+      updated: args.apply ? changes.length : 0,
+      wouldUpdate: args.apply ? 0 : changes.length,
     };
   },
 });

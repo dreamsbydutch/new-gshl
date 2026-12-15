@@ -18,7 +18,7 @@ import {
   rankUniformImpactSets,
   type UniformImpactRankingOptions,
 } from "../../integrations/ranking/uniform-impact";
-import type { ImpactTable } from "../ranking/uniform-impact";
+import { isUniformImpactVersion, type ImpactTable } from "../ranking/uniform-impact";
 import { shiftYahooDate } from "../yahoo/sync-cycle";
 
 export type DailyAggregationMode = "frequent" | "overnight";
@@ -249,7 +249,7 @@ export async function refreshDailySeasonAggregates(
   // Validate every rating before any write; no partial legacy/metadata-only publication.
   for (const rows of Object.values(sets))
     for (const row of rows ?? []) {
-      if (row.ratingVersion !== "gshl-category-impact-v3")
+      if (!isUniformImpactVersion(row.ratingVersion))
         throw Error("Missing daily aggregation v3 rating");
       ratingOutputFields(row);
     }

@@ -1,3 +1,4 @@
+import { marketForYear, periodValue } from "../../runtime/fantasy-market";
 import type { DatabaseRecord } from "../../integrations/data/records";
 import {
   attachPlayerDayCalendarExposure,
@@ -10,6 +11,10 @@ import {
 import { loadPeriodImpact, type PeriodImpactReference } from "./period-impact";
 
 export const UNIFORM_IMPACT_VERSION = "gshl-category-impact-v3";
+export const MARKET_VERSION = "gshl-category-impact-v3-market-v1";
+export function isUniformImpactVersion(version: unknown): boolean {
+  return version === UNIFORM_IMPACT_VERSION || version === MARKET_VERSION;
+}
 export const IMPACT_TABLES = [
   "playerDayStatLines",
   "playerWeekStatLines",
@@ -25,7 +30,7 @@ export type ImpactTable = (typeof IMPACT_TABLES)[number];
 export type ImpactFields = {
   Rating: number;
   averageRating: number;
-  ratingVersion: typeof UNIFORM_IMPACT_VERSION;
+  ratingVersion: typeof UNIFORM_IMPACT_VERSION | typeof MARKET_VERSION;
   ratingAppearances: number;
 };
 export type ImpactTotals = { value: number; appearances: number };
@@ -200,12 +205,27 @@ export async function scoreSeasonImpact(options: {
   weeks: Row[];
   days: Row[];
   tables: Partial<Record<ImpactTable, Row[]>>;
-  reference: PeriodImpactReference;
-  exposure: unknown;
+  reference?: PeriodImpactReference;
+  exposure?: unknown;
+  marketYear?: number;
 }): Promise<SeasonImpactScores> {
   const api = await loadPeriodImpact();
+  const goalieMinimum = text(options.season.legacyId) === "1" ? 1 : 2;
+  const market = options.marketYear
+    ? marketForYear(
+        options.marketYear,
+        options.season.categories as string[],
+        goalieMinimum,
+      )
+    : null;
+  const fields = (v: ImpactTotals): ImpactFields => ({
+    ...impactFields(v.value, v.appearances),
+    ratingVersion: market ? MARKET_VERSION : UNIFORM_IMPACT_VERSION,
+  });
   const schedules = new Map(
-    parsePlayerDayCalendarExposure(options.exposure).map((w) => [w.weekId, w]),
+    (market ? [] : parsePlayerDayCalendarExposure(options.exposure)).map(
+      (w) => [w.weekId, w],
+    ),
   );
   const weeks = new Map(options.weeks.map((w) => [impactId(w), w]));
   const categories = options.season.categories;
@@ -214,7 +234,7 @@ export async function scoreSeasonImpact(options: {
     !categories.every((x) => typeof x === "string")
   )
     throw Error("Canonical season category array required");
-  const goalieMinimum = text(options.season.legacyId) === "1" ? 1 : 2;
+
   const scores = new Map<ImpactTable, Map<string, ImpactFields>>(
     IMPACT_TABLES.map((t) => [t, new Map()]),
   );
@@ -224,8 +244,40 @@ export async function scoreSeasonImpact(options: {
     weekId: string,
     team: boolean,
     wholeWeek: boolean,
+    scope: "day" | "week" | "season" = "week",
   ): ImpactTotals {
     if (!days.length) return { value: 0, appearances: 0 };
+    if (market) {
+      if (!weeks.has(weekId)) throw Error("Unknown market week");
+      const b = block(days, team);
+      if (market.enabled.has("P")) b.raw.P = (b.raw.G ?? 0) + (b.raw.A ?? 0);
+      const defense = days.filter((d) => d.posGroup === "D").length;
+      const signature = JSON.stringify([
+        b.raw,
+        defense,
+        b.skaterAppearances,
+        b.goalieAppearances,
+        scope,
+        wholeWeek,
+      ]);
+      const previous = cache.get(signature);
+      if (previous) return previous;
+      const total = {
+        value:
+          100 *
+          periodValue(
+            b.raw,
+            b.skaterAppearances - defense,
+            defense,
+            b.goalieAppearances,
+            market,
+            wholeWeek ? "teamWeek" : scope,
+          ),
+        appearances: days.length,
+      };
+      cache.set(signature, total);
+      return total;
+    }
     const week = weeks.get(weekId),
       schedule = schedules.get(weekId);
     if (
@@ -255,7 +307,7 @@ export async function scoreSeasonImpact(options: {
     const signature = JSON.stringify([b, opts]);
     const previous = cache.get(signature);
     if (previous) return previous;
-    const result = api.scoreBlock(b, options.reference, opts);
+    const result = api.scoreBlock(b, options.reference!, opts);
     if (result.status !== "rated" || result.value === null)
       throw Error(
         `Unrated active block ${weekId}: ${result.reasons.join(", ")}`,
@@ -277,14 +329,11 @@ export async function scoreSeasonImpact(options: {
     for (const row of options.tables.playerDayStatLines ?? []) {
       const v =
         Number(row.GP ?? 0) === 1
-          ? evaluate([row], text(row.weekId), false, false)
+          ? evaluate([row], text(row.weekId), false, false, "day")
           : { value: 0, appearances: 0 };
       scores
         .get("playerDayStatLines")!
-        .set(
-          impactRowKey("playerDayStatLines", row),
-          impactFields(v.value, v.appearances),
-        );
+        .set(impactRowKey("playerDayStatLines", row), fields(v));
     }
     return { scores, careerSplits: new Map(), careerTotals: new Map() };
   }
@@ -300,27 +349,90 @@ export async function scoreSeasonImpact(options: {
     k: string,
     value: ImpactTotals,
   ) => addImpactTotals(map, new Map([[k, value]]));
-  for (const ds of pw.values()) {
+  const periodKey = (d: Row, split: boolean) =>
+    careerImpactKey(
+      { ...d, seasonType: seasonType(weeks.get(text(d.weekId))?.weekType) },
+      split,
+    );
+  // Season publications can trail live weeks. Only consume complete weekly
+  // blocks through the season row's recorded starter count.
+  function recordedBlocks(rows: Row[], target: unknown) {
+    if (
+      !market ||
+      target == null ||
+      target === "" ||
+      Number(target) === rows.length
+    )
+      return rows;
+    const n = Number(target);
+    if (!Number.isInteger(n) || n < 0 || n > rows.length)
+      throw Error("Season workload exceeds counted days");
+    const sorted = [...rows].sort((a, b) =>
+      impactDate(a.date).localeCompare(impactDate(b.date)),
+    );
+    if (n && sorted[n - 1]?.weekId === sorted[n]?.weekId)
+      throw Error("Season workload splits a week");
+    return sorted.slice(0, n);
+  }
+  function playerBlocks(split: boolean) {
+    const targets = new Map(
+      (
+        options.tables[
+          split ? "playerSplitStatLines" : "playerTotalStatLines"
+        ] ?? []
+      ).map((r) => [careerImpactKey(r, split), r.GS]),
+    );
+    const blocks = group(active, (d) => periodKey(d, split));
+    for (const [k, rows] of blocks) {
+      const recorded = recordedBlocks(rows, targets.get(k));
+      if (recorded.length) blocks.set(k, recorded);
+      else blocks.delete(k);
+    }
+    return blocks;
+  }
+  const splitBlocks = market ? playerBlocks(true) : pw;
+  const totalBlocks = market ? playerBlocks(false) : ptw;
+  for (const ds of splitBlocks.values()) {
     const d = ds[0]!;
     const w = weeks.get(text(d.weekId));
     if (!w) throw Error("Unknown source week");
     add(
       splitTotals,
       key(d.playerId, d.gshlTeamId, seasonType(w.weekType)),
-      evaluate(ds, text(d.weekId), false, false),
+      evaluate(ds, text(d.weekId), false, false, "season"),
     );
   }
-  for (const ds of ptw.values()) {
+  for (const ds of totalBlocks.values()) {
     const d = ds[0]!;
     const w = weeks.get(text(d.weekId));
     if (!w) throw Error("Unknown source week");
     add(
       playerTotals,
       key(d.playerId, seasonType(w.weekType)),
-      evaluate(ds, text(d.weekId), false, false),
+      evaluate(ds, text(d.weekId), false, false, "season"),
     );
   }
-  for (const ds of tw.values()) {
+  const teamPeriods = new Map(
+    (options.tables.teamSeasonStatLines ?? []).map((r) => [
+      key(r.gshlTeamId, seasonType(r.seasonType)),
+      r.GS,
+    ]),
+  );
+  const seasonTeams =
+    market && teamPeriods.size
+      ? group(
+          [
+            ...group(active, (d) =>
+              key(
+                d.gshlTeamId,
+                seasonType(weeks.get(text(d.weekId))?.weekType),
+              ),
+            ).entries(),
+          ].flatMap(([k, rows]) => recordedBlocks(rows, teamPeriods.get(k))),
+          (d) => key(d.gshlTeamId, d.weekId),
+        )
+      : tw;
+  for (const ds of seasonTeams.values()) {
     const d = ds[0]!;
     const w = weeks.get(text(d.weekId));
     if (!w) throw Error("Unknown source week");
@@ -360,7 +472,7 @@ export async function scoreSeasonImpact(options: {
       let value: ImpactTotals = { value: 0, appearances: 0 };
       if (table === "playerDayStatLines") {
         if (Number(row.GP ?? 0) === 1)
-          value = evaluate([row], text(row.weekId), false, false);
+          value = evaluate([row], text(row.weekId), false, false, "day");
       } else if (table === "playerWeekStatLines")
         value = evaluate(
           pw.get(key(row.playerId, row.weekId, row.gshlTeamId)) ?? [],
@@ -374,7 +486,13 @@ export async function scoreSeasonImpact(options: {
         value = playerTotals.get(careerImpactKey(row, false)) ?? value;
       else if (table === "teamDayStatLines") {
         const ds = td.get(key(row.gshlTeamId, impactDate(row.date))) ?? [];
-        value = evaluate(ds, text(ds[0]?.weekId ?? row.weekId), true, false);
+        value = evaluate(
+          ds,
+          text(ds[0]?.weekId ?? row.weekId),
+          true,
+          false,
+          "day",
+        );
       } else if (table === "teamWeekStatLines")
         value = evaluate(
           tw.get(key(row.gshlTeamId, row.weekId)) ?? [],
@@ -387,12 +505,14 @@ export async function scoreSeasonImpact(options: {
           teamTotals.get(key(row.gshlTeamId, seasonType(row.seasonType))) ??
           value;
       else continue;
-      scores
-        .get(table)!
-        .set(
-          impactRowKey(table, row),
-          impactFields(value.value, value.appearances),
-        );
+      if (
+        market &&
+        table !== "playerDayStatLines" &&
+        Number(row.GS) > 0 &&
+        !value.appearances
+      )
+        throw Error("Started stat line has no counted player days");
+      scores.get(table)!.set(impactRowKey(table, row), fields(value));
     }
   return { scores, careerSplits: splitTotals, careerTotals: playerTotals };
 }

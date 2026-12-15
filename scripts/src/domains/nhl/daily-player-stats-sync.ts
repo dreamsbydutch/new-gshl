@@ -1,3 +1,4 @@
+import { isUniformImpactVersion } from "../ranking/uniform-impact";
 import * as dataStore from "@gshl-lib/data/convex-store";
 import { promisify } from "node:util";
 import { execFile as execFileCallback } from "node:child_process";
@@ -1972,7 +1973,7 @@ export async function runDailyNhlPlayerStatSync(
   );
 
   for (const row of preparedRows) {
-    if (row.ratingVersion === "gshl-category-impact-v3") continue;
+    if (isUniformImpactVersion(row.ratingVersion)) continue;
     row.Rating =
       row.Rating === "" || row.Rating === null || row.Rating === undefined
         ? ("0" as PlayerDayStatLine["Rating"])

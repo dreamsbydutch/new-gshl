@@ -1,3 +1,8 @@
+import {
+  gshlPerformanceRating,
+  isGshlRatingPeriod,
+  MARKET_RATING_VERSION,
+} from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 import { env } from "@gshl-env";
@@ -315,6 +320,27 @@ function compactRecord(
   record: Record<string, unknown>,
 ): Record<string, unknown> {
   return toConvexValue(record) as Record<string, unknown>;
+}
+
+/** Keep the indexed display fields in the same write as the signed impact. */
+export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
+  const record = compactRecord(row);
+  if (record.ratingVersion !== MARKET_RATING_VERSION) return record;
+  const table = getConvexTableName(model);
+  if (!table.startsWith("player") || !isGshlRatingPeriod(table)) return record;
+  if (
+    typeof record.Rating !== "number" ||
+    !Number.isFinite(record.Rating) ||
+    !Number.isSafeInteger(record.ratingAppearances) ||
+    Number(record.ratingAppearances) < 0
+  )
+    throw Error("Incomplete market rating");
+  return {
+    ...record,
+    performanceRating: gshlPerformanceRating(record, table),
+    performanceValue: record.ratingAppearances ? record.Rating : null,
+    performanceRatingVersion: MARKET_RATING_VERSION,
+  };
 }
 
 export async function fetchModel<T extends AnyRow>(
@@ -697,7 +723,7 @@ export async function upsertAggregateRows<T extends AnyRow>(
       refs.maintenanceAggregateUpsert,
       serverArgs({
         table: getConvexTableName(model),
-        rows: rows.map((row) => compactRecord(row)),
+        rows: rows.map((row) => compactRatedRecord(model, row)),
       }),
     );
   } catch (error) {
@@ -812,7 +838,7 @@ export async function updateById<T extends AnyRow>(
     serverArgs({
       table: getConvexTableName(model),
       id,
-      data: compactRecord(data),
+      data: compactRatedRecord(model, data),
     }),
   );
 }
@@ -826,7 +852,7 @@ export async function upsertByCompositeKey<T extends AnyRow>(
   const args: Record<string, unknown> = {
     table: getConvexTableName(model),
     keyColumns: [...keyColumns],
-    rows: rows.map(compactRecord),
+    rows: rows.map((row) => compactRatedRecord(model, row)),
   };
   if (options.merge !== undefined) args.merge = options.merge;
   if (options.deleteMissing !== undefined) {

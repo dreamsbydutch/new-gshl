@@ -86,6 +86,7 @@ else {
     }));
     const rated = await rankRowsWithRankingEngine(rows, {
       dataModelName: "PlayerNHL",
+      legacyNhlComparison: true,
       dataContext: { playerNhlRows: rows },
       mutate: false,
     });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyBatch,
+  applyMarketBatch,
   rollbackBatch,
   readScopeIds,
   readInventory,
@@ -472,4 +473,50 @@ void test("rollback refuses changed postimages and ambiguous field absence repre
       /field presence/,
     );
     assert.deepEqual(f.get("line"), expected);
+  }));
+
+void test("market updates enforce authorization, row identity, scope and replay", async () =>
+  authenticated(async () => {
+    for (const table of [...tables, "playerNhlStatLines"]) {
+      const f = fixture(table);
+      const fields =
+        table === "playerNhlStatLines"
+          ? { seasonRating: 80 }
+          : { ...next, ratingVersion: "gshl-category-impact-v3-market-v1" };
+      const args = {
+        serverSecret: secret,
+        table,
+        rows: [{ id: "line", expected: f.expected, next: fields }],
+      };
+      await assert.rejects(
+        invokeMutation(applyMarketBatch, f.ctx, {
+          ...args,
+          serverSecret: "wrong",
+        }),
+        /Unauthorized/,
+      );
+      await assert.rejects(
+        invokeMutation(applyMarketBatch, f.ctx, {
+          ...args,
+          rows: [{ ...args.rows[0], expected: { ...f.expected, G: 99 } }],
+        }),
+        /preimage/,
+      );
+      assert.deepEqual(await invokeMutation(applyMarketBatch, f.ctx, args), {
+        total: 1,
+        already: 0,
+        updated: 0,
+        wouldUpdate: 1,
+      });
+      assert.deepEqual(f.get("line"), f.expected);
+      await invokeMutation(applyMarketBatch, f.ctx, { ...args, apply: true });
+      assert.equal(f.get("line")?.G, 2);
+      assert.equal(f.get("line")?.updatedAt, 123);
+      assert.deepEqual(await invokeMutation(applyMarketBatch, f.ctx, args), {
+        total: 1,
+        already: 1,
+        updated: 0,
+        wouldUpdate: 0,
+      });
+    }
   }));

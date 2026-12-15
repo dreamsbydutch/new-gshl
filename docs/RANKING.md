@@ -80,35 +80,38 @@ replacement-relative hockey value, workload and other explanatory statistics
 in their own named units. Those values can explain a rating but must not be
 presented as the 0–100 performance rating.
 
-### Current public GSHL performance scale
+### Current fantasy performance scale
 
-GSHL player and team performance ratings use a 0–100 historical comparison
-scale, versioned as `gshl-performance-rating-100-v1`. Every period has its own
-frozen reference, shared across teams, positions and seasons. A player-week's
-50 is the historical middle and 90 is approximately the top ten percent of
-the historical weekly reference. A new weak or strong week never refits the
-scale. Weekly values are computed from combined counted starter statistics,
-including pooled goalie workload, before comparison; daily ratings are neither
-added nor averaged to produce a weekly rating.
+NHL player seasons use today's categories for every year (G, A, P, PPP, SOG,
+HIT, BLK, W, GAA and SVP). GSHL days, weeks and seasons use the categories
+recorded on that GSHL season. The first two seasons exclude P. Plus/minus,
+penalty minutes, saves and shutouts contribute only in seasons that scored
+them. Career totals combine signed contributions from the applicable seasons.
 
-The weekly reference contains 65,238 played player-team weeks from completed
-2014–15 through 2025–26 seasons. Other period references use their published
-historical player/team contributions; careers use the October 24, 2026 snapshot.
-The daily reference is a deterministic stratified sample of 128 starter
-appearances per completed season (1,536 total), replayed against each season's
-frozen category-impact model. It is a sampled historical benchmark, not a
-percentile of today's live player pool. The checked-in reference includes
-sample counts, source hashes, sampling provenance and 1,001 quantile knots.
-Interpolation uses tied ranks, bounds results to 0–100 and gives the same
-contribution the same score in every year under this reference version.
+The market model compares a player with the same workload at the fringe of
+the roster pool. It estimates category supply from both the number of capable
+replacements and the chance of getting an event in a spot start. Surplus
+hits, blocks and shots above a player's third strongest category edge receive
+an additional supply-dependent discount. Waiver availability is estimated
+from NHL performance and roster depth. Actual free-agent lists are unavailable.
 
-Native statistics and signed `gshl-category-impact-v3` contribution units remain
-the internal calculation/persistence contract. Public stat queries and matchup
-projections expose the bounded `Rating` and retain raw units as `categoryImpact`.
-They do not convert averages into another rating. Missing, unplayed and
-incompatible old units are unrated. Updating the historical scale requires a
-new reference version; ordinary refreshes never rebuild it. NHL hockey value,
-Elo and salary units are separate measures and are not inputs to this scale.
+Frozen replacement profiles and matchup samples live in scripts/src/runtime.
+NHL seasons before 2022?23 use retrospective matchup samples, excluding the
+evaluated year. Later profiles use earlier matchups. Years after 2025?26
+reuse its frozen profile until a new calibration is published. Historical
+GSHL rules use their own matchup margins through 2019?20.
+
+Days and weeks score observed workloads against the distribution of matchup
+margins. Weeks pool counted starts and goalie workload before scoring. Player
+seasons spread production over a 26-week reference schedule. Team seasons
+combine weekly contributions. Each scope maps signed impact to a 0?100 grade
+with a fixed logistic scale and replacement at 50. A grade of 90 is a fixed
+impact threshold, not a live percentile. Unplayed GSHL lines are unrated.
+
+The stored version gshl-category-impact-v3-market-v1 uses hundredths of an
+expected matchup win. Public queries expose the grade and preserve raw impact
+as categoryImpact. Older v3 rows retain their historical percentile conversion.
+NHL hockey value, salaries and team power remain separate.
 
 ### Legacy ranking runtime
 
