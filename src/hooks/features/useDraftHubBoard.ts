@@ -5,6 +5,7 @@ import {
   filterDraftPlayerCatalog,
 } from "@gshl-utils/features/draft-board-list";
 import { useDraftSeason } from "./useDraftSeason";
+import { buildPickValues } from "@gshl-utils/features/draft-pick-values";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
@@ -266,6 +267,15 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
       latestNhlStatsByPlayer,
     ],
   );
+  const pickValues = useMemo(
+    () =>
+      buildPickValues(
+        (state?.picks ?? []).map(({ pick }) => pick),
+        catalog,
+        allPlayersQuery.data,
+      ),
+    [state?.picks, catalog, allPlayersQuery.data],
+  );
   const eligiblePlayers = useMemo(
     () =>
       filterDraftPlayerCatalog(catalog, {
@@ -405,6 +415,7 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
     nextUserPick,
     mockProjectionByPickId,
     eligiblePlayers,
+    pickValues,
     playerSortKey,
     playerSortDirection,
     setPlayerSort,

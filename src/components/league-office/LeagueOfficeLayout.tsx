@@ -56,6 +56,9 @@ export function LeagueOfficeLayout({
                 >
                   Draft classes
                 </Link>
+                <Link className="gshl-text-action" href="/trade-evaluator">
+                  Trade evaluator
+                </Link>
                 {navigation.showMockDraft ? (
                   <Link
                     className="gshl-text-action"

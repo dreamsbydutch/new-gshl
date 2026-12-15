@@ -53,7 +53,11 @@ export type {
 } from "@gshl-types";
 
 // Draft pick hooks
-export { useDraftPicks, useDraftPickPages } from "./useDraftPick";
+export {
+  useDraftTemplate,
+  useDraftPicks,
+  useDraftPickPages,
+} from "./useDraftPick";
 export {
   useDraftHubStatus,
   useDraftHubState,

@@ -9,7 +9,7 @@ import {
   playingTradeContract,
   type TradeRequest,
 } from "./lib/tradeTransaction";
-import { record } from "./trades";
+import { issueFuturePicks, record } from "./trades";
 import { getTorontoDate } from "../src/lib/utils/domain/contracts";
 import { projectTrade } from "./lib/tradeProjection";
 import type { Doc } from "./_generated/dataModel";
@@ -93,6 +93,47 @@ function fixture() {
   } as unknown as TradeRequest;
   return { f, request };
 }
+
+void test("a package can contain both upcoming drafts and cannot transfer a third draft", async () => {
+  const { f, request } = fixture();
+  const year = Number(request.effectiveDate.slice(0, 4));
+  for (const offset of [2, 3]) {
+    const id = "later" + offset;
+    f.put("seasons", id, {
+      year: year + offset,
+      name: id,
+      startDate: `${year + offset}-01-01`,
+      endDate: `${year + offset}-12-31`,
+    });
+    for (const side of ["A", "B"])
+      f.put("teams", id + side, {
+        seasonId: id,
+        franchiseId: "franchise" + side,
+      });
+    f.put("draftPicks", id, {
+      seasonId: id,
+      gshlTeamId: id + "A",
+      originalTeamId: id + "A",
+      round: 1,
+      pick: 1,
+      isSigning: false,
+    });
+  }
+  const proposal = {
+    ...request,
+    playerIdsA: [],
+    playerIdsB: [],
+    pickIdsA: ["A1", "later2"] as TradeRequest["pickIdsA"],
+  };
+  await prepareTrade(f.ctx, proposal);
+  await assert.rejects(
+    prepareTrade(f.ctx, {
+      ...proposal,
+      pickIdsA: ["later3"] as TradeRequest["pickIdsA"],
+    }),
+    /next two drafts/,
+  );
+});
 
 void test("live contract signing instants use the Toronto trade date", () => {
   const contract = {
@@ -318,4 +359,84 @@ void test("rejects active draft clocks, missing receiving teams and overlapping 
     assert.equal(f.rows("trades").length, 0);
     assert.equal(f.get("contractA")?.ownerId, "ownerA");
   }
+});
+
+void test("commissioner can issue unnumbered picks, trade one, and rerun issuance without changing its owner", async () => {
+  const { f, request } = fixture();
+  const year = Number(request.effectiveDate.slice(0, 4)) + 2;
+  for (const side of ["A", "B"])
+    f.put("franchises", "franchise" + side, {
+      ...f.get("franchise" + side),
+      isActive: true,
+    });
+  const args = {
+    activeSeasonId: "current",
+    year: String(year),
+    startDate: year + "-10-01",
+    endDate: year + 1 + "-04-20",
+  };
+  f.signIn(null);
+  await assert.rejects(invokeMutation(issueFuturePicks, f.ctx, args));
+  f.signIn("commissioner");
+  assert.deepEqual(await invokeMutation(issueFuturePicks, f.ctx, args), {
+    created: 30,
+  });
+  const season = f.rows("seasons").find((s) => s.year === String(year))!;
+  const team = (side: string) =>
+    f
+      .rows("teams")
+      .find(
+        (t) =>
+          t.seasonId === season._id && t.franchiseId === "franchise" + side,
+      )!._id;
+  const pick = f
+    .rows("draftPicks")
+    .find(
+      (p) =>
+        p.seasonId === season._id &&
+        p.gshlTeamId === team("A") &&
+        p.round === 2,
+    )!;
+  assert.equal(pick.pick, null);
+  f.put("draftPicks", pick._id, { ...pick, round: "02" });
+  const proposal = {
+    ...request,
+    playerIdsA: [],
+    playerIdsB: [],
+    pickIdsA: [pick._id] as TradeRequest["pickIdsA"],
+    pickIdsB: [],
+  };
+  await execute(f, proposal);
+  assert.equal(f.get(pick._id)?.gshlTeamId, team("B"));
+  assert.equal(f.get(pick._id)?.originalTeamId, team("A"));
+  assert.deepEqual(await invokeMutation(issueFuturePicks, f.ctx, args), {
+    created: 0,
+  });
+  assert.equal(f.get(pick._id)?.gshlTeamId, team("B"));
+  await assert.rejects(prepareTrade(f.ctx, proposal), /no longer belongs/);
+  await assert.rejects(
+    invokeMutation(issueFuturePicks, f.ctx, {
+      ...args,
+      year: String(year + 1),
+    }),
+    /next two/,
+  );
+});
+
+void test("issuance checks NHL reference collisions against the season's canonical end year", async () => {
+  const { f, request } = fixture();
+  const base = Number(request.effectiveDate.slice(0, 4));
+  f.put("seasons", "current", { ...f.get("current"), year: String(base + 1) });
+  f.put("seasons", "future", { ...f.get("future"), year: String(base + 2) });
+  f.put("seasons", "reference", { nhlOnly: true, year: String(base + 3) });
+  await assert.rejects(
+    invokeMutation(issueFuturePicks, f.ctx, {
+      activeSeasonId: "current",
+      year: String(base + 2),
+      startDate: base + 2 + "-10-01",
+      endDate: base + 3 + "-04-20",
+    }),
+    /NHL reference season/,
+  );
+  assert.equal(f.rows("seasons").length, 3);
 });

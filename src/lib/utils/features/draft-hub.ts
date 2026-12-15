@@ -326,10 +326,11 @@ export function resolveDraftClockState(
     activeIndex >= 0 ? (liveDraftPicks[activeIndex] ?? null) : null;
   const recentPicks = [...completedPicks].reverse().slice(0, pickLimit);
 
-  if (orderedPicks.length === 0 || !draftStartAt) {
+  const waitingForOrder = liveDraftPicks.some((p) => !Number(p.pick));
+  if (orderedPicks.length === 0 || !draftStartAt || waitingForOrder) {
     return {
       status: "unavailable",
-      activePick,
+      activePick: waitingForOrder ? null : activePick,
       completedCount: completedPicks.length,
       remainingCount: liveDraftPicks.length - completedPicks.length,
       clockStartedAt: null,

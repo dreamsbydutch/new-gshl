@@ -15,6 +15,7 @@ import { validateAuthUserOwnerLink } from "./lib/authUserOwnerLink";
 import {
   deriveContractCreationTerms,
   getEffectiveSigningStatus,
+  tradeSigningDay,
 } from "../src/lib/utils/domain/contracts";
 import { signContract } from "./lib/contractSigningTransaction";
 import {
@@ -116,6 +117,13 @@ async function rows(
     take?: number;
   },
 ): Promise<Record<string, any>[]> {
+  const serialize = (row: Row) => {
+    const result = publicRow(row);
+    if (table === "contracts") {
+      result.tradeSigningDate = tradeSigningDay(toUtcTimestamp(row.signingDate ?? row.startDate));
+    }
+    return result;
+  };
   const where = { ...args.where };
   if ("id" in where && typeof where.id === "string") {
     try {
@@ -129,7 +137,7 @@ async function rows(
             table,
             table === "seasons" ? selectSeasonScope([row]) : [row],
             { ...args, where },
-          ).map(publicRow)
+          ).map(serialize)
         : [];
     } catch {
       return [];
@@ -154,7 +162,7 @@ async function rows(
     }).map(publicRow);
   }
   return (await readCompatibilityRows(ctx, table, { ...args, where })).map(
-    publicRow,
+    serialize,
   );
 }
 

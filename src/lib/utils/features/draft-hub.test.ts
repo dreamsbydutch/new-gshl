@@ -547,3 +547,13 @@ void test("allows only the active owner before expiry and commissioner after exp
     true,
   );
 });
+
+void test("unnumbered trade picks do not start the draft clock", () => {
+  const state = resolveDraftClockState(
+    [pick("issued", 0)],
+    start,
+    new Date("2026-09-02T01:00:00Z"),
+  );
+  assert.equal(state.status, "unavailable");
+  assert.equal(state.activePick, null);
+});

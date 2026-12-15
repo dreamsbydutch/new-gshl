@@ -28,6 +28,27 @@ type ContractComparableValue = Date | number | string | null | undefined;
 
 type ReservedCapBySeason = ReadonlyMap<string, number>;
 
+export function transferableContractKind(contract: {
+  contractType: string | readonly string[];
+  expiryStatus?: string | null;
+}) {
+  return (
+    ["STANDARD", "EXTENSION"].includes(String(contract.contractType)) &&
+    !["Buyout", "Trade", "Retired", "Injured"].includes(
+      contract.expiryStatus ?? "",
+    )
+  );
+}
+
+export function isPendingTradeDraft(
+  start: string | null,
+  draft: number | null,
+  date: string,
+  now: number,
+) {
+  return Boolean(start && start > date && (draft === null || draft > now));
+}
+
 const NON_PLAYING_CONTRACT_STATUSES = new Set<string>([
   String(ContractStatus.BUYOUT),
   String(ContractStatus.RETIRED),
@@ -50,6 +71,15 @@ export function getTorontoDate(referenceDate: Date = new Date()): string {
   const value = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((part) => part.type === type)?.value ?? "";
   return `${value("year")}-${value("month")}-${value("day")}`;
+}
+
+/** Imported midnight dates retain their key; live signings use Toronto time. */
+export function tradeSigningDay(instant: number | null): string | null {
+  if (instant === null || !Number.isFinite(instant)) return null;
+  const date = new Date(instant);
+  return instant % 86400000 === 0
+    ? date.toISOString().slice(0, 10)
+    : getTorontoDate(date);
 }
 
 /** Free agency opens on the first Toronto date after the signing deadline. */
@@ -289,11 +319,17 @@ export function isDraftBoundAfterSecondContract<
     startDate?: Date | string | number | null;
     endDate?: Date | string | number | null;
   },
->(playerId: string, signingSeason: TSeason, contracts: readonly TContract[]): boolean {
+>(
+  playerId: string,
+  signingSeason: TSeason,
+  contracts: readonly TContract[],
+): boolean {
   const dateKey = (value: Date | string | number | null | undefined) => {
     if (typeof value === "number") {
       const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+      return Number.isNaN(date.getTime())
+        ? null
+        : date.toISOString().slice(0, 10);
     }
     return normalizeDateOnlyValue(value);
   };
@@ -308,9 +344,7 @@ export function isDraftBoundAfterSecondContract<
     ) {
       return false;
     }
-    const expiryDate = dateKey(
-      contract.expiryDate ?? contract.capHitEndDate,
-    );
+    const expiryDate = dateKey(contract.expiryDate ?? contract.capHitEndDate);
     return Boolean(
       expiryDate &&
         expiryDate <= seasonEnd &&

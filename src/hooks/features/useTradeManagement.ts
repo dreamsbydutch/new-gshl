@@ -3,12 +3,17 @@ import { useState } from "react";
 import { useSeasons } from "../main/useSeason";
 import { useTeams } from "../main/useTeam";
 import { useTrades } from "../main/useTrades";
+import { tradeDraftWindow } from "@gshl-utils/domain/trade-draft-window";
 import { getTorontoDate } from "@gshl-utils/domain/contracts";
 import type { TradeReviewInput } from "@gshl-lib/types/trades";
 
 export function useTradeManagement() {
   const seasons = useSeasons();
   const season = seasons.data.find((s) => s.isActive);
+  const window = tradeDraftWindow(seasons.data, getTorontoDate(), Date.now());
+  const upcoming = [window.season, window.following].flatMap((d) =>
+    d ? [{ year: d.startDate.slice(0, 4), configured: Boolean(d.id) }] : [],
+  );
   const teamsQuery = useTeams({
     seasonId: season?.id,
     enabled: Boolean(season),
@@ -92,6 +97,33 @@ export function useTradeManagement() {
       picks: (remote.catalog?.picks ?? []).filter((p) => p.ownerId === owner),
     };
   });
+  async function issueDraft(
+    year: string,
+    startDate?: string,
+    endDate?: string,
+  ) {
+    if (!season) return;
+    setError("");
+    setMessage("");
+    try {
+      const result = await remote.issuePicks.mutateAsync({
+        activeSeasonId: season.id,
+        year,
+        startDate,
+        endDate,
+      });
+      setMessage(
+        year +
+          " draft ready for trades. " +
+          result.created +
+          " new picks issued.",
+      );
+    } catch (error) {
+      setError(
+        error instanceof Error ? error.message : "Could not issue draft picks.",
+      );
+    }
+  }
   function startReview() {
     setError("");
     setMessage("");
@@ -131,6 +163,9 @@ export function useTradeManagement() {
   }
   return {
     season,
+    upcoming,
+    issueDraft,
+    issuing: remote.issuePicks.isPending,
     teams,
     sides,
     effectiveDate,
