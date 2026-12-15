@@ -3,6 +3,9 @@
 This is the behavior contract for GSHL ratings and weekly power. Implementation
 details that can be discovered directly from code are intentionally omitted.
 
+For the published fantasy and keeper models, see the
+[ratings handoff](RATINGS-HANDOFF.md) for entry points, decisions and a worked comparison.
+
 ## Source and runtime
 
 The local calculation files live under

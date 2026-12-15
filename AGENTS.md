@@ -98,3 +98,5 @@ exactly what ran, what did not run, and pre-existing failures.
 Start with [README.md](README.md). Read [docs/OPERATIONS.md](docs/OPERATIONS.md)
 only for runtime setup or production operations and
 [docs/RANKING.md](docs/RANKING.md) only for ranking/power behavior.
+For fantasy stat lines, keeper overall or base salary, start with the
+[ratings handoff](docs/RATINGS-HANDOFF.md) for the active paths and audit method.
