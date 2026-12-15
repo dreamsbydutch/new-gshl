@@ -1,3 +1,4 @@
+import { isUniformImpactVersion } from "../ranking/uniform-impact";
 import { randomUUID } from "node:crypto";
 import pLimit from "p-limit";
 import { addDays, format, isAfter, parseISO } from "date-fns";
@@ -1495,7 +1496,7 @@ export async function refreshYahooPlayerDayRatings(
   );
   for (const row of rows)
     if (
-      row.ratingVersion !== "gshl-category-impact-v3" ||
+      !isUniformImpactVersion(row.ratingVersion) ||
       typeof row.Rating !== "number" ||
       !Number.isFinite(row.Rating) ||
       typeof row.averageRating !== "number" ||

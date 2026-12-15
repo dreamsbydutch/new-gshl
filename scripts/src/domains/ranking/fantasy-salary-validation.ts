@@ -51,6 +51,7 @@ function engineRow(
 async function rate(rows: EngineRow[]) {
   return (await rankRowsWithRankingEngine(rows, {
     dataModelName: "PlayerNHL",
+    legacyNhlComparison: true,
     dataContext: { playerNhlRows: rows },
     mutate: false,
   })) as EngineRow[];

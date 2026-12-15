@@ -6,7 +6,7 @@ import * as store from "../data/convex-store";
 import type { DatabaseRecord } from "../data/records";
 import {
   careerImpactKey,
-  fitSeasonImpactReference,
+  MARKET_VERSION,
   impactFields,
   impactId,
   impactRowKey,
@@ -17,7 +17,6 @@ import {
   type UniformImpactInputs,
 } from "../../domains/ranking/uniform-impact";
 import { composePublishedCareerImpacts } from "../../domains/ranking/career-impact";
-import { ensureTargetCalendarExposure } from "./target-calendar-exposure";
 
 export async function readUniformImpactInputs(
   configPath: string,
@@ -101,7 +100,10 @@ export async function rankUniformImpactSets(
   sets: Partial<Record<ImpactTable, DatabaseRecord[]>>,
   options: UniformImpactRankingOptions = {},
 ): Promise<boolean> {
-  if (!(await hasUniformImpactConfiguration())) {
+  if (
+    process.env.GSHL_IMPACT_REFERENCE_CONFIG &&
+    !(await hasUniformImpactConfiguration())
+  ) {
     throw Error(
       "Uniform impact reference missing; refusing legacy GSHL rating calculation",
     );
@@ -125,11 +127,6 @@ export async function rankUniformImpactSets(
         rows?.some((row) => row.seasonId === impactId(s)),
     ),
   );
-  const inputs = targets.length
-    ? await readUniformImpactInputs(
-        process.env.GSHL_IMPACT_REFERENCE_CONFIG || UNIFORM_IMPACT_CONFIG_PATH,
-      )
-    : null;
   const weeks = targets.length
     ? await store.fetchModel<DatabaseRecord>("Week")
     : [];
@@ -158,24 +155,12 @@ export async function rankUniformImpactSets(
             seasonId,
             sw.map(impactId),
           ));
-    const reference = await fitSeasonImpactReference(
-      inputs!,
-      seasonId,
-      season.categories as string[],
-    );
-    const targetExposure = await ensureTargetCalendarExposure(
-      inputs!.exposure,
-      sw,
-      [season],
-      days,
-    );
     const result = await scoreSeasonImpact({
       season,
       weeks: sw,
       days,
       tables: scoped,
-      reference,
-      exposure: targetExposure,
+      marketYear: Number(season.year),
     });
     for (const [table, rows] of Object.entries(scoped))
       for (const row of rows ?? []) {
@@ -200,6 +185,7 @@ export async function rankUniformImpactSets(
               ? { gshlTeamId: parts[1], seasonType: parts[2] }
               : { seasonType: parts[1] }),
             ...impactFields(value.value, value.appearances),
+            ratingVersion: MARKET_VERSION,
           });
         }
     }

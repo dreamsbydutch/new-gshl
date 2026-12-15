@@ -98,6 +98,12 @@ const timestampValue = optionalNullable(requiredTimestampValue);
 const dateOnlyValue = timestampValue;
 const dateKeyValue = optionalNullableString;
 
+const playerPerformanceFields = {
+  performanceRating: optionalNullableNumber,
+  performanceRatingVersion: optionalNullableString,
+  performanceValue: optionalNullableNumber,
+} satisfies TableShape;
+
 const statFields = {
   days: statValue,
   GP: statValue,
@@ -899,6 +905,7 @@ export default defineSchema({
       opp: optionalNullableString,
       score: optionalNullableString,
       ...statFields,
+      ...playerPerformanceFields,
     },
     [
       "seasonId",
@@ -929,6 +936,7 @@ export default defineSchema({
       opp: optionalNullableString,
       score: optionalNullableString,
       ...statFields,
+      ...playerPerformanceFields,
       sourcePlayerDayId: stringValue,
       sourceKey: stringValue,
       ratingRank: optionalNullableNumber,
@@ -993,6 +1001,7 @@ export default defineSchema({
       posGroup: stringValue,
       nhlTeam: optionalNullableStringArray,
       ...statFields,
+      ...playerPerformanceFields,
     },
     [
       "seasonId",
@@ -1015,6 +1024,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
+      ...playerPerformanceFields,
     },
     [
       "seasonId",
@@ -1035,6 +1045,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
+      ...playerPerformanceFields,
     },
     [
       "seasonId",
@@ -1053,6 +1064,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
+      ...playerPerformanceFields,
     },
     [
       "gshlTeamId",
@@ -1071,6 +1083,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
+      ...playerPerformanceFields,
     },
     ["playerId", "seasonType", ["playerId", "seasonType"]],
   ),

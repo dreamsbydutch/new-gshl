@@ -2,6 +2,19 @@ import reference from "./gshl-performance-rating-reference.json";
 
 export const GSHL_PERFORMANCE_RATING_VERSION = reference.version;
 export type GshlRatingPeriod = keyof typeof reference.periods;
+export const MARKET_RATING_VERSION = "gshl-category-impact-v3-market-v1";
+// Signed hundredths of an expected win at a 90 grade. Replacement is 50.
+const marketAnchors: Record<GshlRatingPeriod, number> = {
+  playerDayStatLines: 8,
+  playerWeekStatLines: 13,
+  playerSplitStatLines: 183.81563645880168,
+  playerTotalStatLines: 183.81563645880168,
+  playerCareerSplitStatLines: 500,
+  playerCareerTotalStatLines: 1000,
+  teamDayStatLines: 22,
+  teamWeekStatLines: 48,
+  teamSeasonStatLines: 650,
+};
 type RatingSource = {
   Rating?: unknown;
   ratingVersion?: unknown;
@@ -38,6 +51,13 @@ export function gshlPerformanceRating(
     numeric(row.ratingAppearances) ??
     numeric(period === "playerDayStatLines" ? row.GP : row.GS);
   if (!(appearances !== null && appearances > 0)) return null;
+  if (row.ratingVersion === MARKET_RATING_VERSION) {
+    return (
+      Math.round(
+        10000 / (1 + Math.exp((-Math.log(9) * value) / marketAnchors[period])),
+      ) / 100
+    );
+  }
   const values = reference.periods[period].knots;
   if (value < values[0]!) return 0;
   if (value > values[values.length - 1]!) return 100;

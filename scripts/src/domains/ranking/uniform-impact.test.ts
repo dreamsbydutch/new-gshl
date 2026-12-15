@@ -367,3 +367,45 @@ test("team blocks keep skater time and goalie offense out of team goalie/skater 
     clean.scores.get("teamWeekStatLines")!.get("tw"),
   );
 });
+
+test("market periods use only recorded starters and restore historical points", async () => {
+  const days = [
+    day("a", "w1", "2025-01-01", "t", 1),
+    day("b", "w2", "2025-01-08", "t", 2),
+    day("bench", "w1", "2025-01-02", "t", 5, "BN"),
+  ];
+  const options = {
+    season: { _id: "s", categories: ["G", "A"] },
+    weeks,
+    days,
+    marketYear: 2026,
+    tables: {
+      playerDayStatLines: days,
+      playerWeekStatLines: [
+        { _id: "w", weekId: "w1", playerId: "p", gshlTeamId: "t" },
+      ],
+      playerTotalStatLines: [
+        { _id: "s", playerId: "p", seasonType: "RS", GS: 1 },
+      ],
+    },
+  };
+  const { scores } = await scoreSeasonImpact(options);
+  const daily = scores.get("playerDayStatLines")!.get("a")!;
+  assert.equal(daily.ratingVersion, "gshl-category-impact-v3-market-v1");
+  assert.equal(
+    daily.Rating,
+    scores.get("playerWeekStatLines")!.get("w")!.Rating,
+  );
+  assert.equal(
+    scores.get("playerTotalStatLines")!.get("s")!.ratingAppearances,
+    1,
+  );
+  assert.ok(
+    scores.get("playerDayStatLines")!.get("bench")!.Rating > daily.Rating,
+  );
+  const other = await scoreSeasonImpact({ ...options, days: days.slice(0, 1) });
+  assert.deepEqual(
+    other.scores.get("playerTotalStatLines"),
+    scores.get("playerTotalStatLines"),
+  );
+});
