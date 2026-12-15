@@ -1733,3 +1733,22 @@ without network or league writes. See their `--help` and
   challenge clearance when Yahoo rejects direct requests.
 - The NHL helper scripts assume the target `PlayerDayStatLine` rows already
   exist before daily stat refreshes are applied.
+
+## Keeper price publication
+
+Use `scripts/src/commands/ratings/publish-keepers.ts` for a reviewed annual
+price snapshot. Its help describes the required inputs. Preview reads the
+active season, NHL history since 2009, club games and player profiles.
+Check the season, eligible population, missing grades, salary distribution
+and outliers. Keep the private plan and a byte-verified independent copy
+outside version control. The plan contains the original publication fields.
+
+Preflight replays the reviewed model, checks source drift and validates
+each batch without writing. Apply repeats preflight, updates active profiles
+and anyone with a current NHL line, and verifies the resulting fields.
+Each transaction pairs profile overall, rank and base salary with the
+current NHL line's overall and base salary where present. Signed contracts,
+season grades and prior lines stay untouched. After interruption, repeat
+preflight with the same plan and resume only if it passes. Verify again
+against a fresh snapshot. A changed source requires a new review. Routine
+season rating backfills leave the price snapshot alone.
