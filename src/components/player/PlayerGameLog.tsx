@@ -1,10 +1,34 @@
 "use client";
+import { Component, type ReactNode } from "react";
 import { usePlayerGameRatings } from "@gshl-hooks/main/usePlayerStats";
 import { usePlayerGameLog } from "@gshl-hooks/main/usePlayerGameLog";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import type { Season } from "@gshl-types";
 import { playerGameLogColumns } from "@gshl-utils/features/player-game-log";
+export class GameLogBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (
+      <div role="alert" className="text-sm text-slate-600">
+        Game logs could not be loaded.{" "}
+        <button
+          type="button"
+          className="underline"
+          onClick={() => this.setState({ failed: false })}
+        >
+          Try again
+        </button>
+      </div>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
 export function PlayerGameLog({
   nhlApiId,
   playerId,
@@ -18,7 +42,7 @@ export function PlayerGameLog({
 }) {
   const query = usePlayerGameLog(nhlApiId);
   const year = (query.data?.seasonId ?? 0) % 10000;
-  const ratings = usePlayerGameRatings(
+  const { ratings, error: ratingsError } = usePlayerGameRatings(
     playerId,
     seasons.find((s) => Number(s.year) === year)?.id,
   );
@@ -26,7 +50,16 @@ export function PlayerGameLog({
   if (!query.data)
     return (
       <p role="status" className="text-sm text-slate-500">
-        {query.error ?? "No NHL game log is available for this player."}
+        {query.error ? (
+          <>
+            NHL game logs are temporarily unavailable.{" "}
+            <button type="button" className="underline" onClick={query.retry}>
+              Try again
+            </button>
+          </>
+        ) : (
+          "No NHL game log is available for this player."
+        )}
       </p>
     );
   const { seasonId, gameLog } = query.data;
@@ -44,6 +77,11 @@ export function PlayerGameLog({
           {String(seasonId).slice(0, 4)}–{String(seasonId).slice(6)}
         </span>
       </h3>
+      {ratingsError && (
+        <p role="status" className="text-xs text-slate-500">
+          Some game ratings are unavailable.
+        </p>
+      )}
       {query.error && (
         <p role="status" className="text-xs text-slate-500">
           {query.error}
