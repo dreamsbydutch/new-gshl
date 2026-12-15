@@ -67,6 +67,9 @@ backups out of Git. A code revert leaves published values in place.
 
 ## Worked audit — Boldy and Gauthier
 
+The [follow-up matchup and roster study](RATINGS-VALIDATION.md) tests the
+alternatives below. It recommends a prospective comparison before repricing.
+
 The question was whether discounting concentrated peripherals also
 undervalues strong scorers who contribute across categories. Use the
 players as diagnostic examples. Avoid fitting the model to their order.

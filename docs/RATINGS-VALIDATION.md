@@ -1,0 +1,155 @@
+# Testing the specialist discount and lineup flexibility
+
+December 15, 2026 · [Model and publication baseline](RATINGS-HANDOFF.md)
+
+**Decision.** Keep published prices. Compare one candidate in parallel
+through the remaining regular season. Retain every supply weight and the
+current hits penalty. Halve only the additional penalty on excess shots
+and blocks. Avoid a separate scoring bonus. Keep the positional model.
+The small gains below concern matchup prediction. They do not establish
+that a different keeper salary produces fairer contracts.
+
+## Matchup tests
+
+Used 661 completed regular-season matchups ending in 2023–2026 and 70
+completed games from the first ten weeks of 2026–27. All seven summed
+skater categories reconciled with team totals. Official scores determine
+the winner, including the home tiebreak. Goalie results enter the outcome.
+Only skater inputs vary between alternatives.
+
+For each test year, estimate replacement and matchup margins with
+`fit` using the preceding NHL season and only earlier GSHL games.
+The first reference season ends in 2021. Use 2022 as the first calibration
+year. Give skaters with at least 30 prior NHL games a common 70-game
+workload at their prior rates. Score with the market formula and substitute
+each candidate at `adjustForSpotStarts`. Missing or changed position groups
+contribute zero above replacement. Prior rates covered 95.8% of counted
+skater starts. This tests the scoring rule independently of keeper age,
+eligibility and contract assumptions.
+
+Fit a linear probability model each year on earlier seasons with an
+intercept, home minus away volume and difference in summed skater impact.
+Clip probabilities to 0–1. The workload test weights impact by actual starts
+and uses the same starts in every variant. This is retrospective. The
+pregame test uses only the previous regular-season week's starters, once
+each, and excludes openers. It has 694 games. Brier score is mean squared
+error for the home win probability. Lower is better within each column.
+
+| Variation | Actual workload | Pregame | Changed base prices | Absolute change ≥ $250k |
+| --- | ---: | ---: | ---: | ---: |
+| Published rule | 0.187745 | 0.218132 | 0 | 0 |
+| Waive extra penalty for scorers | 0.187757 | 0.218066 | 275 | 5 |
+| Restore peripheral credit in proportion to scoring | 0.187682 | 0.217969 | — | — |
+| Halve extra penalty on shots and blocks | 0.187599 | 0.217833 | 188 | 2 |
+| Halve all three extra penalties | 0.187471 | 0.217668 | 252 | 13 |
+| Remove extra penalty on blocks | 0.187520 | 0.217654 | 203 | 7 |
+| Remove all three extra penalties | 0.187196 | 0.217271 | 318 | 68 |
+| Remove supply weighting and extra penalties | 0.187241 | 0.216686 | — | — |
+
+Scorers in the waiver test beat replacement in points and at least two
+other scoring categories. Proportional relief restores positive peripheral
+edges toward their unweighted values by the ratio of positive points edge
+to the largest positive peripheral edge, in margin units, capped at one.
+Dashes indicate scenarios without a price replay in this study.
+
+Halving the shots and blocks penalties improved pregame Brier in all five
+periods and actual-workload Brier in four. Paired 95% intervals for change
+were −0.000491 to −0.000117 pregame and −0.000265 to −0.000022 with
+known starts (5,000 whole-week resamples). The differences are small.
+The same teams recur. Intervals omit model refitting and multiple testing.
+Several alternatives were explored after seeing results, so a new prospective
+sample matters. The 70 current-season games are included in the table.
+
+## What happens to individual players?
+
+Replayed the December board with historical NHL grades recomputed from
+2015, refitting the keeper model and ranking all 1,226 eligible players.
+The baseline reproduced every base price. The candidate's maximum absolute
+change was $250k. Removing all three extra penalties reached $800k.
+
+| Player | Published rank and price | Half shots and blocks | No extra penalty |
+| --- | ---: | ---: | ---: |
+| Cutter Gauthier | 19 · $9.30M | 18 · $9.30M | 16 · $9.40M |
+| Matt Boldy | 23 · $9.15M | 23 · $9.15M | 22 · $9.20M |
+| Brady Tkachuk | 33 · $8.80M | 32 · $8.85M | 28 · $9.00M |
+| Kiefer Sherwood | 252 · $3.90M | 251 · $3.90M | 233 · $4.25M |
+
+In 1,609 forward and 798 defense seasons with 60+ games ending 2022–2026,
+rank each rate within year and position. Top-quarter points plus at least
+two top-quarter peripherals gained 0.14 forward and 0.31 defense grade
+points on average under the candidate. Bottom-half points plus at least
+one top-quarter peripheral gained 0.33 and 0.60. Removing all extra
+penalties raised that second group by 2.67 and 2.97. Removing only the
+blocks penalty raised Alec Martinez's 2022–23 grade by 8.57. The candidate
+still helps specialists more on average. It cannot be described as a
+targeted fix for well-rounded players.
+
+As another check, replace actual starts with equal starts at positional
+fringe rates in each matchup. Use `skaterImpact` to interpolate fractional
+counts around observed margins. Among players with 30+ starts in the four
+completed seasons, correlation between prior value and estimated win
+contribution per start barely changed when dropping the entire extra
+penalty (552 forward seasons, 0.240 to 0.238, and 224 defense seasons,
+0.337 to 0.336). The half shots and blocks candidate moved those same
+correlations from 0.24024 to 0.24019 and 0.33675 to 0.33631. Team
+prediction and individual value are distinct tests.
+
+## What does a streaming start cost?
+
+For each qualifying player-week in the four completed seasons, replace
+the player's actual counted line with the same starts at positional fringe
+rates. Then add one specialist start targeting the player's highest-ranked
+peripheral from the previous season. Use GP-weighted rates of the best
+available skaters in that category, one per league team beyond roster depth.
+Compare a free extra start with one displacing a typical fringe skater or
+a rostered skater. The table shows modeled wins retained by the original
+line per 100 player-weeks against each alternative.
+
+| Prior forward profile | Weeks | Equal starts at fringe | Extra free start | Displace fringe | Displace rostered |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Top-quarter points and a top-quarter peripheral | 5,081 | 3.93 | 1.54 | 4.04 | 4.88 |
+| Same with at least two such peripherals | 1,386 | 3.64 | 1.33 | 3.88 | 4.69 |
+| Bottom-half points and a top-quarter peripheral | 787 | 0.39 | −2.34 | 0.67 | 1.68 |
+
+The first group includes the second. A free start materially changes the
+comparison. Real waiver availability, transaction costs and the displaced
+player are unknown. These are alternative scenarios, not observed extra
+wins. Simultaneously producing several categories has value even without
+an explicit bonus.
+
+## Positional eligibility
+
+Replay non-IR skaters who played on each archived team-day. Remove one
+forward at a time, try every eligibility mask and maximize filled slots
+with the league's two C, two LW, two RW, three D and shared utility. Compare
+incremental starts with the best eligible single position over identical
+opportunities. Exclude team-days with inconsistent eligibility. The two
+oldest seasons lacked multi-position detail despite cross-position starts.
+Usable data covered 18,470 forward appearances on 3,916 team-days ending
+in 2025 and 2026.
+
+| Eligibility | Published first-year premium | Observed schedule simulation |
+| --- | ---: | ---: |
+| C/LW | 5.00% | 4.28% |
+| C/RW | 5.00% | 4.31% |
+| LW/RW | 1.77% | 3.40% |
+| C/LW/RW | 6.89% | 6.99% |
+
+These are relative opportunities to fill an extra slot. They do not
+measure the value of the displaced player. Using the empirical percentages
+directly, without caps, kept Gauthier ahead of Boldy at ranks 20 and 22.
+Of 71 multi-position forwards with 20+ eligible appearances in both years,
+63 retained multiple positions and 56 retained the same combination.
+There is only one transition and selection favors returning players.
+The evidence is insufficient to recalibrate third-year eligibility,
+positional scarcity or the salary curve.
+
+## Next decision
+
+Freeze the candidate before adding new results. At season end, compare
+new pregame games separately, check actual-workload results and individual
+win contributions, and reprice offline. Retain the current formula if
+the pregame gain reverses or if specialists gain disproportionately without
+corresponding matchup value. Review changes of $250k or more and unusual
+defense grades before any publication. No change was made to live ratings,
+the production runtime, signed contracts or refresh jobs during this study.
