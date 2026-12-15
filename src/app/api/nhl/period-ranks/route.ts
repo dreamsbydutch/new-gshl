@@ -10,7 +10,7 @@ const params = z.object({
     .transform(Number)
     .refine((s) => Math.floor(s / 10000) + 1 === s % 10000),
   end: z.string().date(),
-  days: z.enum(["7", "14", "28", "season"]),
+  days: z.enum(["1", "2", "3", "4", "5", "6", "7", "14", "28", "season"]),
   group: z.enum(["F", "D", "G"]),
 });
 export async function GET(request: Request) {

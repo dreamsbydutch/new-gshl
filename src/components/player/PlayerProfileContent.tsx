@@ -17,7 +17,7 @@ import { PlayerRecentNews } from "./PlayerRecentNews";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import { WeeklyRatingChart } from "./WeeklyRatingChart";
 import { RatingLegend } from "../team/roster/RatingLegend";
-import { PlayerGameLog } from "./PlayerGameLog";
+import { GameLogBoundary, PlayerGameLog } from "./PlayerGameLog";
 import { PlayerProfileHeader } from "./PlayerProfileHeader";
 
 function PlayerMoneyCard({
@@ -416,15 +416,17 @@ export function PlayerProfileContent({
                       />
                       Show category ranks
                     </label>
-                    {profile.periodUrl && (
-                      <WeeklyRatingChart
-                        key={profile.periodUrl}
-                        periodUrl={profile.periodUrl}
-                        through={profile.through}
-                        trendStartDate={profile.trendStartDate}
-                        weekReport={profile.weekReport}
-                      />
-                    )}
+                    {profile.periodUrl &&
+                      profile.trendStartDate &&
+                      profile.trendEndDate && (
+                        <WeeklyRatingChart
+                          key={profile.periodUrl}
+                          periodUrl={profile.periodUrl}
+                          through={profile.through}
+                          trendStartDate={profile.trendStartDate}
+                          trendEndDate={profile.trendEndDate}
+                        />
+                      )}
                     {(profile.recentError ?? profile.recentLoading) && (
                       <p className="text-xs text-slate-500" role="status">
                         {profile.recentError ?? "Loading recent games..."}
@@ -440,12 +442,14 @@ export function PlayerProfileContent({
             )}
             {tab === "news" && <PlayerRecentNews nhlApiId={player.nhlApiId} />}
             {tab === "games" && (
-              <PlayerGameLog
-                playerId={playerId}
-                nhlApiId={player.nhlApiId}
-                goalie={player.posGroup === "G"}
-                seasons={profile.seasons}
-              />
+              <GameLogBoundary key={playerId}>
+                <PlayerGameLog
+                  playerId={playerId}
+                  nhlApiId={player.nhlApiId}
+                  goalie={player.posGroup === "G"}
+                  seasons={profile.seasons}
+                />
+              </GameLogBoundary>
             )}
             {tab === "history" && (
               <div className="space-y-5">

@@ -239,11 +239,19 @@ export function usePlayerDayStatsForDate(
 }
 
 export function usePlayerGameRatings(playerId: string, seasonId?: string) {
-  const args = seasonId ? { where: { playerId, seasonId } } : ("skip" as const);
-  const live = useQuery(api.frontend.playerDayStats, args);
-  const highlights = useQuery(api.frontend.playerDayHighlights, args);
+  const requests = useMemo((): RequestForQueries => {
+    if (!seasonId) return {};
+    const args = { where: { playerId, seasonId } };
+    return {
+      highlights: { query: api.frontend.playerDayHighlights, args },
+      live: { query: api.frontend.playerDayStats, args },
+    };
+  }, [playerId, seasonId]);
+  const { highlights, live } = useQueries(requests);
   const ratings = new Map<string, number>();
-  for (const row of [...(highlights ?? []), ...(live ?? [])]) {
+  for (const row of [highlights, live].flatMap((result) =>
+    Array.isArray(result) ? (result as PlayerDayStatLine[]) : [],
+  )) {
     if (
       typeof row.date === "string" &&
       typeof row.Rating === "number" &&
@@ -251,5 +259,8 @@ export function usePlayerGameRatings(playerId: string, seasonId?: string) {
     )
       ratings.set(row.date, row.Rating);
   }
-  return ratings;
+  return {
+    ratings,
+    error: highlights instanceof Error || live instanceof Error,
+  };
 }

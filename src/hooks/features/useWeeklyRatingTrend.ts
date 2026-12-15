@@ -1,65 +1,77 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNHLResource } from "@gshl-hooks/main/useNHL";
-import { periodRanksSchema } from "@gshl-utils/features/nhl-period-ranks";
-import type { z } from "zod";
-
-function weeksBefore(date: string, weeks: number) {
-  const day = new Date(date + "T00:00:00Z");
-  day.setUTCDate(day.getUTCDate() - weeks * 7);
-  return day.toISOString().slice(0, 10);
-}
-
-function useWeekReport(url: string, end: string, enabled: boolean) {
-  return useNHLResource(
-    enabled ? url + "&days=7&end=" + end : null,
-    periodRanksSchema,
-    3600,
-  );
-}
+import {
+  periodRanksSchema,
+  seasonRatingWeeks,
+} from "@gshl-utils/features/nhl-period-ranks";
 
 export function useWeeklyRatingTrend({
   periodUrl,
   through,
   trendStartDate,
-  weekReport,
+  trendEndDate,
 }: {
   periodUrl: string;
   through: string;
-  trendStartDate?: string;
-  weekReport: {
-    data?: z.infer<typeof periodRanksSchema>;
-    isLoading: boolean;
-    error?: string;
-  };
+  trendStartDate: string;
+  trendEndDate: string;
 }) {
-  const [page, setPage] = useState(0);
-  const ends = [3, 2, 1, 0].map((offset) =>
-    weeksBefore(through, page * 4 + offset),
+  const weeks = useMemo(
+    () => seasonRatingWeeks(trendStartDate, trendEndDate, through),
+    [trendStartDate, trendEndDate, through],
   );
-  const eligible = (end: string) => !trendStartDate || end >= trendStartDate;
-  const a = useWeekReport(periodUrl, ends[0]!, eligible(ends[0]!));
-  const b = useWeekReport(periodUrl, ends[1]!, eligible(ends[1]!));
-  const c = useWeekReport(periodUrl, ends[2]!, eligible(ends[2]!));
-  const previous = useWeekReport(
-    periodUrl,
-    ends[3]!,
-    page > 0 && eligible(ends[3]!),
+  const latest = weeks.at(-1);
+  const current = useNHLResource(
+    latest ? periodUrl + "&end=" + latest.end + "&days=" + latest.days : null,
+    periodRanksSchema,
+    through < trendEndDate ? 60 : 3600,
   );
-  const reports = [a, b, c, page === 0 ? weekReport : previous];
-  const data = ends.map((end, i) => ({
-    end,
-    rating: reports[i]?.data?.metrics.Rating?.value ?? null,
-  }));
-  const hasPoints = data.some((point) => point.rating !== null);
+  const [ratings, setRatings] = useState<
+    Record<string, number | null | "error">
+  >({});
+  useEffect(() => {
+    const controller = new AbortController();
+    setRatings({});
+    // Limit concurrent league-wide reports and cancel the queue on tab changes.
+    let next = weeks.length - 2;
+    async function load() {
+      while (!controller.signal.aborted) {
+        const week = weeks[next--];
+        if (!week) return;
+        const url = periodUrl + "&end=" + week.end + "&days=" + week.days;
+        let rating: number | null | "error";
+        try {
+          const response = await fetch(url, { signal: controller.signal });
+          if (!response.ok) throw new Error("Weekly report unavailable");
+          const report = periodRanksSchema.parse(await response.json());
+          rating = report.metrics.Rating?.value ?? null;
+        } catch {
+          rating = "error";
+        }
+        if (!controller.signal.aborted)
+          setRatings((previous) => ({ ...previous, [week.end]: rating }));
+      }
+    }
+    void load();
+    void load();
+    return () => controller.abort();
+  }, [periodUrl, weeks]);
+  const data = weeks.map(({ end, timestamp }) => {
+    const rating =
+      end === latest?.end ? current.data?.metrics.Rating?.value : ratings[end];
+    return {
+      end,
+      timestamp,
+      rating: typeof rating === "number" ? rating : null,
+    };
+  });
   return {
     data,
-    hasPoints,
-    loading: reports.some((r) => r.isLoading),
-    error: reports.some((r) => r.error),
-    canGoEarlier: !!trendStartDate && weeksBefore(ends[0]!, 1) >= trendStartDate,
-    canGoLater: page > 0,
-    earlier: () => setPage(page + 1),
-    later: () => setPage(page - 1),
+    hasPoints: data.some((point) => point.rating !== null),
+    loading:
+      current.isLoading ||
+      weeks.some((week) => week !== latest && ratings[week.end] === undefined),
+    error: Boolean(current.error) || Object.values(ratings).includes("error"),
   };
 }
