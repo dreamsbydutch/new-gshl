@@ -476,6 +476,36 @@ void test("rollback refuses changed postimages and ambiguous field absence repre
     assert.deepEqual(f.get("line"), expected);
   }));
 
+void test("market publication uses the stored season type for the display grade", async () =>
+  authenticated(async () => {
+    for (const seasonType of ["RS", "PO"]) {
+      const table = "playerTotalStatLines";
+      const f = fixture(table);
+      const expected = { ...f.expected, seasonType };
+      f.put(table, "line", expected);
+      await invokeMutation(applyMarketBatch, f.ctx, {
+        serverSecret: secret,
+        table,
+        apply: true,
+        rows: [
+          {
+            id: "line",
+            expected,
+            next: {
+              ...next,
+              ratingVersion: "gshl-category-impact-v3-market-v1",
+            },
+          },
+        ],
+      });
+      assert.equal(
+        f.get("line")?.performanceRating,
+        seasonType === "RS" ? 41.34 : 42.58,
+      );
+      assert.equal(f.get("line")?.Rating, -25);
+    }
+  }));
+
 void test("market updates enforce authorization, row identity, scope and replay", async () =>
   authenticated(async () => {
     for (const table of [...tables, "playerNhlStatLines"]) {

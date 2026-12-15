@@ -116,6 +116,16 @@ expected matchup win. Public queries expose the grade and preserve raw impact
 as categoryImpact. Older v3 rows retain their historical percentile conversion.
 NHL hockey value, salaries and team power remain separate.
 
+For market-version regular-season player totals and team-specific player
+splits, the [display scale](../src/lib/utils/domain/gshl-performance-rating.ts)
+uses 70/82 of the NHL impact required for a 90. This fixed calendar adjustment
+accounts for the weeks reserved for fantasy playoffs. It applies equally to
+all owners and positions, including in-progress seasons. Never divide by an
+individual player's starts. A trade, injury or benching still limits the
+contribution earned. Replacement stays at 50 and the signed impact used in
+career aggregation is unchanged. Playoffs and other periods retain their
+existing scales.
+
 ### Legacy ranking runtime
 
 The legacy runtime exposes `rankRows`, `rankPerformance`, and

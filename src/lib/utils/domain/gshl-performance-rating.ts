@@ -4,11 +4,14 @@ export const GSHL_PERFORMANCE_RATING_VERSION = reference.version;
 export type GshlRatingPeriod = keyof typeof reference.periods;
 export const MARKET_RATING_VERSION = "gshl-category-impact-v3-market-v1";
 // Signed hundredths of an expected win at a 90 grade. Replacement is 50.
+const fullSeasonAnchor = 183.81563645880168;
+// Scale the shared calendar once. Missed and benched games still cost value.
+const regularSeasonAnchor = fullSeasonAnchor * (70 / 82);
 const marketAnchors: Record<GshlRatingPeriod, number> = {
   playerDayStatLines: 8,
   playerWeekStatLines: 13,
-  playerSplitStatLines: 183.81563645880168,
-  playerTotalStatLines: 183.81563645880168,
+  playerSplitStatLines: fullSeasonAnchor,
+  playerTotalStatLines: fullSeasonAnchor,
   playerCareerSplitStatLines: 500,
   playerCareerTotalStatLines: 1000,
   teamDayStatLines: 22,
@@ -16,6 +19,7 @@ const marketAnchors: Record<GshlRatingPeriod, number> = {
   teamSeasonStatLines: 650,
 };
 type RatingSource = {
+  seasonType?: unknown;
   Rating?: unknown;
   ratingVersion?: unknown;
   ratingAppearances?: unknown;
@@ -52,10 +56,13 @@ export function gshlPerformanceRating(
     numeric(period === "playerDayStatLines" ? row.GP : row.GS);
   if (!(appearances !== null && appearances > 0)) return null;
   if (row.ratingVersion === MARKET_RATING_VERSION) {
+    const anchor =
+      (period === "playerSplitStatLines" || period === "playerTotalStatLines") &&
+      row.seasonType === "RS"
+        ? regularSeasonAnchor
+        : marketAnchors[period];
     return (
-      Math.round(
-        10000 / (1 + Math.exp((-Math.log(9) * value) / marketAnchors[period])),
-      ) / 100
+      Math.round(10000 / (1 + Math.exp((-Math.log(9) * value) / anchor))) / 100
     );
   }
   const values = reference.periods[period].knots;
@@ -136,6 +143,7 @@ export function compactGshlPerformanceRating(
   return gshlPerformanceRating(
     {
       Rating: contribution,
+      seasonType: "RS",
       ratingVersion: version,
       ratingAppearances: contribution !== null && contribution !== 0 ? 1 : 0,
     },

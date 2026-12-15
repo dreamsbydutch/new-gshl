@@ -2,10 +2,63 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import reference from "./gshl-performance-rating-reference.json";
 import {
+  compactGshlPerformanceRating,
   gshlPerformanceRating,
+  MARKET_RATING_VERSION,
   projectGshlPerformanceRating,
   isGshlRatingPeriod,
 } from "./gshl-performance-rating";
+
+void test("regular-season totals and splits use the GSHL calendar without changing earned impact", () => {
+  const row = {
+    Rating: 159.27942,
+    ratingVersion: MARKET_RATING_VERSION,
+    ratingAppearances: 71,
+    seasonType: "RS",
+  };
+  for (const period of [
+    "playerTotalStatLines",
+    "playerSplitStatLines",
+  ] as const) {
+    const projected = projectGshlPerformanceRating(row, period);
+    assert.equal(projected.Rating, 90.29);
+    assert.equal(projected.categoryImpact, row.Rating);
+    assert.deepEqual(
+      projectGshlPerformanceRating(projected, period),
+      projected,
+    );
+    for (const seasonType of ["PO", "LT"]) {
+      assert.equal(
+        gshlPerformanceRating({ ...row, seasonType }, period),
+        87.03,
+      );
+    }
+    assert.equal(gshlPerformanceRating({ ...row, Rating: 0 }, period), 50);
+    assert.equal(gshlPerformanceRating({ ...row, Rating: -25 }, period), 41.34);
+    assert.equal(
+      gshlPerformanceRating({ ...row, ratingAppearances: 0 }, period),
+      null,
+    );
+    assert.equal(
+      gshlPerformanceRating(
+        { ...row, Rating: 2.41644, ratingAppearances: 11 },
+        period,
+      ),
+      50.85,
+    );
+    assert.equal(
+      compactGshlPerformanceRating(row.Rating, row.ratingVersion, period),
+      90.29,
+    );
+  }
+  assert.equal(
+    gshlPerformanceRating(
+      { ...row, Rating: 1000 },
+      "playerCareerTotalStatLines",
+    ),
+    90,
+  );
+});
 
 void test("all GSHL player/team periods share bounded, monotone, versioned historical scales", () => {
   for (const name of Object.keys(reference.periods)) {

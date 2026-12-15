@@ -17,6 +17,12 @@ Older research sections in that file include experiments that never shipped.
 
 ## Decisions that affect interpretation
 
+- **Regular-season schedule.** GSHL player totals and splits use a fixed
+  70-game display benchmark against the NHL's 82. The underlying contribution
+  still measures actual counted starts. See the [display scale](RANKING.md#current-fantasy-performance-scale).
+  For a large goalie gap compare counted starts, wins, save percentage and
+  goals against average with the full NHL line before changing the scale.
+
 - **Category supply.** Compare equal games against the fringe of the roster pool.
   Estimate how easily a manager could add a category with a spot start.
   That estimate uses NHL players and roster depth as a proxy for waivers.
