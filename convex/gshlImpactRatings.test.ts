@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   applyBatch,
+  publishKeeperBatch,
   applyMarketBatch,
   rollbackBatch,
   readScopeIds,
@@ -519,4 +520,63 @@ void test("market updates enforce authorization, row identity, scope and replay"
         wouldUpdate: 0,
       });
     }
+  }));
+void test("keeper publication pairs profile and current line and preserves contract fields", async () =>
+  authenticated(async () => {
+    const f = mutationFixture();
+    f.put("seasons", "s", { isActive: true });
+    f.put("players", "p", {
+      isActive: true,
+      salary: 1000000,
+      overallRk: 90,
+      overallRating: 63,
+      nhlSalary: 5000000,
+    });
+    f.put("playerNhlStatLines", "n", {
+      playerId: "p",
+      seasonId: "s",
+      GP: 26,
+      seasonRating: 70,
+      overallRating: 63,
+      salary: 1000000,
+    });
+    const row = {
+      player: f.get("p"),
+      line: f.get("n"),
+      next: { overallRating: 78, overallRk: 15, salary: 9500000 },
+    };
+    const args = {
+      seasonId: "s",
+      serverSecret: secret,
+      rows: [row],
+      apply: false,
+    };
+    const run = (changes: Record<string, unknown>) =>
+      invokeMutation(publishKeeperBatch, f.ctx, { ...args, ...changes });
+    await assert.rejects(run({ serverSecret: "bad" }), /Unauthorized/);
+    await assert.rejects(run({ seasonId: "wrong" }), /season changed/);
+    await assert.rejects(
+      run({ rows: [{ ...row, next: { ...row.next, salary: 1 } }] }),
+      /grade/,
+    );
+    await assert.rejects(
+      run({ rows: [{ ...row, line: { ...row.line, GP: 10 } }] }),
+      /source changed/,
+    );
+    assert.deepEqual(await run({}), { total: 1, wouldUpdate: 1, updated: 0 });
+    assert.equal(f.get("p")?.salary, 1000000);
+    assert.deepEqual(await run({ apply: true }), {
+      total: 1,
+      wouldUpdate: 0,
+      updated: 1,
+    });
+    assert.equal(f.get("p")?.nhlSalary, 5000000);
+    assert.equal(f.get("p")?.overallRk, 15);
+    assert.equal(f.get("n")?.seasonRating, 70);
+    assert.equal(f.get("n")?.salary, 9500000);
+    assert.deepEqual(await run({ apply: true }), {
+      total: 1,
+      wouldUpdate: 0,
+      updated: 0,
+    });
   }));

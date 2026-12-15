@@ -1734,3 +1734,33 @@ Before changing behavior, account for every affected sheet, position, season
 type, comparison pool, and small-sample path. Report expected score/rank movement
 and affected cohorts. Keep tuning within the responsible profile and preserve
 the entering-week invariant. Run sync/check after focused tests and parity.
+
+## Keeper overall and annual base salary
+
+`scripts/src/runtime/keeper-talent.ts` estimates player value from up to five
+calendar years of NHL production. Historical NHL market grades supply the
+training outcomes. No individual fantasy appearances, contracts or current
+overall grades enter the forecast. Rates pool counts with declining weights
+and small-sample shrinkage. Games played relative to the schedule and ice
+time provide availability evidence without assigning a reason for absences.
+Workload uses season-equivalent games, while rates use actual sample sizes.
+Multi-club lines use league-average elapsed games because stint dates are unavailable.
+
+Separate forward, defense and goalie models forecast three seasons. Only
+completed outcomes enter training. Departures contribute zero and the two
+pandemic-shortened seasons are excluded as targets. The annual price uses
+65%, 25% and 10% of those forecasts with a floor of 90% of first-year value
+before ranking. This protects immediate production in the common price for
+all contract terms. It does not guarantee a dollar floor relative to a
+previous quote.
+
+Forward scarcity compares the next 14 eligible options at C, LW and RW
+after the top 126 forwards, capped at ±3%. A paired lineup simulation
+measures additional starts over the best single position, including utility.
+The bonus caps are 5% for center and wing, 3% for both wings and 7% for all
+three. Future seasons retain 75% and 55% of the bonus. A position can become
+more or less scarce with each new pool.
+
+Players share ranks at equal published grades. The relaunch salary curve
+prices those ranks in $50,000 increments from $1M to $10M. Profiles without
+recent appearances retain no grade or rank and receive the minimum.

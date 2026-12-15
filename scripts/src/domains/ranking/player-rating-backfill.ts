@@ -19,7 +19,6 @@ import {
   preparePlayerRatingModelRows,
   toBoolean,
   toTrimmedString,
-  type PrimitiveCellValue,
   type SupportedPlayerRatingModelName,
 } from "@gshl-lib/ranking/player-rating-support";
 
@@ -135,17 +134,6 @@ function resolveModelsForSeason(
   return models.filter((modelName) => modelName === "PlayerNHLStatLine");
 }
 
-const MIN_SALARY = 1_000_000;
-const MAX_SALARY = 10_000_000;
-const SALARY_RANK_POINTS = [
-  { rank: 3.5, salary: 10_000_000 },
-  { rank: 21, salary: 9_000_000 },
-  { rank: 35, salary: 8_000_000 },
-  { rank: 154, salary: 5_000_000 },
-  { rank: 240, salary: 2_000_000 },
-  { rank: 285, salary: 1_000_000 },
-] as const;
-const MAX_LOOKBACK_SEASONS = 4;
 const RECENCY_WEIGHTS = [1.0, 0.78, 0.59, 0.43] as const;
 const RECENT_SEASON_INFLUENCE_BASE = 0.11;
 const RECENT_SEASON_INFLUENCE_MIN = 0.05;
@@ -170,15 +158,6 @@ function clip(value: number, min: number, max: number): number {
 
 function roundScore(value: number): number {
   return Math.round(value * 100) / 100;
-}
-
-function compareSeasonIdAsc(left: string, right: string): number {
-  const leftNumber = Number(left);
-  const rightNumber = Number(right);
-  if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) {
-    return leftNumber - rightNumber;
-  }
-  return left.localeCompare(right);
 }
 
 function normalizePositionGroupToken(value: unknown): string | null {
@@ -452,92 +431,6 @@ export function computeOverallRatingForHistory(
   return roundScore(clip(overall, 0, 125));
 }
 
-function buildSeasonIndexMap(rows: DatabaseRecord[]): Map<string, number> {
-  const seasonOrder = [
-    ...new Set(
-      rows.map((row) => toTrimmedString(row.seasonId)).filter(Boolean),
-    ),
-  ].sort(compareSeasonIdAsc);
-  return new Map(
-    seasonOrder.map((seasonId, index) => [seasonId, index] as const),
-  );
-}
-
-function buildRowsByPlayerId(
-  rows: DatabaseRecord[],
-): Map<string, DatabaseRecord[]> {
-  const rowsByPlayerId = new Map<string, DatabaseRecord[]>();
-
-  for (const row of rows) {
-    const playerId = toTrimmedString(row.playerId);
-    if (!playerId) continue;
-    const bucket = rowsByPlayerId.get(playerId) ?? [];
-    bucket.push(row);
-    rowsByPlayerId.set(playerId, bucket);
-  }
-
-  for (const bucket of rowsByPlayerId.values()) {
-    bucket.sort((left, right) =>
-      compareSeasonIdAsc(
-        toTrimmedString(right.seasonId),
-        toTrimmedString(left.seasonId),
-      ),
-    );
-  }
-
-  return rowsByPlayerId;
-}
-
-function getHistoryRowsForSeason(
-  playerId: string,
-  rowsByPlayerId: Map<string, DatabaseRecord[]>,
-  seasonIndexMap: Map<string, number>,
-  targetSeasonIndex: number,
-): DatabaseRecord[] {
-  const playerHistory = rowsByPlayerId.get(playerId) ?? [];
-  if (!playerHistory.length || !Number.isFinite(targetSeasonIndex)) return [];
-
-  return playerHistory
-    .filter((row) => {
-      const historyIndex = seasonIndexMap.get(toTrimmedString(row.seasonId));
-      return historyIndex !== undefined && historyIndex <= targetSeasonIndex;
-    })
-    .slice(0, MAX_LOOKBACK_SEASONS);
-}
-
-function interpolateSalaryByRank(rank: number): number {
-  const highestSalaryPoint = SALARY_RANK_POINTS[0];
-  const lowestSalaryPoint = SALARY_RANK_POINTS[SALARY_RANK_POINTS.length - 1];
-  if (!Number.isFinite(rank) || rank <= 0) return MAX_SALARY;
-  if (!highestSalaryPoint || !lowestSalaryPoint) return MIN_SALARY;
-  if (rank <= highestSalaryPoint.rank) return MAX_SALARY;
-  if (rank >= lowestSalaryPoint.rank) {
-    return MIN_SALARY;
-  }
-
-  for (let index = 0; index < SALARY_RANK_POINTS.length - 1; index++) {
-    const left = SALARY_RANK_POINTS[index];
-    const right = SALARY_RANK_POINTS[index + 1];
-    if (!left || !right) continue;
-    if (rank <= right.rank) {
-      const span = Math.max(right.rank - left.rank, 0.0001);
-      const progress = (rank - left.rank) / span;
-      return left.salary + progress * (right.salary - left.salary);
-    }
-  }
-
-  return MIN_SALARY;
-}
-
-function roundSalary(value: number): number {
-  return Math.round(value / 50_000) * 50_000;
-}
-
-function getAgeValue(value: unknown): number | null {
-  const numeric = toFiniteNumber(value);
-  return numeric === null ? null : clip(numeric, 18, 45);
-}
-
 export function getAgeMarketAdjustment(age: number | null): number {
   if (age === null) return 0;
   if (age <= 22) return 1.1;
@@ -548,145 +441,6 @@ export function getAgeMarketAdjustment(age: number | null): number {
   if (age <= 32) return -0.3;
   if (age <= 34) return -0.75;
   return -1.1;
-}
-
-function buildSalaryByPlayerId(
-  overallEntries: Array<{
-    playerId: string;
-    overallRating: number;
-    seasonRating: number | null;
-    age: number | null;
-  }>,
-): Map<string, number> {
-  const rated = overallEntries
-    .filter((entry) => Number.isFinite(entry.overallRating))
-    .slice()
-    .sort((left, right) => {
-      const leftMarketScore =
-        left.overallRating +
-        0.08 * (left.seasonRating ?? left.overallRating) +
-        getAgeMarketAdjustment(left.age);
-      const rightMarketScore =
-        right.overallRating +
-        0.08 * (right.seasonRating ?? right.overallRating) +
-        getAgeMarketAdjustment(right.age);
-      const overallDiff = rightMarketScore - leftMarketScore;
-      if (overallDiff !== 0) return overallDiff;
-
-      const seasonDiff = (right.seasonRating ?? 0) - (left.seasonRating ?? 0);
-      if (seasonDiff !== 0) return seasonDiff;
-
-      const ageDiff =
-        getAgeMarketAdjustment(right.age) - getAgeMarketAdjustment(left.age);
-      if (ageDiff !== 0) return ageDiff;
-
-      return left.playerId.localeCompare(right.playerId);
-    });
-
-  const salaryByPlayerId = new Map<string, number>();
-  let index = 0;
-
-  while (index < rated.length) {
-    const score = rated[index]?.overallRating ?? 0;
-    let end = index + 1;
-    while ((rated[end]?.overallRating ?? Number.NaN) === score) {
-      end += 1;
-    }
-
-    const averageRank = (index + 1 + end) / 2;
-    const salary = roundSalary(interpolateSalaryByRank(averageRank));
-
-    for (let current = index; current < end; current += 1) {
-      const playerId = rated[current]?.playerId;
-      if (!playerId) continue;
-      salaryByPlayerId.set(playerId, salary);
-    }
-
-    index = end;
-  }
-
-  return salaryByPlayerId;
-}
-
-function applyPlayerNhlDerivedFields(
-  prepared: Awaited<ReturnType<typeof preparePlayerRatingModelRows>>,
-): void {
-  if (prepared.modelName !== "PlayerNHLStatLine") return;
-
-  const seasonRows = prepared.targetRows.map((entry) => entry.record);
-  const seasonLeagueAnchors = buildSeasonLeagueAnchors(seasonRows);
-  const seasonIndexMap = buildSeasonIndexMap(
-    prepared.rows.map((entry) => entry.record),
-  );
-  const targetSeasonIndex = seasonIndexMap.get(
-    toTrimmedString(prepared.targetRows[0]?.record.seasonId),
-  );
-  const rowsByPlayerId = buildRowsByPlayerId(
-    prepared.rows.map((entry) => entry.record),
-  );
-
-  const overallEntries = prepared.targetRows.map((entry) => {
-    const playerId = toTrimmedString(entry.record.playerId);
-    const seasonRating = resolveSeasonRatingValue(entry.record);
-    if (!playerId || targetSeasonIndex === undefined) {
-      return {
-        entry,
-        playerId,
-        seasonRating,
-        overallRating: null,
-      };
-    }
-
-    const historyRows = getHistoryRowsForSeason(
-      playerId,
-      rowsByPlayerId,
-      seasonIndexMap,
-      targetSeasonIndex,
-    );
-    const posGroup = getRecordPosGroup(entry.record);
-    const overallRating = computeOverallRatingForHistory(
-      historyRows,
-      seasonLeagueAnchors[posGroup] ?? 62.5,
-    );
-
-    return {
-      entry,
-      playerId,
-      seasonRating,
-      age: getAgeValue(entry.record.age),
-      overallRating,
-    };
-  });
-
-  const salaryByPlayerId = buildSalaryByPlayerId(
-    overallEntries
-      .filter(
-        (
-          entry,
-        ): entry is typeof entry & {
-          playerId: string;
-          overallRating: number;
-        } => Boolean(entry.playerId) && entry.overallRating !== null,
-      )
-      .map((entry) => ({
-        playerId: entry.playerId,
-        overallRating: entry.overallRating,
-        seasonRating: entry.seasonRating,
-        age: entry.age,
-      })),
-  );
-
-  for (const entry of overallEntries) {
-    const overallValue =
-      entry.overallRating === null
-        ? ""
-        : (entry.overallRating as PrimitiveCellValue);
-    const salaryValue = entry.playerId
-      ? (salaryByPlayerId.get(entry.playerId) ?? "")
-      : "";
-    entry.entry.record.overallRating = overallValue;
-    entry.entry.record.salary = salaryValue;
-  }
 }
 
 function isWritePermissionError(error: unknown): boolean {
@@ -846,7 +600,13 @@ export async function executePlayerRatingModelBackfill(
     }
   }
 
-  applyPlayerNhlDerivedFields(prepared);
+  // Only the reviewed keeper publication may set overall and base salary.
+  // Omit even existing values so a concurrent publication cannot be undone.
+  if (modelName === "PlayerNHLStatLine")
+    for (const row of targetRecords) {
+      delete row.salary;
+      delete row.overallRating;
+    }
 
   if (options.apply && prepared.targetRows.length > 0) {
     try {
