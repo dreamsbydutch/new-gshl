@@ -17,9 +17,10 @@ Older research sections in that file include experiments that never shipped.
 
 ## Decisions that affect interpretation
 
-- **Regular-season schedule.** GSHL player totals and splits use a fixed
-  70-game display benchmark against the NHL's 82. The underlying contribution
-  still measures actual counted starts. See the [display scale](RANKING.md#current-fantasy-performance-scale).
+- **Regular-season schedule.** GSHL player totals and splits use a 70-game
+  display benchmark against the NHL's 82, with separate adjustments for
+  forward, defense and goalie starts. The underlying contribution still
+  measures actual counted starts. See the [workload replay](RATINGS-VALIDATION.md#regular-season-workload-normalization).
   For a large goalie gap compare counted starts, wins, save percentage and
   goals against average with the full NHL line before changing the scale.
 

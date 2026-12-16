@@ -6,7 +6,7 @@ export const MARKET_RATING_VERSION = "gshl-category-impact-v3-market-v1";
 // Signed hundredths of an expected win at a 90 grade. Replacement is 50.
 const fullSeasonAnchor = 183.81563645880168;
 // Scale the shared calendar once. Missed and benched games still cost value.
-const regularSeasonAnchor = fullSeasonAnchor * (70 / 82);
+const regularSeasonGames = 70;
 const marketAnchors: Record<GshlRatingPeriod, number> = {
   playerDayStatLines: 8,
   playerWeekStatLines: 13,
@@ -20,6 +20,7 @@ const marketAnchors: Record<GshlRatingPeriod, number> = {
 };
 type RatingSource = {
   seasonType?: unknown;
+  posGroup?: unknown;
   Rating?: unknown;
   ratingVersion?: unknown;
   ratingAppearances?: unknown;
@@ -28,6 +29,28 @@ type RatingSource = {
   categoryImpact?: unknown;
   categoryImpactVersion?: unknown;
 };
+
+/** Convert counted production to comparable NHL impact units for display.
+ * The archived contribution and the player's actual starts stay intact.
+ * See docs/RATINGS-VALIDATION.md for the workload calibration. */
+function regularSeasonImpact(value: number, starts: number, position: unknown) {
+  const calendar = value * (82 / regularSeasonGames);
+  if (position === "G") {
+    // One fantasy goalie slot compresses the NHL starter's volume edge most
+    // around 32 starts. No credit for a short stint or replacement play.
+    const allowance = Math.max(
+      0,
+      Math.min(5 * (starts - 18), 2.5 * (60 - starts)),
+    );
+    return calendar + Math.min(allowance, 1.5 * Math.max(0, value));
+  }
+  // Restrict the correction for sparse samples and taper to the calendar
+  // alone at a full workload. Compact records can omit the position.
+  const weight = position === "F" ? 0.25 : position === "D" ? 0.15 : 0;
+  const evidence = Math.max(0, Math.min(1, (starts - 10) / 10));
+  const remaining = Math.max(0, 1 - starts / regularSeasonGames);
+  return calendar * (1 + weight * evidence * remaining);
+}
 
 function numeric(value: unknown): number | null {
   if (typeof value !== "number" && typeof value !== "string") return null;
@@ -56,13 +79,15 @@ export function gshlPerformanceRating(
     numeric(period === "playerDayStatLines" ? row.GP : row.GS);
   if (!(appearances !== null && appearances > 0)) return null;
   if (row.ratingVersion === MARKET_RATING_VERSION) {
-    const anchor =
-      (period === "playerSplitStatLines" || period === "playerTotalStatLines") &&
+    const impact =
+      (period === "playerSplitStatLines" ||
+        period === "playerTotalStatLines") &&
       row.seasonType === "RS"
-        ? regularSeasonAnchor
-        : marketAnchors[period];
+        ? regularSeasonImpact(value, appearances, row.posGroup)
+        : value;
+    const anchor = marketAnchors[period];
     return (
-      Math.round(10000 / (1 + Math.exp((-Math.log(9) * value) / anchor))) / 100
+      Math.round(10000 / (1 + Math.exp((-Math.log(9) * impact) / anchor))) / 100
     );
   }
   const values = reference.periods[period].knots;

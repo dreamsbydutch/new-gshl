@@ -118,12 +118,13 @@ NHL hockey value, salaries and team power remain separate.
 
 For market-version regular-season player totals and team-specific player
 splits, the [display scale](../src/lib/utils/domain/gshl-performance-rating.ts)
-uses 70/82 of the NHL impact required for a 90. This fixed calendar adjustment
-accounts for the weeks reserved for fantasy playoffs. It applies equally to
-all owners and positions, including in-progress seasons. Never divide by an
-individual player's starts. A trade, injury or benching still limits the
-contribution earned. Replacement stays at 50 and the signed impact used in
-career aggregation is unchanged. Playoffs and other periods retain their
+first scales impact by 82/70 for the weeks reserved for fantasy playoffs.
+A [position-specific adjustment](RATINGS-VALIDATION.md#regular-season-workload-normalization)
+then uses counted starts to account for lineup constraints. A trade, injury
+or benching still limits earned value. No NHL player grade or bench stats
+enter the calculation. Compact facts without position or workload use only
+the calendar adjustment. Replacement stays at 50 and the signed impact used
+in career aggregation is unchanged. Playoffs and other periods retain their
 existing scales.
 
 ### Legacy ranking runtime

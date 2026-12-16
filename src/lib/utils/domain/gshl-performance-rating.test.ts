@@ -60,6 +60,75 @@ void test("regular-season totals and splits use the GSHL calendar without changi
   );
 });
 
+void test("regular-season workload normalization uses only counted starts and earned impact", () => {
+  const base = {
+    ratingVersion: MARKET_RATING_VERSION,
+    seasonType: "RS",
+    Rating: 25,
+    ratingAppearances: 30,
+  };
+  for (const period of [
+    "playerTotalStatLines",
+    "playerSplitStatLines",
+  ] as const) {
+    for (const [posGroup, expected] of [
+      ["F", 59.87],
+      ["D", 59.39],
+      ["G", 68.96],
+    ] as const) {
+      const row = { ...base, posGroup };
+      assert.equal(gshlPerformanceRating(row, period), expected);
+      assert.equal(
+        gshlPerformanceRating({ ...row, GP: 70, GS: 50 }, period),
+        expected,
+      );
+      assert.equal(
+        gshlPerformanceRating(
+          { ...row, ratingAppearances: undefined, GS: "30" },
+          period,
+        ),
+        expected,
+      );
+      assert.equal(gshlPerformanceRating({ ...row, Rating: 0 }, period), 50);
+      assert.equal(
+        gshlPerformanceRating({ ...row, seasonType: "PO" }, period),
+        57.42,
+      );
+      assert.equal(
+        gshlPerformanceRating({ ...row, ratingAppearances: 5 }, period),
+        58.66,
+      );
+      assert.equal(
+        gshlPerformanceRating({ ...row, ratingAppearances: 70 }, period),
+        58.66,
+      );
+      const projected = projectGshlPerformanceRating(row, period);
+      assert.equal(projected.categoryImpact, 25);
+      assert.deepEqual(
+        projectGshlPerformanceRating(projected, period),
+        projected,
+      );
+    }
+    const goalie = { ...base, posGroup: "G" };
+    assert.equal(
+      gshlPerformanceRating({ ...goalie, Rating: -25 }, period),
+      41.34,
+    );
+    assert.equal(
+      gshlPerformanceRating({ ...goalie, Rating: 100 }, period),
+      89.26,
+    );
+    assert.equal(
+      gshlPerformanceRating({ ...goalie, ratingAppearances: 18 }, period),
+      58.66,
+    );
+    assert.equal(
+      gshlPerformanceRating({ ...goalie, ratingAppearances: 60 }, period),
+      58.66,
+    );
+  }
+});
+
 void test("all GSHL player/team periods share bounded, monotone, versioned historical scales", () => {
   for (const name of Object.keys(reference.periods)) {
     if (!isGshlRatingPeriod(name)) throw Error("Unknown reference period");

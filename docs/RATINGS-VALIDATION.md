@@ -153,3 +153,48 @@ the pregame gain reverses or if specialists gain disproportionately without
 corresponding matchup value. Review changes of $250k or more and unusual
 defense grades before any publication. No change was made to live ratings,
 the production runtime, signed contracts or refresh jobs during this study.
+
+## Regular-season workload normalization
+
+This separate display change keeps the published category weights and
+keeper model intact. Only market-version regular-season player totals and
+team splits qualify. In [the shared projection](../src/lib/utils/domain/gshl-performance-rating.ts),
+let V be signed impact in hundredths of an expected win and N be counted
+appearances. Start with V × 82/70. Apply the following before the usual
+logistic conversion.
+
+- Skaters receive a multiplier of 1 + weight × evidence × remaining share.
+  Evidence ramps from zero at 10 starts to one at 20. Remaining share is
+  max(0, 1 − N/70). Weights are 0.25 for forwards and 0.15 for defense.
+  Both signs are preserved. The smaller defense adjustment reflects a
+  smaller gap and little improvement from more aggressive scaling.
+- Goalies share a single lineup slot. The NHL simulation already rewards
+  volume above its reference goalie, roughly 30–41 appearances in seasons
+  ending 2022–26. Extra display credit peaks at 32 starts and fades as that
+  NHL volume credit takes over. Add max(0, min(5 × (N − 18), 2.5 × (60 − N),
+  1.5 × V)). The maximum is 70 hundredths of a win. This is a bounded
+  approximation. An unconditional workload bonus lifted some negative
+  performances above replacement and was rejected.
+
+These are fixed calibration choices. The historical comparisons informed
+their selection and are descriptive. No individual NHL stat line is used
+to set the corresponding GSHL grade.
+
+Replay 2015–26 ending years by matching regular-season total lines with
+positive counted starts to NHL lines with positive GP by player and season.
+Compare the mean absolute grade gap against the calendar-only projection.
+
+| Group | Matched lines | Calendar only | Position adjusted |
+| --- | ---: | ---: | ---: |
+| Forwards | 2,978 | 4.28 | 4.25 |
+| Defense | 1,373 | 3.76 | 3.75 |
+| Goalies | 672 | 10.67 | 9.23 |
+| Goalies with 20+ starts, 2022–26 | 92 | 11.83 | 6.97 |
+
+Also replayed 7,310 totals and 10,892 splits including unplayed and playoff
+lines. Confirm projection agrees with scheduled display writes, preserves
+raw impact and leaves playoffs unchanged. A high NHL grade can still
+coexist with a low GSHL grade if few games counted or the counted games
+had materially different production. Across all matched years, 13 NHL
+grades of 80+ still had GSHL grades in the 50s, down from 16 with only
+the calendar adjustment.

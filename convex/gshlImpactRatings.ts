@@ -387,7 +387,11 @@ export const applyMarketBatch = mutationGeneric({
           throw Error("Inconsistent market average");
         if (args.table.startsWith("player") && isGshlRatingPeriod(args.table)) {
           patch.performanceRating = gshlPerformanceRating(
-            { ...next, seasonType: expected.seasonType },
+            {
+              ...next,
+              seasonType: expected.seasonType,
+              posGroup: expected.posGroup,
+            },
             args.table,
           );
           patch.performanceValue = next.ratingAppearances ? next.Rating : null;

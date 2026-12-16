@@ -481,7 +481,7 @@ void test("market publication uses the stored season type for the display grade"
     for (const seasonType of ["RS", "PO"]) {
       const table = "playerTotalStatLines";
       const f = fixture(table);
-      const expected = { ...f.expected, seasonType };
+      const expected = { ...f.expected, seasonType, posGroup: "G", GS: 30 };
       f.put(table, "line", expected);
       await invokeMutation(applyMarketBatch, f.ctx, {
         serverSecret: secret,
@@ -493,6 +493,9 @@ void test("market publication uses the stored season type for the display grade"
             expected,
             next: {
               ...next,
+              Rating: 25,
+              ratingAppearances: 30,
+              averageRating: 0.83333,
               ratingVersion: "gshl-category-impact-v3-market-v1",
             },
           },
@@ -500,9 +503,9 @@ void test("market publication uses the stored season type for the display grade"
       });
       assert.equal(
         f.get("line")?.performanceRating,
-        seasonType === "RS" ? 41.34 : 42.58,
+        seasonType === "RS" ? 68.96 : 57.42,
       );
-      assert.equal(f.get("line")?.Rating, -25);
+      assert.equal(f.get("line")?.Rating, 25);
     }
   }));
 
