@@ -3,6 +3,9 @@
 This is the behavior contract for GSHL ratings and weekly power. Implementation
 details that can be discovered directly from code are intentionally omitted.
 
+For the published fantasy and keeper models, see the
+[ratings handoff](RATINGS-HANDOFF.md) for entry points, decisions and a worked comparison.
+
 ## Source and runtime
 
 The local calculation files live under
@@ -112,6 +115,19 @@ The stored version gshl-category-impact-v3-market-v1 uses hundredths of an
 expected matchup win. Public queries expose the grade and preserve raw impact
 as categoryImpact. Older v3 rows retain their historical percentile conversion.
 NHL hockey value, salaries and team power remain separate.
+
+For market-version regular-season player totals and team-specific player
+splits, the [display scale](../src/lib/utils/domain/gshl-performance-rating.ts)
+first divides impact by the share of NHL regular-season games through the
+last GSHL regular-season date. The calendar uses the season's ending year.
+Unknown seasons and compact facts without a year fall back to 70/82.
+A [position-specific adjustment](RATINGS-VALIDATION.md#regular-season-workload-normalization)
+then uses counted starts to account for lineup constraints. A trade, injury
+or benching still limits earned value. No NHL player grade or bench stats
+enter the calculation. Compact facts without position or workload use only
+the calendar adjustment. Replacement stays at 50 and the signed impact used
+in career aggregation is unchanged. Playoffs and other periods retain their
+existing scales.
 
 ### Legacy ranking runtime
 

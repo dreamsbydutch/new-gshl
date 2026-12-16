@@ -1,4 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
+import { ratingSeasonYear } from "./lib/ratingSeasonYear";
+import {
+  gshlPerformanceRating,
+  MARKET_RATING_VERSION,
+} from "../src/lib/utils/domain/gshl-performance-rating";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { normalizeTimestampFields } from "./lib/timestamps";
@@ -297,8 +302,21 @@ export const upsertAggregateRows = mutationGeneric({
     const now = Date.now();
     let updated = 0;
     let inserted = 0;
+    const yearFor = ratingSeasonYear(ctx.db);
     for (const rawRow of args.rows) {
       const doc = normalizeAggregateDoc(args.table, rawRow);
+      if (
+        (args.table === "playerTotalStatLines" ||
+          args.table === "playerSplitStatLines") &&
+        doc.seasonType === "RS" &&
+        doc.ratingVersion === MARKET_RATING_VERSION
+      ) {
+        doc.performanceRating = gshlPerformanceRating(
+          doc,
+          args.table,
+          await yearFor(doc),
+        );
+      }
       try {
         const existing = (await ctx.db
           .query(args.table as never)

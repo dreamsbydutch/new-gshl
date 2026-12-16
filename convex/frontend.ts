@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/prefer-optional-chain */
 // @ts-nocheck
+import { ratingSeasonYear } from "./lib/ratingSeasonYear";
 import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
@@ -165,6 +166,17 @@ function list(table: string) {
       const result = await rows(ctx, table, args);
       const period =
         table === "playerDayHighlights" ? "playerDayStatLines" : table;
+      if (
+        period === "playerTotalStatLines" ||
+        period === "playerSplitStatLines"
+      ) {
+        const yearFor = ratingSeasonYear(ctx.db);
+        return Promise.all(
+          result.map(async (row) =>
+            projectGshlPerformanceRating(row, period, await yearFor(row)),
+          ),
+        );
+      }
       return isGshlRatingPeriod(period)
         ? result.map((row) => projectGshlPerformanceRating(row, period))
         : result;
@@ -465,7 +477,11 @@ export const ownerDraftHistory = query({
         teamIds,
         totals: totals
           .map((row) =>
-            projectGshlPerformanceRating(row, "playerTotalStatLines"),
+            projectGshlPerformanceRating(
+              row,
+              "playerTotalStatLines",
+              Number(season?.year),
+            ),
           )
           .map((row) => ({
             playerId: row.playerId,
@@ -477,7 +493,11 @@ export const ownerDraftHistory = query({
           })),
         splits: splits
           .map((row) =>
-            projectGshlPerformanceRating(row, "playerSplitStatLines"),
+            projectGshlPerformanceRating(
+              row,
+              "playerSplitStatLines",
+              Number(season?.year),
+            ),
           )
           .map((row) => ({
             playerId: row.playerId,

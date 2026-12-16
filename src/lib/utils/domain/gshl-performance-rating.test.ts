@@ -2,10 +2,132 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import reference from "./gshl-performance-rating-reference.json";
 import {
+  compactGshlPerformanceRating,
   gshlPerformanceRating,
+  MARKET_RATING_VERSION,
   projectGshlPerformanceRating,
   isGshlRatingPeriod,
 } from "./gshl-performance-rating";
+
+void test("regular-season totals and splits use the GSHL calendar without changing earned impact", () => {
+  const row = {
+    Rating: 159.27942,
+    ratingVersion: MARKET_RATING_VERSION,
+    ratingAppearances: 71,
+    seasonType: "RS",
+  };
+  for (const period of [
+    "playerTotalStatLines",
+    "playerSplitStatLines",
+  ] as const) {
+    const projected = projectGshlPerformanceRating(row, period);
+    assert.equal(projected.Rating, 90.29);
+    assert.equal(projected.categoryImpact, row.Rating);
+    assert.deepEqual(
+      projectGshlPerformanceRating(projected, period),
+      projected,
+    );
+    for (const seasonType of ["PO", "LT"]) {
+      assert.equal(
+        gshlPerformanceRating({ ...row, seasonType }, period),
+        87.03,
+      );
+    }
+    assert.equal(gshlPerformanceRating({ ...row, Rating: 0 }, period), 50);
+    assert.equal(gshlPerformanceRating({ ...row, Rating: -25 }, period), 41.34);
+    assert.equal(
+      gshlPerformanceRating({ ...row, ratingAppearances: 0 }, period),
+      null,
+    );
+    assert.equal(
+      gshlPerformanceRating(
+        { ...row, Rating: 2.41644, ratingAppearances: 11 },
+        period,
+      ),
+      50.85,
+    );
+    assert.equal(
+      compactGshlPerformanceRating(row.Rating, row.ratingVersion, period),
+      90.29,
+    );
+  }
+  assert.equal(
+    gshlPerformanceRating(
+      { ...row, Rating: 1000 },
+      "playerCareerTotalStatLines",
+    ),
+    90,
+  );
+});
+
+void test("regular-season workload normalization uses only counted starts and earned impact", () => {
+  const base = {
+    ratingVersion: MARKET_RATING_VERSION,
+    seasonType: "RS",
+    Rating: 25,
+    ratingAppearances: 30,
+  };
+  for (const period of [
+    "playerTotalStatLines",
+    "playerSplitStatLines",
+  ] as const) {
+    for (const [posGroup, expected] of [
+      ["F", 59.87],
+      ["D", 59.39],
+      ["G", 68.96],
+    ] as const) {
+      const row = { ...base, posGroup };
+      assert.equal(gshlPerformanceRating(row, period), expected);
+      assert.equal(
+        gshlPerformanceRating({ ...row, GP: 70, GS: 50 }, period),
+        expected,
+      );
+      assert.equal(
+        gshlPerformanceRating(
+          { ...row, ratingAppearances: undefined, GS: "30" },
+          period,
+        ),
+        expected,
+      );
+      assert.equal(gshlPerformanceRating({ ...row, Rating: 0 }, period), 50);
+      assert.equal(
+        gshlPerformanceRating({ ...row, seasonType: "PO" }, period),
+        57.42,
+      );
+      assert.equal(
+        gshlPerformanceRating({ ...row, ratingAppearances: 5 }, period),
+        58.66,
+      );
+      assert.equal(
+        gshlPerformanceRating({ ...row, ratingAppearances: 70 }, period),
+        58.66,
+      );
+      const projected = projectGshlPerformanceRating(row, period);
+      assert.equal(projected.categoryImpact, 25);
+      assert.deepEqual(
+        projectGshlPerformanceRating(projected, period),
+        projected,
+      );
+    }
+    const goalie = { ...base, posGroup: "G" };
+    assert.equal(
+      gshlPerformanceRating({ ...goalie, Rating: -25 }, period),
+      41.34,
+    );
+    assert.equal(
+      gshlPerformanceRating({ ...goalie, Rating: 100 }, period),
+      89.26,
+    );
+    assert.equal(
+      gshlPerformanceRating({ ...goalie, ratingAppearances: 18 }, period),
+      58.66,
+    );
+    assert.equal(
+      gshlPerformanceRating({ ...goalie, ratingAppearances: 60 }, period),
+      58.66,
+    );
+  }
+});
 
 void test("all GSHL player/team periods share bounded, monotone, versioned historical scales", () => {
   for (const name of Object.keys(reference.periods)) {
@@ -94,4 +216,38 @@ void test("missing or incompatible units are unavailable rather than assigned an
     ),
     null,
   );
+});
+
+void test("all positions use the NHL schedule share at the GSHL cutoff", () => {
+  for (const [year, played, full] of [
+    [2020, 1064, 1082],
+    [2021, 684, 868],
+    [2022, 1051, 1312],
+    [2026, 1118, 1312],
+    [2027, 1137, 1344],
+  ] as const) {
+    for (const posGroup of ["F", "D", "G"]) {
+      const row = {
+        Rating: (183.81563645880168 * played) / full,
+        ratingVersion: MARKET_RATING_VERSION,
+        ratingAppearances: 72,
+        seasonType: "RS",
+        posGroup,
+      };
+      for (const period of [
+        "playerTotalStatLines",
+        "playerSplitStatLines",
+      ] as const) {
+        const projected = projectGshlPerformanceRating(row, period, year);
+        assert.equal(projected.Rating, 90);
+        assert.equal(projected.categoryImpact, row.Rating);
+        assert.equal(gshlPerformanceRating(projected, period), 90);
+        const playoffs = { ...row, seasonType: "PO" };
+        assert.equal(
+          gshlPerformanceRating(playoffs, period, year),
+          gshlPerformanceRating(playoffs, period),
+        );
+      }
+    }
+  }
 });

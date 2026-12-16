@@ -1,3 +1,4 @@
+import { ratingSeasonYear } from "./lib/ratingSeasonYear";
 import { mutation } from "./_generated/server";
 import {
   MARKET_RATING_VERSION,
@@ -362,6 +363,7 @@ export const applyMarketBatch = mutationGeneric({
       nhl ? "playerDayStatLines" : args.table,
       args.rows.map((r) => r.id),
     );
+    const yearFor = ratingSeasonYear(ctx.db);
     const changes: { id: string; patch: Row; postimage: Row }[] = [];
     for (const { id, expected, next } of args.rows) {
       expectedIdentity(expected, id);
@@ -386,7 +388,15 @@ export const applyMarketBatch = mutationGeneric({
         )
           throw Error("Inconsistent market average");
         if (args.table.startsWith("player") && isGshlRatingPeriod(args.table)) {
-          patch.performanceRating = gshlPerformanceRating(next, args.table);
+          patch.performanceRating = gshlPerformanceRating(
+            {
+              ...next,
+              seasonType: expected.seasonType,
+              posGroup: expected.posGroup,
+            },
+            args.table,
+            await yearFor(expected),
+          );
           patch.performanceValue = next.ratingAppearances ? next.Rating : null;
           patch.performanceRatingVersion = MARKET_RATING_VERSION;
         }
