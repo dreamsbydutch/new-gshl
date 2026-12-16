@@ -217,3 +217,37 @@ void test("missing or incompatible units are unavailable rather than assigned an
     null,
   );
 });
+
+void test("all positions use the NHL schedule share at the GSHL cutoff", () => {
+  for (const [year, played, full] of [
+    [2020, 1064, 1082],
+    [2021, 684, 868],
+    [2022, 1051, 1312],
+    [2026, 1118, 1312],
+    [2027, 1137, 1344],
+  ] as const) {
+    for (const posGroup of ["F", "D", "G"]) {
+      const row = {
+        Rating: (183.81563645880168 * played) / full,
+        ratingVersion: MARKET_RATING_VERSION,
+        ratingAppearances: 72,
+        seasonType: "RS",
+        posGroup,
+      };
+      for (const period of [
+        "playerTotalStatLines",
+        "playerSplitStatLines",
+      ] as const) {
+        const projected = projectGshlPerformanceRating(row, period, year);
+        assert.equal(projected.Rating, 90);
+        assert.equal(projected.categoryImpact, row.Rating);
+        assert.equal(gshlPerformanceRating(projected, period), 90);
+        const playoffs = { ...row, seasonType: "PO" };
+        assert.equal(
+          gshlPerformanceRating(playoffs, period, year),
+          gshlPerformanceRating(playoffs, period),
+        );
+      }
+    }
+  }
+});

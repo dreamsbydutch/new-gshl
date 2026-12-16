@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { upsertAggregateRows } from "./maintenanceScope";
 import {
   applyBatch,
   publishKeeperBatch,
@@ -476,11 +477,37 @@ void test("rollback refuses changed postimages and ambiguous field absence repre
     assert.deepEqual(f.get("line"), expected);
   }));
 
+void test("scheduled aggregates replace the generic grade using the season calendar", async () =>
+  authenticated(async () => {
+    const table = "playerTotalStatLines";
+    const f = fixture(table);
+    f.put("seasons", "season", { year: "2022" });
+    const row = {
+      seasonId: "season",
+      seasonType: "RS",
+      playerId: "player",
+      posGroup: "G",
+      Rating: 25,
+      ratingAppearances: 30,
+      ratingVersion: "gshl-category-impact-v3-market-v1",
+      performanceRating: 68.96,
+    };
+    f.put(table, "line", row);
+    await invokeMutation(upsertAggregateRows, f.ctx, {
+      serverSecret: secret,
+      table,
+      rows: [row],
+    });
+    assert.equal(f.get("line")?.performanceRating, 69.45);
+    assert.equal(f.get("line")?.Rating, 25);
+  }));
+
 void test("market publication uses the stored season type for the display grade", async () =>
   authenticated(async () => {
     for (const seasonType of ["RS", "PO"]) {
       const table = "playerTotalStatLines";
       const f = fixture(table);
+      f.put("seasons", "season", { year: "2022" });
       const expected = { ...f.expected, seasonType, posGroup: "G", GS: 30 };
       f.put(table, "line", expected);
       await invokeMutation(applyMarketBatch, f.ctx, {
@@ -503,7 +530,7 @@ void test("market publication uses the stored season type for the display grade"
       });
       assert.equal(
         f.get("line")?.performanceRating,
-        seasonType === "RS" ? 68.96 : 57.42,
+        seasonType === "RS" ? 69.45 : 57.42,
       );
       assert.equal(f.get("line")?.Rating, 25);
     }

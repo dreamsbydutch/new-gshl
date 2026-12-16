@@ -17,10 +17,12 @@ Older research sections in that file include experiments that never shipped.
 
 ## Decisions that affect interpretation
 
-- **Regular-season schedule.** GSHL player totals and splits use a 70-game
-  display benchmark against the NHL's 82, with separate adjustments for
+- **Regular-season schedule.** GSHL player totals and splits use the share
+  of NHL games through the GSHL regular-season cutoff, with adjustments for
   forward, defense and goalie starts. The underlying contribution still
   measures actual counted starts. See the [workload replay](RATINGS-VALIDATION.md#regular-season-workload-normalization).
+  Update the calendar when each NHL schedule or GSHL playoff date changes.
+  Reconcile scheduled counts with final standings after the season.
   For a large goalie gap compare counted starts, wins, save percentage and
   goals against average with the full NHL line before changing the scale.
 

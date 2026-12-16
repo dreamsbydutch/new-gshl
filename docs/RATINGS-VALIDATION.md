@@ -160,12 +160,14 @@ This separate display change keeps the published category weights and
 keeper model intact. Only market-version regular-season player totals and
 team splits qualify. In [the shared projection](../src/lib/utils/domain/gshl-performance-rating.ts),
 let V be signed impact in hundredths of an expected win and N be counted
-appearances. Start with V × 82/70. Apply the following before the usual
-logistic conversion.
+appearances. Divide V by the fraction of NHL games played through the last
+GSHL regular-season date. Let C be the mean games per NHL club through
+that date. If the year is unavailable or unlisted, use 70/82 and C = 70.
+Apply the following before the usual logistic conversion.
 
 - Skaters receive a multiplier of 1 + weight × evidence × remaining share.
   Evidence ramps from zero at 10 starts to one at 20. Remaining share is
-  max(0, 1 − N/70). Weights are 0.25 for forwards and 0.15 for defense.
+  max(0, 1 − N/C). Weights are 0.25 for forwards and 0.15 for defense.
   Both signs are preserved. The smaller defense adjustment reflects a
   smaller gap and little improvement from more aggressive scaling.
 - Goalies share a single lineup slot. The NHL simulation already rewards
@@ -180,7 +182,8 @@ These are fixed calibration choices. The historical comparisons informed
 their selection and are descriptive. No individual NHL stat line is used
 to set the corresponding GSHL grade.
 
-Replay 2015–26 ending years by matching regular-season total lines with
+The original calibration below used a fixed 70/82 calendar. Replay
+2015–26 ending years by matching regular-season total lines with
 positive counted starts to NHL lines with positive GP by player and season.
 Compare the mean absolute grade gap against the calendar-only projection.
 
@@ -198,3 +201,27 @@ coexist with a low GSHL grade if few games counted or the counted games
 had materially different production. Across all matched years, 13 NHL
 grades of 80+ still had GSHL grades in the 50s, down from 16 with only
 the calendar adjustment.
+
+### Maintaining the season calendar
+
+Use the season ending year. Find the latest RS week end date, inclusive.
+Sum games played across clubs in the [NHL standings on that date](https://api-web.nhle.com/v1/standings/2026-03-22)
+and divide by two. Repeat for the final NHL regular-season standings.
+Use actual completed games in shortened seasons, including the
+[March 11, 2020 standings](https://api-web.nhle.com/v1/standings/2020-03-11).
+The schedule tuples in the shared projection contain these two counts
+followed by club count. Each season uses one league-wide share so a trade
+or missed games cannot change the denominator for an individual player.
+
+For an upcoming cutoff, count regular-season games (gameType 2) in every
+[club schedule](https://api-web.nhle.com/v1/club-schedule-season/TOR/20262027),
+again dividing by two. The March 14, 2027 cutoff includes 1,137 of 1,344
+scheduled games. Recheck after postponements and replace with actuals at
+season end. Convex resolves the year from the season ID for reads, market
+publication and scheduled aggregate writes.
+
+Replaying with season calendars preserved signed contribution on all 18,202
+rows and every grade on 4,526 playoff rows. Mean absolute gaps to NHL grades
+were 4.27 for forwards, 3.78 for defense and 9.18 for goalies. Schedule
+accuracy is the reason for the change. The replay shows no consistent
+improvement in agreement with NHL grades across positions.

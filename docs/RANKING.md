@@ -118,7 +118,9 @@ NHL hockey value, salaries and team power remain separate.
 
 For market-version regular-season player totals and team-specific player
 splits, the [display scale](../src/lib/utils/domain/gshl-performance-rating.ts)
-first scales impact by 82/70 for the weeks reserved for fantasy playoffs.
+first divides impact by the share of NHL regular-season games through the
+last GSHL regular-season date. The calendar uses the season's ending year.
+Unknown seasons and compact facts without a year fall back to 70/82.
 A [position-specific adjustment](RATINGS-VALIDATION.md#regular-season-workload-normalization)
 then uses counted starts to account for lineup constraints. A trade, injury
 or benching still limits earned value. No NHL player grade or bench stats

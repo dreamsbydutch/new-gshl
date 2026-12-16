@@ -6,7 +6,23 @@ export const MARKET_RATING_VERSION = "gshl-category-impact-v3-market-v1";
 // Signed hundredths of an expected win at a 90 grade. Replacement is 50.
 const fullSeasonAnchor = 183.81563645880168;
 // Scale the shared calendar once. Missed and benched games still cost value.
-const regularSeasonGames = 70;
+// Ending year -> NHL games through the last GSHL RS date, full NHL games,
+// club count. See RATINGS-VALIDATION.md for sources and refresh procedure.
+const schedules: Partial<Record<number, [number, number, number]>> = {
+  2015: [1083, 1230, 30],
+  2016: [1082, 1230, 30],
+  2017: [1067, 1230, 30],
+  2018: [1061, 1271, 31],
+  2019: [1064, 1271, 31],
+  2020: [1064, 1082, 31],
+  2021: [684, 868, 31],
+  2022: [1051, 1312, 32],
+  2023: [1112, 1312, 32],
+  2024: [1133, 1312, 32],
+  2025: [1123, 1312, 32],
+  2026: [1118, 1312, 32],
+  2027: [1137, 1344, 32], // Scheduled through March 14, subject to rescheduling.
+};
 const marketAnchors: Record<GshlRatingPeriod, number> = {
   playerDayStatLines: 8,
   playerWeekStatLines: 13,
@@ -33,8 +49,16 @@ type RatingSource = {
 /** Convert counted production to comparable NHL impact units for display.
  * The archived contribution and the player's actual starts stay intact.
  * See docs/RATINGS-VALIDATION.md for the workload calibration. */
-function regularSeasonImpact(value: number, starts: number, position: unknown) {
-  const calendar = value * (82 / regularSeasonGames);
+function regularSeasonImpact(
+  value: number,
+  starts: number,
+  position: unknown,
+  seasonYear?: number,
+) {
+  const schedule = seasonYear === undefined ? undefined : schedules[seasonYear];
+  const [played, full, clubs] = schedule ?? [70, 82, 2];
+  const regularSeasonGames = (2 * played) / clubs;
+  const calendar = value * (full / played);
   if (position === "G") {
     // One fantasy goalie slot compresses the NHL starter's volume edge most
     // around 32 starts. No credit for a short stint or replacement play.
@@ -64,6 +88,7 @@ function numeric(value: unknown): number | null {
 export function gshlPerformanceRating(
   row: RatingSource,
   period: GshlRatingPeriod,
+  seasonYear?: number,
 ): number | null {
   const value = numeric(row.Rating);
   if (value === null) return null;
@@ -83,7 +108,7 @@ export function gshlPerformanceRating(
       (period === "playerSplitStatLines" ||
         period === "playerTotalStatLines") &&
       row.seasonType === "RS"
-        ? regularSeasonImpact(value, appearances, row.posGroup)
+        ? regularSeasonImpact(value, appearances, row.posGroup, seasonYear)
         : value;
     const anchor = marketAnchors[period];
     return (
@@ -132,6 +157,7 @@ type ProjectedRating<T> = Omit<
 export function projectGshlPerformanceRating<T extends RatingSource>(
   row: T,
   period: GshlRatingPeriod,
+  seasonYear?: number,
 ): ProjectedRating<T> {
   const projected = row.ratingVersion === GSHL_PERFORMANCE_RATING_VERSION;
   const sourceVersion = projected
@@ -147,7 +173,7 @@ export function projectGshlPerformanceRating<T extends RatingSource>(
         : null,
     categoryImpactVersion:
       typeof sourceVersion === "string" ? sourceVersion : null,
-    Rating: gshlPerformanceRating(row, period),
+    Rating: gshlPerformanceRating(row, period, seasonYear),
     averageRating: null,
     ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
     ratingPeriod: period,
