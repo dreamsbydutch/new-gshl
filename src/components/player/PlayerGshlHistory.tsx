@@ -3,6 +3,7 @@ import { usePlayerStats } from "@gshl-hooks/main/usePlayerStats";
 import { useWeeks } from "@gshl-hooks/main/useWeek";
 import { useContracts } from "@gshl-hooks/main/useContract";
 import { formatMoney } from "@gshl-utils/core/format";
+import { getTorontoDate } from "@gshl-utils/domain/contracts";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { usePlayerHistory } from "@gshl-hooks/main/usePlayerHistory";
@@ -72,7 +73,12 @@ export function PlayerGshlHistory({
     summary,
     phase,
     activeSeason
-      ? { season: activeSeason, days: days.daily, weeks: weeks.data }
+      ? {
+          season: activeSeason,
+          days: days.daily,
+          weeks: weeks.data,
+          today: getTorontoDate(),
+        }
       : undefined,
   );
   const hasData = rows.some((row) => row.hasData);

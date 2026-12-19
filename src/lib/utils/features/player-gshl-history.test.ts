@@ -134,6 +134,25 @@ void test("history phase rows are newest first, preserve team stints and fill mi
   assert.equal(summary.seasons[0]?.id, "s1");
 });
 
+void test("the last roster date orders archived teams newest first, with unknown dates last", () => {
+  const splits = [
+    summary.splits[2]!,
+    { ...summary.splits[4]!, lastRosterDate: "2026-12-31" },
+    {
+      ...summary.splits[4]!,
+      id: "5",
+      teamId: "c2",
+      lastRosterDate: "2027-01-02",
+    },
+  ];
+  const rows = gshlHistoryRows({ ...summary, splits }, "RS");
+  assert.deepEqual(
+    rows[0]?.teams.map((t) => t.teamId),
+    ["c2", "b2", "a2"],
+  );
+  assert.equal(splits[0]?.teamId, "a2");
+});
+
 void test("career totals count each season once and stay within the selected phase", () => {
   assert.deepEqual(sumHistoryStats(gshlHistoryRows(summary, "RS")), {
     days: 180,
@@ -155,6 +174,7 @@ void test("current GP counts distinct appearances per team and phase without cha
     GS: "1",
   };
   const rows = gshlHistoryRows(summary, "RS", {
+    today: "2026-11-03",
     season: summary.seasons[1]!,
     weeks: [
       { id: "regular", weekType: "RS" },
@@ -168,11 +188,17 @@ void test("current GP counts distinct appearances per team and phase without cha
       { ...day, weekId: "playoffs", date: "2027-04-01" },
       { ...day, gshlTeamId: "new-team" },
       { ...day, gshlTeamId: "b2" },
+      { ...day, gshlTeamId: "b2", date: "2026-11-05" },
     ],
   });
   // Three teams share Nov 1. The season counts that date once.
   assert.equal(rows[0]?.stats.days, 79);
   const teams = rows.flatMap((r) => r.teams);
+  assert.equal(teams[0]?.lastRosterDate, "2026-11-03");
+  assert.equal(
+    teams.find((r) => r.teamId === "b2")?.lastRosterDate,
+    "2026-11-01",
+  );
   assert.equal(teams.find((r) => r.teamId === "new-team")?.stats.days, 1);
   assert.deepEqual(teams.find((r) => r.id === "3")?.stats, {
     days: 50,

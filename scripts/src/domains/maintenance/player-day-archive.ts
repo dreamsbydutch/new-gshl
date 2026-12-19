@@ -750,6 +750,19 @@ export async function runArchive(options: ArchiveOptions) {
 }
 
 export async function verifyArchive(target: ArchiveTarget, seasonId: string) {
+  const { manifest, rows } = await readVerifiedArchive(target, seasonId);
+  return {
+    seasonId,
+    status: manifest.status,
+    rows: rows.length,
+    checksum: manifest.sourceChecksum,
+  };
+}
+
+export async function readVerifiedArchive(
+  target: ArchiveTarget,
+  seasonId: string,
+) {
   configureConvexTarget(target);
   const db = new PlayerDayArchiveDatabase();
   try {
@@ -767,12 +780,7 @@ export async function verifyArchive(target: ArchiveTarget, seasonId: string) {
     ) {
       throw new Error("Convex archive manifest does not match SQLite");
     }
-    return {
-      seasonId,
-      status: manifest.status,
-      rows: rows.length,
-      checksum: manifest.sourceChecksum,
-    };
+    return { manifest, rows };
   } finally {
     db.close();
   }

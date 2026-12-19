@@ -48,6 +48,7 @@ const SEASON_TABLES = new Set([
 ]);
 
 const PATCH_TABLES = new Set([
+  "playerSplitStatLines",
   "players",
   "matchups",
   "teamDayStatLines",
@@ -417,7 +418,10 @@ export const patchRowsById = mutationGeneric({
       const id = ctx.db.normalizeId(args.table as never, entry.id) as
         | string
         | null;
-      if (!id || !(await ctx.db.get(id as never))) {
+      const existing = id
+        ? ((await ctx.db.get(id as never)) as Record<string, unknown> | null)
+        : null;
+      if (!id || !existing) {
         throw new ConvexError({
           code: "MAINTENANCE_PATCH_ROW_NOT_FOUND",
           table: args.table,
@@ -425,6 +429,16 @@ export const patchRowsById = mutationGeneric({
         });
       }
       const patch = { ...entry.data };
+      if (args.table === "playerSplitStatLines") {
+        const date: unknown = patch.lastRosterDate;
+        if (
+          Object.keys(patch).length !== 1 ||
+          typeof date !== "string" ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+          existing.lastRosterDate
+        )
+          throw new Error("Only missing split roster dates may be filled");
+      }
       if (args.table === "players" && patch.gshlTeamId === null) {
         patch.gshlTeamId = undefined;
       }

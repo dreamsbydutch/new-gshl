@@ -1215,6 +1215,16 @@ Notable flags:
 - `--preserve-stale` to keep and report derived rows that are not regenerated
 - `--skip-player-nhl` to omit the external NHL season-total refresh
 
+#### `stats:backfill-split-dates`
+
+For one archived season, verify the SQLite player days against the portable
+backup and Convex manifest, then fill missing `lastRosterDate` values on
+existing player splits. Deploy the optional split field before applying.
+The dry run reports unmatched splits and conflicts. Resolve discrepancies
+before applying, then repeat the dry run to confirm zero pending changes.
+No player days are restored. Normal full-season rollups maintain these dates
+for seasons with live roster data.
+
 #### `stats:rebuild-rollups`
 
 Rebuilds only player weeks, player splits, player totals, team days, team weeks,

@@ -1016,6 +1016,7 @@ export default defineSchema({
 
   playerSplitStatLines: table(
     {
+      lastRosterDate: dateKeyValue,
       seasonId: id("seasons"),
       gshlTeamId: id("teams"),
       playerId: id("players"),
