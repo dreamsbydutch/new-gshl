@@ -76,6 +76,7 @@ export function PlayerGshlHistory({
       : undefined,
   );
   const hasData = rows.some((row) => row.hasData);
+  const teamsById = new Map(summary.teams.map((team) => [team.id, team]));
   const statCells = (stats: (typeof rows)[number]["stats"]) =>
     columns.map((key) => (
       <td key={key} className="px-2 py-1.5 tabular-nums">
@@ -134,7 +135,7 @@ export function PlayerGshlHistory({
           {rows.map(({ season, stats, teams }) => {
             const key = [playerId, phase, season.id].join(":");
             const open = !!expanded[key];
-            const single = summary.teams.find((t) => t.id === teams[0]?.teamId);
+            const single = teams[0] && teamsById.get(teams[0].teamId);
             return (
               <tbody key={key}>
                 <tr className="border-t">
@@ -151,15 +152,26 @@ export function PlayerGshlHistory({
                         }
                         className="flex min-h-9 w-full items-center gap-2 rounded text-left hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-500"
                       >
+                        <span className="grid w-[22px] shrink-0 grid-cols-2 place-items-center gap-0.5">
+                          {teams.map((split) => {
+                            const team = teamsById.get(split.teamId);
+                            return (
+                              <PlayerTeamLogo
+                                key={split.id}
+                                size={10}
+                                src={team?.logoUrl}
+                                name={team?.name ?? "Unknown team"}
+                              />
+                            );
+                          })}
+                        </span>
+                        {season.name}
+                        <span className="sr-only">{teams.length} teams</span>
                         <ChevronRight
                           aria-hidden="true"
-                          size={22}
+                          size={16}
                           className={open ? "rotate-90" : ""}
                         />
-                        {season.name}
-                        <span className="font-normal text-slate-500">
-                          {teams.length} teams
-                        </span>
                       </button>
                     ) : (
                       <div className="flex items-center gap-2">
@@ -181,9 +193,7 @@ export function PlayerGshlHistory({
                 {open &&
                   teams.length > 1 &&
                   teams.map((split) => {
-                    const team = summary.teams.find(
-                      (t) => t.id === split.teamId,
-                    );
+                    const team = teamsById.get(split.teamId);
                     return (
                       <tr
                         key={split.id}
