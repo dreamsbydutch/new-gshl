@@ -134,6 +134,7 @@ void test("transaction pages retain the cursor past nonmatches and group every a
 
 void test("a transferred contract is never attributed to the acquiring owner as its original signing team", async () => {
   const fixture = database({
+    playerTotalStatLines: [],
     playerSplitStatLines: [
       {
         _id: "split",
@@ -198,7 +199,7 @@ void test("a transferred contract is never attributed to the acquiring owner as 
   );
   assert.equal(
     fixture.reads.length,
-    3,
+    4,
     "Franchise identity reuses existing summary reads",
   );
 });
@@ -235,6 +236,15 @@ void test("trade events retain both recorded team logos without reading extra te
 });
 void test("career summary reads player aggregates and referenced identities without daily or league-wide scans", async () => {
   const fixture = database({
+    playerTotalStatLines: [
+      {
+        _id: "total",
+        playerId: "p1",
+        seasonId: "s1",
+        seasonType: "RS",
+        days: 25,
+      },
+    ],
     playerSplitStatLines: [
       {
         _id: "split",
@@ -270,6 +280,7 @@ void test("career summary reads player aggregates and referenced identities with
     { db: fixture.db },
     { playerId: "p1" },
   );
+  assert.equal(result.totals[0]?.stats.days, 25);
   assert.equal(result.splits.length, 1);
   assert.equal(result.splits[0]?.stats.days, 25);
   assert.equal(result.teams[0]?.logoUrl, "https://example.com/gems.png");
@@ -278,6 +289,7 @@ void test("career summary reads player aggregates and referenced identities with
     fixture.reads.map((r) => [r.table, r.index, r.equalities]),
     [
       ["playerSplitStatLines", "by_playerId", { playerId: "p1" }],
+      ["playerTotalStatLines", "by_playerId", { playerId: "p1" }],
       ["draftPicks", "by_playerId", { playerId: "p1" }],
       ["contracts", "by_playerId", { playerId: "p1" }],
     ],

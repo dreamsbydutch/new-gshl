@@ -3,9 +3,11 @@ import test from "node:test";
 import type { PlayerHistorySummary } from "@gshl-lib/types/player-history";
 import {
   gshlHistoryRows,
+  sumHistoryStats,
   seasonPlayerTransactions,
 } from "./player-gshl-history";
 const summary: PlayerHistorySummary = {
+  totals: [],
   teams: [
     {
       id: "a1",
@@ -121,15 +123,26 @@ void test("draft picks anchor the selected season's moves with the selecting tea
 });
 void test("history phase rows are newest first, preserve team stints and fill missing seasons", () => {
   assert.deepEqual(
-    gshlHistoryRows(summary, "RS").map((row) => row.id),
-    ["3", "4", "1"],
+    gshlHistoryRows(summary, "RS").map((row) => row.teams.map((t) => t.id)),
+    [["3", "4"], ["1"]],
   );
   const playoffs = gshlHistoryRows(summary, "PO");
-  assert.equal(playoffs[0]?.seasonId, "s2");
+  assert.equal(playoffs[0]?.season.id, "s2");
   assert.deepEqual(playoffs[0]?.stats, {});
-  assert.equal(playoffs[1]?.id, "2");
+  assert.equal(playoffs[1]?.teams[0]?.id, "2");
   assert.equal(gshlHistoryRows(summary, "LT").length, 2);
   assert.equal(summary.seasons[0]?.id, "s1");
+});
+
+void test("career totals count each season once and stay within the selected phase", () => {
+  assert.deepEqual(sumHistoryStats(gshlHistoryRows(summary, "RS")), {
+    days: 180,
+    GP: 18,
+    G: 0,
+  });
+  assert.deepEqual(sumHistoryStats(gshlHistoryRows(summary, "PO")), {
+    days: 20,
+  });
 });
 
 void test("current GP counts distinct appearances per team and phase without changing counted stats", () => {
@@ -157,12 +170,50 @@ void test("current GP counts distinct appearances per team and phase without cha
       { ...day, gshlTeamId: "b2" },
     ],
   });
-  assert.deepEqual(rows.find((r) => r.id === "3")?.stats, {
+  // Three teams share Nov 1. The season counts that date once.
+  assert.equal(rows[0]?.stats.days, 79);
+  const teams = rows.flatMap((r) => r.teams);
+  assert.equal(teams.find((r) => r.teamId === "new-team")?.stats.days, 1);
+  assert.deepEqual(teams.find((r) => r.id === "3")?.stats, {
     days: 50,
     GP: 2,
     GS: 1,
   });
-  assert.equal(rows.find((r) => r.teamId === "b2")?.stats.GP, 8);
-  assert.equal(rows.find((r) => r.teamId === "new-team")?.stats.GP, 1);
-  assert.equal(rows.find((r) => r.id === "1")?.stats.GP, 10);
+  assert.equal(teams.find((r) => r.teamId === "b2")?.stats.GP, 8);
+  assert.equal(teams.find((r) => r.teamId === "new-team")?.stats.GP, 1);
+  assert.equal(teams.find((r) => r.id === "1")?.stats.GP, 10);
+});
+
+void test("season totals preserve published ratings and use weighted rates when totals are absent", () => {
+  const history = {
+    ...summary,
+    splits: [
+      {
+        ...summary.splits[2]!,
+        stats: { days: "50", SA: 10, SV: 8, GA: 2, TOI: 30, Rating: 50 },
+      },
+      {
+        ...summary.splits[4]!,
+        stats: { days: 30, SA: 30, SV: 29, GA: 1, TOI: 60, Rating: 80 },
+      },
+    ],
+  };
+  const stats = gshlHistoryRows(history, "RS")[0]!.stats;
+  assert.equal(stats.days, 80);
+  assert.equal(stats.SVP, 37 / 40);
+  assert.equal(stats.GAA, 2);
+  assert.equal(stats.Rating, undefined);
+  const totals = [
+    {
+      id: "total",
+      seasonId: "s2",
+      phase: "RS",
+      stats: { Rating: 73, days: 79 },
+    },
+  ];
+  assert.deepEqual(gshlHistoryRows({ ...history, totals }, "RS")[0]?.stats, {
+    ...stats,
+    Rating: 73,
+    days: 79,
+  });
 });
