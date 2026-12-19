@@ -253,6 +253,7 @@ void test("career summary reads player aggregates and referenced identities with
         gshlTeamId: "t1",
         seasonType: "RS",
         days: 25,
+        lastRosterDate: "2026-11-02",
         GP: 12,
         G: 3,
       },
@@ -283,6 +284,7 @@ void test("career summary reads player aggregates and referenced identities with
   assert.equal(result.totals[0]?.stats.days, 25);
   assert.equal(result.splits.length, 1);
   assert.equal(result.splits[0]?.stats.days, 25);
+  assert.equal(result.splits[0]?.lastRosterDate, "2026-11-02");
   assert.equal(result.teams[0]?.logoUrl, "https://example.com/gems.png");
   assert.equal(result.events[0]?.type, "draft");
   assert.deepEqual(

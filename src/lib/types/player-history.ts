@@ -29,6 +29,7 @@ export interface PlayerHistoryTeam {
 }
 
 export interface PlayerHistorySplit {
+  lastRosterDate?: string | null;
   id: string;
   seasonId: string;
   teamId: string;
@@ -39,7 +40,7 @@ export interface PlayerHistorySummary {
   teams: PlayerHistoryTeam[];
   seasons: { id: string; name: string; year: number }[];
   splits: PlayerHistorySplit[];
-  totals: Omit<PlayerHistorySplit, "teamId">[];
+  totals: Omit<PlayerHistorySplit, "teamId" | "lastRosterDate">[];
   events: PlayerHistoryEvent[];
   truncated: boolean;
 }

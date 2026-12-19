@@ -390,6 +390,7 @@ export interface PlayerWeekStatLine {
   updatedAt: Date;
 }
 export interface PlayerSplitStatLine {
+  lastRosterDate?: string | null;
   id: string;
   seasonId: string;
   gshlTeamId: string;

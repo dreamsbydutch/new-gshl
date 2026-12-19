@@ -785,6 +785,7 @@ export async function removeSupersededYahooDays(args: {
 
 export type MaintenancePatchModelName = Extract<
   ModelName,
+  | "PlayerSplitStatLine"
   | "Player"
   | "Matchup"
   | "TeamDayStatLine"

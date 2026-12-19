@@ -152,6 +152,7 @@ export const summary = query({
         id: row._id,
         seasonId: row.seasonId,
         teamId: row.gshlTeamId,
+        lastRosterDate: row.lastRosterDate ?? null,
         phase: row.seasonType,
         stats: {
           ...Object.fromEntries(

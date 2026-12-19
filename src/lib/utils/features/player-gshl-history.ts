@@ -33,6 +33,7 @@ export function gshlHistoryRows(
   summary: PlayerHistorySummary,
   phase: string,
   live?: {
+    today: string;
     season: Pick<Season, "id" | "year" | "name">;
     days: readonly Pick<
       PlayerDayStatLine,
@@ -47,7 +48,12 @@ export function gshlHistoryRows(
   if (live) {
     const rosterDates = new Set<string>();
     const phaseWeeks = new Set(
-      live.weeks.filter((w) => w.weekType === phase).map((w) => w.id),
+      live.weeks
+        .filter(
+          (w) =>
+            w.weekType === phase || (phase === "PO" && w.weekType === "LT"),
+        )
+        .map((w) => w.id),
     );
     const datesByTeam = new Map<
       string,
@@ -56,6 +62,8 @@ export function gshlHistoryRows(
     for (const day of live.days) {
       if (
         day.seasonId !== live.season.id ||
+        !day.date ||
+        day.date > live.today ||
         !phaseWeeks.has(day.weekId) ||
         !day.gshlTeamId
       )
@@ -71,7 +79,9 @@ export function gshlHistoryRows(
       datesByTeam.set(day.gshlTeamId, dates);
     }
     for (const [teamId, dates] of datesByTeam) {
+      let lastRosterDate = "";
       for (const date of dates.rostered) {
+        if (date > lastRosterDate) lastRosterDate = date;
         if (rosterDates.has(date)) overlappingDays++;
         rosterDates.add(date);
       }
@@ -85,6 +95,10 @@ export function gshlHistoryRows(
         const row = splits[index]!;
         splits[index] = {
           ...row,
+          lastRosterDate:
+            row.lastRosterDate && row.lastRosterDate > lastRosterDate
+              ? row.lastRosterDate
+              : lastRosterDate,
           stats: {
             ...row.stats,
             days: Math.max(Number(row.stats.days) || 0, dates.rostered.size),
@@ -97,6 +111,7 @@ export function gshlHistoryRows(
           id: [live.season.id, phase, teamId].join(":"),
           seasonId: live.season.id,
           teamId,
+          lastRosterDate,
           phase,
           stats: {
             days: dates.rostered.size,
@@ -114,7 +129,11 @@ export function gshlHistoryRows(
     .map((season) => {
       const matches = (row: Pick<PlayerHistorySplit, "seasonId" | "phase">) =>
         row.seasonId === season.id && row.phase === phase;
-      const teams = splits.filter(matches);
+      const teams = splits
+        .filter(matches)
+        .sort((a, b) =>
+          (b.lastRosterDate ?? "").localeCompare(a.lastRosterDate ?? ""),
+        );
       const total = summary.totals?.find(matches);
       const stats =
         teams.length === 1 ? { ...teams[0]!.stats } : sumHistoryStats(teams);
