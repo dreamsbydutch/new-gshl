@@ -24,6 +24,7 @@ const STAT_KEYS = [
   "BLK",
   "W",
   "GA",
+  "TOI",
   "GAA",
   "SV",
   "SA",
@@ -64,11 +65,15 @@ export const transactions = query({
 export const summary = query({
   args: { playerId: v.id("players") },
   handler: async (ctx, { playerId }): Promise<PlayerHistorySummary> => {
-    const [splits, picks, contracts] = await Promise.all([
+    const [splits, totals, picks, contracts] = await Promise.all([
       ctx.db
         .query("playerSplitStatLines")
         .withIndex("by_playerId", (q) => q.eq("playerId", playerId))
         .take(601),
+      ctx.db
+        .query("playerTotalStatLines")
+        .withIndex("by_playerId", (q) => q.eq("playerId", playerId))
+        .take(101),
       ctx.db
         .query("draftPicks")
         .withIndex("by_playerId", (q) => q.eq("playerId", playerId))
@@ -81,6 +86,7 @@ export const summary = query({
     const seasonIds = [
       ...new Set([
         ...splits.map((r) => r.seasonId),
+        ...totals.map((r) => r.seasonId),
         ...picks.map((r) => r.seasonId),
         ...contracts.map((r) => r.seasonId),
       ]),
@@ -127,6 +133,21 @@ export const summary = query({
           s ? [{ id: s._id, name: s.name, year: Number(s.year) }] : [],
         )
         .sort((a, b) => b.year - a.year),
+      totals: totals.slice(0, 100).map((row) => ({
+        id: row._id,
+        seasonId: row.seasonId,
+        phase: row.seasonType,
+        stats: {
+          ...Object.fromEntries(
+            STAT_KEYS.map((key) => [key, row[key] ?? null]),
+          ),
+          Rating: gshlPerformanceRating(
+            row,
+            "playerTotalStatLines",
+            years.get(row.seasonId),
+          ),
+        },
+      })),
       splits: splits.slice(0, 600).map((row) => ({
         id: row._id,
         seasonId: row.seasonId,
@@ -166,7 +187,10 @@ export const summary = query({
         }),
       ],
       truncated:
-        splits.length > 600 || picks.length > 100 || contracts.length > 100,
+        splits.length > 600 ||
+        totals.length > 100 ||
+        picks.length > 100 ||
+        contracts.length > 100,
     };
   },
 });

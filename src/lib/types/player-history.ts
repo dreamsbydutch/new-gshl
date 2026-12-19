@@ -39,6 +39,7 @@ export interface PlayerHistorySummary {
   teams: PlayerHistoryTeam[];
   seasons: { id: string; name: string; year: number }[];
   splits: PlayerHistorySplit[];
+  totals: Omit<PlayerHistorySplit, "teamId">[];
   events: PlayerHistoryEvent[];
   truncated: boolean;
 }
