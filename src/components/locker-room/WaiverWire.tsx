@@ -79,7 +79,7 @@ export function WaiversPage({
           )}
           <FullWaiverBoard
             contractedIds={getContractedRosterPlayerIds(contracts.data, day)}
-            categoryLookup={categories.lookup}
+            categoryLookup={categories.waiverLookup}
             categoryRanks={categories.ranks}
             key={data.revision + "-" + data.weekId}
             actions={actions}

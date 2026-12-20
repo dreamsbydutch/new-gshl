@@ -2,11 +2,29 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   categoryDates,
+  cardStatsVisibility,
   indexCategories,
   indexRosterRatings,
 } from "../lib/utils/features/roster-categories";
 import { playerRatingTier } from "../lib/utils/features/player-rating-tiers";
 import { loadRosterCategories } from "./roster-categories";
+
+void test("only open waiver cards default to stats when both details are off", () => {
+  for (const schedule of [true, false]) {
+    for (const stats of ["off", "stats", "ranks"] as const) {
+      const visible = { schedule, stats };
+      const roster = stats !== "off";
+      assert.deepEqual(cardStatsVisibility(visible, false), {
+        roster,
+        waivers: false,
+      });
+      assert.deepEqual(cardStatsVisibility(visible, true), {
+        roster,
+        waivers: stats === "off" ? !schedule : true,
+      });
+    }
+  }
+});
 
 void test("rolling windows count the end date and cross year boundaries", () => {
   const end = "2027-01-03";

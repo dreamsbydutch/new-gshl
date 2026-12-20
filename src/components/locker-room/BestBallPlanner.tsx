@@ -54,12 +54,25 @@ export function BestBallPlanner(props: TeamRosterProps) {
   const view = useBestBallRosterView(props);
   const day = useLeagueToday();
   const actions = useBestBall(props.currentTeam.id, day);
-  const categories = useRosterCategories(true, props.currentTeam.seasonId);
+  const boardKey = [
+    props.currentTeam.id,
+    actions.data?.revision,
+    actions.data?.weekId,
+  ].join("-");
+  const [openWire, setOpenWire] = useState<string | null>(null);
+  const wire = openWire === boardKey;
+  const categories = useRosterCategories(
+    true,
+    props.currentTeam.seasonId,
+    wire,
+  );
   if (view.isLoading || !actions.data) return <TeamRosterSkeleton />;
   return (
     <RosterBoard
-      key={actions.data.revision + "-" + actions.data.weekId}
+      key={boardKey}
       {...props}
+      wire={wire}
+      toggleWire={() => setOpenWire(wire ? null : boardKey)}
       view={view}
       categories={categories}
       actions={actions}
@@ -71,6 +84,8 @@ function RosterBoard(
   props: TeamRosterProps & {
     view: ReturnType<typeof useBestBallRosterView>;
     categories: ReturnType<typeof useRosterCategories>;
+    wire: boolean;
+    toggleWire: () => void;
     actions: ReturnType<typeof useBestBall>;
   },
 ) {
@@ -80,13 +95,12 @@ function RosterBoard(
     contractedPlayerIds,
     nhlTeamByAbbr,
   } = props.view;
-  const { actions, categories } = props;
+  const { actions, categories, wire, toggleWire } = props;
   const { moves: used, adds, reserved, canEdit, bids } = actions.data!;
   const ids: string[] = actions.data!.main;
   const rosterRef = useRef<HTMLDivElement>(null);
   const waiver = useWaiverSelection(actions, players, contractedPlayerIds);
   const replacing = waiver.needsDrop;
-  const [wire, setWire] = useState(false);
   const schedule = useRosterSchedule(
     actions.data!.weekId,
     categories.visible.schedule || wire,
@@ -285,7 +299,7 @@ function RosterBoard(
             onClick={() => {
               setPicked([]);
               waiver.choose(null);
-              setWire(!wire);
+              toggleWire();
             }}
           >
             <span className="mr-auto">Waivers</span>
@@ -313,6 +327,7 @@ function RosterBoard(
               </Link>
               <WaiverWire
                 {...cardDetails}
+                categoryLookup={categories.waiverLookup}
                 selection={waiver}
                 onPick={() => setPicked([])}
                 remaining={schedule.remaining}

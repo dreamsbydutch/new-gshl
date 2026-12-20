@@ -4,13 +4,18 @@ import { useNHLResource } from "../main/useNHL";
 import { useSeasonNhlStats } from "../main/usePlayerStats";
 import {
   type categoryPeriods,
+  cardStatsVisibility,
   categoryReport,
   indexCategories,
   indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
 
 const preferenceKey = "gshl.roster.cardDetails";
-export function useRosterCategories(enabled = true, rosterSeasonId?: string) {
+export function useRosterCategories(
+  enabled = true,
+  rosterSeasonId?: string,
+  waiversOpen = !rosterSeasonId,
+) {
   const roster = Boolean(rosterSeasonId);
   const [visible, setVisible] = useState<{
     schedule: boolean;
@@ -62,8 +67,10 @@ export function useRosterCategories(enabled = true, rosterSeasonId?: string) {
     }
   }
   const [period, setPeriod] = useState<keyof typeof categoryPeriods>("season");
+  const stats = cardStatsVisibility(visible, waiversOpen);
+  const loadStats = stats.roster || stats.waivers;
   const { data, error, isLoading } = useNHLResource(
-    enabled && (visible.stats !== "off" || (roster && period !== "season"))
+    enabled && (loadStats || (roster && period !== "season"))
       ? "/api/nhl/roster-categories?period=" + period
       : null,
     categoryReport,
@@ -79,9 +86,8 @@ export function useRosterCategories(enabled = true, rosterSeasonId?: string) {
   );
   const ranks = visible.stats === "ranks";
   const lookup = useMemo(
-    () =>
-      visible.stats === "off" ? undefined : indexCategories(data ?? [], ranks),
-    [data, visible.stats, ranks],
+    () => (loadStats ? indexCategories(data ?? [], ranks) : undefined),
+    [data, loadStats, ranks],
   );
   return {
     ratingLookup,
@@ -91,7 +97,8 @@ export function useRosterCategories(enabled = true, rosterSeasonId?: string) {
     ranks,
     period,
     setPeriod,
-    lookup,
+    lookup: stats.roster ? lookup : undefined,
+    waiverLookup: stats.waivers ? lookup : undefined,
     error,
     isLoading,
   };
