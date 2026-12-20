@@ -22,28 +22,7 @@ export const reserveLimit = 8;
 export const moveLimit = 4;
 export const waiverLimit = 2;
 
-// Resolve the local calendar date first so DST changes don't shift the cutoff.
-export function managementDate(now: Date) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Toronto",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(now);
-  const read = (key: string) =>
-    Number(parts.find((part) => part.type === key)?.value);
-  return new Date(
-    Date.UTC(
-      read("year"),
-      read("month") - 1,
-      read("day") - (read("hour") < 5 ? 1 : 0),
-    ),
-  )
-    .toISOString()
-    .slice(0, 10);
-}
+export { leagueDay as managementDate } from "../core/league-day";
 
 // Keep earlier players in the main group, moving them between eligible
 // positions when that opens a slot for another player.

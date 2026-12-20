@@ -1,3 +1,4 @@
+import { leagueDay } from "../core/league-day";
 /**
  * Schedule Domain Utilities
  * -------------------------
@@ -5,11 +6,7 @@
  * Used across team-schedule and weekly-schedule features.
  */
 
-import {
-  isIsoDateInRange,
-  normalizeDateOnlyValue,
-  toLocalIsoDateOnly,
-} from "../core/date";
+import { isIsoDateInRange, normalizeDateOnlyValue } from "../core/date";
 import type {
   GameLocation,
   GameTypeDisplay,
@@ -247,7 +244,7 @@ export function selectWeekForReferenceDate<TWeek extends WeekDateRange>({
 }: SelectWeekForReferenceDateOptions<TWeek>): TWeek | null {
   if (!weeks.length) return null;
 
-  const referenceDay = toLocalIsoDateOnly(referenceDate);
+  const referenceDay = leagueDay(referenceDate);
   const chronologicalWeeks = weeks
     .flatMap((week): NormalizedWeekDateRange<TWeek>[] => {
       const startDate = normalizeDateOnlyValue(week.startDate);
@@ -256,9 +253,7 @@ export function selectWeekForReferenceDate<TWeek extends WeekDateRange>({
 
       return [{ endDate, startDate, week }];
     })
-    .sort((left, right) =>
-      left.startDate.localeCompare(right.startDate),
-    );
+    .sort((left, right) => left.startDate.localeCompare(right.startDate));
   const currentWeek = chronologicalWeeks.find(({ endDate, startDate }) =>
     isIsoDateInRange(referenceDay, startDate, endDate),
   );
@@ -385,7 +380,8 @@ export function isScheduleItemComplete(
     return false;
   }
 
-  return new Date(options.week.endDate) < (options.referenceDate ?? new Date());
+  const end = normalizeDateOnlyValue(options.week.endDate);
+  return Boolean(end && end < leagueDay(options.referenceDate));
 }
 
 /**

@@ -1,3 +1,4 @@
+import { leagueDay } from "../lib/utils/core/league-day";
 import type { z } from "zod";
 import { nhlEventFeedSchema } from "@gshl-utils/features/nhl-events";
 import type { NHLSchedule, NHLStandings } from "@gshl-lib/types/nhl";
@@ -68,12 +69,7 @@ export async function loadNHLStandings(
     updatedAt: now.getTime(),
   };
   if (!season) return empty;
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Toronto",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
+  const today = leagueDay(now);
   const date = today < season.standingsEnd ? today : season.standingsEnd;
   const data =
     date >= season.standingsStart

@@ -19,7 +19,6 @@ import {
   moveLimit,
   planMove,
   reserveLimit,
-  managementDate,
   waiverLimit,
 } from "@gshl-utils/features/best-ball-roster";
 
@@ -61,7 +60,7 @@ function useCardDetails() {
 
 export function BestBallPlanner(props: TeamRosterProps) {
   const view = useTeamRosterView(props);
-  const day = useLeagueToday(managementDate);
+  const day = useLeagueToday();
   const actions = useBestBall(props.currentTeam.id, day);
   const details = useCardDetails();
   const categories = useRosterCategories(details.visible.stats);

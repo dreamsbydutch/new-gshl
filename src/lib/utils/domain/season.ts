@@ -1,3 +1,4 @@
+import { leagueDay } from "../core/league-day";
 import type {
   OffseasonWindow,
   Season,
@@ -95,7 +96,7 @@ function isWithinSeason(season: Season, reference: Date): boolean {
   const end = parseSeasonDateOnly(season.endDate);
   if (!start || !end) return false;
 
-  const refTime = reference.getTime();
+  const refTime = Date.parse(leagueDay(reference));
   return start.getTime() <= refTime && refTime <= end.getTime();
 }
 
@@ -125,7 +126,7 @@ function findSeasonByTiming(
     return seasons.find((season) => isWithinSeason(season, referenceDate));
   }
 
-  const referenceTime = referenceDate.getTime();
+  const referenceTime = Date.parse(leagueDay(referenceDate));
   return seasons
     .filter((season) => {
       const time = getSeasonDateValue(season, dateField);
@@ -284,12 +285,7 @@ export function findMockDraftSeason(
   const latestSeason = findMostRecentSeason(seasons, referenceDate);
   if (!latestSeason) return undefined;
   const endedAt = parseSeasonDateOnly(latestSeason.endDate);
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Toronto",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(referenceDate);
+  const today = leagueDay(referenceDate);
   if (!endedAt || today <= endedAt.toISOString().slice(0, 10)) return undefined;
   const upcomingSeason = [...(seasons ?? [])]
     .filter(isFantasySeason)
@@ -325,7 +321,7 @@ export function isBetweenSeasons(
     return false;
   }
 
-  const currentTime = referenceDate.getTime();
+  const currentTime = Date.parse(leagueDay(referenceDate));
   return endedAt.getTime() < currentTime && currentTime < startsAt.getTime();
 }
 
@@ -340,7 +336,7 @@ function findClosestAdjacentSeason(
   seasons: Season[],
   referenceDate: Date,
 ): Season | undefined {
-  const refTime = referenceDate.getTime();
+  const refTime = Date.parse(leagueDay(referenceDate));
 
   const mostRecent = findMostRecentSeason(seasons, referenceDate);
   const upcoming = findUpcomingSeason(seasons, referenceDate);
@@ -560,7 +556,7 @@ export function isSeasonPickable(
   const startDate = parseSeasonDateOnly(season.startDate);
   if (!startDate) return false;
 
-  const latestPickableStart = new Date(referenceDate);
+  const latestPickableStart = new Date(leagueDay(referenceDate));
   latestPickableStart.setUTCDate(
     latestPickableStart.getUTCDate() + SEASON_PICKER_ADVANCE_DAYS,
   );
@@ -609,7 +605,7 @@ export function findWeekByDate(
     : weeks;
 
   // Normalize reference date to start of day in UTC to avoid timezone issues
-  const refDateStr = referenceDate.toISOString().split("T")[0]!;
+  const refDateStr = leagueDay(referenceDate);
   const normalizedRef = new Date(refDateStr + "T00:00:00.000Z");
   const refTime = normalizedRef.getTime();
 

@@ -1,3 +1,4 @@
+import { leagueDay } from "../core/league-day";
 /**
  * Contract Domain Utilities
  * -------------------------
@@ -39,18 +40,7 @@ function seasonYear(season: Season): number {
   return Number.isFinite(year) ? year : Number.NEGATIVE_INFINITY;
 }
 
-/** Returns the league-local date used for signing-period decisions. */
-export function getTorontoDate(referenceDate: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Toronto",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(referenceDate);
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-  return `${value("year")}-${value("month")}-${value("day")}`;
-}
+export { leagueDay as getTorontoDate };
 
 /** Free agency opens on the first Toronto date after the signing deadline. */
 export function isUfaFreeAgencyOpen(
@@ -58,9 +48,7 @@ export function isUfaFreeAgencyOpen(
   referenceDate: Date = new Date(),
 ): boolean {
   const signingEndDate = normalizeDateOnlyValue(signingSeason?.signingEndDate);
-  return Boolean(
-    signingEndDate && getTorontoDate(referenceDate) > signingEndDate,
-  );
+  return Boolean(signingEndDate && leagueDay(referenceDate) > signingEndDate);
 }
 
 /**
@@ -111,9 +99,7 @@ export function shouldShowExpiredFreeAgentContract(options: {
       (currentSeasonMatchesExpiry ? currentSeason?.signingEndDate : null),
   );
 
-  return Boolean(
-    signingEndDate && getTorontoDate(referenceDate) <= signingEndDate,
-  );
+  return Boolean(signingEndDate && leagueDay(referenceDate) <= signingEndDate);
 }
 
 /** Orders seasons chronologically, with their ids as a stable tie-breaker. */
@@ -289,11 +275,17 @@ export function isDraftBoundAfterSecondContract<
     startDate?: Date | string | number | null;
     endDate?: Date | string | number | null;
   },
->(playerId: string, signingSeason: TSeason, contracts: readonly TContract[]): boolean {
+>(
+  playerId: string,
+  signingSeason: TSeason,
+  contracts: readonly TContract[],
+): boolean {
   const dateKey = (value: Date | string | number | null | undefined) => {
     if (typeof value === "number") {
       const date = new Date(value);
-      return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10);
+      return Number.isNaN(date.getTime())
+        ? null
+        : date.toISOString().slice(0, 10);
     }
     return normalizeDateOnlyValue(value);
   };
@@ -308,9 +300,7 @@ export function isDraftBoundAfterSecondContract<
     ) {
       return false;
     }
-    const expiryDate = dateKey(
-      contract.expiryDate ?? contract.capHitEndDate,
-    );
+    const expiryDate = dateKey(contract.expiryDate ?? contract.capHitEndDate);
     return Boolean(
       expiryDate &&
         expiryDate <= seasonEnd &&
@@ -475,7 +465,7 @@ export function deriveContractCreationTerms(options: {
     contractSalary: Math.round(baseSalary * multiplier),
     signingStatus,
     expiryStatus,
-    startDate: getTorontoDate(referenceDate),
+    startDate: leagueDay(referenceDate),
     expiryDate: expirySeason.endDate,
   };
 }

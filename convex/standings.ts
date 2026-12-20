@@ -1,3 +1,4 @@
+import { leagueDay } from "../src/lib/utils/core/league-day";
 import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { preseasonPower } from "./lib/preseasonPower";
@@ -123,14 +124,7 @@ export const teamDetail = query({
         ),
       ),
     ]);
-    const today =
-      args.today ??
-      new Intl.DateTimeFormat("en-CA", {
-        timeZone: "America/Toronto",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date());
+    const today = args.today ?? leagueDay();
     const weeks = weekRows.filter(present);
     const seasonPlayerTotals = playerTotalPages
       .flat()

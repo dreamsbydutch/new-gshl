@@ -3,7 +3,7 @@ import { usePlayerStats } from "@gshl-hooks/main/usePlayerStats";
 import { useWeeks } from "@gshl-hooks/main/useWeek";
 import { useContracts } from "@gshl-hooks/main/useContract";
 import { formatMoney } from "@gshl-utils/core/format";
-import { getTorontoDate } from "@gshl-utils/domain/contracts";
+import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
 import { useState } from "react";
 import { usePlayerHistory } from "@gshl-hooks/main/usePlayerHistory";
 import { PlayerSeasonHistory } from "./PlayerSeasonHistory";
@@ -23,6 +23,7 @@ export function PlayerGshlHistory({
   goalie: boolean;
   seasons: readonly Pick<Season, "id" | "name" | "year" | "isActive">[];
 }) {
+  const today = useLeagueToday();
   const contracts = useContracts({
     filters: { playerIds: [playerId] },
     sort: { by: "signingDate", direction: "desc" },
@@ -57,7 +58,7 @@ export function PlayerGshlHistory({
           season: activeSeason,
           days: days.daily,
           weeks: weeks.data,
-          today: getTorontoDate(),
+          today,
         }
       : undefined,
   );

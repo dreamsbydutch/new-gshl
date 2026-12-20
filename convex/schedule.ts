@@ -1,3 +1,4 @@
+import { leagueDay } from "../src/lib/utils/core/league-day";
 import {
   isFantasySeason,
   selectSeasonScope,
@@ -309,8 +310,8 @@ export const updateBuilderCalendar = mutation({
       )
         return [];
       if (
-        (toUtcTimestamp(week.startDate) ?? 0) <= now ||
-        startDate <= now ||
+        (toUtcTimestamp(week.startDate) ?? 0) <= Date.parse(leagueDay(now)) ||
+        startDate <= Date.parse(leagueDay(now)) ||
         week.isActive
       )
         throw new Error(
@@ -353,7 +354,9 @@ export const resizeBuilderCalendar = mutation({
     const now = Date.now();
     if (
       saved.some(
-        (week) => week.isActive || (toUtcTimestamp(week.startDate) ?? 0) <= now,
+        (week) =>
+          week.isActive ||
+          (toUtcTimestamp(week.startDate) ?? 0) <= Date.parse(leagueDay(now)),
       )
     )
       throw new Error(
@@ -455,7 +458,11 @@ export const publishBuilderSchedule = mutation({
         "Create exactly the requested number of distinct regular-season weeks before publishing.",
       );
     }
-    if (weeks.some((w) => (toUtcTimestamp(w.startDate) ?? 0) <= Date.now()))
+    if (
+      weeks.some(
+        (w) => (toUtcTimestamp(w.startDate) ?? 0) <= Date.parse(leagueDay()),
+      )
+    )
       throw new Error(
         "Publishing requires valid future start dates for every regular-season week.",
       );
@@ -507,7 +514,7 @@ export const weeklySchedule = query({
       ctx.db.get(args.seasonId),
       ctx.db.get(args.weekId),
     ]);
-    const today = utcTimestampToDateKey(Date.now());
+    const today = leagueDay();
     const start = utcTimestampToDateKey(week?.startDate);
     const hasStarted = Boolean(today && start && start <= today);
     const matchupRows = await ctx.db

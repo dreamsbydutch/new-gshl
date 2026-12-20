@@ -1,3 +1,4 @@
+import { leagueDay } from "../core/league-day";
 import type { InjuryReport } from "../../types/injuries";
 import type {
   WeeklyEditionEditorialCandidate,
@@ -13,7 +14,7 @@ const DAY = 86400000;
 
 function withinWeek(value: string | null, now: number, future = false) {
   const date = value ? Date.parse(value) : NaN;
-  const today = Date.parse(new Date(now).toISOString().slice(0, 10));
+  const today = Date.parse(leagueDay(now));
   return (
     Number.isFinite(date) &&
     (future

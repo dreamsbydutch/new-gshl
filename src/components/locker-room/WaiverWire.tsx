@@ -8,10 +8,7 @@ import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
 import { useRosterSchedule } from "@gshl-hooks/features/useRosterSchedule";
 import { useRosterCategories } from "@gshl-hooks/features/useRosterCategories";
 import { CategoryPeriodSelect } from "./CategoryPeriodSelect";
-import {
-  managementDate,
-  waiverLimit,
-} from "@gshl-utils/features/best-ball-roster";
+import { waiverLimit } from "@gshl-utils/features/best-ball-roster";
 import { buildLockerRoomNavigationHref } from "@gshl-utils/features/contextual-navigation";
 import { TeamRosterSkeleton } from "@gshl-skeletons";
 import { getPlayerNhlAbbreviation } from "@gshl-utils/domain/player";
@@ -36,7 +33,7 @@ export function WaiversPage({
   players: Player[];
   nhlTeams: NHLTeam[];
 }) {
-  const day = useLeagueToday(managementDate);
+  const day = useLeagueToday();
   const actions = useBestBall(team.id, day);
   const { data } = actions;
   const categories = useRosterCategories(Boolean(data?.canEdit));

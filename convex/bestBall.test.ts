@@ -287,10 +287,10 @@ void test("reserve drops accept a single binding bid, reserve both future adds a
   assert.equal(get("a6")?.ownerId, "ownerc");
 });
 
-void test("the management day changes at 5am Toronto time in both DST seasons", () => {
+void test("the management day changes at 3am Toronto time in both DST seasons", () => {
   for (const [before, after] of [
-    ["2026-12-21T09:59Z", "2026-12-21T10:00Z"],
-    ["2026-04-06T08:59Z", "2026-04-06T09:00Z"],
+    ["2026-12-21T07:59Z", "2026-12-21T08:00Z"],
+    ["2026-04-06T06:59Z", "2026-04-06T07:00Z"],
   ] as const) {
     assert.notEqual(
       managementDate(new Date(before)),

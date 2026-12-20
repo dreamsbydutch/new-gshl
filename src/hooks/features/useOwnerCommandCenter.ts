@@ -1,7 +1,8 @@
 "use client";
 
 import { formatWeekLabel } from "@gshl-utils/domain/week-label";
-import { useMemo, useState, useEffect } from "react";
+import { useLeagueToday } from "./useLeagueToday";
+import { useMemo } from "react";
 
 import {
   useAuthSession,
@@ -78,31 +79,7 @@ function projectMatchup(options: {
 }
 
 export function useOwnerCommandCenter() {
-  const [today, setToday] = useState(() =>
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/Toronto",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date()),
-  );
-  useEffect(() => {
-    const refresh = () =>
-      setToday(
-        new Intl.DateTimeFormat("en-CA", {
-          timeZone: "America/Toronto",
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-        }).format(new Date()),
-      );
-    const timer = window.setInterval(refresh, 60_000);
-    window.addEventListener("focus", refresh);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
+  const today = useLeagueToday();
   const { session, status } = useAuthSession();
   const ownerId = session?.user.ownerId ? String(session.user.ownerId) : null;
   const isLinkedOwner = Boolean(

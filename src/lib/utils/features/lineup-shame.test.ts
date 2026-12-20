@@ -182,13 +182,13 @@ void test("historical seasons and unplayed nights have explicit empty states", (
   assert.equal(data.recentMissedStarts, 0);
 });
 
-void test("last night follows the Toronto calendar through midnight and DST transitions", () => {
+void test("last night follows the Toronto calendar through the 3 a.m. rollover and DST transitions", () => {
   for (const [instant, expected] of [
     ["2026-10-25T02:00:00Z", "2026-10-23"],
-    ["2026-10-25T04:00:00Z", "2026-10-24"],
+    ["2026-10-25T04:00:00Z", "2026-10-23"],
     ["2026-03-08T07:30:00Z", "2026-03-07"],
-    ["2026-11-01T06:30:00Z", "2026-10-31"],
-    ["2026-01-01T05:00:00Z", "2025-12-31"],
+    ["2026-11-01T06:30:00Z", "2026-10-30"],
+    ["2026-01-01T05:00:00Z", "2025-12-30"],
   ] as const)
     assert.equal(lastNightDate(new Date(instant)), expected);
 });

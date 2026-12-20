@@ -1,3 +1,4 @@
+import { leagueDay } from "../src/lib/utils/core/league-day";
 import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { scheduleAfter } from "./lib/scheduling";
 import { isCategoryImpactRating } from "../src/lib/utils/features/stat-rating";
@@ -1298,7 +1299,7 @@ async function generateForWeek(
   week: Doc<"weeks">,
   options: GenerationOptions = {},
 ) {
-  const today = dateKey(Date.now());
+  const today = leagueDay();
   const weekStart = toUtcTimestamp(week.startDate);
   const weekEnd = toUtcTimestamp(week.endDate);
   const weekEndDate = dateKey(week.endDate);
@@ -2494,7 +2495,7 @@ export const prepareAiGeneration = internalMutation({
     let scheduledForTimestamp: number;
     if (args.issueType === "weekly") {
       const weekEndDate = dateKey(week.endDate);
-      if (!weekEndDate || weekEndDate >= dateKey(Date.now())) {
+      if (!weekEndDate || weekEndDate >= leagueDay()) {
         throw new Error("The selected week has not ended");
       }
       facts = await buildSource(ctx, season, week);
@@ -3075,7 +3076,7 @@ export const processGenerationJob = internalMutation({
       unchanged: 0,
       skipped: 0,
     };
-    const today = dateKey(Date.now());
+    const today = leagueDay();
     for (const season of seasons) {
       const weeks = await ctx.db
         .query("weeks")
@@ -3158,12 +3159,7 @@ export const completeWeeklyRefresh = mutation({
     ]);
     if (!season || !week || week.seasonId !== season._id)
       throw new Error("Season or week not found");
-    const today = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/Toronto",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(Date.now());
+    const today = leagueDay();
     if (!dateKey(week.endDate) || dateKey(week.endDate) >= today)
       throw new Error("The selected week has not ended");
     const localHour = Number(
@@ -3261,7 +3257,7 @@ export const completeWeeklyRefresh = mutation({
 export const scanDueMilestones = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const today = dateKey(Date.now());
+    const today = leagueDay();
     const seasons = await ctx.db.query("seasons").collect();
     const currentSeason = (season: Doc<"seasons">) =>
       season.isActive ||

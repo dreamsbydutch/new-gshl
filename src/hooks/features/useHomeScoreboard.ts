@@ -1,4 +1,5 @@
 "use client";
+import { leagueDay } from "@gshl-utils/core/league-day";
 
 import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { useEffect, useState } from "react";
@@ -6,10 +7,7 @@ import { usePowerRankingsPreview } from "../main/usePowerRankings";
 import { useWeeks, useWeeklyScheduleSummary } from "../main";
 import { orderHomeMatchups } from "@gshl-utils/features/home-dashboard";
 import { selectWeekForReferenceDate } from "@gshl-utils/domain/schedule";
-import {
-  normalizeDateOnlyValue,
-  toLocalIsoDateOnly,
-} from "@gshl-utils/core/date";
+import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 
 /** Home follows today's week, independently of the schedule's saved selection. */
 export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
@@ -59,7 +57,7 @@ export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
     16,
     nextWeek?.id,
   );
-  const today = now ? toLocalIsoDateOnly(now) : "";
+  const today = now ? leagueDay(now) : "";
   const start = normalizeDateOnlyValue(week?.startDate);
   const end = normalizeDateOnlyValue(week?.endDate);
   const phase =

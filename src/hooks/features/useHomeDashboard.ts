@@ -25,7 +25,7 @@ export function useHomeDashboard() {
     end: today,
     days: 1,
   });
-  const now = Date.now();
+  const now = Date.parse(today);
   const contractsDue =
     own?.contractDecisions.filter((item) => {
       const expiry = item.expiryDate ? Date.parse(item.expiryDate) : Number.NaN;
