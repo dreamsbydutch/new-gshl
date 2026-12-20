@@ -294,7 +294,7 @@ function RosterBoard(
           <RatingLegend compact />
         </div>
       </div>
-      <section className="-mx-1.5 rounded-2xl border border-amber-200 bg-brown-50 px-0.5 py-2 sm:mx-0 sm:px-2">
+      <section className="-mx-1.5 rounded-2xl border border-slate-300 bg-slate-200/70 px-0.5 py-2 sm:mx-0 sm:px-2">
         <h3 className="mb-2 px-1.5 font-semibold sm:px-0">
           Reserves · {reserves.length}/{reserveLimit}
         </h3>
