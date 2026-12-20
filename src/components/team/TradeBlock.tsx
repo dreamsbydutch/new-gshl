@@ -37,11 +37,9 @@ const filters = [
 export function TradeBlock({
   currentTeam,
 }: {
-  currentTeam: Pick<GSHLTeam, "ownerId" | "name">;
+  currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
 }) {
   const { session } = useAuthSession();
-  const { market, lookup, stats, listings, candidates, viewer, canManage } =
-    useTradeBlockBoard();
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
@@ -50,6 +48,18 @@ export function TradeBlock({
     mode: "add" | "edit" | "trade";
     listingId?: string | null;
   } | null>(null);
+  const {
+    market,
+    lookup,
+    ratingLookup,
+    stats,
+    listings,
+    candidates,
+    viewer,
+    canManage,
+  } = useTradeBlockBoard(
+    dialog?.mode === "add" ? currentTeam.seasonId : undefined,
+  );
   if (!market.data)
     return (
       <div aria-label="Loading trade block" className="space-y-2">
@@ -198,6 +208,8 @@ export function TradeBlock({
           mode={dialog.mode}
           target={target}
           candidates={candidates}
+          nhlTeams={nhlTeams}
+          ratingLookup={ratingLookup}
           pending={market.saveBatch.isPending}
           onClose={() => setDialog(null)}
           onSave={async (items) => {

@@ -3,6 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@gshl-ui";
+import { NHLLogo } from "@gshl-components/player/NHLLogo";
+import type { NHLTeam } from "@gshl-types";
+import {
+  findNhlTeamByAbbreviation,
+  formatNumber,
+  getRosterRatingClass,
+} from "@gshl-utils";
+import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
+import type { indexRosterRatings } from "@gshl-utils/features/roster-categories";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import type { TradeAsset } from "@gshl-lib/types/trades";
 import { TRADE_BLOCK_NOTE_LIMIT } from "@gshl-utils/features/trade-block";
@@ -15,6 +24,8 @@ export function TradeAssetDialog({
   mode,
   target,
   candidates,
+  nhlTeams = [],
+  ratingLookup,
   pending,
   onClose,
   onSave,
@@ -22,6 +33,8 @@ export function TradeAssetDialog({
   mode: "add" | "edit" | "trade";
   target?: TradeAsset;
   candidates: TradeAsset[];
+  nhlTeams?: NHLTeam[];
+  ratingLookup?: ReturnType<typeof indexRosterRatings>;
   pending: boolean;
   onClose: () => void;
   onSave: (
@@ -42,6 +55,10 @@ export function TradeAssetDialog({
     edit && target ? { [idOf(target)]: target.note ?? "" } : {},
   );
   const [message, setMessage] = useState("");
+  const [generalNote, setGeneralNote] = useState("");
+  function noteFor(row: TradeAsset) {
+    return notes[idOf(row)] ?? ("playerId" in row ? generalNote : "");
+  }
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -59,6 +76,14 @@ export function TradeAssetDialog({
   const visible = available.filter((row) =>
     tab === "players" ? "playerId" in row : "pickId" in row,
   );
+  if (mode === "add" && tab === "players") {
+    visible.sort((a, b) =>
+      "playerId" in a && "playerId" in b
+        ? (b.overallRating ?? -Infinity) - (a.overallRating ?? -Infinity) ||
+          a.fullName.localeCompare(b.fullName)
+        : 0,
+    );
+  }
   const proposal =
     trade && target && chosen.length
       ? [
@@ -81,7 +106,7 @@ export function TradeAssetDialog({
           ...("pickId" in row
             ? { pickId: row.pickId }
             : { playerId: row.playerId }),
-          note: notes[idOf(row)] ?? "",
+          note: noteFor(row),
         })),
       );
     } catch {
@@ -138,7 +163,7 @@ export function TradeAssetDialog({
               <p className="mb-2 mt-1 text-xs text-slate-600">
                 {trade
                   ? "Choose what to offer in return."
-                  : "Choose your players and picks, then add a note for each."}
+                  : "Players are sorted by overall talent. Badges show this season’s NHL rating."}
               </p>
               <div
                 role="group"
@@ -186,6 +211,17 @@ export function TradeAssetDialog({
                 const id = idOf(row),
                   pressed = selected.includes(id),
                   prev = visible[index - 1];
+                const player = "playerId" in row ? row : null;
+                const team =
+                  player && findNhlTeamByAbbreviation(nhlTeams, player.nhlTeam);
+                const rating = player
+                  ? ratingLookup?.(
+                      player.playerId,
+                      player.nhlApiId,
+                      player.fullName,
+                    )
+                  : undefined;
+                const tier = playerRatingTier(rating?.rank, rating?.group);
                 return (
                   <div key={id}>
                     {"pickId" in row &&
@@ -220,20 +256,40 @@ export function TradeAssetDialog({
                       >
                         {pressed && <Check size={14} />}
                       </span>
-                      <span className="flex-1 font-medium">
+                      {player && team && (
+                        <NHLLogo
+                          team={team}
+                          size={24}
+                          className="mx-0 shrink-0"
+                        />
+                      )}
+                      <span className="min-w-0 flex-1 font-medium">
                         {row.fullName}
                         {"playerId" in row && (
                           <span className="block text-xs font-normal text-slate-500">
-                            {row.nhlPos.join("/")} ·{" "}
-                            {row.nhlTeam.join("/") || "FA"}
+                            {row.nhlPos.join("/") || row.posGroup}
+                            {!team && " · " + (row.nhlTeam.join("/") || "FA")}
                             {row.isUnderContract ? " · Signed" : ""}
                           </span>
                         )}
                       </span>
-                      {"playerId" in row && row.overallRating != null && (
-                        <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold tabular-nums">
-                          {row.overallRating.toFixed(1)}
+                      {player && mode === "add" ? (
+                        <span
+                          className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-semibold tabular-nums ${tier?.class ?? getRosterRatingClass(null)}`}
+                          title={tier?.range}
+                        >
+                          <span className="sr-only">
+                            NHL season rating {tier?.range}{" "}
+                          </span>
+                          {rating ? formatNumber(rating.value, 2) : "--"}
                         </span>
+                      ) : (
+                        "playerId" in row &&
+                        row.overallRating != null && (
+                          <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold tabular-nums">
+                            {row.overallRating.toFixed(1)}
+                          </span>
+                        )
                       )}
                     </button>
                   </div>
@@ -265,24 +321,43 @@ export function TradeAssetDialog({
               </p>
             </>
           ) : (
-            chosen.map((row) => (
-              <label
-                className="block space-y-1 pb-2 font-medium"
-                key={idOf(row)}
-              >
-                {row.fullName}
-                <textarea
-                  className="block w-full rounded-lg border p-2 font-normal"
-                  rows={2}
-                  placeholder="What are you looking for? (optional)"
-                  maxLength={TRADE_BLOCK_NOTE_LIMIT}
-                  value={notes[idOf(row)] ?? ""}
-                  onChange={(e) =>
-                    setNotes({ ...notes, [idOf(row)]: e.target.value })
-                  }
-                />
-              </label>
-            ))
+            <>
+              {!edit && chosen.some((row) => "playerId" in row) && (
+                <label className="block space-y-1 border-b pb-3 font-medium">
+                  General notes
+                  <textarea
+                    className="block w-full rounded-lg border p-2 font-normal"
+                    rows={2}
+                    placeholder="What are you looking for?"
+                    maxLength={TRADE_BLOCK_NOTE_LIMIT}
+                    value={generalNote}
+                    onChange={(e) => setGeneralNote(e.target.value)}
+                  />
+                  <span className="block text-xs font-normal text-slate-500">
+                    Applies to all selected players unless you edit their note
+                    below.
+                  </span>
+                </label>
+              )}
+              {chosen.map((row) => (
+                <label
+                  className="block space-y-1 pb-2 font-medium"
+                  key={idOf(row)}
+                >
+                  {row.fullName}
+                  <textarea
+                    className="block w-full rounded-lg border p-2 font-normal"
+                    rows={2}
+                    placeholder="What are you looking for? (optional)"
+                    maxLength={TRADE_BLOCK_NOTE_LIMIT}
+                    value={noteFor(row)}
+                    onChange={(e) =>
+                      setNotes({ ...notes, [idOf(row)]: e.target.value })
+                    }
+                  />
+                </label>
+              ))}
+            </>
           )}
         </div>
         <footer className="space-y-2 border-t p-3">

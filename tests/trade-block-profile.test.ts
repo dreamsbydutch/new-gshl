@@ -28,6 +28,15 @@ void test("a player and pick selected across tabs submit together with independe
     {
       playerId: "skater",
       fullName: "A Player",
+      overallRating: 60,
+      nhlPos: ["C"],
+      nhlTeam: ["TOR"],
+      listingId: null,
+    },
+    {
+      playerId: "star",
+      fullName: "B Player",
+      overallRating: 90,
       nhlPos: ["C"],
       nhlTeam: ["TOR"],
       listingId: null,
@@ -47,6 +56,11 @@ void test("a player and pick selected across tabs submit together with independe
       React.createElement(TradeAssetDialog, {
         mode: "add",
         candidates,
+        ratingLookup: (id) => ({
+          value: id === "star" ? 51.25 : 84.25,
+          rank: id === "star" ? 400 : 1,
+          group: "F",
+        }),
         pending: false,
         onClose: () => undefined,
         onSave: async (items) => {
@@ -69,24 +83,52 @@ void test("a player and pick selected across tabs submit together with independe
     });
   }
   try {
+    const players = renderer.root
+      .findAllByType("button")
+      .filter(
+        (b) =>
+          b.findAll(
+            (node) =>
+              node.children.includes("A Player") ||
+              node.children.includes("B Player"),
+          ).length,
+      );
+    assert.equal(players.length, 2);
+    assert.ok(
+      players[0]!.findAll((n) => n.children.includes("B Player")).length,
+    );
+    assert.ok(
+      players[0]!.findByProps({ title: "Waivers" }).children.includes("51.25"),
+    );
+    assert.ok(
+      players[1]!
+        .findByProps({ title: "Superstar" })
+        .children.includes("84.25"),
+    );
     click("A Player");
+    click("B Player");
     click("Draft picks");
     click("Round 1");
     click("Add notes");
     const inputs = renderer.root.findAllByType("textarea");
-    assert.equal(inputs.length, 2);
-    inputs.forEach((input, index) => {
-      const change = input.props.onChange as (event: {
+    assert.equal(inputs.length, 4);
+    function setNote(index: number, value: string) {
+      const change = inputs[index]!.props.onChange as (event: {
         target: { value: string };
       }) => void;
-      act(() =>
-        change({ target: { value: index ? "Future picks" : "Need D" } }),
-      );
-    });
+      act(() => change({ target: { value } }));
+    }
+    setNote(0, "Looking for picks");
+    assert.equal(inputs[1]!.props.value, "Looking for picks");
+    assert.equal(inputs[2]!.props.value, "Looking for picks");
+    assert.equal(inputs[3]!.props.value, "");
+    setNote(1, "Need D");
+    setNote(0, "Need forwards");
+    setNote(3, "Future picks");
     assert.equal(writes.length, 0);
     const submit = renderer.root
       .findAllByType("button")
-      .find((b) => b.children.includes("Add to block (2)"));
+      .find((b) => b.children.includes("Add to block (3)"));
     assert.ok(submit);
     await act(async () => {
       (submit.props.onClick as () => void)();
@@ -94,6 +136,7 @@ void test("a player and pick selected across tabs submit together with independe
     assert.deepEqual(writes, [
       [
         { playerId: "skater", note: "Need D" },
+        { playerId: "star", note: "Need forwards" },
         { pickId: "pick", note: "Future picks" },
       ],
     ]);
