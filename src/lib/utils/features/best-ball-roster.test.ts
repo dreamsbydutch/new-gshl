@@ -18,7 +18,7 @@ const full = [
 ];
 const ids = full.map((p) => p.id);
 
-test("a dual-position player moves to the wing to make room for a third center", () => {
+void test("a dual-position player moves to the wing to make room for a third center", () => {
   const roster = arrangeRoster([
     { id: "flex", nhlPos: ["C", "LW"] as PlayerPosition[] },
     ...group("C", 3),
@@ -31,7 +31,7 @@ test("a dual-position player moves to the wing to make room for a third center",
   assert.equal(roster.main.filter((slot) => slot.player).length, 4);
 });
 
-test("23 players can swap on move four, but cannot overflow either tier or spend a fifth move", () => {
+void test("23 players can swap on move four, but cannot overflow either tier or spend a fifth move", () => {
   const team = [...full, ...group("G", 10).slice(2)];
   assert.equal(arrangeRoster(team).reserves.length, 8);
   assert.equal(planMove(team, ids, 3, undefined, "G0"), null);
@@ -39,17 +39,17 @@ test("23 players can swap on move four, but cannot overflow either tier or spend
   assert.equal(planMove(team, ids, 3, "G2"), null);
   const swapped = planMove(team, ids, 3, "G2", "G0");
   assert.deepEqual(swapped, [...ids.filter((id) => id !== "G0"), "G2"]);
-  assert.equal(planMove(team, swapped!, 4, "G0", "G2"), null);
+  assert.equal(planMove(team, swapped, 4, "G0", "G2"), null);
 });
 
-test("demotion and later promotion each work with a vacancy", () => {
+void test("demotion and later promotion each work with a vacancy", () => {
   const short = planMove(full, ids, 0, undefined, "G1");
   assert.deepEqual(short, ids.slice(0, -1));
-  assert.deepEqual(planMove(full, short!, 1, "G1"), ids);
-  assert.equal(planMove(full, short!, 1, "unknown"), null);
+  assert.deepEqual(planMove(full, short, 1, "G1"), ids);
+  assert.equal(planMove(full, short, 1, "unknown"), null);
 });
 
-test("appearance ceilings follow NHL game days, including extended matchups", () => {
+void test("appearance ceilings follow NHL game days, including extended matchups", () => {
   assert.deepEqual(appearanceLimits(7), {
     Skaters: 45,
     C: 14,
