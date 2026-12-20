@@ -70,7 +70,7 @@ export function BestBallPlanner(props: TeamRosterProps) {
     return (
       <div
         key={player.id}
-        className={`relative flex min-w-0 flex-col justify-between rounded-lg border py-1 ${selected ? (reserve ? "border-emerald-600 bg-emerald-50" : "border-amber-600 bg-amber-50") : "border-slate-200 bg-white"}`}
+        className={`relative min-w-0 rounded-lg border py-2 ${selected ? (reserve ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600" : "border-amber-600 bg-amber-50 ring-1 ring-amber-600") : "border-slate-200 bg-white"}`}
       >
         <RosterPlayerCard
           player={player}
@@ -93,10 +93,8 @@ export function BestBallPlanner(props: TeamRosterProps) {
                 : [...picked, player.id],
             )
           }
-          className="mt-1 min-h-7 text-xs font-semibold text-slate-700 after:absolute after:inset-0 after:rounded-lg hover:after:ring-1 hover:after:ring-sky-600 focus-visible:after:ring-2 focus-visible:after:ring-blue-600 disabled:opacity-40"
-        >
-          {position} · {selected ? (reserve ? "↑ Up" : "↓ Down") : "Select"}
-        </button>
+          className="absolute inset-0 rounded-lg focus-visible:ring-2 focus-visible:ring-blue-600 enabled:cursor-pointer enabled:hover:ring-1 enabled:hover:ring-sky-600"
+        />
       </div>
     );
   }
@@ -114,10 +112,6 @@ export function BestBallPlanner(props: TeamRosterProps) {
           {remaining} of {moveLimit} moves left
         </span>
       </div>
-      <p className="text-xs leading-5 text-slate-600">
-        Select equal numbers from the lineup and reserves. Each pair costs one
-        move. Preview changes reset when you leave.
-      </p>
       {blocked ? (
         <p role="alert">More than eight reserves. Swaps are unavailable.</p>
       ) : !remaining ? (

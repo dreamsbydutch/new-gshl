@@ -20,7 +20,6 @@ import {
   useTeamAwards,
 } from "@gshl-hooks";
 import { getOwnerTeamIds, resolveSalaryCapSeason } from "@gshl-utils";
-import { BestBallPlanner } from "./BestBallPlanner";
 import { isRosterSigningWindowOpen } from "@gshl-utils/features/roster-signing-window";
 import { resolveUfaSigningSeason } from "@gshl-utils/features/ufa-deadline";
 import {
@@ -63,11 +62,8 @@ const TeamHistoryContainer = dynamic(
     ),
   { loading: () => <TeamHistorySkeleton /> },
 );
-const TeamRoster = dynamic(
-  () =>
-    import("@gshl-components/team/TeamRoster").then(
-      (module) => module.TeamRoster,
-    ),
+const BestBallPlanner = dynamic(
+  () => import("./BestBallPlanner").then((module) => module.BestBallPlanner),
   { loading: () => <TeamRosterSkeleton /> },
 );
 const TeamContractTable = dynamic(
@@ -100,7 +96,6 @@ const TradeBlock = dynamic(
 export function LockerRoomContent() {
   const { session } = useAuthSession();
   const [capView, setCapView] = useState("contracts");
-  const [planning, setPlanning] = useState(true);
   const { selectedSeason, currentSeason, defaultSeason, seasons } =
     useSeasonState();
   const contextSeason = selectedSeason ?? currentSeason ?? defaultSeason;
@@ -122,9 +117,6 @@ export function LockerRoomContent() {
   const currentTeam = teamCatalog.teamOptions.find(
     (team) => team.ownerId === selectedOwnerId,
   );
-  const yahooTeamId = currentTeam?.ownerIsActive
-    ? currentTeam.yahooId?.trim()
-    : undefined;
   const teams = allTeams.filter(
     (team) => team.seasonId === (currentTeam?.seasonId ?? contextSeason?.id),
   );
@@ -280,7 +272,6 @@ export function LockerRoomContent() {
         selectable
         currentTeam={currentTeam}
         headingLevel={2}
-        yahooTeamId={yahooTeamId}
         canEditArena={Boolean(
           session?.user.status === "active" &&
             currentTeam.ownerId &&
@@ -298,48 +289,17 @@ export function LockerRoomContent() {
       {isRosterView && (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="min-w-0">
-            {!isInactiveOwner && selectedLockerRoomType === "roster" && (
-              <div
-                className="mb-4 flex rounded-xl bg-slate-100 p-1"
-                role="group"
-                aria-label="Roster format"
-              >
-                {["Best-ball preview", "Yahoo roster"].map((label, index) => (
-                  <button
-                    key={label}
-                    type="button"
-                    aria-pressed={planning === (index === 0)}
-                    className="min-h-11 flex-1 rounded-lg text-sm text-slate-600 aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-slate-950 aria-pressed:shadow-sm"
-                    onClick={() => setPlanning(index === 0)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
-            {planning &&
-            !isInactiveOwner &&
-            selectedLockerRoomType === "roster" ? (
-              <BestBallPlanner
-                key={JSON.stringify([
-                  currentTeam.id,
-                  ...players.map((p) => [p.id, p.nhlPos]).sort(),
-                ])}
-                players={players}
-                contracts={rosterContracts}
-                currentTeam={currentTeam}
-                showSalaries={showRosterSalaries}
-                showContractIcons
-              />
-            ) : (
-              <TeamRoster
-                players={players}
-                contracts={rosterContracts}
-                currentTeam={currentTeam}
-                showSalaries={showRosterSalaries}
-                showContractIcons
-              />
-            )}
+            <BestBallPlanner
+              key={JSON.stringify([
+                currentTeam.id,
+                ...players.map((p) => [p.id, p.nhlPos]).sort(),
+              ])}
+              players={players}
+              contracts={rosterContracts}
+              currentTeam={currentTeam}
+              showSalaries={showRosterSalaries}
+              showContractIcons
+            />
           </div>
           <div
             className={
