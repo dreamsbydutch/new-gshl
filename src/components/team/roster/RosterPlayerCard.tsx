@@ -26,7 +26,14 @@ export function RosterPlayerCard({
   selection,
   schedule,
 }: {
-  player: Player;
+  player: Pick<
+    Player,
+    "id" | "fullName" | "overallRating" | "overallRk" | "salary"
+  > & {
+    nhlPos: string[];
+    nhlTeam: string | string[];
+    isSignable?: boolean;
+  };
   contract?: Contract;
   isUnderContract: boolean;
   showSalaries: boolean;
@@ -35,6 +42,7 @@ export function RosterPlayerCard({
   seasonId?: string;
   schedule?: readonly {
     date: string;
+    header?: { date: string; today: boolean };
     today: boolean;
     opponents: ReadonlyMap<string, string>;
   }[];
@@ -45,7 +53,7 @@ export function RosterPlayerCard({
     onToggle: () => void;
   };
 }) {
-  const playerNhlAbbr = getPlayerNhlAbbreviation(player);
+  const playerNhlAbbr = getPlayerNhlAbbreviation(player.nhlTeam);
   const playerNhlTeam = playerNhlAbbr
     ? nhlTeamByAbbr.get(playerNhlAbbr)
     : undefined;
@@ -86,27 +94,41 @@ export function RosterPlayerCard({
       ) : null}
       {schedule && schedule.length > 0 && (
         <span className="col-span-3 mt-0.5 grid w-full grid-cols-7 border-t border-slate-200 pt-0.5 text-[9px] tabular-nums leading-3">
-          {schedule.map(({ date, today, opponents }) => {
+          {schedule.map(({ date, header, today, opponents }) => {
             const opponent = opponents.get(playerNhlAbbr ?? "");
             const team = opponent && nhlTeamByAbbr.get(opponent);
             const label = `${date} · ${opponent ?? "No game"}`;
             return (
               <span
                 key={date}
-                title={label}
-                aria-label={label}
-                aria-current={today ? "date" : undefined}
-                className={cn(
-                  "flex min-w-0 flex-col items-center rounded-sm text-slate-500",
-                  today && "bg-sky-100 font-bold text-slate-950",
-                )}
+                className="flex min-w-0 flex-col items-center justify-end text-slate-500"
               >
-                {Number(date.slice(-2))}
-                {team ? (
-                  <NHLLogo team={team} size={12} className="max-w-full" />
-                ) : (
-                  <span className="text-[8px]">{opponent ?? "–"}</span>
+                {header && (
+                  <span
+                    title={header.date}
+                    className={cn(
+                      "w-full rounded-sm",
+                      header.today && "bg-sky-100 font-bold text-slate-950",
+                    )}
+                  >
+                    {Number(header.date.slice(-2))}
+                  </span>
                 )}
+                <span
+                  title={label}
+                  aria-label={label}
+                  aria-current={today ? "date" : undefined}
+                  className={cn(
+                    "flex h-3 w-full items-center justify-center rounded-sm text-[8px]",
+                    today && "bg-sky-100",
+                  )}
+                >
+                  {team ? (
+                    <NHLLogo team={team} size={12} className="max-w-full" />
+                  ) : (
+                    opponent
+                  )}
+                </span>
               </span>
             );
           })}

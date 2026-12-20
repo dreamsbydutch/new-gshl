@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   nhlStandingsSchema,
   nhlDateRange,
+  rosterCalendar,
   nhlGameSchema,
   nhlGameStatus,
   nhlScheduleSchema,
@@ -20,6 +21,30 @@ import {
   isScheduleNavigationView,
   isStandingsNavigationView,
 } from "./contextual-navigation";
+
+void test("roster calendar keeps one date header across extended matchups", () => {
+  for (const [end, length] of [
+    ["2027-01-03", 7],
+    ["2027-01-10", 14],
+    ["2027-01-17", 21],
+  ] as const) {
+    const { dates, header } = rosterCalendar(end, "2026-12-28", end);
+    assert.equal(dates.length, length);
+    assert.equal(dates[0], "2026-12-28");
+    assert.equal(dates.at(-1), end);
+    assert.deepEqual(
+      header.map((day) => day.date),
+      dates.slice(-7),
+    );
+    assert.deepEqual(
+      header.filter((day) => day.today),
+      [{ date: end, today: true }],
+    );
+  }
+  const mid = rosterCalendar("2027-01-05", "2026-12-28", "2027-01-17");
+  assert.equal(mid.header[1]?.today, true);
+  assert.deepEqual(rosterCalendar("2027-01-05").dates, mid.dates.slice(7, 14));
+});
 
 void test("Home NHL divisions retain official order and points without mutating the source", () => {
   const rows = NHL_DIVISION_ORDER.flatMap((divisionName, d) =>

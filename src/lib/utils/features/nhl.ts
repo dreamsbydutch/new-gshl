@@ -390,6 +390,31 @@ export function nhlDateRange(start: string, end: string): string[] {
   );
 }
 
+/** One date header follows the current row of a multi-week matchup. */
+export function rosterCalendar(
+  today: string,
+  start?: string | null,
+  end?: string | null,
+) {
+  const day = new Date(today);
+  const monday = day.getTime() - ((day.getUTCDay() + 6) % 7) * 86400000;
+  const dates =
+    start &&
+    end &&
+    start <= end &&
+    Date.parse(end) - Date.parse(start) < 31 * 86400000
+      ? nhlDateRange(start, end)
+      : Array.from({ length: 7 }, (_, i) =>
+          new Date(monday + i * 86400000).toISOString().slice(0, 10),
+        );
+  const row = Math.floor(Math.max(0, dates.indexOf(today)) / 7);
+  const header = dates.slice(row * 7, row * 7 + 7).map((date) => ({
+    date,
+    today: date === today,
+  }));
+  return { dates, header };
+}
+
 export function nhlGameStatus(game: z.infer<typeof nhlGameSchema>): string {
   if (game.gameScheduleState === "PPD") return "Postponed";
   if (game.gameScheduleState === "CNCL") return "Cancelled";

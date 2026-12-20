@@ -2,27 +2,33 @@
 
 import { useMemo } from "react";
 import { useNHLSchedule } from "../main/useNHL";
+import { useWeeks } from "../main/useWeek";
 import { useLeagueToday } from "./useLeagueToday";
-import { toNHLSeasonId } from "@gshl-utils/features/nhl";
+import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
+import { rosterCalendar, toNHLSeasonId } from "@gshl-utils/features/nhl";
 
-export function useRosterSchedule() {
+export function useRosterSchedule(weekId: string | null) {
   const today = useLeagueToday();
+  const weeks = useWeeks({ weekId: weekId ?? undefined, enabled: !!weekId });
+  const week = weeks.data.find((item) => item.id === weekId);
+  const start = week && normalizeDateOnlyValue(week.startDate);
+  const end = week && normalizeDateOnlyValue(week.endDate);
   const now = new Date(today);
-  const monday = now.getTime() - ((now.getUTCDay() + 6) % 7) * 86400000;
-  const dates = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, i) =>
-        new Date(monday + i * 86400000).toISOString().slice(0, 10),
-      ),
-    [monday],
+  const { dates, header } = useMemo(
+    () => rosterCalendar(today, start, end),
+    [today, start, end],
   );
   const season = toNHLSeasonId(
     now.getUTCFullYear() + (now.getUTCMonth() >= 6 ? 1 : 0),
   );
-  const { data, error, isLoading } = useNHLSchedule(dates[0], dates[6], season);
+  const { data, error, isLoading } = useNHLSchedule(
+    weeks.isLoading ? undefined : dates[0],
+    dates.at(-1),
+    season,
+  );
   const days = useMemo(
     () =>
-      dates.map((date) => {
+      dates.map((date, index) => {
         const opponents = new Map<string, string>();
         for (const game of data?.gameWeek.find((d) => d.date === date)?.games ??
           []) {
@@ -30,9 +36,14 @@ export function useRosterSchedule() {
           opponents.set(game.homeTeam.abbrev, game.awayTeam.abbrev);
           opponents.set(game.awayTeam.abbrev, game.homeTeam.abbrev);
         }
-        return { date, today: date === today, opponents };
+        return {
+          date,
+          today: date === today,
+          opponents,
+          header: header[index],
+        };
       }),
-    [data, dates, today],
+    [data, dates, header, today],
   );
   return {
     days: data?.published ? days : [],

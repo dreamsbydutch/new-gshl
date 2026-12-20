@@ -75,17 +75,15 @@ export function useBestBall(id: string, day: string) {
   };
 }
 
-export function useWaivers(search: string) {
-  const windows = useQuery(api.bestBall.openWaivers, {});
+export function useWaivers(search: string, group: "F" | "D" | "G") {
   const page = usePaginatedQuery(
     api.bestBall.available,
-    { search },
-    { initialNumItems: 20 },
+    { search, group },
+    { initialNumItems: 15 },
   );
   return {
-    windows,
     players: page.results,
     status: page.status,
-    more: () => page.loadMore(20),
+    more: () => page.loadMore(15),
   };
 }

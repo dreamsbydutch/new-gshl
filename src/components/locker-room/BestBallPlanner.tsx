@@ -47,7 +47,7 @@ function RosterBoard(
     nhlTeamByAbbr,
   } = props.view;
   const { actions } = props;
-  const schedule = useRosterSchedule();
+  const schedule = useRosterSchedule(actions.data!.weekId);
   const { moves: used, adds, reserved, weekNum, canEdit, bids } = actions.data!;
   const ids: string[] = actions.data!.main;
   const [wire, setWire] = useState(false);
@@ -148,20 +148,6 @@ function RosterBoard(
           {waiverLimit - adds - reserved}/{waiverLimit} adds left
           {reserved > 0 && ` (${reserved} pending)`}
         </span>
-        {canEdit && (
-          <button
-            type="button"
-            disabled={actions.pending}
-            className="min-h-11 rounded-lg bg-slate-900 px-3 font-semibold text-white"
-            onClick={() => {
-              setPicked([]);
-              actions.clearError();
-              setWire(!wire);
-            }}
-          >
-            {wire ? "Close waivers" : "Waivers"}
-          </button>
-        )}
       </div>
       {bids.map((b) => (
         <p key={b.playerId} className="text-xs">
@@ -169,9 +155,6 @@ function RosterBoard(
           {b.deadline && ` · ${new Date(b.deadline).toLocaleString()}`}
         </p>
       ))}
-      {wire && canEdit && (
-        <WaiverWire actions={actions} players={players} main={ids} />
-      )}
       {schedule.unavailable && (
         <p role="status" className="text-xs text-slate-500">
           {schedule.days.length
@@ -219,6 +202,34 @@ function RosterBoard(
           )}
         </div>
       </section>
+      {canEdit && (
+        <section className="rounded-2xl border bg-slate-50 p-2">
+          <button
+            type="button"
+            aria-expanded={wire}
+            disabled={actions.pending}
+            className="flex min-h-11 w-full items-center justify-between px-1 font-semibold"
+            onClick={() => {
+              setPicked([]);
+              actions.clearError();
+              setWire(!wire);
+            }}
+          >
+            Waivers
+            <span aria-hidden="true">{wire ? "▴" : "▾"}</span>
+          </button>
+          {wire && (
+            <WaiverWire
+              actions={actions}
+              players={players}
+              main={ids}
+              nhlTeamByAbbr={nhlTeamByAbbr}
+              schedule={schedule.days}
+              seasonId={props.currentTeam.seasonId}
+            />
+          )}
+        </section>
+      )}
       {picked.length > 0 ? (
         <div className="sticky bottom-[calc(var(--app-primary-nav-height)+env(safe-area-inset-bottom)+0.5rem)] z-20 space-y-2 rounded-xl bg-slate-900 p-3 text-xs text-white shadow-lg lg:bottom-3">
           <div role="status" className="space-y-1">

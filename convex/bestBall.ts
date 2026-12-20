@@ -341,22 +341,38 @@ function openWindow(ctx: QueryCtx, playerId: PlayerId) {
 }
 
 export const available = query({
-  args: { search: v.string(), paginationOpts: paginationOptsValidator },
+  args: {
+    search: v.string(),
+    group: v.optional(v.union(v.literal("F"), v.literal("D"), v.literal("G"))),
+    paginationOpts: paginationOptsValidator,
+  },
   handler: async (ctx, args) => {
     await requireOwnerOrCommissioner(ctx);
     const search = args.search.trim();
     const players = ctx.db.query("players");
+    const { group } = args;
     const source = search
-      ? players
-          .withSearchIndex("waiver_names", (q) => q.search("fullName", search))
-          .filter((q) =>
-            q.or(
-              q.eq(q.field("ownerId"), null),
-              q.eq(q.field("ownerId"), undefined),
-            ),
-          )
-      : players.withIndex("by_ownerId", (q) => q.lte("ownerId", null));
-    const page = await source
+      ? players.withSearchIndex("waiver_names", (q) =>
+          q.search("fullName", search),
+        )
+      : group
+        ? players
+            .withIndex("by_posGroup_overallRating", (q) =>
+              q.eq("posGroup", group),
+            )
+            .order("desc")
+        : players.withIndex("by_ownerId", (q) => q.lte("ownerId", null));
+    const matching =
+      group && search
+        ? source.filter((q) => q.eq(q.field("posGroup"), group))
+        : source;
+    const page = await matching
+      .filter((q) =>
+        q.or(
+          q.eq(q.field("ownerId"), null),
+          q.eq(q.field("ownerId"), undefined),
+        ),
+      )
       .filter((q) =>
         q.or(
           q.eq(q.field("gshlTeamId"), null),
@@ -377,6 +393,9 @@ export const available = query({
             name: p.fullName,
             positions: p.nhlPos ?? [],
             team: p.nhlTeam ?? [],
+            overallRating:
+              typeof p.overallRating === "number" ? p.overallRating : null,
+            overallRk: typeof p.overallRk === "number" ? p.overallRk : null,
             windowId: window?._id ?? null,
             deadline: window?.deadline ?? null,
           };

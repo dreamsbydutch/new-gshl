@@ -1,8 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type ComponentProps } from "react";
 import type { Player } from "@gshl-types";
 import { useWaivers, type useBestBall } from "@gshl-hooks/main/useBestBall";
+
+import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
+
+const columns = [
+  ["F", "Forwards"],
+  ["D", "Defense"],
+  ["G", "Goalies"],
+] as const;
 
 const control =
   "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm";
@@ -10,17 +18,21 @@ export function WaiverWire({
   actions,
   players,
   main,
-}: {
+  ...cardProps
+}: Pick<
+  ComponentProps<typeof RosterPlayerCard>,
+  "nhlTeamByAbbr" | "schedule" | "seasonId"
+> & {
   actions: ReturnType<typeof useBestBall>;
   players: Player[];
   main: string[];
 }) {
   const [search, setSearch] = useState("");
   const [text, setText] = useState("");
-  const { windows, players: pool, status, more } = useWaivers(search);
-  const [target, setTarget] = useState<(typeof pool)[number] | "drop" | null>(
-    null,
-  );
+  const panel = useRef<HTMLElement>(null);
+  const [target, setTarget] = useState<
+    ReturnType<typeof useWaivers>["players"][number] | "drop" | null
+  >(null);
   const [tier, setTier] = useState<"main" | "reserve">("reserve");
   const [dropId, setDropId] = useState("");
   const eligible = players.filter(
@@ -28,17 +40,17 @@ export function WaiverWire({
   );
   const needsDrop =
     target === "drop" || eligible.length >= (tier === "main" ? 15 : 8);
-  const rows = search
-    ? pool
-    : [...(windows ?? []), ...pool.filter((p) => !p.windowId)];
   const drop = eligible.find((p) => p.id === dropId);
   return (
     <section
+      ref={panel}
       aria-label="Waiver wire"
-      className="space-y-3 rounded-xl border bg-slate-50 p-3"
+      className="scroll-mt-24 space-y-2"
     >
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">Waiver wire</h3>
+        <h3 className="font-semibold">
+          {target ? "Transaction" : "Available players"}
+        </h3>
         <button
           type="button"
           className="min-h-11 underline"
@@ -123,66 +135,119 @@ export function WaiverWire({
                   : "Confirm add"}
           </button>
         </>
-      ) : (
-        <>
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setSearch(text.trim());
+      ) : null}
+      <div hidden={!!target} className="space-y-2">
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSearch(text.trim());
+          }}
+        >
+          <input
+            className={control}
+            type="search"
+            placeholder="Player name"
+            aria-label="Player name"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (!e.target.value) setSearch("");
             }}
-          >
-            <input
-              className={control}
-              type="search"
-              placeholder="Player name"
-              aria-label="Player name"
-              value={text}
-              onChange={(e) => {
-                setText(e.target.value);
-                if (!e.target.value) setSearch("");
+          />
+          <button className="px-2 font-medium" type="submit">
+            Search
+          </button>
+        </form>
+        <div className="grid grid-cols-3 items-start gap-1">
+          {columns.map(([group, label]) => (
+            <WaiverColumn
+              key={group}
+              group={group}
+              label={label}
+              search={search}
+              {...cardProps}
+              onChoose={(player) => {
+                setTarget(player);
+                actions.clearError();
+                panel.current?.scrollIntoView({ block: "start" });
               }}
             />
-            <button className="px-2 font-medium" type="submit">
-              Search
-            </button>
-          </form>
-          <div className="max-h-80 divide-y overflow-y-auto">
-            {rows.map((p) => (
-              <button
-                type="button"
-                className="flex min-h-14 w-full items-center justify-between gap-2 py-1 text-left"
-                key={p.id}
-                onClick={() => {
-                  setTarget(p);
-                  actions.clearError();
-                }}
-              >
-                <span>
-                  {p.name}
-                  <span className="block text-xs text-slate-600">
-                    {p.positions.join("/")} · {p.team.join("/")}
-                  </span>
-                </span>
-                <span className="shrink-0 text-xs font-semibold">
-                  {p.deadline
-                    ? "Bid · " + new Date(p.deadline).toLocaleDateString()
-                    : "Add now"}
-                </span>
-              </button>
-            ))}
-            {status === "Exhausted" && !rows.length && (
-              <p>No available players found.</p>
-            )}
-            {status === "CanLoadMore" ? (
-              <button type="button" className={control} onClick={more}>
-                More players
-              </button>
-            ) : (
-              status !== "Exhausted" && <p role="status">Loading players…</p>
-            )}
-          </div>
-        </>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function WaiverColumn({
+  group,
+  label,
+  search,
+  onChoose,
+  ...cardProps
+}: Pick<
+  ComponentProps<typeof RosterPlayerCard>,
+  "nhlTeamByAbbr" | "schedule" | "seasonId"
+> & {
+  group: "F" | "D" | "G";
+  label: string;
+  search: string;
+  onChoose: (player: ReturnType<typeof useWaivers>["players"][number]) => void;
+}) {
+  const { players, status, more } = useWaivers(search, group);
+  return (
+    <section aria-label={label} className="min-w-0 space-y-1">
+      <h4 className="text-center text-xs font-semibold text-slate-600">
+        {label}
+      </h4>
+      {players.map((p) => (
+        <div key={p.id} className="rounded-lg border border-slate-200 bg-white">
+          <RosterPlayerCard
+            {...cardProps}
+            className="grid-cols-3 px-1 pb-0.5 pt-1"
+            player={{
+              id: p.id,
+              fullName: p.name,
+              nhlPos: p.positions,
+              nhlTeam: p.team,
+              overallRating: p.overallRating,
+              overallRk: p.overallRk,
+            }}
+            isUnderContract={false}
+            showSalaries={false}
+            selection={{
+              label: (p.windowId ? "Bid on " : "Add ") + p.name,
+              pressed: false,
+              disabled: false,
+              onToggle: () => onChoose(p),
+            }}
+          />
+          {p.deadline && (
+            <p className="text-center text-[10px] text-amber-800">
+              Bid by {new Date(p.deadline).toLocaleDateString()}
+            </p>
+          )}
+        </div>
+      ))}
+      {status === "Exhausted" && !players.length && (
+        <p className="text-center text-xs">No players found.</p>
+      )}
+      {status === "CanLoadMore" ? (
+        <button
+          type="button"
+          className={control}
+          aria-label={"Load 15 more " + label.toLowerCase()}
+          onClick={more}
+        >
+          Load 15 more
+        </button>
+      ) : (
+        status !== "Exhausted" && (
+          <p role="status" className="text-center text-xs">
+            Loading…
+          </p>
+        )
       )}
     </section>
   );
