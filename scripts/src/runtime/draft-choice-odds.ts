@@ -4,8 +4,13 @@ import fit from "./contract-era-choice-fit.json";
  * fitted to the actual choice among the players left on the league's board.
  */
 export function draftChoiceCounts(
-  candidates: readonly { id: string; grade: number; weight: number }[],
-  slots: readonly { round: string; playerId?: string | null }[],
+  candidates: readonly {
+    id: string;
+    grade: number;
+    weight: number;
+    eliteReturn?: boolean;
+  }[],
+  slots: readonly { pick: string; round: string; playerId?: string | null }[],
 ) {
   const draws = 512;
   const counts = slots.map(() => new Uint16Array(candidates.length));
@@ -23,6 +28,22 @@ export function draftChoiceCounts(
   const stable = candidates
     .map((_, i) => i)
     .sort((a, b) => candidates[a]!.id.localeCompare(candidates[b]!.id));
+  const bestOther = Math.max(
+    -Infinity,
+    ...candidates
+      .filter((p) => !p.eliteReturn && p.weight > 0)
+      .map((p) => p.grade),
+  );
+  const extraSensitivity = Math.max(
+    0,
+    fit.openingComparison.topThree.logOddsPerGrade -
+      fit.openingComparison.topFive.logOddsPerGrade,
+  );
+  const openingBonus = candidates.map((p) =>
+    p.eliteReturn && Number.isFinite(bestOther)
+      ? extraSensitivity * Math.max(0, p.grade - bestOther)
+      : 0,
+  );
   const priorities = new Float64Array(candidates.length);
   for (let draw = 0; draw < draws; draw++) {
     const remaining = new Set(
@@ -30,20 +51,27 @@ export function draftChoiceCounts(
     );
     let order: number[] = [];
     let previousRate: number | undefined;
+    let previousOpening: boolean | undefined;
     let cursor = 0;
     for (const [i, slot] of slots.entries()) {
+      const opening = Number(slot.round) === 1 && Number(slot.pick) <= 3;
       const rate =
         Number(slot.round) === 1
-          ? fit.firstRound.logOddsPerGrade
+          ? opening
+            ? fit.openingComparison.topFive.logOddsPerGrade
+            : fit.firstRound.logOddsPerGrade
           : fit.laterRounds.logOddsPerGrade;
-      if (rate !== previousRate) {
+      if (rate !== previousRate || opening !== previousOpening) {
         order = [...remaining];
         for (const j of order)
           priorities[j] =
-            rate * candidates[j]!.grade - Math.log(-Math.log(uniform()));
+            rate * candidates[j]!.grade +
+            (opening ? openingBonus[j]! : 0) -
+            Math.log(-Math.log(uniform()));
         order.sort((a, b) => priorities[b]! - priorities[a]!);
         cursor = 0;
         previousRate = rate;
+        previousOpening = opening;
       }
       while (cursor < order.length && !remaining.has(order[cursor]!)) cursor++;
       let next = cursor;

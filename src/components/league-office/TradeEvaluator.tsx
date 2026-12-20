@@ -237,6 +237,13 @@ function Packages({
                           {Math.round(asset.favorite.probability * 100)}%)
                         </p>
                       )}
+
+                      {asset.eliteSelectionProbability !== undefined && (
+                        <div className="text-xs">
+                          Any elite returner:{" "}
+                          {Math.round(asset.eliteSelectionProbability * 100)}%
+                        </div>
+                      )}
                       {asset.draftDay && (
                         <p className="mt-1 text-xs">
                           {asset.draftDay.year} drafting franchise:{" "}

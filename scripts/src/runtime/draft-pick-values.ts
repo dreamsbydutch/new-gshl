@@ -131,6 +131,7 @@ export function buildPickValues(
         ? [
             {
               player: p,
+              eliteReturn: eliteRights.has(p.id),
               id: p.id,
               grade: p.overallRating,
               weight: selected.has(p.id) ? 1 : (availability.get(p.id) ?? 1),
@@ -183,12 +184,14 @@ export function buildPickValues(
     const baseline = low + share * (high - low);
     let points = baseline,
       leader = -1,
-      most = 0;
+      most = 0,
+      eliteSelections = 0;
     if (simulation) {
       const ordinaryOption = fit.options[Math.min(9, Math.floor(10 * depth))]!;
       simulation.counts[i]!.forEach((count, j) => {
         if (!count) return;
         const probability = count / simulation.draws;
+        if (ratings[j]!.eliteReturn) eliteSelections += count;
         if (count > most) {
           most = count;
           leader = j;
@@ -209,6 +212,10 @@ export function buildPickValues(
       points: Math.round(points),
       trendPoints: Math.round(high + depth * (low - high)),
       adjusted,
+      eliteSelectionProbability:
+        simulation && eliteRights.size
+          ? eliteSelections / simulation.draws
+          : undefined,
       favorite:
         leader >= 0
           ? {

@@ -40,6 +40,7 @@ const seasons = drafts.map(({ s, picks }, i) => {
     const grades = [...pool.values()];
     const best = Math.max(...grades);
     events.push({
+      overall: Number(pick.pick),
       firstRound: Number(pick.round) === 1,
       gaps: grades.map((x) => x - best),
       chosenGap: selected - best,
@@ -104,6 +105,42 @@ function summary(subset) {
     oldValidationLogLoss: rounded(evaluate(validation, Math.log(10) / 5).loss),
   };
 }
+// Score all candidate training windows on identical held-out opening choices.
+// Hold out an entire draft at a time so later picks from that draft cannot train the fit.
+function openingFit(lastTrainingPick) {
+  const subset = (e) => e.firstRound && e.overall <= lastTrainingPick;
+  const full = all.filter(subset);
+  const scores = [1, 3, 5].map((lastPick) => ({
+    lastPick,
+    picks: 0,
+    totalLoss: 0,
+  }));
+  for (const season of seasons) {
+    const beta = fit(
+      seasons
+        .filter((s) => s !== season)
+        .flatMap((s) => s.events)
+        .filter(subset),
+    );
+    for (const score of scores) {
+      const events = season.events.filter(
+        (e) => e.firstRound && e.overall <= score.lastPick,
+      );
+      if (!events.length) continue;
+      score.totalLoss += evaluate(events, beta).loss * events.length;
+      score.picks += events.length;
+    }
+  }
+  return {
+    picks: full.length,
+    logOddsPerGrade: rounded(fit(full)),
+    leaveOneDraftOut: scores.map(({ lastPick, picks, totalLoss }) => ({
+      lastPick,
+      picks,
+      logLoss: rounded(totalLoss / picks),
+    })),
+  };
+}
 console.log(
   JSON.stringify(
     {
@@ -113,6 +150,11 @@ console.log(
         rated: s.events.length,
         ambiguous: s.ambiguous,
       })),
+      openingComparison: {
+        topThree: openingFit(3),
+        topFive: openingFit(5),
+        wholeRound: openingFit(Infinity),
+      },
       pooled: summary(() => true),
       firstRound: summary((e) => e.firstRound),
       laterRounds: summary((e) => !e.firstRound),

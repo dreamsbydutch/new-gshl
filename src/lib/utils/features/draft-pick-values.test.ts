@@ -233,3 +233,52 @@ void test("selection odds respond to gaps, split ties, and remove the actual cho
   );
   assert.ok(withheld.every((row) => row.favorite?.id !== "a"));
 });
+
+void test("the opening fit applies to picks one through three within round one", () => {
+  const pool = [
+    { id: "leading", overallRating: 85 },
+    { id: "trailing", overallRating: 80 },
+    { id: "depth", overallRating: 35 },
+  ];
+  function favorite(pick: number, round = "1") {
+    return buildPickValues(
+      [{ pick: String(pick), round, isSigning: false }],
+      pool,
+      pool,
+    )[0]!.favorite!.probability;
+  }
+  assert.equal(favorite(1), favorite(3));
+  assert.ok(favorite(3) > favorite(4));
+  assert.equal(favorite(4), favorite(12));
+  assert.ok(favorite(4) > favorite(15, "2"));
+});
+
+void test("the exceptional opening premium requires a positive gap over the best ordinary player", () => {
+  const pool = [
+    { id: "star", overallRating: 88 },
+    { id: "other", overallRating: 82 },
+    { id: "depth", overallRating: 75 },
+  ];
+  const row = (pick: string, rights?: string) =>
+    buildPickValues(
+      [{ pick, round: "1", isSigning: false }],
+      pool,
+      pool,
+      new Map(),
+      1,
+      new Set(rights ? [rights] : []),
+    )[0]!;
+  assert.ok(
+    row("1", "star").eliteSelectionProbability! >
+      row("1").favorite!.probability,
+  );
+  assert.equal(
+    row("1", "other").favorite!.probability,
+    row("1").favorite!.probability,
+  );
+  assert.equal(
+    row("4", "star").favorite!.probability,
+    row("4").favorite!.probability,
+  );
+  assert.equal(row("1").eliteSelectionProbability, undefined);
+});

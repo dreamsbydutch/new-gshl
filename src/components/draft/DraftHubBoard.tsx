@@ -586,6 +586,12 @@ export function DraftHubBoard() {
                             Math.round(row.favorite.probability * 100) +
                             "%)"
                           : "Unavailable"}
+                        {row.eliteSelectionProbability !== undefined && (
+                          <div className="text-xs">
+                            Any elite returner:{" "}
+                            {Math.round(row.eliteSelectionProbability * 100)}%
+                          </div>
+                        )}
                       </td>
                       <td>{row.points}</td>
                     </tr>
