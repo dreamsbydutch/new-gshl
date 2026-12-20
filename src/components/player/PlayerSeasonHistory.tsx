@@ -1,0 +1,206 @@
+"use client";
+import { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import type {
+  PlayerHistorySplit,
+  PlayerHistoryTeam,
+} from "@gshl-lib/types/player-history";
+import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
+import { PlayerTeamLogo } from "./PlayerTeamLogo";
+
+export function PlayerSeasonHistory({
+  league,
+  goalie,
+  rows,
+  teamsById,
+  phase,
+  setPhase,
+  totals,
+  truncated,
+}: {
+  league: "GSHL" | "NHL";
+  goalie: boolean;
+  rows: readonly {
+    season: { id: string; name: string };
+    stats: PlayerHistorySplit["stats"];
+    teams: readonly Pick<PlayerHistorySplit, "teamId" | "id" | "stats">[];
+  }[];
+  teamsById: ReadonlyMap<string, Pick<PlayerHistoryTeam, "name" | "logoUrl">>;
+  phase: string;
+  setPhase: (value: string) => void;
+  totals?: PlayerHistorySplit["stats"];
+  truncated?: boolean;
+}) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const columns = [
+    ...(league === "GSHL" ? ["days", "GP", "GS"] : ["GP"]),
+    ...(goalie
+      ? ["W", "GA", "GAA", "SV", "SA", "SVP", "SO"]
+      : ["G", "A", "P", "PPP", "SOG", "HIT", "BLK", "PM", "PIM"]),
+    "Rating",
+  ];
+  const statCells = (stats: (typeof rows)[number]["stats"]) =>
+    columns.map((key) => (
+      <td key={key} className="px-2 py-1.5 tabular-nums">
+        {formatPlayerProfileStat(
+          stats[key],
+          key === "SVP" ? 3 : key === "GAA" ? 2 : key === "Rating" ? 1 : 0,
+        ).replace("—", "-")}
+      </td>
+    ));
+  return (
+    <section className="space-y-5">
+      <h3 className="text-lg font-semibold">{league} career history</h3>
+      <div
+        role="group"
+        aria-label={league + " season type"}
+        className="inline-flex flex-wrap rounded-lg bg-slate-100 p-1"
+      >
+        {[
+          { id: "RS", label: "Regular season" },
+          { id: "PO", label: "Playoffs" },
+        ].map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            aria-pressed={phase === option.id}
+            onClick={() => setPhase(option.id)}
+            className={`rounded-md px-3 py-2 text-xs font-medium ${phase === option.id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-white"}`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <div className="overflow-x-auto rounded-xl border">
+        <table className="w-full whitespace-nowrap text-right text-xs">
+          <caption className="sr-only">
+            {league} statistics by season and team
+          </caption>
+          <thead className="bg-slate-50">
+            <tr>
+              <th className="px-2 py-1.5 text-left" scope="col">
+                Season / team
+              </th>
+              {columns.map((key) => (
+                <th scope="col" className="px-2 py-1.5" key={key}>
+                  {key === "days"
+                    ? "Roster days"
+                    : key === "PM"
+                      ? "+/−"
+                      : key === "SVP"
+                        ? "SV%"
+                        : key}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          {rows.map(({ season, stats, teams }) => {
+            const key = [phase, season.id].join(":");
+            const open = !!expanded[key];
+            const single = teams[0] && teamsById.get(teams[0].teamId);
+            return (
+              <tbody key={key}>
+                <tr className="border-t">
+                  <th scope="row" className="px-2 py-1.5 text-left">
+                    {teams.length > 1 ? (
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        onClick={() =>
+                          setExpanded((prev) => ({
+                            ...prev,
+                            [key]: !prev[key],
+                          }))
+                        }
+                        className="flex min-h-9 w-full items-center gap-2 rounded text-left hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-500"
+                      >
+                        <span className="grid w-[22px] shrink-0 grid-cols-2 place-items-center gap-0.5">
+                          {teams.map((split) => {
+                            const team = teamsById.get(split.teamId);
+                            return (
+                              <PlayerTeamLogo
+                                key={split.id}
+                                size={10}
+                                src={team?.logoUrl}
+                                name={team?.name ?? "Unknown team"}
+                              />
+                            );
+                          })}
+                        </span>
+                        {season.name}
+                        <span className="sr-only">{teams.length} teams</span>
+                        <ChevronRight
+                          aria-hidden="true"
+                          size={16}
+                          className={open ? "rotate-90" : ""}
+                        />
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        {teams.length ? (
+                          <PlayerTeamLogo
+                            size={22}
+                            src={single?.logoUrl}
+                            name={single?.name ?? "Unknown team"}
+                          />
+                        ) : (
+                          <span className="w-[22px] text-center">-</span>
+                        )}
+                        {season.name}
+                      </div>
+                    )}
+                  </th>
+                  {statCells(stats)}
+                </tr>
+                {open &&
+                  teams.length > 1 &&
+                  teams.map((split) => {
+                    const team = teamsById.get(split.teamId);
+                    return (
+                      <tr
+                        key={split.id}
+                        className="border-t bg-slate-50 text-slate-600"
+                      >
+                        <th
+                          scope="row"
+                          className="py-1.5 pl-6 pr-2 text-left font-medium"
+                        >
+                          <div className="flex items-center gap-2">
+                            <PlayerTeamLogo
+                              size={20}
+                              src={team?.logoUrl}
+                              name={team?.name ?? "Unknown team"}
+                            />
+                            {team?.name ?? "Unknown team"}
+                          </div>
+                        </th>
+                        {statCells(split.stats)}
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            );
+          })}
+          {totals && (
+            <tfoot className="border-t-2 border-slate-300 bg-slate-100 font-bold text-slate-950">
+              <tr>
+                <th scope="row" className="px-2 py-2 text-left">
+                  {truncated ? "Recorded totals" : "Career totals"}
+                </th>
+                {statCells(totals)}
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+      {!totals && (
+        <p className="text-sm text-slate-500">
+          {league === "NHL"
+            ? "No NHL totals available for this season type."
+            : "No team-season aggregate records are available."}
+        </p>
+      )}
+      {truncated && <p>Additional history may exist beyond the read limit.</p>}
+    </section>
+  );
+}
