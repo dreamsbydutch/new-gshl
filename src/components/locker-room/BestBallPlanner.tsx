@@ -15,13 +15,35 @@ import { useRosterCategories } from "@gshl-hooks/features/useRosterCategories";
 import { CategoryPeriodSelect } from "./CategoryPeriodSelect";
 import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
 import {
-  appearanceLimits,
   arrangeRoster,
   moveLimit,
   planMove,
   reserveLimit,
   waiverLimit,
 } from "@gshl-utils/features/best-ball-roster";
+
+function AllowanceBadge({
+  left,
+  limit,
+  label,
+}: {
+  left: number;
+  limit: number;
+  label: string;
+}) {
+  return (
+    <span
+      className={`inline-flex min-h-11 shrink-0 flex-col items-center justify-center rounded-lg px-2.5 font-semibold ${left > 0 ? "bg-emerald-100 text-emerald-950" : "bg-amber-100 text-amber-950"}`}
+    >
+      <strong className="text-base tabular-nums leading-5">
+        {left}/{limit}
+      </strong>
+      <span className="text-[10px] uppercase leading-4 tracking-wide">
+        {label}
+      </span>
+    </span>
+  );
+}
 
 export function BestBallPlanner(props: TeamRosterProps) {
   const view = useTeamRosterView(props);
@@ -54,7 +76,7 @@ function RosterBoard(
     nhlTeamByAbbr,
   } = props.view;
   const { actions, categories } = props;
-  const { moves: used, adds, reserved, weekNum, canEdit, bids } = actions.data!;
+  const { moves: used, adds, reserved, canEdit, bids } = actions.data!;
   const ids: string[] = actions.data!.main;
   const rosterRef = useRef<HTMLDivElement>(null);
   const waiver = useWaiverSelection(actions, players, contractedPlayerIds);
@@ -70,7 +92,6 @@ function RosterBoard(
     categoryRanks: categories.ranks,
   };
   const [picked, setPicked] = useState<string[]>([]);
-  const [days, setDays] = useState(7);
   const remaining = moveLimit - used;
   const { main } = useMemo(
     () => arrangeRoster(players.filter((p) => ids.includes(p.id))),
@@ -156,22 +177,12 @@ function RosterBoard(
       aria-label="Best-ball roster planner"
       className="mx-auto max-w-md space-y-3 text-sm"
     >
-      <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">
-          Roster · {players.length}/23
-        </h2>
-        <span>{weekNum != null ? `Week ${weekNum}` : "No active matchup"}</span>
+      <div className="flex flex-wrap items-start gap-2">
+        <AllowanceBadge left={remaining} limit={moveLimit} label="Moves left" />
+        <div className="flex-1">
+          <CategoryPeriodSelect {...categories} />
+        </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <span>
-          {remaining}/{moveLimit} moves left
-        </span>
-        <span>
-          {waiverLimit - adds - reserved}/{waiverLimit} adds left
-          {reserved > 0 && ` (${reserved} pending)`}
-        </span>
-      </div>
-      <CategoryPeriodSelect {...categories} />
       {bids.map((b) => (
         <p key={b.playerId} className="text-xs">
           Pending · {b.name} · {Math.round((b.probability ?? 0) * 100)}%
@@ -187,8 +198,6 @@ function RosterBoard(
       )}
       {replacing ? null : blocked ? (
         <p role="alert">More than eight reserves. Swaps are unavailable.</p>
-      ) : !remaining ? (
-        <p>All four moves are used.</p>
       ) : !reserves.length || !ids.length ? (
         <p>A swap requires players on both sides.</p>
       ) : null}
@@ -234,14 +243,22 @@ function RosterBoard(
             type="button"
             aria-expanded={wire}
             disabled={actions.pending}
-            className="flex min-h-11 w-full items-center justify-between px-1 font-semibold"
+            className="flex min-h-11 w-full items-center gap-2 px-1 font-semibold"
             onClick={() => {
               setPicked([]);
               waiver.choose(null);
               setWire(!wire);
             }}
           >
-            Waivers
+            <span className="mr-auto">Waivers</span>
+            {reserved > 0 && (
+              <span className="text-xs text-slate-600">{reserved} pending</span>
+            )}
+            <AllowanceBadge
+              left={waiverLimit - adds - reserved}
+              limit={waiverLimit}
+              label="Adds left"
+            />
             <span aria-hidden="true">{wire ? "▴" : "▾"}</span>
           </button>
           {wire && (
@@ -330,37 +347,6 @@ function RosterBoard(
           </div>
         </div>
       ) : null}
-      <details className="rounded-xl border border-slate-200 p-3">
-        <summary className="cursor-pointer font-semibold">
-          How many games count?
-        </summary>
-        <label className="my-3 flex items-center justify-between">
-          NHL game days
-          <select
-            className="rounded border p-2"
-            value={days}
-            onChange={(event) => setDays(Number(event.target.value))}
-          >
-            {Array.from({ length: 14 }, (_, i) => (
-              <option key={i} value={i + 1}>
-                {i + 1}
-              </option>
-            ))}
-          </select>
-        </label>
-        <dl className="flex justify-between">
-          {Object.entries(appearanceLimits(days)).map(([name, value]) => (
-            <div key={name}>
-              <dt className="text-xs text-slate-500">{name}</dt>
-              <dd className="font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="mt-2 text-xs text-slate-600">
-          Each skater game counts toward both its position and the overall
-          limit. Goalies need at least three appearances per matchup.
-        </p>
-      </details>
     </section>
   );
 }
