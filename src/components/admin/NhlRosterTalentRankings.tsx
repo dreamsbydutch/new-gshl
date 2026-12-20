@@ -91,16 +91,29 @@ export function NhlRosterTalentRankings({
               <th scope="col" className="p-3">
                 Team
               </th>
-              <th scope="col" className="p-3 text-right">
+              <th
+                data-stat-group="rating"
+                scope="col"
+                className="p-3 text-right"
+              >
                 Forwards
               </th>
-              <th scope="col" className="p-3 text-right">
+              <th
+                data-stat-group="rating"
+                scope="col"
+                className="p-3 text-right"
+              >
                 Defense
               </th>
-              <th scope="col" className="p-3 text-right">
+              <th
+                data-stat-group="rating"
+                scope="col"
+                className="p-3 text-right"
+              >
                 Goalies
               </th>
               <th
+                data-stat-group="record"
                 scope="col"
                 className="p-3 text-right"
                 aria-sort={
@@ -133,11 +146,18 @@ export function NhlRosterTalentRankings({
                     {team.name}
                   </th>
                   {team.groups.map((group) => (
-                    <td key={group.position} className="p-3 text-right">
+                    <td
+                      data-stat-group="rating"
+                      key={group.position}
+                      className="p-3 text-right"
+                    >
                       {gar(group.ratedPlayers ? group.total : null)}
                     </td>
                   ))}
-                  <td className="p-3 text-right font-semibold">
+                  <td
+                    data-stat-group="record"
+                    className="p-3 text-right font-semibold"
+                  >
                     {gar(team.modeledGar)}
                   </td>
                   <td className="whitespace-nowrap p-3 text-right">

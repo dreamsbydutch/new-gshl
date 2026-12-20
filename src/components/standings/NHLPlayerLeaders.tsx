@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useNHLLeadersData } from "@gshl-hooks/features/useNHLLeadersData";
 import {
@@ -50,7 +51,7 @@ const STAT_NAMES: Record<NHLLeaderStat, string> = {
 function LeaderTable({
   title,
   players,
-  stats,
+  stats: sourceStats,
   sort,
   onSort,
   loading,
@@ -64,6 +65,7 @@ function LeaderTable({
   loading: boolean;
   unavailable: boolean;
 }) {
+  const stats = groupStats(sourceStats, (key) => key);
   return (
     <section className="min-w-0 overflow-hidden rounded-lg border bg-white">
       <h3 className="bg-gray-100 px-4 py-3 font-bold">{title}</h3>
@@ -87,6 +89,7 @@ function LeaderTable({
               </th>
               {stats.map((stat) => (
                 <th
+                  data-stat-group={statGroup(stat)}
                   scope="col"
                   key={stat}
                   aria-sort={
@@ -127,6 +130,7 @@ function LeaderTable({
                 </td>
                 {stats.map((stat) => (
                   <td
+                    data-stat-group={statGroup(stat)}
                     key={stat}
                     className={`px-2 py-2 ${sort === stat ? "font-bold text-gray-950" : ""}`}
                   >

@@ -40,7 +40,11 @@ export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
                 <th scope="col" className="px-1 py-1 font-medium">
                   Owner
                 </th>
-                <th scope="col" className="px-1 py-1 text-right font-medium">
+                <th
+                  data-stat-group="rating"
+                  scope="col"
+                  className="px-1 py-1 text-right font-medium"
+                >
                   Rating
                 </th>
                 <th scope="col" className="px-1 py-1 text-right font-medium">
@@ -118,7 +122,10 @@ export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
                         ) : null}
                       </div>
                     </td>
-                    <td className="px-1 py-0.5 text-right tabular-nums">
+                    <td
+                      data-stat-group="rating"
+                      className="px-1 py-0.5 text-right tabular-nums"
+                    >
                       {Math.round(entry.rating).toLocaleString("en-CA")}
                     </td>
                     <td className="whitespace-nowrap px-1 py-0.5 text-right tabular-nums text-slate-700">

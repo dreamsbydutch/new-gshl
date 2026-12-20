@@ -192,6 +192,7 @@ export function OwnerRankings() {
                   GM
                 </th>
                 <th
+                  data-stat-group="rating"
                   scope="col"
                   className="px-2 py-2 text-right sm:px-3 sm:py-3"
                 >
@@ -225,22 +226,36 @@ export function OwnerRankings() {
                 >
                   Last Place
                 </th>
-                <th scope="col" className="px-2 py-2 sm:px-3 sm:py-3">
+                <th
+                  data-stat-group="record"
+                  scope="col"
+                  className="px-2 py-2 sm:px-3 sm:py-3"
+                >
                   Overall
                 </th>
-                <th scope="col" className="px-2 py-2 sm:px-3 sm:py-3">
+                <th
+                  data-stat-group="record"
+                  scope="col"
+                  className="px-2 py-2 sm:px-3 sm:py-3"
+                >
                   Conference
                 </th>
-                <th scope="col" className="px-2 py-2 sm:px-3 sm:py-3">
+                <th
+                  data-stat-group="record"
+                  scope="col"
+                  className="px-2 py-2 sm:px-3 sm:py-3"
+                >
                   Playoffs
                 </th>
                 <th
+                  data-stat-group="usage"
                   scope="col"
                   className="px-2 py-2 text-center sm:px-3 sm:py-3"
                 >
                   Berths
                 </th>
                 <th
+                  data-stat-group="usage"
                   scope="col"
                   className="px-2 py-2 text-center sm:px-3 sm:py-3"
                 >
@@ -280,6 +295,7 @@ export function OwnerRankings() {
                   <AwardHeading award={AwardsList.BROPHY} label="Brophy" />
                 </th>
                 <th
+                  data-stat-group="usage"
                   scope="col"
                   className="px-2 py-2 text-center sm:px-3 sm:py-3"
                 >
@@ -319,7 +335,10 @@ export function OwnerRankings() {
                       </div>
                     </div>
                   </th>
-                  <td className="px-2 py-2 text-right font-oswald text-lg font-semibold tabular-nums text-slate-950 sm:px-3 sm:py-3 sm:text-xl">
+                  <td
+                    data-stat-group="rating"
+                    className="px-2 py-2 text-right font-oswald text-lg font-semibold tabular-nums text-slate-950 sm:px-3 sm:py-3 sm:text-xl"
+                  >
                     {formatRating(entry.rating)}
                   </td>
                   <td className="px-2 py-2 text-center font-medium tabular-nums text-emerald-700 sm:px-3 sm:py-3">
@@ -334,19 +353,34 @@ export function OwnerRankings() {
                   <td className="px-2 py-2 text-center font-medium tabular-nums text-red-600 sm:px-3 sm:py-3">
                     {entry.weeksInLastPlace}
                   </td>
-                  <td className="px-2 py-2 sm:px-3 sm:py-3">
+                  <td
+                    data-stat-group="record"
+                    className="px-2 py-2 sm:px-3 sm:py-3"
+                  >
                     <RecordCell record={entry.overallRecord} />
                   </td>
-                  <td className="px-2 py-2 sm:px-3 sm:py-3">
+                  <td
+                    data-stat-group="record"
+                    className="px-2 py-2 sm:px-3 sm:py-3"
+                  >
                     <RecordCell record={entry.conferenceRecord} />
                   </td>
-                  <td className="px-2 py-2 sm:px-3 sm:py-3">
+                  <td
+                    data-stat-group="record"
+                    className="px-2 py-2 sm:px-3 sm:py-3"
+                  >
                     <RecordCell record={entry.playoffRecord} />
                   </td>
-                  <td className="px-2 py-2 text-center tabular-nums sm:px-3 sm:py-3">
+                  <td
+                    data-stat-group="usage"
+                    className="px-2 py-2 text-center tabular-nums sm:px-3 sm:py-3"
+                  >
                     {entry.playoffAppearances}
                   </td>
-                  <td className="px-2 py-2 text-center tabular-nums sm:px-3 sm:py-3">
+                  <td
+                    data-stat-group="usage"
+                    className="px-2 py-2 text-center tabular-nums sm:px-3 sm:py-3"
+                  >
                     {entry.finalsAppearances}
                   </td>
                   <td className="px-2 py-2 text-center sm:px-3 sm:py-3">
@@ -381,7 +415,10 @@ export function OwnerRankings() {
                       negative
                     />
                   </td>
-                  <td className="px-2 py-2 text-center tabular-nums sm:px-3 sm:py-3">
+                  <td
+                    data-stat-group="usage"
+                    className="px-2 py-2 text-center tabular-nums sm:px-3 sm:py-3"
+                  >
                     {entry.seasonsPlayed}
                   </td>
                 </tr>

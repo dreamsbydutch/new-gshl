@@ -69,7 +69,7 @@ export default function RecordBadgePreview() {
         <thead>
           <tr>
             <th className="p-3 text-left">Example</th>
-            <th>Goals</th>
+            <th data-stat-group="skater">Goals</th>
           </tr>
         </thead>
         <tbody>
@@ -82,7 +82,7 @@ export default function RecordBadgePreview() {
           ].map(([label, id, value]) => (
             <tr key={id} className="border-t">
               <td className="p-3">{label}</td>
-              <td className="text-center tabular-nums">
+              <td data-stat-group="skater" className="text-center tabular-nums">
                 {value}
                 <PerformanceRecordBadge
                   records={records}

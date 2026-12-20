@@ -157,10 +157,16 @@ function StandingsGroupTable({
                   Conf
                 </th>
               ) : null}
-              <th className="w-[4.5rem] px-1.5 py-2.5 text-center font-semibold text-slate-700 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
+              <th
+                data-stat-group="record"
+                className="w-[4.5rem] px-1.5 py-2.5 text-center font-semibold text-slate-700 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3"
+              >
                 Record
               </th>
-              <th className="w-14 px-1.5 py-2.5 text-center font-semibold [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
+              <th
+                data-stat-group="record"
+                className="w-14 px-1.5 py-2.5 text-center font-semibold [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3"
+              >
                 PTS
               </th>
               {[
@@ -173,6 +179,7 @@ function StandingsGroupTable({
                 ["Power", "Season power rank", METRIC_VISIBILITY.power],
               ].map(([label, description, visibility]) => (
                 <th
+                  data-stat-group={label === "Power" ? "rating" : "record"}
                   key={label}
                   scope="col"
                   title={description}
@@ -288,10 +295,16 @@ function StandingsGroupTable({
                         </span>
                       </td>
                     ) : null}
-                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
+                    <td
+                      data-stat-group="record"
+                      className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3"
+                    >
                       {getStandingRecord(team, season)}
                     </td>
-                    <td className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3">
+                    <td
+                      data-stat-group="record"
+                      className="px-1.5 py-2.5 text-center font-mono text-sm font-semibold tabular-nums text-slate-950 [@container(min-width:30rem)]:px-2 [@container(min-width:30rem)]:py-3"
+                    >
                       {getStandingValue("points", team, season)}
                     </td>
                     {[
@@ -311,6 +324,9 @@ function StandingsGroupTable({
                       ],
                     ].map(([value, visibility], metricIndex) => (
                       <td
+                        data-stat-group={
+                          metricIndex === 2 ? "rating" : "record"
+                        }
                         key={metricIndex}
                         className={cn(
                           "px-2 py-2 text-center font-mono text-xs tabular-nums text-slate-600",

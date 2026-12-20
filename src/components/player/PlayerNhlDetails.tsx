@@ -1,4 +1,5 @@
 "use client";
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { useState } from "react";
 import type { NhlPlayerProfile } from "@gshl-lib/types/nhl-player-profile";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
@@ -25,7 +26,7 @@ export function PlayerNhlDetails({
       </p>
     );
   const goalie = data.position === "G";
-  const columns = goalie
+  const rawColumns = goalie
     ? ([
         "gamesPlayed",
         "wins",
@@ -71,6 +72,10 @@ export function PlayerNhlDetails({
     shutouts: "SO",
   };
   const rows = nhlHistoryRows(data.seasonTotals, phase);
+  const columns = groupStats<(typeof rawColumns)[number]>(
+    rawColumns,
+    (key) => labels[key] ?? key,
+  );
   return (
     <section className="space-y-4">
       <div
@@ -102,11 +107,16 @@ export function PlayerNhlDetails({
                 Season / team
               </th>
               {columns.map((c) => (
-                <th scope="col" key={c} className="px-2 py-1.5">
+                <th
+                  data-stat-group={statGroup(labels[c] ?? c)}
+                  scope="col"
+                  key={c}
+                  className="px-2 py-1.5"
+                >
                   {labels[c]}
                 </th>
               ))}
-              <th scope="col" className="px-2 py-1.5">
+              <th data-stat-group="rating" scope="col" className="px-2 py-1.5">
                 Rating
               </th>
             </tr>
@@ -140,7 +150,11 @@ export function PlayerNhlDetails({
                   </div>
                 </th>
                 {columns.map((c) => (
-                  <td key={c} className="px-2 py-1.5 tabular-nums">
+                  <td
+                    data-stat-group={statGroup(labels[c] ?? c)}
+                    key={c}
+                    className="px-2 py-1.5 tabular-nums"
+                  >
                     {formatPlayerProfileStat(
                       row[c],
                       c === "savePctg" ? 3 : c === "goalsAgainstAvg" ? 2 : 0,
@@ -149,6 +163,7 @@ export function PlayerNhlDetails({
                 ))}
                 {rows[index - 1]?.season !== row.season && (
                   <td
+                    data-stat-group="rating"
                     className="px-2 py-1.5 tabular-nums"
                     rowSpan={rows.filter((r) => r.season === row.season).length}
                     title="Full regular-season rating"

@@ -136,7 +136,11 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
                     <th scope="col" className="py-2 text-left">
                       Team
                     </th>
-                    <th scope="col" className="py-1.5 text-center">
+                    <th
+                      data-stat-group="management"
+                      scope="col"
+                      className="py-1.5 text-center"
+                    >
                       <abbr
                         title="Season missed starts"
                         className="no-underline"
@@ -144,7 +148,11 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
                         MS
                       </abbr>
                     </th>
-                    <th scope="col" className="py-1.5 text-center">
+                    <th
+                      data-stat-group="management"
+                      scope="col"
+                      className="py-1.5 text-center"
+                    >
                       Adds
                     </th>
                     <th scope="col" className="py-1.5 pr-1 text-right">
@@ -177,7 +185,10 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
                           </span>
                         </div>
                       </th>
-                      <td className="py-1.5 text-center">
+                      <td
+                        data-stat-group="management"
+                        className="py-1.5 text-center"
+                      >
                         <span
                           className={
                             entry.missedStarts > 0
@@ -197,7 +208,10 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
                           </span>
                         ) : null}
                       </td>
-                      <td className="py-1.5 text-center tabular-nums">
+                      <td
+                        data-stat-group="management"
+                        className="py-1.5 text-center tabular-nums"
+                      >
                         {addsByTeam.get(entry.team.id) ?? "\u2014"}
                       </td>
                       <td className="py-1.5 pr-1 text-right">

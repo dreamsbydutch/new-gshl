@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { formatMoney } from "@gshl-utils/core/format";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
@@ -114,7 +115,10 @@ function StatsTable({
   period: "playerDayStatLines" | "playerWeekStatLines" | "playerTotalStatLines";
   caption: string;
 }) {
-  const columns = goalie ? goalieColumns : skaterColumns;
+  const columns = groupStats(
+    [...(goalie ? goalieColumns : skaterColumns)],
+    (key) => key,
+  );
   if (!rows.length)
     return (
       <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">
@@ -131,11 +135,16 @@ function StatsTable({
               Period
             </th>
             {columns.map((column) => (
-              <th scope="col" className="p-3" key={column}>
+              <th
+                data-stat-group={statGroup(column)}
+                scope="col"
+                className="p-3"
+                key={column}
+              >
                 {column === "PM" ? "+/−" : column}
               </th>
             ))}
-            <th scope="col" className="p-3">
+            <th data-stat-group="rating" scope="col" className="p-3">
               Rating
             </th>
           </tr>
@@ -147,14 +156,18 @@ function StatsTable({
                 {label}
               </th>
               {columns.map((column) => (
-                <td className="p-3 tabular-nums" key={column}>
+                <td
+                  data-stat-group={statGroup(column)}
+                  className="p-3 tabular-nums"
+                  key={column}
+                >
                   {formatPlayerProfileStat(
                     stats[column],
                     column === "SVP" ? 3 : column === "GAA" ? 2 : 0,
                   )}
                 </td>
               ))}
-              <td className="p-3 tabular-nums">
+              <td data-stat-group="rating" className="p-3 tabular-nums">
                 {formatPlayerProfileStat(
                   gshlPerformanceRating(stats, period),
                   1,
@@ -179,6 +192,17 @@ export function PlayerProfileContent({
   const [showRanks, setShowRanks] = useState(false);
   const profile = usePlayerProfile(playerId, context, tab);
   const { player, seasonId, nhlSnapshot } = profile;
+  const categories = groupStats(
+    (nhlSnapshot?.categories ?? []).map((category, index) => ({
+      ...category,
+      metricIndex: index + 1,
+    })),
+    (c) => c.field,
+  );
+  const metricsInOrder = [
+    { field: "GP", metricIndex: 0, precision: 0 },
+    ...categories,
+  ];
   const contextual = context.weekId && seasonId === context.seasonId;
   const tabs = [
     { id: "overview", label: "Overview" },
@@ -336,11 +360,19 @@ export function PlayerProfileContent({
                             <th scope="col" className="text-left">
                               Period
                             </th>
-                            <th scope="col">Rating</th>
+                            <th data-stat-group="rating" scope="col">
+                              Rating
+                            </th>
                             <th scope="col">{nhlSnapshot.position} rank</th>
-                            <th scope="col">GP</th>
-                            {nhlSnapshot.categories.map((c) => (
-                              <th scope="col" key={c.field}>
+                            <th data-stat-group="usage" scope="col">
+                              GP
+                            </th>
+                            {categories.map((c) => (
+                              <th
+                                data-stat-group={statGroup(c.field)}
+                                scope="col"
+                                key={c.field}
+                              >
                                 {c.label}
                               </th>
                             ))}
@@ -361,6 +393,7 @@ export function PlayerProfileContent({
                                     {label}
                                   </th>
                                   <td
+                                    data-stat-group="rating"
                                     className={`font-semibold ${tier?.subtle ?? ""}`}
                                     title={tier?.range}
                                   >
@@ -372,28 +405,34 @@ export function PlayerProfileContent({
                                   >
                                     {rating ? `#${rating.rank}` : "\u2014"}
                                   </td>
-                                  {metrics.map((metric, i) => (
-                                    <td key={i}>
-                                      {formatPlayerProfileStat(
-                                        metric?.value ??
-                                          (played === false && i === 0
-                                            ? 0
-                                            : null),
-                                        i === 0
-                                          ? 0
-                                          : nhlSnapshot.categories[i - 1]
-                                              ?.precision,
-                                      )}
-                                      {showRanks && metric.rank != null && (
-                                        <small
-                                          className="block text-slate-500"
-                                          aria-label={`Rank ${metric.rank} of ${metric.count}`}
+                                  {metricsInOrder.map(
+                                    ({ field, metricIndex: i, precision }) => {
+                                      const metric = metrics[i];
+                                      return (
+                                        <td
+                                          data-stat-group={statGroup(field)}
+                                          key={i}
                                         >
-                                          #{metric.rank}/{metric.count}
-                                        </small>
-                                      )}
-                                    </td>
-                                  ))}
+                                          {formatPlayerProfileStat(
+                                            metric?.value ??
+                                              (played === false && i === 0
+                                                ? 0
+                                                : null),
+                                            precision,
+                                          )}
+                                          {showRanks &&
+                                            metric?.rank != null && (
+                                              <small
+                                                className="block text-slate-500"
+                                                aria-label={`Rank ${metric.rank} of ${metric.count}`}
+                                              >
+                                                #{metric.rank}/{metric.count}
+                                              </small>
+                                            )}
+                                        </td>
+                                      );
+                                    },
+                                  )}
                                 </tr>
                               );
                             },
