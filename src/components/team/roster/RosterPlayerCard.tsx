@@ -32,12 +32,7 @@ function formatCardStat(label: string, value: number | null | undefined) {
   return formatPlayerProfileStat(value, label === "GAA" ? 2 : 0);
 }
 
-function statSize(value: string, secondary: boolean) {
-  if (secondary) {
-    if (value.length >= 5) return "text-[length:min(9px,4cqw)]";
-    if (value.length === 4) return "text-[length:min(9px,4.6cqw)]";
-    return "text-[length:min(9px,6cqw)]";
-  }
+function skaterStatSize(value: string) {
   if (value.length >= 5) return "text-[length:min(11px,4.3cqw)]";
   if (value.length === 4) return "text-[length:min(11px,5cqw)]";
   if (value.length === 3) return "text-[length:min(11px,6.7cqw)]";
@@ -174,8 +169,10 @@ export function RosterPlayerCard({
       {categoryLookup && (
         <span
           className={cn(
-            "col-span-3 mt-0.5 grid w-full grid-cols-7 whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums [container-type:inline-size]",
-            waiver ? "leading-[14px]" : "gap-x-0.5 leading-[14px]",
+            "col-span-3 mt-0.5 grid w-full whitespace-nowrap border-t border-slate-200 pt-0.5 leading-[14px] tabular-nums [container-type:inline-size]",
+            goalie
+              ? "auto-cols-max grid-flow-col justify-around"
+              : cn("grid-cols-7", !waiver && "gap-x-0.5"),
           )}
         >
           {labels.map((label, i) => {
@@ -187,12 +184,18 @@ export function RosterPlayerCard({
                 : formatCardStat(label, values?.[i]),
             );
             return (
-              <span key={label} className="flex min-w-0 flex-col items-center">
+              <span
+                key={label}
+                className={cn(
+                  "flex min-w-0 flex-col items-center",
+                  label === "TOI" && "[@container(max-width:179px)]:hidden",
+                )}
+              >
                 <span
                   className={cn(
                     "font-medium tracking-tighter text-slate-500",
                     secondary
-                      ? "text-[length:min(8px,5.5cqw)]"
+                      ? "text-[length:min(8px,5cqw)]"
                       : waiver
                         ? "text-[length:min(9px,6cqw)]"
                         : "text-[length:min(9px,6.1cqw)]",
@@ -210,7 +213,11 @@ export function RosterPlayerCard({
                   }
                   className={cn(
                     "font-semibold tracking-tight text-slate-900",
-                    statSize(value, secondary),
+                    !goalie
+                      ? skaterStatSize(value)
+                      : secondary
+                        ? "text-[length:min(8px,5cqw)]"
+                        : "text-[length:min(11px,8cqw)]",
                   )}
                 >
                   {value}
