@@ -231,6 +231,16 @@ function Packages({
                         </span>
                       )}
                       <p>{asset.detail}</p>
+                      {asset.draftDay && (
+                        <p className="mt-1 text-xs">
+                          {asset.draftDay.year} drafting franchise:{" "}
+                          {Math.round(asset.draftDay.total)} projected draft-day
+                          pts ({Math.round(asset.draftDay.playing)} playing +{" "}
+                          {Math.round(asset.draftDay.option)} expected signing
+                          rights). The package total counts only the rights
+                          transferable today.
+                        </p>
+                      )}
                       {asset.renewal && (
                         <details className="mt-1 text-xs">
                           <summary>
@@ -349,8 +359,10 @@ export function TradeEvaluator() {
           scale for players and picks. The pick curve uses five GSHL drafts
           beginning in 2021, including selections whose players did not play in
           the NHL. The top and bottom of each projected class shift its range.
-          Mandatory returns count in full and possible renewals reduce
-          availability. The second draft receives an additional 20% discount.
+          The early 2027 picks include the expected signing value of the seven
+          elite returners, after salary and keeper costs. Mandatory returns
+          count in full and possible renewals reduce availability. The second
+          draft receives an additional 20% discount.
         </p>
         <p className="mt-2">
           Player forecasts use historical outcomes for comparable keeper grades

@@ -139,7 +139,7 @@ void test("2027 elite returns outweigh stale signing reservations and have a fiv
   );
   assert.deepEqual(
     players.slice(0, 7).map((p) => later.get(p.id)),
-    Array(7).fill(0.05),
+    Array<number>(7).fill(1 - 0.95),
   );
   assert.ok(later.get("7")! > 0.05);
   assert.equal(draftAvailability("2027-10-07", players, contracts).get("0"), 1);
@@ -151,5 +151,36 @@ void test("2027 elite returns outweigh stale signing reservations and have a fiv
       "2027-10-07",
     ).get("0"),
     0,
+  );
+});
+void test("a drafting franchise gets the surplus of the elite signing rights once across early picks", () => {
+  const picks = Array.from({ length: 30 }, (_, i) => ({
+    pick: String(i + 1),
+    round: "1",
+    isSigning: false,
+  }));
+  const pool = Array.from({ length: 40 }, (_, i) => ({
+    id: String(i),
+    overallRating: 95 - i,
+    salary: 10e6,
+    age: 27,
+  }));
+  const elite = new Set(["0", "1"]);
+  const chart = (players: typeof pool, ids: Set<string>) =>
+    buildPickValues(picks, players, players, new Map(), 1, ids).map(
+      (r) => r.points,
+    );
+  const ordinary = chart(pool, new Set()),
+    special = chart(pool, elite);
+  const bonus = special.map((v, i) => v - ordinary[i]!);
+  assert.ok(bonus[0]! > bonus[1]! && bonus[1]! > bonus[2]! && bonus[2]! > 0);
+  assert.ok(Math.abs(bonus[0]! - 3 * bonus[2]!) <= 3);
+  assert.deepEqual(special.slice(3), ordinary.slice(3));
+  assert.deepEqual(
+    chart(
+      pool.map((p) => ({ ...p, salary: 1e9 })),
+      elite,
+    ),
+    ordinary,
   );
 });

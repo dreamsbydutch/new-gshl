@@ -9,6 +9,7 @@ import { tradeDraftWindow } from "@gshl-utils/domain/trade-draft-window";
 import { useDraftSeason } from "./useDraftSeason";
 import {
   draftAvailability,
+  eliteDraftReturns,
   forecastSigningSlots,
   buildPickValues,
 } from "@gshl-utils/features/draft-pick-values";
@@ -296,6 +297,11 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
         nearerDraft,
       ),
       nearerDraft ? 2 : 1,
+      eliteDraftReturns(
+        season?.startDate,
+        allPlayersQuery.data,
+        contractsQuery.data,
+      ),
     );
   }, [
     state?.picks,

@@ -11,6 +11,8 @@ import { tradeSigningDay, transferableContractKind } from "../domain/contracts";
 import {
   buildPickValues,
   draftAvailability,
+  eliteDraftReturns,
+  draftedStarValue,
   forecastSigningSlots,
   playingPoints,
   signingTerms,
@@ -34,6 +36,7 @@ export interface TradeAsset {
     terms: number[];
     netByTerm: number[];
   };
+  draftDay?: { year: number; playing: number; option: number; total: number };
   unpriced?: boolean;
   seasons?: {
     name: string;
@@ -128,12 +131,14 @@ function priceDraft(
   const pool = players.filter(
     (p) => !signed.has(p.id) && (!covered.has(p.id) || selected.has(p.id)),
   );
+  const eliteRights = eliteDraftReturns(season.startDate, players, contracts);
   const chart = buildPickValues(
     forecast,
     pool,
     players,
     draftAvailability(season.startDate, players, contracts, nearerDraft),
     nearerDraft ? 2 : 1,
+    eliteRights,
   );
   const slotByNumber = new Map(
     ordered.filter((p) => !p.isSigning).map((p) => [Number(p.pick), p]),
@@ -162,7 +167,7 @@ function priceDraft(
       },
     ];
   });
-  return { chart, pool, assets };
+  return { chart, eliteRights, assets };
 }
 
 function projectedInventory(
@@ -224,7 +229,7 @@ export function buildTradeAssets(
     list.push(contract);
     terms.set(contract.playerId, list);
   }
-  const { chart, assets } = priceDraft(
+  const { chart, eliteRights, assets } = priceDraft(
     season,
     picks.length ? picks : projectedInventory(season, template, contracts),
     players,
@@ -454,6 +459,13 @@ export function buildTradeAssets(
       label: player.fullName,
       points: Math.round(points + (renewal?.points ?? 0)),
       renewal,
+      draftDay:
+        eliteRights.has(player.id) && quote && chart.length
+          ? {
+              year: draftYear,
+              ...draftedStarValue(grade, player.age, quote, keeperCost),
+            }
+          : undefined,
       detail,
       seasons: breakdown,
     });

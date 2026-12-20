@@ -1,10 +1,14 @@
 export {
   buildPickValues,
+  draftedStarValue,
   capPointsPerMillion,
   playingPoints,
   signingTerms,
 } from "../../../../scripts/src/runtime/draft-pick-values";
-import { signingTerms } from "../../../../scripts/src/runtime/draft-pick-values";
+import {
+  signingTerms,
+  eliteSigningProbability,
+} from "../../../../scripts/src/runtime/draft-pick-values";
 import type { Contract, Player } from "@gshl-types";
 import { transferableContractKind } from "../domain/contracts";
 
@@ -38,6 +42,41 @@ export function forecastSigningSlots<
   );
 }
 
+export function eliteDraftReturns(
+  draft: string | undefined,
+  players: readonly { id: string; overallRating?: number | null }[],
+  contracts: readonly Contract[],
+) {
+  if (!draft?.startsWith("2027-")) return new Set<string>();
+  const rights = contracts.filter(
+    (c) => transferableContractKind(c) && c.signingStatus !== "Buyout",
+  );
+  const previous = "2026" + draft.slice(4);
+  const forced = new Set(
+    rights
+      .filter(
+        (c) =>
+          c.expiryStatus === "UFA" &&
+          c.expiryDate >= previous &&
+          c.expiryDate < draft,
+      )
+      .map((c) => c.playerId),
+  );
+  for (const c of rights)
+    if (c.startDate <= draft && c.expiryDate >= draft)
+      forced.delete(c.playerId);
+  return new Set(
+    players
+      .filter((p) => forced.has(p.id) && Number.isFinite(p.overallRating))
+      .sort(
+        (a, b) =>
+          b.overallRating! - a.overallRating! || a.id.localeCompare(b.id),
+      )
+      .slice(0, 7)
+      .map((p) => p.id),
+  );
+}
+
 export function draftAvailability(
   startDate: string,
   players: readonly (Pick<Player, "id" | "age" | "overallRating" | "ownerId"> &
@@ -68,28 +107,7 @@ export function draftAvailability(
   const nearExpiring = nearerDraft ? expiries(nearerDraft) : undefined;
   // League forecast for the 2027 super draft. Re-rank confirmed entrants
   // as keeper grades change; published playing rights take precedence.
-  const eliteReturns = new Set(
-    nearerDraft?.startsWith("2027-")
-      ? players
-          .filter(
-            (p) =>
-              nearExpiring?.get(p.id) === "UFA" &&
-              Number.isFinite(p.overallRating) &&
-              !rights.some(
-                (c) =>
-                  c.playerId === p.id &&
-                  c.startDate <= nearerDraft &&
-                  c.expiryDate >= nearerDraft,
-              ),
-          )
-          .sort(
-            (a, b) =>
-              b.overallRating! - a.overallRating! || a.id.localeCompare(b.id),
-          )
-          .slice(0, 7)
-          .map((p) => p.id)
-      : [],
-  );
+  const eliteReturns = eliteDraftReturns(nearerDraft, players, contracts);
   return new Map(
     players.map((p) => {
       if (held.has(p.id)) return [p.id, 0];
@@ -101,7 +119,7 @@ export function draftAvailability(
       const drafted = signingTerms(grade, p.age);
       const rfa = signingTerms(grade, p.age, true);
       if (status === "RFA") return [p.id, rfa[0]!];
-      if (eliteReturns.has(p.id)) return [p.id, 0.05];
+      if (eliteReturns.has(p.id)) return [p.id, 1 - eliteSigningProbability];
       const priorStatus = nearExpiring?.get(p.id);
       const isRfa =
         priorStatus === "RFA" || (!priorStatus && p.isResignable === "RFA");

@@ -10,6 +10,7 @@ type Prospect = {
   id: string;
   overallRating?: number | null;
   age?: number | null;
+  salary?: number | null;
 };
 const ageGroup = (age?: number | null) =>
   age && age <= 26 ? 0 : age && age >= 32 ? 2 : 1;
@@ -67,6 +68,34 @@ function historical(depth: number) {
   return curve[i]! + (x - i) * (curve[i + 1]! - curve[i]!);
 }
 
+export const eliteSigningProbability = 0.95;
+
+// Condition the historical term mix on signing, then apply the league's
+// forecast for an elite returner. Salary is the first (drafted) contract quote.
+export function draftedStarValue(
+  grade: number,
+  age: number | null | undefined,
+  salary: number,
+  keeperCost: number,
+) {
+  const weights = signingTerms(grade, age).slice(1);
+  const signed = weights.reduce((sum, p) => sum + p, 0);
+  let net = 0,
+    option = 0;
+  for (let year = 1; year <= 3; year++) {
+    net +=
+      0.8 ** year *
+      (playingPoints(grade, age, year + 1) -
+        (salary / 1e6) * capPointsPerMillion -
+        keeperCost);
+    option +=
+      ((eliteSigningProbability * weights[year - 1]!) / signed) *
+      Math.max(0, net);
+  }
+  const playing = playingPoints(grade, age);
+  return { playing, option, total: playing + option };
+}
+
 export const historicalFirstPickPoints = historical(0);
 
 export function buildPickValues(
@@ -75,6 +104,7 @@ export function buildPickValues(
   players: readonly Prospect[],
   availability: ReadonlyMap<string, number> = new Map(),
   horizon = 1,
+  eliteRights: ReadonlySet<string> = new Set(),
 ) {
   const slots = picks
     .filter(
@@ -127,15 +157,40 @@ export function buildPickValues(
   const bottom = adjusted ? shift(mean(slots.length - width), fit.closing) : 0;
   const low = Math.max(0, historical(1) + bottom),
     high = Math.max(low, historical(0) + top);
+  const stars = players.filter(
+    (p) =>
+      eliteRights.has(p.id) &&
+      (eligible.has(p.id) || selected.has(p.id)) &&
+      !signed.has(p.id) &&
+      (availability.get(p.id) ?? 1) > 0 &&
+      Number.isFinite(p.overallRating) &&
+      typeof p.salary === "number" &&
+      p.salary > 0,
+  );
+  // The base curve already includes ordinary signing upside. Allocate only
+  // the additional option value, once per star, across the opening picks.
+  const extra = stars.reduce(
+    (sum, p) =>
+      sum +
+      Math.max(
+        0,
+        draftedStarValue(p.overallRating!, p.age, p.salary!, low).option -
+          fit.options[0]!,
+      ),
+    0,
+  );
+  const span = Math.min(slots.length, 2 * stars.length - 1);
   return slots.map((slot, i) => {
+    const premium =
+      i < span ? (extra * 2 * (span - i)) / (span * (span + 1)) : 0;
     const depth = slots.length === 1 ? 0 : i / (slots.length - 1);
     const share =
       (historical(depth) - historical(1)) / (historical(0) - historical(1));
     return {
       round: slot.round,
       pick: slot.pick,
-      points: Math.round(low + share * (high - low)),
-      trendPoints: Math.round(high + depth * (low - high)),
+      points: Math.round(low + share * (high - low) + premium),
+      trendPoints: Math.round(high + depth * (low - high) + premium),
       adjusted,
     };
   });
