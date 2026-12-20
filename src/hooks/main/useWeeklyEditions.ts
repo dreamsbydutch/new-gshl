@@ -2,7 +2,12 @@
 
 import { useCallback, useMemo } from "react";
 import type { FunctionArgs } from "convex/server";
-import { useQueries, useQuery } from "convex/react";
+import {
+  type RequestForQueries,
+  useConvexAuth,
+  useQueries,
+  useQuery,
+} from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type {
@@ -53,15 +58,17 @@ export function useWeeklyEdition(
 }
 
 export function useWeeklyEditionNewsroom(editionId?: string) {
+  const { isAuthenticated } = useConvexAuth();
   // Optional AI capabilities must not take down the manual editor when the
   // frontend is ahead of the deployed backend. useQueries returns errors
   // as values and keeps the subscription alive for backend recovery.
-  const aiQueryRequest = useMemo(
-    () => ({
-      aiStatus: { query: api.weeklyEditions.aiStatus, args: {} },
-    }),
-    [],
-  );
+  const aiQueryRequest = useMemo((): RequestForQueries => {
+    const request: RequestForQueries = {};
+    if (isAuthenticated) {
+      request.aiStatus = { query: api.weeklyEditions.aiStatus, args: {} };
+    }
+    return request;
+  }, [isAuthenticated]);
   const aiQueries = useQueries(aiQueryRequest);
   const aiResult = aiQueries.aiStatus as
     | WeeklyEditionAiStatus
@@ -71,15 +78,19 @@ export function useWeeklyEditionNewsroom(editionId?: string) {
   const aiStatus = aiResult instanceof Error ? undefined : aiResult;
   const editions: WeeklyEditionNewsroomSummary[] | undefined = useQuery(
     api.weeklyEditions.newsroom,
-    {},
+    isAuthenticated ? {} : "skip",
   );
   const selectedEdition = useQuery(
     api.weeklyEditions.newsroomById,
-    editionId ? { editionId: editionId as Id<"weeklyEditions"> } : "skip",
+    isAuthenticated && editionId
+      ? { editionId: editionId as Id<"weeklyEditions"> }
+      : "skip",
   );
   const revisions: WeeklyEditionRevisionSummary[] | undefined = useQuery(
     api.weeklyEditions.revisions,
-    editionId ? { editionId: editionId as Id<"weeklyEditions"> } : "skip",
+    isAuthenticated && editionId
+      ? { editionId: editionId as Id<"weeklyEditions"> }
+      : "skip",
   );
   const aiGeneration = useAppAction(api.weeklyEditions.generateWithAi);
   const executeAiGeneration = aiGeneration.mutateAsync;

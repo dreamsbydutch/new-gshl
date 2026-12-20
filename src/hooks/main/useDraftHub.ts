@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { HOME_MOCK_DRAFT_PREVIEW_LIMIT } from "@gshl-utils";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -16,25 +16,35 @@ export function useDraftHubStatus(options: UseDraftHubStatusOptions = {}): {
   isLoading: boolean;
 } {
   const { seasonId, enabled = true } = options;
+  const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
+  const canQuery = enabled && isAuthenticated && Boolean(seasonId);
   const result = useQuery(
     api.draft.status,
-    enabled && seasonId ? { seasonId: seasonId as Id<"seasons"> } : "skip",
+    canQuery ? { seasonId: seasonId as Id<"seasons"> } : "skip",
   );
   return {
     data: result,
-    isLoading: enabled && Boolean(seasonId) && result === undefined,
+    isLoading:
+      enabled &&
+      Boolean(seasonId) &&
+      (isAuthLoading || (isAuthenticated && result === undefined)),
   };
 }
 
 export function useDraftHubState(options: UseDraftHubStateOptions = {}) {
   const { seasonId, enabled = true } = options;
+  const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
+  const canQuery = enabled && isAuthenticated && Boolean(seasonId);
   const result = useQuery(
     api.draft.state,
-    enabled && seasonId ? { seasonId: seasonId as Id<"seasons"> } : "skip",
+    canQuery ? { seasonId: seasonId as Id<"seasons"> } : "skip",
   );
   return {
     data: result,
-    isLoading: enabled && Boolean(seasonId) && result === undefined,
+    isLoading:
+      enabled &&
+      Boolean(seasonId) &&
+      (isAuthLoading || (isAuthenticated && result === undefined)),
   };
 }
 

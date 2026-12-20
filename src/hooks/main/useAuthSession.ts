@@ -50,8 +50,10 @@ export function useConvexAuth() {
   const isAuthenticated =
     status === "authenticated" && session?.user.status === "active";
 
+  const userId = session?.user.id ?? null;
+
   const fetchAccessToken = useCallback(async () => {
-    if (!isAuthenticated) return null;
+    if (!isAuthenticated || !userId) return null;
 
     const response = await fetch("/api/convex/token", {
       method: "POST",
@@ -69,7 +71,7 @@ export function useConvexAuth() {
       return null;
     }
     return payload.token;
-  }, [isAuthenticated]);
+  }, [isAuthenticated, userId]);
 
   return {
     isLoading: status === "loading",

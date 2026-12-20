@@ -56,7 +56,6 @@ function DeferredCard({
 
 export function HomeContent() {
   const view = useHomeDashboard();
-  const owner = view.owner.data;
   return (
     <main
       aria-labelledby="home-dashboard-heading"
@@ -71,7 +70,7 @@ export function HomeContent() {
         ) : view.season ? (
           <HomeScoreboard
             seasonId={view.season.id}
-            ownerTeamId={owner?.team?.id}
+            ownerTeamId={view.ownerTeamId}
           />
         ) : (
           <p className="py-4 text-sm text-slate-500">
@@ -91,7 +90,14 @@ export function HomeContent() {
             <WeeklyEditionHomeCard />
           </div>
         </section>
-        {view.season ? <StandingsPreview seasonId={view.season.id} /> : null}
+        {view.season ? (
+          <StandingsPreview
+            seasonId={view.season.id}
+            selectedSeason={view.season}
+            groups={view.conferenceStandings}
+            isLoading={view.standingsLoading}
+          />
+        ) : null}
         {view.attention.length ? (
           <section
             aria-label="Needs attention"
@@ -114,13 +120,18 @@ export function HomeContent() {
           </section>
         ) : null}
         <OwnerBriefing view={view} />
-        {!view.owner.isLoading &&
+        {!view.ownerLoading &&
         !view.matchup &&
         view.draftSeason?.draftStartAt ? (
           <DraftHubCard season={view.draftSeason} />
         ) : null}
-        {view.ufaOpen ? <FreeAgencyNotice /> : null}
+        {view.isUfaOpen ? <FreeAgencyNotice /> : null}
 
+        {view.season ? (
+          <DeferredCard fallback={<PowerRankingsHomeCardSkeleton />}>
+            <PowerRankingsHomeCard seasonId={view.season.id} />
+          </DeferredCard>
+        ) : null}
         <section
           aria-labelledby="rundown-updates-heading"
           className="gshl-section"
@@ -142,7 +153,7 @@ export function HomeContent() {
                   <ActivityTeamGroup
                     group={group}
                     href={view.teamHref(group.teamId)}
-                    ownId={owner?.team?.id}
+                    ownId={view.ownerTeamId}
                     opponentId={view.matchup?.opponent?.id}
                   />
                 </li>
@@ -154,11 +165,6 @@ export function HomeContent() {
             </p>
           )}
         </section>
-        {view.season ? (
-          <DeferredCard fallback={<PowerRankingsHomeCardSkeleton />}>
-            <PowerRankingsHomeCard seasonId={view.season.id} />
-          </DeferredCard>
-        ) : null}
         <HockeyQuickLinksCard />
         <DeferredCard fallback={<NHLScheduleHomeCardSkeleton />}>
           <NHLScheduleHomeCard />
