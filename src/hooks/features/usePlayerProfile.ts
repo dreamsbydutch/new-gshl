@@ -124,7 +124,10 @@ export function usePlayerProfile(
       ? nhlSeasonPeerSnapshot(nhlPeers.data, playerId, season)
       : null;
   const periodUrl =
-    tab === "overview" && player?.nhlApiId && regularSeason
+    tab === "overview" &&
+    player?.nhlApiId &&
+    regularSeason &&
+    (player.isActive || !season?.isActive)
       ? `/api/nhl/period-ranks?player=${player.nhlApiId}&season=${regularSeason}&group=${storedSnapshot?.position ?? player.posGroup}`
       : null;
   const base = periodUrl && `${periodUrl}&end=${through}`;
