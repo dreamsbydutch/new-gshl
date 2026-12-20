@@ -18,16 +18,23 @@ export function useWaiverSelection(
     ReturnType<typeof useWaivers>["players"][number] | "drop" | null
   >(null);
   const [dropId, setDropId] = useState("");
-  const [opening, setOpening] = useState<"main" | "reserve" | null>(null);
   const data = actions.data;
   const main: readonly string[] = data?.main ?? [];
-  const drop = players.find((p) => p.id === dropId);
-  const tier = drop ? (main.includes(drop.id) ? "main" : "reserve") : opening;
   const incoming = target === "drop" ? null : target;
-  const buyout = !!drop && contractedIds.has(drop.id);
+  const bids = data?.bids ?? [];
+  const reservedSpots = bids.filter(
+    (b) => b.tier === "reserve" && !b.dropId,
+  ).length;
+  const reserveCount = players.length - main.length + reservedSpots;
   const openMain =
-    !!incoming && waiverFitsLineup(players, main, incoming.positions);
-  const openReserve = !!incoming && players.length - main.length < reserveLimit;
+    !!incoming &&
+    reserveCount <= reserveLimit &&
+    waiverFitsLineup(players, main, incoming.positions, undefined, bids);
+  const openReserve = !!incoming && reserveCount < reserveLimit;
+  const needsDrop = !!target && !openMain && !openReserve;
+  const drop = needsDrop ? players.find((p) => p.id === dropId) : undefined;
+  const tier = drop ? (main.includes(drop.id) ? "main" : "reserve") : null;
+  const buyout = !!drop && contractedIds.has(drop.id);
   const blocked = !data?.canEdit || actions.pending;
   const problem = (() => {
     if (!data || !target) return "";
@@ -39,19 +46,19 @@ export function useWaiverSelection(
       data.adds + data.reserved >= waiverLimit
     )
       return "Both adds for this matchup are used or reserved.";
-    if (dropId && !drop) return "Choose a player still on your roster.";
+    if (needsDrop && dropId && !drop)
+      return "Choose a player still on your roster.";
     if (drop && data.bids.some((b) => b.dropId === drop.id))
       return "This player is committed to a pending bid.";
     if (
       tier === "main" &&
       incoming &&
-      !waiverFitsLineup(players, main, incoming.positions, dropId)
+      !waiverFitsLineup(players, main, incoming.positions, dropId, bids)
     )
-      return "That change won’t fit the lineup. Choose another player.";
+      return `${incoming.name} can’t replace ${drop?.fullName} in the starting lineup. Choose another player.`;
     return "";
   })();
-  const ready =
-    !blocked && !problem && !!target && (target === "drop" ? !!drop : !!tier);
+  const ready = !blocked && !problem && !!drop;
 
   function choose(next: typeof target) {
     if (actions.pending) return;
@@ -66,19 +73,22 @@ export function useWaiverSelection(
         : next,
     );
     setDropId("");
-    setOpening(null);
   }
   function toggleDrop(id: string) {
-    if (blocked || !target) return;
+    if (blocked || !needsDrop) return;
     actions.clearError();
-    setOpening(null);
     setDropId(dropId === id ? "" : id);
   }
-  function toggleOpening(next: "main" | "reserve") {
-    if (blocked || !incoming) return;
-    actions.clearError();
-    setDropId("");
-    setOpening(opening === next ? null : next);
+  async function addTo(destination: "main" | "reserve") {
+    if (
+      blocked ||
+      problem ||
+      !incoming ||
+      !(destination === "main" ? openMain : openReserve)
+    )
+      return;
+    if (await actions.claim(incoming.id, incoming.windowId, destination, ""))
+      choose(null);
   }
   async function confirm() {
     if (!ready || !tier) return;
@@ -92,7 +102,7 @@ export function useWaiverSelection(
     incoming,
     drop,
     tier,
-    opening,
+    needsDrop,
     openMain,
     openReserve,
     blocked,
@@ -101,7 +111,7 @@ export function useWaiverSelection(
     problem,
     choose,
     toggleDrop,
-    toggleOpening,
+    addTo,
     confirm,
   };
 }

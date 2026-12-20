@@ -22,6 +22,7 @@ import {
   managementDate,
   planMove,
   reserveLimit,
+  sameStarterGroup,
   waiverLimit,
 } from "../src/lib/utils/features/best-ball-roster";
 
@@ -170,9 +171,12 @@ export const roster = query({
       ? await Promise.all(
           pending.map(async (b) => {
             const window = await ctx.db.get(b.windowId);
+            const player = await ctx.db.get(b.playerId);
             return {
               playerId: b.playerId,
-              name: (await ctx.db.get(b.playerId))?.fullName,
+              name: player?.fullName,
+              tier: b.tier,
+              positions: player?.nhlPos ?? [],
               dropId: b.dropId,
               deadline: window?.deadline,
               probability: window?.odds.find((o) => o.teamId === teamId)
@@ -300,7 +304,13 @@ function applyChoice(state: State, player: Doc<"players">, choice: Choice) {
   if (
     player.ownerId ||
     player.gshlTeamId ||
-    (dropId && !target.includes(dropId))
+    (dropId && !target.includes(dropId)) ||
+    (tier === "main" &&
+      dropId &&
+      !sameStarterGroup(
+        state.owned.find((p) => p._id === dropId)?.nhlPos ?? [],
+        player.nhlPos ?? [],
+      ))
   )
     return null;
   const replaced = [...target.filter((id) => id !== dropId), player._id];

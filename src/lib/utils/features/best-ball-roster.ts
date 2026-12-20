@@ -56,18 +56,54 @@ function matchRoster<T extends { nhlPos: readonly string[] }>(
   return { main, reserves };
 }
 
+export function sameStarterGroup(
+  outgoing: readonly string[],
+  incoming: readonly string[],
+) {
+  const group = (position: string) =>
+    ["LW", "C", "RW"].includes(position) ? "F" : position;
+  return outgoing.some((pos) =>
+    incoming.some((next) => group(pos) === group(next)),
+  );
+}
+
 export function waiverFitsLineup(
   players: readonly Pick<Player, "id" | "nhlPos">[],
   main: readonly string[],
   positions: readonly string[],
   dropId?: string,
+  bids: readonly {
+    tier: string;
+    positions: readonly string[];
+    dropId?: string;
+    playerId: string;
+  }[] = [],
 ) {
+  if (
+    dropId &&
+    !sameStarterGroup(
+      players.find((p) => p.id === dropId)?.nhlPos ?? [],
+      positions,
+    )
+  )
+    return false;
   const retained = players.filter(
     (p) => main.includes(p.id) && p.id !== dropId,
   );
-  return (
-    matchRoster([...retained, { nhlPos: positions }]).reserves.length === 0
-  );
+  // Every subset of pending wins must fit, including when a conditional drop never happens.
+  const outcomes: { id: string; nhlPos: readonly string[] }[][] = [
+    [...retained, { id: "incoming", nhlPos: positions }],
+  ];
+  for (const bid of bids) {
+    if (bid.tier !== "main") continue;
+    for (const roster of [...outcomes]) {
+      outcomes.push([
+        ...roster.filter((p) => p.id !== bid.dropId),
+        { id: bid.playerId, nhlPos: bid.positions },
+      ]);
+    }
+  }
+  return outcomes.every((roster) => matchRoster(roster).reserves.length === 0);
 }
 
 function rating(player: Candidate) {

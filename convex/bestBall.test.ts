@@ -180,6 +180,25 @@ void test("inactive rated players cannot be claimed or awarded from an open wind
   assert.equal((await read("b")).adds, 0);
 });
 
+void test("a forward cannot replace a starting defenseman even with another forward spot open", async () => {
+  const { read, call, get } = fixture();
+  get("free0")!.nhlPos = ["C"];
+  const before = await read();
+  const request = {
+    ...before.expected,
+    playerId: "free0",
+    tier: "main",
+    windowId: null,
+  };
+  await assert.rejects(
+    call(claim, { ...request, dropId: before.main[0] }),
+    /legal opening or replacement/,
+  );
+  assert.equal((await read()).adds, 0);
+  await call(claim, request);
+  assert.ok((await read()).main.includes("free0"));
+});
+
 void test("free agents join immediately and a third pickup cannot spend a third add", async () => {
   const { read, call, get } = fixture();
   const add = async (playerId: string) =>

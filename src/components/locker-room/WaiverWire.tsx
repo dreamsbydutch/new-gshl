@@ -116,7 +116,7 @@ function FullWaiverBoard({
   return (
     <>
       <WaiverWire {...props} fullPage selection={selection} />
-      {selection.target && (
+      {selection.needsDrop && (
         <section
           ref={rosterRef}
           aria-label="Choose a player to drop"
@@ -192,7 +192,7 @@ export function WaiverConfirmation({
     incoming,
     drop,
     tier,
-    opening,
+    needsDrop,
     openMain,
     openReserve,
     blocked,
@@ -219,47 +219,27 @@ export function WaiverConfirmation({
         {incoming && (
           <p className="font-semibold text-emerald-200">
             {bid ? "Bid on" : "Add"} {incoming.name}
-            {tier && (tier === "main" ? " to lineup" : " to reserves")}
+            {tier && (tier === "main" ? " to starters" : " to reserves")}
           </p>
         )}
-        {drop ? (
+        {drop && (
           <p className="font-semibold text-amber-200">
             Drop {drop.fullName} to 48-hour waivers{bid ? " if you win" : ""}
           </p>
-        ) : (
-          !opening && <p>Select a roster card to drop a player.</p>
         )}
-        {incoming && (
+        {needsDrop && !drop && !problem && (
           <p>
-            {bid
-              ? "Binding bid" +
-                (incoming.deadline
-                  ? " until " + new Date(incoming.deadline).toLocaleString()
-                  : "") +
-                "."
-              : "This binding claim uses one matchup add."}
+            {incoming
+              ? "No eligible openings. Select a player to replace."
+              : "Select a roster card to drop a player."}
+          </p>
+        )}
+        {bid && incoming.deadline && (
+          <p>
+            Binding bid until {new Date(incoming.deadline).toLocaleString()}
           </p>
         )}
       </div>
-      {(openMain || openReserve) && (
-        <div className="flex gap-2">
-          {(["main", "reserve"] as const).map(
-            (value) =>
-              (value === "main" ? openMain : openReserve) && (
-                <button
-                  type="button"
-                  key={value}
-                  disabled={blocked}
-                  aria-pressed={opening === value}
-                  onClick={() => selection.toggleOpening(value)}
-                  className="min-h-10 flex-1 rounded-lg border border-slate-400 aria-pressed:bg-emerald-700"
-                >
-                  {value === "main" ? "Fill lineup spot" : "Fill reserve spot"}
-                </button>
-              ),
-          )}
-        </div>
-      )}
       {buyout && drop && (
         <p role="alert" className="rounded-lg bg-amber-100 p-2 text-amber-950">
           <strong>Buyout warning.</strong>{" "}
@@ -282,33 +262,51 @@ export function WaiverConfirmation({
         >
           Clear
         </button>
-        {incoming && (
+        {!needsDrop ? (
+          (["reserve", "main"] as const).map(
+            (destination) =>
+              (destination === "main" ? openMain : openReserve) && (
+                <button
+                  key={destination}
+                  type="button"
+                  disabled={blocked || !!problem}
+                  onClick={() => void selection.addTo(destination)}
+                  className="min-h-11 flex-1 rounded-lg bg-white px-1 font-semibold text-slate-900 disabled:opacity-50"
+                >
+                  {bid ? "Bid for" : "Add to"}{" "}
+                  {destination === "main" ? "starters" : "reserves"}
+                </button>
+              ),
+          )
+        ) : !drop && incoming ? (
           <button
             type="button"
-            className="min-h-11 px-2 underline"
+            className="min-h-11 flex-1 rounded-lg bg-white px-2 font-semibold text-slate-900 disabled:opacity-50"
+            disabled={blocked || !!problem}
             onClick={onRoster}
           >
-            Roster
+            Choose replacement
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="min-h-11 flex-1 rounded-lg bg-white px-2 font-semibold text-slate-900 disabled:opacity-50"
+            disabled={!ready}
+            onClick={() => void selection.confirm()}
+          >
+            {actions.pending
+              ? "Saving..."
+              : bid
+                ? "Confirm bid"
+                : buyout
+                  ? incoming
+                    ? "Confirm buyout & add"
+                    : "Confirm buyout"
+                  : incoming
+                    ? "Confirm add"
+                    : "Confirm drop"}
           </button>
         )}
-        <button
-          type="button"
-          className="min-h-11 flex-1 rounded-lg bg-white px-2 font-semibold text-slate-900 disabled:opacity-50"
-          disabled={!ready}
-          onClick={() => void selection.confirm()}
-        >
-          {actions.pending
-            ? "Saving..."
-            : bid
-              ? "Confirm bid"
-              : buyout
-                ? incoming
-                  ? "Confirm buyout & add"
-                  : "Confirm buyout"
-                : incoming
-                  ? "Confirm add"
-                  : "Confirm drop"}
-        </button>
       </div>
     </div>
   );

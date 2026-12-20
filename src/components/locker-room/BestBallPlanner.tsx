@@ -84,7 +84,7 @@ function RosterBoard(
   const ids: string[] = actions.data!.main;
   const rosterRef = useRef<HTMLDivElement>(null);
   const waiver = useWaiverSelection(actions, players, contractedPlayerIds);
-  const replacing = !!waiver.target;
+  const replacing = waiver.needsDrop;
   const [wire, setWire] = useState(false);
   const schedule = useRosterSchedule(
     actions.data!.weekId,
@@ -139,6 +139,7 @@ function RosterBoard(
     const disabled =
       !canEdit ||
       actions.pending ||
+      (!!waiver.target && !replacing) ||
       (!replacing &&
         (blocked ||
           !reserves.length ||
