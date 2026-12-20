@@ -40,16 +40,24 @@ void test("skaters and goalies share a period and retain distinct categories, mi
               goalieFullName: "Rene Smith",
               teamAbbrevs: "TOR",
               wins: 0,
+              goalsAgainst: 9,
               goalsAgainstAverage: 2.45,
+              saves: 101,
+              shotsAgainst: 110,
               savePct: 0.918,
+              timeOnIce: 13224,
             },
             {
               playerId: 1234570,
               goalieFullName: "Backup",
               teamAbbrevs: "EDM",
               wins: 1,
+              goalsAgainst: 0,
               goalsAgainstAverage: 0,
+              saves: 0,
+              shotsAgainst: 0,
               savePct: null,
+              timeOnIce: 75,
             },
           ]
         : url.includes("/summary")
@@ -65,9 +73,18 @@ void test("skaters and goalies share a period and retain distinct categories, mi
   for (const url of requests)
     assert.match(new URL(url).searchParams.get("cayenneExp")!, /2026-12-14/);
   const lookup = indexCategories(rows);
-  assert.deepEqual(lookup("1234569", "Smith", "TOR", true), [0, 2.45, 0.918]);
-  assert.deepEqual(lookup(null, "Rene Smith", "TOR", true), [0, 2.45, 0.918]);
-  assert.deepEqual(lookup(null, "Backup", "EDM", true), [1, 0, null]);
+  const goalieStats = [0, 9, 2.45, 101, 110, 0.918, 13224];
+  assert.deepEqual(lookup("1234569", "Smith", "TOR", true), goalieStats);
+  assert.deepEqual(lookup(null, "Rene Smith", "TOR", true), goalieStats);
+  assert.deepEqual(lookup(null, "Backup", "EDM", true), [
+    1,
+    0,
+    0,
+    0,
+    0,
+    null,
+    75,
+  ]);
   assert.equal(lookup("1234569", "Smith"), undefined);
   assert.equal(lookup(null, "Backup", "EDM"), undefined);
   assert.deepEqual(lookup("1234567", "Smith"), [0, 4, 4, 2, 12, null, null]);

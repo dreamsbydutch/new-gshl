@@ -9,6 +9,7 @@ import {
   type indexCategories,
 } from "@gshl-utils/features/roster-categories";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
+import { formatNHLLeaderStat } from "@gshl-utils/features/nhl-leaders";
 import type { Contract, NHLTeam, Player } from "@gshl-types";
 import {
   cn,
@@ -75,6 +76,9 @@ export function RosterPlayerCard({
     playerNhlAbbr,
     goalie,
   );
+  const iceTime = goalie ? values?.[goalieCategories.indexOf("TOI")] : null;
+  const iceTimeTitle =
+    iceTime == null ? undefined : formatNHLLeaderStat("TOI", iceTime);
   const playerNhlTeam = playerNhlAbbr
     ? nhlTeamByAbbr.get(playerNhlAbbr)
     : undefined;
@@ -121,8 +125,7 @@ export function RosterPlayerCard({
       {categoryLookup && (
         <span
           className={cn(
-            "col-span-3 mt-0.5 grid w-full whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums [container-type:inline-size]",
-            goalie ? "grid-cols-3" : "grid-cols-7",
+            "col-span-3 mt-0.5 grid w-full grid-cols-7 whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums [container-type:inline-size]",
             waiver ? "leading-[14px]" : "leading-3",
           )}
         >
@@ -139,19 +142,26 @@ export function RosterPlayerCard({
                 {label}
               </span>
               <span
+                title={label === "TOI" ? iceTimeTitle : undefined}
                 className={cn(
                   "font-semibold tracking-tight text-slate-900",
-                  waiver
-                    ? "text-[length:min(11px,6.7cqw)]"
-                    : "text-[length:min(9px,6.7cqw)]",
+                  goalie
+                    ? waiver
+                      ? "text-[length:min(11px,4.6cqw)]"
+                      : "text-[length:min(9px,4.6cqw)]"
+                    : waiver
+                      ? "text-[length:min(11px,6.7cqw)]"
+                      : "text-[length:min(9px,6.7cqw)]",
                 )}
               >
                 {values?.[i] == null
                   ? "–"
-                  : formatPlayerProfileStat(
-                      values[i],
-                      label === "GAA" ? 2 : label === "SV%" ? 3 : 0,
-                    )}
+                  : label === "TOI"
+                    ? Math.round(values[i] / 60)
+                    : formatPlayerProfileStat(
+                        values[i],
+                        label === "GAA" ? 2 : label === "SV%" ? 3 : 0,
+                      )}
               </span>
             </span>
           ))}
@@ -241,6 +251,7 @@ export function RosterPlayerCard({
         <button
           type="button"
           aria-label={selection.label}
+          title={iceTimeTitle && `TOI ${iceTimeTitle}`}
           disabled={selection.disabled}
           onClick={selection.onToggle}
           className={cn(

@@ -7,17 +7,23 @@ export const categoryPeriods = {
   week: "Last week",
 } as const;
 export const categories = ["G", "A", "P", "PPP", "SOG", "HIT", "BLK"] as const;
-export const goalieCategories = ["W", "GAA", "SV%"] as const;
+export const goalieCategories = [
+  "W",
+  "GA",
+  "GAA",
+  "SV",
+  "SA",
+  "SV%",
+  "TOI",
+] as const;
 const count = z.number().nullable();
 export const categoryReport = z.array(
   z.object({
     id: z.number(),
     name: z.string(),
     teams: z.string(),
-    values: z.union([
-      z.tuple([count, count, count, count, count, count, count]),
-      z.tuple([count, count, count]),
-    ]),
+    goalie: z.boolean().default(false),
+    values: z.tuple([count, count, count, count, count, count, count]),
   }),
 );
 
@@ -41,7 +47,7 @@ function nameKey(name: string) {
 }
 
 export function indexCategories(rows: z.infer<typeof categoryReport>) {
-  const byId = new Map(rows.map((row) => [row.id, row.values]));
+  const byId = new Map(rows.map((row) => [row.id, row]));
   // Waiver cards only carry a name and team. Never guess between namesakes.
   const byName = new Map<string, typeof rows>();
   for (const row of rows) {
@@ -56,14 +62,13 @@ export function indexCategories(rows: z.infer<typeof categoryReport>) {
     team?: string | null,
     goalie = false,
   ) => {
-    const size = goalie ? goalieCategories.length : categories.length;
     if (id && /^\d{7}$/.test(id)) {
-      const values = byId.get(Number(id));
-      return values?.length === size ? values : undefined;
+      const row = byId.get(Number(id));
+      return row?.goalie === goalie ? row.values : undefined;
     }
     const matches = byName
       .get(nameKey(name))
-      ?.filter((row) => row.values.length === size);
+      ?.filter((row) => row.goalie === goalie);
     if (matches?.length === 1) return matches[0]?.values;
     const sameTeam = matches?.filter(
       (row) => team && row.teams.split(/,\s*/).includes(team),

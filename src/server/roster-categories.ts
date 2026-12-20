@@ -27,8 +27,12 @@ const goalie = z.object({
   goalieFullName: z.string(),
   teamAbbrevs: z.string(),
   wins: n,
+  goalsAgainst: n,
   goalsAgainstAverage: n.nullable(),
+  saves: n,
+  shotsAgainst: n,
   savePct: n.nullable(),
+  timeOnIce: n,
 });
 
 async function read(url: string): Promise<unknown> {
@@ -75,7 +79,16 @@ export async function loadRosterCategories(
       id: row.playerId,
       name: row.goalieFullName,
       teams: row.teamAbbrevs,
-      values: [row.wins, row.goalsAgainstAverage, row.savePct],
+      goalie: true,
+      values: [
+        row.wins,
+        row.goalsAgainst,
+        row.goalsAgainstAverage,
+        row.saves,
+        row.shotsAgainst,
+        row.savePct,
+        row.timeOnIce,
+      ],
     })),
   ]);
 }
