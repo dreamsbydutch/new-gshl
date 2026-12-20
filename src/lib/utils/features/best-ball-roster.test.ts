@@ -31,22 +31,57 @@ void test("a dual-position player moves to the wing to make room for a third cen
   assert.equal(roster.main.filter((slot) => slot.player).length, 4);
 });
 
-void test("23 players can swap on move four, but cannot overflow either tier or spend a fifth move", () => {
-  const team = [...full, ...group("G", 10).slice(2)];
+const team = [...full, ...group("D", 12).slice(4)];
+void test("one through four pairs are exchanged together within the remaining budget", () => {
   assert.equal(arrangeRoster(team).reserves.length, 8);
-  assert.equal(planMove(team, ids, 3, undefined, "G0"), null);
-  assert.equal(planMove(team, ids, 3, "G2", "D0"), null);
-  assert.equal(planMove(team, ids, 3, "G2"), null);
-  const swapped = planMove(team, ids, 3, "G2", "G0");
-  assert.deepEqual(swapped, [...ids.filter((id) => id !== "G0"), "G2"]);
-  assert.equal(planMove(team, swapped, 4, "G0", "G2"), null);
+  for (let count = 1; count <= 4; count++) {
+    const up = team.slice(15, 15 + count).map((p) => p.id);
+    const down = full.slice(9, 9 + count).map((p) => p.id);
+    const before = [...ids];
+    const result = planMove(team, ids, 4 - count, up, down);
+    assert.deepEqual(result, [
+      ...ids.filter((id) => !down.includes(id)),
+      ...up,
+    ]);
+    assert.equal(planMove(team, ids, 5 - count, up, down), null);
+    assert.deepEqual(ids, before);
+  }
 });
 
-void test("demotion and later promotion each work with a vacancy", () => {
-  const short = planMove(full, ids, 0, undefined, "G1");
-  assert.deepEqual(short, ids.slice(0, -1));
-  assert.deepEqual(planMove(full, short, 1, "G1"), ids);
-  assert.equal(planMove(full, short, 1, "unknown"), null);
+void test("rejects partial, duplicate, wrong-tier and invalid exchanges even with vacancies", () => {
+  const short = team.filter((p) => p.id !== "G1" && p.id !== "D11");
+  const current = ids.filter((id) => id !== "G1");
+  for (const [up, down] of [
+    [[], []],
+    [["D4"], []],
+    [[], ["D0"]],
+    [["D4", "D5"], ["D0"]],
+    [
+      ["D4", "D4"],
+      ["D0", "D1"],
+    ],
+    [
+      ["D4", "D5"],
+      ["D0", "D0"],
+    ],
+    [["D0"], ["D0"]],
+    [["D4"], ["D5"]],
+    [["missing"], ["D0"]],
+    [
+      ["D4", "D5"],
+      ["D0", "G0"],
+    ],
+    [
+      ["D4", "D5", "D6", "D7", "D8"],
+      ["D0", "D1", "D2", "D3", "C0"],
+    ],
+  ] as const)
+    assert.equal(planMove(short, current, 0, up, down), null);
+});
+
+void test("validates the entire swap without requiring pairwise position matches", () => {
+  const mixed = [...full, ...group("G", 3).slice(2), ...group("C", 4).slice(3)];
+  assert.ok(planMove(mixed, ids, 2, ["G2", "C3"], ["C0", "G0"]));
 });
 
 void test("appearance ceilings follow NHL game days, including extended matchups", () => {

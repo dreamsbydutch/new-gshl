@@ -19,11 +19,7 @@ import {
   useContractData,
   useTeamAwards,
 } from "@gshl-hooks";
-import {
-  buildCurrentRoster,
-  getOwnerTeamIds,
-  resolveSalaryCapSeason,
-} from "@gshl-utils";
+import { getOwnerTeamIds, resolveSalaryCapSeason } from "@gshl-utils";
 import { BestBallPlanner } from "./BestBallPlanner";
 import { isRosterSigningWindowOpen } from "@gshl-utils/features/roster-signing-window";
 import { resolveUfaSigningSeason } from "@gshl-utils/features/ufa-deadline";
@@ -104,7 +100,7 @@ const TradeBlock = dynamic(
 export function LockerRoomContent() {
   const { session } = useAuthSession();
   const [capView, setCapView] = useState("contracts");
-  const [planning, setPlanning] = useState(false);
+  const [planning, setPlanning] = useState(true);
   const { selectedSeason, currentSeason, defaultSeason, seasons } =
     useSeasonState();
   const contextSeason = selectedSeason ?? currentSeason ?? defaultSeason;
@@ -308,13 +304,13 @@ export function LockerRoomContent() {
                 role="group"
                 aria-label="Roster format"
               >
-                {["Current roster", "Best-ball preview"].map((label, index) => (
+                {["Best-ball preview", "Yahoo roster"].map((label, index) => (
                   <button
                     key={label}
                     type="button"
-                    aria-pressed={planning === Boolean(index)}
+                    aria-pressed={planning === (index === 0)}
                     className="min-h-11 flex-1 rounded-lg text-sm text-slate-600 aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-slate-950 aria-pressed:shadow-sm"
-                    onClick={() => setPlanning(Boolean(index))}
+                    onClick={() => setPlanning(index === 0)}
                   >
                     {label}
                   </button>
@@ -329,7 +325,11 @@ export function LockerRoomContent() {
                   currentTeam.id,
                   ...players.map((p) => [p.id, p.nhlPos]).sort(),
                 ])}
-                players={buildCurrentRoster(players, currentTeam)}
+                players={players}
+                contracts={rosterContracts}
+                currentTeam={currentTeam}
+                showSalaries={showRosterSalaries}
+                showContractIcons
               />
             ) : (
               <TeamRoster

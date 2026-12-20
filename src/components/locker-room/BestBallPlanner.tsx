@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { Player } from "@gshl-types";
+import type { Player, TeamRosterProps } from "@gshl-types";
+import { useTeamRosterView } from "@gshl-hooks";
+import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
 import {
   appearanceLimits,
   arrangeRoster,
@@ -10,178 +12,208 @@ import {
   reserveLimit,
 } from "@gshl-utils/features/best-ball-roster";
 
-const action =
-  "min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-xs font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-40";
-
-function PlayerName({ player }: { player: Player }) {
-  return (
-    <span className="min-w-0 flex-1">
-      <span className="block font-medium">{player.fullName}</span>
-      <span className="text-xs text-slate-500">
-        {player.nhlTeam} · {player.nhlPos.join("/")}
-      </span>
-    </span>
-  );
-}
-
-export function BestBallPlanner({ players }: { players: Player[] }) {
-  const [history, setHistory] = useState(() => [
-    arrangeRoster(players).main.flatMap((slot) =>
-      slot.player ? [slot.player.id] : [],
-    ),
-  ]);
-  const [promote, setPromote] = useState<string>();
+export function BestBallPlanner(props: TeamRosterProps) {
+  const {
+    currentRoster: players,
+    contractByPlayerId,
+    contractedPlayerIds,
+    nhlTeamByAbbr,
+  } = useTeamRosterView(props);
+  const [history, setHistory] = useState<{ ids: string[]; used: number }[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
   const [days, setDays] = useState(7);
-  const used = history.length - 1;
-  const ids = history[used]!;
+  const last = history.at(-1);
+  const used = last?.used ?? 0;
+  const remaining = moveLimit - used;
   const { main } = arrangeRoster(
-    players.filter((player) => ids.includes(player.id)),
+    last ? players.filter((p) => last.ids.includes(p.id)) : players,
   );
-  const reserves = players.filter((player) => !ids.includes(player.id));
-  const incoming = reserves.find((player) => player.id === promote);
-  const move = (demote?: string) =>
-    planMove(players, ids, used, promote, demote);
-  function apply(next: string[]) {
-    setHistory([...history, next]);
-    setPromote(undefined);
-  }
-  const direct = move();
+  const ids = main.flatMap((slot) => (slot.player ? [slot.player.id] : []));
+  const reserves = players.filter((p) => !ids.includes(p.id));
+  const down = players.filter(
+    (p) => ids.includes(p.id) && picked.includes(p.id),
+  );
+  const up = reserves.filter((p) => picked.includes(p.id));
+  const next = planMove(
+    players,
+    ids,
+    used,
+    up.map((p) => p.id),
+    down.map((p) => p.id),
+  );
   const blocked = reserves.length > reserveLimit;
-  const available = !blocked && used < moveLimit;
+  const lines = main.filter(
+    (slot) => slot.position !== "D" && slot.position !== "G",
+  );
+
+  function card(
+    player: Player | null,
+    position: string,
+    index: number,
+    reserve = false,
+  ) {
+    if (!player)
+      return (
+        <div
+          key={index}
+          className="grid min-h-20 place-items-center rounded-lg border border-dashed border-slate-300 text-xs text-slate-500"
+        >
+          {position} · Open
+        </div>
+      );
+    const selected = picked.includes(player.id);
+    const disabled =
+      blocked ||
+      !reserves.length ||
+      !ids.length ||
+      (!selected && (reserve ? up : down).length >= remaining);
+    return (
+      <div
+        key={player.id}
+        className={`relative flex min-w-0 flex-col justify-between rounded-lg border py-1 ${selected ? (reserve ? "border-emerald-600 bg-emerald-50" : "border-amber-600 bg-amber-50") : "border-slate-200 bg-white"}`}
+      >
+        <RosterPlayerCard
+          player={player}
+          contract={contractByPlayerId.get(player.id)}
+          isUnderContract={contractedPlayerIds.has(player.id)}
+          showSalaries={Boolean(props.showSalaries)}
+          nhlTeamByAbbr={nhlTeamByAbbr}
+          seasonId={props.currentTeam.seasonId}
+          className="px-0.5 [overflow-wrap:anywhere] [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10"
+        />
+        <button
+          type="button"
+          aria-pressed={selected}
+          aria-label={`${reserve ? "Promote" : "Demote"} ${player.fullName}`}
+          disabled={disabled}
+          onClick={() =>
+            setPicked(
+              selected
+                ? picked.filter((id) => id !== player.id)
+                : [...picked, player.id],
+            )
+          }
+          className="mt-1 min-h-7 text-xs font-semibold text-slate-700 after:absolute after:inset-0 after:rounded-lg hover:after:ring-1 hover:after:ring-sky-600 focus-visible:after:ring-2 focus-visible:after:ring-blue-600 disabled:opacity-40"
+        >
+          {position} · {selected ? (reserve ? "↑ Up" : "↓ Down") : "Select"}
+        </button>
+      </div>
+    );
+  }
+
   return (
     <section
       aria-label="Best-ball roster planner"
-      className="space-y-4 text-sm"
+      className="mx-auto max-w-md space-y-3 text-sm"
     >
-      <div className="space-y-3 rounded-xl bg-slate-900 p-4 text-white">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Best-ball preview</h2>
-          <span>{players.length} / 23 players</span>
-        </div>
-        <p className="text-xs leading-5 text-slate-200">
-          Try the proposed rules with this roster. Changes last until you leave
-          the planner. Game locks and live transactions are off.
-        </p>
-        <div className="flex items-center justify-between gap-2" role="status">
-          <span>
-            {moveLimit - used} of {moveLimit} moves left
-          </span>
-          <button
-            type="button"
-            className="min-h-11 px-2 underline disabled:opacity-40"
-            disabled={!used}
-            onClick={() => {
-              setHistory(history.slice(0, -1));
-              setPromote(undefined);
-            }}
-          >
-            Undo move
-          </button>
-        </div>
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold">
+          Roster · {players.length}/23
+        </h2>
+        <span>
+          {remaining} of {moveLimit} moves left
+        </span>
       </div>
-      {blocked && (
-        <p role="alert">
-          This roster needs {reserves.length - reserveLimit} fewer reserves to
-          fit the proposal. All players are shown below. Moves are unavailable.
-        </p>
-      )}
-      {!blocked && !available && (
-        <p>
-          All four moves for this matchup are used. Undo a move to try another
-          combination.
-        </p>
-      )}
-      <h3 className="font-semibold">
-        Reserves · {reserves.length} / {reserveLimit}
-      </h3>
-      <p className="text-xs text-slate-600">
-        Reserve games don’t count. Choose a reserve to fill an opening or swap
-        with one main player for one move.
+      <p className="text-xs leading-5 text-slate-600">
+        Select equal numbers from the lineup and reserves. Each pair costs one
+        move. Preview changes reset when you leave.
       </p>
-      <ul className="divide-y divide-slate-200">
-        {reserves.map((player) => (
-          <li key={player.id} className="flex items-center gap-2 py-1">
-            <PlayerName player={player} />
-            {available && (
-              <button
-                type="button"
-                className={action}
-                aria-pressed={promote === player.id}
-                aria-label={`${promote === player.id ? "Cancel" : "Select"} ${player.fullName}`}
-                onClick={() =>
-                  setPromote(promote === player.id ? undefined : player.id)
-                }
-              >
-                {promote === player.id ? "Cancel" : "Select"}
-              </button>
-            )}
-          </li>
+      {blocked ? (
+        <p role="alert">More than eight reserves. Swaps are unavailable.</p>
+      ) : !remaining ? (
+        <p>All four moves are used.</p>
+      ) : !reserves.length || !ids.length ? (
+        <p>A swap requires players on both sides.</p>
+      ) : null}
+      <div className="space-y-3 rounded-2xl border bg-gray-50 p-2">
+        {(
+          [
+            ["Forwards", lines],
+            ["Defense", main.filter((s) => s.position === "D")],
+            ["Goalies", main.filter((s) => s.position === "G")],
+          ] as const
+        ).map(([title, slots]) => (
+          <section key={title}>
+            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-600">
+              {title}
+            </h3>
+            <div
+              className={`grid gap-1 ${title === "Forwards" ? "grid-cols-3" : "grid-cols-2"}`}
+            >
+              {slots.map(({ player, position }, i) =>
+                card(player, position, i),
+              )}
+            </div>
+          </section>
         ))}
-        {!reserves.length && (
-          <li className="py-2 text-slate-500">No reserves yet.</li>
-        )}
-      </ul>
-      {incoming && (
-        <div
-          role="status"
-          className="sticky top-2 z-10 space-y-2 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sky-950"
-        >
-          <p>
-            Promote <strong>{incoming.fullName}</strong>
-          </p>
-          {direct && (
+      </div>
+      <section className="rounded-2xl border border-amber-200 bg-brown-50 p-2">
+        <h3 className="mb-2 font-semibold">
+          Reserves · {reserves.length}/{reserveLimit}
+        </h3>
+        <div className="grid grid-cols-2 gap-1.5">
+          {Array.from(
+            { length: Math.max(reserveLimit, reserves.length) },
+            (_, i) => card(reserves[i] ?? null, "Reserve", i, true),
+          )}
+        </div>
+      </section>
+      {picked.length > 0 ? (
+        <div className="sticky bottom-[calc(var(--app-primary-nav-height)+env(safe-area-inset-bottom)+0.5rem)] z-20 space-y-2 rounded-xl bg-slate-900 p-3 text-xs text-white shadow-lg lg:bottom-3">
+          <div role="status" className="space-y-1">
+            <p>
+              <strong className="text-amber-200">↓ Down ({down.length})</strong>{" "}
+              {down.map((p) => p.fullName).join(", ")}
+            </p>
+            <p>
+              <strong className="text-emerald-200">↑ Up ({up.length})</strong>{" "}
+              {up.map((p) => p.fullName).join(", ")}
+            </p>
+            {next ? (
+              <p>{remaining - up.length} moves left after this exchange.</p>
+            ) : (
+              <p>
+                {up.length !== down.length
+                  ? `Select ${Math.abs(up.length - down.length)} more from ${up.length > down.length ? "the lineup" : "reserves"}.`
+                  : "These players don’t fit the lineup positions. Adjust your selection."}
+              </p>
+            )}
+          </div>
+          <div className="flex gap-3">
             <button
               type="button"
-              className={action}
-              onClick={() => apply(direct)}
+              className="min-h-11 px-2"
+              onClick={() => setPicked([])}
             >
-              Fill open slot
+              Clear
             </button>
-          )}
-          <p className="text-xs">
-            {main.some(({ player }) => player && move(player.id))
-              ? "Choose a legal swap below. Positions adjust automatically."
-              : "No eligible swap for this player."}
-          </p>
+            <button
+              type="button"
+              className="min-h-11 flex-1 rounded-lg bg-white px-2 font-semibold text-slate-900 disabled:opacity-50"
+              disabled={!next}
+              onClick={() => {
+                if (!next) return;
+                setHistory([...history, { ids: next, used: used + up.length }]);
+                setPicked([]);
+              }}
+            >
+              {next
+                ? `Confirm ${up.length}-for-${up.length} · ${up.length} move${up.length === 1 ? "" : "s"}`
+                : "Confirm exchange"}
+            </button>
+          </div>
         </div>
+      ) : (
+        last && (
+          <button
+            type="button"
+            className="min-h-11 w-full rounded-lg border font-semibold"
+            onClick={() => setHistory(history.slice(0, -1))}
+          >
+            Undo last exchange
+          </button>
+        )
       )}
-      <h3 className="font-semibold">
-        Main roster · {ids.length} / {main.length}
-      </h3>
-      <p className="text-xs text-slate-600">
-        Every main player can score. Best ball selects complete games
-        automatically. Injured players still occupy a slot.
-      </p>
-      {available && !incoming && reserves.length === reserveLimit && (
-        <p>Reserves are full. Select a reserve above to swap.</p>
-      )}
-      <ul className="divide-y divide-slate-200">
-        {main.map(({ position, player }, index) => {
-          const next = player && available ? move(player.id) : null;
-          return (
-            <li key={index} className="flex min-h-12 items-center gap-2 py-1">
-              <span className="w-8 rounded bg-slate-100 py-1 text-center text-xs font-semibold">
-                {position}
-              </span>
-              {player ? (
-                <PlayerName player={player} />
-              ) : (
-                <span className="text-slate-500">Open</span>
-              )}
-              {player && next && (
-                <button
-                  type="button"
-                  className={action}
-                  aria-label={`${incoming ? "Swap out" : "Reserve"} ${player.fullName}`}
-                  onClick={() => apply(next)}
-                >
-                  {incoming ? "Swap" : "Reserve"}
-                </button>
-              )}
-            </li>
-          );
-        })}
-      </ul>
       <details className="rounded-xl border border-slate-200 p-3">
         <summary className="cursor-pointer font-semibold">
           How many games count?

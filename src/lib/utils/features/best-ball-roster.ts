@@ -2,14 +2,14 @@ import type { Player, PlayerPosition } from "@gshl-types";
 
 type Candidate = Pick<Player, "id" | "nhlPos">;
 const slots: PlayerPosition[] = [
-  "C",
-  "C",
-  "C",
   "LW",
-  "LW",
-  "LW",
+  "C",
   "RW",
+  "LW",
+  "C",
   "RW",
+  "LW",
+  "C",
   "RW",
   "D",
   "D",
@@ -29,6 +29,13 @@ export function arrangeRoster<T extends Candidate>(players: readonly T[]) {
     player: null as T | null,
   }));
   function place(player: T, visited: Set<number>): boolean {
+    const open = main.find(
+      (slot) => !slot.player && player.nhlPos.includes(slot.position),
+    );
+    if (open) {
+      open.player = player;
+      return true;
+    }
     for (const [index, slot] of main.entries()) {
       if (visited.has(index) || !player.nhlPos.includes(slot.position))
         continue;
@@ -48,14 +55,20 @@ export function planMove<T extends Candidate>(
   players: readonly T[],
   mainIds: readonly string[],
   used: number,
-  promote?: string,
-  demote?: string,
+  promote: readonly string[],
+  demote: readonly string[],
 ) {
-  if (used >= moveLimit || (!promote && !demote)) return null;
+  if (
+    used + promote.length > moveLimit ||
+    !promote.length ||
+    promote.length !== demote.length ||
+    new Set(promote).size !== promote.length ||
+    promote.some((id) => mainIds.includes(id))
+  )
+    return null;
   const next = new Set(mainIds);
-  if (demote && !next.delete(demote)) return null;
-  if (promote && mainIds.includes(promote)) return null;
-  if (promote) next.add(promote);
+  for (const id of demote) if (!next.delete(id)) return null;
+  for (const id of promote) next.add(id);
   const selected = players.filter((player) => next.has(player.id));
   if (
     selected.length !== next.size ||
