@@ -435,6 +435,7 @@ export function rosterCalendar(
   const header = dates.slice(row * 7, row * 7 + 7).map((date) => ({
     date,
     today: date === today,
+    past: date < today,
   }));
   return { dates, header };
 }

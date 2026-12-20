@@ -53,7 +53,9 @@ export function useRosterSchedule(weekId: string | null) {
         return {
           date,
           today: date === today,
+          past: date < today,
           opponents,
+          // The current week's heading always sits above the first game row.
           header: header[index],
         };
       }),

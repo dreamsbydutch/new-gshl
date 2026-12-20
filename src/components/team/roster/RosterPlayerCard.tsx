@@ -50,8 +50,9 @@ export function RosterPlayerCard({
   categoryLookup?: ReturnType<typeof indexCategories>;
   schedule?: readonly {
     date: string;
-    header?: { date: string; today: boolean };
+    header?: { date: string; today: boolean; past: boolean };
     today: boolean;
+    past: boolean;
     opponents: ReadonlyMap<string, string>;
   }[];
   selection?: {
@@ -121,7 +122,7 @@ export function RosterPlayerCard({
       )}
       {schedule && schedule.length > 0 && (
         <span className="col-span-3 mt-0.5 grid w-full grid-cols-7 border-t border-slate-200 pt-0.5 text-[9px] tabular-nums leading-3">
-          {schedule.map(({ date, header, today, opponents }) => {
+          {schedule.map(({ date, header, today, past, opponents }) => {
             const opponent = opponents.get(playerNhlAbbr ?? "");
             const team = opponent && nhlTeamByAbbr.get(opponent);
             const label = `${date} · ${opponent ?? "No game"}`;
@@ -135,6 +136,7 @@ export function RosterPlayerCard({
                     title={header.date}
                     className={cn(
                       "w-full rounded-sm",
+                      header.past && "opacity-20",
                       header.today && "bg-sky-100 font-bold text-slate-950",
                     )}
                   >
@@ -147,6 +149,7 @@ export function RosterPlayerCard({
                   aria-current={today ? "date" : undefined}
                   className={cn(
                     "flex h-3 w-full items-center justify-center rounded-sm text-[8px]",
+                    past && "opacity-20",
                     today && "bg-sky-100",
                   )}
                 >

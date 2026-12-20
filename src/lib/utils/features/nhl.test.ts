@@ -39,11 +39,19 @@ void test("roster calendar keeps one date header across extended matchups", () =
     );
     assert.deepEqual(
       header.filter((day) => day.today),
-      [{ date: end, today: true }],
+      [{ date: end, today: true, past: false }],
     );
   }
   const mid = rosterCalendar("2027-01-05", "2026-12-28", "2027-01-17");
   assert.equal(mid.header[1]?.today, true);
+  assert.deepEqual(
+    mid.header.filter((day) => day.past).map((day) => day.date),
+    ["2027-01-04"],
+  );
+  const rollover = rosterCalendar("2027-01-11", "2026-12-28", "2027-01-17");
+  assert.equal(rollover.header[0]?.today, true);
+  assert.ok(rollover.header.every((day) => !day.past));
+  assert.deepEqual(rollover.dates, mid.dates);
   assert.deepEqual(rosterCalendar("2027-01-05").dates, mid.dates.slice(7, 14));
 });
 
