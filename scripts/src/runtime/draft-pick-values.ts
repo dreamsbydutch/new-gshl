@@ -1,3 +1,4 @@
+import { draftChoiceCounts } from "./draft-choice-odds";
 import fit from "./contract-era-draft-fit.json";
 
 type Slot = {
@@ -11,6 +12,7 @@ type Prospect = {
   overallRating?: number | null;
   age?: number | null;
   salary?: number | null;
+  fullName?: string;
 };
 const ageGroup = (age?: number | null) =>
   age && age <= 26 ? 0 : age && age >= 32 ? 2 : 1;
@@ -51,17 +53,20 @@ export function signingTerms(grade: number, age?: number | null, rfa = false) {
 const observed = fit.selections.map((p, i) => p + fit.options[i]!);
 // Pool adjacent reversals by sample band. An earlier pick retains the option
 // to take any player who would have been available at a later pick.
-const blocks: { mean: number; size: number }[] = [];
-for (const mean of observed) {
-  blocks.push({ mean, size: 1 });
-  while (blocks.length >= 2 && blocks.at(-2)!.mean < blocks.at(-1)!.mean) {
-    const b = blocks.pop()!,
-      a = blocks.pop()!,
-      size = a.size + b.size;
-    blocks.push({ mean: (a.mean * a.size + b.mean * b.size) / size, size });
+function decreasing(values: number[]) {
+  const blocks: { mean: number; size: number }[] = [];
+  for (const mean of values) {
+    blocks.push({ mean, size: 1 });
+    while (blocks.length >= 2 && blocks.at(-2)!.mean < blocks.at(-1)!.mean) {
+      const b = blocks.pop()!,
+        a = blocks.pop()!,
+        size = a.size + b.size;
+      blocks.push({ mean: (a.mean * a.size + b.mean * b.size) / size, size });
+    }
   }
+  return blocks.flatMap((b) => Array<number>(b.size).fill(b.mean));
 }
-const curve = blocks.flatMap((b) => Array<number>(b.size).fill(b.mean));
+const curve = decreasing(observed);
 function historical(depth: number) {
   const x = 10 * depth - 0.5,
     i = Math.max(0, Math.min(8, Math.floor(x)));
@@ -125,13 +130,15 @@ export function buildPickValues(
       Number.isFinite(p.overallRating)
         ? [
             {
+              player: p,
+              id: p.id,
               grade: p.overallRating,
               weight: selected.has(p.id) ? 1 : (availability.get(p.id) ?? 1),
             },
           ]
         : [],
     )
-    .sort((a, b) => b.grade - a.grade);
+    .sort((a, b) => b.grade - a.grade || a.id.localeCompare(b.id));
   const adjusted =
     slots.length > 0 &&
     ratings.reduce((s, p) => s + p.weight, 0) > slots.length;
@@ -157,41 +164,75 @@ export function buildPickValues(
   const bottom = adjusted ? shift(mean(slots.length - width), fit.closing) : 0;
   const low = Math.max(0, historical(1) + bottom),
     high = Math.max(low, historical(0) + top);
-  const stars = players.filter(
-    (p) =>
-      eliteRights.has(p.id) &&
-      (eligible.has(p.id) || selected.has(p.id)) &&
-      !signed.has(p.id) &&
-      (availability.get(p.id) ?? 1) > 0 &&
-      Number.isFinite(p.overallRating) &&
-      typeof p.salary === "number" &&
-      p.salary > 0,
+  const simulation = adjusted ? draftChoiceCounts(ratings, slots) : undefined;
+  const starValues = ratings.map(({ player, grade }) =>
+    eliteRights.has(player.id) &&
+    typeof player.salary === "number" &&
+    player.salary > 0
+      ? draftedStarValue(grade, player.age, player.salary, Math.round(low))
+          .total
+      : undefined,
   );
-  // The base curve already includes ordinary signing upside. Allocate only
-  // the additional option value, once per star, across the opening picks.
-  const extra = stars.reduce(
-    (sum, p) =>
-      sum +
-      Math.max(
-        0,
-        draftedStarValue(p.overallRating!, p.age, p.salary!, low).option -
-          fit.options[0]!,
-      ),
-    0,
+  const playing = ratings.map(({ grade, player }) =>
+    playingPoints(grade, player.age, horizon),
   );
-  const span = Math.min(slots.length, 2 * stars.length - 1);
-  return slots.map((slot, i) => {
-    const premium =
-      i < span ? (extra * 2 * (span - i)) / (span * (span + 1)) : 0;
+  const rows = slots.map((slot, i) => {
     const depth = slots.length === 1 ? 0 : i / (slots.length - 1);
     const share =
       (historical(depth) - historical(1)) / (historical(0) - historical(1));
+    const baseline = low + share * (high - low);
+    let points = baseline,
+      leader = -1,
+      most = 0;
+    if (simulation) {
+      const ordinaryOption = fit.options[Math.min(9, Math.floor(10 * depth))]!;
+      simulation.counts[i]!.forEach((count, j) => {
+        if (!count) return;
+        const probability = count / simulation.draws;
+        if (count > most) {
+          most = count;
+          leader = j;
+        }
+        const star = starValues[j];
+        // An elite selection delivers its full economic value. For ordinary
+        // players, trust the historical slot as the choice becomes diffuse.
+        const value = star ?? playing[j]! + ordinaryOption;
+        points +=
+          probability *
+          (star === undefined ? probability : 1) *
+          (value - baseline);
+      });
+    }
     return {
       round: slot.round,
       pick: slot.pick,
-      points: Math.round(low + share * (high - low) + premium),
-      trendPoints: Math.round(high + depth * (low - high) + premium),
+      points: Math.round(points),
+      trendPoints: Math.round(high + depth * (low - high)),
       adjusted,
+      favorite:
+        leader >= 0
+          ? {
+              id: ratings[leader]!.id,
+              name: ratings[leader]!.player.fullName,
+              probability: most / simulation!.draws,
+            }
+          : undefined,
     };
   });
+  // An earlier open pick can always choose the same player. Smooth sampling
+  // noise within open runs; a recorded selection changes the information set.
+  for (let start = 0; start < rows.length; ) {
+    if (slots[start]!.playerId) {
+      start++;
+      continue;
+    }
+    let end = start + 1;
+    while (end < rows.length && !slots[end]!.playerId) end++;
+    const smoothed = decreasing(rows.slice(start, end).map((r) => r.points));
+    smoothed.forEach((p, i) => {
+      rows[start + i]!.points = Math.round(p);
+    });
+    start = end;
+  }
+  return rows;
 }

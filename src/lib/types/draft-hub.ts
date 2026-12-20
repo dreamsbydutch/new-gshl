@@ -135,6 +135,7 @@ export interface UseDraftHubStatusOptions {
 
 export interface DraftHubBoardViewModel {
   pickValues: {
+    favorite?: { id: string; name?: string; probability: number };
     round: string;
     pick: string;
     points: number;

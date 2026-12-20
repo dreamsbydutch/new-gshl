@@ -25,7 +25,7 @@ void test("keepers and signing slots are excluded while completed picks retain t
   ];
   assert.deepEqual(
     buildPickValues(picks, available, players).map((row) => row.points),
-    [883, 272],
+    [1054, 535],
   );
   assert.deepEqual(
     buildPickValues(picks, [], []).map((row) => row.points),
@@ -60,7 +60,7 @@ void test("the pool sets the endpoints and the historical curve prices the middl
     players.map((p, i) =>
       i === index ? { ...p, overallRating: p.overallRating + delta } : p,
     );
-  assert.deepEqual(chart(change(8, 1)), original);
+  assert.ok(chart(change(8, 1))[8]! >= original[8]!);
   const strongerTop = chart(change(0, 20));
   assert.ok(strongerTop[8]! > original[8]!);
   assert.equal(strongerTop.at(-1), original.at(-1));
@@ -174,13 +174,53 @@ void test("a drafting franchise gets the surplus of the elite signing rights onc
     special = chart(pool, elite);
   const bonus = special.map((v, i) => v - ordinary[i]!);
   assert.ok(bonus[0]! > bonus[1]! && bonus[1]! > bonus[2]! && bonus[2]! > 0);
-  assert.ok(Math.abs(bonus[0]! - 3 * bonus[2]!) <= 3);
-  assert.deepEqual(special.slice(3), ordinary.slice(3));
-  assert.deepEqual(
+  assert.ok(bonus[3]! > 0);
+  assert.deepEqual(special.slice(-3), ordinary.slice(-3));
+  assert.ok(
     chart(
       pool.map((p) => ({ ...p, salary: 1e9 })),
       elite,
-    ),
-    ordinary,
+    )[0]! < special[0]!,
   );
+});
+void test("selection odds respond to gaps, split ties, and remove the actual choice from later slots", () => {
+  const picks = [
+    { round: "1", pick: "1", isSigning: false },
+    { round: "1", pick: "2", isSigning: false },
+  ];
+  const pool = [
+    { id: "a", overallRating: 85 },
+    { id: "b", overallRating: 85 },
+    { id: "c", overallRating: 35 },
+  ];
+  const forecast = (players: typeof pool, slots: typeof picks = picks) =>
+    buildPickValues(slots, players, players);
+  const tied = forecast(pool);
+  assert.ok(tied[0]!.favorite!.probability < 0.56);
+  assert.deepEqual(forecast([...pool].reverse()), tied);
+  const clear = pool.map((p) =>
+    p.id === "a" ? { ...p, overallRating: 95 } : p,
+  );
+  const ordered = forecast(clear);
+  assert.equal(ordered[0]!.favorite!.id, "a");
+  assert.ok(ordered[0]!.favorite!.probability > 0.97);
+  assert.equal(ordered[1]!.favorite!.id, "b");
+  const taken = buildPickValues(
+    [{ ...picks[0]!, playerId: "b" }, picks[1]!],
+    clear,
+    clear,
+  );
+  assert.equal(taken[1]!.favorite!.id, "a");
+  assert.equal(taken[1]!.favorite!.probability, 1);
+  const withheld = buildPickValues(
+    picks,
+    clear,
+    clear,
+    new Map([
+      ["a", 0],
+      ["c", 1],
+      ["b", 1],
+    ]),
+  );
+  assert.ok(withheld.every((row) => row.favorite?.id !== "a"));
 });

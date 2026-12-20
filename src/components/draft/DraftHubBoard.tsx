@@ -514,14 +514,13 @@ export function DraftHubBoard() {
           <>
             <p className="mb-2 text-sm">
               {board.pickValues[0]?.adjusted
-                ? "The projected class adjusts the historical range using its strongest and deepest rated groups. Possible signings reduce expected availability. Picks between the endpoints follow the historical curve."
+                ? "The projected class adjusts the historical range using its strongest and deepest rated groups. Possible signings reduce expected availability. Selection odds follow the talent gaps among available players."
                 : "Showing historical points only. The eligible class needs a rated player beyond the final selection to adjust the range."}
             </p>
             <figure>
               <figcaption className="text-sm">
-                Pick value in points. The gap between the lines reflects how
-                nearby selections performed across five completed contract-era
-                drafts, grouped by draft depth.
+                Estimated pick value and the historical trend adjusted for class
+                strength.
               </figcaption>
               <div className="my-2 h-56">
                 <ResponsiveContainer width="100%" height="100%">
@@ -571,6 +570,7 @@ export function DraftHubBoard() {
                   <tr>
                     <th>Round</th>
                     <th>Overall pick</th>
+                    <th>Most likely selection</th>
                     <th>Points</th>
                   </tr>
                 </thead>
@@ -579,6 +579,14 @@ export function DraftHubBoard() {
                     <tr key={row.pick} className="border-t">
                       <td>{row.round}</td>
                       <th scope="row">{row.pick}</th>
+                      <td>
+                        {row.favorite?.name
+                          ? row.favorite.name +
+                            " (" +
+                            Math.round(row.favorite.probability * 100) +
+                            "%)"
+                          : "Unavailable"}
+                      </td>
                       <td>{row.points}</td>
                     </tr>
                   ))}

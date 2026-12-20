@@ -26,6 +26,7 @@ export {
 
 export interface TradeAsset {
   draftYear?: string;
+  favorite?: { id: string; name?: string; probability: number };
   id: string;
   label: string;
   points: number;
@@ -151,6 +152,7 @@ function priceDraft(
     return [
       {
         id: "pick-" + slot.id,
+        favorite: row.favorite,
         draftYear: season.startDate.slice(0, 4),
         label:
           (season.name ? season.name + " / " : "") +

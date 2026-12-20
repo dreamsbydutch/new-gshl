@@ -46,7 +46,12 @@ void test("prices equal talent on the pick scale and discounts contract costs fo
   assert.equal(points("player-0"), Math.round(playingPoints(100)));
   assert.equal(points("player-1"), Math.round(playingPoints(80)));
   assert.equal(points("player-2"), 0);
-  assert.ok(points("player-3") > points("player-0"));
+  const seasons = assets.find((a) => a.id === "player-3")!.seasons!;
+  assert.equal(
+    points("player-3"),
+    Math.round(seasons.reduce((sum, s) => sum + s.net, 0)),
+  );
+  assert.equal(seasons[0]!.pickCost, points("pick-b"));
   for (const [capHit, expected] of [
     [2_500_000, 7.5 * capPointsPerMillion],
     [10_000_000, 0],

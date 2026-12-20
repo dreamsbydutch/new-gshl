@@ -231,6 +231,12 @@ function Packages({
                         </span>
                       )}
                       <p>{asset.detail}</p>
+                      {asset.favorite?.name && (
+                        <p className="text-xs">
+                          Most likely selection: {asset.favorite.name} (
+                          {Math.round(asset.favorite.probability * 100)}%)
+                        </p>
+                      )}
                       {asset.draftDay && (
                         <p className="mt-1 text-xs">
                           {asset.draftDay.year} drafting franchise:{" "}
