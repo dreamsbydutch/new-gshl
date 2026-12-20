@@ -114,10 +114,10 @@ export function PlayerTransactionList({
             return (
               <li
                 key={move.transactionId}
-                className="flex items-start gap-3 py-3"
+                className="flex items-start gap-2 py-2"
               >
                 <span
-                  className={`grid size-9 shrink-0 place-items-center rounded-full ${color}`}
+                  className={`grid size-8 shrink-0 place-items-center rounded-full ${color}`}
                 >
                   <Icon
                     aria-hidden="true"
@@ -128,7 +128,7 @@ export function PlayerTransactionList({
                     fill={move.kind === "draft" ? "currentColor" : "none"}
                   />
                 </span>
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1">
                     <strong className="text-sm capitalize text-slate-900">
                       {move.kind}
@@ -142,7 +142,7 @@ export function PlayerTransactionList({
                       />
                     ))}
                     {move.date && (
-                      <span className="ml-auto text-xs tabular-nums text-slate-500">
+                      <span className="whitespace-nowrap text-xs tabular-nums text-slate-500">
                         <time dateTime={move.date}>{move.date}</time>
                         {move.timeShown && ` · ${move.timeShown}`}
                       </span>
