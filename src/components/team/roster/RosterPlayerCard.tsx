@@ -7,7 +7,9 @@ import {
   categories,
   goalieCategories,
   type indexCategories,
+  type indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
+import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { formatNHLLeaderStat } from "@gshl-utils/features/nhl-leaders";
 import type { Contract, NHLTeam, Player } from "@gshl-types";
@@ -48,6 +50,7 @@ export function RosterPlayerCard({
   seasonId,
   selection,
   categoryLookup,
+  ratingLookup,
   categoryRanks = false,
   schedule,
 }: {
@@ -70,6 +73,7 @@ export function RosterPlayerCard({
   seasonId?: string;
   categoryRanks?: boolean;
   categoryLookup?: ReturnType<typeof indexCategories>;
+  ratingLookup?: ReturnType<typeof indexRosterRatings>;
   schedule?: readonly {
     date: string;
     header?: { date: string; today: boolean; past: boolean };
@@ -103,10 +107,17 @@ export function RosterPlayerCard({
   const playerSalary = toNumber(player.salary, 0);
   const shouldShowSalaryBadge =
     showSalaries && player.isSignable && playerSalary > 0;
+  const metric = ratingLookup?.(
+    player.id,
+    player.nhlApiId,
+    player.fullName,
+    playerNhlAbbr,
+    goalie,
+  );
+  const rating = ratingLookup ? metric?.value : player.overallRating;
   const ratingValue =
-    typeof player.overallRating === "number" &&
-    Number.isFinite(player.overallRating)
-      ? formatNumber(player.overallRating, 2)
+    typeof rating === "number" && Number.isFinite(rating)
+      ? formatNumber(rating, 2)
       : "--";
 
   const summary = (
@@ -117,11 +128,26 @@ export function RosterPlayerCard({
         className={cn(
           "max-w-fit place-self-center whitespace-nowrap rounded-lg px-2 text-2xs",
           selection && "px-1",
-          getRosterRatingClass(player.overallRk),
+          ratingLookup
+            ? (playerRatingTier(metric?.rank, metric?.group)?.class ??
+                getRosterRatingClass(null))
+            : getRosterRatingClass(player.overallRk),
         )}
       >
-        <span className="sr-only">Overall rating </span>
+        <span className="sr-only">
+          {ratingLookup ? "NHL rating " : "Overall rating "}
+        </span>
         {ratingValue}
+        {metric && (
+          <span className="sr-only">
+            , rank {metric.rank} among{" "}
+            {metric.group === "G"
+              ? "goalies"
+              : metric.group === "D"
+                ? "defensemen"
+                : "forwards"}
+          </span>
+        )}
       </span>
       {shouldShowSalaryBadge ? (
         <span

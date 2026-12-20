@@ -53,7 +53,7 @@ export function BestBallPlanner(props: TeamRosterProps) {
   const view = useTeamRosterView(props);
   const day = useLeagueToday();
   const actions = useBestBall(props.currentTeam.id, day);
-  const categories = useRosterCategories();
+  const categories = useRosterCategories(true, props.currentTeam.seasonId);
   if (view.isLoading || !actions.data) return <TeamRosterSkeleton />;
   return (
     <RosterBoard
@@ -93,7 +93,7 @@ function RosterBoard(
   const cardDetails = {
     schedule: categories.visible.schedule ? schedule.days : undefined,
     categoryLookup: categories.lookup,
-    categoryRanks: categories.ranks,
+    ratingLookup: categories.ratingLookup,
   };
   const [picked, setPicked] = useState<string[]>([]);
   const remaining = moveLimit - used;

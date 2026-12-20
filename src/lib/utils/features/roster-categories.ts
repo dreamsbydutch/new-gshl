@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { PlayerNHLStatLine } from "@gshl-types";
+import { periodRatings, rankRatings } from "./nhl-period-ranks";
 
 export const categoryPeriods = {
   season: "Season",
@@ -80,7 +82,11 @@ export function indexCategories(
   report: z.infer<typeof categoryReport>,
   ranks = false,
 ) {
-  const rows = ranks ? rankCategories(report) : report;
+  const find = indexRows(ranks ? rankCategories(report) : report);
+  return (...args: Parameters<typeof find>) => find(...args)?.values;
+}
+
+function indexRows(rows: z.infer<typeof categoryReport>) {
   const byId = new Map(rows.map((row) => [row.id, row]));
   // Waiver cards only carry a name and team. Never guess between namesakes.
   const byName = new Map<string, typeof rows>();
@@ -98,15 +104,69 @@ export function indexCategories(
   ) => {
     if (id && /^\d{7}$/.test(id)) {
       const row = byId.get(Number(id));
-      return row?.goalie === goalie ? row.values : undefined;
+      return row?.goalie === goalie ? row : undefined;
     }
     const matches = byName
       .get(nameKey(name))
       ?.filter((row) => row.goalie === goalie);
-    if (matches?.length === 1) return matches[0]?.values;
+    if (matches?.length === 1) return matches[0];
     const sameTeam = matches?.filter(
       (row) => team && row.teams.split(/,\s*/).includes(team),
     );
-    return sameTeam?.length === 1 ? sameTeam[0]?.values : undefined;
+    return sameTeam?.length === 1 ? sameTeam[0] : undefined;
+  };
+}
+
+// Season ratings use the published NHL lines. Rolling windows use the same
+// position pools and scoring fields as the player's NHL profile.
+export function indexRosterRatings(
+  period: keyof typeof categoryPeriods,
+  season: readonly Pick<
+    PlayerNHLStatLine,
+    "playerId" | "seasonRating" | "GP" | "posGroup"
+  >[],
+  report: z.infer<typeof categoryReport>,
+) {
+  const ratings = new Map<
+    string | number,
+    { value: number; rank: number; group: "F" | "D" | "G" }
+  >();
+  const find = period === "season" ? null : indexRows(report);
+  for (const group of ["F", "D", "G"] as const) {
+    if (period === "season") {
+      const scores = new Map<string, number>();
+      for (const row of season) {
+        if (
+          row.posGroup !== group ||
+          !(Number(row.GP) > 0) ||
+          !String(row.seasonRating ?? "").trim()
+        )
+          continue;
+        const score = Number(row.seasonRating);
+        if (Number.isFinite(score)) scores.set(row.playerId, score);
+      }
+      for (const [id, metric] of rankRatings(scores))
+        ratings.set(id, { ...metric, group });
+    } else {
+      const peers = report
+        .filter((row) => (row.goalie ? "G" : row.defense ? "D" : "F") === group)
+        .map((row) => {
+          const stats: Record<string, number | null> = {};
+          const labels = row.goalie ? goalieCategories : categories;
+          labels.forEach((label, i) => {
+            stats[label === "SV%" ? "SVP" : label] = row.values[i] ?? null;
+          });
+          return { id: row.id, stats };
+        });
+      for (const [id, metric] of periodRatings(peers, group))
+        ratings.set(id, { ...metric, group });
+    }
+  }
+  return (
+    playerId: string,
+    ...args: Parameters<ReturnType<typeof indexRows>>
+  ) => {
+    const key = find ? find(...args)?.id : playerId;
+    return key == null ? undefined : ratings.get(key);
   };
 }

@@ -37,12 +37,30 @@ export function periodRating(
   playerId: number,
   group: "F" | "D" | "G",
 ) {
+  return periodRatings(peers, group).get(playerId) ?? null;
+}
+
+export function rankRatings<T>(scores: ReadonlyMap<T, number>) {
+  const ordered = [...scores.values()].sort((a, b) => b - a);
+  const ranks = new Map<number, number>();
+  ordered.forEach((value, i) => {
+    if (!ranks.has(value)) ranks.set(value, i + 1);
+  });
+  const result = new Map<T, { value: number; rank: number; count: number }>();
+  for (const [id, value] of scores)
+    result.set(id, { value, rank: ranks.get(value)!, count: ordered.length });
+  return result;
+}
+
+export function periodRatings(
+  peers: readonly { id: number; stats: Record<string, number | null> }[],
+  group: "F" | "D" | "G",
+) {
   const fields =
     group === "G" ? ["W", "SV", "SVP", "GAA"] : ["P", "SOG", "HIT", "BLK"];
   const eligible = peers.filter((p) =>
     fields.every((f) => Number.isFinite(p.stats[f])),
   );
-  if (!eligible.some((p) => p.id === playerId)) return null;
   const scores = new Map(eligible.map((p) => [p.id, 0]));
   for (const field of fields) {
     const direction = field === "GAA" ? -1 : 1;
@@ -63,10 +81,8 @@ export function periodRating(
       i = end;
     }
   }
-  const rounded = [...scores.values()].map(
-    (value) => Math.round(value * 10) / 10,
-  );
-  return rankMetric(Math.round(scores.get(playerId)! * 10) / 10, rounded);
+  for (const [id, value] of scores) scores.set(id, Math.round(value * 10) / 10);
+  return rankRatings(scores);
 }
 export function rankMetric(
   value: number | null,

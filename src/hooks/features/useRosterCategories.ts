@@ -1,14 +1,17 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { useNHLResource } from "../main/useNHL";
+import { useSeasonNhlStats } from "../main/usePlayerStats";
 import {
   type categoryPeriods,
   categoryReport,
   indexCategories,
+  indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
 
 const preferenceKey = "gshl.roster.cardDetails";
-export function useRosterCategories(enabled = true) {
+export function useRosterCategories(enabled = true, rosterSeasonId?: string) {
+  const roster = Boolean(rosterSeasonId);
   const [visible, setVisible] = useState<{
     schedule: boolean;
     stats: "off" | "stats" | "ranks";
@@ -35,14 +38,20 @@ export function useRosterCategories(enabled = true) {
           setVisible({
             schedule: value.schedule,
             stats:
-              typeof stats === "boolean" ? (stats ? "stats" : "off") : stats,
+              typeof stats === "boolean"
+                ? stats
+                  ? "stats"
+                  : "off"
+                : roster && stats === "ranks"
+                  ? "stats"
+                  : stats,
           });
         }
       }
     } catch {
       /* Storage is optional. */
     }
-  }, []);
+  }, [roster]);
   function update(changes: Partial<typeof visible>) {
     const next = { ...visible, ...changes };
     setVisible(next);
@@ -54,11 +63,19 @@ export function useRosterCategories(enabled = true) {
   }
   const [period, setPeriod] = useState<keyof typeof categoryPeriods>("season");
   const { data, error, isLoading } = useNHLResource(
-    enabled && visible.stats !== "off"
+    enabled && (visible.stats !== "off" || (roster && period !== "season"))
       ? "/api/nhl/roster-categories?period=" + period
       : null,
     categoryReport,
     300,
+  );
+  const season = useSeasonNhlStats(
+    period === "season" ? rosterSeasonId : undefined,
+  );
+  const ratingLookup = useMemo(
+    () =>
+      roster ? indexRosterRatings(period, season.data, data ?? []) : undefined,
+    [roster, period, season.data, data],
   );
   const ranks = visible.stats === "ranks";
   const lookup = useMemo(
@@ -67,6 +84,8 @@ export function useRosterCategories(enabled = true) {
     [data, visible.stats, ranks],
   );
   return {
+    ratingLookup,
+    roster,
     visible,
     update,
     ranks,

@@ -3,7 +3,9 @@ import test from "node:test";
 import {
   categoryDates,
   indexCategories,
+  indexRosterRatings,
 } from "../lib/utils/features/roster-categories";
+import { playerRatingTier } from "../lib/utils/features/player-rating-tiers";
 import { loadRosterCategories } from "./roster-categories";
 
 void test("rolling windows count the end date and cross year boundaries", () => {
@@ -77,6 +79,11 @@ void test("skaters and goalies share a period and retain distinct categories, mi
   for (const url of requests)
     assert.match(new URL(url).searchParams.get("cayenneExp")!, /2026-12-14/);
   const lookup = indexCategories(rows);
+  const rating = indexRosterRatings("week", [], rows);
+  assert.equal(rating("g", "1234569", "Smith", "TOR", true)?.value, 50);
+  assert.equal(rating("g", null, "Backup", "EDM", true), undefined);
+  assert.equal(rating("skater", "1234567", "Smith"), undefined);
+  assert.equal(rating("skater", null, "Rene Smith", "EDM")?.rank, 1);
   const ranks = indexCategories(rows, true);
   assert.deepEqual(
     ranks("1234569", "Smith", "TOR", true),
@@ -110,6 +117,50 @@ void test("skaters and goalies share a period and retain distinct categories, mi
   assert.deepEqual(lookup(null, "Rene Smith", "EDM"), [0, 4, 4, 2, 12, 9, 5]);
   assert.equal(lookup(null, "Rene Smith"), undefined);
   assert.equal(lookup("9999999", "Rene Smith", "TOR"), undefined);
+});
+
+void test("the selected window supplies both badge value and position rank without falling back to keeper overall", () => {
+  const season = Array.from({ length: 12 }, (_, i) => ({
+    playerId: String(i),
+    seasonRating: String(i),
+    GP: "5",
+    posGroup: "F" as const,
+  }));
+  const current = indexRosterRatings(
+    "season",
+    [
+      ...season,
+      { playerId: "other", seasonRating: "90", GP: "4", posGroup: "D" },
+      { playerId: "inactive", seasonRating: "99", GP: "0", posGroup: "F" },
+      { playerId: "missing", seasonRating: "", GP: "3", posGroup: "F" },
+    ],
+    [],
+  );
+  const original = current("0", null, "Player");
+  assert.equal(original?.value, 0);
+  assert.equal(original?.rank, 12);
+  assert.equal(
+    playerRatingTier(original?.rank, original?.group)?.range,
+    "Star",
+  );
+  assert.equal(current("inactive", null, "Player"), undefined);
+  assert.equal(current("missing", null, "Player"), undefined);
+  const recent = indexRosterRatings(
+    "fortnight",
+    [],
+    season.map((row, i) => ({
+      id: 1000000 + i,
+      name: row.playerId,
+      goalie: false,
+      teams: "TOR",
+      values: [0, 0, 12 - i, 0, 12 - i, 12 - i, 12 - i],
+    })),
+  );
+  const best = recent("0", "1000000", "Player");
+  assert.equal(best?.value, 100);
+  assert.equal(best?.rank, 1);
+  assert.equal(playerRatingTier(best?.rank, best?.group)?.range, "Superstar");
+  assert.equal(recent("0", "9999999", "Player"), undefined);
 });
 
 void test("category ranks compare NHL position peers, skip tied places and preserve raw totals", () => {

@@ -320,7 +320,12 @@ export function WaiverWire({
   ...cardProps
 }: Pick<
   ComponentProps<typeof RosterPlayerCard>,
-  "nhlTeamByAbbr" | "schedule" | "seasonId" | "categoryLookup" | "categoryRanks"
+  | "nhlTeamByAbbr"
+  | "schedule"
+  | "seasonId"
+  | "categoryLookup"
+  | "categoryRanks"
+  | "ratingLookup"
 > & {
   selection: ReturnType<typeof useWaiverSelection>;
   onPick?: () => void;
@@ -438,7 +443,12 @@ function WaiverList({
   ...cardProps
 }: Pick<
   ComponentProps<typeof RosterPlayerCard>,
-  "nhlTeamByAbbr" | "schedule" | "seasonId" | "categoryLookup" | "categoryRanks"
+  | "nhlTeamByAbbr"
+  | "schedule"
+  | "seasonId"
+  | "categoryLookup"
+  | "categoryRanks"
+  | "ratingLookup"
 > & {
   group?: "F" | "D" | "G";
   remaining?: Record<string, number>;
