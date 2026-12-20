@@ -311,7 +311,7 @@ function WaiverList({
 }) {
   const { players, status, more } = useWaivers(search, group, remaining);
   return (
-    <section aria-label="Waiver results" className="grid grid-cols-2 gap-1.5">
+    <section aria-label="Waiver results" className="grid grid-cols-1 gap-1.5">
       {players.map((p) => {
         const games = remaining?.[getPlayerNhlAbbreviation(p.team) ?? ""];
         return (
@@ -321,7 +321,7 @@ function WaiverList({
           >
             <RosterPlayerCard
               {...cardProps}
-              className="grid-cols-3 px-1 pb-0.5 pt-1"
+              layout="waiver"
               player={{
                 id: p.id,
                 fullName: p.name,

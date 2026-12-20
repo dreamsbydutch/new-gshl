@@ -26,6 +26,7 @@ export function RosterPlayerCard({
   showSalaries,
   nhlTeamByAbbr,
   className,
+  layout = "roster",
   seasonId,
   selection,
   categoryLookup,
@@ -46,6 +47,7 @@ export function RosterPlayerCard({
   showSalaries: boolean;
   nhlTeamByAbbr: Map<string, NHLTeam>;
   className?: string;
+  layout?: "roster" | "waiver";
   seasonId?: string;
   categoryLookup?: ReturnType<typeof indexCategories>;
   schedule?: readonly {
@@ -80,7 +82,7 @@ export function RosterPlayerCard({
       ? formatNumber(player.overallRating, 2)
       : "--";
 
-  const details = (
+  const summary = (
     <>
       <span className="text-2xs">{player.nhlPos?.toString() ?? ""}</span>
       <NHLLogo team={playerNhlTeam} size={16} />
@@ -106,6 +108,10 @@ export function RosterPlayerCard({
           {formatMoney(getDisplayedRosterSalary(playerSalary, contract))}
         </span>
       ) : null}
+    </>
+  );
+  const breakdown = (
+    <>
       {showCategories && (
         <span className="col-span-3 mt-0.5 grid w-full grid-cols-7 whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums leading-3 [container-type:inline-size]">
           {categories.map((label, i) => (
@@ -167,6 +173,57 @@ export function RosterPlayerCard({
     </>
   );
 
+  const profile = (
+    <>
+      <PlayerProfileTrigger
+        playerId={player.id}
+        name={player.fullName}
+        context={{ seasonId: seasonId ?? contract?.seasonId }}
+      />
+      {isUnderContract && <span className="sr-only">Under contract</span>}
+      <PlayerInjuryBadge name={player.fullName} teams={player.nhlTeam} />
+    </>
+  );
+
+  if (layout === "waiver" && selection) {
+    const hasBreakdown = showCategories || Boolean(schedule?.length);
+    return (
+      <div className="relative grid min-h-14 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-x-2 rounded-lg px-2 py-1.5 text-center hover:bg-slate-50">
+        <div
+          className={cn(
+            "relative z-10 flex min-w-0 max-w-full items-center justify-self-center text-sm",
+            hasBreakdown && "self-end",
+          )}
+        >
+          {profile}
+        </div>
+        <button
+          type="button"
+          aria-label={selection.label}
+          disabled={selection.disabled}
+          onClick={selection.onToggle}
+          className={cn(
+            "grid w-full min-w-0 grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-x-0.5 after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-600",
+            hasBreakdown && "col-start-1 row-start-2 self-start pt-1",
+          )}
+        >
+          {summary}
+        </button>
+        {hasBreakdown && (
+          <div className="pointer-events-none col-start-2 row-span-2 row-start-1 grid min-w-0 grid-cols-3 border-l border-slate-200 pl-2 [&>span:first-child]:mt-0 [&>span:first-child]:border-t-0 [&>span:first-child]:pt-0">
+            {breakdown}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const details = (
+    <>
+      {summary}
+      {breakdown}
+    </>
+  );
   return (
     <div
       className={cn(
@@ -177,13 +234,7 @@ export function RosterPlayerCard({
       title={isUnderContract ? "Under contract" : undefined}
     >
       <div className="col-span-3 flex min-w-0 items-center justify-center text-sm">
-        <PlayerProfileTrigger
-          playerId={player.id}
-          name={player.fullName}
-          context={{ seasonId: seasonId ?? contract?.seasonId }}
-        />
-        {isUnderContract && <span className="sr-only">Under contract</span>}
-        <PlayerInjuryBadge name={player.fullName} teams={player.nhlTeam} />
+        {profile}
       </div>
       {selection ? (
         <button
