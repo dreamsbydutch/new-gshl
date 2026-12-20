@@ -4,8 +4,13 @@ import {
   buildDraftPlayerCatalog,
   filterDraftPlayerCatalog,
 } from "@gshl-utils/features/draft-board-list";
+import { getTorontoDate } from "@gshl-utils/domain/contracts";
+import { tradeDraftWindow } from "@gshl-utils/domain/trade-draft-window";
 import { useDraftSeason } from "./useDraftSeason";
-import { buildPickValues } from "@gshl-utils/features/draft-pick-values";
+import {
+  draftAvailability,
+  buildPickValues,
+} from "@gshl-utils/features/draft-pick-values";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
@@ -267,15 +272,31 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
       latestNhlStatsByPlayer,
     ],
   );
-  const pickValues = useMemo(
-    () =>
-      buildPickValues(
-        (state?.picks ?? []).map(({ pick }) => pick),
-        catalog,
+  const pickValues = useMemo(() => {
+    const window = tradeDraftWindow(seasons, getTorontoDate(), Date.now());
+    const nearerDraft =
+      season && window.following?.startDate === season.startDate
+        ? window.season?.startDate
+        : undefined;
+    return buildPickValues(
+      (state?.picks ?? []).map(({ pick }) => pick),
+      allPlayersQuery.data,
+      allPlayersQuery.data,
+      draftAvailability(
+        season?.startDate ?? "",
         allPlayersQuery.data,
+        contractsQuery.data,
+        nearerDraft,
       ),
-    [state?.picks, catalog, allPlayersQuery.data],
-  );
+      nearerDraft ? 2 : 1,
+    );
+  }, [
+    state?.picks,
+    allPlayersQuery.data,
+    contractsQuery.data,
+    season,
+    seasons,
+  ]);
   const eligiblePlayers = useMemo(
     () =>
       filterDraftPlayerCatalog(catalog, {

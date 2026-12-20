@@ -1791,3 +1791,43 @@ more or less scarce with each new pool.
 Players share ranks at equal published grades. The relaunch salary curve
 prices those ranks in $50,000 increments from $1M to $10M. Profiles without
 recent appearances retain no grade or rank and receive the minimum.
+
+## Contract-era draft and trade points
+
+The Draft Hub, trade evaluator and Calder replay share the curve in
+`scripts/src/runtime/draft-pick-values.ts`. The December 2026 calibration uses
+879 open picks in the five completed drafts from 2021-22 through 2025-26.
+Twenty-five points represent one NHL season grade above the replacement
+cutoff, the first NHL player outside that season's total GSHL roster depth.
+An absent player earns zero surplus. Season grades measure outcomes. Prior
+keeper grades and ages supply the forecasts.
+
+The historical curve averages realized returns and estimated signing upside
+in ten groups by open pick depth. Adjacent groups are pooled when their
+average returns reverse. The projected class moves the endpoints according
+to its opening and closing deciles relative to historical classes. The near
+draft absorbs half the estimated change, the following draft one third.
+These weights are modeling choices. Existing playing rights exclude players,
+mandatory returns count fully and potential renewals reduce expected
+availability. Nearer-draft entrants can sign with their drafting franchise before the following draft. The evaluator separately discounts assets 20% per season.
+
+Playing forecasts group NHL histories by age and keeper grade and track one,
+two and three subsequent seasons. The third-season estimate is held constant
+beyond that horizon. The current season grade can contribute up to half of
+the current playing estimate as the season progresses. Signing values use the
+published annual salary and a 15% RFA premium. Cap dollars are priced at the
+median expected value per million of each historical team's marginal keeper
+after the forfeited late pick. Recorded obligations can have negative net
+value. Optional 1-3 year deals are weighted by historical signing frequencies
+and can be declined when the projected net value is negative. RFA frequencies
+come from matured first contracts. Neither future cap room nor an owner's
+preferences are known.
+
+To reproduce the fit, pass a local JSON snapshot to
+`scripts/src/domains/ranking/fit-draft-values.mjs`. Supply chronological
+completed-season samples containing the public season, draft picks and NHL
+stat lines, the preceding season's NHL rows, and contract history. Store only
+the aggregate output in `scripts/src/runtime/contract-era-draft-fit.json`.
+Holding out 2025-26 (158 open picks), the first-season projection had a mean
+absolute error of 140 points per selection and 50 points across ten depth
+groups. This check does not validate multi-year signing returns.

@@ -2245,7 +2245,7 @@ var RankingEngine = RankingEngine || {};
             : 0,
         // Convert first-season opportunity points to Calder's legacy RS units.
         expectedRating: slotPoints.has(pickNumber)
-          ? legacyScale.floor + legacyScale.span * slotPoints.get(pickNumber) / 1000
+          ? legacyScale.floor + legacyScale.span * slotPoints.get(pickNumber) / LeagueRuntime.historicalFirstPickPoints
           : ns.TeamPure.expectedDraftRating(pickNumber, maxPick),
       };
     });

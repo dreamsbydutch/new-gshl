@@ -506,16 +506,16 @@ export function DraftHubBoard() {
           Draft pick values · {board.state.season.name}
         </summary>
         <p className="my-2 text-sm">
-          Points estimate first-season value. The historical scale starts at
-          1,000 for the first pick, based on 863 rated GSHL selections from
-          2021–22 through 2025–26. Signing slots are excluded.
+          Points use the outcomes of 879 open selections from 2021-22 through
+          2025-26. They include expected first-season production above
+          replacement and the historical value of an optional signing.
         </p>
         {board.pickValues.length ? (
           <>
             <p className="mb-2 text-sm">
               {board.pickValues[0]?.adjusted
-                ? "The top and bottom 10% of the projected class adjust this season’s points range. Each end blends historical points with the group’s average NHL rating advantage over the first player outside the projected class. Picks follow the historical curve between those endpoints."
-                : "Showing historical points only. The eligible class needs a rated player beyond the final selection to estimate replacement value."}
+                ? "The projected class adjusts the historical range using its strongest and deepest rated groups. Possible signings reduce expected availability. Picks between the endpoints follow the historical curve."
+                : "Showing historical points only. The eligible class needs a rated player beyond the final selection to adjust the range."}
             </p>
             <figure>
               <figcaption className="text-sm">

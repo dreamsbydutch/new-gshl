@@ -231,6 +231,28 @@ function Packages({
                         </span>
                       )}
                       <p>{asset.detail}</p>
+                      {asset.renewal && (
+                        <details className="mt-1 text-xs">
+                          <summary>
+                            Possible signing · +
+                            {Math.round(asset.renewal.points)} pts at $
+                            {(asset.renewal.salary / 1e6).toFixed(2)}M/year
+                          </summary>
+                          <ul>
+                            {asset.renewal.terms.map((frequency, term) => (
+                              <li key={term}>
+                                {term === 0
+                                  ? "No signing"
+                                  : term + "-year deal"}{" "}
+                                · {Math.round(frequency * 100)}% historical
+                                weight ·{" "}
+                                {Math.round(asset.renewal!.netByTerm[term]!)}{" "}
+                                net pts
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
                       {asset.seasons?.map((s, index) => (
                         <p key={index} className="mt-1 text-xs">
                           {s.name} · ${(s.cap / 1e6).toFixed(2)}M cap
@@ -238,11 +260,10 @@ function Packages({
                             ` vs $${(s.projectedSalary / 1e6).toFixed(2)}M projected`}{" "}
                           · {Math.round(s.share * 100)}% of season · (
                           {Math.round(s.playing)} playing, including{" "}
-                          {Math.round(s.playoff)} playoff pts{" "}
-                          {(s.salaryAdjustment ?? 0) < 0 ? "−" : "+"}{" "}
-                          {Math.round(Math.abs(s.salaryAdjustment ?? 0))} salary
-                          adjustment − {Math.round(s.pickCost)} pick) ×{" "}
-                          {s.weight.toFixed(2)} = {Math.round(s.net)} pts
+                          {Math.round(s.playoff)} playoff pts minus{" "}
+                          {Math.round(s.capCost)} cap cost −{" "}
+                          {Math.round(s.pickCost)} pick) × {s.weight.toFixed(2)}{" "}
+                          = {Math.round(s.net)} pts
                         </p>
                       ))}
                     </div>
@@ -324,34 +345,27 @@ export function TradeEvaluator() {
       <details className="mt-4 text-sm">
         <summary>How trade points work</summary>
         <p className="mt-2">
-          Each signed season compares its cap hit with the GSHL salary projected
-          from current overall rating, season rating and age across active
-          players. Savings add points and overpayments subtract them in
-          proportion to the cap space involved and the days under contract. A
-          market-rate deal has zero salary adjustment. Future years use today’s
-          projection.
+          A point measures expected NHL production above replacement on the same
+          scale for players and picks. The pick curve uses five GSHL drafts
+          beginning in 2021, including selections whose players did not play in
+          the NHL. The top and bottom of each projected class shift its range.
+          Mandatory returns count in full and possible renewals reduce
+          availability. The second draft receives an additional 20% discount.
         </p>
         <p className="mt-2">
-          Each draft uses its own projected eligible class and contract-era
-          chart. The second draft receives one additional 20% discount for the
-          extra season of waiting. Until the order is set, projected picks are
-          valued in the league?s delayed snake order after reserving keeper
-          slots. Player ratings are compared with the eligible draft class to
-          estimate an equivalent pick price. Tied ratings share the average
-          price. Replacement-level talent is worth zero.
+          Player forecasts use historical outcomes for comparable keeper grades
+          and ages. The current season grade gains weight as the season
+          progresses. Playoffs account for 30% of full-season playing value.
+          Recorded terms use the actual cap hit and a late keeper pick. Each
+          future season is discounted by 20%.
         </p>
         <p className="mt-2">
-          Signed players include the remaining days of this season and each
-          covered season through expiry. A rostered rental gets 70% of its
-          full-season playing value from the regular season and 30% from the
-          fantasy playoffs. Each portion is prorated over its own remaining
-          days. We use scheduled playoff weeks when available and estimate the
-          final three weeks otherwise. Cap cost follows calendar days. Future
-          keeper seasons cost one late pick. Each later season carries 80% of
-          the previous season’s weight at today’s rating. Upcoming picks and
-          hypothetical unsigned playing rights use the same time discount.
-          Totals use unrounded values. Renewals count once a contract is
-          recorded.
+          A possible signing is valued separately using historical frequencies
+          for no signing and one-, two- and three-year deals. Projected terms
+          use the current published base salary, including the 15% RFA premium
+          where applicable. A team can pass on an uneconomic deal. The estimates
+          hold the current quote constant and do not predict individual owners’
+          cap space or decisions.
         </p>
       </details>
     </section>

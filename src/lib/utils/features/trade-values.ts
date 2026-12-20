@@ -6,10 +6,15 @@ import type {
   Player,
   Season,
 } from "@gshl-types";
-import { SALARY_CAP } from "../domain/constants";
+
 import { tradeSigningDay, transferableContractKind } from "../domain/contracts";
-import { buildPickValues } from "./draft-pick-values";
-import { buildSalaryByPlayerId } from "../../../../scripts/src/runtime/player-market-salary";
+import {
+  buildPickValues,
+  draftAvailability,
+  playingPoints,
+  signingTerms,
+  capPointsPerMillion,
+} from "./draft-pick-values";
 
 export {
   nextProjectedDraft,
@@ -22,6 +27,12 @@ export interface TradeAsset {
   label: string;
   points: number;
   detail: string;
+  renewal?: {
+    points: number;
+    salary: number;
+    terms: number[];
+    netByTerm: number[];
+  };
   unpriced?: boolean;
   seasons?: {
     name: string;
@@ -38,25 +49,6 @@ export interface TradeAsset {
   }[];
 }
 
-/** Interpolate between equally rated draft candidates at their mean pick price. */
-export function talentPrice(
-  rating: number,
-  anchors: readonly { rating: number; points: number }[],
-) {
-  const top = anchors[0];
-  if (!top) return 0;
-  if (rating >= top.rating) return top.points + 10 * (rating - top.rating);
-  for (let index = 1; index < anchors.length; index++) {
-    const upper = anchors[index - 1]!;
-    const lower = anchors[index]!;
-    if (rating >= lower.rating) {
-      const fraction = (rating - lower.rating) / (upper.rating - lower.rating);
-      return lower.points + fraction * (upper.points - lower.points);
-    }
-  }
-  return 0;
-}
-
 type DraftSeason = Pick<Season, "startDate" | "endDate"> & { name?: string };
 type TradePick = Pick<
   DraftPick,
@@ -64,8 +56,15 @@ type TradePick = Pick<
 >;
 type RatedPlayer = Pick<
   Player,
-  "id" | "fullName" | "overallRating" | "ownerId" | "seasonRating" | "age"
->;
+  | "id"
+  | "fullName"
+  | "overallRating"
+  | "ownerId"
+  | "seasonRating"
+  | "age"
+  | "salary"
+> &
+  Partial<Pick<Player, "isSignable" | "isResignable">>;
 
 function playingValue(
   talent: number,
@@ -97,6 +96,7 @@ function priceDraft(
   players: RatedPlayer[],
   contracts: Contract[],
   draftWeight: number,
+  nearerDraft?: string,
 ) {
   const covered = new Map(
     contracts
@@ -126,7 +126,13 @@ function priceDraft(
   const pool = players.filter(
     (p) => !signed.has(p.id) && (!covered.has(p.id) || selected.has(p.id)),
   );
-  const chart = buildPickValues(ordered, pool, players);
+  const chart = buildPickValues(
+    ordered,
+    pool,
+    players,
+    draftAvailability(season.startDate, players, contracts, nearerDraft),
+    nearerDraft ? 2 : 1,
+  );
   const slotByNumber = new Map(
     ordered.filter((p) => !p.isSigning).map((p) => [Number(p.pick), p]),
   );
@@ -193,7 +199,9 @@ export function buildTradeAssets(
   playoffs?: { startDate: string; endDate: string },
   template: TradePick[] = picks,
 ): TradeAsset[] {
-  contracts = contracts.filter(transferableContractKind);
+  contracts = contracts.filter(
+    (c) => transferableContractKind(c) && c.signingStatus !== "Buyout",
+  );
   const start = new Date(season.startDate);
   const draftYear = start.getUTCFullYear();
   const current = calendar.find(
@@ -214,7 +222,7 @@ export function buildTradeAssets(
     list.push(contract);
     terms.set(contract.playerId, list);
   }
-  const { chart, pool, assets } = priceDraft(
+  const { chart, assets } = priceDraft(
     season,
     picks.length ? picks : projectedInventory(season, template, contracts),
     players,
@@ -232,62 +240,50 @@ export function buildTradeAssets(
         players,
         contracts,
         draftWeight * 0.8,
+        season.startDate,
       ).assets,
     );
   }
-  if (!chart.length || !chart[0]!.adjusted) {
-    return assets.concat(
-      players.map((p) => ({
-        id: "player-" + p.id,
-        label: p.fullName,
-        points: 0,
-        unpriced: true,
-        detail: "Insufficient rated draft depth",
-      })),
-    );
-  }
-  const ratings = pool
-    .flatMap((p) =>
-      typeof p.overallRating === "number" && Number.isFinite(p.overallRating)
-        ? [p.overallRating]
-        : [],
-    )
-    .sort((a, b) => b - a);
-  const replacement = ratings[chart.length]!;
-  const groups = new Map<number, number[]>();
-  chart.forEach((row, i) => {
-    const rating = ratings[i]!;
-    if (rating <= replacement) return;
-    const group = groups.get(rating) ?? [];
-    group.push(row.points);
-    groups.set(rating, group);
-  });
-  const anchors = [...groups].map(([rating, prices]) => ({
-    rating,
-    points: prices.reduce((sum, p) => sum + p, 0) / prices.length,
-  }));
-  anchors.push({ rating: replacement, points: 0 });
-  const market = buildSalaryByPlayerId(
-    players.flatMap((p) =>
-      typeof p.overallRating === "number" && Number.isFinite(p.overallRating)
-        ? [
-            {
-              playerId: p.id,
-              overallRating: p.overallRating,
-              seasonRating: p.seasonRating ?? null,
-              age: p.age ?? null,
-            },
-          ]
-        : [],
-    ),
-  );
   for (const player of players) {
     if (
       typeof player.overallRating !== "number" ||
       !Number.isFinite(player.overallRating)
-    )
+    ) {
+      assets.push({
+        id: "player-" + player.id,
+        label: player.fullName,
+        points: 0,
+        unpriced: true,
+        detail: "Keeper rating unavailable",
+      });
       continue;
-    const talent = talentPrice(player.overallRating, anchors);
+    }
+    const grade = player.overallRating;
+    const talent = playingPoints(grade, player.age);
+    const keeperCost = chart.at(-1)?.points ?? 0;
+    const quote =
+      typeof player.salary === "number" && player.salary > 0
+        ? player.salary
+        : undefined;
+    // Blend the current campaign into the forecast as the season progresses.
+    const elapsed = current
+      ? Math.max(
+          0,
+          Math.min(
+            1,
+            (Date.parse(asOf) - Date.parse(current.startDate)) /
+              (Date.parse(current.endDate) - Date.parse(current.startDate)),
+          ),
+        )
+      : 0;
+    const liveWeight =
+      typeof player.seasonRating === "number" &&
+      Number.isFinite(player.seasonRating)
+        ? elapsed / 2
+        : 0;
+    const currentTalent =
+      talent * (1 - liveWeight) +
+      Math.max(0, (player.seasonRating ?? 0) - 53) * 25 * liveWeight;
     const breakdown: NonNullable<TradeAsset["seasons"]> = [];
     const deals = terms.get(player.id) ?? [];
     const lastYear = Math.max(
@@ -337,20 +333,24 @@ export function buildTradeAssets(
           Math.max(0, to - from + day) / (seasonEnd - seasonStart + day);
         const weight = 0.8 ** (year - baseYear);
         const { playing, playoff } = playingValue(
-          talent,
+          year === baseYear
+            ? currentTalent
+            : playingPoints(grade, player.age, year - baseYear + 1),
           from,
           to,
           seasonStart,
           seasonEnd,
           year === baseYear && current ? playoffs : undefined,
         );
-        const capCost = (cap / SALARY_CAP) * chart[0]!.points * capShare;
-        const projectedSalary = market.get(player.id)!;
+        const capCost = (cap / 1e6) * capPointsPerMillion * capShare;
+        const projectedSalary = quote;
         const salaryAdjustment =
-          (projectedSalary / SALARY_CAP) * chart[0]!.points * share - capCost;
+          projectedSalary === undefined
+            ? undefined
+            : (projectedSalary / 1e6) * capPointsPerMillion * share - capCost;
         const pickCost =
           share > 0 && seasonStart >= Date.parse(asOf) && from === seasonStart
-            ? chart.at(-1)!.points
+            ? keeperCost
             : 0;
         breakdown.push({
           name: year + "–" + String(year + 1).slice(-2),
@@ -363,7 +363,7 @@ export function buildTradeAssets(
           projectedSalary,
           salaryAdjustment,
           pickCost,
-          net: (playing + salaryAdjustment - pickCost) * weight,
+          net: (playing - capCost - pickCost) * weight,
         });
         accountedThrough = Math.max(accountedThrough, to);
       }
@@ -381,7 +381,7 @@ export function buildTradeAssets(
         .map((c) => Date.parse(c.startDate) - day);
       const to = Math.min(end, ...upcomingTerm);
       const { playing, playoff } = playingValue(
-        talent,
+        currentTalent,
         Date.parse(asOf),
         to,
         start,
@@ -400,16 +400,58 @@ export function buildTradeAssets(
         net: playing,
       });
     }
+    const lastDeal = [...deals].sort((a, b) =>
+      b.expiryDate.localeCompare(a.expiryDate),
+    )[0];
+    const status = lastDeal?.expiryStatus ?? player.isResignable;
+    const canRenew = lastDeal
+      ? status === "RFA"
+      : player.ownerId &&
+        player.isSignable &&
+        (status === "RFA" || status === "DRAFT");
+    let renewal: TradeAsset["renewal"];
+    if (canRenew && quote && chart.length) {
+      const terms = signingTerms(grade, player.age, status === "RFA");
+      const salary = quote * (status === "RFA" ? 1.15 : 1);
+      const firstYear = lastDeal
+        ? Math.max(
+            current ? baseYear + 1 : baseYear,
+            Number(lastDeal.expiryDate.slice(0, 4)) +
+              Number(lastDeal.expiryDate.slice(4) >= season.startDate.slice(4)),
+          )
+        : current
+          ? baseYear + 1
+          : baseYear;
+      const netByTerm = [0];
+      let net = 0,
+        expected = 0;
+      for (let term = 1; term <= 3; term++) {
+        const wait = firstYear - baseYear + term - 1;
+        net +=
+          0.8 ** wait *
+          (playingPoints(grade, player.age, wait + 1) -
+            (salary / 1e6) * capPointsPerMillion -
+            keeperCost);
+        netByTerm.push(net);
+        expected += terms[term]! * Math.max(0, net);
+      }
+      renewal = { points: expected, salary, terms, netByTerm };
+    }
     const points = breakdown.length
       ? breakdown.reduce((sum, s) => sum + s.net, 0)
-      : talent * draftWeight;
+      : !current && renewal
+        ? 0
+        : talent * draftWeight;
     const detail = breakdown.length
       ? "Remaining roster rights"
-      : "Upcoming one-season playing value · assumes roster rights";
+      : renewal
+        ? "Offseason signing rights"
+        : "Upcoming one-season playing value · assumes roster rights";
     assets.push({
       id: "player-" + player.id,
       label: player.fullName,
-      points: Math.round(points),
+      points: Math.round(points + (renewal?.points ?? 0)),
+      renewal,
       detail,
       seasons: breakdown,
     });

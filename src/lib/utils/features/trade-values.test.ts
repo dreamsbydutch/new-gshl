@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { capPointsPerMillion, playingPoints } from "./draft-pick-values";
 import type { Contract } from "@gshl-types";
 import {
   buildTradeAssets,
@@ -12,6 +13,7 @@ void test("prices equal talent on the pick scale and discounts contract costs fo
   const players = [100, 80, 40, 100].map((r, i) => ({
     id: String(i),
     fullName: String(i),
+    salary: 10_000_000,
     overallRating: r,
   }));
   const picks = ["a", "b"].map((id) => ({
@@ -30,7 +32,7 @@ void test("prices equal talent on the pick scale and discounts contract costs fo
   const nextSeason = { startDate: "2027-10-01", endDate: "2028-04-19" };
   const assets = buildTradeAssets(nextSeason, picks, players, [contract]);
   const noDepth = buildTradeAssets(nextSeason, picks, players.slice(0, 2), []);
-  assert.ok(noDepth.find((a) => a.id === "player-0")?.unpriced);
+  assert.ok(noDepth.find((a) => a.id === "player-0")!.points > 0);
   const traded = buildTradeAssets(nextSeason, picks, players, [
     { ...contract, expiryStatus: "Trade" },
   ]);
@@ -41,23 +43,20 @@ void test("prices equal talent on the pick scale and discounts contract costs fo
   assert.equal(shortCap[1]!.share, 1);
   assert.equal(shortCap[1]!.capCost, 0);
   const points = (id: string) => assets.find((a) => a.id === id)!.points;
-  assert.equal(points("player-0"), points("pick-a"));
-  assert.equal(points("player-1"), points("pick-b"));
+  assert.equal(points("player-0"), Math.round(playingPoints(100)));
+  assert.equal(points("player-1"), Math.round(playingPoints(80)));
   assert.equal(points("player-2"), 0);
-  assert.equal(
-    points("player-3"),
-    Math.round((points("pick-a") * 1.3 - points("pick-b")) * 1.8),
-  );
+  assert.ok(points("player-3") > points("player-0"));
   for (const [capHit, expected] of [
-    [2_500_000, 240],
+    [2_500_000, 7.5 * capPointsPerMillion],
     [10_000_000, 0],
-    [12_500_000, -80],
+    [12_500_000, -2.5 * capPointsPerMillion],
   ] as const) {
     const entry = buildTradeAssets(nextSeason, picks, players, [
       { ...contract, capHit },
     ]).find((a) => a.id === "player-3")!.seasons![0]!;
     assert.equal(entry.projectedSalary, 10_000_000);
-    assert.equal(entry.salaryAdjustment, expected);
+    assert.ok(Math.abs(entry.salaryAdjustment! - expected) < 1e-8);
   }
   const today = buildTradeAssets(
     nextSeason,
@@ -123,11 +122,9 @@ void test("prices equal talent on the pick scale and discounts contract costs fo
     "2029-07-01",
     { season: later, picks: laterPicks },
   );
-  const standalone = buildTradeAssets(later, laterPicks, players, [expiring]);
-  assert.equal(
-    twoDrafts.find((a) => a.id === "pick-later-b")!.points,
-    Math.round(standalone.find((a) => a.id === "pick-later-b")!.points * 0.8),
-  );
+  const laterPick = twoDrafts.find((a) => a.id === "pick-later-b")!;
+  const rawPoints = Number(laterPick.detail.split(" / ")[1]!.split(" ")[0]);
+  assert.equal(laterPick.points, Math.round(rawPoints * 0.8));
   assert.notEqual(
     twoDrafts.find((a) => a.id === "pick-later-b")!.points,
     Math.round(twoDrafts.find((a) => a.id === "pick-b")!.points * 0.8),
@@ -251,4 +248,55 @@ void test("franchise packages use playing rights and the current holder of issue
     "player-owned": "A",
     "pick-traded": "B",
   });
+});
+void test("an optional signing adds only its probability-weighted surplus and mandatory returns have no option", () => {
+  const season = { startDate: "2027-10-01", endDate: "2028-04-19" };
+  const current = { startDate: "2026-10-01", endDate: "2027-04-19" };
+  const picks = [{ id: "a", round: "1", pick: "1", isSigning: false }];
+  const players = [
+    {
+      id: "young",
+      fullName: "Young",
+      age: 22,
+      overallRating: 85,
+      salary: 1e6,
+      ownerId: "owner",
+      isSignable: true,
+      isResignable: "DRAFT" as const,
+    },
+    { id: "depth", fullName: "Depth", overallRating: 45 },
+  ];
+  const get = (salary: number, contracts: Contract[] = []) =>
+    buildTradeAssets(
+      season,
+      picks,
+      players.map((p) => ({ ...p, salary })),
+      contracts,
+      [current, season],
+      "2027-01-01",
+    ).find((a) => a.id === "player-young")!;
+  const cheap = get(1e6),
+    costly = get(10e6);
+  assert.ok(cheap.renewal!.points > costly.renewal!.points);
+  assert.ok(
+    Math.abs(cheap.renewal!.terms.reduce((a, b) => a + b, 0) - 1) < 1e-8,
+  );
+  assert.equal(cheap.seasons![0]!.playing, costly.seasons![0]!.playing);
+  assert.equal(
+    cheap.points,
+    Math.round(cheap.renewal!.points + cheap.seasons![0]!.net),
+  );
+  const deal = {
+    contractType: ["STANDARD"],
+    playerId: "young",
+    startDate: current.startDate,
+    expiryDate: current.endDate,
+    capHit: 1e6,
+    expiryStatus: "UFA",
+  } as Contract;
+  assert.equal(get(1e6, [deal]).renewal, undefined);
+  assert.equal(
+    get(1e6, [{ ...deal, expiryStatus: "RFA" }]).renewal!.salary,
+    1.15e6,
+  );
 });

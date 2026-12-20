@@ -25,10 +25,10 @@ void test("Calder reconstructs a contract-era chart from prior NHL ratings and s
   assert.deepEqual(
     [...chart],
     [
-      [1, 800],
-      [2, 450],
+      [1, 883],
+      [2, 272],
     ],
   );
-  assert.equal(calderPickPoints("a", seasons, picks, []).get(1), 1000);
+  assert.equal(calderPickPoints("a", seasons, picks, []).get(1), 633);
   assert.equal(calderPickPoints("z", seasons, picks, ratings).size, 0);
 });
