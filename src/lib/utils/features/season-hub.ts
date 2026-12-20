@@ -34,7 +34,8 @@ function resolveNonNhlStandingsView(
   if (persistedView === "wildcard") return "playoff";
   if (
     isStandingsNavigationView(persistedView) &&
-    persistedView !== "nhl"
+    persistedView !== "nhl" &&
+    persistedView !== "wildcard"
   ) {
     return persistedView;
   }
