@@ -170,12 +170,21 @@ void test("trade listings link same-name players by player ID beside the listing
     listedAt: null,
     updatedAt: null,
   }));
+  const seasonRatings = (id: string) =>
+    id === "unknown"
+      ? undefined
+      : {
+          value: id === "player-two" ? 85 : 45,
+          rank: id === "player-two" ? 1 : 200,
+          group: "F" as const,
+        };
   let renderer!: ReactTestRenderer;
   try {
     act(() => {
       renderer = create(
         React.createElement(TradeListingRows, {
           listings: [...listings].reverse(),
+          seasonRatings,
           nhlTeams: [],
           viewer: "owner-one",
           onTrade: () => assert.fail("Unexpected trade"),
@@ -215,10 +224,12 @@ void test("trade listings link same-name players by player ID beside the listing
       );
     }
     assert.equal(body.findAllByType("tr").length, 2);
-    assert.equal(
-      body.findAllByProps({ title: "Overall rating" })[0]!.children[0],
-      "90",
+    const badges = body.findAllByProps({ title: "Season rating" });
+    assert.deepEqual(
+      badges.map((badge) => badge.children[0]),
+      ["45", "85"],
     );
+    assert.match(String(badges[1]!.props.className), /bg-emerald-400/);
     const pick = {
       listingId: "pick",
       pickId: "pick",
@@ -243,14 +254,8 @@ void test("trade listings link same-name players by player ID beside the listing
         React.createElement(TradeListingRows, {
           listings: [pick, unrated, ...listings],
           nhlTeams: [],
-          seasonRatings: (id) =>
-            id === "unknown"
-              ? undefined
-              : {
-                  value: id === "player-two" ? 85 : 45,
-                  rank: id === "player-two" ? 1 : 200,
-                  group: "F",
-                },
+          seasonRatings,
+          seasonSort: true,
         }),
       );
     });

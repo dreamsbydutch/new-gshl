@@ -12,9 +12,10 @@ import {
 
 import type { TradeAsset } from "@gshl-lib/types/trades";
 
-export function useTradeBlockBoard(ratingSeasonId?: string) {
+export function useTradeBlockBoard(seasonId: string, adding: boolean) {
   const market = useTradeBlockMarket(true, true);
   const { data } = market;
+  const ratingSeasonId = adding || data?.listings.length ? seasonId : undefined;
   const season = useSeasonNhlStats(ratingSeasonId);
   const ratingLookup = useMemo(
     () =>

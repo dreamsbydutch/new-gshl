@@ -68,9 +68,7 @@ export function TradeBlock({
     candidates,
     viewer,
     canManage,
-  } = useTradeBlockBoard(
-    dialog?.mode === "add" || seasonSort ? currentTeam.seasonId : undefined,
-  );
+  } = useTradeBlockBoard(currentTeam.seasonId, dialog?.mode === "add");
   if (!market.data)
     return (
       <div aria-label="Loading trade block" className="space-y-2">
@@ -200,7 +198,8 @@ export function TradeBlock({
           listings={rows}
           nhlTeams={nhlTeams}
           lookup={lookup}
-          seasonRatings={seasonSort ? ratingLookup : undefined}
+          seasonRatings={ratingLookup}
+          seasonSort={seasonSort}
           viewer={viewer}
           busy={market.remove.isPending}
           onEdit={
@@ -267,6 +266,7 @@ export function TradeListingRows({
   nhlTeams,
   lookup,
   seasonRatings,
+  seasonSort = false,
   viewer,
   busy,
   moderate,
@@ -278,6 +278,7 @@ export function TradeListingRows({
   nhlTeams: NHLTeam[];
   lookup?: ReturnType<typeof indexCategories>;
   seasonRatings?: ReturnType<typeof indexRosterRatings>;
+  seasonSort?: boolean;
   viewer?: string | null;
   busy?: boolean;
   moderate?: string | null;
@@ -286,19 +287,19 @@ export function TradeListingRows({
   onTrade?: (row: TradeAsset) => void;
 }) {
   const rows = listings.map((row) => {
-    if ("pickId" in row) return { row, rating: null, metric: undefined };
+    if ("pickId" in row) return { row, sortRating: null, metric: undefined };
     const metric = seasonRatings?.(row.playerId, row.nhlApiId, row.fullName);
     return {
       row,
       metric,
-      rating: seasonRatings ? metric?.value : row.overallRating,
+      sortRating: seasonSort ? metric?.value : row.overallRating,
     };
   });
   rows.sort((a, b) => {
     if ("pickId" in a.row) return "pickId" in b.row ? 0 : 1;
     if ("pickId" in b.row) return -1;
     return (
-      (b.rating ?? -Infinity) - (a.rating ?? -Infinity) ||
+      (b.sortRating ?? -Infinity) - (a.sortRating ?? -Infinity) ||
       a.row.fullName.localeCompare(b.row.fullName)
     );
   });
@@ -325,7 +326,7 @@ export function TradeListingRows({
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200">
-          {rows.map(({ row, rating, metric }) => {
+          {rows.map(({ row, metric }) => {
             const own = row.ownerId === viewer;
             const player = "playerId" in row ? row : null;
             const goalie = player?.posGroup === "G";
@@ -392,12 +393,10 @@ export function TradeListingRows({
                         )}
                         {player && (
                           <span
-                            title={
-                              seasonRatings ? "Season rating" : "Overall rating"
-                            }
+                            title="Season rating"
                             className={`shrink-0 rounded px-1 text-[10px] tabular-nums ${playerRatingTier(metric?.rank, metric?.group)?.class ?? "bg-slate-100"}`}
                           >
-                            {rating == null ? "--" : formatNumber(rating, 2)}
+                            {metric ? formatNumber(metric.value, 2) : "--"}
                           </span>
                         )}
                       </div>
