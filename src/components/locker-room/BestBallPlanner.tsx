@@ -16,6 +16,10 @@ import { CategoryPeriodSelect } from "./CategoryPeriodSelect";
 import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
 import { RatingLegend } from "@gshl-components/team/roster/RatingLegend";
 import {
+  contractStyles,
+  rosterContractOutlook,
+} from "@gshl-utils/features/team-roster";
+import {
   arrangeRoster,
   moveLimit,
   planMove,
@@ -50,7 +54,7 @@ function AllowanceSummary({
   );
 }
 
-export function BestBallPlanner(props: TeamRosterProps) {
+export function BestBallPlanner(props: TeamRosterProps & { seasonYear?: number }) {
   const view = useBestBallRosterView(props);
   const day = useLeagueToday();
   const actions = useBestBall(props.currentTeam.id, day);
@@ -82,6 +86,7 @@ export function BestBallPlanner(props: TeamRosterProps) {
 
 function RosterBoard(
   props: TeamRosterProps & {
+    seasonYear?: number;
     view: ReturnType<typeof useBestBallRosterView>;
     categories: ReturnType<typeof useRosterCategories>;
     wire: boolean;
@@ -168,6 +173,10 @@ function RosterBoard(
         <RosterPlayerCard
           player={player}
           contract={contractByPlayerId.get(player.id)}
+          outlook={rosterContractOutlook(
+            props.view.signedContracts.get(player.id),
+            props.seasonYear,
+          )}
           isUnderContract={contractedPlayerIds.has(player.id)}
           showSalaries={Boolean(props.showSalaries)}
           nhlTeamByAbbr={nhlTeamByAbbr}
@@ -248,7 +257,14 @@ function RosterBoard(
             className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] font-medium text-slate-600"
           >
             {[
-              ["Signed player", "border-green-300 bg-green-50"],
+              ...[
+                contractStyles.term,
+                contractStyles.RFA,
+                contractStyles.UFA,
+              ].map(({ label, border, shade }) => [
+                label,
+                border + " " + shade,
+              ]),
               ["Open spot", "border-dashed border-slate-400"],
               ...(cardDetails.schedule?.length
                 ? [["Today", "border-sky-200 bg-sky-100"]]

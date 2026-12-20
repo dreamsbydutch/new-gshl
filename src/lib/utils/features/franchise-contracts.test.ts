@@ -14,7 +14,11 @@ import {
   selectOwnerContracts,
 } from "./franchise-contracts";
 import { getDateYear, getSeasonEndYear } from "./contract-table";
-import { getContractedRosterPlayerIds } from "./team-roster";
+import {
+  getContractedRosterPlayerIds,
+  getSignedRosterContracts,
+  rosterContractOutlook,
+} from "./team-roster";
 
 function season(year: number): Season {
   return {
@@ -53,6 +57,24 @@ function contract(id: string, overrides: Partial<Contract> = {}): Contract {
     ...overrides,
   };
 }
+void test("roster shading uses free agency only in the last season and respects signed extensions", () => {
+  const ending = contract("ending");
+  const ufa = contract("ufa", { expiryStatus: ContractStatus.UFA });
+  assert.equal(rosterContractOutlook(ending, 2026)?.shade, "bg-orange-50");
+  assert.equal(rosterContractOutlook(ufa, 2026)?.shade, "bg-red-50");
+  assert.equal(rosterContractOutlook(ufa, 2025)?.shade, "bg-green-50");
+  assert.equal(rosterContractOutlook(undefined, 2026), undefined);
+  const extension = contract("extension", {
+    contractType: [ContractType.EXTENSION],
+    expiryDate: "2028-04-20",
+  });
+  const signed = getSignedRosterContracts([extension, ending], "2026-01-01");
+  assert.equal(
+    rosterContractOutlook(signed.get("player-1"), 2026)?.shade,
+    "bg-green-50",
+  );
+});
+
 void test("roster marks only players with a playing contract covering today", () => {
   const today = "2026-04-20";
   const contracts = [

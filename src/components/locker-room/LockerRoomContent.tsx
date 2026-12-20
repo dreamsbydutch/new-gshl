@@ -309,6 +309,7 @@ export function LockerRoomContent() {
               ])}
               players={players}
               contracts={rosterContracts}
+              seasonYear={contextSeason?.year}
               currentTeam={currentTeam}
               showSalaries={showRosterSalaries}
               showContractIcons

@@ -32,11 +32,58 @@ export function getRosterRatingClass(rank: Player["seasonRk"]) {
   return getRatingColorClass(rank ?? null);
 }
 
-export function getContractedRosterPlayerIds(
+export const contractStyles = {
+  term: {
+    label: "Signed beyond this season",
+    shade: "bg-green-50",
+    border: "border-green-300",
+    text: "text-emerald-800",
+  },
+  RFA: {
+    label: "Pending RFA",
+    shade: "bg-orange-50",
+    border: "border-orange-300",
+    text: "text-orange-700",
+  },
+  UFA: {
+    label: "Pending UFA",
+    shade: "bg-red-50",
+    border: "border-red-300",
+    text: "text-red-700",
+  },
+  expiring: {
+    label: "Expiring",
+    shade: "bg-slate-100",
+    border: "border-slate-300",
+    text: "text-slate-700",
+  },
+} as const;
+
+export function contractOutlook(years: number | null, status?: string | null) {
+  if (years == null) return undefined;
+  if (years > 1) return contractStyles.term;
+  if (status === ContractStatus.RFA) return contractStyles.RFA;
+  if (status === ContractStatus.UFA) return contractStyles.UFA;
+  return contractStyles.expiring;
+}
+
+export function rosterContractOutlook(
+  contract?: Contract,
+  seasonYear?: number,
+) {
+  const expiry = normalizeDateOnlyValue(contract?.expiryDate);
+  if (!expiry || !seasonYear) return undefined;
+  return contractOutlook(
+    Number(expiry.slice(0, 4)) - seasonYear + 1,
+    contract?.expiryStatus,
+  );
+}
+
+export function getSignedRosterContracts(
   contracts: readonly Contract[],
   today: string,
 ) {
-  const ids = new Set<string>();
+  const signedContracts = new Map<string, Contract>();
   for (const contract of contracts) {
     if (
       !isPlayingContract(contract) ||
@@ -47,10 +94,19 @@ export function getContractedRosterPlayerIds(
       contract.signingDate || contract.startDate,
     );
     const end = normalizeDateOnlyValue(contract.expiryDate);
-    if (signed && end && signed <= today && today <= end)
-      ids.add(contract.playerId);
+    if (!signed || !end || signed > today || today > end) continue;
+    const previous = signedContracts.get(contract.playerId);
+    if (!previous || end > (normalizeDateOnlyValue(previous.expiryDate) ?? ""))
+      signedContracts.set(contract.playerId, contract);
   }
-  return ids;
+  return signedContracts;
+}
+
+export function getContractedRosterPlayerIds(
+  contracts: readonly Contract[],
+  today: string,
+) {
+  return new Set(getSignedRosterContracts(contracts, today).keys());
 }
 
 const RFA_SALARY_MULTIPLIER = 1.15;

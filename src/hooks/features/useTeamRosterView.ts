@@ -9,7 +9,7 @@ import type {
 } from "@gshl-types";
 import { useNHLTeams } from "../main";
 import {
-  getContractedRosterPlayerIds,
+  getSignedRosterContracts,
   normalizeRosterPlayer,
 } from "@gshl-utils/features/team-roster";
 import { compareRosterTalent } from "@gshl-utils/features/best-ball-roster";
@@ -66,13 +66,17 @@ function useRosterCardData(
   );
 
   const today = useLeagueToday();
-  const contractedPlayerIds = useMemo(
+  const signedContracts = useMemo(
     () =>
-      getContractedRosterPlayerIds(
+      getSignedRosterContracts(
         options.showContractIcons ? (options.contracts ?? []) : [],
         today,
       ),
     [options.showContractIcons, options.contracts, today],
+  );
+  const contractedPlayerIds = useMemo(
+    () => new Set(signedContracts.keys()),
+    [signedContracts],
   );
 
   const contractByPlayerId = useMemo(
@@ -86,6 +90,7 @@ function useRosterCardData(
 
   return {
     nhlTeamByAbbr,
+    signedContracts,
     contractByPlayerId,
     contractedPlayerIds,
     isLoading: nhlTeamsLoading,

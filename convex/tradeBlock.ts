@@ -131,6 +131,7 @@ function projectCandidate(options: {
         ? null
         : Number(player.overallRk),
     isUnderContract: Boolean(contract),
+    expiryStatus: contract?.expiryStatus ?? null,
     contractSalary:
       contract?.contractSalary != null ? Number(contract.contractSalary) : null,
     yearsRemaining:

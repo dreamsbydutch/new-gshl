@@ -238,6 +238,7 @@ void test("trade listings link same-name players by player ID beside the listing
     isUnderContract: id === "one",
     contractSalary: id === "one" ? 4250000 : null,
     yearsRemaining: id === "one" ? 2 : null,
+    expiryStatus: "RFA",
     capHit: null,
     contractLength: null,
     expiryDate: null,
@@ -308,7 +309,7 @@ void test("trade listings link same-name players by player ID beside the listing
       1,
     );
     assert.equal(
-      body.findAll((n) => n.children.includes("2 years left")).length,
+      body.findAll((n) => n.children.includes("One more year")).length,
       1,
     );
     assert.equal(
@@ -321,6 +322,25 @@ void test("trade listings link same-name players by player ID beside the listing
       ["45", "85"],
     );
     assert.match(String(badges[1]!.props.className), /bg-emerald-400/);
+    act(() => {
+      renderer.update(
+        React.createElement(TradeListingRows, {
+          listings: ["RFA", "UFA", "RFA"].map((expiryStatus, i) => ({
+            ...listings[0]!,
+            listingId: "contract-" + i,
+            playerId: "contract-" + i,
+            expiryStatus,
+            yearsRemaining: i === 2 ? 3 : 1,
+          })),
+          nhlTeams: [],
+        }),
+      );
+    });
+    const termClass = (label: string) =>
+      String(body.find((n) => n.children.includes(label)).props.className);
+    assert.match(termClass("Pending RFA"), /text-orange-/);
+    assert.match(termClass("Pending UFA"), /text-red-/);
+    assert.match(termClass("Two more years"), /text-emerald-/);
     const pick = {
       listingId: "pick",
       pickId: "pick",

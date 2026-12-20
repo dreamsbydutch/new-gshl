@@ -10,6 +10,7 @@ import {
   type indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
+import type { rosterContractOutlook } from "@gshl-utils/features/team-roster";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { formatNHLLeaderStat } from "@gshl-utils/features/nhl-leaders";
 import type { Contract, NHLTeam, Player } from "@gshl-types";
@@ -43,6 +44,7 @@ export function RosterPlayerCard({
   player,
   contract,
   isUnderContract,
+  outlook,
   showSalaries,
   nhlTeamByAbbr,
   className,
@@ -66,6 +68,7 @@ export function RosterPlayerCard({
   };
   contract?: Contract;
   isUnderContract: boolean;
+  outlook?: ReturnType<typeof rosterContractOutlook>;
   showSalaries: boolean;
   nhlTeamByAbbr: Map<string, NHLTeam>;
   className?: string;
@@ -169,7 +172,7 @@ export function RosterPlayerCard({
       {categoryLookup && (
         <span
           className={cn(
-            "col-span-3 mt-0.5 grid w-full whitespace-nowrap border-t border-slate-200 pt-0.5 leading-[14px] tabular-nums [container-type:inline-size]",
+            "col-span-3 mt-0.5 grid w-full whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums leading-[14px] [container-type:inline-size]",
             goalie
               ? "auto-cols-max grid-flow-col justify-around"
               : cn("grid-cols-7", !waiver && "gap-x-0.5"),
@@ -291,7 +294,9 @@ export function RosterPlayerCard({
         name={player.fullName}
         context={{ seasonId: seasonId ?? contract?.seasonId }}
       />
-      {isUnderContract && <span className="sr-only">Under contract</span>}
+      {isUnderContract && (
+        <span className="sr-only">{outlook?.label ?? "Under contract"}</span>
+      )}
       <PlayerInjuryBadge name={player.fullName} teams={player.nhlTeam} />
     </>
   );
@@ -346,10 +351,14 @@ export function RosterPlayerCard({
     <div
       className={cn(
         "grid min-w-0 grid-cols-2 px-2 text-center",
-        isUnderContract && !selection?.pressed && "rounded-lg bg-green-50",
+        isUnderContract &&
+          !selection?.pressed && [
+            "rounded-lg",
+            outlook?.shade ?? "bg-green-50",
+          ],
         className,
       )}
-      title={isUnderContract ? "Under contract" : undefined}
+      title={isUnderContract ? (outlook?.label ?? "Under contract") : undefined}
     >
       <div className="col-span-3 flex min-w-0 items-center justify-center text-sm">
         {profile}

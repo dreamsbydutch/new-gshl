@@ -60,6 +60,7 @@ function setup() {
         note: string;
         contractSalary: number | null;
         yearsRemaining: number | null;
+        expiryStatus: string | null;
       }[];
     }>;
   return { ...f, board };
@@ -78,6 +79,7 @@ void test("trade listings use salary and remaining playing years even when cap t
     playerId: "pa",
     contractType: ["STANDARD"],
     contractSalary: 4250000,
+    expiryStatus: "UFA",
     capHit: 3000000,
     contractLength: 5,
     startDate: Date.UTC(year - 4, 8, 1),
@@ -88,6 +90,7 @@ void test("trade listings use salary and remaining playing years even when cap t
   const [listing] = (await f.board()).listings;
   assert.equal(listing?.contractSalary, 4250000);
   assert.equal(listing?.yearsRemaining, 2);
+  assert.equal(listing?.expiryStatus, "UFA");
 });
 
 void test("lists a mixed batch with distinct notes and only offers owned picks in the next two fantasy drafts", async () => {

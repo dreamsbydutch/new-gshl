@@ -28,6 +28,7 @@ import {
   type indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
+import { contractOutlook } from "@gshl-utils/features/team-roster";
 import { TradeAssetDialog } from "./TradeAssetDialog";
 
 const filters = [
@@ -311,6 +312,8 @@ export function TradeListingRows({
           {rows.map(({ row, metric }) => {
             const own = row.ownerId === viewer;
             const player = "playerId" in row ? row : null;
+            const years = player?.yearsRemaining ?? null;
+            const outlook = contractOutlook(years, player?.expiryStatus);
             const goalie = player?.posGroup === "G";
             const values = player
               ? lookup?.(
@@ -417,12 +420,18 @@ export function TradeListingRows({
                               : "Salary unavailable"}
                           </span>
                           <span aria-hidden="true">·</span>
-                          <span className="whitespace-nowrap">
-                            {player.yearsRemaining == null
+                          <span
+                            className={`whitespace-nowrap ${outlook?.text ?? "text-slate-500"}`}
+                          >
+                            {years == null
                               ? "Term unavailable"
-                              : player.yearsRemaining === 1
-                                ? "1 year left"
-                                : player.yearsRemaining + " years left"}
+                              : years === 1
+                                ? outlook?.label
+                                : years === 2
+                                  ? "One more year"
+                                  : years === 3
+                                    ? "Two more years"
+                                    : years - 1 + " more years"}
                           </span>
                         </div>
                       )}
