@@ -1,0 +1,258 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { claim, drop, exchange, resolve, roster } from "./bestBall";
+import { managementDate } from "../src/lib/utils/features/best-ball-roster";
+
+type Row = { _id: string; [key: string]: unknown };
+function fixture() {
+  const day = managementDate(new Date());
+  const tomorrow = new Date(Date.parse(day) + 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const tables: Record<string, Row[]> = {};
+  function put(table: string, id: string, fields: Record<string, unknown>) {
+    const row = { _id: id, ...fields };
+    (tables[table] ??= []).push(row);
+    return row;
+  }
+  put("seasons", "s", { year: "2026", isActive: true });
+  for (const [id, startDate, endDate] of [
+    ["w", day, day],
+    ["next", tomorrow, "2099-12-31"],
+  ] as const) {
+    put("weeks", id, { seasonId: "s", startDate, endDate });
+    for (const team of ["a", "b", "c"])
+      put("matchups", id + team, {
+        seasonId: "s",
+        weekId: id,
+        homeTeamId: team,
+        awayTeamId: "other",
+      });
+  }
+  for (const team of ["a", "b", "c"]) {
+    put("authUsers", "user" + team, {
+      status: "active",
+      role: "owner",
+      ownerId: "owner" + team,
+    });
+    put("franchises", "f" + team, { ownerId: "owner" + team, isActive: true });
+    put("teams", team, { seasonId: "s", franchiseId: "f" + team });
+    for (let i = 0; i < 8; i++)
+      put("players", team + i, {
+        ownerId: "owner" + team,
+        nhlPos: ["D"],
+        posGroup: "D",
+      });
+  }
+  for (let i = 0; i < 4; i++) put("players", "free" + i, { nhlPos: ["D"] });
+  const get = (id: string) =>
+    Object.values(tables)
+      .flat()
+      .find((r) => r._id === id);
+  const scheduled: number[] = [];
+  const db = {
+    get,
+    insert: (table: string, fields: Record<string, unknown>) =>
+      put(table, table + (tables[table]?.length ?? 0), fields)._id,
+    patch: (id: string, fields: Record<string, unknown>) =>
+      Object.assign(get(id)!, fields),
+    query(table: string) {
+      let rows = tables[table] ?? [];
+      const range = {
+        eq(field: string, value: unknown) {
+          rows = rows.filter((r) => r[field] === value);
+          return range;
+        },
+      };
+      const builder = {
+        withIndex(_name: string, apply: (q: typeof range) => unknown) {
+          apply(range);
+          return builder;
+        },
+        collect: () => rows,
+        take: (n: number) => rows.slice(0, n),
+        first: () => rows[0] ?? null,
+        unique: () => {
+          assert.ok(rows.length <= 1);
+          return rows[0] ?? null;
+        },
+      };
+      return builder;
+    },
+  };
+  const call = async (fn: unknown, args: object, user = "a") =>
+    (
+      fn as { _handler: (ctx: unknown, args: object) => Promise<unknown> }
+    )._handler(
+      {
+        db,
+        auth: { getUserIdentity: () => ({ subject: "user" + user }) },
+        scheduler: { runAt: (at: number) => scheduled.push(at) },
+      },
+      args,
+    );
+  async function read(teamId = "a", date = day) {
+    const result = (await call(roster, { teamId, day: date }, teamId)) as {
+      main: string[];
+      reserves: string[];
+      moves: number;
+      adds: number;
+      weekId: string;
+      revision: number;
+      reserved: number;
+    };
+    return {
+      ...result,
+      expected: {
+        teamId,
+        weekId: result.weekId,
+        main: result.main,
+        revision: result.revision,
+      },
+    };
+  }
+  return { get, call, read, tables, scheduled, tomorrow };
+}
+
+void test("only the owner can commit, stale requests fail and tiers survive the matchup reset", async () => {
+  const { read, call, tomorrow } = fixture();
+  const first = await read();
+  const args = {
+    ...first.expected,
+    promote: first.reserves,
+    demote: first.main,
+  };
+  await assert.rejects(call(exchange, args, "b"), /owner/);
+  await call(exchange, args);
+  await assert.rejects(call(exchange, args), /changed/);
+  const saved = await read();
+  assert.equal(saved.moves, 4);
+  assert.deepEqual(saved.main, first.reserves);
+  await assert.rejects(
+    call(exchange, { ...saved.expected, promote: ["a0"], demote: ["a4"] }),
+    /allowance/,
+  );
+  const later = await read("a", tomorrow);
+  assert.equal(later.moves, 0);
+  assert.deepEqual(later.main, saved.main);
+});
+
+void test("free agents join immediately and a third pickup cannot spend a third add", async () => {
+  const { read, call, get } = fixture();
+  const add = async (playerId: string) =>
+    call(claim, {
+      ...(await read()).expected,
+      playerId,
+      tier: "reserve",
+      windowId: null,
+    });
+  await add("free0");
+  await add("free1");
+  assert.equal(get("free0")?.ownerId, "ownera");
+  assert.equal((await read()).adds, 2);
+  await assert.rejects(add("free2"), /Both adds/);
+  assert.equal(get("free2")?.ownerId, undefined);
+});
+
+void test("a release holds for 48 hours, then competing UFA bids yield exactly one winner and one conditional drop", async () => {
+  const { read, call, get, scheduled, tables, tomorrow } = fixture();
+  await call(drop, { ...(await read()).expected, playerId: "a0" });
+  const window = tables.waiverWindows![0]!;
+  assert.equal(scheduled[0]! - Number(window.openedAt), 48 * 3600000);
+  for (const team of ["b", "c"]) {
+    const request = {
+      ...(await read(team)).expected,
+      playerId: "a0",
+      dropId: team + "4",
+      tier: "reserve",
+      windowId: window._id,
+    };
+    await assert.rejects(
+      call(claim, { ...request, windowId: null }, team),
+      /Availability/,
+    );
+    await call(claim, request, team);
+    assert.equal((await read(team, tomorrow)).reserved, 1);
+    await assert.rejects(
+      call(
+        drop,
+        { ...(await read(team)).expected, playerId: team + "4" },
+        team,
+      ),
+      /committed/,
+    );
+  }
+  const settle = () => call(resolve, { windowId: window._id });
+  await settle();
+  assert.equal(get("a0")?.ownerId, null);
+  window.deadline = Date.now() - 1;
+  get("w")!.endDate = "2000-01-01";
+  get("next")!.startDate = managementDate(new Date());
+  await settle();
+  await settle();
+  const winner = String(window.winner);
+  const loser = winner === "b" ? "c" : "b";
+  assert.ok(["b", "c"].includes(winner));
+  assert.equal(get("a0")?.ownerId, "owner" + winner);
+  assert.equal(get(winner + "4")?.ownerId, null);
+  assert.equal(get(loser + "4")?.ownerId, "owner" + loser);
+  assert.equal((await read(winner)).adds, 1);
+  assert.equal(tables.bestBallTransactions!.at(-1)?.weekId, "next");
+  assert.equal((await read(loser)).adds, 0);
+  assert.equal(tables.waiverWindows!.length, 2);
+});
+
+void test("reserve drops accept a single binding bid, reserve both future adds and reopen unclaimed players", async () => {
+  const { read, call, get, tables, tomorrow } = fixture();
+  for (const i of [4, 5, 6]) {
+    await call(drop, { ...(await read()).expected, playerId: "a" + i });
+    const window = tables.waiverWindows!.at(-1)!;
+    const bid = () =>
+      read("b").then(({ expected }) =>
+        call(
+          claim,
+          {
+            ...expected,
+            playerId: "a" + i,
+            tier: "reserve",
+            windowId: window._id,
+          },
+          "b",
+        ),
+      );
+    if (i === 6) await assert.rejects(bid(), /Both adds/);
+    else await bid();
+  }
+  assert.equal((await read("b", tomorrow)).reserved, 2);
+  const [first, , third] = tables.waiverWindows!;
+  for (const w of [first!, third!]) {
+    w.deadline = Date.now() - 1;
+    await call(resolve, { windowId: w._id });
+  }
+  assert.equal(get("a4")?.ownerId, "ownerb");
+  assert.equal(get("a6")?.ownerId, null);
+  await call(
+    claim,
+    {
+      ...(await read("c")).expected,
+      playerId: "a6",
+      tier: "reserve",
+      windowId: null,
+    },
+    "c",
+  );
+  assert.equal(get("a6")?.ownerId, "ownerc");
+});
+
+void test("the management day changes at 5am Toronto time in both DST seasons", () => {
+  for (const [before, after] of [
+    ["2026-12-21T09:59Z", "2026-12-21T10:00Z"],
+    ["2026-04-06T08:59Z", "2026-04-06T09:00Z"],
+  ] as const) {
+    assert.notEqual(
+      managementDate(new Date(before)),
+      managementDate(new Date(after)),
+    );
+    assert.equal(managementDate(new Date(after)), after.slice(0, 10));
+  }
+});

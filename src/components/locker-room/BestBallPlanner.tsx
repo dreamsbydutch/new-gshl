@@ -4,6 +4,10 @@ import { useMemo, useState } from "react";
 import { TeamRosterSkeleton } from "@gshl-skeletons";
 import type { Player, TeamRosterProps } from "@gshl-types";
 import { useTeamRosterView } from "@gshl-hooks";
+import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
+import { useRosterSchedule } from "@gshl-hooks/features/useRosterSchedule";
+import { useBestBall } from "@gshl-hooks/main/useBestBall";
+import { WaiverWire } from "./WaiverWire";
 import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
 import {
   appearanceLimits,
@@ -11,16 +15,30 @@ import {
   moveLimit,
   planMove,
   reserveLimit,
+  managementDate,
+  waiverLimit,
 } from "@gshl-utils/features/best-ball-roster";
 
 export function BestBallPlanner(props: TeamRosterProps) {
   const view = useTeamRosterView(props);
-  if (view.isLoading) return <TeamRosterSkeleton />;
-  return <RosterBoard {...props} view={view} />;
+  const day = useLeagueToday(managementDate);
+  const actions = useBestBall(props.currentTeam.id, day);
+  if (view.isLoading || !actions.data) return <TeamRosterSkeleton />;
+  return (
+    <RosterBoard
+      key={actions.data.revision + "-" + actions.data.weekId}
+      {...props}
+      view={view}
+      actions={actions}
+    />
+  );
 }
 
 function RosterBoard(
-  props: TeamRosterProps & { view: ReturnType<typeof useTeamRosterView> },
+  props: TeamRosterProps & {
+    view: ReturnType<typeof useTeamRosterView>;
+    actions: ReturnType<typeof useBestBall>;
+  },
 ) {
   const {
     currentRoster: players,
@@ -28,19 +46,13 @@ function RosterBoard(
     contractedPlayerIds,
     nhlTeamByAbbr,
   } = props.view;
-  // Only a confirmed exchange changes membership. Reorder the same IDs
-  // against fresh ratings, including when undoing a previous exchange.
-  const [history, setHistory] = useState(() => [
-    {
-      ids: arrangeRoster(players).main.flatMap(({ player }) =>
-        player ? [player.id] : [],
-      ),
-      used: 0,
-    },
-  ]);
+  const { actions } = props;
+  const schedule = useRosterSchedule();
+  const { moves: used, adds, reserved, weekNum, canEdit, bids } = actions.data!;
+  const ids: string[] = actions.data!.main;
+  const [wire, setWire] = useState(false);
   const [picked, setPicked] = useState<string[]>([]);
   const [days, setDays] = useState(7);
-  const { ids, used } = history[history.length - 1]!;
   const remaining = moveLimit - used;
   const { main } = useMemo(
     () => arrangeRoster(players.filter((p) => ids.includes(p.id))),
@@ -80,6 +92,9 @@ function RosterBoard(
       );
     const selected = picked.includes(player.id);
     const disabled =
+      !canEdit ||
+      actions.pending ||
+      wire ||
       blocked ||
       !reserves.length ||
       !ids.length ||
@@ -96,6 +111,7 @@ function RosterBoard(
           showSalaries={Boolean(props.showSalaries)}
           nhlTeamByAbbr={nhlTeamByAbbr}
           seasonId={props.currentTeam.seasonId}
+          schedule={schedule.days}
           className="flex-1 grid-cols-3 grid-rows-[1fr_auto] px-1 [overflow-wrap:anywhere]"
           selection={{
             label: `${reserve ? "Promote" : "Demote"} ${player.fullName}`,
@@ -122,10 +138,47 @@ function RosterBoard(
         <h2 className="text-base font-semibold">
           Roster · {players.length}/23
         </h2>
-        <span>
-          {remaining} of {moveLimit} moves left
-        </span>
+        <span>{weekNum != null ? `Week ${weekNum}` : "No active matchup"}</span>
       </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span>
+          {remaining}/{moveLimit} moves left
+        </span>
+        <span>
+          {waiverLimit - adds - reserved}/{waiverLimit} adds left
+          {reserved > 0 && ` (${reserved} pending)`}
+        </span>
+        {canEdit && (
+          <button
+            type="button"
+            disabled={actions.pending}
+            className="min-h-11 rounded-lg bg-slate-900 px-3 font-semibold text-white"
+            onClick={() => {
+              setPicked([]);
+              actions.clearError();
+              setWire(!wire);
+            }}
+          >
+            {wire ? "Close waivers" : "Waivers"}
+          </button>
+        )}
+      </div>
+      {bids.map((b) => (
+        <p key={b.playerId} className="text-xs">
+          Pending · {b.name} · {Math.round((b.probability ?? 0) * 100)}%
+          {b.deadline && ` · ${new Date(b.deadline).toLocaleString()}`}
+        </p>
+      ))}
+      {wire && canEdit && (
+        <WaiverWire actions={actions} players={players} main={ids} />
+      )}
+      {schedule.unavailable && (
+        <p role="status" className="text-xs text-slate-500">
+          {schedule.days.length
+            ? "NHL schedule may be out of date."
+            : "NHL schedule unavailable."}
+        </p>
+      )}
       {blocked ? (
         <p role="alert">More than eight reserves. Swaps are unavailable.</p>
       ) : !remaining ? (
@@ -178,7 +231,9 @@ function RosterBoard(
               {up.map((p) => p.fullName).join(", ")}
             </p>
             {next ? (
-              <p>{remaining - up.length} moves left after this exchange.</p>
+              <p>
+                Binding exchange · {remaining - up.length} moves left afterward.
+              </p>
             ) : (
               <p>
                 {up.length !== down.length
@@ -187,22 +242,29 @@ function RosterBoard(
               </p>
             )}
           </div>
+          {actions.error && <p role="alert">{actions.error}</p>}
           <div className="flex gap-3">
             <button
               type="button"
               className="min-h-11 px-2"
-              onClick={() => setPicked([])}
+              disabled={actions.pending}
+              onClick={() => {
+                setPicked([]);
+                actions.clearError();
+              }}
             >
               Clear
             </button>
             <button
               type="button"
               className="min-h-11 flex-1 rounded-lg bg-white px-2 font-semibold text-slate-900 disabled:opacity-50"
-              disabled={!next}
+              disabled={!next || actions.pending || !canEdit}
               onClick={() => {
                 if (!next) return;
-                setHistory([...history, { ids: next, used: used + up.length }]);
-                setPicked([]);
+                void actions.exchange(
+                  up.map((p) => p.id),
+                  down.map((p) => p.id),
+                );
               }}
             >
               {next
@@ -211,17 +273,7 @@ function RosterBoard(
             </button>
           </div>
         </div>
-      ) : (
-        used > 0 && (
-          <button
-            type="button"
-            className="min-h-11 w-full rounded-lg border font-semibold"
-            onClick={() => setHistory(history.slice(0, -1))}
-          >
-            Undo last exchange
-          </button>
-        )
-      )}
+      ) : null}
       <details className="rounded-xl border border-slate-200 p-3">
         <summary className="cursor-pointer font-semibold">
           How many games count?

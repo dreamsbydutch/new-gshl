@@ -25,6 +25,7 @@ export function RosterPlayerCard({
   className,
   seasonId,
   selection,
+  schedule,
 }: {
   player: Player;
   contract?: Contract;
@@ -33,6 +34,11 @@ export function RosterPlayerCard({
   nhlTeamByAbbr: Map<string, NHLTeam>;
   className?: string;
   seasonId?: string;
+  schedule?: readonly {
+    date: string;
+    today: boolean;
+    opponents: ReadonlyMap<string, string>;
+  }[];
   selection?: {
     label: string;
     pressed: boolean;
@@ -115,6 +121,34 @@ export function RosterPlayerCard({
           {formatMoney(getDisplayedRosterSalary(playerSalary, contract))}
         </div>
       ) : null}
+      {schedule && schedule.length > 0 && (
+        <div className="col-span-3 mt-1 grid grid-cols-7 border-t border-slate-200 pt-1 text-[9px] tabular-nums leading-3">
+          {schedule.map(({ date, today, opponents }) => {
+            const opponent = opponents.get(playerNhlAbbr ?? "");
+            const team = opponent && nhlTeamByAbbr.get(opponent);
+            const label = `${date} · ${opponent ?? "No game"}`;
+            return (
+              <span
+                key={date}
+                title={label}
+                aria-label={label}
+                aria-current={today ? "date" : undefined}
+                className={cn(
+                  "flex min-w-0 flex-col items-center rounded-sm text-slate-500",
+                  today && "bg-sky-100 font-bold text-slate-950",
+                )}
+              >
+                {Number(date.slice(-2))}
+                {team ? (
+                  <NHLLogo team={team} size={12} className="max-w-full" />
+                ) : (
+                  <span className="text-[8px]">{opponent ?? "–"}</span>
+                )}
+              </span>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
