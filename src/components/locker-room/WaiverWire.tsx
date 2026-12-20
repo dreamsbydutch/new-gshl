@@ -1,8 +1,17 @@
 "use client";
 
-import { useRef, useState, type ComponentProps } from "react";
-import type { Player } from "@gshl-types";
-import { useWaivers, type useBestBall } from "@gshl-hooks/main/useBestBall";
+import Link from "next/link";
+import { useMemo, useRef, useState, type ComponentProps } from "react";
+import type { GSHLTeam, NHLTeam, Player } from "@gshl-types";
+import { useWaivers, useBestBall } from "@gshl-hooks/main/useBestBall";
+import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
+import { useRosterSchedule } from "@gshl-hooks/features/useRosterSchedule";
+import {
+  managementDate,
+  waiverLimit,
+} from "@gshl-utils/features/best-ball-roster";
+import { buildLockerRoomNavigationHref } from "@gshl-utils/features/contextual-navigation";
+import { TeamRosterSkeleton } from "@gshl-skeletons";
 import { getPlayerNhlAbbreviation } from "@gshl-utils/domain/player";
 import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
 
@@ -15,7 +24,70 @@ const filters = [
 
 const control =
   "min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm";
+
+export function WaiversPage({
+  team,
+  players,
+  nhlTeams,
+}: {
+  team: GSHLTeam;
+  players: Player[];
+  nhlTeams: NHLTeam[];
+}) {
+  const day = useLeagueToday(managementDate);
+  const actions = useBestBall(team.id, day);
+  const { data } = actions;
+  const schedule = useRosterSchedule(data?.weekId ?? null);
+  const nhlTeamByAbbr = useMemo(
+    () => new Map(nhlTeams.map((t) => [t.abbr.trim().toUpperCase(), t])),
+    [nhlTeams],
+  );
+  if (!data) return <TeamRosterSkeleton />;
+  return (
+    <section className="mx-auto max-w-md space-y-3 text-sm">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Waivers</h2>
+        <Link
+          className="inline-flex min-h-11 items-center underline"
+          href={buildLockerRoomNavigationHref("", {
+            view: "roster",
+            owner: team.ownerId,
+            season: team.seasonId,
+          })}
+        >
+          Back to roster
+        </Link>
+      </div>
+      {data.canEdit ? (
+        <>
+          <p>
+            {waiverLimit - data.adds - data.reserved}/{waiverLimit} adds left
+            {data.reserved > 0 && ` (${data.reserved} pending)`}
+          </p>
+          {schedule.unavailable && (
+            <p role="status">NHL schedule unavailable.</p>
+          )}
+          <WaiverWire
+            fullPage
+            key={data.revision + "-" + data.weekId}
+            actions={actions}
+            players={players}
+            main={data.main}
+            remaining={schedule.remaining}
+            nhlTeamByAbbr={nhlTeamByAbbr}
+            schedule={schedule.days}
+            seasonId={team.seasonId}
+          />
+        </>
+      ) : (
+        <p>Waivers are available to the team owner during an active matchup.</p>
+      )}
+    </section>
+  );
+}
+
 export function WaiverWire({
+  fullPage = false,
   actions,
   players,
   main,
@@ -26,6 +98,7 @@ export function WaiverWire({
   "nhlTeamByAbbr" | "schedule" | "seasonId"
 > & {
   actions: ReturnType<typeof useBestBall>;
+  fullPage?: boolean;
   players: Player[];
   main: string[];
   remaining?: Record<string, number>;
@@ -52,23 +125,25 @@ export function WaiverWire({
       aria-label="Waiver wire"
       className="scroll-mt-24 space-y-2"
     >
-      <div className="flex items-center justify-between">
-        <h3 className="font-semibold">
-          {target ? "Transaction" : "Available players"}
-        </h3>
-        <button
-          type="button"
-          className="min-h-11 underline"
-          disabled={actions.pending}
-          onClick={() => {
-            setTarget(target ? null : "drop");
-            setDropId("");
-            actions.clearError();
-          }}
-        >
-          {target ? "Back to list" : "Drop a player"}
-        </button>
-      </div>
+      {(fullPage || target) && (
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold">
+            {target ? "Transaction" : "Available players"}
+          </h3>
+          <button
+            type="button"
+            className="min-h-11 underline"
+            disabled={actions.pending}
+            onClick={() => {
+              setTarget(target ? null : "drop");
+              setDropId("");
+              actions.clearError();
+            }}
+          >
+            {target ? "Back to list" : "Drop a player"}
+          </button>
+        </div>
+      )}
       {target ? (
         <>
           {target !== "drop" && (
@@ -142,28 +217,30 @@ export function WaiverWire({
         </>
       ) : null}
       <div hidden={!!target} className="space-y-2">
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSearch(text.trim());
-          }}
-        >
-          <input
-            className={control}
-            type="search"
-            placeholder="Player name"
-            aria-label="Player name"
-            value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              if (!e.target.value) setSearch("");
+        {fullPage && (
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setSearch(text.trim());
             }}
-          />
-          <button className="px-2 font-medium" type="submit">
-            Search
-          </button>
-        </form>
+          >
+            <input
+              className={control}
+              type="search"
+              placeholder="Player name"
+              aria-label="Player name"
+              value={text}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (!e.target.value) setSearch("");
+              }}
+            />
+            <button className="px-2 font-medium" type="submit">
+              Search
+            </button>
+          </form>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <div
             role="group"

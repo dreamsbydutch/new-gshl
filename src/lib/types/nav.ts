@@ -24,6 +24,7 @@ export type StandingsNavigationView =
 export type LockerRoomNavigationView =
   | "overview"
   | "roster"
+  | "waivers"
   | "salary"
   | "history"
   | "trophy"

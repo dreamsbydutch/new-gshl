@@ -62,6 +62,10 @@ const TeamHistoryContainer = dynamic(
     ),
   { loading: () => <TeamHistorySkeleton /> },
 );
+const WaiversPage = dynamic(
+  () => import("./WaiverWire").then((module) => module.WaiversPage),
+  { loading: () => <TeamRosterSkeleton /> },
+);
 const BestBallPlanner = dynamic(
   () => import("./BestBallPlanner").then((module) => module.BestBallPlanner),
   { loading: () => <TeamRosterSkeleton /> },
@@ -126,12 +130,13 @@ export function LockerRoomContent() {
   );
   const isTrophyTab = selectedLockerRoomType === "trophy";
   const isRecordBookTab = selectedLockerRoomType === "recordbook";
-  const needsPlayers = isRosterView || isRecordBookTab;
+  const isWaiversView = selectedLockerRoomType === "waivers";
+  const needsPlayers = isRosterView || isRecordBookTab || isWaiversView;
   const { data: players = [], isLoading: playersLoading } = usePlayers({
     ownerId: currentTeam?.ownerId,
     enabled: needsPlayers && Boolean(currentTeam?.ownerId),
   });
-  const needsNhlTeams = isRosterView || isRecordBookTab;
+  const needsNhlTeams = isRosterView || isRecordBookTab || isWaiversView;
   const { data: nhlTeamsRaw = [], isLoading: nhlTeamsLoading } = useNHLTeams({
     enabled: needsNhlTeams,
   });
@@ -285,6 +290,14 @@ export function LockerRoomContent() {
           <span className="font-semibold">Inactive owner</span>
           {lastTeamSeason ? ` - Last team: ${lastTeamSeason.name}` : ""}
         </p>
+      )}
+      {isWaiversView && (
+        <WaiversPage
+          key={currentTeam.id}
+          team={currentTeam}
+          players={players}
+          nhlTeams={nhlTeams}
+        />
       )}
       {isRosterView && (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">

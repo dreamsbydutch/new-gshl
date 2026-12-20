@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { buildLockerRoomNavigationHref } from "@gshl-utils/features/contextual-navigation";
 import { TeamRosterSkeleton } from "@gshl-skeletons";
 import type { Player, TeamRosterProps } from "@gshl-types";
 import { useTeamRosterView } from "@gshl-hooks";
@@ -219,15 +221,27 @@ function RosterBoard(
             <span aria-hidden="true">{wire ? "▴" : "▾"}</span>
           </button>
           {wire && (
-            <WaiverWire
-              actions={actions}
-              players={players}
-              main={ids}
-              remaining={schedule.remaining}
-              nhlTeamByAbbr={nhlTeamByAbbr}
-              schedule={schedule.days}
-              seasonId={props.currentTeam.seasonId}
-            />
+            <>
+              <Link
+                href={buildLockerRoomNavigationHref("", {
+                  view: "waivers",
+                  owner: props.currentTeam.ownerId,
+                  season: props.currentTeam.seasonId,
+                })}
+                className="mb-2 flex min-h-11 items-center justify-center rounded-lg bg-slate-900 text-sm font-semibold text-white"
+              >
+                View all waivers
+              </Link>
+              <WaiverWire
+                actions={actions}
+                players={players}
+                main={ids}
+                remaining={schedule.remaining}
+                nhlTeamByAbbr={nhlTeamByAbbr}
+                schedule={schedule.days}
+                seasonId={props.currentTeam.seasonId}
+              />
+            </>
           )}
         </section>
       )}

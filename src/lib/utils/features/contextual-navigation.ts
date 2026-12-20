@@ -32,6 +32,7 @@ export const STANDINGS_NAVIGATION_VIEWS = [
 export const LOCKER_ROOM_NAVIGATION_VIEWS = [
   "overview",
   "roster",
+  "waivers",
   "salary",
   "history",
   "trophy",
