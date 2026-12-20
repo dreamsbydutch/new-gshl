@@ -1,6 +1,12 @@
 "use client";
-import { useState } from "react";
-import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
+import { useMemo, useState } from "react";
+import {
+  useMutation,
+  usePaginatedQuery,
+  useQueries,
+  useQuery,
+} from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -75,12 +81,60 @@ export function useBestBall(id: string, day: string) {
   };
 }
 
-export function useWaivers(search: string, group: "F" | "D" | "G") {
+export function useWaivers(
+  search: string,
+  group: "F" | "D" | "G" | undefined,
+  remaining?: Record<string, number>,
+) {
+  const [limit, setLimit] = useState(15);
   const page = usePaginatedQuery(
     api.bestBall.available,
-    { search, group },
+    remaining ? "skip" : { search, group },
     { initialNumItems: 15 },
   );
+  const order = useQuery(
+    api.bestBall.activeWaiverOrder,
+    remaining ? { search, group, remaining } : "skip",
+  );
+  const requests = useMemo(() => {
+    const chunks = [];
+    for (let i = 0; order && i < Math.min(limit, order.length); i += 15) {
+      chunks.push([
+        String(i),
+        {
+          query: api.bestBall.waiverCards,
+          args: { ids: order.slice(i, i + 15) },
+        },
+      ] as const);
+    }
+    return Object.fromEntries(chunks);
+  }, [order, limit]);
+  const results = useQueries(requests);
+  if (remaining) {
+    const players: FunctionReturnType<typeof api.bestBall.waiverCards> = [];
+    let loading = !order;
+    for (const key of Object.keys(requests)) {
+      const result = results[key] as
+        | FunctionReturnType<typeof api.bestBall.waiverCards>
+        | Error
+        | undefined;
+      if (result instanceof Error) throw result;
+      if (!result) {
+        loading = true;
+        break;
+      }
+      players.push(...result);
+    }
+    return {
+      players,
+      status: loading
+        ? "Loading"
+        : limit < (order?.length ?? 0)
+          ? "CanLoadMore"
+          : "Exhausted",
+      more: () => setLimit((value) => value + 15),
+    };
+  }
   return {
     players: page.results,
     status: page.status,

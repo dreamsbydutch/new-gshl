@@ -3,10 +3,11 @@
 import { useRef, useState, type ComponentProps } from "react";
 import type { Player } from "@gshl-types";
 import { useWaivers, type useBestBall } from "@gshl-hooks/main/useBestBall";
-
+import { getPlayerNhlAbbreviation } from "@gshl-utils/domain/player";
 import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
 
-const columns = [
+const filters = [
+  [undefined, "Overall"],
   ["F", "Forwards"],
   ["D", "Defense"],
   ["G", "Goalies"],
@@ -18,6 +19,7 @@ export function WaiverWire({
   actions,
   players,
   main,
+  remaining,
   ...cardProps
 }: Pick<
   ComponentProps<typeof RosterPlayerCard>,
@@ -26,7 +28,10 @@ export function WaiverWire({
   actions: ReturnType<typeof useBestBall>;
   players: Player[];
   main: string[];
+  remaining?: Record<string, number>;
 }) {
+  const [group, setGroup] = useState<(typeof filters)[number][0]>();
+  const [active, setActive] = useState(false);
   const [search, setSearch] = useState("");
   const [text, setText] = useState("");
   const panel = useRef<HTMLElement>(null);
@@ -159,30 +164,58 @@ export function WaiverWire({
             Search
           </button>
         </form>
-        <div className="grid grid-cols-3 items-start gap-1">
-          {columns.map(([group, label]) => (
-            <WaiverColumn
-              key={group}
-              group={group}
-              label={label}
-              search={search}
-              {...cardProps}
-              onChoose={(player) => {
-                setTarget(player);
-                actions.clearError();
-                panel.current?.scrollIntoView({ block: "start" });
-              }}
-            />
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            aria-label="Waiver position"
+            className="grid grow grid-cols-4 rounded-lg border bg-white p-0.5 text-xs"
+          >
+            {filters.map(([value, label]) => (
+              <button
+                type="button"
+                key={label}
+                aria-pressed={group === value}
+                onClick={() => setGroup(value)}
+                className="min-h-10 rounded-md px-1 font-medium aria-pressed:bg-slate-900 aria-pressed:text-white"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={active}
+            onClick={() => setActive(!active)}
+            title="Only players with games remaining this week"
+            className="min-h-11 rounded-lg border bg-white px-3 text-xs font-semibold aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:text-white"
+          >
+            Active
+          </button>
         </div>
+        {active && !remaining ? (
+          <p role="status">Waiting for the NHL schedule.</p>
+        ) : (
+          <WaiverList
+            key={JSON.stringify([group, active, search])}
+            group={group}
+            remaining={active ? remaining : undefined}
+            search={search}
+            {...cardProps}
+            onChoose={(player) => {
+              setTarget(player);
+              actions.clearError();
+              panel.current?.scrollIntoView({ block: "start" });
+            }}
+          />
+        )}
       </div>
     </section>
   );
 }
 
-function WaiverColumn({
+function WaiverList({
   group,
-  label,
+  remaining,
   search,
   onChoose,
   ...cardProps
@@ -190,56 +223,63 @@ function WaiverColumn({
   ComponentProps<typeof RosterPlayerCard>,
   "nhlTeamByAbbr" | "schedule" | "seasonId"
 > & {
-  group: "F" | "D" | "G";
-  label: string;
+  group?: "F" | "D" | "G";
+  remaining?: Record<string, number>;
   search: string;
   onChoose: (player: ReturnType<typeof useWaivers>["players"][number]) => void;
 }) {
-  const { players, status, more } = useWaivers(search, group);
+  const { players, status, more } = useWaivers(search, group, remaining);
   return (
-    <section aria-label={label} className="min-w-0 space-y-1">
-      <h4 className="text-center text-xs font-semibold text-slate-600">
-        {label}
-      </h4>
-      {players.map((p) => (
-        <div key={p.id} className="rounded-lg border border-slate-200 bg-white">
-          <RosterPlayerCard
-            {...cardProps}
-            className="grid-cols-3 px-1 pb-0.5 pt-1"
-            player={{
-              id: p.id,
-              fullName: p.name,
-              nhlPos: p.positions,
-              nhlTeam: p.team,
-              overallRating: p.overallRating,
-              overallRk: p.overallRk,
-            }}
-            isUnderContract={false}
-            showSalaries={false}
-            selection={{
-              label: (p.windowId ? "Bid on " : "Add ") + p.name,
-              pressed: false,
-              disabled: false,
-              onToggle: () => onChoose(p),
-            }}
-          />
-          {p.deadline && (
-            <p className="text-center text-[10px] text-amber-800">
-              Bid by {new Date(p.deadline).toLocaleDateString()}
-            </p>
-          )}
-        </div>
-      ))}
+    <section aria-label="Waiver results" className="min-w-0 space-y-2">
+      {players.map((p) => {
+        const games = remaining?.[getPlayerNhlAbbreviation(p.team) ?? ""];
+        return (
+          <div
+            key={p.id}
+            className="rounded-lg border border-slate-200 bg-white"
+          >
+            <RosterPlayerCard
+              {...cardProps}
+              className="grid-cols-3 px-2 pb-1 pt-1"
+              player={{
+                id: p.id,
+                fullName: p.name,
+                nhlPos: p.positions,
+                nhlTeam: p.team,
+                overallRating: p.overallRating,
+                overallRk: p.overallRk,
+              }}
+              isUnderContract={false}
+              showSalaries={false}
+              selection={{
+                label: (p.windowId ? "Bid on " : "Add ") + p.name,
+                pressed: false,
+                disabled: false,
+                onToggle: () => onChoose(p),
+              }}
+            />
+            {games != null && (
+              <p className="pb-1 text-center text-xs font-semibold text-emerald-800">
+                {games} {games === 1 ? "game" : "games"} left this week
+              </p>
+            )}
+            {p.deadline && (
+              <p className="text-center text-[10px] text-amber-800">
+                Bid by {new Date(p.deadline).toLocaleDateString()}
+              </p>
+            )}
+          </div>
+        );
+      })}
       {status === "Exhausted" && !players.length && (
-        <p className="text-center text-xs">No players found.</p>
+        <p className="text-center text-xs">
+          {remaining
+            ? "No matching players with games left this week."
+            : "No players found."}
+        </p>
       )}
       {status === "CanLoadMore" ? (
-        <button
-          type="button"
-          className={control}
-          aria-label={"Load 15 more " + label.toLowerCase()}
-          onClick={more}
-        >
+        <button type="button" className={control} onClick={more}>
           Load 15 more
         </button>
       ) : (

@@ -186,6 +186,30 @@ export const nhlScheduleSchema = z.object({
   ),
 });
 
+export function remainingWeeklyGames(
+  schedule: z.infer<typeof nhlScheduleSchema>,
+  today: string,
+  now: number,
+) {
+  const sunday = rosterCalendar(today).dates[6]!;
+  const counts: Record<string, number> = {};
+  for (const { date, games } of schedule.gameWeek) {
+    if (date < today || date > sunday) continue;
+    for (const game of games) {
+      if (
+        ["CNCL", "PPD"].includes(game.gameScheduleState) ||
+        !["FUT", "PRE"].includes(game.gameState) ||
+        Date.parse(game.startTimeUTC) <= now
+      )
+        continue;
+      for (const team of [game.homeTeam, game.awayTeam]) {
+        counts[team.abbrev] = (counts[team.abbrev] ?? 0) + 1;
+      }
+    }
+  }
+  return counts;
+}
+
 const playoffTeam = z.object({
   id: z.number(),
   abbrev: z.string(),

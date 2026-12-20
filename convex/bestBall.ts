@@ -13,6 +13,7 @@ import { requireOwnerOrCommissioner } from "./lib/auth";
 import { scheduleAt } from "./lib/scheduling";
 import { calculateOddsForGroup } from "./ufa";
 import { loadUfaOddsData } from "./ufaOdds";
+import { getPlayerNhlAbbreviation } from "../src/lib/utils/domain/player";
 import { selectUfaOffer } from "../src/lib/utils/features/ufa";
 import { utcTimestampToDateKey } from "./lib/timestamps";
 import type { RosterPosition } from "../src/lib/types";
@@ -340,69 +341,111 @@ function openWindow(ctx: QueryCtx, playerId: PlayerId) {
     .unique();
 }
 
+const waiverFilters = {
+  search: v.string(),
+  group: v.optional(v.union(v.literal("F"), v.literal("D"), v.literal("G"))),
+};
+
+function waiverPool(
+  ctx: QueryCtx,
+  { search: raw, group }: { search: string; group?: "F" | "D" | "G" },
+) {
+  const search = raw.trim();
+  const players = ctx.db.query("players");
+
+  const source = search
+    ? players.withSearchIndex("waiver_names", (q) =>
+        q.search("fullName", search),
+      )
+    : group
+      ? players
+          .withIndex("by_posGroup_overallRating", (q) =>
+            q.eq("posGroup", group),
+          )
+          .order("desc")
+      : players
+          .withIndex("by_isActive_overallRating", (q) => q.eq("isActive", true))
+          .order("desc");
+  const matching =
+    group && search
+      ? source.filter((q) => q.eq(q.field("posGroup"), group))
+      : source;
+  return matching
+    .filter((q) => q.eq(q.field("isActive"), true))
+    .filter((q) =>
+      q.or(q.eq(q.field("ownerId"), null), q.eq(q.field("ownerId"), undefined)),
+    )
+    .filter((q) =>
+      q.or(
+        q.eq(q.field("gshlTeamId"), null),
+        q.eq(q.field("gshlTeamId"), undefined),
+      ),
+    );
+}
+
+async function waiverCard(ctx: QueryCtx, p: Doc<"players">) {
+  const window = await openWindow(ctx, p._id);
+  return {
+    id: p._id,
+    name: p.fullName,
+    positions: p.nhlPos ?? [],
+    team: p.nhlTeam ?? [],
+    overallRating: typeof p.overallRating === "number" ? p.overallRating : null,
+    overallRk: typeof p.overallRk === "number" ? p.overallRk : null,
+    windowId: window?._id ?? null,
+    deadline: window?.deadline ?? null,
+  };
+}
+
 export const available = query({
-  args: {
-    search: v.string(),
-    group: v.optional(v.union(v.literal("F"), v.literal("D"), v.literal("G"))),
-    paginationOpts: paginationOptsValidator,
-  },
+  args: { ...waiverFilters, paginationOpts: paginationOptsValidator },
   handler: async (ctx, args) => {
     await requireOwnerOrCommissioner(ctx);
-    const search = args.search.trim();
-    const players = ctx.db.query("players");
-    const { group } = args;
-    const source = search
-      ? players.withSearchIndex("waiver_names", (q) =>
-          q.search("fullName", search),
-        )
-      : group
-        ? players
-            .withIndex("by_posGroup_overallRating", (q) =>
-              q.eq("posGroup", group),
-            )
-            .order("desc")
-        : players.withIndex("by_ownerId", (q) => q.lte("ownerId", null));
-    const matching =
-      group && search
-        ? source.filter((q) => q.eq(q.field("posGroup"), group))
-        : source;
-    const page = await matching
-      .filter((q) => q.eq(q.field("isActive"), true))
-      .filter((q) =>
-        q.or(
-          q.eq(q.field("ownerId"), null),
-          q.eq(q.field("ownerId"), undefined),
-        ),
-      )
-      .filter((q) =>
-        q.or(
-          q.eq(q.field("gshlTeamId"), null),
-          q.eq(q.field("gshlTeamId"), undefined),
-        ),
-      )
-      .paginate({
-        ...args.paginationOpts,
-        numItems: Math.min(25, args.paginationOpts.numItems),
-      });
+    const page = await waiverPool(ctx, args).paginate({
+      ...args.paginationOpts,
+      numItems: Math.min(25, args.paginationOpts.numItems),
+    });
     return {
       ...page,
-      page: await Promise.all(
-        page.page.map(async (p) => {
-          const window = await openWindow(ctx, p._id);
-          return {
-            id: p._id,
-            name: p.fullName,
-            positions: p.nhlPos ?? [],
-            team: p.nhlTeam ?? [],
-            overallRating:
-              typeof p.overallRating === "number" ? p.overallRating : null,
-            overallRk: typeof p.overallRk === "number" ? p.overallRk : null,
-            windowId: window?._id ?? null,
-            deadline: window?.deadline ?? null,
-          };
-        }),
-      ),
+      page: await Promise.all(page.page.map((p) => waiverCard(ctx, p))),
     };
+  },
+});
+
+// Keep the schedule-dependent order separate so loading more cards never rescans the pool.
+export const activeWaiverOrder = query({
+  args: { ...waiverFilters, remaining: v.record(v.string(), v.number()) },
+  handler: async (ctx, args) => {
+    await requireOwnerOrCommissioner(ctx);
+    if (!Object.values(args.remaining).some((count) => count > 0)) return [];
+    const players = await waiverPool(ctx, args).take(2000);
+    return players
+      .map((p) => ({
+        id: p._id,
+        games: args.remaining[getPlayerNhlAbbreviation(p.nhlTeam) ?? ""] ?? 0,
+        rating:
+          typeof p.overallRating === "number" ? p.overallRating : -Infinity,
+      }))
+      .filter((p) => p.games > 0)
+      .sort((a, b) => b.games - a.games || b.rating - a.rating)
+      .map((p) => p.id);
+  },
+});
+
+export const waiverCards = query({
+  args: { ids: v.array(v.id("players")) },
+  handler: async (ctx, { ids }) => {
+    await requireOwnerOrCommissioner(ctx);
+    if (ids.length > 15) throw new ConvexError("Choose up to 15 players.");
+    const cards = await Promise.all(
+      ids.map(async (id) => {
+        const player = await ctx.db.get(id);
+        if (!player?.isActive || player.ownerId || player.gshlTeamId)
+          return null;
+        return waiverCard(ctx, player);
+      }),
+    );
+    return cards.filter((card) => card !== null);
   },
 });
 

@@ -223,6 +223,7 @@ function RosterBoard(
               actions={actions}
               players={players}
               main={ids}
+              remaining={schedule.remaining}
               nhlTeamByAbbr={nhlTeamByAbbr}
               schedule={schedule.days}
               seasonId={props.currentTeam.seasonId}

@@ -4,6 +4,7 @@ import {
   nhlStandingsSchema,
   nhlDateRange,
   rosterCalendar,
+  remainingWeeklyGames,
   nhlGameSchema,
   nhlGameStatus,
   nhlScheduleSchema,
@@ -211,6 +212,51 @@ const game = nhlGameSchema.parse({
   gameScheduleState: "OK",
   awayTeam: { abbrev: "TOR", placeName: { default: "Toronto" } },
   homeTeam: { abbrev: "MTL", placeName: { default: "Montréal" } },
+});
+
+void test("remaining games include later today through Sunday and exclude games already underway", () => {
+  const schedule = {
+    gameWeek: [
+      {
+        date: "2026-01-05",
+        games: [
+          game,
+          { ...game, gameState: "LIVE" },
+          { ...game, gameState: "FINAL" },
+          { ...game, gameScheduleState: "PPD" },
+          { ...game, gameScheduleState: "CNCL" },
+        ],
+      },
+      {
+        date: "2026-01-11",
+        games: [{ ...game, startTimeUTC: "2026-01-12T01:00:00Z" }],
+      },
+      {
+        date: "2026-01-12",
+        games: [{ ...game, startTimeUTC: "2026-01-13T01:00:00Z" }],
+      },
+    ],
+  };
+  assert.deepEqual(
+    remainingWeeklyGames(
+      schedule,
+      "2026-01-05",
+      Date.parse("2026-01-05T23:59:00Z"),
+    ),
+    { TOR: 2, MTL: 2 },
+  );
+  assert.deepEqual(
+    remainingWeeklyGames(schedule, "2026-01-05", Date.parse(game.startTimeUTC)),
+    { TOR: 1, MTL: 1 },
+  );
+  assert.deepEqual(
+    remainingWeeklyGames(
+      schedule,
+      "2026-01-11",
+      Date.parse("2026-01-12T02:00:00Z"),
+    ),
+    {},
+  );
 });
 
 void test("NHL date ranges include both endpoints and preserve dates over DST and year boundaries", () => {

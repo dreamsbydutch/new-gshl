@@ -1,14 +1,28 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNHLSchedule } from "../main/useNHL";
 import { useWeeks } from "../main/useWeek";
 import { useLeagueToday } from "./useLeagueToday";
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
-import { rosterCalendar, toNHLSeasonId } from "@gshl-utils/features/nhl";
+import {
+  remainingWeeklyGames,
+  rosterCalendar,
+  toNHLSeasonId,
+} from "@gshl-utils/features/nhl";
 
 export function useRosterSchedule(weekId: string | null) {
   const today = useLeagueToday();
+  const [clock, setClock] = useState(Date.now);
+  useEffect(() => {
+    const refresh = () => setClock(Date.now());
+    const timer = window.setInterval(refresh, 60000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
   const weeks = useWeeks({ weekId: weekId ?? undefined, enabled: !!weekId });
   const week = weeks.data.find((item) => item.id === weekId);
   const start = week && normalizeDateOnlyValue(week.startDate);
@@ -47,6 +61,9 @@ export function useRosterSchedule(weekId: string | null) {
   );
   return {
     days: data?.published ? days : [],
+    remaining: data?.published
+      ? remainingWeeklyGames(data, today, clock)
+      : undefined,
     isLoading,
     unavailable: Boolean(error) || data?.published === false,
   };
