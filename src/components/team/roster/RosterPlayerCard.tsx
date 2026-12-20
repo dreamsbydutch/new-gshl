@@ -24,6 +24,7 @@ export function RosterPlayerCard({
   nhlTeamByAbbr,
   className,
   seasonId,
+  selection,
 }: {
   player: Player;
   contract?: Contract;
@@ -32,6 +33,12 @@ export function RosterPlayerCard({
   nhlTeamByAbbr: Map<string, NHLTeam>;
   className?: string;
   seasonId?: string;
+  selection?: {
+    label: string;
+    pressed: boolean;
+    disabled: boolean;
+    onToggle: () => void;
+  };
 }) {
   const playerNhlAbbr = getPlayerNhlAbbreviation(player);
   const playerNhlTeam = playerNhlAbbr
@@ -45,6 +52,23 @@ export function RosterPlayerCard({
     Number.isFinite(player.overallRating)
       ? formatNumber(player.overallRating, 2)
       : "--";
+
+  const details = (
+    <>
+      <span className="text-2xs">{player.nhlPos?.toString() ?? ""}</span>
+      <NHLLogo team={playerNhlTeam} size={16} />
+      <span
+        className={cn(
+          "max-w-fit place-self-center whitespace-nowrap rounded-lg px-2 text-2xs",
+          selection && "px-1",
+          getRosterRatingClass(player.overallRk),
+        )}
+      >
+        <span className="sr-only">Overall rating </span>
+        {ratingValue}
+      </span>
+    </>
+  );
 
   return (
     <div className={cn("grid grid-cols-2 px-2 text-center", className)}>
@@ -65,18 +89,20 @@ export function RosterPlayerCard({
         )}
         <PlayerInjuryBadge name={player.fullName} teams={player.nhlTeam} />
       </div>
-      <div className="text-2xs">{player.nhlPos?.toString() ?? ""}</div>
-      <div>
-        <NHLLogo team={playerNhlTeam} size={16} />
-      </div>
-      <div
-        className={cn(
-          "max-w-fit place-self-center rounded-lg px-2 text-2xs",
-          getRosterRatingClass(player.overallRk),
-        )}
-      >
-        OVR {ratingValue}
-      </div>
+      {selection ? (
+        <button
+          type="button"
+          aria-label={selection.label}
+          aria-pressed={selection.pressed}
+          disabled={selection.disabled}
+          onClick={selection.onToggle}
+          className="col-span-3 mt-2 grid min-h-12 w-full grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-0.5 rounded-md border border-slate-200 bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-600 enabled:cursor-pointer enabled:hover:border-sky-600 disabled:opacity-60 aria-pressed:border-current aria-pressed:bg-transparent"
+        >
+          {details}
+        </button>
+      ) : (
+        details
+      )}
       {shouldShowSalaryBadge ? (
         <div
           className={cn(

@@ -70,7 +70,7 @@ export function BestBallPlanner(props: TeamRosterProps) {
     return (
       <div
         key={player.id}
-        className={`relative min-w-0 rounded-lg border py-2 ${selected ? (reserve ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600" : "border-amber-600 bg-amber-50 ring-1 ring-amber-600") : "border-slate-200 bg-white"}`}
+        className={`flex min-w-0 flex-col rounded-lg border pb-1 pt-2 ${selected ? (reserve ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600" : "border-amber-600 bg-amber-50 ring-1 ring-amber-600") : "border-slate-200 bg-white"}`}
       >
         <RosterPlayerCard
           player={player}
@@ -79,21 +79,18 @@ export function BestBallPlanner(props: TeamRosterProps) {
           showSalaries={Boolean(props.showSalaries)}
           nhlTeamByAbbr={nhlTeamByAbbr}
           seasonId={props.currentTeam.seasonId}
-          className="px-0.5 [overflow-wrap:anywhere] [&_a]:relative [&_a]:z-10 [&_button]:relative [&_button]:z-10"
-        />
-        <button
-          type="button"
-          aria-pressed={selected}
-          aria-label={`${reserve ? "Promote" : "Demote"} ${player.fullName}`}
-          disabled={disabled}
-          onClick={() =>
-            setPicked(
-              selected
-                ? picked.filter((id) => id !== player.id)
-                : [...picked, player.id],
-            )
-          }
-          className="absolute inset-0 rounded-lg focus-visible:ring-2 focus-visible:ring-blue-600 enabled:cursor-pointer enabled:hover:ring-1 enabled:hover:ring-sky-600"
+          className="flex-1 grid-cols-3 grid-rows-[1fr_auto] px-1 [overflow-wrap:anywhere]"
+          selection={{
+            label: `${reserve ? "Promote" : "Demote"} ${player.fullName}`,
+            pressed: selected,
+            disabled,
+            onToggle: () =>
+              setPicked(
+                selected
+                  ? picked.filter((id) => id !== player.id)
+                  : [...picked, player.id],
+              ),
+          }}
         />
       </div>
     );
