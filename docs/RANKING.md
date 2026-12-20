@@ -1800,7 +1800,18 @@ The Draft Hub, trade evaluator and Calder replay share the curve in
 Twenty-five points represent one NHL season grade above the replacement
 cutoff, the first NHL player outside that season's total GSHL roster depth.
 An absent player earns zero surplus. Season grades measure outcomes. Prior
-keeper grades and ages supply the forecasts.
+keeper grades and exact ages supply the forecasts. For each forecast horizon
+and eight-point grade band, ages within two years share evidence with
+triangular weights. Sparse cells shrink toward the band's all-age mean scaled by
+the value-weighted age factor pooled across bands, with a prior of 20 observations.
+Weighted isotonic regression then requires each band's value to stay flat or
+fall with every added year of age. Ages are clamped to 18-40, and an unknown age uses 28. With 2025-26 outcomes held out, exact
+ages matched the earlier under-27, 27-31 and 32+ groups overall (root mean
+squared error 105.7 vs 106.4 points one season out). For players 32 and
+older, error fell from 100.2 to 94.9 one season out and from 79.2 to 62.5
+three seasons out. Prior strengths of 10 or 40 and age windows of one or three
+years gave similar results. Only a handful of held-out players were both 32+ and
+rated 75 or higher.
 
 The historical curve averages realized returns and estimated signing upside
 in ten groups by open pick depth. Adjacent groups are pooled when their
@@ -1811,8 +1822,9 @@ These weights are modeling choices. Existing playing rights exclude players,
 mandatory returns count fully and potential renewals reduce expected
 availability. Nearer-draft entrants can sign with their drafting franchise before the following draft. For the 2027 super draft, the seven highest-rated mandatory returners have an assumed 95% chance of being signed and unavailable for 2028. At each slot a simulated elite selection delivers its full drafted-season and signing value. Each star uses the historical one-, two- and three-year mix conditional on signing, the published drafted-player salary, a late keeper slot and a 20% annual discount. Across all draft classes, 512 repeatable simulated drafts draw uncertain entrants and select without replacement. Keeper-grade differences determine relative odds. Conditional maximum likelihood on 1,016 rated selections from the 2021 through 2026 drafts gives a five-grade advantage 3.70 times the odds against an individual rival at picks 1-3 (trained on picks 1-5), 3.17 times for the rest of round one and 1.89 times in later rounds. For the first three slots of the 2027 super draft, the portion of an elite returner's grade above the best eligible non-elite player's grade uses the steeper sensitivity fitted to historical picks 1-3. A tied or lower-rated returner gets no extra weight. This is a scenario assumption for an exceptional class. The chart reports both the favorite's probability and the chance of any of the seven returners at each slot. Scouts, injuries and owner preferences are not separate predictors. Completed choices remove the actual player before pricing later slots. Ordinary players contribute a blend of their projected production and the historical slot value, weighted toward the player as their selection becomes more certain. A recorded contract overrides the estimate. A stale signing reservation cannot exclude a mandatory returner from the projected talent pool. The evaluator separately discounts assets 20% per season.
 
-Playing forecasts group NHL histories by age and keeper grade and track one,
-two and three subsequent seasons. The third-season estimate is held constant
+Playing forecasts group NHL histories by exact age and keeper grade and
+track one, two and three subsequent seasons. Signing-term frequencies are
+stored by exact age and pool ages within two years using the same weights. The third-season estimate is held constant
 beyond that horizon. The current season grade can contribute up to half of
 the current playing estimate as the season progresses. Signing values use the
 published annual salary and a 15% RFA premium. Cap dollars are priced at the

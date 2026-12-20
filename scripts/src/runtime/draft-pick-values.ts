@@ -14,18 +14,28 @@ type Prospect = {
   salary?: number | null;
   fullName?: string;
 };
-const ageGroup = (age?: number | null) =>
-  age && age <= 26 ? 0 : age && age >= 32 ? 2 : 1;
+const [minAge, maxAge] = fit.ages as [number, number];
+// Unknown ages use 28, the middle of the league's established-player range.
+const ageIndex = (age?: number | null) =>
+  Math.min(maxAge, Math.max(minAge, age && age > 0 ? age : 28)) - minAge;
 
 // 25 points per NHL season grade above that season's league roster cutoff.
 // The forecast includes zero production for departures from the NHL.
+// Curves are fitted by exact age and fall (never rise) with age at each grade.
 export function playingPoints(grade: number, age?: number | null, horizon = 1) {
-  const values =
-    fit.value[Math.min(3, Math.max(1, horizon)) - 1]![ageGroup(age)]!;
+  const ages = fit.value[Math.min(3, Math.max(1, horizon)) - 1]!;
   const x = (grade - 49) / 8;
-  if (x < 0) return values[0]! * Math.max(0, 1 + x);
   const i = Math.min(4, Math.floor(x));
-  return values[i]! + (x - i) * (values[i + 1]! - values[i]!);
+  // Compare at the requested grade so extrapolated elite curves cannot cross.
+  return Math.min(
+    ...ages
+      .slice(0, ageIndex(age) + 1)
+      .map((values) =>
+        x < 0
+          ? values[0]! * Math.max(0, 1 + x)
+          : values[i]! + (x - i) * (values[i + 1]! - values[i]!),
+      ),
+  );
 }
 
 export const capPointsPerMillion = fit.capPointsPerMillion;
@@ -35,7 +45,16 @@ export function signingTerms(grade: number, age?: number | null, rfa = false) {
     return fit.rfaTerms.map((count) => (count + 1) / (n + 4));
   }
   const b = Math.max(0, Math.min(5, Math.floor((grade - 45) / 8)));
-  const cohort = fit.terms[ageGroup(age)]![b]!;
+  // Ages within two years contribute with triangular weights (1, 2/3, 1/3).
+  const a = ageIndex(age);
+  const cohort = [0, 0, 0, 0];
+  for (let d = -2; d <= 2; d++) {
+    const counts = fit.terms[a + d]?.[b];
+    if (counts)
+      counts.forEach((n, t) => {
+        cohort[t] = cohort[t]! + ((3 - Math.abs(d)) / 3) * n;
+      });
+  }
   // Pool adjacent grades across ages as ten prior observations. Sparse elite
   // groups should not get certainty from a single successful signing.
   const nearby = fit.terms.flatMap((a) =>

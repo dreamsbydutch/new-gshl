@@ -5,7 +5,30 @@ import {
   buildPickValues,
   draftAvailability,
   forecastSigningSlots,
+  playingPoints,
+  signingTerms,
 } from "./draft-pick-values";
+
+void test("each additional year of age can only lower projected playing points", () => {
+  for (const horizon of [1, 2, 3]) {
+    for (let grade = 40; grade <= 100; grade += 0.5) {
+      for (let age = 18; age < 42; age++) {
+        assert.ok(
+          playingPoints(grade, age + 1, horizon) <=
+            playingPoints(grade, age, horizon),
+        );
+      }
+    }
+  }
+});
+
+void test("exact age separates players a broad age band would tie", () => {
+  for (const horizon of [1, 2, 3]) {
+    assert.ok(playingPoints(89, 38, horizon) < playingPoints(89, 32, horizon));
+    assert.ok(playingPoints(89, 32, horizon) < playingPoints(89, 29, horizon));
+  }
+  assert.ok(signingTerms(81, 38)[0]! > signingTerms(81, 32)[0]!);
+});
 
 void test("keepers and signing slots are excluded while completed picks retain their place in the pool", () => {
   const picks = [
@@ -25,7 +48,7 @@ void test("keepers and signing slots are excluded while completed picks retain t
   ];
   assert.deepEqual(
     buildPickValues(picks, available, players).map((row) => row.points),
-    [1051, 535],
+    [1074, 526],
   );
   assert.deepEqual(
     buildPickValues(picks, [], []).map((row) => row.points),
