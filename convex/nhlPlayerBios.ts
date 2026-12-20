@@ -6,7 +6,7 @@ import {
   internalQuery,
   type ActionCtx,
 } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { requireServerSecret } from "./lib/auth";
 import { utcTimestampToDateKey } from "./lib/timestamps";
@@ -104,7 +104,7 @@ export const listFallbackCandidates = internalQuery({
     for (const line of statLines) {
       if (candidates.length >= limit) break;
       const player = (await ctx.db.get(
-        line.playerId,
+        line.playerId as Id<"players">,
       )) as ExistingPlayerBio | null;
       const nhlApiId = player?.nhlApiId ?? null;
       if (!player || !nhlApiId || rosterSet.has(nhlApiId)) continue;
