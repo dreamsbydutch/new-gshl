@@ -11,19 +11,24 @@ import {
   toNHLSeasonId,
 } from "@gshl-utils/features/nhl";
 
-export function useRosterSchedule(weekId: string | null) {
+export function useRosterSchedule(weekId: string | null, enabled = true) {
   const today = useLeagueToday();
   const [clock, setClock] = useState(Date.now);
   useEffect(() => {
+    if (!enabled) return;
     const refresh = () => setClock(Date.now());
+    refresh();
     const timer = window.setInterval(refresh, 60000);
     window.addEventListener("focus", refresh);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
-  const weeks = useWeeks({ weekId: weekId ?? undefined, enabled: !!weekId });
+  }, [enabled]);
+  const weeks = useWeeks({
+    weekId: weekId ?? undefined,
+    enabled: enabled && !!weekId,
+  });
   const week = weeks.data.find((item) => item.id === weekId);
   const start = week && normalizeDateOnlyValue(week.startDate);
   const end = week && normalizeDateOnlyValue(week.endDate);
@@ -36,7 +41,7 @@ export function useRosterSchedule(weekId: string | null) {
     now.getUTCFullYear() + (now.getUTCMonth() >= 6 ? 1 : 0),
   );
   const { data, error, isLoading } = useNHLSchedule(
-    weeks.isLoading ? undefined : dates[0],
+    !enabled || weeks.isLoading ? undefined : dates[0],
     dates.at(-1),
     season,
   );

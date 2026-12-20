@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { buildLockerRoomNavigationHref } from "@gshl-utils/features/contextual-navigation";
 import { TeamRosterSkeleton } from "@gshl-skeletons";
@@ -23,17 +23,55 @@ import {
   waiverLimit,
 } from "@gshl-utils/features/best-ball-roster";
 
+const cardOptions = { stats: "Stats", schedule: "Schedule" } as const;
+const preferenceKey = "gshl.roster.cardDetails";
+
+function useCardDetails() {
+  const [visible, setVisible] = useState({ stats: true, schedule: true });
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(preferenceKey);
+      if (!saved) return;
+      const value: unknown = JSON.parse(saved);
+      if (
+        value &&
+        typeof value === "object" &&
+        "stats" in value &&
+        "schedule" in value &&
+        typeof value.stats === "boolean" &&
+        typeof value.schedule === "boolean"
+      ) {
+        setVisible({ stats: value.stats, schedule: value.schedule });
+      }
+    } catch {
+      // Keep the defaults if browser storage is unavailable.
+    }
+  }, []);
+  function toggle(key: keyof typeof cardOptions) {
+    const next = { ...visible, [key]: !visible[key] };
+    setVisible(next);
+    try {
+      localStorage.setItem(preferenceKey, JSON.stringify(next));
+    } catch {
+      // The controls still work for this visit.
+    }
+  }
+  return { visible, toggle };
+}
+
 export function BestBallPlanner(props: TeamRosterProps) {
   const view = useTeamRosterView(props);
   const day = useLeagueToday(managementDate);
   const actions = useBestBall(props.currentTeam.id, day);
-  const categories = useRosterCategories();
+  const details = useCardDetails();
+  const categories = useRosterCategories(details.visible.stats);
   if (view.isLoading || !actions.data) return <TeamRosterSkeleton />;
   return (
     <RosterBoard
       key={actions.data.revision + "-" + actions.data.weekId}
       {...props}
       view={view}
+      details={details}
       categories={categories}
       actions={actions}
     />
@@ -43,6 +81,7 @@ export function BestBallPlanner(props: TeamRosterProps) {
 function RosterBoard(
   props: TeamRosterProps & {
     view: ReturnType<typeof useTeamRosterView>;
+    details: ReturnType<typeof useCardDetails>;
     categories: ReturnType<typeof useRosterCategories>;
     actions: ReturnType<typeof useBestBall>;
   },
@@ -53,11 +92,18 @@ function RosterBoard(
     contractedPlayerIds,
     nhlTeamByAbbr,
   } = props.view;
-  const { actions } = props;
-  const schedule = useRosterSchedule(actions.data!.weekId);
+  const { actions, details } = props;
   const { moves: used, adds, reserved, weekNum, canEdit, bids } = actions.data!;
   const ids: string[] = actions.data!.main;
   const [wire, setWire] = useState(false);
+  const schedule = useRosterSchedule(
+    actions.data!.weekId,
+    details.visible.schedule || wire,
+  );
+  const cardDetails = {
+    schedule: details.visible.schedule ? schedule.days : undefined,
+    categoryLookup: details.visible.stats ? props.categories.lookup : undefined,
+  };
   const [picked, setPicked] = useState<string[]>([]);
   const [days, setDays] = useState(7);
   const remaining = moveLimit - used;
@@ -118,8 +164,7 @@ function RosterBoard(
           showSalaries={Boolean(props.showSalaries)}
           nhlTeamByAbbr={nhlTeamByAbbr}
           seasonId={props.currentTeam.seasonId}
-          schedule={schedule.days}
-          categoryLookup={props.categories.lookup}
+          {...cardDetails}
           className="flex-1 grid-cols-3 grid-rows-[1fr_auto] px-1 pb-0.5 pt-1 [overflow-wrap:anywhere]"
           selection={{
             label: `${reserve ? "Promote" : "Demote"} ${player.fullName}`,
@@ -156,7 +201,28 @@ function RosterBoard(
           {waiverLimit - adds - reserved}/{waiverLimit} adds left
           {reserved > 0 && ` (${reserved} pending)`}
         </span>
-        <CategoryPeriodSelect {...props.categories} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div
+          role="group"
+          aria-label="Player card details"
+          className="flex gap-1.5"
+        >
+          {(["stats", "schedule"] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={details.visible[key]}
+              onClick={() => details.toggle(key)}
+              className="min-h-9 rounded-lg border border-slate-200 bg-white px-3 font-medium text-slate-600 focus-visible:ring-2 focus-visible:ring-blue-600 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-white"
+            >
+              {cardOptions[key]}
+            </button>
+          ))}
+        </div>
+        {details.visible.stats && (
+          <CategoryPeriodSelect {...props.categories} />
+        )}
       </div>
       {bids.map((b) => (
         <p key={b.playerId} className="text-xs">
@@ -240,13 +306,12 @@ function RosterBoard(
                 View all waivers
               </Link>
               <WaiverWire
-                categoryLookup={props.categories.lookup}
+                {...cardDetails}
                 actions={actions}
                 players={players}
                 main={ids}
                 remaining={schedule.remaining}
                 nhlTeamByAbbr={nhlTeamByAbbr}
-                schedule={schedule.days}
                 seasonId={props.currentTeam.seasonId}
               />
             </>
