@@ -202,9 +202,20 @@ export function WaiverConfirmation({
   } = selection;
   if (!target) return null;
   const bid = !!incoming?.windowId;
+  const left =
+    waiverLimit - (actions.data?.adds ?? 0) - (actions.data?.reserved ?? 0);
   return (
     <div className="sticky bottom-[calc(var(--app-primary-nav-height)+env(safe-area-inset-bottom)+0.5rem)] z-20 space-y-2 rounded-xl bg-slate-900 p-3 text-xs text-white shadow-lg lg:bottom-3">
       <div role="status" className="space-y-1">
+        {incoming && (
+          <p className="text-sm font-semibold tabular-nums">
+            {bid
+              ? "Reserves 1 add for the draw matchup"
+              : left > 0
+                ? `Adds left ${left} → ${left - 1}`
+                : "No adds left"}
+          </p>
+        )}
         {incoming && (
           <p className="font-semibold text-emerald-200">
             {bid ? "Bid on" : "Add"} {incoming.name}
@@ -221,7 +232,7 @@ export function WaiverConfirmation({
         {incoming && (
           <p>
             {bid
-              ? "Binding bid reserves one add" +
+              ? "Binding bid" +
                 (incoming.deadline
                   ? " until " + new Date(incoming.deadline).toLocaleString()
                   : "") +

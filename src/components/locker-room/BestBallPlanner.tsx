@@ -22,7 +22,7 @@ import {
   waiverLimit,
 } from "@gshl-utils/features/best-ball-roster";
 
-function AllowanceBadge({
+function AllowanceSummary({
   left,
   limit,
   label,
@@ -32,15 +32,11 @@ function AllowanceBadge({
   label: string;
 }) {
   return (
-    <span
-      className={`inline-flex min-h-11 shrink-0 flex-col items-center justify-center rounded-lg px-2.5 font-semibold ${left > 0 ? "bg-emerald-100 text-emerald-950" : "bg-amber-100 text-amber-950"}`}
-    >
-      <strong className="text-base tabular-nums leading-5">
+    <span className="whitespace-nowrap text-[11px] font-normal text-slate-500">
+      <strong className="font-semibold tabular-nums text-slate-700">
         {left}/{limit}
-      </strong>
-      <span className="text-[10px] uppercase leading-4 tracking-wide">
-        {label}
-      </span>
+      </strong>{" "}
+      {label}
     </span>
   );
 }
@@ -178,7 +174,13 @@ function RosterBoard(
       className="mx-auto max-w-md space-y-3 text-sm"
     >
       <div className="flex flex-wrap items-start gap-2">
-        <AllowanceBadge left={remaining} limit={moveLimit} label="Moves left" />
+        <div className="flex min-h-10 items-center">
+          <AllowanceSummary
+            left={remaining}
+            limit={moveLimit}
+            label="moves left"
+          />
+        </div>
         <div className="flex-1">
           <CategoryPeriodSelect {...categories} />
         </div>
@@ -225,6 +227,38 @@ function RosterBoard(
             </div>
           </section>
         ))}
+        <ul
+          aria-label="Roster legend"
+          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-slate-200 px-1 pt-2 text-[10px] font-medium text-slate-600"
+        >
+          {[
+            ["Signed player", "border-green-300 bg-green-50"],
+            ["Open spot", "border-dashed border-slate-400"],
+            ...(cardDetails.schedule?.length
+              ? [["Today", "border-sky-200 bg-sky-100"]]
+              : []),
+            ...(picked.length || replacing
+              ? [
+                  [
+                    replacing ? "Add" : "Promote",
+                    "border-2 border-emerald-600 bg-emerald-50",
+                  ],
+                  [
+                    replacing ? "Drop" : "Demote",
+                    "border-2 border-amber-600 bg-amber-50",
+                  ],
+                ]
+              : []),
+          ].map(([label, color]) => (
+            <li key={label} className="inline-flex items-center gap-1">
+              <span
+                aria-hidden="true"
+                className={`size-3 rounded-[3px] border ${color}`}
+              />
+              {label}
+            </li>
+          ))}
+        </ul>
       </div>
       <section className="-mx-1.5 rounded-2xl border border-amber-200 bg-brown-50 px-0.5 py-2 sm:mx-0 sm:px-2">
         <h3 className="mb-2 px-1.5 font-semibold sm:px-0">
@@ -254,10 +288,10 @@ function RosterBoard(
             {reserved > 0 && (
               <span className="text-xs text-slate-600">{reserved} pending</span>
             )}
-            <AllowanceBadge
+            <AllowanceSummary
               left={waiverLimit - adds - reserved}
               limit={waiverLimit}
-              label="Adds left"
+              label="adds left"
             />
             <span aria-hidden="true">{wire ? "▴" : "▾"}</span>
           </button>
@@ -295,6 +329,24 @@ function RosterBoard(
       {picked.length > 0 ? (
         <div className="sticky bottom-[calc(var(--app-primary-nav-height)+env(safe-area-inset-bottom)+0.5rem)] z-20 space-y-2 rounded-xl bg-slate-900 p-3 text-xs text-white shadow-lg lg:bottom-3">
           <div role="status" className="space-y-1">
+            <p className="text-sm font-semibold tabular-nums">
+              Moves left {remaining}
+              {(next !== null || up.length !== down.length) && (
+                <> → {remaining - Math.max(up.length, down.length)}</>
+              )}
+              {up.length !== down.length && (
+                <span className="text-xs font-normal text-slate-300">
+                  {" "}
+                  if paired
+                </span>
+              )}
+              {next && (
+                <span className="text-xs font-normal text-slate-300">
+                  {" "}
+                  · Binding exchange
+                </span>
+              )}
+            </p>
             <p>
               <strong className="text-amber-200">↓ Down ({down.length})</strong>{" "}
               {down.map((p) => p.fullName).join(", ")}
@@ -303,11 +355,7 @@ function RosterBoard(
               <strong className="text-emerald-200">↑ Up ({up.length})</strong>{" "}
               {up.map((p) => p.fullName).join(", ")}
             </p>
-            {next ? (
-              <p>
-                Binding exchange · {remaining - up.length} moves left afterward.
-              </p>
-            ) : (
+            {!next && (
               <p>
                 {up.length !== down.length
                   ? `Select ${Math.abs(up.length - down.length)} more from ${up.length > down.length ? "the lineup" : "reserves"}.`

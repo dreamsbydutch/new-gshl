@@ -5,6 +5,8 @@ import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 import type * as TradeBlockModule from "../src/components/team/TradeBlock";
+import type * as DialogModule from "../src/components/team/TradeAssetDialog";
+import type { TradeAsset } from "../src/lib/types/trades";
 
 // Node renders this fixture without the Next.js image loader.
 const loadComponent = createRequire(import.meta.url);
@@ -16,11 +18,96 @@ const { TradeListingRows } = loadComponent(
   "../src/components/team/TradeBlock.tsx",
 ) as typeof TradeBlockModule;
 
+const { TradeAssetDialog } = loadComponent(
+  "../src/components/team/TradeAssetDialog.tsx",
+) as typeof DialogModule;
+
+void test("a player and pick selected across tabs submit together with independent notes", async () => {
+  Object.assign(globalThis, { React });
+  const candidates = [
+    {
+      playerId: "skater",
+      fullName: "A Player",
+      nhlPos: ["C"],
+      nhlTeam: ["TOR"],
+      listingId: null,
+    },
+    {
+      pickId: "pick",
+      fullName: "Round 1",
+      seasonId: "next",
+      draft: "Next draft",
+      listingId: null,
+    },
+  ] as unknown as TradeAsset[];
+  const writes: unknown[] = [];
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(
+      React.createElement(TradeAssetDialog, {
+        mode: "add",
+        candidates,
+        pending: false,
+        onClose: () => undefined,
+        onSave: async (items) => {
+          writes.push(items);
+        },
+      }),
+    );
+  });
+  function click(label: string) {
+    const button = renderer.root
+      .findAllByType("button")
+      .find(
+        (b) =>
+          b.findAll((n) => n.children.includes(label)).length ||
+          b.children.includes(label),
+      );
+    assert.ok(button, label);
+    act(() => {
+      (button.props.onClick as () => void)();
+    });
+  }
+  try {
+    click("A Player");
+    click("Draft picks");
+    click("Round 1");
+    click("Add notes");
+    const inputs = renderer.root.findAllByType("textarea");
+    assert.equal(inputs.length, 2);
+    inputs.forEach((input, index) => {
+      const change = input.props.onChange as (event: {
+        target: { value: string };
+      }) => void;
+      act(() =>
+        change({ target: { value: index ? "Future picks" : "Need D" } }),
+      );
+    });
+    assert.equal(writes.length, 0);
+    const submit = renderer.root
+      .findAllByType("button")
+      .find((b) => b.children.includes("Add to block (2)"));
+    assert.ok(submit);
+    await act(async () => {
+      (submit.props.onClick as () => void)();
+    });
+    assert.deepEqual(writes, [
+      [
+        { playerId: "skater", note: "Need D" },
+        { pickId: "pick", note: "Future picks" },
+      ],
+    ]);
+  } finally {
+    act(() => renderer.unmount());
+  }
+});
+
 void test("trade listings link same-name players by player ID beside the listing actions", () => {
   Object.assign(globalThis, { React });
   const listings = ["one", "two"].map((id) => ({
     listingId: "listing-" + id,
     playerId: "player-" + id,
+    nhlApiId: null,
     ownerId: "owner-" + id,
     fullName: "Alex Smith",
     posGroup: "F" as const,
@@ -44,23 +131,35 @@ void test("trade listings link same-name players by player ID beside the listing
         React.createElement(TradeListingRows, {
           listings,
           nhlTeams: [],
+          viewer: "owner-one",
+          onTrade: () => assert.fail("Unexpected trade"),
           onEdit: () => assert.fail("Unexpected edit"),
           onRemove: () => assert.fail("Unexpected removal"),
         }),
       );
     });
-    for (const [i, article] of renderer.root
-      .findAllByType("article")
-      .entries()) {
-      const trigger = article
-        .findByType("h4")
-        .findByProps({ playerId: listings[i]!.playerId });
+    const body = renderer.root.findByType("tbody");
+    for (const [i, article] of body.findAllByType("tr").entries()) {
+      const trigger = article.findByProps({ playerId: listings[i]!.playerId });
       const button = trigger.findByType("button");
       assert.equal(button.props["aria-haspopup"], "dialog");
-      assert.equal(button.props.children, "Alex Smith");
-      assert.equal(article.findAllByType("button").length, 3);
+      assert.equal(
+        button.props["aria-label"],
+        "View Alex Smith's player profile",
+      );
+      assert.equal(article.findAllByType("button").length, i === 0 ? 3 : 2);
+      assert.equal(
+        article.findAllByType("td").at(-1)?.findByType("span").children[0],
+        "Open to offers",
+      );
+      assert.ok(
+        article.findByProps({
+          "aria-label":
+            (i === 0 ? "Remove " : "Start trade for ") + "Alex Smith",
+        }),
+      );
     }
-    assert.equal(renderer.root.findAllByType("article").length, 2);
+    assert.equal(body.findAllByType("tr").length, 2);
   } finally {
     act(() => renderer?.unmount());
   }
