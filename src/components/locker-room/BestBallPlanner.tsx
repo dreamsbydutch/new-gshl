@@ -37,6 +37,14 @@ function AllowanceSummary({
         {left}/{limit}
       </strong>{" "}
       {label}
+      <span
+        className={
+          label === "moves" ? "[@container(max-width:329px)]:sr-only" : ""
+        }
+      >
+        {" "}
+        left
+      </span>
     </span>
   );
 }
@@ -173,18 +181,9 @@ function RosterBoard(
       aria-label="Best-ball roster planner"
       className="mx-auto max-w-md space-y-3 text-sm"
     >
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="flex min-h-10 items-center">
-          <AllowanceSummary
-            left={remaining}
-            limit={moveLimit}
-            label="moves left"
-          />
-        </div>
-        <div className="flex-1">
-          <CategoryPeriodSelect {...categories} />
-        </div>
-      </div>
+      <CategoryPeriodSelect {...categories}>
+        <AllowanceSummary left={remaining} limit={moveLimit} label="moves" />
+      </CategoryPeriodSelect>
       {bids.map((b) => (
         <p key={b.playerId} className="text-xs">
           Pending · {b.name} · {Math.round((b.probability ?? 0) * 100)}%
@@ -291,7 +290,7 @@ function RosterBoard(
             <AllowanceSummary
               left={waiverLimit - adds - reserved}
               limit={waiverLimit}
-              label="adds left"
+              label="adds"
             />
             <span aria-hidden="true">{wire ? "▴" : "▾"}</span>
           </button>
