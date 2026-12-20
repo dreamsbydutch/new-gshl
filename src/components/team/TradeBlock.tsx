@@ -11,8 +11,7 @@ import {
 } from "lucide-react";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
-import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
-import { useAuthSession, useNHLTeams, useToast } from "@gshl-hooks";
+import { useNHLTeams, useToast } from "@gshl-hooks";
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
 import type { TradeAsset } from "@gshl-lib/types/trades";
 import type { GSHLTeam, NHLTeam } from "@gshl-types";
@@ -20,7 +19,6 @@ import { Button, Skeleton } from "@gshl-ui";
 import {
   findNhlTeamByAbbreviation,
   formatNumber,
-  buildLockerRoomNavigationHref,
   getPlayerNhlAbbreviation,
 } from "@gshl-utils";
 import {
@@ -30,8 +28,6 @@ import {
   type indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
-import { buildTradeBlockWhatsAppShareMessage } from "@gshl-utils/features/whatsapp-messages";
-import { canShareOwnerContent } from "@gshl-utils/features/whatsapp-share";
 import { TradeAssetDialog } from "./TradeAssetDialog";
 
 const filters = [
@@ -47,7 +43,6 @@ export function TradeBlock({
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
 }) {
-  const { session } = useAuthSession();
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
@@ -119,24 +114,12 @@ export function TradeBlock({
             {listings.length}
           </span>
         </h2>
-        <div className="flex items-center gap-2">
-          {canShareOwnerContent(session?.user.role) && listings.length > 0 && (
-            <WhatsAppShareButton
-              label="Share"
-              message={buildTradeBlockWhatsAppShareMessage(listings)}
-              path={buildLockerRoomNavigationHref("", {
-                view: "tradeBlock",
-                owner: currentTeam.ownerId,
-              })}
-            />
-          )}
-          {canManage && (
-            <Button size="sm" onClick={() => setDialog({ mode: "add" })}>
-              <Plus size={16} />
-              Add to block
-            </Button>
-          )}
-        </div>
+        {canManage && (
+          <Button size="sm" onClick={() => setDialog({ mode: "add" })}>
+            <Plus size={16} />
+            Add to block
+          </Button>
+        )}
       </header>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border bg-white px-3 text-slate-500">
