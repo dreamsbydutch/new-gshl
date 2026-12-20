@@ -22,6 +22,83 @@ const { TradeAssetDialog } = loadComponent(
   "../src/components/team/TradeAssetDialog.tsx",
 ) as typeof DialogModule;
 
+void test("add picker sorts without losing selected players or changing their badges", () => {
+  Object.assign(globalThis, { React });
+  const candidates = [
+    ["A Zed", "D", 80],
+    ["B Bell", "G", 90],
+    ["C Cole", "F", 60],
+    ["D Adams", "F", 70],
+  ].map(([fullName, posGroup, overallRating]) => ({
+    fullName,
+    playerId: fullName,
+    posGroup,
+    overallRating,
+    nhlTeam: [],
+    nhlPos: [],
+  })) as unknown as TradeAsset[];
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(
+      React.createElement(TradeAssetDialog, {
+        mode: "add",
+        candidates,
+        pending: false,
+        onClose: () => undefined,
+        onSave: async () => undefined,
+        ratingLookup: (id) =>
+          id === "B Bell"
+            ? undefined
+            : {
+                value: id === "C Cole" ? 95 : id === "A Zed" ? 70 : 60,
+                rank: 1,
+                group: "F",
+              },
+      }),
+    );
+  });
+  const names = () =>
+    renderer.root
+      .findAllByType("span")
+      .flatMap((span) =>
+        span.children.filter((child) =>
+          candidates.some((row) => row.fullName === child),
+        ),
+      );
+  function change(value: string) {
+    const select = renderer.root.findByType("select");
+    act(() =>
+      (select.props.onChange as (e: { target: { value: string } }) => void)({
+        target: { value },
+      }),
+    );
+  }
+  try {
+    assert.deepEqual(names(), ["B Bell", "A Zed", "D Adams", "C Cole"]);
+    const cole = () =>
+      renderer.root
+        .findAllByType("button")
+        .find((b) => b.findAll((n) => n.children.includes("C Cole")).length)!;
+    act(() => (cole().props.onClick as () => void)());
+    change("alpha");
+    assert.deepEqual(names(), ["D Adams", "B Bell", "C Cole", "A Zed"]);
+    change("season");
+    assert.deepEqual(names(), ["C Cole", "A Zed", "D Adams", "B Bell"]);
+    change("position");
+    assert.deepEqual(names(), ["D Adams", "C Cole", "A Zed", "B Bell"]);
+    assert.deepEqual(
+      renderer.root.findAllByType("h3").map((h) => h.children[0]),
+      ["Forwards", "Defense", "Goalies"],
+    );
+    assert.equal(cole().props["aria-pressed"], true);
+    assert.ok(
+      cole().findByProps({ title: "Superstar" }).children.includes("95"),
+    );
+  } finally {
+    act(() => renderer.unmount());
+  }
+});
+
 void test("a player and pick selected across tabs submit together with independent notes", async () => {
   Object.assign(globalThis, { React });
   const candidates = [

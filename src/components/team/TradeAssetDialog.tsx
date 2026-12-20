@@ -14,7 +14,13 @@ import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import type { indexRosterRatings } from "@gshl-utils/features/roster-categories";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import type { TradeAsset } from "@gshl-lib/types/trades";
-import { TRADE_BLOCK_NOTE_LIMIT } from "@gshl-utils/features/trade-block";
+import {
+  TRADE_BLOCK_NOTE_LIMIT,
+  playerSortOptions,
+  positionGroups,
+  sortTradePlayers,
+  tradePositionIndex,
+} from "@gshl-utils/features/trade-block";
 
 function idOf(row: TradeAsset) {
   return "pickId" in row ? row.pickId : row.playerId;
@@ -48,6 +54,7 @@ export function TradeAssetDialog({
   const edit = mode === "edit";
   const [review, setReview] = useState(edit);
   const [tab, setTab] = useState("players");
+  const [sort, setSort] = useState<keyof typeof playerSortOptions>("overall");
   const [selected, setSelected] = useState<string[]>(
     edit && target ? [idOf(target)] : [],
   );
@@ -73,17 +80,13 @@ export function TradeAssetDialog({
   const chosen = available.filter((row) => selected.includes(idOf(row)));
   const changed =
     (mode !== "add" && !target) || chosen.length !== selected.length;
-  const visible = available.filter((row) =>
-    tab === "players" ? "playerId" in row : "pickId" in row,
-  );
-  if (mode === "add" && tab === "players") {
-    visible.sort((a, b) =>
-      "playerId" in a && "playerId" in b
-        ? (b.overallRating ?? -Infinity) - (a.overallRating ?? -Infinity) ||
-          a.fullName.localeCompare(b.fullName)
-        : 0,
-    );
-  }
+  const sortingPlayers = mode === "add" && tab === "players";
+  const players = available.filter((row) => "playerId" in row);
+  const visible: TradeAsset[] = sortingPlayers
+    ? sortTradePlayers(players, sort, ratingLookup)
+    : tab === "players"
+      ? players
+      : available.filter((row) => "pickId" in row);
   const proposal =
     trade && target && chosen.length
       ? [
@@ -160,11 +163,11 @@ export function TradeAssetDialog({
           )}
           {!review && (
             <>
-              <p className="mb-2 mt-1 text-xs text-slate-600">
-                {trade
-                  ? "Choose what to offer in return."
-                  : "Players are sorted by overall talent. Badges show this season’s NHL rating."}
-              </p>
+              {trade && (
+                <p className="mb-2 mt-1 text-xs text-slate-600">
+                  Choose what to offer in return.
+                </p>
+              )}
               <div
                 role="group"
                 aria-label="Available assets"
@@ -186,11 +189,36 @@ export function TradeAssetDialog({
                   </button>
                 ))}
               </div>
+              {sortingPlayers && (
+                <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">
+                  <label className="flex shrink-0 items-center gap-1">
+                    Sort by
+                    <select
+                      value={sort}
+                      onChange={(event) =>
+                        setSort(
+                          event.target.value as keyof typeof playerSortOptions,
+                        )
+                      }
+                      className="h-9 rounded-lg border bg-white px-1 font-medium text-slate-900"
+                    >
+                      {Object.entries(playerSortOptions).map(([key, label]) => (
+                        <option key={key} value={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <span className="text-right text-[11px]">
+                    Badges show season ratings
+                  </span>
+                </div>
+              )}
             </>
           )}
         </header>
         <div
-          key={review ? "review" : tab}
+          key={review ? "review" : sortingPlayers ? sort : tab}
           className="min-h-0 space-y-2 overflow-y-auto overscroll-contain p-4"
         >
           {changed ? (
@@ -224,6 +252,17 @@ export function TradeAssetDialog({
                 const tier = playerRatingTier(rating?.rank, rating?.group);
                 return (
                   <div key={id}>
+                    {sortingPlayers &&
+                      sort === "position" &&
+                      player &&
+                      (!prev ||
+                        !("playerId" in prev) ||
+                        tradePositionIndex(prev) !==
+                          tradePositionIndex(player)) && (
+                        <h3 className="mb-2 mt-3 text-xs font-bold uppercase tracking-wide text-slate-500">
+                          {positionGroups[tradePositionIndex(player)]}
+                        </h3>
+                      )}
                     {"pickId" in row &&
                       (!prev ||
                         !("pickId" in prev) ||
