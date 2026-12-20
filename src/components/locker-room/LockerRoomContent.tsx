@@ -19,7 +19,12 @@ import {
   useContractData,
   useTeamAwards,
 } from "@gshl-hooks";
-import { getOwnerTeamIds, resolveSalaryCapSeason } from "@gshl-utils";
+import {
+  buildCurrentRoster,
+  getOwnerTeamIds,
+  resolveSalaryCapSeason,
+} from "@gshl-utils";
+import { BestBallPlanner } from "./BestBallPlanner";
 import { isRosterSigningWindowOpen } from "@gshl-utils/features/roster-signing-window";
 import { resolveUfaSigningSeason } from "@gshl-utils/features/ufa-deadline";
 import {
@@ -99,6 +104,7 @@ const TradeBlock = dynamic(
 export function LockerRoomContent() {
   const { session } = useAuthSession();
   const [capView, setCapView] = useState("contracts");
+  const [planning, setPlanning] = useState(false);
   const { selectedSeason, currentSeason, defaultSeason, seasons } =
     useSeasonState();
   const contextSeason = selectedSeason ?? currentSeason ?? defaultSeason;
@@ -296,13 +302,44 @@ export function LockerRoomContent() {
       {isRosterView && (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <div className="min-w-0">
-            <TeamRoster
-              players={players}
-              contracts={rosterContracts}
-              currentTeam={currentTeam}
-              showSalaries={showRosterSalaries}
-              showContractIcons
-            />
+            {!isInactiveOwner && selectedLockerRoomType === "roster" && (
+              <div
+                className="mb-4 flex rounded-xl bg-slate-100 p-1"
+                role="group"
+                aria-label="Roster format"
+              >
+                {["Current roster", "Best-ball preview"].map((label, index) => (
+                  <button
+                    key={label}
+                    type="button"
+                    aria-pressed={planning === Boolean(index)}
+                    className="min-h-11 flex-1 rounded-lg text-sm text-slate-600 aria-pressed:bg-white aria-pressed:font-semibold aria-pressed:text-slate-950 aria-pressed:shadow-sm"
+                    onClick={() => setPlanning(Boolean(index))}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {planning &&
+            !isInactiveOwner &&
+            selectedLockerRoomType === "roster" ? (
+              <BestBallPlanner
+                key={JSON.stringify([
+                  currentTeam.id,
+                  ...players.map((p) => [p.id, p.nhlPos]).sort(),
+                ])}
+                players={buildCurrentRoster(players, currentTeam)}
+              />
+            ) : (
+              <TeamRoster
+                players={players}
+                contracts={rosterContracts}
+                currentTeam={currentTeam}
+                showSalaries={showRosterSalaries}
+                showContractIcons
+              />
+            )}
           </div>
           <div
             className={
