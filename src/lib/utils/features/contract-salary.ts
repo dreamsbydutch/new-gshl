@@ -1,8 +1,5 @@
 import type { PlayerNhlSalaryRow } from "@gshl-types";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+import { isRecord } from "../core/data";
 
 function identifier(value: unknown): string {
   return typeof value === "string" || typeof value === "number"

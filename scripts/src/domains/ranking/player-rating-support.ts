@@ -110,27 +110,8 @@ export function hasFlag(args: string[], flagName: string): boolean {
   return toBoolean(envValue, true);
 }
 
-export function toTrimmedString(value: unknown): string {
-  if (value === undefined || value === null) return "";
-  if (typeof value === "object" || typeof value === "symbol") return "";
-  if (typeof value === "string") return value.trim();
-  if (
-    typeof value === "number" ||
-    typeof value === "boolean" ||
-    typeof value === "bigint"
-  ) {
-    return value.toString().trim();
-  }
-  return "";
-}
-
-export function toBoolean(value: unknown, fallback: boolean): boolean {
-  const normalized = toTrimmedString(value).toLowerCase();
-  if (!normalized) return fallback;
-  if (["1", "true", "yes", "on"].includes(normalized)) return true;
-  if (["0", "false", "no", "off"].includes(normalized)) return false;
-  return fallback;
-}
+import { toBoolean, toTrimmedString } from "../../utils/data";
+export { toBoolean, toTrimmedString };
 
 function getNpmConfigEnvKey(flagName: string): string | null {
   const normalized = toTrimmedString(flagName);

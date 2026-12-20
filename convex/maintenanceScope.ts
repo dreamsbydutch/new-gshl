@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
 import { invalidateDay } from "./lib/activityDays";
+import { requireServerSecret } from "./lib/auth";
 import { ratingSeasonYear } from "./lib/ratingSeasonYear";
 import {
   gshlPerformanceRating,
@@ -87,13 +88,6 @@ function diagnosticValue(value: unknown): string {
     return String(value);
   }
   return value === null || value === undefined ? "" : JSON.stringify(value);
-}
-
-function requireServerSecret(serverSecret: string) {
-  const expected = process.env.CONVEX_SERVER_SECRET;
-  if (!expected || serverSecret !== expected) {
-    throw new Error("Unauthorized server request");
-  }
 }
 
 function dailyIdentity(player: Record<string, unknown> & { _id: string }) {

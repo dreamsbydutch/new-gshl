@@ -1,4 +1,4 @@
-import { toNumber } from "../core/data";
+import { toNullableNumber } from "../core/data";
 
 export type NhlOverall = {
   playerId: string;
@@ -34,15 +34,4 @@ export function rosterGrades(
     overallRating,
     overallRk: ranks.get(overallRating)!,
   }));
-}
-
-function toNullableNumber(
-  value: string | number | null | undefined,
-): number | null {
-  if (value === null || value === undefined || value === "") {
-    return null;
-  }
-
-  const parsed = toNumber(value, Number.NaN);
-  return Number.isFinite(parsed) ? parsed : null;
 }

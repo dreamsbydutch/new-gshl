@@ -1,41 +1,25 @@
 "use client";
 
-import { Component, type ReactNode } from "react";
-import { Button, Input, Select } from "@gshl-ui";
+import { Button, ErrorBoundary, Input, Select } from "@gshl-ui";
 import { useAccountsManagement } from "@gshl-hooks/features/useAccountsManagement";
 import { accountMoney } from "@gshl-lib/utils/features/accounts";
 import type { AccountEntryKind } from "@gshl-lib/types/accounts";
 
-class AccountsErrorBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    if (this.state.failed)
-      return (
+export function AccountsManagement() {
+  return (
+    <ErrorBoundary
+      fallback={(_error, reset) => (
         <div role="alert" className="space-y-3 rounded-lg border p-6">
           <p>
             Accounts could not be loaded. An active commissioner account is
             required.
           </p>
-          <Button onClick={() => this.setState({ failed: false })}>
-            Try again
-          </Button>
+          <Button onClick={reset}>Try again</Button>
         </div>
-      );
-    return this.props.children;
-  }
-}
-
-export function AccountsManagement() {
-  return (
-    <AccountsErrorBoundary>
+      )}
+    >
       <AccountsPanel />
-    </AccountsErrorBoundary>
+    </ErrorBoundary>
   );
 }
 

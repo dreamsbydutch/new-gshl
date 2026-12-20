@@ -21,6 +21,11 @@ export function HistoryMatchupList({
   teams: TeamHistoryTeamSummary[];
   teamInfo: GSHLTeam;
 }) {
+  const ownerTeamsById = new Map(
+    teams
+      .filter((team) => team.ownerId === teamInfo.ownerId)
+      .map((team) => [team.id, team]),
+  );
   return (
     <div className="mx-auto mb-4 w-full max-w-5xl">
       {rows.length === 0 && (
@@ -31,12 +36,9 @@ export function HistoryMatchupList({
       <TeamScheduleHeader />
       <div>
         {rows.map(({ matchup, showSeasonDivider }, index) => {
-          const historicalTeam = teams.find(
-            (team) =>
-              team.ownerId === teamInfo.ownerId &&
-              (team.id === matchup.homeTeamId ||
-                team.id === matchup.awayTeamId),
-          );
+          const historicalTeam =
+            ownerTeamsById.get(matchup.homeTeamId) ??
+            ownerTeamsById.get(matchup.awayTeamId);
 
           if (!historicalTeam) return null;
 

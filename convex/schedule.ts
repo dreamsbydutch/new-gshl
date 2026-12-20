@@ -20,7 +20,6 @@ import {
   projectTeamScheduleRows,
   projectTeamScheduleTeam,
 } from "./lib/teamScheduleProjection";
-import { projectMatchupTeamWeekStats } from "./lib/matchupProjection";
 import { toUtcTimestamp, utcTimestampToDateKey } from "./lib/timestamps";
 import {
   validateCalendarDates,
@@ -735,49 +734,6 @@ export const teamSchedule = query({
       matchups: projectTeamScheduleRows(matchupRows, weeks),
       teams: projectedTeams,
       seasonCategories: season?.categories ?? [],
-    };
-  },
-});
-
-/** Lazily returns only the two category rows for one expanded schedule item. */
-export const teamScheduleStats = query({
-  args: {
-    seasonId: v.id("seasons"),
-    weekId: v.id("weeks"),
-    homeTeamId: v.id("teams"),
-    awayTeamId: v.id("teams"),
-  },
-  handler: async (ctx, args) => {
-    const [homeStats, awayStats] = await Promise.all([
-      ctx.db
-        .query("teamWeekStatLines")
-        .withIndex("by_seasonId_weekId_gshlTeamId", (q) =>
-          q
-            .eq("seasonId", args.seasonId)
-            .eq("weekId", args.weekId)
-            .eq("gshlTeamId", args.homeTeamId),
-        )
-        .order("desc")
-        .first(),
-      ctx.db
-        .query("teamWeekStatLines")
-        .withIndex("by_seasonId_weekId_gshlTeamId", (q) =>
-          q
-            .eq("seasonId", args.seasonId)
-            .eq("weekId", args.weekId)
-            .eq("gshlTeamId", args.awayTeamId),
-        )
-        .order("desc")
-        .first(),
-    ]);
-
-    return {
-      updatedAt: {
-        home: homeStats ? toUtcTimestamp(homeStats.updatedAt) : null,
-        away: awayStats ? toUtcTimestamp(awayStats.updatedAt) : null,
-      },
-      home: homeStats ? projectMatchupTeamWeekStats(homeStats) : null,
-      away: awayStats ? projectMatchupTeamWeekStats(awayStats) : null,
     };
   },
 });

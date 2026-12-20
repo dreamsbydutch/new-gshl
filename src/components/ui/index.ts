@@ -8,11 +8,14 @@
 export { Button, buttonVariants } from "./ButtonPrimitive";
 export type { ButtonProps } from "@gshl-types";
 
+// Error Boundary
+export { ErrorBoundary } from "./ErrorBoundaryPrimitive";
+export type { ErrorBoundaryProps } from "@gshl-types";
+
 // Form Controls
 export { Input } from "./InputPrimitive";
-export { Label } from "./LabelPrimitive";
 export { Select } from "./SelectPrimitive";
-export type { InputProps, LabelProps, SelectProps } from "@gshl-types";
+export type { InputProps, SelectProps } from "@gshl-types";
 
 // Dropdown Menu Components
 export {
@@ -32,9 +35,6 @@ export {
   DropdownMenuSubTrigger,
   DropdownMenuRadioGroup,
 } from "./DropdownMenuPrimitive";
-
-// Loading Components
-export { LoadingSpinner } from "./LoadingSpinnerPrimitive";
 
 // Popover Components
 export {

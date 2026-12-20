@@ -1,5 +1,7 @@
 import { mutation } from "./_generated/server";
 import { v } from "convex/values";
+import { requireServerSecret } from "./lib/auth";
+import { canonicalEqual } from "./lib/canonicalJson";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
 
 const tables = new Set([
@@ -15,16 +17,6 @@ const tables = new Set([
   "teamSeasonStatLines",
 ]);
 type Row = Record<string, unknown>;
-function canonical(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonical);
-  return value && typeof value === "object"
-    ? Object.fromEntries(
-        Object.entries(value)
-          .sort(([a], [b]) => a.localeCompare(b))
-          .map(([k, v]) => [k, canonical(v)]),
-      )
-    : value;
-}
 const withoutUpdateTimestamp = (value: unknown) =>
   value && typeof value === "object" && !Array.isArray(value)
     ? Object.fromEntries(
@@ -32,8 +24,7 @@ const withoutUpdateTimestamp = (value: unknown) =>
       )
     : value;
 const equal = (a: unknown, b: unknown) =>
-  JSON.stringify(canonical(withoutUpdateTimestamp(a))) ===
-  JSON.stringify(canonical(withoutUpdateTimestamp(b)));
+  canonicalEqual(withoutUpdateTimestamp(a), withoutUpdateTimestamp(b));
 
 /** Operator-only accounting/source-team correction with full-row optimistic concurrency. */
 export const applyBatch = mutation({
@@ -50,11 +41,10 @@ export const applyBatch = mutation({
     ),
   },
   handler: async (ctx, args) => {
-    if (
-      !process.env.CONVEX_SERVER_SECRET ||
-      args.serverSecret !== process.env.CONVEX_SERVER_SECRET
-    )
-      throw Error("Unauthorized lineup accounting maintenance");
+    requireServerSecret(
+      args.serverSecret,
+      "Unauthorized lineup accounting maintenance",
+    );
     if (
       !tables.has(args.table) ||
       args.rows.length > 50 ||

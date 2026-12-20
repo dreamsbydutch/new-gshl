@@ -11,6 +11,7 @@ import type {
   NhlTalentForecastValidation,
   NhlTalentForecastValidationRow,
 } from "../../types/nhl-contract-talent-forecast";
+import { solveLinearSystem } from "../core/linear-solver";
 import {
   fitNhlTalentAging,
   projectNhlTalentAging,
@@ -206,27 +207,12 @@ function label(
   };
 }
 function solve(matrix: number[][], rhs: number[]): number[] {
-  const a = matrix.map((r, i) => [...r, rhs[i]!]),
-    n = rhs.length;
-  for (let j = 0; j < n; j++) {
-    let pivot = j;
-    for (let i = j + 1; i < n; i++)
-      if (Math.abs(a[i]![j]!) > Math.abs(a[pivot]![j]!)) pivot = i;
-    [a[j], a[pivot]] = [a[pivot]!, a[j]!];
-    const d = a[j]![j]!;
-    if (!finite(d) || Math.abs(d) < 1e-12)
-      throw Error("Unstable NHL forecast ridge system");
-    for (let k = j; k <= n; k++) a[j]![k] = a[j]![k]! / d;
-    for (let i = 0; i < n; i++)
-      if (i !== j) {
-        const v = a[i]![j]!;
-        for (let k = j; k <= n; k++) a[i]![k] = a[i]![k]! - v * a[j]![k]!;
-      }
-  }
-  const answer = a.map((r) => r[n]!);
-  if (answer.some((v) => !finite(v)))
-    throw Error("Nonfinite NHL forecast coefficients");
-  return answer;
+  return solveLinearSystem(
+    matrix,
+    rhs,
+    "Unstable NHL forecast ridge system",
+    "Nonfinite NHL forecast coefficients",
+  );
 }
 function ridgeSystem(rows: Example[]) {
   const n = rows.length,

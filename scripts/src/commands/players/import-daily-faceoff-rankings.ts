@@ -11,7 +11,7 @@ import path from "node:path";
 import {
   configureConvexTarget,
   fetchModel,
-  updateById,
+  updateRowsById,
 } from "@gshl-lib/data/convex-store";
 
 loadEnv({ path: path.resolve(process.cwd(), ".env.local") });
@@ -641,11 +641,13 @@ async function main(): Promise<void> {
   );
 
   if (!options.apply) return;
-  for (const update of updates) {
-    await updateById<PlayerRow>("Player", update.id, {
-      dailyFaceoffRk: update.rank,
-    });
-  }
+  await updateRowsById(
+    "Player",
+    updates.map((update) => ({
+      id: update.id,
+      data: { dailyFaceoffRk: update.rank },
+    })),
+  );
 }
 
 void main().catch((error: unknown) => {

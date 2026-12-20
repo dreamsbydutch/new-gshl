@@ -1,4 +1,5 @@
 import { v, type Infer } from "convex/values";
+import { canonicalJson } from "./lib/canonicalJson";
 import { internalMutation } from "./_generated/server";
 import {
   nhlSeasonValueMetadata,
@@ -1054,18 +1055,7 @@ export const repairNhlSeasonData = internalMutation({
 });
 
 function stableRatingJson(value: unknown): string {
-  const normalize = (item: unknown): unknown => {
-    if (Array.isArray(item)) return item.map(normalize);
-    if (item && typeof item === "object")
-      return Object.fromEntries(
-        Object.entries(item)
-          .filter(([, entry]) => entry !== undefined)
-          .sort(([left], [right]) => left.localeCompare(right))
-          .map(([key, entry]) => [key, normalize(entry)]),
-      );
-    return item;
-  };
-  return JSON.stringify(normalize(value)) ?? "undefined";
+  return canonicalJson(value) ?? "undefined";
 }
 
 function statLinePrecondition(row: Record<string, unknown>): string {

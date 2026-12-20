@@ -11,7 +11,7 @@ import path from "node:path";
 import {
   configureConvexTarget,
   fetchModel,
-  updateById,
+  updateRowsById,
 } from "@gshl-lib/data/convex-store";
 import { fetchYahooMatchupPage } from "@gshl-lib/yahoo/matchup-utils";
 
@@ -151,9 +151,13 @@ async function main(): Promise<void> {
     ),
   );
   if (!options.apply) return;
-  for (const { player, rank } of updates) {
-    await updateById<Player>("Player", player.id, { yahooDraftRk: rank });
-  }
+  await updateRowsById(
+    "Player",
+    updates.map(({ player, rank }) => ({
+      id: player.id,
+      data: { yahooDraftRk: rank },
+    })),
+  );
 }
 
 void main().catch((error: unknown) => {

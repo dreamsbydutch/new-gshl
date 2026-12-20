@@ -28,7 +28,12 @@ import {
   query,
 } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireCommissioner, requireOwnerOrCommissioner } from "./lib/auth";
+import {
+  hasValidServerSecret,
+  requireCommissioner,
+  requireOwnerOrCommissioner,
+} from "./lib/auth";
+import { listQueryArgs } from "./lib/validators";
 import { validateAuthUserOwnerLink } from "./lib/authUserOwnerLink";
 import {
   deriveContractCreationTerms,
@@ -50,11 +55,7 @@ import { projectTrade } from "./lib/tradeProjection";
 import { countGshlPlayersByNhlTeam } from "../src/lib/utils/features/nhl";
 import { buildSigningValues } from "../src/lib/utils/features/signing-value";
 import { JOB_NAMES, JOB_STATUSES } from "./jobCatalog";
-import {
-  normalizeTimestampFields,
-  toUtcTimestamp,
-  utcTimestampToDateKey,
-} from "./lib/timestamps";
+import { toUtcTimestamp, utcTimestampToDateKey } from "./lib/timestamps";
 import { loadLatestNhlStats, loadUfaCatalog } from "./lib/ufaCatalog";
 import { resolveUfaSigningSeason } from "../src/lib/utils/features/ufa-deadline";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
@@ -102,10 +103,7 @@ type Row = Record<string, unknown> & {
 type Direction = "asc" | "desc";
 
 const listArgs = {
-  where: v.optional(v.record(v.string(), v.any())),
-  orderBy: v.optional(
-    v.record(v.string(), v.union(v.literal("asc"), v.literal("desc"))),
-  ),
+  ...listQueryArgs,
   take: v.optional(v.number()),
 };
 
@@ -917,8 +915,7 @@ export const rebuildRankings = mutation({
     ctx,
     { serverSecret, seasonId },
   ): Promise<Id<"_scheduled_functions"> | undefined> => {
-    if (!serverSecret || serverSecret !== process.env.CONVEX_SERVER_SECRET)
-      await requireCommissioner(ctx);
+    if (!hasValidServerSecret(serverSecret)) await requireCommissioner(ctx);
     if (!seasonId)
       return ctx.scheduler.runAfter(
         0,
@@ -1804,17 +1801,11 @@ export const activity = query({
               .collect()
           : ctx.db
               .query("contracts")
-              .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
-              .collect()
-              .then((rows) =>
-                rows
-                  .sort(
-                    (a, b) =>
-                      (toUtcTimestamp(b.signingDate) ?? 0) -
-                      (toUtcTimestamp(a.signingDate) ?? 0),
-                  )
-                  .slice(0, 100),
-              ),
+              .withIndex("by_seasonId_signingDate", (q) =>
+                q.eq("seasonId", args.seasonId),
+              )
+              .order("desc")
+              .take(100),
         window
           ? activityRoster(ctx.db, args.seasonId, readFrom, latestDate)
           : (ctx.db as any)
@@ -1882,79 +1873,6 @@ export const activity = query({
       .map(publicRow);
     const activityEvents = buildLeagueActivity({ ...inputs, players });
     return window ? activityEvents.filter(inWindow) : activityEvents;
-  },
-});
-
-export const updatePlayer = mutation({
-  args: {
-    id: v.id("players"),
-    data: v.record(v.string(), v.any()),
-  },
-  handler: async (ctx, args) => {
-    const user = await requireOwnerOrCommissioner(ctx);
-    const player = await ctx.db.get(args.id);
-    if (!player) throw new Error("Player not found");
-
-    if (user.role === "owner") {
-      const fields = Object.keys(args.data).filter(
-        (field) => args.data[field] !== undefined,
-      );
-      if (fields.length !== 1 || fields[0] !== "lineupPos" || !user.ownerId) {
-        throw new Error("Forbidden");
-      }
-      if (player.ownerId !== user.ownerId) {
-        throw new Error("Forbidden");
-      }
-    }
-
-    const patch: Record<string, unknown> = { ...args.data };
-    if (patch.ownerId === "") {
-      patch.ownerId = null;
-    }
-    if ("gshlTeamId" in patch) {
-      if (patch.gshlTeamId !== null && patch.gshlTeamId !== "") {
-        throw new Error("Player ownership must be assigned through ownerId");
-      }
-      patch.gshlTeamId = undefined;
-    }
-    patch.updatedAt = Date.now();
-    await ctx.db.patch(
-      args.id,
-      normalizeTimestampFields("players", patch) as never,
-    );
-    return publicRow((await ctx.db.get(args.id)) as unknown as Row);
-  },
-});
-
-export const updateDraftPick = mutation({
-  args: {
-    id: v.id("draftPicks"),
-    data: v.record(v.string(), v.any()),
-  },
-  handler: async (ctx, args) => {
-    await requireCommissioner(ctx);
-    const patch = { ...args.data };
-    const protectedFields = new Set([
-      "playerId",
-      "onClockStartedAt",
-      "onClockExpiresAt",
-      "onClockEndedAt",
-    ]);
-    if (Object.keys(patch).some((field) => protectedFields.has(field))) {
-      throw new Error(
-        "Live draft selections must use the transactional draft mutation",
-      );
-    }
-    if ("teamId" in patch) {
-      patch.gshlTeamId = patch.teamId;
-      delete patch.teamId;
-    }
-    patch.updatedAt = Date.now();
-    await ctx.db.patch(
-      args.id,
-      normalizeTimestampFields("draftPicks", patch) as never,
-    );
-    return publicRow((await ctx.db.get(args.id)) as unknown as Row);
   },
 });
 

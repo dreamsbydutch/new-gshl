@@ -2,6 +2,7 @@ import { scheduleAfter } from "./lib/scheduling";
 import { v } from "convex/values";
 import { internalMutation, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { requireServerSecret } from "./lib/auth";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
 
 const scope = {
@@ -16,11 +17,7 @@ const scope = {
 export const prepare = mutation({
   args: { ...scope, serverSecret: v.string(), apply: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
-    if (
-      !process.env.CONVEX_SERVER_SECRET ||
-      args.serverSecret !== process.env.CONVEX_SERVER_SECRET
-    )
-      throw new Error("Unauthorized server request");
+    requireServerSecret(args.serverSecret);
     const state = await ctx.db
       .query("playerDayPerformanceCoverage")
       .withIndex("by_source_season", (q) =>

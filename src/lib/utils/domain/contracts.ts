@@ -55,10 +55,14 @@ const NON_PLAYING_CONTRACT_STATUSES = new Set<string>([
   String(ContractStatus.INJURED),
 ]);
 
-function seasonYear(season: Season): number {
+export function getSeasonYear(
+  season: Pick<Season, "year"> | { year: number | string | null | undefined },
+): number {
   const year = Number(season.year);
   return Number.isFinite(year) ? year : Number.NEGATIVE_INFINITY;
 }
+
+const seasonYear = getSeasonYear;
 
 /** Returns the league-local date used for signing-period decisions. */
 export function getTorontoDate(referenceDate: Date = new Date()): string {

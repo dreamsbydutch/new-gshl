@@ -15,7 +15,10 @@ import {
   isUfaOfferWindowOpen,
   resolveUfaSigningSeason,
 } from "../src/lib/utils/features/ufa-deadline";
-import { requireOwnerOrCommissioner } from "./lib/auth";
+import {
+  requireOwnerOrCommissioner,
+  requireServerSecret as requireSharedServerSecret,
+} from "./lib/auth";
 import { utcTimestampToDateKey } from "./lib/timestamps";
 import { signContract } from "./lib/contractSigningTransaction";
 import { loadDueUfaOfferGroups } from "./lib/ufaReconciliation";
@@ -37,8 +40,7 @@ const factorSnapshotsValidator = v.array(
 );
 
 function requireServerSecret(secret: string) {
-  const expected = process.env.CONVEX_SERVER_SECRET;
-  if (!expected || secret !== expected) throw new Error("Unauthorized");
+  requireSharedServerSecret(secret, "Unauthorized");
 }
 
 const num = (value: unknown, fallback = 0) => {
@@ -468,22 +470,6 @@ async function calculateOddsEntries(ctx: any, groups: any[], offers: any[]) {
   );
 }
 
-export const listState = query({
-  args: { serverSecret: v.string() },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    const db: any = ctx.db;
-    const groups = await db.query("ufaOfferGroups").collect();
-    const offers = await db.query("ufaOffers").collect();
-    const oddsEntries = await calculateOddsEntries(ctx, groups, offers);
-    return {
-      groups: groups.map((group: any) => ({ ...group, id: group._id })),
-      offers: offers.map((offer: any) => ({ ...offer, id: offer._id })),
-      oddsByGroup: Object.fromEntries(oddsEntries),
-    };
-  },
-});
-
 export const pendingOfferCount = query({
   args: {},
   handler: async (ctx) => {
@@ -585,12 +571,13 @@ export const submitOffer = mutation({
     if (![1, 2, 3].includes(args.contractLength))
       throw new Error("Contract length must be 1, 2, or 3 years.");
     const now = Date.now();
-    const [player, seasons, franchises, teams, contracts] = await Promise.all([
+    const [player, seasons, ownerFranchises] = await Promise.all([
       resolveUfaPlayer(db, args.playerId),
       db.query("seasons").collect(),
-      db.query("franchises").collect(),
-      db.query("teams").collect(),
-      db.query("contracts").collect(),
+      db
+        .query("franchises")
+        .withIndex("by_ownerId", (q: any) => q.eq("ownerId", ownerId))
+        .collect(),
     ]);
     if (!player || !player.isActive)
       throw new Error("This player is no longer an eligible UFA.");
@@ -610,11 +597,34 @@ export const submitOffer = mutation({
     ) {
       throw new Error("Summer Free Agency is not open.");
     }
+    const franchise = ownerFranchises.find(
+      (candidate: any) => candidate.ownerId === ownerId && candidate.isActive,
+    );
+    const [playerContracts, ownerContracts, team] = await Promise.all([
+      db
+        .query("contracts")
+        .withIndex("by_playerId", (q: any) => q.eq("playerId", player._id))
+        .collect(),
+      db
+        .query("contracts")
+        .withIndex("by_ownerId", (q: any) => q.eq("ownerId", ownerId))
+        .collect(),
+      franchise
+        ? db
+            .query("teams")
+            .withIndex("by_seasonId_franchiseId", (q: any) =>
+              q
+                .eq("seasonId", signingSeason._id)
+                .eq("franchiseId", franchise._id),
+            )
+            .first()
+        : Promise.resolve(null),
+    ]);
     if (
       !isUnsignedAfterSigningDeadline(
         player._id,
         signingSeason._id,
-        contracts,
+        playerContracts,
         orderedSeasons,
       )
     ) {
@@ -624,21 +634,13 @@ export const submitOffer = mutation({
       isDraftBoundAfterSecondContract(
         String(player._id),
         signingSeason,
-        contracts,
+        playerContracts,
       )
     ) {
       throw new Error("This player must return to the draft.");
     }
-    const franchise = franchises.find(
-      (candidate: any) => candidate.ownerId === ownerId && candidate.isActive,
-    );
     if (!franchise)
       throw new Error("Your account is not linked to an active franchise.");
-    const team = teams.find(
-      (candidate: any) =>
-        candidate.franchiseId === franchise._id &&
-        candidate.seasonId === signingSeason._id,
-    );
     if (!team)
       throw new Error(
         "Your franchise does not have a team in the signing season.",
@@ -703,7 +705,7 @@ export const submitOffer = mutation({
       )
       .collect();
     for (const season of newCovered) {
-      const committed = contracts
+      const committed = ownerContracts
         .filter(
           (contract: any) =>
             contract.ownerId === ownerId &&

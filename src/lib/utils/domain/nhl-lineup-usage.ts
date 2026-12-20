@@ -10,6 +10,7 @@ import type {
   NhlLineupUsagePrediction,
   NhlLineupUsageValidationRow,
 } from "../../types/nhl-lineup-usage";
+import { solveLinearSystem } from "../core/linear-solver";
 
 const candidates: readonly NhlLineupUsageCandidate[] = [
   "latest",
@@ -111,26 +112,7 @@ export function nhlLineupUsageFeatures(
   ];
 }
 function solve(matrix: number[][], rhs: number[]) {
-  const a = matrix.map((r, i) => [...r, rhs[i]!]);
-  for (let j = 0; j < rhs.length; j++) {
-    let pivot = j;
-    for (let i = j + 1; i < rhs.length; i++)
-      if (Math.abs(a[i]![j]!) > Math.abs(a[pivot]![j]!)) pivot = i;
-    [a[j], a[pivot]] = [a[pivot]!, a[j]!];
-    const divisor = a[j]![j]!;
-    insist(
-      finite(divisor) && Math.abs(divisor) > 1e-12,
-      "Unstable NHL usage fit",
-    );
-    for (let k = j; k <= rhs.length; k++) a[j]![k] = a[j]![k]! / divisor;
-    for (let i = 0; i < rhs.length; i++)
-      if (i !== j) {
-        const m = a[i]![j]!;
-        for (let k = j; k <= rhs.length; k++)
-          a[i]![k] = a[i]![k]! - m * a[j]![k]!;
-      }
-  }
-  return a.map((r) => r[rhs.length]!);
+  return solveLinearSystem(matrix, rhs, "Unstable NHL usage fit");
 }
 function fit(
   rows: NhlLineupUsageValidationRow[],

@@ -1,7 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-base-to-string, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion */
 import type { Id } from "./_generated/dataModel";
 import { invalidateDay as invalidateActivityDay } from "./lib/activityDays";
-
+import { normalizeIdList } from "../src/lib/utils/core/ids";
+import { requireServerSecret } from "./lib/auth";
+import { listQueryArgs } from "./lib/validators";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 import {
@@ -45,10 +47,7 @@ type ConvexRow = Row & { _id: string; _creationTime: number };
 const queryArgs = {
   serverSecret: v.string(),
   table: v.string(),
-  where: v.optional(v.record(v.string(), v.any())),
-  orderBy: v.optional(
-    v.record(v.string(), v.union(v.literal("asc"), v.literal("desc"))),
-  ),
+  ...listQueryArgs,
   take: v.optional(v.number()),
   skip: v.optional(v.number()),
 };
@@ -56,20 +55,10 @@ const queryArgs = {
 const pageQueryArgs = {
   serverSecret: v.string(),
   table: v.string(),
-  where: v.optional(v.record(v.string(), v.any())),
-  orderBy: v.optional(
-    v.record(v.string(), v.union(v.literal("asc"), v.literal("desc"))),
-  ),
+  ...listQueryArgs,
   cursor: v.optional(v.string()),
   limit: v.number(),
 };
-
-function requireServerSecret(serverSecret: string) {
-  const expected = process.env.CONVEX_SERVER_SECRET;
-  if (!expected || serverSecret !== expected) {
-    throw new Error("Unauthorized server request");
-  }
-}
 
 function publicRow(row: Row & { _id: string; _creationTime: number }) {
   return {
@@ -293,19 +282,6 @@ function isAllStarAward(award: unknown): boolean {
 function normalizeId(value: unknown): string | null {
   if (value === null || value === undefined || value === "") return null;
   return String(value);
-}
-
-function normalizeIdList(value: unknown): string[] {
-  if (value === null || value === undefined || value === "") return [];
-  if (Array.isArray(value)) {
-    return value
-      .map((entry) => normalizeId(entry))
-      .filter((entry): entry is string => Boolean(entry));
-  }
-  return String(value)
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
 }
 
 async function safeGet(

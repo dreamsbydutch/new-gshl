@@ -14,7 +14,7 @@ import {
   useTradeBlockMarket,
   useWeeks,
 } from "@gshl-hooks/main";
-import type { Season, Week } from "@gshl-types";
+import type { Week } from "@gshl-types";
 import type {
   OwnerCommandCenterData,
   OwnerCommandCenterMatchup,
@@ -23,31 +23,32 @@ import {
   buildOwnerCommandCenterView,
   getOwnerMatchupPhase,
 } from "@gshl-utils/features/owner-command-center";
+import { getSeasonYear as seasonYear } from "@gshl-utils/domain/contracts";
 import { useDraftPicksByTeams } from "../main/useDraftPick";
 import { useUfaOverview } from "./useUfaData";
-
-function seasonYear(season: Pick<Season, "year">) {
-  const year = Number(season.year);
-  return Number.isFinite(year) ? year : Number.NEGATIVE_INFINITY;
-}
 
 function projectMatchup(options: {
   matchup: ReturnType<
     typeof useTeamScheduleSummary
   >["data"]["matchups"][number]["matchup"];
-  teams: ReturnType<typeof useTeamScheduleSummary>["data"]["teams"];
+  teamsById: Map<
+    string,
+    ReturnType<typeof useTeamScheduleSummary>["data"]["teams"][number]
+  >;
   weeks: Week[];
+  weeksById: Map<string, Week>;
   fallbackWeek: ReturnType<
     typeof useTeamScheduleSummary
   >["data"]["matchups"][number]["week"];
   teamId: string;
 }): OwnerCommandCenterMatchup {
-  const { matchup, teams, weeks, fallbackWeek, teamId } = options;
-  const week = weeks.find((candidate) => candidate.id === matchup.weekId);
+  const { matchup, teamsById, weeks, weeksById, fallbackWeek, teamId } =
+    options;
+  const week = weeksById.get(matchup.weekId);
   const displayWeek = week ?? fallbackWeek;
   const opponentTeamId =
     matchup.homeTeamId === teamId ? matchup.awayTeamId : matchup.homeTeamId;
-  const opponent = teams.find((team) => team.id === opponentTeamId);
+  const opponent = teamsById.get(opponentTeamId);
 
   return {
     id: matchup.id,
@@ -264,8 +265,11 @@ export function useOwnerCommandCenter(mode: "full" | "home" = "full") {
       .reverse()
       .slice(0, 5);
     const matchupOptions = {
-      teams: scheduleQuery.data.teams,
+      teamsById: new Map(
+        scheduleQuery.data.teams.map((team) => [team.id, team]),
+      ),
       weeks: weeksQuery.data,
+      weeksById: new Map(weeksQuery.data.map((week) => [week.id, week])),
       teamId: currentTeam.id,
     };
 

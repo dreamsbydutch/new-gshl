@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { query } from "./_generated/server";
+import { torontoDateKey } from "./lib/timestamps";
 import { preseasonPower } from "./lib/preseasonPower";
 import {
   projectStandingsPowerHistory,
@@ -123,14 +124,7 @@ export const teamDetail = query({
         ),
       ),
     ]);
-    const today =
-      args.today ??
-      new Intl.DateTimeFormat("en-CA", {
-        timeZone: "America/Toronto",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date());
+    const today = args.today ?? torontoDateKey();
     const weeks = weekRows.filter(present);
     const seasonPlayerTotals = playerTotalPages
       .flat()
