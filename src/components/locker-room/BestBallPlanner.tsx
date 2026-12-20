@@ -102,7 +102,7 @@ function RosterBoard(
     return (
       <div
         key={player.id}
-        className={`flex min-w-0 flex-col rounded-lg border pb-1 pt-2 ${selected ? (reserve ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600" : "border-amber-600 bg-amber-50 ring-1 ring-amber-600") : "border-slate-200 bg-white"}`}
+        className={`flex min-w-0 flex-col rounded-lg border pb-0.5 pt-1 ${selected ? (reserve ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600" : "border-amber-600 bg-amber-50 ring-1 ring-amber-600") : "border-slate-200 bg-white"}`}
       >
         <RosterPlayerCard
           player={player}

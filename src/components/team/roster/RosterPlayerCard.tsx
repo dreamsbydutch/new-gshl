@@ -73,6 +73,46 @@ export function RosterPlayerCard({
         <span className="sr-only">Overall rating </span>
         {ratingValue}
       </span>
+      {shouldShowSalaryBadge ? (
+        <span
+          className={cn(
+            "col-span-3 my-1 w-full rounded-xl px-2 py-1 text-2xs font-semibold tracking-wide shadow-sm",
+            contract?.expiryStatus === ContractStatus.RFA
+              ? "bg-orange-100 text-orange-900 ring-1 ring-orange-300"
+              : "bg-slate-100 text-slate-900 ring-1 ring-slate-200",
+          )}
+        >
+          {formatMoney(getDisplayedRosterSalary(playerSalary, contract))}
+        </span>
+      ) : null}
+      {schedule && schedule.length > 0 && (
+        <span className="col-span-3 mt-0.5 grid w-full grid-cols-7 border-t border-slate-200 pt-0.5 text-[9px] tabular-nums leading-3">
+          {schedule.map(({ date, today, opponents }) => {
+            const opponent = opponents.get(playerNhlAbbr ?? "");
+            const team = opponent && nhlTeamByAbbr.get(opponent);
+            const label = `${date} · ${opponent ?? "No game"}`;
+            return (
+              <span
+                key={date}
+                title={label}
+                aria-label={label}
+                aria-current={today ? "date" : undefined}
+                className={cn(
+                  "flex min-w-0 flex-col items-center rounded-sm text-slate-500",
+                  today && "bg-sky-100 font-bold text-slate-950",
+                )}
+              >
+                {Number(date.slice(-2))}
+                {team ? (
+                  <NHLLogo team={team} size={12} className="max-w-full" />
+                ) : (
+                  <span className="text-[8px]">{opponent ?? "–"}</span>
+                )}
+              </span>
+            );
+          })}
+        </span>
+      )}
     </>
   );
 
@@ -102,52 +142,12 @@ export function RosterPlayerCard({
           aria-pressed={selection.pressed}
           disabled={selection.disabled}
           onClick={selection.onToggle}
-          className="col-span-3 grid min-h-11 w-full grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-0.5 py-3 focus-visible:ring-2 focus-visible:ring-blue-600 enabled:cursor-pointer"
+          className="col-span-3 grid min-h-11 w-full grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-x-0.5 pb-0.5 pt-1 focus-visible:ring-2 focus-visible:ring-blue-600 enabled:cursor-pointer"
         >
           {details}
         </button>
       ) : (
         details
-      )}
-      {shouldShowSalaryBadge ? (
-        <div
-          className={cn(
-            "col-span-3 my-1 rounded-xl px-2 py-1 text-2xs font-semibold tracking-wide shadow-sm",
-            contract?.expiryStatus === ContractStatus.RFA
-              ? "bg-orange-100 text-orange-900 ring-1 ring-orange-300"
-              : "bg-slate-100 text-slate-900 ring-1 ring-slate-200",
-          )}
-        >
-          {formatMoney(getDisplayedRosterSalary(playerSalary, contract))}
-        </div>
-      ) : null}
-      {schedule && schedule.length > 0 && (
-        <div className="col-span-3 mt-1 grid grid-cols-7 border-t border-slate-200 pt-1 text-[9px] tabular-nums leading-3">
-          {schedule.map(({ date, today, opponents }) => {
-            const opponent = opponents.get(playerNhlAbbr ?? "");
-            const team = opponent && nhlTeamByAbbr.get(opponent);
-            const label = `${date} · ${opponent ?? "No game"}`;
-            return (
-              <span
-                key={date}
-                title={label}
-                aria-label={label}
-                aria-current={today ? "date" : undefined}
-                className={cn(
-                  "flex min-w-0 flex-col items-center rounded-sm text-slate-500",
-                  today && "bg-sky-100 font-bold text-slate-950",
-                )}
-              >
-                {Number(date.slice(-2))}
-                {team ? (
-                  <NHLLogo team={team} size={12} className="max-w-full" />
-                ) : (
-                  <span className="text-[8px]">{opponent ?? "–"}</span>
-                )}
-              </span>
-            );
-          })}
-        </div>
       )}
     </div>
   );
