@@ -11,6 +11,7 @@ import { tradeSigningDay, transferableContractKind } from "../domain/contracts";
 import {
   buildPickValues,
   draftAvailability,
+  forecastSigningSlots,
   playingPoints,
   signingTerms,
   capPointsPerMillion,
@@ -117,8 +118,9 @@ function priceDraft(
       while (reserved.has(next)) next++;
       return { ...p, pick: String(next++) };
     });
+  const forecast = forecastSigningSlots(ordered, season.startDate, contracts);
   const signed = new Set(
-    picks.filter((p) => p.isSigning).map((p) => p.playerId),
+    forecast.filter((p) => p.isSigning).map((p) => p.playerId),
   );
   const selected = new Set(
     picks.filter((p) => !p.isSigning && p.playerId).map((p) => p.playerId),
@@ -127,7 +129,7 @@ function priceDraft(
     (p) => !signed.has(p.id) && (!covered.has(p.id) || selected.has(p.id)),
   );
   const chart = buildPickValues(
-    ordered,
+    forecast,
     pool,
     players,
     draftAvailability(season.startDate, players, contracts, nearerDraft),

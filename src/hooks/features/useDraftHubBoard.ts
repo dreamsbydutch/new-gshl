@@ -9,6 +9,7 @@ import { tradeDraftWindow } from "@gshl-utils/domain/trade-draft-window";
 import { useDraftSeason } from "./useDraftSeason";
 import {
   draftAvailability,
+  forecastSigningSlots,
   buildPickValues,
 } from "@gshl-utils/features/draft-pick-values";
 
@@ -278,8 +279,14 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
       season && window.following?.startDate === season.startDate
         ? window.season?.startDate
         : undefined;
+    const picks = (state?.picks ?? []).map(({ pick }) => pick);
+    const pending =
+      season &&
+      (season.id === window.season?.id || season.id === window.following?.id);
     return buildPickValues(
-      (state?.picks ?? []).map(({ pick }) => pick),
+      pending
+        ? forecastSigningSlots(picks, season.startDate, contractsQuery.data)
+        : picks,
       allPlayersQuery.data,
       allPlayersQuery.data,
       draftAvailability(

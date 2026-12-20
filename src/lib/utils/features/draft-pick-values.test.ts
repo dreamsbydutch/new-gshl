@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Contract } from "@gshl-types";
-import { buildPickValues, draftAvailability } from "./draft-pick-values";
+import {
+  buildPickValues,
+  draftAvailability,
+  forecastSigningSlots,
+} from "./draft-pick-values";
 
 void test("keepers and signing slots are excluded while completed picks retain their place in the pool", () => {
   const picks = [
@@ -94,4 +98,58 @@ void test("an expiring second contract enters the pool at full weight and an eli
   ).get("p")!;
   assert.ok(later > 0 && later < 1);
   assert.ok(weight("RFA") > 0 && weight("RFA") < 1);
+});
+
+void test("2027 elite returns outweigh stale signing reservations and have a five-percent chance to repeat", () => {
+  const players = Array.from({ length: 8 }, (_, i) => ({
+    id: String(i),
+    overallRating: 90 - i,
+    age: 27,
+  }));
+  const contracts = players.map(
+    (p) =>
+      ({
+        playerId: p.id,
+        contractType: ["EXTENSION"],
+        expiryStatus: "UFA",
+        startDate: "2024-09-01",
+        expiryDate: "2027-04-19",
+      }) as Contract,
+  );
+  const stale = { round: "15", pick: "", isSigning: true, playerId: "0" };
+  assert.equal(
+    forecastSigningSlots([stale], "2027-10-07", contracts)[0]!.playerId,
+    null,
+  );
+  assert.equal(stale.playerId, "0");
+  const held = {
+    ...contracts[0]!,
+    startDate: "2027-09-01",
+    expiryDate: "2029-04-19",
+  };
+  assert.deepEqual(
+    forecastSigningSlots([stale], "2027-10-07", [...contracts, held]),
+    [stale],
+  );
+  const later = draftAvailability(
+    "2028-10-07",
+    players,
+    contracts,
+    "2027-10-07",
+  );
+  assert.deepEqual(
+    players.slice(0, 7).map((p) => later.get(p.id)),
+    Array(7).fill(0.05),
+  );
+  assert.ok(later.get("7")! > 0.05);
+  assert.equal(draftAvailability("2027-10-07", players, contracts).get("0"), 1);
+  assert.equal(
+    draftAvailability(
+      "2028-10-07",
+      players,
+      [...contracts, held],
+      "2027-10-07",
+    ).get("0"),
+    0,
+  );
 });

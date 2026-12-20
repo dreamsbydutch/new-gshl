@@ -1809,7 +1809,7 @@ to its opening and closing deciles relative to historical classes. The near
 draft absorbs half the estimated change, the following draft one third.
 These weights are modeling choices. Existing playing rights exclude players,
 mandatory returns count fully and potential renewals reduce expected
-availability. Nearer-draft entrants can sign with their drafting franchise before the following draft. The evaluator separately discounts assets 20% per season.
+availability. Nearer-draft entrants can sign with their drafting franchise before the following draft. For the 2027 super draft, the seven highest-rated mandatory returners have an assumed 95% chance of being signed and unavailable for 2028. A recorded contract overrides the estimate. A stale signing reservation cannot exclude a mandatory returner from the projected talent pool. The evaluator separately discounts assets 20% per season.
 
 Playing forecasts group NHL histories by age and keeper grade and track one,
 two and three subsequent seasons. The third-season estimate is held constant
