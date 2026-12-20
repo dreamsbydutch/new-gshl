@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Plus, Search } from "lucide-react";
+import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
@@ -244,20 +244,23 @@ export function TradeListingRows({
   onTrade?: (row: TradeAsset) => void;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl border bg-white">
+    <div className="overflow-hidden rounded-xl border bg-white [container-type:inline-size]">
       <table className="w-full table-fixed text-left text-xs">
         <caption className="sr-only">
           Trade block listings and NHL season stats
         </caption>
         <thead className="bg-slate-100 text-[11px] uppercase tracking-wide text-slate-600">
           <tr>
-            <th scope="col" className="p-2 sm:w-[36%]">
-              Player / Pick
+            <th scope="col" className="px-2 py-1.5">
+              Player / Pick{" "}
+              <span className="font-normal normal-case text-slate-500">
+                · NHL season
+              </span>
             </th>
-            <th scope="col" className="hidden p-2 text-center sm:table-cell">
-              NHL season
+            <th scope="col" className="w-12 [@container(min-width:620px)]:w-20">
+              <span className="sr-only">Actions</span>
             </th>
-            <th scope="col" className="w-[32%] p-2 sm:w-[24%]">
+            <th scope="col" className="w-[25%] px-2 py-1.5">
               Notes
             </th>
           </tr>
@@ -276,7 +279,7 @@ export function TradeListingRows({
                 )
               : undefined;
             const stats = player ? (
-              <dl className="grid grid-cols-7 gap-0.5 text-center tabular-nums">
+              <dl className="flex items-center justify-between gap-0.5 text-center tabular-nums leading-3">
                 {(goalie ? goalieCategories : categories).map(
                   (label, index) => {
                     const n = values?.[index];
@@ -285,7 +288,7 @@ export function TradeListingRows({
                         <dt className="text-[9px] font-medium text-slate-500">
                           {label}
                         </dt>
-                        <dd className="whitespace-nowrap text-[10px] font-semibold sm:text-xs">
+                        <dd className="whitespace-nowrap text-[10px] font-semibold [@container(min-width:720px)]:text-[11px]">
                           {n == null
                             ? "–"
                             : label === "GAA"
@@ -301,99 +304,116 @@ export function TradeListingRows({
                   },
                 )}
               </dl>
-            ) : (
-              <span className="text-slate-500">Draft pick</span>
-            );
+            ) : null;
             return (
               <tr
                 key={row.listingId}
                 className={own ? "bg-emerald-50/50" : "hover:bg-slate-50"}
               >
-                <td className="p-2">
-                  <div className="flex items-center gap-1.5 text-[10px] font-medium text-slate-500">
-                    {row.team.logoUrl && (
-                      <Image
-                        alt=""
-                        width={18}
-                        height={18}
-                        className="h-5 w-5 object-contain"
-                        src={row.team.logoUrl}
-                      />
-                    )}
-                    {row.team.name}
-                    {own && <span className="text-emerald-800">· Yours</span>}
-                  </div>
-                  <div className="my-1 font-semibold text-slate-900">
-                    {player ? (
-                      <PlayerProfileTrigger
-                        playerId={player.playerId}
-                        name={row.fullName}
-                      />
-                    ) : (
-                      row.fullName
-                    )}
-                  </div>
-                  {player && (
-                    <div className="mb-1 flex flex-wrap items-center gap-1 text-[11px] text-slate-600">
-                      <NHLLogo
-                        team={findNhlTeamByAbbreviation(
-                          nhlTeams,
-                          player.nhlTeam,
+                <td className="h-12 px-1.5 py-0.5 align-middle">
+                  <div className="grid items-center gap-x-3 gap-y-1 [@container(min-width:620px)]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1 font-semibold text-slate-900">
+                        {row.team.logoUrl && (
+                          <Image
+                            alt=""
+                            width={16}
+                            height={16}
+                            className="size-4 shrink-0 object-contain"
+                            src={row.team.logoUrl}
+                          />
                         )}
-                        size={15}
-                        className="mx-0"
-                      />
-                      {player.nhlPos.join("/") || player.posGroup}
-                      {player.overallRating != null && (
-                        <span className="rounded-md bg-slate-100 px-1 font-semibold text-slate-900">
-                          {player.overallRating.toFixed(1)}
+                        {player ? (
+                          <PlayerProfileTrigger
+                            playerId={player.playerId}
+                            name={row.fullName}
+                          />
+                        ) : (
+                          <span className="leading-4">{row.fullName}</span>
+                        )}
+                        {player?.overallRating != null && (
+                          <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] tabular-nums">
+                            {player.overallRating.toFixed(1)}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 whitespace-nowrap text-[10px] leading-4 text-slate-600">
+                        <span
+                          title={row.team.name}
+                          className={
+                            own
+                              ? "font-semibold text-emerald-800"
+                              : "truncate font-medium"
+                          }
+                        >
+                          {own ? "Yours" : row.team.abbr || row.team.name}
                         </span>
-                      )}
-                      {player.isUnderContract && (
-                        <span>
-                          {formatMoney(player.capHit ?? 0)} ·{" "}
-                          {player.expiryDate?.slice(0, 4)}
-                        </span>
-                      )}
+                        {player && (
+                          <>
+                            <NHLLogo
+                              team={findNhlTeamByAbbreviation(
+                                nhlTeams,
+                                player.nhlTeam,
+                              )}
+                              size={13}
+                              className="mx-0"
+                            />
+                            {player.nhlPos.join("/") || player.posGroup}
+                            {player.isUnderContract && (
+                              <span
+                                title={formatMoney(player.capHit)}
+                                className="truncate"
+                              >
+                                {formatMoney(player.capHit, true)}
+                                {player.expiryDate &&
+                                  " · " + player.expiryDate.slice(0, 4)}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </div>
-                  )}
-                  {player && <div className="sm:hidden">{stats}</div>}
-                  <div className="flex flex-wrap gap-3 text-xs font-semibold">
+                    {stats}
+                  </div>
+                </td>
+                <td className="align-middle">
+                  <div className="flex flex-col items-center justify-center [@container(min-width:620px)]:flex-row">
                     {own && onEdit && (
                       <button
-                        className="min-h-9 text-slate-700"
+                        className="grid size-8 place-items-center rounded text-slate-700 hover:bg-slate-100"
+                        title="Edit listing"
                         aria-label={"Edit " + row.fullName}
                         onClick={() => onEdit(row)}
                       >
-                        Edit
+                        <Pencil size={15} aria-hidden="true" />
                       </button>
                     )}
                     {(own || moderate === row.ownerId) && onRemove && (
                       <button
-                        className="min-h-9 text-red-700"
+                        className="grid size-8 place-items-center rounded text-red-700 hover:bg-red-50"
+                        title="Remove listing"
                         disabled={busy}
                         aria-label={"Remove " + row.fullName}
                         onClick={() => onRemove(row)}
                       >
-                        Remove
+                        <Trash2 size={15} aria-hidden="true" />
                       </button>
                     )}
                     {!own && onTrade && (
                       <button
-                        className="min-h-9 text-blue-800"
+                        className="min-h-10 w-full text-[11px] font-semibold text-blue-800 hover:underline"
                         aria-label={"Start trade for " + row.fullName}
                         onClick={() => onTrade(row)}
                       >
-                        Start trade →
+                        Trade
                       </button>
                     )}
                   </div>
                 </td>
-                <td className="hidden p-2 text-center sm:table-cell">
-                  {stats}
-                </td>
-                <td className="border-l border-slate-100 p-2 align-middle leading-relaxed text-slate-700 [overflow-wrap:anywhere]">
-                  {row.note ?? (
+                <td className="border-l border-slate-100 px-1.5 py-1 align-middle text-[11px] leading-[15px] text-slate-700 [overflow-wrap:anywhere]">
+                  {row.note ? (
+                    <ListingNote note={row.note} />
+                  ) : (
                     <span className="text-slate-400">Open to offers</span>
                   )}
                 </td>
@@ -403,5 +423,21 @@ export function TradeListingRows({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function ListingNote({ note }: { note: string }) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <button
+      type="button"
+      aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}
+      className="block min-h-9 w-full text-left"
+    >
+      <span className={expanded ? "whitespace-pre-wrap" : "line-clamp-2"}>
+        {note}
+      </span>
+    </button>
   );
 }

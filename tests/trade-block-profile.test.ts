@@ -120,7 +120,10 @@ void test("trade listings link same-name players by player ID beside the listing
     contractLength: null,
     expiryDate: null,
     team: { name: id, abbr: id, logoUrl: null },
-    note: null,
+    note:
+      id === "one"
+        ? null
+        : "Looking for a defenseman or a pick in the next draft.",
     listedAt: null,
     updatedAt: null,
   }));
@@ -147,11 +150,20 @@ void test("trade listings link same-name players by player ID beside the listing
         button.props["aria-label"],
         "View Alex Smith's player profile",
       );
-      assert.equal(article.findAllByType("button").length, i === 0 ? 3 : 2);
-      assert.equal(
-        article.findAllByType("td").at(-1)?.findByType("span").children[0],
-        "Open to offers",
-      );
+      assert.equal(article.findAllByType("dl").length, 1);
+      assert.equal(article.findAllByType("dd").length, 7);
+      const notes = article.findAllByType("td").at(-1)!;
+      if (i === 0) {
+        assert.equal(notes.findByType("span").children[0], "Open to offers");
+      } else {
+        const note = notes.findByType("button");
+        assert.equal(note.props["aria-expanded"], false);
+        act(() => (note.props.onClick as () => void)());
+        assert.equal(note.props["aria-expanded"], true);
+        assert.equal(note.findByType("span").children[0], listings[i]!.note);
+        act(() => (note.props.onClick as () => void)());
+        assert.equal(note.props["aria-expanded"], false);
+      }
       assert.ok(
         article.findByProps({
           "aria-label":
