@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { TeamRosterSkeleton } from "@gshl-skeletons";
 import type { Player, TeamRosterProps } from "@gshl-types";
 import { useTeamRosterView } from "@gshl-hooks";
 import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
@@ -13,22 +14,38 @@ import {
 } from "@gshl-utils/features/best-ball-roster";
 
 export function BestBallPlanner(props: TeamRosterProps) {
+  const view = useTeamRosterView(props);
+  if (view.isLoading) return <TeamRosterSkeleton />;
+  return <RosterBoard {...props} view={view} />;
+}
+
+function RosterBoard(
+  props: TeamRosterProps & { view: ReturnType<typeof useTeamRosterView> },
+) {
   const {
     currentRoster: players,
     contractByPlayerId,
     contractedPlayerIds,
     nhlTeamByAbbr,
-  } = useTeamRosterView(props);
-  const [history, setHistory] = useState<{ ids: string[]; used: number }[]>([]);
+  } = props.view;
+  // Only a confirmed exchange changes membership. Reorder the same IDs
+  // against fresh ratings, including when undoing a previous exchange.
+  const [history, setHistory] = useState(() => [
+    {
+      ids: arrangeRoster(players).main.flatMap(({ player }) =>
+        player ? [player.id] : [],
+      ),
+      used: 0,
+    },
+  ]);
   const [picked, setPicked] = useState<string[]>([]);
   const [days, setDays] = useState(7);
-  const last = history.at(-1);
-  const used = last?.used ?? 0;
+  const { ids, used } = history[history.length - 1]!;
   const remaining = moveLimit - used;
-  const { main } = arrangeRoster(
-    last ? players.filter((p) => last.ids.includes(p.id)) : players,
+  const { main } = useMemo(
+    () => arrangeRoster(players.filter((p) => ids.includes(p.id))),
+    [players, ids],
   );
-  const ids = main.flatMap((slot) => (slot.player ? [slot.player.id] : []));
   const reserves = players.filter((p) => !ids.includes(p.id));
   const down = players.filter(
     (p) => ids.includes(p.id) && picked.includes(p.id),
@@ -195,7 +212,7 @@ export function BestBallPlanner(props: TeamRosterProps) {
           </div>
         </div>
       ) : (
-        last && (
+        used > 0 && (
           <button
             type="button"
             className="min-h-11 w-full rounded-lg border font-semibold"

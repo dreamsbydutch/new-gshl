@@ -18,6 +18,77 @@ const full = [
 ];
 const ids = full.map((p) => p.id);
 
+void test("optimizes all nine forwards again when a center overtakes a wing", () => {
+  const forwards = [
+    { id: "flex", nhlPos: ["LW", "C"] as PlayerPosition[], overallRating: 99 },
+    ...group("LW", 2).map((p, i) => ({ ...p, overallRating: 95 - i * 10 })),
+    ...group("C", 2).map((p, i) => ({ ...p, overallRating: 90 - i * 10 })),
+    { id: "depth", nhlPos: ["LW", "C"] as PlayerPosition[], overallRating: 70 },
+    ...group("RW", 3).map((p, i) => ({ ...p, overallRating: 88 - i * 10 })),
+  ].reverse();
+  const order = (rows: typeof forwards) =>
+    arrangeRoster(rows)
+      .main.slice(0, 9)
+      .map((s) => s.player?.id);
+  assert.deepEqual(order(forwards), [
+    "LW0",
+    "flex",
+    "RW0",
+    "LW1",
+    "C0",
+    "RW1",
+    "depth",
+    "C1",
+    "RW2",
+  ]);
+  const rerated = forwards.map((p) =>
+    p.id === "C0" ? { ...p, overallRating: 98 } : p,
+  );
+  assert.deepEqual(order(rerated), [
+    "flex",
+    "C0",
+    "RW0",
+    "LW0",
+    "C1",
+    "RW1",
+    "LW1",
+    "depth",
+    "RW2",
+  ]);
+});
+
+void test("pairs defenders by strength, favors natural sides and puts the better goalie left", () => {
+  const players = [
+    ...group("D", 4).map((p, i) => ({
+      ...p,
+      overallRating: [75, 95, 88, 80][i],
+      handedness: ["R", "R", "L", "L"][i],
+    })),
+    ...group("G", 2).map((p, i) => ({ ...p, overallRating: 80 + i })),
+  ];
+  assert.deepEqual(
+    arrangeRoster(players)
+      .main.slice(9)
+      .map((s) => s.player?.id),
+    ["D2", "D1", "D3", "D0", "G1", "G0"],
+  );
+  const short = arrangeRoster(players.slice(0, 1));
+  assert.equal(short.main[9]?.player, null);
+  assert.equal(short.main[10]?.player?.id, "D0");
+});
+
+void test("a promoted defender immediately joins the top pair without promoting another reserve", () => {
+  const players = [...full, ...group("D", 6).slice(4)].map((p) => ({
+    ...p,
+    overallRating: p.id === "D5" ? 99 : p.id === "D4" ? 96 : 80,
+  }));
+  const next = planMove(players, ids, 0, ["D4"], ["D1"]);
+  assert.ok(next);
+  const { main } = arrangeRoster(players.filter((p) => next.includes(p.id)));
+  assert.equal(main[9]?.player?.id, "D4");
+  assert.ok(!main.some((s) => s.player?.id === "D5"));
+});
+
 void test("a dual-position player moves to the wing to make room for a third center", () => {
   const roster = arrangeRoster([
     { id: "flex", nhlPos: ["C", "LW"] as PlayerPosition[] },

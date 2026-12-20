@@ -40,7 +40,9 @@ export function useTeamRosterData(
   const injuryReport = useInjuryReport();
 
   const seasonId = currentTeam?.seasonId;
-  const { data: seasons } = useSeasons({ enabled: Boolean(seasonId) });
+  const { data: seasons, isLoading: seasonsLoading } = useSeasons({
+    enabled: Boolean(seasonId),
+  });
   const season = seasons.find((row) => row.id === seasonId);
   const previous = seasons.find(
     (row) => Number(row.year) === Number(season?.year) - 1,
@@ -66,7 +68,12 @@ export function useTeamRosterData(
     [contracts],
   );
 
-  const isLoading = players === undefined || contracts === undefined;
+  const isLoading =
+    players === undefined ||
+    contracts === undefined ||
+    seasonsLoading ||
+    currentStats.isLoading ||
+    previousStats.isLoading;
   const injuryUpdatesDelayed =
     Boolean(injuryReport.error) ||
     (injuryReport.data !== null &&
