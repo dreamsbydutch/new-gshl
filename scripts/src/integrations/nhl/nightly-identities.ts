@@ -36,6 +36,12 @@ export async function prepareNightlyIdentities(
       lastName?: { default?: string };
       birthDate?: string;
       position?: string;
+      currentTeamAbbrev?: string;
+      sweaterNumber?: number;
+      heightInInches?: number;
+      weightInPounds?: number;
+      shootsCatches?: string;
+      birthCountry?: string;
     };
     const firstName = body.firstName?.default?.trim();
     const lastName = body.lastName?.default?.trim();
@@ -56,6 +62,11 @@ export async function prepareNightlyIdentities(
       new Date(body.birthDate).toISOString().slice(0, 10) !== body.birthDate
     )
       throw Error("Official NHL debutant identity sources disagree");
+    const statTeams = Array.isArray(player.fields.nhlTeam)
+      ? player.fields.nhlTeam
+      : [];
+    const teamAbbr =
+      body.currentTeamAbbrev?.trim() || statTeams.at(-1) || undefined;
     identities.push({
       official: {
         nhlPlayerId: player.nhlPlayerId,
@@ -63,6 +74,18 @@ export async function prepareNightlyIdentities(
         lastName,
         birthDate: body.birthDate,
         position: body.position!,
+        ...(teamAbbr ? { teamAbbr } : {}),
+        ...(typeof body.sweaterNumber === "number"
+          ? { jerseyNum: body.sweaterNumber }
+          : {}),
+        ...(typeof body.heightInInches === "number"
+          ? { heightInInches: body.heightInInches }
+          : {}),
+        ...(typeof body.weightInPounds === "number"
+          ? { weightInPounds: body.weightInPounds }
+          : {}),
+        ...(body.shootsCatches ? { handedness: body.shootsCatches } : {}),
+        ...(body.birthCountry ? { country: body.birthCountry } : {}),
         sourceUrl,
         sourceFetchedAt: Date.now(),
         sourceSha256: createHash("sha256")
