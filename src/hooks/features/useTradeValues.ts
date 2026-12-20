@@ -3,7 +3,6 @@
 import type { DraftPick } from "@gshl-types";
 import { useMemo } from "react";
 import {
-  useAuthSession,
   useFranchises,
   useTeams,
   useContracts,
@@ -31,15 +30,10 @@ export function useTradeValues() {
   const current = seasons.data.find(
     (s) => !s.nhlOnly && s.startDate <= today && today <= s.endDate,
   );
-  const { session, status } = useAuthSession();
   const franchises = useFranchises({
     isActive: true,
     orderBy: { name: "asc" },
   });
-  const ownFranchise =
-    status === "authenticated" && session?.user.status === "active"
-      ? franchises.data.find((f) => f.ownerId === session.user.ownerId)?.id
-      : undefined;
   const rosterSeason =
     current ??
     seasons.data.filter((s) => !s.nhlOnly && s.startDate <= today).at(-1);
@@ -190,7 +184,6 @@ export function useTradeValues() {
   );
   return {
     franchises: franchises.data,
-    ownFranchise,
     franchiseByAsset,
     contractedAssetIds,
     season,

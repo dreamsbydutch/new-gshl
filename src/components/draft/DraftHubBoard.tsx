@@ -2,7 +2,6 @@
 
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
-import Link from "next/link";
 import {
   CartesianGrid,
   Legend,
@@ -498,9 +497,6 @@ export function DraftHubBoard() {
         onUndoLastPick={() => void board.undoLastPick()}
       />
 
-      <Link href="/trade-evaluator" className="gshl-text-action">
-        Compare players and picks
-      </Link>
       <details className="rounded-lg border bg-white p-3">
         <summary className="cursor-pointer font-semibold">
           Draft pick values · {board.state.season.name}
