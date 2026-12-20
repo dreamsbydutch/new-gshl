@@ -25,18 +25,23 @@ const { TradeAssetDialog } = loadComponent(
 void test("add picker sorts without losing selected players or changing their badges", () => {
   Object.assign(globalThis, { React });
   const candidates = [
-    ["A Zed", "D", 80],
-    ["B Bell", "G", 90],
-    ["C Cole", "F", 60],
-    ["D Adams", "F", 70],
-  ].map(([fullName, posGroup, overallRating]) => ({
-    fullName,
-    playerId: fullName,
-    posGroup,
-    overallRating,
-    nhlTeam: [],
-    nhlPos: [],
-  })) as unknown as TradeAsset[];
+    ["A Zed", "D", 80, 2, "UFA"],
+    ["B Bell", "G", 90, 1, "RFA"],
+    ["C Cole", "F", 60, 1, "UFA"],
+    ["D Adams", "F", 70, null, null],
+  ].map(
+    ([fullName, posGroup, overallRating, yearsRemaining, expiryStatus]) => ({
+      isUnderContract: yearsRemaining != null,
+      yearsRemaining,
+      expiryStatus,
+      fullName,
+      playerId: fullName,
+      posGroup,
+      overallRating,
+      nhlTeam: [],
+      nhlPos: [],
+    }),
+  ) as unknown as TradeAsset[];
   let renderer!: ReactTestRenderer;
   act(() => {
     renderer = create(
@@ -75,10 +80,15 @@ void test("add picker sorts without losing selected players or changing their ba
   }
   try {
     assert.deepEqual(names(), ["B Bell", "A Zed", "D Adams", "C Cole"]);
-    const cole = () =>
+    const card = (name: string) =>
       renderer.root
         .findAllByType("button")
-        .find((b) => b.findAll((n) => n.children.includes("C Cole")).length)!;
+        .find((b) => b.findAll((n) => n.children.includes(name)).length)!;
+    const cole = () => card("C Cole");
+    assert.match(String(card("A Zed").props.className), /bg-green-50/);
+    assert.match(String(card("B Bell").props.className), /bg-orange-50/);
+    assert.match(String(cole().props.className), /bg-red-50/);
+    assert.doesNotMatch(String(card("D Adams").props.className), /bg-/);
     act(() => (cole().props.onClick as () => void)());
     change("alpha");
     assert.deepEqual(names(), ["D Adams", "B Bell", "C Cole", "A Zed"]);
@@ -91,6 +101,8 @@ void test("add picker sorts without losing selected players or changing their ba
       ["Forwards", "Defense", "Goalies"],
     );
     assert.equal(cole().props["aria-pressed"], true);
+    assert.match(String(cole().props.className), /bg-red-50/);
+    assert.doesNotMatch(String(cole().props.className), /aria-pressed:bg-/);
     assert.ok(
       cole().findByProps({ title: "Superstar" }).children.includes("95"),
     );

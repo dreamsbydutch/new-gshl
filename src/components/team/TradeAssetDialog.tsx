@@ -6,11 +6,13 @@ import { Button } from "@gshl-ui";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import type { NHLTeam } from "@gshl-types";
 import {
+  cn,
   findNhlTeamByAbbreviation,
   formatNumber,
   getRosterRatingClass,
 } from "@gshl-utils";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
+import { contractOutlook } from "@gshl-utils/features/team-roster";
 import type { indexRosterRatings } from "@gshl-utils/features/roster-categories";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import type { TradeAsset } from "@gshl-lib/types/trades";
@@ -240,6 +242,13 @@ export function TradeAssetDialog({
                   pressed = selected.includes(id),
                   prev = visible[index - 1];
                 const player = "playerId" in row ? row : null;
+                const outlook =
+                  sortingPlayers && player?.isUnderContract
+                    ? contractOutlook(
+                        player.yearsRemaining,
+                        player.expiryStatus,
+                      )
+                    : undefined;
                 const team =
                   player && findNhlTeamByAbbreviation(nhlTeams, player.nhlTeam);
                 const rating = player
@@ -283,7 +292,13 @@ export function TradeAssetDialog({
                         setError("");
                         setCopied(false);
                       }}
-                      className="flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left hover:border-slate-400 aria-pressed:border-emerald-600 aria-pressed:bg-emerald-50"
+                      className={cn(
+                        "flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left hover:border-slate-400 aria-pressed:border-emerald-600",
+                        sortingPlayers
+                          ? "aria-pressed:ring-1 aria-pressed:ring-emerald-600"
+                          : "aria-pressed:bg-emerald-50",
+                        outlook?.shade,
+                      )}
                     >
                       <span
                         className={
@@ -308,7 +323,11 @@ export function TradeAssetDialog({
                           <span className="block text-xs font-normal text-slate-500">
                             {row.nhlPos.join("/") || row.posGroup}
                             {!team && " · " + (row.nhlTeam.join("/") || "FA")}
-                            {row.isUnderContract ? " · Signed" : ""}
+                            {row.isUnderContract && (
+                              <span className={outlook?.text}>
+                                {" · " + (outlook?.label ?? "Signed")}
+                              </span>
+                            )}
                           </span>
                         )}
                       </span>
