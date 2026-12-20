@@ -1,377 +1,245 @@
 "use client";
 
-import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import { useState } from "react";
 import Image from "next/image";
-import { useEffect, useMemo, useState } from "react";
-import { Search } from "lucide-react";
-
-import { NHLLogo } from "@gshl-components/player/NHLLogo";
-import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import {
-  useAuthSession,
-  useNHLTeams,
-  useToast,
-  useTradeBlockMarket,
-} from "@gshl-hooks";
+  ArrowDownWideNarrow,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import { NHLLogo } from "@gshl-components/player/NHLLogo";
+import { useNHLTeams, useToast } from "@gshl-hooks";
+import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
+import type { TradeAsset } from "@gshl-lib/types/trades";
 import type { GSHLTeam, NHLTeam } from "@gshl-types";
-import { Button, Input, Select, Skeleton } from "@gshl-ui";
+import { Button, Skeleton } from "@gshl-ui";
 import {
   findNhlTeamByAbbreviation,
-  formatMoney,
-  buildLockerRoomNavigationHref,
-  getTradeBlockPerspective,
-  TRADE_BLOCK_NOTE_LIMIT,
+  formatNumber,
+  getPlayerNhlAbbreviation,
 } from "@gshl-utils";
-import { buildTradeBlockWhatsAppShareMessage } from "@gshl-utils/features/whatsapp-messages";
-import { canShareOwnerContent } from "@gshl-utils/features/whatsapp-share";
+import {
+  categories,
+  goalieCategories,
+  type indexCategories,
+  type indexRosterRatings,
+} from "@gshl-utils/features/roster-categories";
+import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
+import { contractOutlook } from "@gshl-utils/features/contract-outlook";
+import { TradeAssetDialog } from "./TradeAssetDialog";
 
-const POSITION_FILTERS = [
-  { value: "all", label: "All players" },
-  { value: "F", label: "Forwards" },
-  { value: "D", label: "Defence" },
-  { value: "G", label: "Goalies" },
+const filters = [
+  ["all", "All"],
+  ["F", "Forwards"],
+  ["D", "Defense"],
+  ["G", "Goalies"],
+  ["pick", "Picks"],
 ] as const;
 
 export function TradeBlock({
   currentTeam,
 }: {
-  currentTeam: Pick<GSHLTeam, "ownerId" | "name">;
+  currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
 }) {
-  const { session } = useAuthSession();
-  const market = useTradeBlockMarket();
-  const nhlTeamsQuery = useNHLTeams();
+  const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [position, setPosition] = useState("all");
-  const [selectedPlayerId, setSelectedPlayerId] = useState("");
-  const [note, setNote] = useState("");
-  const [isEditing, setIsEditing] = useState(false);
-
-  const nhlTeams = nhlTeamsQuery.data;
-  const candidates = useMemo(
-    () => market.data?.candidates ?? [],
-    [market.data?.candidates],
-  );
-  const selectedCandidate = candidates.find(
-    (candidate) => candidate.playerId === selectedPlayerId,
-  );
-
-  useEffect(() => {
-    if (candidates.length === 0) {
-      setSelectedPlayerId("");
-      setNote("");
-      return;
-    }
-    if (
-      !candidates.some((candidate) => candidate.playerId === selectedPlayerId)
-    ) {
-      setSelectedPlayerId(candidates[0]?.playerId ?? "");
-    }
-  }, [candidates, selectedPlayerId]);
-
-  useEffect(() => {
-    setNote(selectedCandidate?.note ?? "");
-  }, [
-    selectedCandidate?.listingId,
-    selectedCandidate?.note,
-    selectedCandidate?.playerId,
-  ]);
-
-  const perspective = getTradeBlockPerspective(
-    market.data?.listings ?? [],
-    String(currentTeam.ownerId ?? ""),
-    market.data?.viewerOwnerId,
-    Boolean(market.data?.canManage),
-    Boolean(market.data?.isCommissioner),
-  );
-  const listings = useMemo(() => {
-    const normalizedSearch = search.trim().toLocaleLowerCase();
-    return perspective.leagueListings.filter((listing) => {
-      if (position !== "all" && listing.posGroup !== position) return false;
-      if (!normalizedSearch) return true;
-      return [
-        listing.fullName,
-        listing.team.name,
-        listing.team.abbr,
-        ...listing.nhlTeam,
-        ...listing.nhlPos,
-        listing.note,
+  const [seasonSort, setSeasonSort] = useState(false);
+  const [dialog, setDialog] = useState<{
+    mode: "add" | "edit" | "trade";
+    listingId?: string | null;
+  } | null>(null);
+  const {
+    market,
+    lookup,
+    ratingLookup,
+    ratingsLoading,
+    stats,
+    listings,
+    candidates,
+    viewer,
+    canManage,
+  } = useTradeBlockBoard(currentTeam.seasonId, dialog?.mode === "add");
+  if (!market.data)
+    return (
+      <div aria-label="Loading trade block" className="space-y-2">
+        {[1, 2, 3].map((n) => (
+          <Skeleton key={n} className="h-14 w-full" />
+        ))}
+      </div>
+    );
+  const query = search.trim().toLowerCase();
+  const rows = listings.filter((row) => {
+    const group = "pickId" in row ? "pick" : row.posGroup;
+    return (
+      (position === "all" || position === group) &&
+      [
+        row.fullName,
+        row.team.name,
+        row.team.abbr,
+        row.note,
+        ...("playerId" in row ? [...row.nhlPos, ...row.nhlTeam] : []),
       ]
-        .filter(Boolean)
         .join(" ")
-        .toLocaleLowerCase()
-        .includes(normalizedSearch);
-    });
-  }, [perspective.leagueListings, position, search]);
-
-  const canShare = canShareOwnerContent(session?.user.role);
-
-  const saveListing = async () => {
-    if (!selectedCandidate || !perspective.canManageTeam) return;
+        .toLowerCase()
+        .includes(query)
+    );
+  });
+  const target = listings.find((row) => row.listingId === dialog?.listingId);
+  async function remove(row: TradeAsset) {
+    if (!row.listingId) return;
     try {
-      await market.save.mutateAsync({
-        playerId: selectedCandidate.playerId,
-        note,
-      });
-      setIsEditing(false);
-      toast({
-        title: selectedCandidate.listingId
-          ? "Listing updated"
-          : "Player listed",
-        description: `${selectedCandidate.fullName} is visible on the league trade block.`,
-      });
-    } catch (error) {
+      await market.remove.mutateAsync({ listingId: row.listingId });
+      toast({ title: "Listing removed", description: row.fullName });
+    } catch {
       toast({
         variant: "destructive",
-        title: "Trade block was not updated",
-        description:
-          error instanceof Error ? error.message : "Please try again.",
+        title: "Could not remove listing",
+        description: "Refresh the trade block and try again.",
       });
     }
-  };
-
-  const removeListing = async () => {
-    if (!selectedCandidate?.listingId || !perspective.canManageTeam) return;
-    try {
-      await market.remove.mutateAsync({
-        listingId: selectedCandidate.listingId,
-      });
-      setIsEditing(false);
-      toast({
-        title: "Player removed",
-        description: `${selectedCandidate.fullName} is no longer on the trade block.`,
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Listing was not removed",
-        description:
-          error instanceof Error ? error.message : "Please try again.",
-      });
-    }
-  };
-
-  const removeTeamListing = async (
-    listing: (typeof perspective.teamListings)[number],
-  ) => {
-    if (!listing.listingId || !perspective.canRemoveTeamListings) return;
-    try {
-      await market.remove.mutateAsync({ listingId: listing.listingId });
-      toast({
-        title: "Player removed",
-        description: `${listing.fullName} is no longer on the trade block.`,
-      });
-    } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Listing was not removed",
-        description:
-          error instanceof Error ? error.message : "Please try again.",
-      });
-    }
-  };
-
-  if (market.isLoading) return <TradeBlockLoading />;
-
+  }
   return (
     <section
       aria-labelledby="trade-block-heading"
-      className="w-full lg:max-w-3xl"
+      className="w-full min-w-0 space-y-3"
     >
-      <header className="mb-3 flex items-center justify-between gap-2">
-        <h2 id="trade-block-heading" className="text-base font-semibold">
-          Trade Block
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="trade-block-heading" className="text-lg font-semibold">
+          Trade block{" "}
+          <span className="text-sm font-normal text-slate-500">
+            {listings.length}
+          </span>
         </h2>
-        {canShare && (market.data?.listings.length ?? 0) > 0 ? (
-          <WhatsAppShareButton
-            message={buildTradeBlockWhatsAppShareMessage(
-              market.data?.listings ?? [],
-            )}
-            path={buildLockerRoomNavigationHref("", {
-              view: "tradeBlock",
-              owner: currentTeam.ownerId,
-            })}
-            label="Share trade block"
-          />
-        ) : null}
+        {canManage && (
+          <Button size="sm" onClick={() => setDialog({ mode: "add" })}>
+            <Plus size={16} />
+            Add to block
+          </Button>
+        )}
       </header>
-      <section
-        aria-labelledby="manage-trade-block-heading"
-        className="mb-3 border-b border-slate-200 pb-3"
-      >
-        <div className="flex min-h-9 items-center justify-between gap-2">
-          <h3 id="manage-trade-block-heading" className="text-sm font-semibold">
-            {perspective.canManageTeam ? "Your listings" : "Team listings"}
-            <span className="ml-2 font-normal text-slate-500">
-              {perspective.teamListings.length}
-            </span>
-          </h3>
-          {perspective.canManageTeam && candidates.length > 0 ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setIsEditing(!isEditing)}
-              aria-expanded={isEditing}
-              aria-controls="trade-block-editor"
-            >
-              {isEditing ? "Close" : "List player"}
-            </Button>
-          ) : null}
-        </div>
-        {isEditing && perspective.canManageTeam ? (
-          <form
-            id="trade-block-editor"
-            className="my-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-end"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void saveListing();
-            }}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border bg-white px-3 text-slate-500">
+          <Search size={16} />
+          <input
+            type="search"
+            aria-label="Search trade block"
+            placeholder="Search trade block"
+            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-slate-900"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
+        <label className="flex min-h-10 items-center gap-1 rounded-lg border bg-white px-2 text-xs font-medium text-slate-700">
+          <ArrowDownWideNarrow size={15} aria-hidden="true" />
+          <select
+            aria-label="Sort trade block by rating, highest first"
+            value={seasonSort ? "season" : "overall"}
+            onChange={(event) => setSeasonSort(event.target.value === "season")}
+            className="h-10 bg-transparent"
           >
-            <div className="text-xs text-slate-600">
-              <div className="flex items-center justify-between">
-                <label htmlFor="trade-block-player">Player</label>
-                {selectedCandidate && (
-                  <PlayerProfileTrigger
-                    playerId={selectedCandidate.playerId}
-                    name={selectedCandidate.fullName}
-                  >
-                    View profile
-                  </PlayerProfileTrigger>
-                )}
-              </div>
-              <Select
-                id="trade-block-player"
-                value={selectedPlayerId}
-                onValueChange={setSelectedPlayerId}
-                className="mt-1 h-9 min-h-9 text-xs"
-              >
-                {candidates.map((candidate) => (
-                  <option key={candidate.playerId} value={candidate.playerId}>
-                    {candidate.fullName}
-                    {candidate.listingId ? " - Listed" : ""}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <label className="text-xs text-slate-600">
-              Looking for
-              <Input
-                value={note}
-                maxLength={TRADE_BLOCK_NOTE_LIMIT}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="Picks, cap relief, positions..."
-                className="mt-1 h-9 text-xs"
-              />
-            </label>
-            <div className="flex items-center gap-2">
-              <Button
-                type="submit"
-                size="sm"
-                disabled={
-                  !selectedCandidate ||
-                  market.save.isPending ||
-                  market.remove.isPending
-                }
-              >
-                {market.save.isPending
-                  ? "Saving..."
-                  : selectedCandidate?.listingId
-                    ? "Save changes"
-                    : "List player"}
-              </Button>
-              {selectedCandidate?.listingId ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  onClick={removeListing}
-                  disabled={market.remove.isPending || market.save.isPending}
-                >
-                  Unlist
-                </Button>
-              ) : null}
-              <span className="text-[10px] text-slate-400">
-                {note.length}/{TRADE_BLOCK_NOTE_LIMIT}
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 sm:col-span-3">
-              Your player and request will be visible to the league.
-            </p>
-          </form>
-        ) : null}
+            <option value="overall">Overall rating</option>
+            <option value="season">Season rating</option>
+          </select>
+        </label>
+        <div
+          role="group"
+          aria-label="Filter trade block"
+          className="flex w-full rounded-lg border bg-white p-0.5 sm:w-auto"
+        >
+          {filters.map(([key, label]) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={position === key}
+              onClick={() => setPosition(key)}
+              className="min-h-10 flex-1 rounded-md px-1 text-xs font-medium aria-pressed:bg-slate-900 aria-pressed:text-white sm:px-3"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {stats.error && (
+        <p role="status" className="text-xs">
+          Season stats are unavailable.{" "}
+          <button className="underline" onClick={stats.retry}>
+            Retry
+          </button>
+        </p>
+      )}
+      {seasonSort && ratingsLoading && rows.some((row) => "playerId" in row) ? (
+        <p role="status" className="text-xs text-slate-500">
+          Loading season ratings…
+        </p>
+      ) : rows.length ? (
         <TradeListingRows
-          listings={perspective.teamListings}
+          listings={rows}
           nhlTeams={nhlTeams}
+          lookup={lookup}
+          seasonRatings={ratingLookup}
+          seasonSort={seasonSort}
+          viewer={viewer}
+          busy={market.remove.isPending}
           onEdit={
-            perspective.canManageTeam
-              ? (playerId) => {
-                  setSelectedPlayerId(playerId);
-                  setIsEditing(true);
-                }
+            canManage
+              ? (row) => setDialog({ mode: "edit", listingId: row.listingId })
               : undefined
           }
           onRemove={
-            perspective.canRemoveTeamListings
-              ? (listing) => void removeTeamListing(listing)
+            canManage || market.data.isCommissioner
+              ? (row) => void remove(row)
+              : undefined
+          }
+          moderate={
+            market.data.isCommissioner && currentTeam.ownerId !== viewer
+              ? currentTeam.ownerId
+              : undefined
+          }
+          onTrade={
+            canManage
+              ? (row) => setDialog({ mode: "trade", listingId: row.listingId })
               : undefined
           }
         />
-        {perspective.teamListings.length === 0 ? (
-          <p className="py-2 text-xs text-slate-500">
-            {perspective.canManageTeam
-              ? candidates.length
-                ? "List a player and tell other owners what you want in return."
-                : "No players on your roster to list."
-              : `${currentTeam.name} has no players listed.`}
-          </p>
-        ) : null}
-      </section>
-      <section aria-labelledby="trade-market-heading">
-        <h3 id="trade-market-heading" className="mb-2 text-sm font-semibold">
-          Around the league{" "}
-          <span className="font-normal text-slate-500">
-            {perspective.leagueListings.length}
-          </span>
-        </h3>
-        <div className="mb-2 flex gap-2">
-          <label className="relative min-w-0 flex-1">
-            <span className="sr-only">Search the trade block</span>
-            <Search
-              className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
-              aria-hidden="true"
-            />
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Player, team, or request"
-              className="h-9 pl-7 text-xs"
-            />
-          </label>
-          <label className="w-28 shrink-0 sm:w-36">
-            <span className="sr-only">Filter by position</span>
-            <Select
-              value={position}
-              onValueChange={setPosition}
-              className="h-9 min-h-9 text-xs"
-            >
-              {POSITION_FILTERS.map((filter) => (
-                <option key={filter.value} value={filter.value}>
-                  {filter.label}
-                </option>
-              ))}
-            </Select>
-          </label>
-        </div>
-        <TradeListingRows listings={listings} nhlTeams={nhlTeams} />
-        {listings.length === 0 ? (
-          <p className="border-t border-slate-100 py-3 text-xs text-slate-500">
-            {perspective.leagueListings.length
-              ? "No matches. Try another search or position."
-              : "No other teams have listed players yet."}
-          </p>
-        ) : null}
-      </section>
+      ) : (
+        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">
+          {listings.length
+            ? "No listings match these filters."
+            : "No players or picks are on the trade block yet."}
+        </p>
+      )}
+      {dialog && canManage && (
+        <TradeAssetDialog
+          mode={dialog.mode}
+          target={target}
+          candidates={candidates}
+          nhlTeams={nhlTeams}
+          ratingLookup={ratingLookup}
+          pending={market.saveBatch.isPending}
+          onClose={() => setDialog(null)}
+          onSave={async (items) => {
+            await market.saveBatch.mutateAsync(items);
+            setDialog(null);
+            setPosition("all");
+            setSearch("");
+            toast({
+              title:
+                dialog.mode === "edit"
+                  ? "Listing updated"
+                  : "Added to trade block",
+              description:
+                items.length +
+                " " +
+                (items.length === 1 ? "listing" : "listings"),
+            });
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -379,118 +247,260 @@ export function TradeBlock({
 export function TradeListingRows({
   listings,
   nhlTeams,
+  lookup,
+  seasonRatings,
+  seasonSort = false,
+  viewer,
+  busy,
+  moderate,
   onEdit,
   onRemove,
+  onTrade,
 }: {
-  listings: NonNullable<
-    ReturnType<typeof useTradeBlockMarket>["data"]
-  >["listings"];
+  listings: TradeAsset[];
   nhlTeams: NHLTeam[];
-  onEdit?: (playerId: string) => void;
-  onRemove?: (
-    listing: NonNullable<
-      ReturnType<typeof useTradeBlockMarket>["data"]
-    >["listings"][number],
-  ) => void;
+  lookup?: ReturnType<typeof indexCategories>;
+  seasonRatings?: ReturnType<typeof indexRosterRatings>;
+  seasonSort?: boolean;
+  viewer?: string | null;
+  busy?: boolean;
+  moderate?: string | null;
+  onEdit?: (row: TradeAsset) => void;
+  onRemove?: (row: TradeAsset) => void;
+  onTrade?: (row: TradeAsset) => void;
 }) {
+  const rows = listings.map((row) => {
+    if ("pickId" in row) return { row, sortRating: null, metric: undefined };
+    const metric = seasonRatings?.(row.playerId, row.nhlApiId, row.fullName);
+    return {
+      row,
+      metric,
+      sortRating: seasonSort ? metric?.value : row.overallRating,
+    };
+  });
+  rows.sort((a, b) => {
+    if ("pickId" in a.row) return "pickId" in b.row ? 0 : 1;
+    if ("pickId" in b.row) return -1;
+    return (
+      (b.sortRating ?? -Infinity) - (a.sortRating ?? -Infinity) ||
+      a.row.fullName.localeCompare(b.row.fullName)
+    );
+  });
   return (
-    <div className="divide-y divide-slate-100">
-      {listings.map((listing) => {
-        const nhlTeam = findNhlTeamByAbbreviation(nhlTeams, listing.nhlTeam);
-        return (
-          <article key={listing.listingId} className="py-2">
-            <div className="flex items-center gap-2">
-              {listing.team.logoUrl ? (
-                <Image
-                  src={listing.team.logoUrl}
-                  alt={listing.team.name}
-                  title={listing.team.name}
-                  width={24}
-                  height={24}
-                  className="h-6 w-6 shrink-0 object-contain"
-                />
-              ) : (
-                <span className="text-[10px] text-slate-500">
-                  {listing.team.abbr}
-                </span>
-              )}
-              <div className="min-w-0 flex-1">
-                <h4 className="truncate text-xs font-semibold">
-                  <PlayerProfileTrigger
-                    playerId={listing.playerId}
-                    name={listing.fullName}
-                  />
-                </h4>
-                <div className="flex items-center gap-1 text-[10px] text-slate-500">
-                  <NHLLogo team={nhlTeam} size={12} className="mx-0" />
-                  <span>{listing.nhlPos.join("/") || listing.posGroup}</span>
-                  {listing.overallRating != null ? (
-                    <span title="Overall rating">
-                      OVR {listing.overallRating.toFixed(1)}
-                    </span>
-                  ) : null}
-                  <span className="truncate">{listing.team.name}</span>
-                </div>
-              </div>
-              <div className="shrink-0 text-right text-xs tabular-nums">
-                {listing.isUnderContract ? (
-                  <>
-                    <p>{formatMoney(listing.capHit ?? 0)}</p>
-                    <p className="text-[10px] text-slate-500">
-                      Under contract through{" "}
-                      {listing.expiryDate?.slice(0, 4) ?? "-"}
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-[10px] text-slate-500">
-                    No active contract
-                  </p>
+    <div className="overflow-hidden rounded-xl border bg-white [container-type:inline-size]">
+      <table className="w-full table-fixed text-left text-xs">
+        <caption className="sr-only">
+          Trade block listings and NHL season stats
+        </caption>
+        <thead className="bg-slate-100 text-[11px] uppercase tracking-wide text-slate-600">
+          <tr>
+            <th scope="col" className="px-2 py-1.5">
+              Player / Pick{" "}
+              <span className="font-normal normal-case text-slate-500">
+                · NHL season
+              </span>
+            </th>
+            <th scope="col" className="w-12 [@container(min-width:620px)]:w-20">
+              <span className="sr-only">Actions</span>
+            </th>
+            <th scope="col" className="w-[25%] px-2 py-1.5">
+              Notes
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-200">
+          {rows.map(({ row, metric }) => {
+            const own = row.ownerId === viewer;
+            const player = "playerId" in row ? row : null;
+            const years = player?.yearsRemaining ?? null;
+            const outlook = contractOutlook(years, player?.expiryStatus);
+            const goalie = player?.posGroup === "G";
+            const values = player
+              ? lookup?.(
+                  player.nhlApiId,
+                  player.fullName,
+                  getPlayerNhlAbbreviation(player.nhlTeam),
+                  goalie,
+                )
+              : undefined;
+            const stats = player ? (
+              <dl className="flex items-center justify-between gap-0.5 text-center tabular-nums leading-3">
+                {(goalie ? goalieCategories : categories).map(
+                  (label, index) => {
+                    const n = values?.[index];
+                    return (
+                      <div key={label}>
+                        <dt className="text-[9px] font-medium text-slate-500">
+                          {label}
+                        </dt>
+                        <dd className="whitespace-nowrap text-[10px] font-semibold [@container(min-width:720px)]:text-[11px]">
+                          {n == null
+                            ? "–"
+                            : label === "GAA"
+                              ? n.toFixed(2)
+                              : label === "SV%"
+                                ? n.toFixed(3).replace(/^0/, "")
+                                : label === "TOI"
+                                  ? Math.round(n / 60)
+                                  : n}
+                        </dd>
+                      </div>
+                    );
+                  },
                 )}
-              </div>
-              {onEdit ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="h-9"
-                  onClick={() => onEdit(listing.playerId)}
-                  aria-label={`Edit ${listing.fullName} listing`}
-                >
-                  Edit
-                </Button>
-              ) : null}
-              {onRemove ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="h-9"
-                  onClick={() => onRemove(listing)}
-                  aria-label={`Remove ${listing.fullName} from the trade block`}
-                >
-                  Unlist
-                </Button>
-              ) : null}
-            </div>
-            <p className="mt-1 break-words text-xs text-slate-600">
-              <span className="text-slate-400">Looking for: </span>
-              {listing.note ?? "Open to offers"}
-            </p>
-          </article>
-        );
-      })}
+              </dl>
+            ) : null;
+            return (
+              <tr
+                key={row.listingId}
+                className={own ? "bg-emerald-50/50" : "hover:bg-slate-50"}
+              >
+                <td className="h-12 px-1.5 py-0.5 align-middle">
+                  <div className="grid items-center gap-x-3 gap-y-1 [@container(min-width:620px)]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1 font-semibold text-slate-900">
+                        {row.team.logoUrl && (
+                          <Image
+                            alt=""
+                            width={16}
+                            height={16}
+                            className="size-4 shrink-0 object-contain"
+                            src={row.team.logoUrl}
+                          />
+                        )}
+                        {player ? (
+                          <PlayerProfileTrigger
+                            playerId={player.playerId}
+                            name={row.fullName}
+                          />
+                        ) : (
+                          <span className="leading-4">{row.fullName}</span>
+                        )}
+                        {player && (
+                          <span
+                            title="Season rating"
+                            className={`shrink-0 rounded px-1 text-[10px] tabular-nums ${playerRatingTier(metric?.rank, metric?.group)?.class ?? "bg-slate-100"}`}
+                          >
+                            {metric ? formatNumber(metric.value, 2) : "--"}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 whitespace-nowrap text-[10px] leading-4 text-slate-600">
+                        <span
+                          title={row.team.name}
+                          className={
+                            own
+                              ? "font-semibold text-emerald-800"
+                              : "truncate font-medium"
+                          }
+                        >
+                          {own ? "Yours" : row.team.abbr || row.team.name}
+                        </span>
+                        {player && (
+                          <>
+                            <NHLLogo
+                              team={findNhlTeamByAbbreviation(
+                                nhlTeams,
+                                player.nhlTeam,
+                              )}
+                              size={13}
+                              className="mx-0"
+                            />
+                            {player.nhlPos.join("/") || player.posGroup}
+                          </>
+                        )}
+                      </div>
+                      {player?.isUnderContract && (
+                        <div className="flex flex-wrap items-center gap-x-1 text-[11px] font-semibold tabular-nums leading-4 text-emerald-800">
+                          <span>
+                            {player.contractSalary != null &&
+                            player.contractSalary > 0
+                              ? "$" +
+                                player.contractSalary.toLocaleString("en-US")
+                              : "Salary unavailable"}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={`whitespace-nowrap ${outlook?.text ?? "text-slate-500"}`}
+                          >
+                            {years == null
+                              ? "Term unavailable"
+                              : years === 1
+                                ? outlook?.label
+                                : years === 2
+                                  ? "One more year"
+                                  : years === 3
+                                    ? "Two more years"
+                                    : years - 1 + " more years"}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    {stats}
+                  </div>
+                </td>
+                <td className="align-middle">
+                  <div className="flex flex-col items-center justify-center [@container(min-width:620px)]:flex-row">
+                    {own && onEdit && (
+                      <button
+                        className="grid size-8 place-items-center rounded text-slate-700 hover:bg-slate-100"
+                        title="Edit listing"
+                        aria-label={"Edit " + row.fullName}
+                        onClick={() => onEdit(row)}
+                      >
+                        <Pencil size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                    {(own || moderate === row.ownerId) && onRemove && (
+                      <button
+                        className="grid size-8 place-items-center rounded text-red-700 hover:bg-red-50"
+                        title="Remove listing"
+                        disabled={busy}
+                        aria-label={"Remove " + row.fullName}
+                        onClick={() => onRemove(row)}
+                      >
+                        <Trash2 size={15} aria-hidden="true" />
+                      </button>
+                    )}
+                    {!own && onTrade && (
+                      <button
+                        className="min-h-10 w-full text-[11px] font-semibold text-blue-800 hover:underline"
+                        aria-label={"Start trade for " + row.fullName}
+                        onClick={() => onTrade(row)}
+                      >
+                        Trade
+                      </button>
+                    )}
+                  </div>
+                </td>
+                <td className="border-l border-slate-100 px-1.5 py-1 align-middle text-[11px] leading-[15px] text-slate-700 [overflow-wrap:anywhere]">
+                  {row.note ? (
+                    <ListingNote note={row.note} />
+                  ) : (
+                    <span className="text-slate-400">Open to offers</span>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }
 
-function TradeBlockLoading() {
+function ListingNote({ note }: { note: string }) {
+  const [expanded, setExpanded] = useState(false);
   return (
-    <div aria-label="Loading trade block" className="space-y-3">
-      <Skeleton className="h-5 w-28" />
-      <Skeleton className="h-9 w-full" />
-      {Array.from({ length: 3 }, (_, index) => (
-        <Skeleton key={index} className="h-12 w-full" />
-      ))}
-    </div>
+    <button
+      type="button"
+      aria-expanded={expanded}
+      onClick={() => setExpanded(!expanded)}
+      className="block min-h-9 w-full text-left"
+    >
+      <span className={expanded ? "whitespace-pre-wrap" : "line-clamp-2"}>
+        {note}
+      </span>
+    </button>
   );
 }

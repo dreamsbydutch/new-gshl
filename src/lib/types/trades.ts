@@ -1,3 +1,9 @@
+import type { FunctionReturnType } from "convex/server";
+import type { api } from "@gshl-convex/_generated/api";
+
+type Market = FunctionReturnType<typeof api.tradeBlock.market>;
+export type TradeAsset = Market["listings"][number] | Market["picks"][number];
+
 export interface TradeFormInput {
   seasonId: string;
   teamAId: string;
