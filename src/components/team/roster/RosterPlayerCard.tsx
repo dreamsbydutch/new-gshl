@@ -110,16 +110,36 @@ export function RosterPlayerCard({
       ) : null}
     </>
   );
+  const waiver = layout === "waiver";
   const breakdown = (
     <>
       {showCategories && (
-        <span className="col-span-3 mt-0.5 grid w-full grid-cols-7 whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums leading-3 [container-type:inline-size]">
+        <span
+          className={cn(
+            "col-span-3 mt-0.5 grid w-full grid-cols-7 whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums [container-type:inline-size]",
+            waiver ? "leading-[14px]" : "leading-3",
+          )}
+        >
           {categories.map((label, i) => (
             <span key={label} className="flex min-w-0 flex-col items-center">
-              <span className="text-[length:min(7px,6cqw)] font-medium tracking-tighter text-slate-500">
+              <span
+                className={cn(
+                  "font-medium tracking-tighter text-slate-500",
+                  waiver
+                    ? "text-[length:min(9px,6cqw)]"
+                    : "text-[length:min(7px,6cqw)]",
+                )}
+              >
                 {label}
               </span>
-              <span className="text-[length:min(9px,6.7cqw)] font-semibold tracking-tight text-slate-900">
+              <span
+                className={cn(
+                  "font-semibold tracking-tight text-slate-900",
+                  waiver
+                    ? "text-[length:min(11px,6.7cqw)]"
+                    : "text-[length:min(9px,6.7cqw)]",
+                )}
+              >
                 {values?.[i] ?? "–"}
               </span>
             </span>
@@ -127,7 +147,12 @@ export function RosterPlayerCard({
         </span>
       )}
       {schedule && schedule.length > 0 && (
-        <span className="col-span-3 mt-0.5 grid w-full grid-cols-7 border-t border-slate-200 pt-0.5 text-[9px] tabular-nums leading-3">
+        <span
+          className={cn(
+            "col-span-3 mt-0.5 grid w-full grid-cols-7 border-t border-slate-200 pt-0.5 tabular-nums",
+            waiver ? "text-[11px] leading-[14px]" : "text-[9px] leading-3",
+          )}
+        >
           {schedule.map(({ date, header, today, past, opponents }) => {
             const opponent = opponents.get(playerNhlAbbr ?? "");
             const team = opponent && nhlTeamByAbbr.get(opponent);
@@ -154,13 +179,18 @@ export function RosterPlayerCard({
                   aria-label={label}
                   aria-current={today ? "date" : undefined}
                   className={cn(
-                    "flex h-3 w-full items-center justify-center rounded-sm text-[8px]",
+                    "flex w-full items-center justify-center rounded-sm",
+                    waiver ? "h-4 text-[9px]" : "h-3 text-[8px]",
                     past && "opacity-20",
                     today && "bg-sky-100",
                   )}
                 >
                   {team ? (
-                    <NHLLogo team={team} size={12} className="max-w-full" />
+                    <NHLLogo
+                      team={team}
+                      size={waiver ? 16 : 12}
+                      className="max-w-full"
+                    />
                   ) : (
                     opponent
                   )}
@@ -185,7 +215,7 @@ export function RosterPlayerCard({
     </>
   );
 
-  if (layout === "waiver" && selection) {
+  if (waiver && selection) {
     const hasBreakdown = Boolean(showCategories) || Boolean(schedule?.length);
     return (
       <div className="relative grid min-h-14 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-x-2 rounded-lg px-2 py-1.5 text-center hover:bg-slate-50">
