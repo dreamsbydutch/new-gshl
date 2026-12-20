@@ -93,16 +93,22 @@ function DraftBoardPlayerListing({
         <PlayerProfileTrigger playerId={player.id} name={player.fullName} />
       </td>
       <td className="whitespace-nowrap px-2">{player.nhlPos.join(", ")}</td>
-      <td className="whitespace-nowrap px-2">{player.handedness}</td>
-      <td className="whitespace-nowrap px-2">
+      <td data-stat-group="usage" className="whitespace-nowrap px-2">
+        {player.handedness}
+      </td>
+      <td data-stat-group="usage" className="whitespace-nowrap px-2">
         {(+formatNumber(player.age, 1)).toFixed(1)}
       </td>
-      <td className="whitespace-nowrap px-2">{player.height}</td>
-      <td className="whitespace-nowrap px-2">{player.weight}</td>
-      <td className="whitespace-nowrap px-2">
+      <td data-stat-group="usage" className="whitespace-nowrap px-2">
+        {player.height}
+      </td>
+      <td data-stat-group="usage" className="whitespace-nowrap px-2">
+        {player.weight}
+      </td>
+      <td data-stat-group="rating" className="whitespace-nowrap px-2">
         {(+(player.seasonRating ?? 0)).toFixed(2)}
       </td>
-      <td className="whitespace-nowrap px-2">
+      <td data-stat-group="rating" className="whitespace-nowrap px-2">
         {(+(player.overallRating ?? 0)).toFixed(2)}
       </td>
     </tr>
@@ -163,12 +169,14 @@ function DraftBoardTable({
             <th>Tm</th>
             <th>Player</th>
             <th>Pos</th>
-            <th>Hd</th>
-            <th>Age</th>
-            <th>Ht</th>
-            <th>Wt</th>
-            <th className="min-w-20">2024-25 Rating</th>
-            <th>Overall Rating</th>
+            <th data-stat-group="usage">Hd</th>
+            <th data-stat-group="usage">Age</th>
+            <th data-stat-group="usage">Ht</th>
+            <th data-stat-group="usage">Wt</th>
+            <th data-stat-group="rating" className="min-w-20">
+              2024-25 Rating
+            </th>
+            <th data-stat-group="rating">Overall Rating</th>
           </tr>
         </thead>
         <tbody>

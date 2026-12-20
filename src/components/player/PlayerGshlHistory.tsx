@@ -1,4 +1,5 @@
 "use client";
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { usePlayerStats } from "@gshl-hooks/main/usePlayerStats";
 import { useWeeks } from "@gshl-hooks/main/useWeek";
 import { useContracts } from "@gshl-hooks/main/useContract";
@@ -52,23 +53,38 @@ export function PlayerGshlHistory({
   if (summaryQuery.error) return <p role="alert">{summaryQuery.error}</p>;
   if (!summary || days.queries.daily.isLoading || weeks.isLoading)
     return <p role="status">Loading GSHL career history…</p>;
-  const columns = goalie
-    ? ["days", "GP", "GS", "W", "GA", "GAA", "SV", "SA", "SVP", "SO", "Rating"]
-    : [
-        "days",
-        "GP",
-        "GS",
-        "G",
-        "A",
-        "P",
-        "PPP",
-        "SOG",
-        "HIT",
-        "BLK",
-        "PM",
-        "PIM",
-        "Rating",
-      ];
+  const columns = groupStats(
+    goalie
+      ? [
+          "days",
+          "GP",
+          "GS",
+          "W",
+          "GA",
+          "GAA",
+          "SV",
+          "SA",
+          "SVP",
+          "SO",
+          "Rating",
+        ]
+      : [
+          "days",
+          "GP",
+          "GS",
+          "G",
+          "A",
+          "P",
+          "PPP",
+          "SOG",
+          "HIT",
+          "BLK",
+          "PM",
+          "PIM",
+          "Rating",
+        ],
+    (key) => key,
+  );
   const rows = gshlHistoryRows(
     summary,
     phase,
@@ -85,7 +101,11 @@ export function PlayerGshlHistory({
   const teamsById = new Map(summary.teams.map((team) => [team.id, team]));
   const statCells = (stats: (typeof rows)[number]["stats"]) =>
     columns.map((key) => (
-      <td key={key} className="px-2 py-1.5 tabular-nums">
+      <td
+        data-stat-group={statGroup(key)}
+        key={key}
+        className="px-2 py-1.5 tabular-nums"
+      >
         {formatPlayerProfileStat(
           stats[key],
           key === "SVP" ? 3 : key === "GAA" ? 2 : key === "Rating" ? 1 : 0,
@@ -126,7 +146,12 @@ export function PlayerGshlHistory({
                 Season / team
               </th>
               {columns.map((key) => (
-                <th scope="col" className="px-2 py-1.5" key={key}>
+                <th
+                  data-stat-group={statGroup(key)}
+                  scope="col"
+                  className="px-2 py-1.5"
+                  key={key}
+                >
                   {key === "days"
                     ? "Roster days"
                     : key === "PM"

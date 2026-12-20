@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { usePerformanceExplorer } from "@gshl-hooks/features/usePerformanceExplorer";
 import { PERFORMANCE_KINDS } from "@gshl-utils/features/performances";
 import type {
@@ -24,6 +25,7 @@ const label = (stat: string) => labels[stat] ?? stat;
 
 export function Performances() {
   const view = usePerformanceExplorer();
+  const columns = groupStats(view.visibleStats, (key) => key);
   const { filters } = view;
   return (
     <section aria-labelledby="performances-heading" className="space-y-2">
@@ -283,8 +285,9 @@ export function Performances() {
                 <th scope="col" className="px-3 py-3">
                   Period
                 </th>
-                {view.visibleStats.map((stat) => (
+                {columns.map((stat) => (
                   <th
+                    data-stat-group={statGroup(stat)}
                     key={stat}
                     scope="col"
                     aria-sort={
@@ -327,8 +330,9 @@ export function Performances() {
                   )}
                   <td className="px-3 py-2">{row.season}</td>
                   <td className="px-3 py-2">{row.period}</td>
-                  {view.visibleStats.map((stat) => (
+                  {columns.map((stat) => (
                     <td
+                      data-stat-group={statGroup(stat)}
                       key={stat}
                       className={`px-3 py-2 text-right tabular-nums ${stat === filters.stat ? "bg-blue-50 font-semibold" : ""}`}
                     >

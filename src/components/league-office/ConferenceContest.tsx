@@ -173,7 +173,17 @@ function RawStatsTable({
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map((row) => (
-            <tr key={row.label} className="hover:bg-slate-50/70">
+            <tr
+              data-stat-group={
+                row.label.startsWith("Head-to-head")
+                  ? "record"
+                  : /^(Playoff|Final|GSHL Cups)/.test(row.label)
+                    ? "playoffs"
+                    : "awards"
+              }
+              key={row.label}
+              className="hover:bg-slate-50/70"
+            >
               <td
                 className={cn(
                   "px-2 py-2.5 text-center font-oswald text-lg tabular-nums sm:px-5 sm:py-3 sm:text-xl",

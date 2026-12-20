@@ -1,3 +1,4 @@
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { TableViewport } from "@gshl-ui";
@@ -17,7 +18,10 @@ export function NHLMatchupPlayerTable({
   goalies?: boolean;
   seasonCategories?: readonly string[];
 }) {
-  const columns = getNHLMatchupStatColumns(seasonCategories, goalies);
+  const columns = groupStats(
+    getNHLMatchupStatColumns(seasonCategories, goalies),
+    (c) => c.label,
+  );
   const label = goalies ? "Goaltenders" : "Skaters";
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm sm:rounded-2xl">
@@ -42,7 +46,12 @@ export function NHLMatchupPlayerTable({
                 GSHL lineup
               </th>
               {columns.map((column) => (
-                <th scope="col" key={column.key} className="px-3 py-3">
+                <th
+                  data-stat-group={statGroup(column.label)}
+                  scope="col"
+                  key={column.key}
+                  className="px-3 py-3"
+                >
                   {column.label}
                 </th>
               ))}
@@ -118,6 +127,7 @@ export function NHLMatchupPlayerTable({
                     {columns.map((column) => {
                       return (
                         <td
+                          data-stat-group={statGroup(column.label)}
                           key={column.key}
                           className="px-3 py-2 text-center tabular-nums"
                         >

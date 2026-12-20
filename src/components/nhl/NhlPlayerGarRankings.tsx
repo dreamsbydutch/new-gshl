@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Component, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
@@ -161,7 +162,14 @@ function PlayerGarTable() {
                     "Observed GAR/60",
                     "GAR/82",
                   ].map((label) => (
-                    <th key={label} scope="col" className="px-4 py-3 text-left">
+                    <th
+                      data-stat-group={
+                        label.includes("GAR") ? "rating" : statGroup(label)
+                      }
+                      key={label}
+                      scope="col"
+                      className="px-4 py-3 text-left"
+                    >
                       {label}
                     </th>
                   ))}
@@ -183,14 +191,28 @@ function PlayerGarTable() {
                     <td className="px-4 py-3">
                       {row.teams.join(" / ") || "—"}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">{row.games}</td>
-                    <td className="px-4 py-3 font-semibold tabular-nums">
+                    <td
+                      data-stat-group="usage"
+                      className="px-4 py-3 tabular-nums"
+                    >
+                      {row.games}
+                    </td>
+                    <td
+                      data-stat-group="rating"
+                      className="px-4 py-3 font-semibold tabular-nums"
+                    >
                       {score(row.goalsAboveReplacement)}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">
+                    <td
+                      data-stat-group="rating"
+                      className="px-4 py-3 tabular-nums"
+                    >
                       {score(row.gar60)}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">
+                    <td
+                      data-stat-group="rating"
+                      className="px-4 py-3 tabular-nums"
+                    >
                       {score(row.gar82)}
                     </td>
                   </tr>

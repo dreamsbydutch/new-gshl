@@ -1,4 +1,5 @@
 "use client";
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { Component, type ReactNode } from "react";
 import { usePlayerGameRatings } from "@gshl-hooks/main/usePlayerStats";
 import { usePlayerGameLog } from "@gshl-hooks/main/usePlayerGameLog";
@@ -64,11 +65,14 @@ export function PlayerGameLog({
     );
   const { seasonId, gameLog } = query.data;
   const columns = playerGameLogColumns(seasonId, seasons, goalie);
-  const displayColumns = [
-    ...columns.filter(({ field }) => field !== "PM" && field !== "PIM"),
-    { field: "TOI", label: "TOI" } as const,
-    ...columns.filter(({ field }) => field === "PM" || field === "PIM"),
-  ];
+  const displayColumns = groupStats(
+    [
+      ...columns.filter(({ field }) => field !== "PM" && field !== "PIM"),
+      { field: "TOI", label: "TOI" } as const,
+      ...columns.filter(({ field }) => field === "PM" || field === "PIM"),
+    ],
+    (column) => column.field,
+  );
   return (
     <section className="space-y-3">
       <h3 className="text-lg font-semibold">
@@ -98,7 +102,12 @@ export function PlayerGameLog({
                 ...displayColumns.map((column) => column.label),
                 "Rating",
               ].map((label) => (
-                <th scope="col" key={label} className="px-2 py-2">
+                <th
+                  data-stat-group={statGroup(label)}
+                  scope="col"
+                  key={label}
+                  className="px-2 py-2"
+                >
                   {label}
                 </th>
               ))}
@@ -168,7 +177,11 @@ export function PlayerGameLog({
                     </span>
                   </td>
                   {displayColumns.map((column) => (
-                    <td key={column.field} className="px-2 py-1.5 tabular-nums">
+                    <td
+                      data-stat-group={statGroup(column.field)}
+                      key={column.field}
+                      className="px-2 py-1.5 tabular-nums"
+                    >
                       {column.field === "TOI"
                         ? game.didNotPlay
                           ? "-"
@@ -179,7 +192,10 @@ export function PlayerGameLog({
                           ).replace("—", "-")}
                     </td>
                   ))}
-                  <td className="px-2 py-1.5 tabular-nums">
+                  <td
+                    data-stat-group="rating"
+                    className="px-2 py-1.5 tabular-nums"
+                  >
                     {formatPlayerProfileStat(
                       game.didNotPlay ? null : ratings.get(game.gameDate),
                       1,

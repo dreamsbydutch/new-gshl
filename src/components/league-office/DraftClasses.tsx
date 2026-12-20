@@ -170,12 +170,14 @@ export function DraftClasses() {
                     Status
                   </th>
                   <th
+                    data-stat-group="rating"
                     scope="col"
                     className="min-w-20 border-b border-slate-200 px-2 py-2 text-right sm:px-3"
                   >
                     Overall
                   </th>
                   <th
+                    data-stat-group="rating"
                     scope="col"
                     className="min-w-20 border-b border-slate-200 px-2 py-2 text-right sm:px-3"
                   >
@@ -255,10 +257,16 @@ export function DraftClasses() {
                           </span>
                         ) : null}
                       </td>
-                      <td className="border-b border-slate-200 px-2 py-1.5 text-right font-mono font-semibold tabular-nums sm:px-3">
+                      <td
+                        data-stat-group="rating"
+                        className="border-b border-slate-200 px-2 py-1.5 text-right font-mono font-semibold tabular-nums sm:px-3"
+                      >
                         {formatRating(row.player.overallRating)}
                       </td>
-                      <td className="border-b border-slate-200 px-2 py-1.5 text-right font-mono tabular-nums sm:px-3">
+                      <td
+                        data-stat-group="rating"
+                        className="border-b border-slate-200 px-2 py-1.5 text-right font-mono tabular-nums sm:px-3"
+                      >
                         {formatRating(row.player.seasonRating)}
                       </td>
                       <td className="whitespace-nowrap border-b border-slate-200 px-2 py-1.5 text-right font-mono tabular-nums sm:px-3">

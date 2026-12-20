@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { Fragment } from "react";
@@ -28,6 +29,7 @@ const value = (number: number | null | undefined, stat: string) =>
 
 export function StatsContent() {
   const view = useStatsBrowser();
+  const columns = groupStats(view.columns, (key) => key);
   const { filters } = view;
   return (
     <main className="gshl-page space-y-5" aria-labelledby="stats-heading">
@@ -165,7 +167,7 @@ export function StatsContent() {
             value={filters.stat}
             onChange={(event) => view.selectStat(event.target.value)}
           >
-            {view.columns.map((stat) => (
+            {columns.map((stat) => (
               <option key={stat} value={stat}>
                 {label(stat)}
               </option>
@@ -236,8 +238,9 @@ export function StatsContent() {
                   <th scope="col" className="px-3 text-left">
                     GSHL team
                   </th>
-                  {view.columns.map((stat) => (
+                  {columns.map((stat) => (
                     <th
+                      data-stat-group={statGroup(stat)}
                       key={stat}
                       scope="col"
                       aria-sort={
@@ -306,8 +309,9 @@ export function StatsContent() {
                       <td className="px-3 text-xs text-slate-500">
                         {row.teams.map((team) => team.name).join(" / ") || "—"}
                       </td>
-                      {view.columns.map((stat) => (
+                      {columns.map((stat) => (
                         <td
+                          data-stat-group={statGroup(stat)}
                           key={stat}
                           className={`px-3 text-right font-mono tabular-nums ${filters.stat === stat ? "bg-slate-50 font-semibold text-slate-950" : "text-slate-600"}`}
                         >

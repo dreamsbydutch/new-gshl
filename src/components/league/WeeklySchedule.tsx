@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup } from "@gshl-utils/features/stat-sections";
 import { MatchupRankBadge } from "@gshl-components/matchup/MatchupRankBadge";
 import { CONFERENCE_ABBR } from "@gshl-utils/domain/schedule";
 import Image from "next/image";
@@ -396,11 +397,16 @@ function WeeklyLeadersTable({
               Player
             </th>
             {columns.map((col) => (
-              <th scope="col" className="px-1" key={col}>
+              <th
+                data-stat-group={statGroup(col)}
+                scope="col"
+                className="px-1"
+                key={col}
+              >
                 {col === "SVP" ? "SV%" : col}
               </th>
             ))}
-            <th scope="col" className="px-1">
+            <th data-stat-group="rating" scope="col" className="px-1">
               Rating
             </th>
           </tr>
@@ -428,7 +434,11 @@ function WeeklyLeadersTable({
                   </span>
                 </th>
                 {columns.map((col) => (
-                  <td className="px-1" key={col}>
+                  <td
+                    data-stat-group={statGroup(col)}
+                    className="px-1"
+                    key={col}
+                  >
                     {row[col] == null || String(row[col]).trim() === ""
                       ? "\u2013"
                       : col === "SVP"
@@ -438,7 +448,9 @@ function WeeklyLeadersTable({
                           : row[col]}
                   </td>
                 ))}
-                <td className="px-1 font-semibold">{rating.toFixed(1)}</td>
+                <td data-stat-group="rating" className="px-1 font-semibold">
+                  {rating.toFixed(1)}
+                </td>
               </tr>
             );
           })}

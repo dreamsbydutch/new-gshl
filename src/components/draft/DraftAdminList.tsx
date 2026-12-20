@@ -126,7 +126,7 @@ export function DraftAdminList(): JSX.Element {
             <th>Player</th>
             <th>Pos</th>
             <th>Age</th>
-            <th>2024-25 Rating</th>
+            <th data-stat-group="rating">2024-25 Rating</th>
             <th>Salary</th>
             <th>Draft</th>
           </tr>
@@ -169,7 +169,7 @@ export function DraftAdminList(): JSX.Element {
                   <td className="whitespace-nowrap">
                     {(+formatNumber(player.age ?? "—", 1)).toFixed(1)}
                   </td>
-                  <td className="whitespace-nowrap">
+                  <td data-stat-group="rating" className="whitespace-nowrap">
                     {formatNumber(player.seasonRating ?? 0, 2)}
                   </td>
                   <td className="whitespace-nowrap">

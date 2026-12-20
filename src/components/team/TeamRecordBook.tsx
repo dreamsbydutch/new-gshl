@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
@@ -112,6 +113,7 @@ function SortableHead({
 
   return (
     <th
+      data-stat-group={statGroup(String(sortKey))}
       scope="col"
       aria-sort={ariaSort}
       className={cn(
@@ -348,7 +350,7 @@ function RecordBookToolbar({
 }
 
 function PlayerHistoryTable({
-  columns,
+  columns: sourceColumns,
   group,
   seasonType,
   onSort,
@@ -356,6 +358,7 @@ function PlayerHistoryTable({
   sort,
   view,
 }: RecordBookPlayerTableProps) {
+  const columns = groupStats(sourceColumns, (c) => c.key);
   const visibleAwards = getRecordBookVisibleAwards(group, seasonType);
   const allStarColumns = ALL_STAR_TABLE_COLUMNS.filter((column) =>
     visibleAwards.includes(column.award),
@@ -510,6 +513,7 @@ function PlayerHistoryTable({
               ) : null}
               {columns.map((column) => (
                 <td
+                  data-stat-group={statGroup(column.key)}
                   key={`${row.id}-${column.key}`}
                   className="whitespace-nowrap px-2 py-1 text-right tabular-nums text-slate-700"
                 >
