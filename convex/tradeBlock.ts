@@ -38,10 +38,10 @@ function isEligibleContract(
     return false;
   }
 
-  const capHitEnd = toUtcTimestamp(
-    contract.capHitEndDate ?? contract.expiryDate,
+  const expiry = utcTimestampToDateKey(
+    contract.expiryDate ?? contract.capHitEndDate,
   );
-  return capHitEnd !== null && capHitEnd >= now;
+  return expiry !== null && expiry >= getTorontoDate(new Date(now));
 }
 
 function selectDisplayContract(
@@ -98,12 +98,21 @@ async function loadOwnerResources(
 
 function projectCandidate(options: {
   player: Doc<"players">;
+  activeYear?: number;
   ownerId: Id<"owners">;
   contract?: Doc<"contracts">;
   franchise: Doc<"franchises"> | null;
   listing?: Doc<"tradeBlockEntries">;
 }) {
   const { player, ownerId, contract, franchise, listing } = options;
+  const expiry = utcTimestampToDateKey(
+    contract?.expiryDate ?? contract?.capHitEndDate,
+  );
+  const term = Number(contract?.contractLength);
+  const yearsLeft =
+    expiry && options.activeYear
+      ? Math.max(1, Number(expiry.slice(0, 4)) - options.activeYear + 1)
+      : null;
   return {
     listingId: listing ? String(listing._id) : null,
     ownerId: String(ownerId),
@@ -122,6 +131,10 @@ function projectCandidate(options: {
         ? null
         : Number(player.overallRk),
     isUnderContract: Boolean(contract),
+    contractSalary:
+      contract?.contractSalary != null ? Number(contract.contractSalary) : null,
+    yearsRemaining:
+      yearsLeft != null && term > 0 ? Math.min(term, yearsLeft) : yearsLeft,
     capHit: contract
       ? Number(contract.capHit ?? contract.contractSalary ?? 0)
       : null,
@@ -140,10 +153,10 @@ function projectCandidate(options: {
   };
 }
 
-async function upcomingDrafts(ctx: QueryCtx) {
+function upcomingDrafts(seasons: Doc<"seasons">[]) {
   const now = Date.now();
   const today = getTorontoDate(new Date(now));
-  return (await ctx.db.query("seasons").take(201))
+  return seasons
     .filter(
       (s) =>
         !s.nhlOnly &&
@@ -212,8 +225,9 @@ async function pickMarket(
   ctx: QueryCtx,
   viewer: Id<"owners"> | null,
   listings: Doc<"tradeBlockEntries">[],
+  seasons: Doc<"seasons">[],
 ) {
-  const drafts = await upcomingDrafts(ctx);
+  const drafts = upcomingDrafts(seasons);
   const picks = new Map<string, Doc<"draftPicks">>();
   const listed = new Map(
     listings.flatMap((l) => (l.pickId ? [[l.pickId, l] as const] : [])),
@@ -285,7 +299,15 @@ export const market = query({
         ].map((ownerId) => [String(ownerId), ownerId] as const),
       ).values(),
     ];
-    const ownerResources = await loadOwnerResources(ctx, ownerIds);
+    const [ownerResources, seasons] = await Promise.all([
+      loadOwnerResources(ctx, ownerIds),
+      args.includePicks || listings.length
+        ? ctx.db.query("seasons").take(201)
+        : [],
+    ]);
+    const activeYear = Number(
+      seasons.find((s) => s.isActive && !s.nhlOnly)?.year,
+    );
     const playerIds = [
       ...new Map(
         listings
@@ -323,6 +345,7 @@ export const market = query({
         );
         return projectCandidate({
           player,
+          activeYear,
           ownerId: listing.ownerId,
           contract,
           franchise: resources.franchise,
@@ -361,6 +384,7 @@ export const market = query({
             );
             return projectCandidate({
               player,
+              activeYear,
               ownerId: viewerOwnerId,
               contract,
               franchise: resources.franchise,
@@ -382,7 +406,7 @@ export const market = query({
         (user.role === "owner" && Boolean(viewerOwnerId)),
       isCommissioner: user.role === "commissioner",
       picks: args.includePicks
-        ? await pickMarket(ctx, viewerOwnerId, entries)
+        ? await pickMarket(ctx, viewerOwnerId, entries, seasons)
         : [],
       listings: projectedListings,
       candidates,
@@ -410,7 +434,7 @@ async function publish(
   if (!items.length || items.length > 100)
     throw Error("Select between 1 and 100 assets.");
   const drafts = items.some((item) => "pickId" in item)
-    ? await upcomingDrafts(ctx)
+    ? upcomingDrafts(await ctx.db.query("seasons").take(201))
     : [];
   const seen = new Set<string>();
   const validated = await Promise.all(

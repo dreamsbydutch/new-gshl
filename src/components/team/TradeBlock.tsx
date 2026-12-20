@@ -19,7 +19,6 @@ import type { GSHLTeam, NHLTeam } from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
 import {
   findNhlTeamByAbbreviation,
-  formatMoney,
   formatNumber,
   buildLockerRoomNavigationHref,
   getPlayerNhlAbbreviation,
@@ -422,19 +421,28 @@ export function TradeListingRows({
                               className="mx-0"
                             />
                             {player.nhlPos.join("/") || player.posGroup}
-                            {player.isUnderContract && (
-                              <span
-                                title={formatMoney(player.capHit)}
-                                className="truncate"
-                              >
-                                {formatMoney(player.capHit, true)}
-                                {player.expiryDate &&
-                                  " · " + player.expiryDate.slice(0, 4)}
-                              </span>
-                            )}
                           </>
                         )}
                       </div>
+                      {player?.isUnderContract && (
+                        <div className="flex flex-wrap items-center gap-x-1 text-[11px] font-semibold tabular-nums leading-4 text-emerald-800">
+                          <span>
+                            {player.contractSalary != null &&
+                            player.contractSalary > 0
+                              ? "$" +
+                                player.contractSalary.toLocaleString("en-US")
+                              : "Salary unavailable"}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="whitespace-nowrap">
+                            {player.yearsRemaining == null
+                              ? "Term unavailable"
+                              : player.yearsRemaining === 1
+                                ? "1 year left"
+                                : player.yearsRemaining + " years left"}
+                          </span>
+                        </div>
+                      )}
                     </div>
                     {stats}
                   </div>

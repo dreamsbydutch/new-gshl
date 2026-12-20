@@ -55,10 +55,40 @@ function setup() {
         fullName: string;
         note: string | null;
       }[];
-      listings: { playerId: string; note: string }[];
+      listings: {
+        playerId: string;
+        note: string;
+        contractSalary: number | null;
+        yearsRemaining: number | null;
+      }[];
     }>;
   return { ...f, board };
 }
+
+void test("trade listings use salary and remaining playing years even when cap terms differ", async () => {
+  const f = setup();
+  const year = new Date().getUTCFullYear() + 1;
+  f.put("seasons", "current", {
+    isActive: true,
+    year: String(year),
+    nhlOnly: false,
+  });
+  f.put("contracts", "signed", {
+    ownerId: "a",
+    playerId: "pa",
+    contractType: ["STANDARD"],
+    contractSalary: 4250000,
+    capHit: 3000000,
+    contractLength: 5,
+    startDate: Date.UTC(year - 4, 8, 1),
+    expiryDate: Date.UTC(year + 1, 5, 30),
+    capHitEndDate: Date.UTC(year + 2, 5, 30),
+  });
+  await invokeMutation(saveBatch, f.ctx, { items: [{ playerId: "pa" }] });
+  const [listing] = (await f.board()).listings;
+  assert.equal(listing?.contractSalary, 4250000);
+  assert.equal(listing?.yearsRemaining, 2);
+});
 
 void test("lists a mixed batch with distinct notes and only offers owned picks in the next two fantasy drafts", async () => {
   const f = setup();

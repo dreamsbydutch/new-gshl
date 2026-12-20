@@ -158,7 +158,9 @@ void test("trade listings link same-name players by player ID beside the listing
     nhlTeam: [],
     overallRating: id === "one" ? 90 : 50,
     overallRank: null,
-    isUnderContract: false,
+    isUnderContract: id === "one",
+    contractSalary: id === "one" ? 4250000 : null,
+    yearsRemaining: id === "one" ? 2 : null,
     capHit: null,
     contractLength: null,
     expiryDate: null,
@@ -224,6 +226,18 @@ void test("trade listings link same-name players by player ID beside the listing
       );
     }
     assert.equal(body.findAllByType("tr").length, 2);
+    assert.equal(
+      body.findAll((n) => n.children.includes("$4,250,000")).length,
+      1,
+    );
+    assert.equal(
+      body.findAll((n) => n.children.includes("2 years left")).length,
+      1,
+    );
+    assert.equal(
+      body.findAll((n) => n.children.includes("Salary unavailable")).length,
+      0,
+    );
     const badges = body.findAllByProps({ title: "Season rating" });
     assert.deepEqual(
       badges.map((badge) => badge.children[0]),
