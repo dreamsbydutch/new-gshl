@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+
 /** A league event entry; personal offers stay on My Team. */
 export function FreeAgencyNotice() {
   return (

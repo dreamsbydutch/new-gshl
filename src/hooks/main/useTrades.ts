@@ -1,5 +1,5 @@
 "use client";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { TradeFormInput, TradeSubmission } from "@gshl-lib/types/trades";
@@ -22,9 +22,11 @@ export function useTrades(
   input: TradeFormInput,
   review: TradeFormInput | null,
 ) {
+  const { isAuthenticated } = useConvexAuth();
   const catalog = useQuery(
     api.trades.catalog,
-    input.seasonId &&
+    isAuthenticated &&
+      input.seasonId &&
       input.teamAId &&
       input.teamBId &&
       input.teamAId !== input.teamBId
@@ -38,7 +40,7 @@ export function useTrades(
   );
   const preview = useQuery(
     api.trades.preview,
-    review ? tradeArgs(review) : "skip",
+    isAuthenticated && review ? tradeArgs(review) : "skip",
   );
   const record = useDomainMutation(
     api.trades.record,

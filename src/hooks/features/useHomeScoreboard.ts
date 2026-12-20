@@ -1,9 +1,10 @@
 "use client";
 
+import { useMemo } from "react";
 import { formatWeekLabel } from "@gshl-utils/domain/week-label";
-import { useEffect, useState } from "react";
 import { useScoreboard } from "../main/useWeeklySchedule";
 import { useWeeks } from "../main";
+import { useLeagueToday } from "./useLeagueToday";
 import { orderHomeMatchups } from "@gshl-utils/features/home-dashboard";
 import { selectWeekForReferenceDate } from "@gshl-utils/domain/schedule";
 import {
@@ -13,26 +14,17 @@ import {
 
 /** Home follows today's week, independently of the schedule's saved selection. */
 export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
-  const [now, setNow] = useState<Date | null>(null);
-  useEffect(() => {
-    const refresh = () => setNow(new Date());
-    refresh();
-    const timer = setInterval(refresh, 60_000);
-    window.addEventListener("focus", refresh);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, []);
+  const today = useLeagueToday(toLocalIsoDateOnly);
+  const referenceDate = useMemo(() => new Date(`${today}T12:00:00`), [today]);
 
   const weeks = useWeeks({ seasonId });
-  const week = now
-    ? selectWeekForReferenceDate({ weeks: weeks.data, referenceDate: now })
-    : null;
+  const week = selectWeekForReferenceDate({
+    weeks: weeks.data,
+    referenceDate,
+  });
   const weekIndex = weeks.data.findIndex((entry) => entry.id === week?.id);
   const previousWeek = weekIndex > 0 ? weeks.data[weekIndex - 1] : null;
   const nextWeek = weekIndex >= 0 ? weeks.data[weekIndex + 1] : null;
-  const today = now ? toLocalIsoDateOnly(now) : "";
   const groupWeeks = [previousWeek, week, nextWeek];
   const scoreboard = useScoreboard(
     seasonId,
@@ -86,7 +78,7 @@ export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
     week,
     phase,
     dateLabel: start && end ? `${formatDay(start)} – ${formatDay(end)}` : "",
-    isLoading: !now || weeks.isLoading,
+    isLoading: weeks.isLoading,
     isScheduleLoading: scoreboard.isLoading,
     error: weeks.error,
   };

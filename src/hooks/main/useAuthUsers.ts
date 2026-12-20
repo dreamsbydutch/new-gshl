@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { AuthOwnerOption, AuthUser, Owner } from "@gshl-types";
@@ -8,14 +8,19 @@ import type { FunctionArgs } from "convex/server";
 import { useDomainMutation } from "./useDomainMutation";
 
 export function useAuthUserAdmin() {
-  const usersResult = useQuery(api.frontend.authUsers, {});
+  const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
+  const usersResult = useQuery(
+    api.frontend.authUsers,
+    isAuthenticated ? {} : "skip",
+  );
   const ownersResult = useQuery(api.frontend.owners, {
     orderBy: { lastName: "asc", firstName: "asc" },
   });
   return {
     users: {
       data: (usersResult ?? []) as unknown as AuthUser[],
-      isLoading: usersResult === undefined,
+      isLoading:
+        isAuthLoading || (isAuthenticated && usersResult === undefined),
       error: null,
     },
     owners: {

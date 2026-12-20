@@ -9,8 +9,16 @@ export function usePendingOfferCount(enabled: boolean) {
   return useQuery(api.ufa.pendingOfferCount, enabled ? {} : "skip") ?? 0;
 }
 
-export function useUfaCatalog(mode: UfaOverviewMode, enabled = true) {
+export function useUfaPublicState(enabled = true) {
   const state = useQuery(api.ufa.publicState, enabled ? {} : "skip");
+  return {
+    data: state,
+    isLoading: enabled && state === undefined,
+  };
+}
+
+export function useUfaCatalog(mode: UfaOverviewMode, enabled = true) {
+  const { data: state } = useUfaPublicState(enabled);
   const full = useQuery(
     api.frontend.ufaCatalog,
     enabled && mode === "full" ? {} : "skip",

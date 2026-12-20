@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 
 import { api } from "../../../convex/_generated/api";
 import type { FunctionArgs } from "convex/server";
@@ -8,10 +8,13 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { useDomainMutation } from "./useDomainMutation";
 
 export function useTradeBlockMarket(enabled = true) {
-  const data = useQuery(api.tradeBlock.market, enabled ? {} : "skip");
+  const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
+  const canQuery = enabled && isAuthenticated;
+  const data = useQuery(api.tradeBlock.market, canQuery ? {} : "skip");
   return {
     data,
-    isLoading: enabled && data === undefined,
+    isLoading:
+      enabled && (isAuthLoading || (isAuthenticated && data === undefined)),
     save: useDomainMutation(
       api.tradeBlock.save,
       (

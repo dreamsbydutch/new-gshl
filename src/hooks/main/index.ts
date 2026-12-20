@@ -24,7 +24,11 @@ export { useImageUpload } from "./useImageUpload";
 export { useLeagueActivity } from "./useLeagueActivity";
 export { useMockDraftPreview } from "./useDraftHub";
 export { useOwnerRankings } from "./useOwnerRankings";
-export { useUfaCatalog, useUfaOfferMutation } from "./useUfa";
+export {
+  useUfaCatalog,
+  useUfaOfferMutation,
+  useUfaPublicState,
+} from "./useUfa";
 export { useConferenceContestView } from "./useConferenceContest";
 export { usePowerRankingsPreview } from "./usePowerRankings";
 export {
