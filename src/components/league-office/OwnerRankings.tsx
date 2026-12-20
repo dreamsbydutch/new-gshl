@@ -148,7 +148,7 @@ function AwardHeading({
 }
 
 export function OwnerRankings() {
-  const { data, isLoading } = useOwnerRankingsData();
+  const { data, isLoading, publishedAt } = useOwnerRankingsData();
 
   if (isLoading) return <OwnerRankingsSkeleton />;
 
@@ -165,6 +165,11 @@ export function OwnerRankings() {
 
   return (
     <div className="mx-auto max-w-[100rem] py-2">
+      {publishedAt && (
+        <p className="text-xs text-slate-500">
+          Rankings as of {new Date(publishedAt).toLocaleString()}
+        </p>
+      )}
       <div className="overflow-hidden border-b border-slate-200 bg-white">
         <div className="overflow-x-auto overscroll-x-contain">
           <table className="w-full min-w-[1280px] border-separate border-spacing-0 text-left text-[11px] sm:min-w-[1480px] sm:text-xs">

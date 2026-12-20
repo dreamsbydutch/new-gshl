@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildUpdatedPlayerDayRow } from "./daily-player-stats-sync";
+import {
+  buildUpdatedPlayerDayRow,
+  orderLeaguePlayerDays,
+} from "./daily-player-stats-sync";
 import { PositionGroup, RosterPosition } from "../../types/enums";
 
 const day: Parameters<typeof buildUpdatedPlayerDayRow>[0] = {
@@ -187,4 +190,26 @@ test("a corrected zero replaces previously credited power-play points", () => {
     "TOR",
   );
   assert.equal(result.PPP, "0");
+});
+
+test("shared week pages preserve team and creation order and reject out-of-scope data", () => {
+  const rows = ["b", "a", "b", "a"].map((gshlTeamId, i) => ({
+    id: String(i),
+    seasonId: "s",
+    weekId: "w",
+    gshlTeamId,
+  }));
+  assert.deepEqual(
+    orderLeaguePlayerDays(rows, "s", ["w"], ["a", "b"]).map((r) => r.id),
+    ["1", "3", "0", "2"],
+  );
+  assert.throws(
+    () => orderLeaguePlayerDays(rows, "other", ["w"], ["a", "b"]),
+    /scope/,
+  );
+  assert.throws(
+    () => orderLeaguePlayerDays(rows, "s", ["other"], ["a", "b"]),
+    /scope/,
+  );
+  assert.throws(() => orderLeaguePlayerDays(rows, "s", ["w"], ["a"]), /scope/);
 });

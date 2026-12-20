@@ -9,6 +9,7 @@ import { PlayerTransactionList } from "../src/components/player/PlayerTransactio
 void test("transaction picker shows moves, draft picks and signings with their icons and teams", async (t) => {
   Object.assign(globalThis, { React });
   const client = new ConvexReactClient("https://fixture.convex.cloud");
+  const requests: string[] = [];
   let release!: () => void;
   const delayedTrade = new Promise<void>((resolve) => {
     release = resolve;
@@ -44,6 +45,10 @@ void test("transaction picker shows moves, draft picks and signings with their i
                 ]
               : [],
         });
+      if (getFunctionName(fn) === "playerHistory:indexedTransactions") {
+        requests.push(args.seasonId!);
+        return Promise.resolve(args.seasonId === "trade" ? null : []);
+      }
       const matches = args.playerId === "target" && args.seasonId === "trade";
       return (matches ? delayedTrade : Promise.resolve()).then(() => ({
         moves:
@@ -81,26 +86,33 @@ void test("transaction picker shows moves, draft picks and signings with their i
     await act(async () => {
       renderer = create(view("target"));
     });
-    assert.equal(renderer.root.findAllByProps({ role: "status" }).length, 1);
-    assert.equal(renderer.root.findByType("select").props.value, "draft");
+    assert.deepEqual(requests, ["empty"]);
+    assert.equal(renderer.root.findByType("select").props.value, "empty");
     const select = renderer.root.findByType("select").props as {
       onChange: (event: { target: { value: string } }) => void;
     };
-    act(() => select.onChange({ target: { value: "draft" } }));
+    act(() => select.onChange({ target: { value: "trade" } }));
+    assert.equal(renderer.root.findAllByProps({ role: "status" }).length, 1);
     await act(async () => {
       release();
       await delayedTrade;
     });
+    await act(async () => {
+      select.onChange({ target: { value: "draft" } });
+    });
+    assert.deepEqual(requests, ["empty", "trade", "draft"]);
     assert.equal(renderer.root.findAllByProps({ role: "status" }).length, 0);
     assert.deepEqual(
       renderer.root.findAllByType("option").map((o) => String(o.props.value)),
-      ["trade", "draft", "signing"],
+      ["empty", "trade", "draft", "signing"],
     );
     assert.equal(renderer.root.findByType("strong").children[0], "draft");
     const markup = () => JSON.stringify(renderer.toJSON());
     assert.match(markup(), /lucide-user-round/);
     assert.match(markup(), /Draft team: logo unavailable/);
-    act(() => select.onChange({ target: { value: "signing" } }));
+    await act(async () => {
+      select.onChange({ target: { value: "signing" } });
+    });
     assert.match(markup(), /lucide-file-pen-line/);
     assert.doesNotMatch(markup(), /Draft team/);
     act(() => select.onChange({ target: { value: "trade" } }));
@@ -111,7 +123,7 @@ void test("transaction picker shows moves, draft picks and signings with their i
     await act(async () => {
       renderer.update(view("empty-player"));
     });
-    assert.equal(renderer.root.findAllByType("select").length, 0);
+    assert.equal(renderer.root.findAllByType("select").length, 1);
     assert.match(JSON.stringify(renderer.toJSON()), /No recorded transactions/);
   } finally {
     act(() => renderer?.unmount());

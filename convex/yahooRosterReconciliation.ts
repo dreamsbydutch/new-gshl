@@ -1,3 +1,4 @@
+import { invalidateDay } from "./lib/activityDays";
 import { v } from "convex/values";
 import { mutation } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
@@ -39,6 +40,11 @@ export const removeSupersededDays = mutation({
       verifyPlayerDayRemoval(actual, expected, args.seasonId, args.date);
       ids.push(id);
     }
+    if (ids.length)
+      await invalidateDay(ctx.db, "playerDayStatLines", {
+        seasonId: args.seasonId,
+        date: args.date,
+      });
     for (const id of ids) {
       await syncPlayerDayPerformanceIndex(
         ctx.db,

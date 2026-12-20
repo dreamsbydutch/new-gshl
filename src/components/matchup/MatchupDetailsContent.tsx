@@ -367,7 +367,12 @@ export function MatchupDetailsContent({
     matchup?.weekId,
   );
   const week = details?.week ?? null;
-  const records = useMatchupRecords(matchupId, week?.startDate, week?.endDate);
+  const comparison = useMatchupRecords(
+    matchupId,
+    week?.startDate,
+    week?.endDate,
+  );
+  const { records } = comparison;
   const isComplete = isMatchupDetailsComplete(matchup, week);
   const homeTeam = details?.teams.home ?? null;
   const awayTeam = details?.teams.away ?? null;
@@ -509,6 +514,31 @@ export function MatchupDetailsContent({
         <h1 id="matchup-page-heading" className="sr-only">
           {awayTeam?.name ?? "Away team"} at {homeTeam?.name ?? "Home team"}
         </h1>
+        {comparison.available && (
+          <div className="mb-2 flex items-center justify-end gap-2 text-xs">
+            <span role="status">
+              {comparison.loading
+                ? "Comparing records..."
+                : comparison.error
+                  ? "Comparison unavailable"
+                  : records && !records.badges.length
+                    ? "No records matched"
+                    : ""}
+            </span>
+            <button
+              type="button"
+              className="min-h-11 rounded-full border bg-white px-3"
+              aria-pressed={comparison.enabled}
+              onClick={comparison.toggle}
+            >
+              {comparison.error
+                ? "Retry comparison"
+                : comparison.enabled
+                  ? "Hide records"
+                  : "Compare records"}
+            </button>
+          </div>
+        )}
         <div className="mb-3 flex items-center justify-between gap-2 sm:mb-6">
           <Link
             href={matchupNavigation.backHref}

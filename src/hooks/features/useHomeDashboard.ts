@@ -3,14 +3,29 @@
 import { useLeagueActivity, useSeasonState } from "../main";
 import { useLeagueToday } from "./useLeagueToday";
 import { useOwnerCommandCenter } from "./useOwnerCommandCenter";
+import { usePendingOfferCount } from "../main/useUfa";
+import {
+  getUfaWindow,
+  orderContractSeasons,
+  resolveDraftHubSeason,
+} from "@gshl-utils";
+import { resolveUfaSigningSeason } from "@gshl-utils/features/ufa-deadline";
 import { useStandingsData } from "./useStandingsData";
 import { prioritizeHomeActivity } from "@gshl-utils/features/home-dashboard";
-import { resolveDraftHubSeason } from "@gshl-utils";
 
 export function useHomeDashboard() {
   const seasonState = useSeasonState({ autoSelect: false });
   const season = seasonState.currentSeason ?? seasonState.defaultSeason;
-  const owner = useOwnerCommandCenter();
+  const owner = useOwnerCommandCenter("home");
+  const offerCount = usePendingOfferCount(owner.isEligible);
+  const seasons = orderContractSeasons(seasonState.seasons);
+  const signing = resolveUfaSigningSeason(seasons);
+  const signingIndex = seasons.findIndex((row) => row.id === signing?.id);
+  const ufaOpen = getUfaWindow(
+    signing ?? null,
+    new Date(),
+    signingIndex >= 0 ? (seasons[signingIndex + 1] ?? null) : null,
+  ).isOpen;
   const standings = useStandingsData({
     standingsType: "overall",
     seasonId: season?.id,
@@ -37,9 +52,9 @@ export function useHomeDashboard() {
       label: "Your team is over the cap",
       href: own.actions.viewContracts,
     });
-  if (own?.offers.length)
+  if (own && offerCount)
     attention.push({
-      label: `${own.offers.length} pending free-agent offer${own.offers.length === 1 ? "" : "s"}`,
+      label: `${offerCount} pending free-agent offer${offerCount === 1 ? "" : "s"}`,
       href: own.actions.reviewOffer,
     });
   if (contractsDue.length && own)
@@ -49,6 +64,7 @@ export function useHomeDashboard() {
     });
   return {
     season,
+    ufaOpen,
     draftSeason: resolveDraftHubSeason(seasonState.seasons),
     owner,
     matchup,

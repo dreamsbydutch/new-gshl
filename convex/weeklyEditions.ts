@@ -3234,6 +3234,20 @@ export const completeWeeklyRefresh = mutation({
     }
     if (!week.weeklyRefreshCompletedAt) {
       await ctx.db.patch(week._id, { weeklyRefreshCompletedAt: Date.now() });
+      await ctx.scheduler.runAfter(
+        0,
+        internal.frontend.publishOwnerRankings,
+        {},
+      );
+      await ctx.scheduler.runAfter(0, internal.frontend.publishLineup, {
+        seasonId: season._id,
+        preview: false,
+      });
+      await ctx.scheduler.runAfter(
+        0,
+        internal.playerHistory.publishTransactions,
+        { seasonId: season._id, preview: false },
+      );
     }
     const completedWeek = (await ctx.db.get(week._id))!;
     if (process.env.OPENAI_API_KEY?.trim()) {

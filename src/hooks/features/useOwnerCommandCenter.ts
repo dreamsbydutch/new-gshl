@@ -77,7 +77,7 @@ function projectMatchup(options: {
   };
 }
 
-export function useOwnerCommandCenter() {
+export function useOwnerCommandCenter(mode: "full" | "home" = "full") {
   const [today, setToday] = useState(() =>
     new Intl.DateTimeFormat("en-CA", {
       timeZone: "America/Toronto",
@@ -153,7 +153,7 @@ export function useOwnerCommandCenter() {
         );
       })
       .map((team) => team.id),
-    isLinkedOwner,
+    isLinkedOwner && mode === "full",
   );
   const scheduleQuery = useTeamScheduleSummary({
     seasonId: operationalSeason?.id ?? null,
@@ -164,8 +164,8 @@ export function useOwnerCommandCenter() {
     seasonId: operationalSeason?.id,
     enabled: isLinkedOwner && Boolean(operationalSeason?.id),
   });
-  const tradeQuery = useTradeBlockMarket(isLinkedOwner);
-  const ufaQuery = useUfaOverview("home", isLinkedOwner);
+  const tradeQuery = useTradeBlockMarket(isLinkedOwner && mode === "full");
+  const ufaQuery = useUfaOverview("home", isLinkedOwner && mode === "full");
 
   const rawData = useMemo<OwnerCommandCenterData | null>(() => {
     if (!isLinkedOwner || !ownerId || !operationalSeason || !currentTeam) {

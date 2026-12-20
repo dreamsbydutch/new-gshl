@@ -43,17 +43,28 @@ export function usePlayerTransactions(
         const entries: PlayerTransaction[] = [];
         let cursor: string | null = null;
         try {
-          do {
-            const batch: { moves: PlayerTransaction[]; cursor: string | null } =
-              await client.query(api.playerHistory.transactions, {
+          const indexed = await client.query(
+            api.playerHistory.indexedTransactions,
+            {
+              playerId: playerId as Id<"players">,
+              seasonId: seasonId as Id<"seasons">,
+            },
+          );
+          if (indexed !== null) entries.push(...indexed);
+          else
+            do {
+              const batch: {
+                moves: PlayerTransaction[];
+                cursor: string | null;
+              } = await client.query(api.playerHistory.transactions, {
                 playerId: playerId as Id<"players">,
                 seasonId: seasonId as Id<"seasons">,
                 cursor,
               });
-            if (!active) return;
-            entries.push(...batch.moves);
-            cursor = batch.cursor;
-          } while (cursor);
+              if (!active) return;
+              entries.push(...batch.moves);
+              cursor = batch.cursor;
+            } while (cursor);
           moves[seasonId] = entries;
           if (transactionCache.size >= 256)
             transactionCache.delete(transactionCache.keys().next().value!);

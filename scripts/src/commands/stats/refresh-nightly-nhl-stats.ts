@@ -8,6 +8,7 @@ import {
   createNightlyNhlClient,
   prepareNightlyNhlRefresh,
   verifyNightlyNhlRefresh,
+  withProvisionedPlayer,
 } from "../../integrations/nhl/nightly-season-refresh";
 
 const { values } = parseArgs({
@@ -20,6 +21,7 @@ const { values } = parseArgs({
     help: { type: "boolean" },
   },
 });
+let stage = "snapshot";
 if (values.help) {
   console.log(
     "Nightly official NHL regular-season player/team statistics and pooled GSHL category season ratings. --target production --season-id <canonical season ID> --date YYYY-MM-DD [--output <new audit directory>] [--apply]. Default is read-only. Requires all requested-date NHL games final and reconciled official reports; deferred apply exits nonzero. Fresh native changes explicitly withhold stale holistic hockey scores; this command does not refit or publish hockey models. Canonical IDs only, no player deletion, names matching, salary changes, deployment or GSHL rollups.",
@@ -29,7 +31,7 @@ if (values.help) {
     await main();
   } catch {
     console.error(
-      "Nightly NHL refresh failed; inspect retained local source/plan evidence. Private operator diagnostics suppressed.",
+      `Nightly NHL refresh failed during ${stage}; inspect retained local source/plan evidence. Private operator diagnostics suppressed.`,
     );
     process.exitCode = 1;
   }
@@ -53,11 +55,13 @@ async function main() {
   if (!Number.isSafeInteger(year) || year < 1918 || year > 2200)
     throw Error("Canonical NHL season year invalid");
   await save("before.json", before);
+  stage = "official reports";
   const source = await fetchNightlyNhlSnapshot(values.date, season);
   const text = JSON.stringify(source, null, 2) + "\n",
     sourceSha256 = createHash("sha256").update(text).digest("hex");
   await writeFile(resolve(output, "source.json"), text, { flag: "wx" });
   if (source.status !== "ready") {
+    if (values.apply) await client.publishRankings(values["season-id"]);
     await save("result.json", {
       status: "deferred",
       deployment: client.deployment,
@@ -76,6 +80,7 @@ async function main() {
     if (values.apply) process.exitCode = 2;
     return;
   }
+  stage = "identity lookup";
   const identities = await prepareNightlyIdentities(
     before.players,
     source.players,
@@ -87,13 +92,22 @@ async function main() {
     nhlPlayerId: number;
   }[] = [];
   for (const identity of identities) {
+    stage = `identity reconciliation for NHL player ${identity.official.nhlPlayerId}`;
     const resolved = await client.provisionIdentity({
       expectedPlayerPopulation: before.players,
       official: identity.official,
       apply: values.apply ?? false,
     });
-    if (values.apply) before = await client.snapshot(values["season-id"]);
-    else {
+    if (values.apply) {
+      before = {
+        ...before,
+        players: withProvisionedPlayer(
+          before.players,
+          resolved,
+          identity.official.nhlPlayerId,
+        ),
+      };
+    } else {
       const playerId =
         resolved.playerId ?? `pending:${identity.official.nhlPlayerId}`;
       pending.push({
@@ -122,6 +136,7 @@ async function main() {
         ],
       }
     : before;
+  stage = "season planning";
   const plan = await prepareNightlyNhlRefresh(
     planningSnapshot,
     source.players,
@@ -176,7 +191,11 @@ async function main() {
     ...batch,
     apply,
   });
-  for (const batch of batches) await client.refreshBatch(args(batch, false));
+  stage = "batch preflight";
+  if (values.apply) {
+    for (const batch of batches) await client.refreshBatch(args(batch, false));
+    stage = "batch refresh";
+  }
   for (const batch of batches) {
     const result = await client.refreshBatch(
       args(batch, values.apply ?? false),
@@ -188,6 +207,7 @@ async function main() {
       if (table === "playerNhlStatLines")
         stats.set(row._id, row as (typeof before.stats)[number]);
   }
+  stage = "verification";
   const after = await client.snapshot(values["season-id"]);
   await save("after.json", after);
   if (values.apply)

@@ -1,4 +1,9 @@
-﻿import { rankMetric } from "./nhl-period-ranks";
+﻿import {
+  peerNumber as numericStat,
+  peerRank,
+  type PeerField,
+} from "./nhl-peer-index";
+import { rankMetric } from "./nhl-period-ranks";
 import type {
   PlayerTotalStatLine,
   PlayerNHLStatLine,
@@ -32,6 +37,7 @@ export function nhlSeasonPeerSnapshot(
   totals: readonly PlayerNHLStatLine[],
   playerId: string,
   season: Season | undefined,
+  fields?: readonly PeerField[],
 ) {
   const played = totals.filter(
     (row) => row.seasonId === season?.id && Number(row.GP) > 0,
@@ -42,14 +48,8 @@ export function nhlSeasonPeerSnapshot(
     season,
     (row) => numericStat(row.seasonRating),
     (row) => row.GP,
+    fields,
   );
-}
-
-function numericStat(value: unknown) {
-  return typeof value === "number" ||
-    (typeof value === "string" && value.trim())
-    ? Number(value)
-    : null;
 }
 
 function compareSeasonPeers<T extends PlayerNHLStatLine | PlayerTotalStatLine>(
@@ -58,11 +58,17 @@ function compareSeasonPeers<T extends PlayerNHLStatLine | PlayerTotalStatLine>(
   season: Season | undefined,
   rating: (row: T) => number | null,
   appearances: (row: T) => string,
+  fields?: readonly PeerField[],
 ) {
   const player = regular.find((row) => row.playerId === playerId);
   if (!season || !player) return null;
   const peers = regular.filter((row) => row.posGroup === player.posGroup);
-  const compare = (read: (row: T) => number | null, inverse = false) => {
+  const compare = (
+    field: string,
+    read: (row: T) => number | null,
+    inverse = false,
+  ) => {
+    if (fields) return peerRank(fields, field, read(player), inverse);
     return rankMetric(read(player), peers.map(read), inverse);
   };
   const columns = playerSeasonColumns(
@@ -77,12 +83,13 @@ function compareSeasonPeers<T extends PlayerNHLStatLine | PlayerTotalStatLine>(
           ? "defensemen"
           : "forwards",
     position: player.posGroup,
-    appearanceRank: compare((row) => numericStat(appearances(row))),
+    appearanceRank: compare("GP", (row) => numericStat(appearances(row))),
     appearances: appearances(player),
-    rating: compare(rating),
+    rating: compare("seasonRating", rating),
     categories: columns.map((column) => ({
       ...column,
       result: compare(
+        column.field,
         (row) => numericStat(row[column.field]),
         column.field === "GA" || column.isInverse === true,
       ),

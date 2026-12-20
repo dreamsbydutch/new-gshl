@@ -39,7 +39,7 @@ void test("season reports paginate, merge by player ID, and reselect leaders fro
     requests.push(url);
     assert.equal(
       url.searchParams.get("cayenneExp"),
-      "seasonId=20252026 and gameTypeId=2",
+      "gameTypeId=2 and seasonId<=20252026 and seasonId>=20252026",
     );
     assert.equal(url.searchParams.get("isAggregate"), "false");
     const rows = url.pathname.endsWith("goalie/summary")

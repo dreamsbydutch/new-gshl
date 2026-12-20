@@ -14,6 +14,7 @@ import {
   updateBuilderCalendar,
   resizeBuilderCalendar,
   publishBuilderSchedule,
+  scoreboard,
   weeklySchedule,
 } from "./schedule";
 import {
@@ -177,6 +178,11 @@ void test("weekly scores survive UTC midnight and delayed matchup finalization",
   ]) {
     t.mock.method(Date, "now", () => Date.parse(instant));
     const result = await handler(weeklySchedule)(f.ctx, args);
+    const strip = await handler(scoreboard)(f.ctx, {
+      seasonId: args.seasonId,
+      weekIds: [args.weekId, args.weekId],
+    });
+    assert.deepEqual(strip, [{ weekId: args.weekId, ...result }]);
     assert.equal(result.matchups[0]?.homeScore, 2, instant);
     assert.equal(result.matchups[0]?.awayScore, 1, instant);
   }

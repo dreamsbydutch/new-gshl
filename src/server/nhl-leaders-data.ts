@@ -58,7 +58,7 @@ export async function readReport<T>(
       start: String(start),
       limit: "100",
       cayenneExp:
-        `seasonId=${seasonId} and gameTypeId=2` +
+        `gameTypeId=2 and seasonId<=${seasonId} and seasonId>=${seasonId}` +
         (dates
           ? ` and gameDate>="${dates.start}" and gameDate<="${dates.end}"`
           : ""),

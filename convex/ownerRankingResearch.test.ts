@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { getFunctionName, type FunctionReference } from "convex/server";
+import * as frontend from "./frontend";
 import {
   mutationFixture,
   invokeMutation,
@@ -7,12 +9,33 @@ import {
 import { loadOwnerRankingResearch } from "./lib/ownerRankingResearch";
 import { prepareAiGeneration } from "./weeklyEditions";
 import { loadMatchupPreviewEvidence } from "./lib/matchupPreviewEvidence";
-import { ownerRankings } from "./frontend";
+import {
+  ownerRankings,
+  publishOwnerRankings,
+  rebuildRankings,
+  rosterRankings,
+  refreshFallbackGrades,
+} from "./frontend";
 import type { Doc, Id } from "./_generated/dataModel";
 import type {
   WeeklyEditionFactPacket,
   OwnerRankingsBrowserViewModel,
 } from "../src/lib/types";
+
+async function publish(f: ReturnType<typeof fixture>, preview = false) {
+  const call = (
+    ref: FunctionReference<"query" | "mutation">,
+    args: Record<string, unknown>,
+  ) => {
+    const name = getFunctionName(ref).split(":")[1] as keyof typeof frontend;
+    return invokeMutation(frontend[name], f.ctx, args);
+  };
+  return (await invokeMutation(
+    publishOwnerRankings,
+    { runQuery: call, runMutation: call } as unknown as typeof f.ctx,
+    { preview },
+  )) as OwnerRankingsBrowserViewModel;
+}
 
 function fixture() {
   const f = mutationFixture();
@@ -119,6 +142,7 @@ function fixture() {
 
 void test("research rankings match the actual Owner Ladder facade for the same completed data", async () => {
   const f = fixture();
+  await publish(f);
   const publicView = (await invokeMutation(
     ownerRankings,
     f.ctx,
@@ -251,4 +275,56 @@ void test("both matchup writers receive the same dated owner comparison", async 
   );
   assert.match(fact.text, /"storyline":"top_owners"/);
   assert.ok(!fact.text.includes('"rating"'));
+});
+
+void test("published ranks preserve prior grades, ties and corrections and reject public writes", async () => {
+  const f = fixture();
+  f.put("seasons", "prior", { year: 2026 });
+  for (const [id, seasonId, playerId, overallRating] of [
+    ["a", "prior", "1", 90],
+    ["b", "season", "1", null],
+    ["c", "season", "2", 90],
+    ["d", "season", "3", 75],
+  ])
+    f.put("playerNhlStatLines", String(id), {
+      seasonId,
+      playerId,
+      overallRating,
+    });
+  const args = { seasonId: "season" };
+  const read = async () =>
+    (await invokeMutation(rosterRankings, f.ctx, args)) as {
+      publishedAt: number | null;
+      grades: { overallRk: number }[];
+    };
+  const cold = await read();
+  assert.equal(cold.publishedAt, null);
+  assert.deepEqual(
+    cold.grades.map((row) => row.overallRk),
+    [1, 1, 3],
+  );
+  f.signIn(null);
+  await assert.rejects(invokeMutation(rebuildRankings, f.ctx, args));
+  f.signIn("commissioner");
+  await invokeMutation(rebuildRankings, f.ctx, args);
+  await invokeMutation(refreshFallbackGrades, f.ctx, args);
+  assert.ok((await read()).publishedAt);
+  f.get("d")!.overallRating = 95;
+  assert.deepEqual((await read()).grades, cold.grades);
+  await invokeMutation(refreshFallbackGrades, f.ctx, args);
+  assert.deepEqual(
+    (await read()).grades.map((row) => row.overallRk),
+    [2, 2, 1],
+  );
+  const before = await publish(f, true);
+  assert.ok(before.rankings.length);
+  assert.equal(f.rows("rankingSnapshots").length, 1);
+  await publish(f);
+  const after = (await invokeMutation(
+    ownerRankings,
+    f.ctx,
+    {},
+  )) as OwnerRankingsBrowserViewModel;
+  assert.deepEqual(before.rankings, after.rankings);
+  assert.equal(f.rows("rankingSnapshots").length, 2);
 });

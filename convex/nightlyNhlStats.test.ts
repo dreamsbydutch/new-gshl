@@ -215,6 +215,32 @@ void test("dry run is read-only; native refresh protects ratings/financial metad
   assert.equal(result.changed, 0);
   assert.equal(f.rows("nhlSeasonValues").length, 0);
 });
+void test("full cohort checks ignore row and field order but reject duplicate IDs and nested drift", async () => {
+  process.env.CONVEX_SERVER_SECRET = "test-only";
+  const f = fixture();
+  f.put("playerNhlStatLines", "other", {
+    seasonId: "season", playerId: "other-player", nhlPos: ["C", "LW"],
+  });
+  const input = args(f);
+  input.expectedStatsPopulation.reverse();
+  const reordered = Object.fromEntries(
+    Object.entries(input.expectedStatsPopulation[0]!).reverse(),
+  );
+  await invokeMutation(refreshBatch, f.ctx, {
+    ...input,
+    expectedStatsPopulation: [reordered, input.expectedStatsPopulation[1]],
+  });
+  for (const population of [
+    [input.expectedStatsPopulation[1], input.expectedStatsPopulation[1]],
+    [{ ...input.expectedStatsPopulation[0], nhlPos: ["LW", "C"] }, input.expectedStatsPopulation[1]],
+  ]) {
+    await assert.rejects(
+      invokeMutation(refreshBatch, f.ctx, { ...input, expectedStatsPopulation: population, apply: true }),
+      /population snapshot changed/,
+    );
+  }
+});
+
 void test("population, canonical identities, row CAS, and protected native field checks fail before writes", async () => {
   process.env.CONVEX_SERVER_SECRET = "test-only";
   for (const mode of [

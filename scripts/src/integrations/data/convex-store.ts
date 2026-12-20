@@ -54,6 +54,11 @@ export type UpsertResult = {
 };
 
 const refs = {
+  listPage: makeFunctionReference<
+    "query",
+    Record<string, unknown>,
+    { items: AnyRow[]; nextCursor: string | null; hasMore: boolean }
+  >("data:listPage"),
   list: makeFunctionReference<"query", Record<string, unknown>, AnyRow[]>(
     "data:list",
   ),
@@ -62,6 +67,16 @@ const refs = {
     Record<string, unknown>,
     { items: AnyRow[]; nextCursor: string | null; hasMore: boolean }
   >("yahooBackfill:listPlayerDayRows"),
+  dailyPlayers: makeFunctionReference<
+    "query",
+    Record<string, unknown>,
+    AnyRow[]
+  >("maintenanceScope:dailyPlayers"),
+  unlinkedDailyPlayers: makeFunctionReference<
+    "query",
+    Record<string, unknown>,
+    { items: AnyRow[]; nextCursor: string | null }
+  >("maintenanceScope:unlinkedDailyPlayers"),
   maintenanceWeekPage: makeFunctionReference<
     "query",
     Record<string, unknown>,
@@ -343,10 +358,93 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
   };
 }
 
+export async function fetchDailyPlayers(
+  roster: string[],
+  participants: string[],
+) {
+  const players = new Map<string, AnyRow>();
+  const ids = [...new Set(participants)];
+  const playerIds = [...new Set(roster.filter(Boolean))];
+  const add = (rows: AnyRow[]) => {
+    for (const row of rows) players.set(String(row.id), row);
+  };
+  try {
+    for (const [key, values] of [
+      ["playerIds", playerIds],
+      ["nhlIds", ids.filter(Boolean)],
+    ] as const) {
+      for (let i = 0; i < values.length; i += 100) {
+        add(
+          await getClient().query(
+            refs.dailyPlayers,
+            serverArgs({
+              playerIds: [],
+              nhlIds: [],
+              [key]: values.slice(i, i + 100),
+            }),
+          ),
+        );
+      }
+    }
+    const found = new Set(
+      [...players.values()]
+        .map((row) => String(row.nhlApiId ?? ""))
+        .filter(Boolean),
+    );
+    if (ids.some((id) => !found.has(id))) {
+      let cursor: string | null = null;
+      do {
+        const page: { items: AnyRow[]; nextCursor: string | null } =
+          await getClient().query(
+            refs.unlinkedDailyPlayers,
+            serverArgs({ cursor }),
+          );
+        add(page.items);
+        if (page.nextCursor && page.nextCursor === cursor)
+          throw new Error("Daily identity cursor did not advance");
+        cursor = page.nextCursor;
+      } while (cursor);
+    }
+    return [...players.values()];
+  } catch (error) {
+    // The installed worker can update before the Convex deployment.
+    if (
+      error instanceof Error &&
+      /Could not find public function.*maintenanceScope:(dailyPlayers|unlinkedDailyPlayers)/i.test(
+        error.message,
+      )
+    )
+      return fetchModel("Player");
+    throw error;
+  }
+}
+
 export async function fetchModel<T extends AnyRow>(
   model: ModelName,
   options: { includeNhlOnly?: boolean; fields?: string[] } = {},
 ): Promise<T[]> {
+  // Full player documents exceed the execution budget for a single data:list.
+  // Keep projected reads on the server so identity lookups stay lightweight.
+  if (model === "Player" && !options.fields) {
+    const players: T[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await getClient().query(
+        refs.listPage,
+        serverArgs({
+          table: getConvexTableName(model),
+          limit: 50,
+          ...(cursor ? { cursor } : {}),
+        }),
+      );
+      players.push(...page.items.map(hydrateRow<T>));
+      if (!page.hasMore) break;
+      if (!page.nextCursor || page.nextCursor === cursor)
+        throw new Error("Player pagination did not advance");
+      cursor = page.nextCursor;
+    } while (cursor);
+    return players;
+  }
   const rows = await getClient().query(
     refs.list,
     serverArgs({

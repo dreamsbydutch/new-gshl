@@ -207,6 +207,7 @@ void test("final records include the opponent and exclude self", async () => {
 void test("long matchups compare against all week lengths and only badge records", async () => {
   const source = reader(true);
   const calls: string[] = [];
+  const freezes: (number | undefined)[] = [];
   source.calendar = async () => ({
     seasons: [{ id: "s", name: "2026", rosterSpots }],
     weeks: [
@@ -214,6 +215,7 @@ void test("long matchups compare against all week lengths and only badge records
       {
         ...week,
         id: "long-old",
+        weeklyRefreshCompletedAt: 12345,
         gameDays: 14,
         startDate: "2026-09-01",
         endDate: "2026-09-14",
@@ -228,8 +230,9 @@ void test("long matchups compare against all week lengths and only badge records
     ],
   });
   const read = source.week.bind(source);
-  source.week = async (season, id) => {
+  source.week = async (season, id, finalizedAt) => {
     calls.push(id);
+    freezes.push(finalizedAt);
 
     const result = await read(season, id === "current" ? id : "old");
     if (id === "normal-old") result.teams[1]!.G = 15;
@@ -241,6 +244,7 @@ void test("long matchups compare against all week lengths and only badge records
     Date.parse("2026-10-12T16:00Z"),
   );
   assert.deepEqual(calls, ["current", "long-old", "normal-old"]);
+  assert.deepEqual(freezes, [undefined, 12345, undefined]);
   assert.equal(result.badges[0]?.compared, 5);
   assert.equal(
     result.badges.some((badge) => badge.entityId === "b"),

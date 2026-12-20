@@ -484,6 +484,30 @@ export const listState = query({
   },
 });
 
+export const pendingOfferCount = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    const id = identity && ctx.db.normalizeId("authUsers", identity.subject);
+    const user = id ? await ctx.db.get(id) : null;
+    if (user?.status !== "active" || !user.ownerId) return 0;
+    const ownerId = user.ownerId;
+    const offers = await ctx.db
+      .query("ufaOffers")
+      .withIndex("by_owner_status", (q) =>
+        q.eq("ownerId", ownerId).eq("status", "pending"),
+      )
+      .collect();
+    const groups = await Promise.all(
+      offers.map((offer) => ctx.db.get(offer.groupId)),
+    );
+    return groups.filter(
+      (group) =>
+        group && ["open", "failed", "resolving"].includes(group.status),
+    ).length;
+  },
+});
+
 export const publicState = query({
   args: {},
   handler: async (ctx) => {
