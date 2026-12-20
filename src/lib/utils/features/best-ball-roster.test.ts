@@ -4,6 +4,7 @@ import type { PlayerPosition } from "@gshl-types";
 import {
   appearanceLimits,
   arrangeRoster,
+  compareRosterTalent,
   planMove,
   waiverFitsLineup,
 } from "./best-ball-roster";
@@ -22,6 +23,34 @@ const full = [
   ...group("G", 2),
 ];
 const ids = full.map((p) => p.id);
+
+void test("line order and talent ties ignore changes to season performance", () => {
+  const players = full.map((p, index) => ({
+    ...p,
+    overallRating: 90 - index,
+    seasonRating: index,
+  }));
+  const changed = players
+    .map((p) => ({ ...p, seasonRating: 100 - p.seasonRating }))
+    .reverse();
+  const order = (roster: typeof players) =>
+    arrangeRoster(roster).main.map((slot) => slot.player?.id);
+  assert.deepEqual(order(players), order(changed));
+  assert.deepEqual(order(players).slice(0, 3), ["LW0", "C0", "RW0"]);
+  assert.deepEqual(order(players).slice(9), [
+    "D0",
+    "D1",
+    "D2",
+    "D3",
+    "G0",
+    "G1",
+  ]);
+  const tied = players.map((p) => ({ ...p, overallRating: 70 }));
+  assert.deepEqual(
+    [...tied].sort(compareRosterTalent).map((p) => p.id),
+    [...ids].sort(),
+  );
+});
 
 void test("waiver replacements must fit the remaining lineup, including flexible positions", () => {
   assert.equal(waiverFitsLineup(full, ids, ["G"]), false);

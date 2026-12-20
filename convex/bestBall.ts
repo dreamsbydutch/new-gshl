@@ -59,36 +59,13 @@ async function period(ctx: QueryCtx, team: Doc<"teams">, day: string) {
     : null;
 }
 
-async function initialMain(
-  ctx: QueryCtx,
-  season: Doc<"seasons">,
-  owned: Doc<"players">[],
-) {
-  // Match the roster card's current-season grade with previous-year fallback.
-  const previous = (await ctx.db.query("seasons").take(64)).find(
-    (s) => !s.nhlOnly && Number(s.year) === Number(season.year) - 1,
-  );
-  const ranked = await Promise.all(
-    owned.map(async (p) => {
-      const grade = async (seasonId: Id<"seasons">) =>
-        (
-          await ctx.db
-            .query("playerNhlStatLines")
-            .withIndex("by_seasonId_playerId", (q) =>
-              q.eq("seasonId", seasonId).eq("playerId", p._id),
-            )
-            .first()
-        )?.overallRating;
-      return {
-        ...candidate(p),
-        overallRating:
-          (await grade(season._id)) ??
-          (previous ? await grade(previous._id) : null),
-      };
-    }),
-  );
-  return arrangeRoster(ranked).main.flatMap((s) =>
-    s.player ? [s.player.id] : [],
+function initialMain(owned: Doc<"players">[]) {
+  const ranked = owned.map((player) => ({
+    ...candidate(player),
+    overallRating: Number(player.overallRating) || 0,
+  }));
+  return arrangeRoster(ranked).main.flatMap((slot) =>
+    slot.player ? [slot.player.id] : [],
   );
 }
 
@@ -128,7 +105,7 @@ async function load(ctx: QueryCtx, teamId: TeamId, day: string) {
     .take(8);
   const main = saved
     ? saved.main.filter((id) => owned.some((p) => p._id === id))
-    : await initialMain(ctx, season, owned);
+    : initialMain(owned);
   const reserves = owned.filter((p) => !main.includes(p._id)).map((p) => p._id);
   const moves = entries.reduce(
     (sum, e) =>

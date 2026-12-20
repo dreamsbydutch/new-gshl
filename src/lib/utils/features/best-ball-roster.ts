@@ -110,6 +110,10 @@ function rating(player: Candidate) {
   return player.overallRating ?? 0;
 }
 
+export function compareRosterTalent(a: Candidate, b: Candidate) {
+  return rating(b) - rating(a) || a.id.localeCompare(b.id);
+}
+
 // In descending rating order, a player always takes the highest open line
 // at their chosen position. Only the choice of wing/center needs a search.
 function forwardLines<T extends Candidate>(forwards: T[]) {
@@ -149,14 +153,14 @@ function forwardLines<T extends Candidate>(forwards: T[]) {
 }
 
 export function arrangeRoster<T extends Candidate>(players: readonly T[]) {
-  const byRating = (a: T, b: T) =>
-    rating(b) - rating(a) || a.id.localeCompare(b.id);
-  const { main, reserves } = matchRoster([...players].sort(byRating));
+  const { main, reserves } = matchRoster(
+    [...players].sort(compareRosterTalent),
+  );
   const ranked = (start: number, end: number) =>
     main
       .slice(start, end)
       .flatMap(({ player }) => (player ? [player] : []))
-      .sort(byRating);
+      .sort(compareRosterTalent);
   const forwards = forwardLines(ranked(0, 9));
   const defense = ranked(9, 13);
   const goalies = ranked(13, 15);

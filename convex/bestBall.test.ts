@@ -123,6 +123,33 @@ function fixture() {
   return { get, call, read, tables, scheduled, tomorrow };
 }
 
+void test("initial starters use live overall talent and saved tiers survive later rating changes", async () => {
+  const { get, read, call, tables } = fixture();
+  tables.playerNhlStatLines = [];
+  for (let i = 0; i < 8; i++) {
+    const id = "a" + i;
+    get(id)!.overallRating = String(60 + i);
+    get(id)!.seasonRating = 90 - i;
+    tables.playerNhlStatLines.push({
+      _id: "line" + i,
+      playerId: id,
+      seasonId: "s",
+      overallRating: 90 - i,
+    });
+  }
+  const initial = await read();
+  assert.deepEqual(initial.main, ["a7", "a6", "a5", "a4"]);
+  await call(exchange, {
+    ...initial.expected,
+    promote: ["a0"],
+    demote: ["a7"],
+  });
+  get("a7")!.overallRating = 100;
+  const saved = await read();
+  assert.ok(saved.main.includes("a0"));
+  assert.ok(saved.reserves.includes("a7"));
+});
+
 void test("only the owner can commit, stale requests fail and tiers survive the matchup reset", async () => {
   const { read, call, tomorrow } = fixture();
   const first = await read();

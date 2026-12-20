@@ -5,7 +5,7 @@ import Link from "next/link";
 import { buildLockerRoomNavigationHref } from "@gshl-utils/features/contextual-navigation";
 import { TeamRosterSkeleton } from "@gshl-skeletons";
 import type { Player, TeamRosterProps } from "@gshl-types";
-import { useTeamRosterView } from "@gshl-hooks";
+import { useBestBallRosterView } from "@gshl-hooks/features/useTeamRosterView";
 import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
 import { useRosterSchedule } from "@gshl-hooks/features/useRosterSchedule";
 import { useBestBall } from "@gshl-hooks/main/useBestBall";
@@ -50,7 +50,7 @@ function AllowanceSummary({
 }
 
 export function BestBallPlanner(props: TeamRosterProps) {
-  const view = useTeamRosterView(props);
+  const view = useBestBallRosterView(props);
   const day = useLeagueToday();
   const actions = useBestBall(props.currentTeam.id, day);
   const categories = useRosterCategories(true, props.currentTeam.seasonId);
@@ -68,7 +68,7 @@ export function BestBallPlanner(props: TeamRosterProps) {
 
 function RosterBoard(
   props: TeamRosterProps & {
-    view: ReturnType<typeof useTeamRosterView>;
+    view: ReturnType<typeof useBestBallRosterView>;
     categories: ReturnType<typeof useRosterCategories>;
     actions: ReturnType<typeof useBestBall>;
   },
