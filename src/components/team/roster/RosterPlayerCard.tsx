@@ -3,6 +3,10 @@
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerInjuryBadge } from "@gshl-components/player/PlayerInjuryBadge";
+import {
+  categories,
+  type indexCategories,
+} from "@gshl-utils/features/roster-categories";
 import type { Contract, NHLTeam, Player } from "@gshl-types";
 import {
   cn,
@@ -24,6 +28,7 @@ export function RosterPlayerCard({
   className,
   seasonId,
   selection,
+  categoryLookup,
   schedule,
 }: {
   player: Pick<
@@ -31,6 +36,8 @@ export function RosterPlayerCard({
     "id" | "fullName" | "overallRating" | "overallRk" | "salary"
   > & {
     nhlPos: string[];
+    nhlApiId?: string | null;
+    posGroup?: string;
     nhlTeam: string | string[];
     isSignable?: boolean;
   };
@@ -40,6 +47,7 @@ export function RosterPlayerCard({
   nhlTeamByAbbr: Map<string, NHLTeam>;
   className?: string;
   seasonId?: string;
+  categoryLookup?: ReturnType<typeof indexCategories>;
   schedule?: readonly {
     date: string;
     header?: { date: string; today: boolean };
@@ -54,6 +62,11 @@ export function RosterPlayerCard({
   };
 }) {
   const playerNhlAbbr = getPlayerNhlAbbreviation(player.nhlTeam);
+  const showCategories =
+    categoryLookup && player.posGroup !== "G" && !player.nhlPos?.includes("G");
+  const values = showCategories
+    ? categoryLookup(player.nhlApiId, player.fullName, playerNhlAbbr)
+    : undefined;
   const playerNhlTeam = playerNhlAbbr
     ? nhlTeamByAbbr.get(playerNhlAbbr)
     : undefined;
@@ -92,6 +105,20 @@ export function RosterPlayerCard({
           {formatMoney(getDisplayedRosterSalary(playerSalary, contract))}
         </span>
       ) : null}
+      {showCategories && (
+        <span className="col-span-3 mt-0.5 grid w-full grid-cols-7 border-t border-slate-200 pt-0.5 tabular-nums leading-3">
+          {categories.map((label, i) => (
+            <span key={label} className="flex min-w-0 flex-col items-center">
+              <span className="text-[7px] font-medium tracking-tighter text-slate-500">
+                {label}
+              </span>
+              <span className="text-[9px] font-semibold text-slate-900">
+                {values?.[i] ?? "–"}
+              </span>
+            </span>
+          ))}
+        </span>
+      )}
       {schedule && schedule.length > 0 && (
         <span className="col-span-3 mt-0.5 grid w-full grid-cols-7 border-t border-slate-200 pt-0.5 text-[9px] tabular-nums leading-3">
           {schedule.map(({ date, header, today, opponents }) => {

@@ -6,6 +6,8 @@ import type { GSHLTeam, NHLTeam, Player } from "@gshl-types";
 import { useWaivers, useBestBall } from "@gshl-hooks/main/useBestBall";
 import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
 import { useRosterSchedule } from "@gshl-hooks/features/useRosterSchedule";
+import { useRosterCategories } from "@gshl-hooks/features/useRosterCategories";
+import { CategoryPeriodSelect } from "./CategoryPeriodSelect";
 import {
   managementDate,
   waiverLimit,
@@ -37,6 +39,7 @@ export function WaiversPage({
   const day = useLeagueToday(managementDate);
   const actions = useBestBall(team.id, day);
   const { data } = actions;
+  const categories = useRosterCategories(Boolean(data?.canEdit));
   const schedule = useRosterSchedule(data?.weekId ?? null);
   const nhlTeamByAbbr = useMemo(
     () => new Map(nhlTeams.map((t) => [t.abbr.trim().toUpperCase(), t])),
@@ -60,15 +63,19 @@ export function WaiversPage({
       </div>
       {data.canEdit ? (
         <>
-          <p>
-            {waiverLimit - data.adds - data.reserved}/{waiverLimit} adds left
-            {data.reserved > 0 && ` (${data.reserved} pending)`}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p>
+              {waiverLimit - data.adds - data.reserved}/{waiverLimit} adds left
+              {data.reserved > 0 && ` (${data.reserved} pending)`}
+            </p>
+            <CategoryPeriodSelect {...categories} />
+          </div>
           {schedule.unavailable && (
             <p role="status">NHL schedule unavailable.</p>
           )}
           <WaiverWire
             fullPage
+            categoryLookup={categories.lookup}
             key={data.revision + "-" + data.weekId}
             actions={actions}
             players={players}
@@ -95,7 +102,7 @@ export function WaiverWire({
   ...cardProps
 }: Pick<
   ComponentProps<typeof RosterPlayerCard>,
-  "nhlTeamByAbbr" | "schedule" | "seasonId"
+  "nhlTeamByAbbr" | "schedule" | "seasonId" | "categoryLookup"
 > & {
   actions: ReturnType<typeof useBestBall>;
   fullPage?: boolean;
@@ -298,7 +305,7 @@ function WaiverList({
   ...cardProps
 }: Pick<
   ComponentProps<typeof RosterPlayerCard>,
-  "nhlTeamByAbbr" | "schedule" | "seasonId"
+  "nhlTeamByAbbr" | "schedule" | "seasonId" | "categoryLookup"
 > & {
   group?: "F" | "D" | "G";
   remaining?: Record<string, number>;

@@ -1,0 +1,66 @@
+import { z } from "zod";
+import { readReport } from "./nhl-leaders-data";
+import {
+  categoryDates,
+  categoryReport,
+  type categoryPeriods,
+} from "../lib/utils/features/roster-categories";
+
+const n = z.number();
+const summary = z.object({
+  playerId: n,
+  skaterFullName: z.string(),
+  teamAbbrevs: z.string(),
+  goals: n,
+  assists: n,
+  points: n,
+  ppPoints: n,
+  shots: n,
+});
+const physical = z.object({
+  playerId: n,
+  hits: n.nullable(),
+  blockedShots: n.nullable(),
+});
+
+async function read(url: string): Promise<unknown> {
+  const response = await fetch(url, {
+    next: { revalidate: 300 },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw Error("NHL stats unavailable");
+  return response.json();
+}
+
+export async function loadRosterCategories(
+  season: number,
+  end: string,
+  period: keyof typeof categoryPeriods,
+  fetchReport = read,
+) {
+  const dates = categoryDates(end, period);
+  const [skaters, extras] = await Promise.all([
+    readReport("skater/summary", season, summary, fetchReport, dates),
+    readReport("skater/realtime", season, physical, fetchReport, dates),
+  ]);
+  const byId = new Map(extras.map((row) => [row.playerId, row]));
+  return categoryReport.parse(
+    skaters.map((row) => {
+      const extra = byId.get(row.playerId);
+      return {
+        id: row.playerId,
+        name: row.skaterFullName,
+        teams: row.teamAbbrevs,
+        values: [
+          row.goals,
+          row.assists,
+          row.points,
+          row.ppPoints,
+          row.shots,
+          extra?.hits ?? null,
+          extra?.blockedShots ?? null,
+        ],
+      };
+    }),
+  );
+}

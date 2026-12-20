@@ -10,6 +10,8 @@ import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
 import { useRosterSchedule } from "@gshl-hooks/features/useRosterSchedule";
 import { useBestBall } from "@gshl-hooks/main/useBestBall";
 import { WaiverWire } from "./WaiverWire";
+import { useRosterCategories } from "@gshl-hooks/features/useRosterCategories";
+import { CategoryPeriodSelect } from "./CategoryPeriodSelect";
 import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
 import {
   appearanceLimits,
@@ -25,12 +27,14 @@ export function BestBallPlanner(props: TeamRosterProps) {
   const view = useTeamRosterView(props);
   const day = useLeagueToday(managementDate);
   const actions = useBestBall(props.currentTeam.id, day);
+  const categories = useRosterCategories();
   if (view.isLoading || !actions.data) return <TeamRosterSkeleton />;
   return (
     <RosterBoard
       key={actions.data.revision + "-" + actions.data.weekId}
       {...props}
       view={view}
+      categories={categories}
       actions={actions}
     />
   );
@@ -39,6 +43,7 @@ export function BestBallPlanner(props: TeamRosterProps) {
 function RosterBoard(
   props: TeamRosterProps & {
     view: ReturnType<typeof useTeamRosterView>;
+    categories: ReturnType<typeof useRosterCategories>;
     actions: ReturnType<typeof useBestBall>;
   },
 ) {
@@ -114,6 +119,7 @@ function RosterBoard(
           nhlTeamByAbbr={nhlTeamByAbbr}
           seasonId={props.currentTeam.seasonId}
           schedule={schedule.days}
+          categoryLookup={props.categories.lookup}
           className="flex-1 grid-cols-3 grid-rows-[1fr_auto] px-1 pb-0.5 pt-1 [overflow-wrap:anywhere]"
           selection={{
             label: `${reserve ? "Promote" : "Demote"} ${player.fullName}`,
@@ -150,6 +156,7 @@ function RosterBoard(
           {waiverLimit - adds - reserved}/{waiverLimit} adds left
           {reserved > 0 && ` (${reserved} pending)`}
         </span>
+        <CategoryPeriodSelect {...props.categories} />
       </div>
       {bids.map((b) => (
         <p key={b.playerId} className="text-xs">
@@ -233,6 +240,7 @@ function RosterBoard(
                 View all waivers
               </Link>
               <WaiverWire
+                categoryLookup={props.categories.lookup}
                 actions={actions}
                 players={players}
                 main={ids}
