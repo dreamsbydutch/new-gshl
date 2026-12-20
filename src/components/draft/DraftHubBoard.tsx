@@ -3,6 +3,16 @@
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
@@ -487,6 +497,109 @@ export function DraftHubBoard() {
         onUndoLastPick={() => void board.undoLastPick()}
       />
 
+      <details className="rounded-lg border bg-white p-3">
+        <summary className="cursor-pointer font-semibold">
+          Draft pick values · {board.state.season.name}
+        </summary>
+        <p className="my-2 text-sm">
+          Points use the outcomes of 879 open selections from 2021-22 through
+          2025-26. They include expected first-season production above
+          replacement and the historical value of an optional signing.
+        </p>
+        {board.pickValues.length ? (
+          <>
+            <p className="mb-2 text-sm">
+              {board.pickValues[0]?.adjusted
+                ? "The projected class adjusts the historical range using its strongest and deepest rated groups. Possible signings reduce expected availability. Selection odds follow the talent gaps among available players."
+                : "Showing historical points only. The eligible class needs a rated player beyond the final selection to adjust the range."}
+            </p>
+            <figure>
+              <figcaption className="text-sm">
+                Estimated pick value and the historical trend adjusted for class
+                strength.
+              </figcaption>
+              <div className="my-2 h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={board.pickValues}
+                    margin={{ top: 8, right: 14, bottom: 6, left: 0 }}
+                  >
+                    <CartesianGrid vertical={false} strokeDasharray="3 3" />
+                    <XAxis
+                      dataKey="pick"
+                      type="number"
+                      domain={["dataMin", "dataMax"]}
+                      allowDecimals={false}
+                      name="Overall pick"
+                    />
+                    <YAxis width={44} />
+                    <Tooltip
+                      labelFormatter={(pick) => `Overall pick ${pick}`}
+                    />
+                    <Legend />
+                    <Line
+                      dataKey="trendPoints"
+                      name="Season baseline"
+                      stroke="#64748b"
+                      strokeDasharray="4 4"
+                      dot={false}
+                      isAnimationActive={false}
+                    />
+                    <Line
+                      dataKey="points"
+                      name="Estimated pick value"
+                      stroke="#0f766e"
+                      strokeWidth={2}
+                      dot={board.pickValues.length === 1}
+                      isAnimationActive={false}
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </figure>
+            <div className="max-h-80 overflow-auto">
+              <table className="w-full text-right text-sm tabular-nums">
+                <caption className="sr-only">
+                  Estimated points by overall draft pick
+                </caption>
+                <thead className="sticky top-0 bg-white">
+                  <tr>
+                    <th>Round</th>
+                    <th>Overall pick</th>
+                    <th>Most likely selection</th>
+                    <th>Points</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {board.pickValues.map((row) => (
+                    <tr key={row.pick} className="border-t">
+                      <td>{row.round}</td>
+                      <th scope="row">{row.pick}</th>
+                      <td>
+                        {row.favorite?.name
+                          ? row.favorite.name +
+                            " (" +
+                            Math.round(row.favorite.probability * 100) +
+                            "%)"
+                          : "Unavailable"}
+                        {row.eliteSelectionProbability !== undefined && (
+                          <div className="text-xs">
+                            Any elite returner:{" "}
+                            {Math.round(row.eliteSelectionProbability * 100)}%
+                          </div>
+                        )}
+                      </td>
+                      <td>{row.points}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        ) : (
+          <p>No numbered draft picks are available.</p>
+        )}
+      </details>
       <section>
         <div className="mb-2">
           <h2 className="gshl-section-title">Best available</h2>

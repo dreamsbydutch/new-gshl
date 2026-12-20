@@ -48,5 +48,21 @@ export function useTrades(
       expectedVersion: args.expectedVersion,
     }),
   );
-  return { catalog, preview, record };
+  const issuePicks = useDomainMutation(
+    api.trades.issueFuturePicks,
+    (args: {
+      activeSeasonId: string;
+      year: string;
+      startDate?: string;
+      endDate?: string;
+    }) => ({ ...args, activeSeasonId: args.activeSeasonId as Id<"seasons"> }),
+  );
+  return { catalog, preview, record, issuePicks };
+}
+
+export function useRecentTrades(seasonId?: string, limit = 25) {
+  return useQuery(
+    api.trades.recent,
+    seasonId ? { seasonId: seasonId as Id<"seasons">, limit } : "skip",
+  );
 }

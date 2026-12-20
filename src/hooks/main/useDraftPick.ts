@@ -47,6 +47,35 @@ export function useDraftPicks(options: UseDraftPicksOptions = {}) {
   };
 }
 
+export function useDraftTemplate(history: string[]) {
+  const key = JSON.stringify(history);
+  const queries = useMemo<RequestForQueries>(
+    () =>
+      Object.fromEntries(
+        (JSON.parse(key) as string[]).map((seasonId) => [
+          seasonId,
+          { query: api.frontend.draftPicks, args: { where: { seasonId } } },
+        ]),
+      ),
+    [key],
+  );
+  return selectDraftTemplate(history, useQueries(queries));
+}
+
+export function selectDraftTemplate(
+  history: string[],
+  results: Record<string, unknown>,
+) {
+  for (const id of history) {
+    const result = results[id];
+    if (result instanceof Error) throw result;
+    if (result === undefined) return { data: [], isLoading: true };
+    if (Array.isArray(result) && result.length)
+      return { data: result as DraftPick[], isLoading: false };
+  }
+  return { data: [], isLoading: false };
+}
+
 export function useDraftPicksByTeams(teamIds: string[], enabled = true) {
   const teamKey = JSON.stringify([...new Set(teamIds)].sort());
   const queries = useMemo<RequestForQueries>(

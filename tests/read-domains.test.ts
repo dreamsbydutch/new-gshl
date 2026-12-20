@@ -246,7 +246,10 @@ void test("draft query adapters expose loading and data without invented errors"
   }
 });
 import { useUfaCatalog } from "../src/hooks/main/useUfa";
-import { useDraftPicksByTeams } from "../src/hooks/main/useDraftPick";
+import {
+  useDraftPicksByTeams,
+  selectDraftTemplate,
+} from "../src/hooks/main/useDraftPick";
 import { useLeagueActivity } from "../src/hooks/main/useLeagueActivity";
 
 void test("week-only bundle never requests every historical team", (t) => {
@@ -326,4 +329,18 @@ void test("activity expansion keeps its preview mounted and never carries it int
   h.rerender();
   assert.deepEqual(h.current.data, []);
   assert.equal(h.current.isLoading, true);
+});
+
+void test("a season without picks falls back to the most recent populated template", () => {
+  const history = ["current", "prior", "older"];
+  const prior = [{ id: "prior-pick" }];
+  assert.deepEqual(
+    selectDraftTemplate(history, {
+      current: [],
+      prior,
+      older: [{ id: "older-pick" }],
+    }),
+    { data: prior, isLoading: false },
+  );
+  assert.equal(selectDraftTemplate(history, { prior }).isLoading, true);
 });

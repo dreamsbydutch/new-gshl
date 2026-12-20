@@ -243,6 +243,7 @@ export interface Player {
 }
 
 export interface Contract {
+  tradeSigningDate?: string | null;
   id: string;
   playerId: string;
   ownerId: string;

@@ -1,0 +1,129 @@
+{
+  "byDraft": [
+    {
+      "startYear": 2021,
+      "open": 192,
+      "rated": 190,
+      "ambiguous": 0
+    },
+    {
+      "startYear": 2022,
+      "open": 191,
+      "rated": 188,
+      "ambiguous": 0
+    },
+    {
+      "startYear": 2023,
+      "open": 178,
+      "rated": 170,
+      "ambiguous": 2
+    },
+    {
+      "startYear": 2024,
+      "open": 160,
+      "rated": 155,
+      "ambiguous": 0
+    },
+    {
+      "startYear": 2025,
+      "open": 158,
+      "rated": 153,
+      "ambiguous": 0
+    },
+    {
+      "startYear": 2026,
+      "open": 163,
+      "rated": 160,
+      "ambiguous": 0
+    }
+  ],
+  "openingComparison": {
+    "topThree": {
+      "picks": 17,
+      "logOddsPerGrade": 0.30560269,
+      "leaveOneDraftOut": [
+        {
+          "lastPick": 1,
+          "picks": 5,
+          "logLoss": 3.49040011
+        },
+        {
+          "lastPick": 3,
+          "picks": 17,
+          "logLoss": 2.86968394
+        },
+        {
+          "lastPick": 5,
+          "picks": 29,
+          "logLoss": 3.3889765
+        }
+      ]
+    },
+    "topFive": {
+      "picks": 29,
+      "logOddsPerGrade": 0.26191806,
+      "leaveOneDraftOut": [
+        {
+          "lastPick": 1,
+          "picks": 5,
+          "logLoss": 3.36106109
+        },
+        {
+          "lastPick": 3,
+          "picks": 17,
+          "logLoss": 2.84090782
+        },
+        {
+          "lastPick": 5,
+          "picks": 29,
+          "logLoss": 3.32759523
+        }
+      ]
+    },
+    "wholeRound": {
+      "picks": 89,
+      "logOddsPerGrade": 0.23056369,
+      "leaveOneDraftOut": [
+        {
+          "lastPick": 1,
+          "picks": 5,
+          "logLoss": 3.32603216
+        },
+        {
+          "lastPick": 3,
+          "picks": 17,
+          "logLoss": 2.87635007
+        },
+        {
+          "lastPick": 5,
+          "picks": 29,
+          "logLoss": 3.31513536
+        }
+      ]
+    }
+  },
+  "pooled": {
+    "logOddsPerGrade": 0.13143085,
+    "picks": 1016,
+    "validationPicks": 160,
+    "trainingLogOddsPerGrade": 0.1325909,
+    "validationLogLoss": 5.17938429,
+    "oldValidationLogLoss": 9.21412845
+  },
+  "firstRound": {
+    "logOddsPerGrade": 0.23056369,
+    "picks": 89,
+    "validationPicks": 14,
+    "trainingLogOddsPerGrade": 0.24461254,
+    "validationLogLoss": 4.46561463,
+    "oldValidationLogLoss": 5.84079586
+  },
+  "laterRounds": {
+    "logOddsPerGrade": 0.12691807,
+    "picks": 927,
+    "validationPicks": 146,
+    "trainingLogOddsPerGrade": 0.12770442,
+    "validationLogLoss": 5.24983187,
+    "oldValidationLogLoss": 9.5375987
+  }
+}

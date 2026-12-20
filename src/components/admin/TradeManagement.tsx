@@ -1,11 +1,14 @@
 "use client";
+import { useState } from "react";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useTradeManagement } from "@gshl-hooks/features/useTradeManagement";
 import { Button, Input, Select } from "@gshl-ui";
 import { AdminPanelSkeleton } from "@gshl-skeletons";
 import { formatMoney } from "@gshl-utils";
+import { AdminTradeEvaluator } from "./AdminTradeEvaluator";
 
 export function TradeManagement() {
+  const [mode, setMode] = useState<"record" | "evaluate">("record");
   const vm = useTradeManagement();
   if (vm.loading) return <AdminPanelSkeleton />;
   if (!vm.season)
@@ -14,10 +17,42 @@ export function TradeManagement() {
     );
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-oswald text-2xl">Record trade</h2>
-        <span className="text-sm text-slate-500">{vm.season.name}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
+          <h2 className="font-oswald text-2xl">
+            {mode === "record" ? "Record trade" : "Trade evaluator"}
+          </h2>
+          <span className="text-sm text-slate-500">{vm.season.name}</span>
+        </div>
+        <div
+          role="group"
+          aria-label="Trade administration tools"
+          className="flex gap-2"
+        >
+          <Button
+            type="button"
+            size="sm"
+            variant={mode === "record" ? "default" : "outline"}
+            aria-pressed={mode === "record"}
+            onClick={() => setMode("record")}
+          >
+            Record trade
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={mode === "evaluate" ? "default" : "outline"}
+            aria-pressed={mode === "evaluate"}
+            onClick={() => setMode("evaluate")}
+          >
+            Evaluate trades
+          </Button>
+        </div>
       </div>
+      {mode === "evaluate" ? (
+        <AdminTradeEvaluator />
+      ) : (
+        <>
       {vm.message ? (
         <p role="status" className="text-sm text-emerald-700">
           {vm.message}
@@ -28,6 +63,58 @@ export function TradeManagement() {
           {vm.error}
         </p>
       ) : null}
+      <details className="rounded border p-3">
+        <summary className="cursor-pointer font-semibold">
+          Issue future draft picks
+        </summary>
+        <p className="mt-2 text-sm">
+          Create missing picks for each franchise. Overall pick numbers stay
+          blank until the order is published. Keepers reserve the latest
+          available rounds.
+        </p>
+        {vm.upcoming.map((d) => (
+          <form
+            key={d.year}
+            className="mt-3 flex flex-wrap items-end gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const data = new FormData(event.currentTarget);
+                const start = data.get("startDate");
+                const end = data.get("endDate");
+              void vm.issueDraft(
+                d.year,
+                typeof start === "string" ? start : undefined,
+                typeof end === "string" ? end : undefined,
+              );
+            }}
+          >
+            {!d.configured && (
+              <>
+                <label>
+                  {d.year} season start{" "}
+                  <Input
+                    name="startDate"
+                    type="date"
+                    min={d.year + "-01-01"}
+                    max={d.year + "-12-31"}
+                    required
+                  />
+                </label>
+                <label>
+                  Season end <Input name="endDate" type="date" required />
+                </label>
+              </>
+            )}
+            <Button
+              type="submit"
+              disabled={vm.issuing || vm.pending || Boolean(vm.review)}
+            >
+              {d.configured ? "Issue" : "Create season and issue"} {d.year}{" "}
+              picks
+            </Button>
+          </form>
+        ))}
+      </details>
       <form
         onSubmit={(event) => {
           event.preventDefault();
@@ -262,6 +349,8 @@ export function TradeManagement() {
           </div>
         </section>
       ) : null}
+        </>
+      )}
     </div>
   );
 }
