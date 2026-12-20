@@ -96,7 +96,7 @@ export function RosterPlayerCard({
           aria-pressed={selection.pressed}
           disabled={selection.disabled}
           onClick={selection.onToggle}
-          className="col-span-3 mt-2 grid min-h-12 w-full grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-0.5 rounded-md border border-slate-200 bg-slate-50 focus-visible:ring-2 focus-visible:ring-blue-600 enabled:cursor-pointer enabled:hover:border-sky-600 disabled:opacity-60 aria-pressed:border-current aria-pressed:bg-transparent"
+          className="col-span-3 grid min-h-11 w-full grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-0.5 py-3 focus-visible:ring-2 focus-visible:ring-blue-600 enabled:cursor-pointer"
         >
           {details}
         </button>
