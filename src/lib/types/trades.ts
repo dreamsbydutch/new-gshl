@@ -34,3 +34,4 @@ export interface LeagueTradeSummary {
   }[];
   notes: string;
 }
+export type AdminAssetFilterScope = "receiving" | "all";

@@ -20,6 +20,7 @@ import { getTorontoDate } from "../src/lib/utils/domain/contracts";
 import type { Contract } from "../src/lib/types/database";
 
 import { rebuildTeamLineup } from "./lib/teamLineup";
+import { projectTrade } from "./lib/tradeProjection";
 
 const tradeArgs = {
   seasonId: v.id("seasons"),
@@ -32,6 +33,25 @@ const tradeArgs = {
   pickIdsB: v.array(v.id("draftPicks")),
   notes: v.string(),
 };
+
+export const recent = query({
+  args: {
+    seasonId: v.id("seasons"),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    await requireCommissioner(ctx);
+    const limit = Math.min(50, Math.max(1, Math.floor(args.limit ?? 25)));
+    const trades = await ctx.db
+      .query("trades")
+      .withIndex("by_seasonId_effectiveDate", (q) =>
+        q.eq("seasonId", args.seasonId),
+      )
+      .order("desc")
+      .take(limit);
+    return trades.map(projectTrade);
+  },
+});
 
 export const catalog = query({
   args: {

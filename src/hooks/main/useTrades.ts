@@ -59,3 +59,10 @@ export function useTrades(
   );
   return { catalog, preview, record, issuePicks };
 }
+
+export function useRecentTrades(seasonId?: string, limit = 25) {
+  return useQuery(
+    api.trades.recent,
+    seasonId ? { seasonId: seasonId as Id<"seasons">, limit } : "skip",
+  );
+}

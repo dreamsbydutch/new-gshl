@@ -9,10 +9,11 @@ import {
   playingTradeContract,
   type TradeRequest,
 } from "./lib/tradeTransaction";
-import { issueFuturePicks, record } from "./trades";
+import { issueFuturePicks, recent, record } from "./trades";
 import { getTorontoDate } from "../src/lib/utils/domain/contracts";
 import { projectTrade } from "./lib/tradeProjection";
 import type { Doc } from "./_generated/dataModel";
+import type { LeagueTradeSummary } from "../src/lib/types/trades";
 
 function fixture() {
   const f = mutationFixture();
@@ -439,4 +440,26 @@ void test("issuance checks NHL reference collisions against the season's canonic
     /NHL reference season/,
   );
   assert.equal(f.rows("seasons").length, 3);
+});
+
+void test("recent returns recorded season trades for commissioners and rejects non-commissioners", async () => {
+  const { f, request } = fixture();
+  await execute(f, request);
+  const rows = (await invokeMutation(recent, f.ctx, {
+    seasonId: "current",
+    limit: 10,
+  })) as LeagueTradeSummary[];
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0]!.teamA.id, "currentA");
+  assert.equal(rows[0]!.teamB.id, "currentB");
+  assert.equal(rows[0]!.players.length, 2);
+
+  f.put("authUsers", "commissioner", {
+    ...f.get("commissioner"),
+    role: "owner",
+  });
+  await assert.rejects(
+    invokeMutation(recent, f.ctx, { seasonId: "current" }),
+    /Forbidden/,
+  );
 });
