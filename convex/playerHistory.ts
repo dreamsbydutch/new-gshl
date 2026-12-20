@@ -44,19 +44,47 @@ export const transactions = query({
       .withIndex("by_seasonId_date", (q) => q.eq("seasonId", seasonId))
       .order("desc")
       .paginate({ cursor, numItems: 200 });
+    const matches = batch.page.filter((move) =>
+      move.assets.some((asset) => asset.playerId === playerId),
+    );
+    // A trade can include several players and picks for the same team.
+    const moves = matches.map(
+      ({ transactionId, kind, date, timeShown, description, assets }) => ({
+        transactionId,
+        kind,
+        date,
+        timeShown,
+        description,
+        teams: new Map(
+          assets
+            .filter((asset) => kind === "trade" || asset.playerId === playerId)
+            .map((asset) => [asset.teamId, asset.teamName]),
+        ),
+      }),
+    );
+    const teamIds = new Set(moves.flatMap((move) => [...move.teams.keys()]));
+    const logos = new Map(
+      await Promise.all(
+        [...teamIds].map(async (id) => {
+          const team = await ctx.db.get(id);
+          const franchise =
+            team?.seasonId === seasonId
+              ? await ctx.db.get(team.franchiseId)
+              : null;
+          return [id, franchise?.logoUrl ?? null] as const;
+        }),
+      ),
+    );
     return {
       cursor: batch.isDone ? null : batch.continueCursor,
-      moves: batch.page
-        .filter((move) =>
-          move.assets.some((asset) => asset.playerId === playerId),
-        )
-        .map(({ transactionId, kind, date, timeShown, description }) => ({
-          transactionId,
-          kind,
-          date,
-          timeShown,
-          description,
+      moves: moves.map(({ teams, ...move }) => ({
+        ...move,
+        teams: [...teams].map(([id, name]) => ({
+          id,
+          name,
+          logoUrl: logos.get(id) ?? null,
         })),
+      })),
     };
   },
 });
@@ -175,6 +203,7 @@ export const summary = query({
           detail: `${pick.isSigning ? "Retained at draft" : "Drafted"} · round ${pick.round}, pick ${pick.pick ?? "—"}`,
         })),
         ...contracts.slice(0, 100).map((contract) => {
+          const years = Number(contract.contractLength);
           return {
             id: `contract:${contract._id}`,
             seasonId: contract.seasonId,
@@ -183,7 +212,12 @@ export const summary = query({
             // Trades update ownerId. Without a durable signing-owner record,
             // the current owner must never be presented as the signing team.
             teamId: null,
-            detail: `${contract.signingStatus ?? "Contract"} signing · ${contract.contractLength ?? "—"} year(s)`,
+            detail: [
+              years > 0 ? `${years}-year contract` : "Contract signed",
+              contract.signingStatus,
+            ]
+              .filter(Boolean)
+              .join(" · "),
           };
         }),
       ],

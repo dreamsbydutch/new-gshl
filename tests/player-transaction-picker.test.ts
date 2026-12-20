@@ -6,7 +6,7 @@ import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { PlayerTransactionList } from "../src/components/player/PlayerTransactionList";
 
-void test("transaction picker offers only seasons with this player's Yahoo moves or draft picks", async (t) => {
+void test("transaction picker shows moves, draft picks and signings with their icons and teams", async (t) => {
   Object.assign(globalThis, { React });
   const client = new ConvexReactClient("https://fixture.convex.cloud");
   let release!: () => void;
@@ -22,7 +22,7 @@ void test("transaction picker offers only seasons with this player's Yahoo moves
     ) => {
       if (getFunctionName(fn) === "playerHistory:summary")
         return Promise.resolve({
-          teams: [],
+          teams: [{ id: "a", name: "Draft team", logoUrl: null }],
           events:
             args.playerId === "target"
               ? [
@@ -30,7 +30,16 @@ void test("transaction picker offers only seasons with this player's Yahoo moves
                     type: "draft",
                     seasonId: "draft",
                     id: "pick",
+                    teamId: "a",
                     detail: "Round 1",
+                  },
+                  {
+                    type: "signing",
+                    seasonId: "signing",
+                    id: "contract",
+                    date: "2025-09-02",
+                    teamId: null,
+                    detail: "Two years",
                   },
                 ]
               : [],
@@ -39,13 +48,18 @@ void test("transaction picker offers only seasons with this player's Yahoo moves
       return (matches ? delayedTrade : Promise.resolve()).then(() => ({
         moves:
           matches && args.cursor
-            ? [{ transactionId: "move", kind: "trade", description: "Traded" }]
+            ? ["trade", "add", "drop"].map((kind) => ({
+                transactionId: kind,
+                kind,
+                description: kind,
+                teams: [{ id: "b", name: "Team B", logoUrl: null }],
+              }))
             : [],
         cursor: matches && !args.cursor ? "next" : null,
       }));
     },
   );
-  const seasons = ["empty", "trade", "draft", "nhl"].map((id) => ({
+  const seasons = ["empty", "trade", "draft", "signing", "nhl"].map((id) => ({
     id,
     name: id,
     isActive: id === "empty",
@@ -80,9 +94,20 @@ void test("transaction picker offers only seasons with this player's Yahoo moves
     assert.equal(renderer.root.findAllByProps({ role: "status" }).length, 0);
     assert.deepEqual(
       renderer.root.findAllByType("option").map((o) => String(o.props.value)),
-      ["trade", "draft"],
+      ["trade", "draft", "signing"],
     );
     assert.equal(renderer.root.findByType("strong").children[0], "draft");
+    const markup = () => JSON.stringify(renderer.toJSON());
+    assert.match(markup(), /lucide-user-round/);
+    assert.match(markup(), /Draft team: logo unavailable/);
+    act(() => select.onChange({ target: { value: "signing" } }));
+    assert.match(markup(), /lucide-file-pen-line/);
+    assert.doesNotMatch(markup(), /Draft team/);
+    act(() => select.onChange({ target: { value: "trade" } }));
+    assert.match(markup(), /text-blue-600.*lucide-move-horizontal/);
+    assert.match(markup(), /text-green-600.*lucide-plus/);
+    assert.match(markup(), /text-red-600.*lucide-minus/);
+    assert.match(markup(), /Team B: logo unavailable/);
     await act(async () => {
       renderer.update(view("empty-player"));
     });
