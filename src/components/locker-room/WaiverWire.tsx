@@ -230,17 +230,17 @@ function WaiverList({
 }) {
   const { players, status, more } = useWaivers(search, group, remaining);
   return (
-    <section aria-label="Waiver results" className="min-w-0 space-y-2">
+    <section aria-label="Waiver results" className="grid grid-cols-2 gap-1.5">
       {players.map((p) => {
         const games = remaining?.[getPlayerNhlAbbreviation(p.team) ?? ""];
         return (
           <div
             key={p.id}
-            className="rounded-lg border border-slate-200 bg-white"
+            className="min-w-0 rounded-lg border border-slate-200 bg-white"
           >
             <RosterPlayerCard
               {...cardProps}
-              className="grid-cols-3 px-2 pb-1 pt-1"
+              className="grid-cols-3 px-1 pb-0.5 pt-1"
               player={{
                 id: p.id,
                 fullName: p.name,
@@ -272,19 +272,23 @@ function WaiverList({
         );
       })}
       {status === "Exhausted" && !players.length && (
-        <p className="text-center text-xs">
+        <p className="col-span-full text-center text-xs">
           {remaining
             ? "No matching players with games left this week."
             : "No players found."}
         </p>
       )}
       {status === "CanLoadMore" ? (
-        <button type="button" className={control} onClick={more}>
+        <button
+          type="button"
+          className={`${control} col-span-full`}
+          onClick={more}
+        >
           Load 15 more
         </button>
       ) : (
         status !== "Exhausted" && (
-          <p role="status" className="text-center text-xs">
+          <p role="status" className="col-span-full text-center text-xs">
             Loading…
           </p>
         )
