@@ -9,6 +9,8 @@ import {
 const n = z.number();
 const summary = z.object({
   playerId: n,
+  positionCode: z.string(),
+  gamesPlayed: n,
   skaterFullName: z.string(),
   teamAbbrevs: z.string(),
   goals: n,
@@ -24,6 +26,7 @@ const physical = z.object({
 });
 const goalie = z.object({
   playerId: n,
+  gamesPlayed: n,
   goalieFullName: z.string(),
   teamAbbrevs: z.string(),
   wins: n,
@@ -58,37 +61,42 @@ export async function loadRosterCategories(
   ]);
   const byId = new Map(extras.map((row) => [row.playerId, row]));
   return categoryReport.parse([
-    ...skaters.map((row) => {
-      const extra = byId.get(row.playerId);
-      return {
+    ...skaters
+      .filter((row) => row.gamesPlayed > 0)
+      .map((row) => {
+        const extra = byId.get(row.playerId);
+        return {
+          id: row.playerId,
+          name: row.skaterFullName,
+          defense: row.positionCode === "D" ? true : undefined,
+          teams: row.teamAbbrevs,
+          values: [
+            row.goals,
+            row.assists,
+            row.points,
+            row.ppPoints,
+            row.shots,
+            extra?.hits ?? null,
+            extra?.blockedShots ?? null,
+          ],
+        };
+      }),
+    ...goalies
+      .filter((row) => row.gamesPlayed > 0)
+      .map((row) => ({
         id: row.playerId,
-        name: row.skaterFullName,
+        name: row.goalieFullName,
         teams: row.teamAbbrevs,
+        goalie: true,
         values: [
-          row.goals,
-          row.assists,
-          row.points,
-          row.ppPoints,
-          row.shots,
-          extra?.hits ?? null,
-          extra?.blockedShots ?? null,
+          row.wins,
+          row.goalsAgainst,
+          row.goalsAgainstAverage,
+          row.saves,
+          row.shotsAgainst,
+          row.savePct,
+          row.timeOnIce,
         ],
-      };
-    }),
-    ...goalies.map((row) => ({
-      id: row.playerId,
-      name: row.goalieFullName,
-      teams: row.teamAbbrevs,
-      goalie: true,
-      values: [
-        row.wins,
-        row.goalsAgainst,
-        row.goalsAgainstAverage,
-        row.saves,
-        row.shotsAgainst,
-        row.savePct,
-        row.timeOnIce,
-      ],
-    })),
+      })),
   ]);
 }

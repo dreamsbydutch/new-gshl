@@ -26,7 +26,9 @@ export { leagueDay as managementDate } from "../core/league-day";
 
 // Keep earlier players in the main group, moving them between eligible
 // positions when that opens a slot for another player.
-function matchRoster<T extends Candidate>(players: readonly T[]) {
+function matchRoster<T extends { nhlPos: readonly string[] }>(
+  players: readonly T[],
+) {
   const main = slots.map((position) => ({
     position,
     player: null as T | null,
@@ -52,6 +54,20 @@ function matchRoster<T extends Candidate>(players: readonly T[]) {
   }
   const reserves = players.filter((player) => !place(player, new Set()));
   return { main, reserves };
+}
+
+export function waiverFitsLineup(
+  players: readonly Pick<Player, "id" | "nhlPos">[],
+  main: readonly string[],
+  positions: readonly string[],
+  dropId?: string,
+) {
+  const retained = players.filter(
+    (p) => main.includes(p.id) && p.id !== dropId,
+  );
+  return (
+    matchRoster([...retained, { nhlPos: positions }]).reserves.length === 0
+  );
 }
 
 function rating(player: Candidate) {

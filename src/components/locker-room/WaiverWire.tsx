@@ -13,6 +13,9 @@ import { buildLockerRoomNavigationHref } from "@gshl-utils/features/contextual-n
 import { TeamRosterSkeleton } from "@gshl-skeletons";
 import { getPlayerNhlAbbreviation } from "@gshl-utils/domain/player";
 import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
+import { useContracts } from "@gshl-hooks/main/useContract";
+import { useWaiverSelection } from "@gshl-hooks/features/useWaiverSelection";
+import { getContractedRosterPlayerIds } from "@gshl-utils/features/team-roster";
 
 const filters = [
   [undefined, "Overall"],
@@ -42,7 +45,11 @@ export function WaiversPage({
     () => new Map(nhlTeams.map((t) => [t.abbr.trim().toUpperCase(), t])),
     [nhlTeams],
   );
-  if (!data) return <TeamRosterSkeleton />;
+  const contracts = useContracts({
+    filters: { ownerIds: team.ownerId },
+    enabled: Boolean(team.ownerId && data?.canEdit),
+  });
+  if (!data || contracts.isLoading) return <TeamRosterSkeleton />;
   return (
     <section className="mx-auto max-w-md space-y-3 text-sm">
       <div className="flex items-center justify-between">
@@ -65,21 +72,21 @@ export function WaiversPage({
               {waiverLimit - data.adds - data.reserved}/{waiverLimit} adds left
               {data.reserved > 0 && ` (${data.reserved} pending)`}
             </p>
-            <CategoryPeriodSelect {...categories} />
           </div>
+          <CategoryPeriodSelect {...categories} />
           {schedule.unavailable && (
             <p role="status">NHL schedule unavailable.</p>
           )}
-          <WaiverWire
-            fullPage
+          <FullWaiverBoard
+            contractedIds={getContractedRosterPlayerIds(contracts.data, day)}
             categoryLookup={categories.lookup}
+            categoryRanks={categories.ranks}
             key={data.revision + "-" + data.weekId}
             actions={actions}
             players={players}
-            main={data.main}
             remaining={schedule.remaining}
             nhlTeamByAbbr={nhlTeamByAbbr}
-            schedule={schedule.days}
+            schedule={categories.visible.schedule ? schedule.days : undefined}
             seasonId={team.seasonId}
           />
         </>
@@ -90,137 +97,254 @@ export function WaiversPage({
   );
 }
 
-export function WaiverWire({
-  fullPage = false,
+function FullWaiverBoard({
   actions,
   players,
-  main,
+  contractedIds,
+  ...props
+}: Omit<
+  ComponentProps<typeof WaiverWire>,
+  "selection" | "onPick" | "fullPage"
+> & {
+  actions: ReturnType<typeof useBestBall>;
+  players: Player[];
+  contractedIds: ReadonlySet<string>;
+}) {
+  const selection = useWaiverSelection(actions, players, contractedIds);
+  const rosterRef = useRef<HTMLElement>(null);
+  const main: readonly string[] = actions.data!.main;
+  return (
+    <>
+      <WaiverWire {...props} fullPage selection={selection} />
+      {selection.target && (
+        <section
+          ref={rosterRef}
+          aria-label="Choose a player to drop"
+          className="scroll-mt-32 space-y-2"
+        >
+          {["Lineup", "Reserves"].map((title) => {
+            const group = players.filter(
+              (p) => main.includes(p.id) === (title === "Lineup"),
+            );
+            return (
+              group.length > 0 && (
+                <div key={title}>
+                  <h3 className="mb-1 font-semibold">{title}</h3>
+                  <div className="grid grid-cols-2 gap-1">
+                    {group.map((p) => {
+                      const pressed = selection.drop?.id === p.id;
+                      return (
+                        <div
+                          key={p.id}
+                          className={
+                            pressed
+                              ? "rounded-lg border border-amber-600 bg-amber-50 ring-1 ring-amber-600"
+                              : "rounded-lg border bg-white"
+                          }
+                        >
+                          <RosterPlayerCard
+                            player={p}
+                            className="grid-cols-3 px-1 py-1"
+                            nhlTeamByAbbr={props.nhlTeamByAbbr}
+                            seasonId={props.seasonId}
+                            schedule={props.schedule}
+                            categoryLookup={props.categoryLookup}
+                            categoryRanks={props.categoryRanks}
+                            showSalaries={false}
+                            isUnderContract={contractedIds.has(p.id)}
+                            selection={{
+                              label: "Drop " + p.fullName,
+                              pressed,
+                              disabled: selection.blocked,
+                              onToggle: () => selection.toggleDrop(p.id),
+                            }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )
+            );
+          })}
+        </section>
+      )}
+      <WaiverConfirmation
+        selection={selection}
+        actions={actions}
+        onRoster={() => rosterRef.current?.scrollIntoView({ block: "start" })}
+      />
+    </>
+  );
+}
+
+export function WaiverConfirmation({
+  selection,
+  actions,
+  onRoster,
+}: {
+  selection: ReturnType<typeof useWaiverSelection>;
+  actions: ReturnType<typeof useBestBall>;
+  onRoster: () => void;
+}) {
+  const {
+    target,
+    incoming,
+    drop,
+    tier,
+    opening,
+    openMain,
+    openReserve,
+    blocked,
+    buyout,
+    problem,
+    ready,
+  } = selection;
+  if (!target) return null;
+  const bid = !!incoming?.windowId;
+  return (
+    <div className="sticky bottom-[calc(var(--app-primary-nav-height)+env(safe-area-inset-bottom)+0.5rem)] z-20 space-y-2 rounded-xl bg-slate-900 p-3 text-xs text-white shadow-lg lg:bottom-3">
+      <div role="status" className="space-y-1">
+        {incoming && (
+          <p className="font-semibold text-emerald-200">
+            {bid ? "Bid on" : "Add"} {incoming.name}
+            {tier && (tier === "main" ? " to lineup" : " to reserves")}
+          </p>
+        )}
+        {drop ? (
+          <p className="font-semibold text-amber-200">
+            Drop {drop.fullName} to 48-hour waivers{bid ? " if you win" : ""}
+          </p>
+        ) : (
+          !opening && <p>Select a roster card to drop a player.</p>
+        )}
+        {incoming && (
+          <p>
+            {bid
+              ? "Binding bid reserves one add" +
+                (incoming.deadline
+                  ? " until " + new Date(incoming.deadline).toLocaleString()
+                  : "") +
+                "."
+              : "This binding claim uses one matchup add."}
+          </p>
+        )}
+      </div>
+      {(openMain || openReserve) && (
+        <div className="flex gap-2">
+          {(["main", "reserve"] as const).map(
+            (value) =>
+              (value === "main" ? openMain : openReserve) && (
+                <button
+                  type="button"
+                  key={value}
+                  disabled={blocked}
+                  aria-pressed={opening === value}
+                  onClick={() => selection.toggleOpening(value)}
+                  className="min-h-10 flex-1 rounded-lg border border-slate-400 aria-pressed:bg-emerald-700"
+                >
+                  {value === "main" ? "Fill lineup spot" : "Fill reserve spot"}
+                </button>
+              ),
+          )}
+        </div>
+      )}
+      {buyout && drop && (
+        <p role="alert" className="rounded-lg bg-amber-100 p-2 text-amber-950">
+          <strong>Buyout warning.</strong>{" "}
+          {bid ? "If you win, dropping" : "Dropping"} {drop.fullName} carries a
+          50% cap charge for the remaining contract years. A final-year buyout
+          runs through next season.
+        </p>
+      )}
+      {(problem || actions.error) && (
+        <p role="alert" className="text-red-200">
+          {problem || actions.error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          className="min-h-11 px-2"
+          disabled={actions.pending}
+          onClick={() => selection.choose(null)}
+        >
+          Clear
+        </button>
+        {incoming && (
+          <button
+            type="button"
+            className="min-h-11 px-2 underline"
+            onClick={onRoster}
+          >
+            Roster
+          </button>
+        )}
+        <button
+          type="button"
+          className="min-h-11 flex-1 rounded-lg bg-white px-2 font-semibold text-slate-900 disabled:opacity-50"
+          disabled={!ready}
+          onClick={() => void selection.confirm()}
+        >
+          {actions.pending
+            ? "Saving..."
+            : bid
+              ? "Confirm bid"
+              : buyout
+                ? incoming
+                  ? "Confirm buyout & add"
+                  : "Confirm buyout"
+                : incoming
+                  ? "Confirm add"
+                  : "Confirm drop"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function WaiverWire({
+  fullPage = false,
+  selection,
+  onPick,
   remaining,
   ...cardProps
 }: Pick<
   ComponentProps<typeof RosterPlayerCard>,
-  "nhlTeamByAbbr" | "schedule" | "seasonId" | "categoryLookup"
+  "nhlTeamByAbbr" | "schedule" | "seasonId" | "categoryLookup" | "categoryRanks"
 > & {
-  actions: ReturnType<typeof useBestBall>;
+  selection: ReturnType<typeof useWaiverSelection>;
+  onPick?: () => void;
   fullPage?: boolean;
-  players: Player[];
-  main: string[];
   remaining?: Record<string, number>;
 }) {
   const [group, setGroup] = useState<(typeof filters)[number][0]>();
   const [active, setActive] = useState(false);
   const [search, setSearch] = useState("");
   const [text, setText] = useState("");
-  const panel = useRef<HTMLElement>(null);
-  const [target, setTarget] = useState<
-    ReturnType<typeof useWaivers>["players"][number] | "drop" | null
-  >(null);
-  const [tier, setTier] = useState<"main" | "reserve">("reserve");
-  const [dropId, setDropId] = useState("");
-  const eligible = players.filter(
-    (p) => target === "drop" || main.includes(p.id) === (tier === "main"),
-  );
-  const needsDrop =
-    target === "drop" || eligible.length >= (tier === "main" ? 15 : 8);
-  const drop = eligible.find((p) => p.id === dropId);
+
   return (
-    <section
-      ref={panel}
-      aria-label="Waiver wire"
-      className="scroll-mt-24 space-y-2"
-    >
-      {(fullPage || target) && (
+    <section aria-label="Waiver wire" className="space-y-2">
+      {fullPage && (
         <div className="flex items-center justify-between">
           <h3 className="font-semibold">
-            {target ? "Transaction" : "Available players"}
+            {selection.target === "drop"
+              ? "Choose a player to drop"
+              : "Available players"}
           </h3>
           <button
             type="button"
             className="min-h-11 underline"
-            disabled={actions.pending}
-            onClick={() => {
-              setTarget(target ? null : "drop");
-              setDropId("");
-              actions.clearError();
-            }}
+            disabled={selection.blocked}
+            onClick={() =>
+              selection.choose(selection.target === "drop" ? null : "drop")
+            }
           >
-            {target ? "Back to list" : "Drop a player"}
+            {selection.target === "drop" ? "Back to list" : "Drop a player"}
           </button>
         </div>
       )}
-      {target ? (
-        <>
-          {target !== "drop" && (
-            <>
-              <p className="font-medium">
-                {target.name} ·{" "}
-                {target.deadline
-                  ? "Bid closes " + new Date(target.deadline).toLocaleString()
-                  : "Available immediately"}
-              </p>
-              <select
-                aria-label="Destination"
-                className={control}
-                value={tier}
-                onChange={(e) => {
-                  setTier(e.target.value === "main" ? "main" : "reserve");
-                  setDropId("");
-                }}
-              >
-                <option value="main">Main roster</option>
-                <option value="reserve">Reserves</option>
-              </select>
-            </>
-          )}
-          <select
-            aria-label="Player to drop"
-            className={control}
-            value={dropId}
-            onChange={(e) => setDropId(e.target.value)}
-          >
-            <option value="">
-              {needsDrop ? "Choose a player to drop" : "Fill an open spot"}
-            </option>
-            {eligible.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.fullName} · {p.nhlPos.join("/")}
-              </option>
-            ))}
-          </select>
-          <p className="text-xs">
-            {target === "drop"
-              ? "This drop is permanent."
-              : target.windowId
-                ? "Binding bid. One add is reserved until the draw. Your drop only happens if you win."
-                : "This add is binding and uses one matchup add."}{" "}
-            {drop &&
-              `${drop.fullName} will go on waivers for 48 hours if released.`}
-          </p>
-          {actions.error && (
-            <p role="alert" className="text-red-800">
-              {actions.error}
-            </p>
-          )}
-          <button
-            type="button"
-            className="min-h-11 w-full rounded-lg bg-slate-900 text-white disabled:opacity-50"
-            disabled={actions.pending || (needsDrop && !drop)}
-            onClick={() => {
-              if (target === "drop") void actions.drop(dropId);
-              else void actions.claim(target.id, target.windowId, tier, dropId);
-            }}
-          >
-            {actions.pending
-              ? "Saving…"
-              : target === "drop"
-                ? "Confirm drop"
-                : target.windowId
-                  ? "Confirm bid"
-                  : "Confirm add"}
-          </button>
-        </>
-      ) : null}
-      <div hidden={!!target} className="space-y-2">
+      <div hidden={selection.target === "drop"} className="space-y-2">
         {fullPage && (
           <form
             className="flex gap-2"
@@ -282,10 +406,11 @@ export function WaiverWire({
             remaining={active ? remaining : undefined}
             search={search}
             {...cardProps}
+            selectedId={selection.incoming?.id}
+            disabled={selection.blocked}
             onChoose={(player) => {
-              setTarget(player);
-              actions.clearError();
-              panel.current?.scrollIntoView({ block: "start" });
+              onPick?.();
+              selection.choose(player);
             }}
           />
         )}
@@ -298,15 +423,19 @@ function WaiverList({
   group,
   remaining,
   search,
+  selectedId,
+  disabled,
   onChoose,
   ...cardProps
 }: Pick<
   ComponentProps<typeof RosterPlayerCard>,
-  "nhlTeamByAbbr" | "schedule" | "seasonId" | "categoryLookup"
+  "nhlTeamByAbbr" | "schedule" | "seasonId" | "categoryLookup" | "categoryRanks"
 > & {
   group?: "F" | "D" | "G";
   remaining?: Record<string, number>;
   search: string;
+  selectedId?: string;
+  disabled: boolean;
   onChoose: (player: ReturnType<typeof useWaivers>["players"][number]) => void;
 }) {
   const { players, status, more } = useWaivers(search, group, remaining);
@@ -317,7 +446,11 @@ function WaiverList({
         return (
           <div
             key={p.id}
-            className="min-w-0 rounded-lg border border-slate-200 bg-white"
+            className={
+              selectedId === p.id
+                ? "min-w-0 rounded-lg border border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600"
+                : "min-w-0 rounded-lg border border-slate-200 bg-white"
+            }
           >
             <RosterPlayerCard
               {...cardProps}
@@ -334,8 +467,8 @@ function WaiverList({
               showSalaries={false}
               selection={{
                 label: (p.windowId ? "Bid on " : "Add ") + p.name,
-                pressed: false,
-                disabled: false,
+                pressed: selectedId === p.id,
+                disabled,
                 onToggle: () => onChoose(p),
               }}
             />

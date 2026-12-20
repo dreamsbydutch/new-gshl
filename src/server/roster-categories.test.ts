@@ -20,6 +20,8 @@ void test("rolling windows count the end date and cross year boundaries", () => 
 void test("skaters and goalies share a period and retain distinct categories, missing stats and zero", async () => {
   const requests: string[] = [];
   const skater = {
+    positionCode: "C",
+    gamesPlayed: 1,
     skaterFullName: "René Smith",
     goals: 0,
     assists: 4,
@@ -37,6 +39,7 @@ void test("skaters and goalies share a period and retain distinct categories, mi
         ? [
             {
               playerId: 1234569,
+              gamesPlayed: 1,
               goalieFullName: "Rene Smith",
               teamAbbrevs: "TOR",
               wins: 0,
@@ -49,6 +52,7 @@ void test("skaters and goalies share a period and retain distinct categories, mi
             },
             {
               playerId: 1234570,
+              gamesPlayed: 1,
               goalieFullName: "Backup",
               teamAbbrevs: "EDM",
               wins: 1,
@@ -73,6 +77,21 @@ void test("skaters and goalies share a period and retain distinct categories, mi
   for (const url of requests)
     assert.match(new URL(url).searchParams.get("cayenneExp")!, /2026-12-14/);
   const lookup = indexCategories(rows);
+  const ranks = indexCategories(rows, true);
+  assert.deepEqual(
+    ranks("1234569", "Smith", "TOR", true),
+    [2, 2, 2, 1, 1, 1, 1],
+  );
+  assert.deepEqual(ranks(null, "Backup", "EDM", true), [
+    1,
+    1,
+    1,
+    2,
+    2,
+    null,
+    2,
+  ]);
+  assert.deepEqual(ranks("1234567", "Smith"), [1, 1, 1, 1, 1, null, null]);
   const goalieStats = [0, 9, 2.45, 101, 110, 0.918, 13224];
   assert.deepEqual(lookup("1234569", "Smith", "TOR", true), goalieStats);
   assert.deepEqual(lookup(null, "Rene Smith", "TOR", true), goalieStats);
@@ -91,4 +110,29 @@ void test("skaters and goalies share a period and retain distinct categories, mi
   assert.deepEqual(lookup(null, "Rene Smith", "EDM"), [0, 4, 4, 2, 12, 9, 5]);
   assert.equal(lookup(null, "Rene Smith"), undefined);
   assert.equal(lookup("9999999", "Rene Smith", "TOR"), undefined);
+});
+
+void test("category ranks compare NHL position peers, skip tied places and preserve raw totals", () => {
+  const rows = [10, 10, 5, 2].map((goals, i) => ({
+    id: 1000000 + i,
+    name: "Player " + i,
+    teams: "TOR",
+    goalie: false,
+    defense: i === 3 ? (true as const) : undefined,
+    values: [goals, 0, goals, 0, 0, null, null] as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      null,
+      null,
+    ],
+  }));
+  const ranks = indexCategories(rows, true);
+  assert.equal(ranks("1000000", "")?.[0], 1);
+  assert.equal(ranks("1000001", "")?.[0], 1);
+  assert.equal(ranks("1000002", "")?.[0], 3);
+  assert.equal(ranks("1000003", "")?.[0], 1);
+  assert.equal(indexCategories(rows)("1000002", "")?.[0], 5);
 });

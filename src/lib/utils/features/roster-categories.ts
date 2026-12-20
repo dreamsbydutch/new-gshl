@@ -23,6 +23,7 @@ export const categoryReport = z.array(
     name: z.string(),
     teams: z.string(),
     goalie: z.boolean().default(false),
+    defense: z.literal(true).optional(),
     values: z.tuple([count, count, count, count, count, count, count]),
   }),
 );
@@ -46,7 +47,40 @@ function nameKey(name: string) {
     .replace(/[^a-z]/g, "");
 }
 
-export function indexCategories(rows: z.infer<typeof categoryReport>) {
+// Rank the full NHL report once per position group, before roster/waiver filtering.
+function rankCategories(rows: z.infer<typeof categoryReport>) {
+  const ranked = rows.map((row) => ({
+    ...row,
+    values: [...row.values] as typeof row.values,
+  }));
+  const group = (row: (typeof rows)[number]) =>
+    row.goalie ? "G" : row.defense ? "D" : "F";
+  for (const position of ["F", "D", "G"]) {
+    const peers = ranked.filter((row) => group(row) === position);
+    const labels = position === "G" ? goalieCategories : categories;
+    labels.forEach((label, i) => {
+      const direction = label === "GA" || label === "GAA" ? 1 : -1;
+      const sorted = peers
+        .filter((row) => row.values[i] != null)
+        .sort((a, b) => direction * (a.values[i]! - b.values[i]!));
+      let previous: number | undefined;
+      let rank = 0;
+      sorted.forEach((row, index) => {
+        const value = row.values[i]!;
+        if (value !== previous) rank = index + 1;
+        previous = value;
+        row.values[i] = rank;
+      });
+    });
+  }
+  return ranked;
+}
+
+export function indexCategories(
+  report: z.infer<typeof categoryReport>,
+  ranks = false,
+) {
+  const rows = ranks ? rankCategories(report) : report;
   const byId = new Map(rows.map((row) => [row.id, row]));
   // Waiver cards only carry a name and team. Never guess between namesakes.
   const byName = new Map<string, typeof rows>();

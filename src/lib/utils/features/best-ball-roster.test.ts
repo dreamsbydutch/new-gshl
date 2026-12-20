@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { PlayerPosition } from "@gshl-types";
-import { appearanceLimits, arrangeRoster, planMove } from "./best-ball-roster";
+import {
+  appearanceLimits,
+  arrangeRoster,
+  planMove,
+  waiverFitsLineup,
+} from "./best-ball-roster";
 
 function group(pos: PlayerPosition, count: number) {
   return Array.from({ length: count }, (_, i) => ({
@@ -17,6 +22,17 @@ const full = [
   ...group("G", 2),
 ];
 const ids = full.map((p) => p.id);
+
+void test("waiver replacements must fit the remaining lineup, including flexible positions", () => {
+  assert.equal(waiverFitsLineup(full, ids, ["G"]), false);
+  assert.equal(waiverFitsLineup(full, ids, ["G"], "G1"), true);
+  assert.equal(waiverFitsLineup(full, ids, ["G"], "C0"), false);
+  assert.equal(waiverFitsLineup(full, ids.slice(0, -1), ["G"]), true);
+  const flexible = full.map((p) =>
+    p.id === "C0" ? { ...p, nhlPos: ["C", "LW"] as PlayerPosition[] } : p,
+  );
+  assert.equal(waiverFitsLineup(flexible, ids, ["C"], "LW0"), true);
+});
 
 void test("optimizes all nine forwards again when a center overtakes a wing", () => {
   const forwards = [

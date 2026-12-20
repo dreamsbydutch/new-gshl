@@ -48,6 +48,7 @@ export function RosterPlayerCard({
   seasonId,
   selection,
   categoryLookup,
+  categoryRanks = false,
   schedule,
 }: {
   player: Pick<
@@ -67,6 +68,7 @@ export function RosterPlayerCard({
   className?: string;
   layout?: "roster" | "waiver";
   seasonId?: string;
+  categoryRanks?: boolean;
   categoryLookup?: ReturnType<typeof indexCategories>;
   schedule?: readonly {
     date: string;
@@ -91,7 +93,8 @@ export function RosterPlayerCard({
     playerNhlAbbr,
     goalie,
   );
-  const iceTime = goalie ? values?.[goalieCategories.indexOf("TOI")] : null;
+  const iceTime =
+    goalie && !categoryRanks ? values?.[goalieCategories.indexOf("TOI")] : null;
   const iceTimeTitle =
     iceTime == null ? undefined : formatNHLLeaderStat("TOI", iceTime);
   const playerNhlTeam = playerNhlAbbr
@@ -145,7 +148,11 @@ export function RosterPlayerCard({
           )}
         >
           {labels.map((label, i) => {
-            const value = String(formatCardStat(label, values?.[i]));
+            const value = String(
+              categoryRanks && values?.[i] != null
+                ? values[i]
+                : formatCardStat(label, values?.[i]),
+            );
             return (
               <span key={label} className="flex min-w-0 flex-col items-center">
                 <span
@@ -159,7 +166,13 @@ export function RosterPlayerCard({
                   {label}
                 </span>
                 <span
-                  title={label === "TOI" ? iceTimeTitle : undefined}
+                  title={
+                    categoryRanks
+                      ? label + " rank: " + value
+                      : label === "TOI"
+                        ? iceTimeTitle
+                        : undefined
+                  }
                   className={cn(
                     "font-semibold tracking-tight text-slate-900",
                     statSize(value),
@@ -244,7 +257,12 @@ export function RosterPlayerCard({
   if (waiver && selection) {
     const hasBreakdown = Boolean(categoryLookup) || Boolean(schedule?.length);
     return (
-      <div className="relative grid min-h-14 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-x-2 rounded-lg px-2 py-1.5 text-center hover:bg-slate-50">
+      <div
+        className={cn(
+          "relative grid min-h-14 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-x-2 rounded-lg px-2 py-1.5 text-center",
+          !selection.pressed && "hover:bg-slate-50",
+        )}
+      >
         <div
           className={cn(
             "relative z-10 flex min-w-0 max-w-full items-center justify-self-center text-sm",
@@ -256,6 +274,7 @@ export function RosterPlayerCard({
         <button
           type="button"
           aria-label={selection.label}
+          aria-pressed={selection.pressed}
           title={iceTimeTitle && `TOI ${iceTimeTitle}`}
           disabled={selection.disabled}
           onClick={selection.onToggle}
