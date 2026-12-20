@@ -13,6 +13,7 @@ export function useOwnerRankingsData() {
 
   return {
     data: result ?? EMPTY_OWNER_RANKINGS,
+    publishedAt: result?.publishedAt,
     isLoading,
   };
 }

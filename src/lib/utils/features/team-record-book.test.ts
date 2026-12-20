@@ -18,12 +18,33 @@ import {
   formatRecordBookStat,
   sortRecordBookPlayerRows,
   getOwnerTeamIds,
+  recordBookAwardPlayerIds,
   getRecordBookVisibleAwards,
   getRecordBookAwardSeasonType,
   getRecordBookPriorityColumns,
   RECORD_BOOK_GOALIE_COLUMNS,
   RECORD_BOOK_SKATER_COLUMNS,
 } from "./team-record-book";
+
+void test("award totals only cover unique winners in the owner's seasons", () => {
+  const award = {
+    seasonId: "current",
+    playerId: "winner",
+    award: AwardsList.CROSBY,
+  };
+  assert.deepEqual(
+    recordBookAwardPlayerIds(
+      [award, award, { ...award, playerId: "other", seasonId: "older" }],
+      [
+        { id: "mine", seasonId: "current" },
+        { id: "theirs", seasonId: "older" },
+      ],
+      new Set(["mine"]),
+    ),
+    ["winner"],
+  );
+  assert.deepEqual(recordBookAwardPlayerIds([award], [], new Set()), []);
+});
 
 void test("scopes record-book team history to the selected owner", () => {
   const ownerTeamIds = getOwnerTeamIds(

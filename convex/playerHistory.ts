@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import { query } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import { internalMutation, query, type QueryCtx } from "./_generated/server";
+import type { Doc, Id } from "./_generated/dataModel";
 import type {
   PlayerHistorySummary,
   PlayerHistoryActivity,
@@ -32,6 +32,165 @@ const STAT_KEYS = [
   "SO",
 ] as const;
 
+const BUCKETS = 16;
+function bucketFor(id: string) {
+  let bucket = 0;
+  for (const ch of id) bucket = (bucket * 31 + ch.charCodeAt(0)) % BUCKETS;
+  return bucket;
+}
+
+async function projectMoves(
+  ctx: QueryCtx,
+  seasonId: Id<"seasons">,
+  playerId: Id<"players">,
+  matches: Doc<"yahooTransactions">[],
+) {
+  // A trade can include several players and picks for the same team.
+  const moves = matches.map(
+    ({ transactionId, kind, date, timeShown, description, assets }) => ({
+      transactionId,
+      kind,
+      date,
+      timeShown,
+      description,
+      teams: new Map(
+        assets
+          .filter((asset) => kind === "trade" || asset.playerId === playerId)
+          .map((asset) => [asset.teamId, asset.teamName]),
+      ),
+    }),
+  );
+  const teamIds = new Set(moves.flatMap((move) => [...move.teams.keys()]));
+  const logos = new Map(
+    await Promise.all(
+      [...teamIds].map(async (id) => {
+        const team = await ctx.db.get(id);
+        const franchise =
+          team?.seasonId === seasonId
+            ? await ctx.db.get(team.franchiseId)
+            : null;
+        return [id, franchise?.logoUrl ?? null] as const;
+      }),
+    ),
+  );
+  return moves.map(({ teams, ...move }) => ({
+    ...move,
+    teams: [...teams].map(([id, name]) => ({
+      id,
+      name,
+      logoUrl: logos.get(id) ?? null,
+    })),
+  }));
+}
+
+// One compact inverted index per season split into small buckets. Store source
+// IDs so amended descriptions and dates always come from the transaction.
+export const publishTransactions = internalMutation({
+  args: { seasonId: v.id("seasons"), preview: v.boolean() },
+  handler: async (ctx, { seasonId, preview }) => {
+    const rows = await ctx.db
+      .query("yahooTransactions")
+      .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
+      .order("desc")
+      .take(5001);
+    if (rows.length === 5001)
+      throw Error("Transaction index exceeds season limit");
+    const latest = rows[0]?._id;
+    const groups = Array.from(
+      { length: BUCKETS },
+      () => new Map<Id<"players">, Id<"yahooTransactions">[]>(),
+    );
+    let links = 0;
+    for (const row of rows) {
+      for (const playerId of new Set(
+        row.assets.map((asset) => asset.playerId),
+      )) {
+        if (!playerId) continue;
+        const bucket = groups[bucketFor(playerId)]!;
+        const ids = bucket.get(playerId) ?? [];
+        ids.push(row._id);
+        bucket.set(playerId, ids);
+        links++;
+      }
+    }
+    let changes = 0;
+    if (latest)
+      await Promise.all(
+        groups.map(async (group, bucket) => {
+          const players = [...group].map(([playerId, ids]) => ({
+            playerId,
+            ids,
+          }));
+          const saved = await ctx.db
+            .query("transactionLookups")
+            .withIndex("by_season_bucket", (q) =>
+              q.eq("seasonId", seasonId).eq("bucket", bucket),
+            )
+            .unique();
+          if (
+            saved?.latest === latest &&
+            saved.players.length === players.length &&
+            saved.players.every(
+              (row, i) =>
+                row.playerId === players[i]?.playerId &&
+                row.ids.join() === players[i]?.ids.join(),
+            )
+          )
+            return;
+          changes++;
+          if (preview) return;
+          if (saved) await ctx.db.patch(saved._id, { players, latest });
+          else
+            await ctx.db.insert("transactionLookups", {
+              seasonId,
+              bucket,
+              players,
+              latest,
+            });
+        }),
+      );
+    return {
+      transactions: rows.length,
+      links,
+      players: groups.reduce((n, g) => n + g.size, 0),
+      changes,
+    };
+  },
+});
+
+export const indexedTransactions = query({
+  args: { seasonId: v.id("seasons"), playerId: v.id("players") },
+  handler: async (ctx, { seasonId, playerId }) => {
+    const newest = await ctx.db
+      .query("yahooTransactions")
+      .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
+      .order("desc")
+      .first();
+    if (!newest) return [];
+    const saved = await ctx.db
+      .query("transactionLookups")
+      .withIndex("by_season_bucket", (q) =>
+        q.eq("seasonId", seasonId).eq("bucket", bucketFor(playerId)),
+      )
+      .unique();
+    // A new import must never look like an empty transaction history.
+    if (saved?.latest !== newest._id) return null;
+    const ids =
+      saved.players.find((row) => row.playerId === playerId)?.ids ?? [];
+    if (ids.length > 200) return null;
+    const moves = await Promise.all(ids.map((id) => ctx.db.get(id)));
+    const matches = moves
+      .flatMap((move) =>
+        move?.seasonId === seasonId &&
+        move.assets.some((asset) => asset.playerId === playerId)
+          ? [move]
+          : [],
+      )
+      .sort((a, b) => b.date.localeCompare(a.date));
+    return projectMoves(ctx, seasonId, playerId, matches);
+  },
+});
+
 export const transactions = query({
   args: {
     playerId: v.id("players"),
@@ -47,44 +206,9 @@ export const transactions = query({
     const matches = batch.page.filter((move) =>
       move.assets.some((asset) => asset.playerId === playerId),
     );
-    // A trade can include several players and picks for the same team.
-    const moves = matches.map(
-      ({ transactionId, kind, date, timeShown, description, assets }) => ({
-        transactionId,
-        kind,
-        date,
-        timeShown,
-        description,
-        teams: new Map(
-          assets
-            .filter((asset) => kind === "trade" || asset.playerId === playerId)
-            .map((asset) => [asset.teamId, asset.teamName]),
-        ),
-      }),
-    );
-    const teamIds = new Set(moves.flatMap((move) => [...move.teams.keys()]));
-    const logos = new Map(
-      await Promise.all(
-        [...teamIds].map(async (id) => {
-          const team = await ctx.db.get(id);
-          const franchise =
-            team?.seasonId === seasonId
-              ? await ctx.db.get(team.franchiseId)
-              : null;
-          return [id, franchise?.logoUrl ?? null] as const;
-        }),
-      ),
-    );
     return {
       cursor: batch.isDone ? null : batch.continueCursor,
-      moves: moves.map(({ teams, ...move }) => ({
-        ...move,
-        teams: [...teams].map(([id, name]) => ({
-          id,
-          name,
-          logoUrl: logos.get(id) ?? null,
-        })),
-      })),
+      moves: await projectMoves(ctx, seasonId, playerId, matches),
     };
   },
 });

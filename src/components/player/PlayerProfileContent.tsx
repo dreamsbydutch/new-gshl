@@ -190,7 +190,7 @@ export function PlayerProfileContent({
 }) {
   const [tab, setTab] = useState(context.weekId ? "performance" : "overview");
   const [showRanks, setShowRanks] = useState(false);
-  const profile = usePlayerProfile(playerId, context, tab);
+  const profile = usePlayerProfile(playerId, context, tab, showRanks);
   const { player, seasonId, nhlSnapshot } = profile;
   const categories = groupStats(
     (nhlSnapshot?.categories ?? []).map((category, index) => ({
@@ -363,7 +363,9 @@ export function PlayerProfileContent({
                             <th data-stat-group="rating" scope="col">
                               Rating
                             </th>
-                            <th scope="col">{nhlSnapshot.position} rank</th>
+                            {showRanks && (
+                              <th scope="col">{nhlSnapshot.position} rank</th>
+                            )}
                             <th data-stat-group="usage" scope="col">
                               GP
                             </th>
@@ -382,7 +384,7 @@ export function PlayerProfileContent({
                           {profile.rows.map(
                             ({ label, played, rating, metrics }) => {
                               const tier = playerRatingTier(
-                                rating?.rank,
+                                showRanks ? rating?.rank : undefined,
                                 nhlSnapshot.position === "TEAM"
                                   ? "overall"
                                   : nhlSnapshot.position,
@@ -399,12 +401,14 @@ export function PlayerProfileContent({
                                   >
                                     {formatPlayerProfileStat(rating?.value, 1)}
                                   </td>
-                                  <td
-                                    className={tier?.subtle}
-                                    title={tier?.range}
-                                  >
-                                    {rating ? `#${rating.rank}` : "\u2014"}
-                                  </td>
+                                  {showRanks && (
+                                    <td
+                                      className={tier?.subtle}
+                                      title={tier?.range}
+                                    >
+                                      {rating ? `#${rating.rank}` : "\u2014"}
+                                    </td>
+                                  )}
                                   {metricsInOrder.map(
                                     ({ field, metricIndex: i, precision }) => {
                                       const metric = metrics[i];
@@ -453,9 +457,10 @@ export function PlayerProfileContent({
                         aria-hidden="true"
                         className="relative h-5 w-9 rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:transition-transform peer-checked:bg-slate-900 peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-600 peer-focus-visible:ring-offset-2"
                       />
-                      Show category ranks
+                      Compare NHL ranks
                     </label>
-                    {profile.periodUrl &&
+                    {profile.trendAvailable &&
+                      profile.periodUrl &&
                       profile.trendStartDate &&
                       profile.trendEndDate && (
                         <WeeklyRatingChart

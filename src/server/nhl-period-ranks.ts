@@ -80,10 +80,20 @@ export async function loadPeriodRanks(
         },
       }));
   } else {
-    const [rows, extras] = await Promise.all([
-      readReport("skater/summary", season, skater, read, dates),
-      readReport("skater/realtime", season, physical, read, dates),
-    ]);
+    const rows = await readReport(
+      "skater/summary",
+      season,
+      skater,
+      read,
+      dates,
+    );
+    const extras = await readReport(
+      "skater/realtime",
+      season,
+      physical,
+      read,
+      dates,
+    );
     const byId = new Map(extras.map((r) => [r.playerId, r]));
     peers = rows
       .filter(

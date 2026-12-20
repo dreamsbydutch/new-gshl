@@ -40,28 +40,36 @@ const calendar = unstable_cache(
   ["record-calendar-v1"],
   { revalidate: 300 },
 );
-const weekRows = unstable_cache(
-  async (seasonId: string, weekId: string) => {
-    const where = { seasonId, weekId };
-    const [teams, players, matchups] = await Promise.all([
-      read("teamWeekStats", where, 101),
-      read("playerWeekStats", where, 1001),
-      read("matchups", where, 101),
-    ]);
-    const compact = (row: Row): Row =>
-      Object.fromEntries(
-        ["id", "gshlTeamId", "playerId", "GP", "GS", ...RECORD_STATS].map(
-          (key) => [key, row[key]],
-        ),
-      ) as Row;
-    return {
-      teams: teams.map(compact),
-      players: players.map(compact),
-      matchups,
-    };
+async function readWeek(seasonId: string, weekId: string) {
+  const where = { seasonId, weekId };
+  const [teams, players, matchups] = await Promise.all([
+    read("teamWeekStats", where, 101),
+    read("playerWeekStats", where, 1001),
+    read("matchups", where, 101),
+  ]);
+  const compact = (row: Row): Row =>
+    Object.fromEntries(
+      ["id", "gshlTeamId", "playerId", "GP", "GS", ...RECORD_STATS].map(
+        (key) => [key, row[key]],
+      ),
+    ) as Row;
+  return {
+    teams: teams.map(compact),
+    players: players.map(compact),
+    matchups,
+  };
+}
+const weekRows = unstable_cache(readWeek, ["record-week-v1"], {
+  revalidate: 300,
+});
+// A reopened week uses the live cache. A new freeze gets its own cache key.
+const finalizedWeekRows = unstable_cache(
+  (seasonId: string, weekId: string, finalizedAt: number) => {
+    void finalizedAt;
+    return readWeek(seasonId, weekId);
   },
-  ["record-week-v1"],
-  { revalidate: 300 },
+  ["record-finalized-week-v1"],
+  { revalidate: 3600 },
 );
 
 const entityName = unstable_cache(
@@ -83,7 +91,10 @@ export async function getMatchupRecords(matchupId: string) {
     {
       matchup: (id) => read("matchups", { id }, 2),
       calendar,
-      week: weekRows,
+      week: (seasonId, weekId, finalizedAt) =>
+        finalizedAt
+          ? finalizedWeekRows(seasonId, weekId, finalizedAt)
+          : weekRows(seasonId, weekId),
     },
     Date.now(),
   );

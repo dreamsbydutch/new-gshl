@@ -3,8 +3,25 @@ import assert from "node:assert/strict";
 import {
   prepareNightlyNhlRefresh,
   verifyNightlyNhlRefresh,
+  withProvisionedPlayer,
   type NightlyDbSnapshot,
 } from "./nightly-season-refresh";
+
+test("identity writes advance the expected cohort without reloading season data", () => {
+  const original = [{ _id: "one", nhlApiId: null }];
+  const link = { playerId: "one", player: { _id: "one", nhlApiId: "123" } };
+  const created = { playerId: "two", player: { _id: "two", nhlApiId: "456" } };
+  const linked = withProvisionedPlayer(original, link, 123);
+  assert.deepEqual(withProvisionedPlayer(linked, created, 456), [
+    link.player,
+    created.player,
+  ]);
+  assert.equal(original[0].nhlApiId, null);
+  assert.throws(() => withProvisionedPlayer(original, link, 456));
+  assert.throws(() =>
+    withProvisionedPlayer(original, { ...link, player: null }, 123),
+  );
+});
 
 function fixture() {
   const players = Array.from({ length: 8 }, (_, i) => ({

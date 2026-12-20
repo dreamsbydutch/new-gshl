@@ -39,27 +39,19 @@ export function PlayerTransactionList({
 }) {
   const leagueSeasons = seasons.filter((season) => !season.nhlOnly);
   const [selection, setSelection] = useState<string>();
-  const result = usePlayerTransactions(
-    playerId,
-    leagueSeasons.map((s) => s.id),
-  );
+  const season =
+    leagueSeasons.find((s) => s.id === (selection ?? initialSeasonId)) ??
+    leagueSeasons.find((s) => s.isActive) ??
+    leagueSeasons[0];
+  const result = usePlayerTransactions(playerId, season ? [season.id] : []);
   const history = usePlayerHistory(playerId, undefined, !!playerId);
   const summary =
     history.data && "teams" in history.data ? history.data : undefined;
-  const available = leagueSeasons
-    .map((s) => ({
-      season: s,
-      moves: seasonPlayerTransactions(s.id, result?.moves[s.id] ?? [], summary),
-    }))
-    .filter(({ moves }) => moves.length > 0);
-  const selected =
-    available.find(
-      ({ season }) => season.id === (selection ?? initialSeasonId),
-    ) ??
-    available.find(({ season }) => season.isActive) ??
-    available[0];
-  const season = selected?.season;
-  const moves = selected?.moves ?? [];
+  const moves = seasonPlayerTransactions(
+    season?.id,
+    season ? (result?.moves[season.id] ?? []) : [],
+    summary,
+  );
   const loading = !result || result.loading || history.isLoading;
 
   return (
@@ -76,7 +68,7 @@ export function PlayerTransactionList({
             value={season.id}
             onChange={(event) => setSelection(event.target.value)}
           >
-            {available.map(({ season: s }) => (
+            {leagueSeasons.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
@@ -104,7 +96,7 @@ export function PlayerTransactionList({
         !result?.failed &&
         !history.error && (
           <p className="text-sm text-slate-600">
-            No recorded transactions for this player.
+            No recorded transactions for this player this season.
           </p>
         )
       ) : (

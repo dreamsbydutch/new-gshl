@@ -40,18 +40,32 @@ function refresh() {
   return pending;
 }
 
+function refreshIfDue() {
+  if (
+    document.visibilityState === "visible" &&
+    Date.now() - lastAttempt > 60000
+  )
+    void refresh();
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener);
   if (listeners.size === 1) {
-    if (Date.now() - lastAttempt > 60000) void refresh();
-    timer = setInterval(() => {
-      void refresh();
-    }, INJURY_REFRESH_MS);
+    refreshIfDue();
+    document.addEventListener("visibilitychange", resumeIfStale);
+    timer = setInterval(refreshIfDue, INJURY_REFRESH_MS);
   }
   return () => {
     listeners.delete(listener);
-    if (!listeners.size) clearInterval(timer);
+    if (!listeners.size) {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", resumeIfStale);
+    }
   };
+}
+
+function resumeIfStale() {
+  if (Date.now() - lastAttempt >= INJURY_REFRESH_MS) refreshIfDue();
 }
 
 export function useInjuryReport() {

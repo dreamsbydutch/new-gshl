@@ -5,6 +5,10 @@ import { api } from "../../../convex/_generated/api";
 import type { UfaCatalog, UfaOverviewMode } from "@gshl-types";
 import { useAppMutation } from "./useAppMutation";
 
+export function usePendingOfferCount(enabled: boolean) {
+  return useQuery(api.ufa.pendingOfferCount, enabled ? {} : "skip") ?? 0;
+}
+
 export function useUfaCatalog(mode: UfaOverviewMode, enabled = true) {
   const state = useQuery(api.ufa.publicState, enabled ? {} : "skip");
   const full = useQuery(

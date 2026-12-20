@@ -7,7 +7,7 @@ import { abbreviatePlayerName, cn } from "@gshl-utils";
 import type { DraftRosterTeamView } from "@gshl-types";
 
 export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
-  const { data, isLoading } = useOwnerRankingsData();
+  const { data, isLoading, publishedAt } = useOwnerRankingsData();
   const { panelRef, contentRef } = useDraftBoardFit();
   const activeOwnerIds = new Set(teams.map((team) => team.ownerId));
   const rankings = data.rankings;
@@ -25,6 +25,11 @@ export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
           <p className="text-[0.75em] text-slate-600">
             Active and inactive owners &middot; All-time ranks
           </p>
+          {publishedAt && (
+            <p className="text-xs text-slate-500">
+              Rankings as of {new Date(publishedAt).toLocaleString()}
+            </p>
+          )}
         </header>
         {isLoading ? (
           <p role="status" className="p-2 text-[0.9em]">
