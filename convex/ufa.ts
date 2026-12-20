@@ -470,22 +470,6 @@ async function calculateOddsEntries(ctx: any, groups: any[], offers: any[]) {
   );
 }
 
-export const listState = query({
-  args: { serverSecret: v.string() },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    const db: any = ctx.db;
-    const groups = await db.query("ufaOfferGroups").collect();
-    const offers = await db.query("ufaOffers").collect();
-    const oddsEntries = await calculateOddsEntries(ctx, groups, offers);
-    return {
-      groups: groups.map((group: any) => ({ ...group, id: group._id })),
-      offers: offers.map((offer: any) => ({ ...offer, id: offer._id })),
-      oddsByGroup: Object.fromEntries(oddsEntries),
-    };
-  },
-});
-
 export const pendingOfferCount = query({
   args: {},
   handler: async (ctx) => {

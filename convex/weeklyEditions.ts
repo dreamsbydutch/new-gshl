@@ -2074,16 +2074,6 @@ export const revisions = query({
   },
 });
 
-export const prompt = query({
-  args: { editionId: v.id("weeklyEditions") },
-  handler: async (ctx, args) => {
-    await requireCommissioner(ctx);
-    const edition = await ctx.db.get(args.editionId);
-    if (!edition) throw new Error("Edition not found");
-    return buildWeeklyEditionChatGptPrompt(edition.facts);
-  },
-});
-
 export const aiStatus = query({
   args: {},
   handler: async (ctx) => {
