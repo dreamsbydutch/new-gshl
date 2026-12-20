@@ -5,8 +5,10 @@ import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerInjuryBadge } from "@gshl-components/player/PlayerInjuryBadge";
 import {
   categories,
+  goalieCategories,
   type indexCategories,
 } from "@gshl-utils/features/roster-categories";
+import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import type { Contract, NHLTeam, Player } from "@gshl-types";
 import {
   cn,
@@ -65,11 +67,14 @@ export function RosterPlayerCard({
   };
 }) {
   const playerNhlAbbr = getPlayerNhlAbbreviation(player.nhlTeam);
-  const showCategories =
-    categoryLookup && player.posGroup !== "G" && !player.nhlPos?.includes("G");
-  const values = showCategories
-    ? categoryLookup(player.nhlApiId, player.fullName, playerNhlAbbr)
-    : undefined;
+  const goalie = player.posGroup === "G" || player.nhlPos?.includes("G");
+  const labels = goalie ? goalieCategories : categories;
+  const values = categoryLookup?.(
+    player.nhlApiId,
+    player.fullName,
+    playerNhlAbbr,
+    goalie,
+  );
   const playerNhlTeam = playerNhlAbbr
     ? nhlTeamByAbbr.get(playerNhlAbbr)
     : undefined;
@@ -113,14 +118,15 @@ export function RosterPlayerCard({
   const waiver = layout === "waiver";
   const breakdown = (
     <>
-      {showCategories && (
+      {categoryLookup && (
         <span
           className={cn(
-            "col-span-3 mt-0.5 grid w-full grid-cols-7 whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums [container-type:inline-size]",
+            "col-span-3 mt-0.5 grid w-full whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums [container-type:inline-size]",
+            goalie ? "grid-cols-3" : "grid-cols-7",
             waiver ? "leading-[14px]" : "leading-3",
           )}
         >
-          {categories.map((label, i) => (
+          {labels.map((label, i) => (
             <span key={label} className="flex min-w-0 flex-col items-center">
               <span
                 className={cn(
@@ -140,7 +146,12 @@ export function RosterPlayerCard({
                     : "text-[length:min(9px,6.7cqw)]",
                 )}
               >
-                {values?.[i] ?? "–"}
+                {values?.[i] == null
+                  ? "–"
+                  : formatPlayerProfileStat(
+                      values[i],
+                      label === "GAA" ? 2 : label === "SV%" ? 3 : 0,
+                    )}
               </span>
             </span>
           ))}
@@ -216,7 +227,7 @@ export function RosterPlayerCard({
   );
 
   if (waiver && selection) {
-    const hasBreakdown = Boolean(showCategories) || Boolean(schedule?.length);
+    const hasBreakdown = Boolean(categoryLookup) || Boolean(schedule?.length);
     return (
       <div className="relative grid min-h-14 grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-center gap-x-2 rounded-lg px-2 py-1.5 text-center hover:bg-slate-50">
         <div

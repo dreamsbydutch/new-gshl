@@ -10,7 +10,7 @@ export function CategoryPeriodSelect({
   return (
     <>
       <select
-        aria-label="NHL skater stats period"
+        aria-label="NHL stats period"
         aria-busy={isLoading}
         value={period}
         className="min-h-8 rounded bg-transparent text-xs font-medium text-slate-600 focus-visible:ring-2 focus-visible:ring-blue-600"

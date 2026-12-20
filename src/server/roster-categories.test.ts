@@ -17,7 +17,7 @@ void test("rolling windows count the end date and cross year boundaries", () => 
   assert.deepEqual(categoryDates(end, "month"), { start: "2026-12-07", end });
 });
 
-void test("one pair of reports supplies all seven categories by player, preserving missing stats and zero", async () => {
+void test("skaters and goalies share a period and retain distinct categories, missing stats and zero", async () => {
   const requests: string[] = [];
   const skater = {
     skaterFullName: "René Smith",
@@ -33,19 +33,43 @@ void test("one pair of reports supplies all seven categories by player, preservi
     "week",
     async (url) => {
       requests.push(url);
-      const data = url.includes("/summary")
+      const data = url.includes("goalie/summary")
         ? [
-            { ...skater, playerId: 1234567, teamAbbrevs: "TOR" },
-            { ...skater, playerId: 1234568, teamAbbrevs: "VAN, EDM" },
+            {
+              playerId: 1234569,
+              goalieFullName: "Rene Smith",
+              teamAbbrevs: "TOR",
+              wins: 0,
+              goalsAgainstAverage: 2.45,
+              savePct: 0.918,
+            },
+            {
+              playerId: 1234570,
+              goalieFullName: "Backup",
+              teamAbbrevs: "EDM",
+              wins: 1,
+              goalsAgainstAverage: 0,
+              savePct: null,
+            },
           ]
-        : [{ playerId: 1234568, hits: 9, blockedShots: 5 }];
+        : url.includes("/summary")
+          ? [
+              { ...skater, playerId: 1234567, teamAbbrevs: "TOR" },
+              { ...skater, playerId: 1234568, teamAbbrevs: "VAN, EDM" },
+            ]
+          : [{ playerId: 1234568, hits: 9, blockedShots: 5 }];
       return { data, total: data.length };
     },
   );
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 3);
   for (const url of requests)
     assert.match(new URL(url).searchParams.get("cayenneExp")!, /2026-12-14/);
   const lookup = indexCategories(rows);
+  assert.deepEqual(lookup("1234569", "Smith", "TOR", true), [0, 2.45, 0.918]);
+  assert.deepEqual(lookup(null, "Rene Smith", "TOR", true), [0, 2.45, 0.918]);
+  assert.deepEqual(lookup(null, "Backup", "EDM", true), [1, 0, null]);
+  assert.equal(lookup("1234569", "Smith"), undefined);
+  assert.equal(lookup(null, "Backup", "EDM"), undefined);
   assert.deepEqual(lookup("1234567", "Smith"), [0, 4, 4, 2, 12, null, null]);
   assert.deepEqual(lookup(null, "Rene Smith", "EDM"), [0, 4, 4, 2, 12, 9, 5]);
   assert.equal(lookup(null, "Rene Smith"), undefined);

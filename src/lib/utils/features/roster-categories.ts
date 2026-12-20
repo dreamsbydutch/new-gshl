@@ -7,13 +7,17 @@ export const categoryPeriods = {
   week: "Last week",
 } as const;
 export const categories = ["G", "A", "P", "PPP", "SOG", "HIT", "BLK"] as const;
+export const goalieCategories = ["W", "GAA", "SV%"] as const;
 const count = z.number().nullable();
 export const categoryReport = z.array(
   z.object({
     id: z.number(),
     name: z.string(),
     teams: z.string(),
-    values: z.tuple([count, count, count, count, count, count, count]),
+    values: z.union([
+      z.tuple([count, count, count, count, count, count, count]),
+      z.tuple([count, count, count]),
+    ]),
   }),
 );
 
@@ -50,9 +54,16 @@ export function indexCategories(rows: z.infer<typeof categoryReport>) {
     id: string | null | undefined,
     name: string,
     team?: string | null,
+    goalie = false,
   ) => {
-    if (id && /^\d{7}$/.test(id)) return byId.get(Number(id));
-    const matches = byName.get(nameKey(name));
+    const size = goalie ? goalieCategories.length : categories.length;
+    if (id && /^\d{7}$/.test(id)) {
+      const values = byId.get(Number(id));
+      return values?.length === size ? values : undefined;
+    }
+    const matches = byName
+      .get(nameKey(name))
+      ?.filter((row) => row.values.length === size);
     if (matches?.length === 1) return matches[0]?.values;
     const sameTeam = matches?.filter(
       (row) => team && row.teams.split(/,\s*/).includes(team),

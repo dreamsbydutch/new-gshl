@@ -22,6 +22,14 @@ const physical = z.object({
   hits: n.nullable(),
   blockedShots: n.nullable(),
 });
+const goalie = z.object({
+  playerId: n,
+  goalieFullName: z.string(),
+  teamAbbrevs: z.string(),
+  wins: n,
+  goalsAgainstAverage: n.nullable(),
+  savePct: n.nullable(),
+});
 
 async function read(url: string): Promise<unknown> {
   const response = await fetch(url, {
@@ -39,13 +47,14 @@ export async function loadRosterCategories(
   fetchReport = read,
 ) {
   const dates = categoryDates(end, period);
-  const [skaters, extras] = await Promise.all([
+  const [skaters, extras, goalies] = await Promise.all([
     readReport("skater/summary", season, summary, fetchReport, dates),
     readReport("skater/realtime", season, physical, fetchReport, dates),
+    readReport("goalie/summary", season, goalie, fetchReport, dates),
   ]);
   const byId = new Map(extras.map((row) => [row.playerId, row]));
-  return categoryReport.parse(
-    skaters.map((row) => {
+  return categoryReport.parse([
+    ...skaters.map((row) => {
       const extra = byId.get(row.playerId);
       return {
         id: row.playerId,
@@ -62,5 +71,11 @@ export async function loadRosterCategories(
         ],
       };
     }),
-  );
+    ...goalies.map((row) => ({
+      id: row.playerId,
+      name: row.goalieFullName,
+      teams: row.teamAbbrevs,
+      values: [row.wins, row.goalsAgainstAverage, row.savePct],
+    })),
+  ]);
 }
