@@ -7,28 +7,11 @@ import type { FunctionArgs } from "convex/server";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useDomainMutation } from "./useDomainMutation";
 
-export function useTradeBlockMarket(enabled = true, includePicks = false) {
-  const data = useQuery(
-    api.tradeBlock.market,
-    enabled ? (includePicks ? { includePicks: true } : {}) : "skip",
-  );
+export function useTradeBlockMarket(enabled = true) {
+  const data = useQuery(api.tradeBlock.market, enabled ? {} : "skip");
   return {
     data,
     isLoading: enabled && data === undefined,
-    saveBatch: useDomainMutation(
-      api.tradeBlock.saveBatch,
-      (
-        items: Array<
-          ({ playerId: string } | { pickId: string }) & { note?: string }
-        >,
-      ) => ({
-        items: items.map((item) =>
-          "pickId" in item
-            ? { pickId: item.pickId as Id<"draftPicks">, note: item.note }
-            : { playerId: item.playerId as Id<"players">, note: item.note },
-        ),
-      }),
-    ),
     save: useDomainMutation(
       api.tradeBlock.save,
       (

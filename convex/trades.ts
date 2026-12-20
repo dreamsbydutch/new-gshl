@@ -194,19 +194,7 @@ export const record = mutation({
         ownerId: transfer.toOwnerId,
         updatedAt: now,
       });
-    for (const pick of plan.pickChanges) {
-      const previous = plan.source.picks.find((p) => p._id === pick._id);
-      if (
-        previous?.gshlTeamId !== pick.gshlTeamId ||
-        pick.playerId ||
-        pick.isSigning
-      ) {
-        const listing = await ctx.db
-          .query("tradeBlockEntries")
-          .withIndex("by_pickId", (q) => q.eq("pickId", pick._id))
-          .unique();
-        if (listing) await ctx.db.delete(listing._id);
-      }
+    for (const pick of plan.pickChanges)
       await ctx.db.patch(pick._id, {
         gshlTeamId: pick.gshlTeamId,
         originalTeamId: pick.originalTeamId,
@@ -215,7 +203,6 @@ export const record = mutation({
         isSigning: pick.isSigning,
         updatedAt: now,
       });
-    }
     for (const move of plan.transferredPlayers) {
       const ownerId =
         move.to._id === args.teamAId ? franchiseA.ownerId : franchiseB.ownerId;

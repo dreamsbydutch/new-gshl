@@ -162,28 +162,18 @@ export function buildUfaOffersWhatsAppShareMessage(
 }
 
 export function buildTradeBlockWhatsAppShareMessage(
-  listings: readonly (
-    | TradeBlockWhatsAppListing
-    | (Pick<TradeBlockWhatsAppListing, "team" | "note" | "fullName"> & {
-        pickId: string;
-      })
-  )[],
+  listings: readonly TradeBlockWhatsAppListing[],
 ): string {
   const teamCount = new Set(listings.map((listing) => listing.team.name)).size;
-  const noun = listings.some((row) => "pickId" in row) ? "listing" : "player";
 
   return buildWhatsAppShareMessage({
     title: "GSHL Trade Block",
-    summary: `${listings.length} ${noun}${listings.length === 1 ? "" : "s"} available from ${teamCount} ${teamCount === 1 ? "team" : "teams"}`,
+    summary: `${listings.length} ${listings.length === 1 ? "player" : "players"} available from ${teamCount} ${teamCount === 1 ? "team" : "teams"}`,
     lines: listings.map((listing) =>
       [
         `*${listing.fullName} — ${listing.team.name}*`,
-        ...("pickId" in listing
-          ? []
-          : [
-              `${listing.nhlPos.join("/") || listing.posGroup} · ${listing.nhlTeam.join("/") || "FA"}`,
-              `Cap hit: ${formatMoney(listing.capHit)} · Through ${listing.expiryDate?.slice(0, 4) ?? "TBD"}`,
-            ]),
+        `${listing.nhlPos.join("/") || listing.posGroup} · ${listing.nhlTeam.join("/") || "FA"}`,
+        `Cap hit: ${formatMoney(listing.capHit)} · Through ${listing.expiryDate?.slice(0, 4) ?? "TBD"}`,
         `GM note: ${listing.note ?? "Open to offers."}`,
       ].join("\n"),
     ),

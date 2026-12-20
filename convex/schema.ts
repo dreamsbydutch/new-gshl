@@ -713,15 +713,13 @@ export default defineSchema({
 
   tradeBlockEntries: defineTable({
     ownerId: v.id("owners"),
-    playerId: v.optional(v.id("players")),
-    pickId: v.optional(v.id("draftPicks")),
+    playerId: v.id("players"),
     note: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_ownerId", ["ownerId"])
     .index("by_playerId", ["playerId"])
-    .index("by_pickId", ["pickId"])
     .index("by_ownerId_playerId", ["ownerId", "playerId"]),
 
   ufaOfferGroups: defineTable({
