@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import {
+  ArrowDownWideNarrow,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
@@ -14,6 +20,7 @@ import { Button, Skeleton } from "@gshl-ui";
 import {
   findNhlTeamByAbbreviation,
   formatMoney,
+  formatNumber,
   buildLockerRoomNavigationHref,
   getPlayerNhlAbbreviation,
 } from "@gshl-utils";
@@ -21,7 +28,9 @@ import {
   categories,
   goalieCategories,
   type indexCategories,
+  type indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
+import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { buildTradeBlockWhatsAppShareMessage } from "@gshl-utils/features/whatsapp-messages";
 import { canShareOwnerContent } from "@gshl-utils/features/whatsapp-share";
 import { TradeAssetDialog } from "./TradeAssetDialog";
@@ -44,6 +53,7 @@ export function TradeBlock({
   const { toast } = useToast();
   const [search, setSearch] = useState("");
   const [position, setPosition] = useState("all");
+  const [seasonSort, setSeasonSort] = useState(false);
   const [dialog, setDialog] = useState<{
     mode: "add" | "edit" | "trade";
     listingId?: string | null;
@@ -52,13 +62,14 @@ export function TradeBlock({
     market,
     lookup,
     ratingLookup,
+    ratingsLoading,
     stats,
     listings,
     candidates,
     viewer,
     canManage,
   } = useTradeBlockBoard(
-    dialog?.mode === "add" ? currentTeam.seasonId : undefined,
+    dialog?.mode === "add" || seasonSort ? currentTeam.seasonId : undefined,
   );
   if (!market.data)
     return (
@@ -136,11 +147,23 @@ export function TradeBlock({
           <input
             type="search"
             aria-label="Search trade block"
-            placeholder="Search players, picks, teams or notes"
+            placeholder="Search trade block"
             className="min-w-0 flex-1 bg-transparent py-2 text-sm text-slate-900"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
+        </label>
+        <label className="flex min-h-10 items-center gap-1 rounded-lg border bg-white px-2 text-xs font-medium text-slate-700">
+          <ArrowDownWideNarrow size={15} aria-hidden="true" />
+          <select
+            aria-label="Sort trade block by rating, highest first"
+            value={seasonSort ? "season" : "overall"}
+            onChange={(event) => setSeasonSort(event.target.value === "season")}
+            className="h-10 bg-transparent"
+          >
+            <option value="overall">Overall rating</option>
+            <option value="season">Season rating</option>
+          </select>
         </label>
         <div
           role="group"
@@ -168,11 +191,16 @@ export function TradeBlock({
           </button>
         </p>
       )}
-      {rows.length ? (
+      {seasonSort && ratingsLoading && rows.some((row) => "playerId" in row) ? (
+        <p role="status" className="text-xs text-slate-500">
+          Loading season ratings…
+        </p>
+      ) : rows.length ? (
         <TradeListingRows
           listings={rows}
           nhlTeams={nhlTeams}
           lookup={lookup}
+          seasonRatings={seasonSort ? ratingLookup : undefined}
           viewer={viewer}
           busy={market.remove.isPending}
           onEdit={
@@ -238,6 +266,7 @@ export function TradeListingRows({
   listings,
   nhlTeams,
   lookup,
+  seasonRatings,
   viewer,
   busy,
   moderate,
@@ -248,6 +277,7 @@ export function TradeListingRows({
   listings: TradeAsset[];
   nhlTeams: NHLTeam[];
   lookup?: ReturnType<typeof indexCategories>;
+  seasonRatings?: ReturnType<typeof indexRosterRatings>;
   viewer?: string | null;
   busy?: boolean;
   moderate?: string | null;
@@ -255,6 +285,23 @@ export function TradeListingRows({
   onRemove?: (row: TradeAsset) => void;
   onTrade?: (row: TradeAsset) => void;
 }) {
+  const rows = listings.map((row) => {
+    if ("pickId" in row) return { row, rating: null, metric: undefined };
+    const metric = seasonRatings?.(row.playerId, row.nhlApiId, row.fullName);
+    return {
+      row,
+      metric,
+      rating: seasonRatings ? metric?.value : row.overallRating,
+    };
+  });
+  rows.sort((a, b) => {
+    if ("pickId" in a.row) return "pickId" in b.row ? 0 : 1;
+    if ("pickId" in b.row) return -1;
+    return (
+      (b.rating ?? -Infinity) - (a.rating ?? -Infinity) ||
+      a.row.fullName.localeCompare(b.row.fullName)
+    );
+  });
   return (
     <div className="overflow-hidden rounded-xl border bg-white [container-type:inline-size]">
       <table className="w-full table-fixed text-left text-xs">
@@ -278,7 +325,7 @@ export function TradeListingRows({
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200">
-          {listings.map((row) => {
+          {rows.map(({ row, rating, metric }) => {
             const own = row.ownerId === viewer;
             const player = "playerId" in row ? row : null;
             const goalie = player?.posGroup === "G";
@@ -343,9 +390,14 @@ export function TradeListingRows({
                         ) : (
                           <span className="leading-4">{row.fullName}</span>
                         )}
-                        {player?.overallRating != null && (
-                          <span className="shrink-0 rounded bg-slate-100 px-1 text-[10px] tabular-nums">
-                            {player.overallRating.toFixed(1)}
+                        {player && (
+                          <span
+                            title={
+                              seasonRatings ? "Season rating" : "Overall rating"
+                            }
+                            className={`shrink-0 rounded px-1 text-[10px] tabular-nums ${playerRatingTier(metric?.rank, metric?.group)?.class ?? "bg-slate-100"}`}
+                          >
+                            {rating == null ? "--" : formatNumber(rating, 2)}
                           </span>
                         )}
                       </div>

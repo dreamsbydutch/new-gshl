@@ -12,16 +12,16 @@ import {
 
 import type { TradeAsset } from "@gshl-lib/types/trades";
 
-export function useTradeBlockBoard(pickerSeasonId?: string) {
+export function useTradeBlockBoard(ratingSeasonId?: string) {
   const market = useTradeBlockMarket(true, true);
   const { data } = market;
-  const season = useSeasonNhlStats(pickerSeasonId);
+  const season = useSeasonNhlStats(ratingSeasonId);
   const ratingLookup = useMemo(
     () =>
-      pickerSeasonId
+      ratingSeasonId
         ? indexRosterRatings("season", season.data, [])
         : undefined,
-    [pickerSeasonId, season.data],
+    [ratingSeasonId, season.data],
   );
   const stats = useNHLResource(
     data?.listings.length ? "/api/nhl/roster-categories?period=season" : null,
@@ -41,6 +41,7 @@ export function useTradeBlockBoard(pickerSeasonId?: string) {
   return {
     market,
     ratingLookup,
+    ratingsLoading: season.isLoading,
     lookup,
     stats,
     listings,

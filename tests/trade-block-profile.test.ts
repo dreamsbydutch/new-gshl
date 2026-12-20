@@ -156,7 +156,7 @@ void test("trade listings link same-name players by player ID beside the listing
     posGroup: "F" as const,
     nhlPos: [],
     nhlTeam: [],
-    overallRating: null,
+    overallRating: id === "one" ? 90 : 50,
     overallRank: null,
     isUnderContract: false,
     capHit: null,
@@ -175,7 +175,7 @@ void test("trade listings link same-name players by player ID beside the listing
     act(() => {
       renderer = create(
         React.createElement(TradeListingRows, {
-          listings,
+          listings: [...listings].reverse(),
           nhlTeams: [],
           viewer: "owner-one",
           onTrade: () => assert.fail("Unexpected trade"),
@@ -215,6 +215,56 @@ void test("trade listings link same-name players by player ID beside the listing
       );
     }
     assert.equal(body.findAllByType("tr").length, 2);
+    assert.equal(
+      body.findAllByProps({ title: "Overall rating" })[0]!.children[0],
+      "90",
+    );
+    const pick = {
+      listingId: "pick",
+      pickId: "pick",
+      fullName: "Round 1",
+      round: 1,
+      seasonId: "next",
+      draft: "Next draft",
+      ownerId: "owner-one",
+      team: listings[0]!.team,
+      note: null,
+      listedAt: null,
+      updatedAt: null,
+    };
+    const unrated = {
+      ...listings[0]!,
+      listingId: "unknown",
+      playerId: "unknown",
+      overallRating: 99,
+    };
+    act(() => {
+      renderer.update(
+        React.createElement(TradeListingRows, {
+          listings: [pick, unrated, ...listings],
+          nhlTeams: [],
+          seasonRatings: (id) =>
+            id === "unknown"
+              ? undefined
+              : {
+                  value: id === "player-two" ? 85 : 45,
+                  rank: id === "player-two" ? 1 : 200,
+                  group: "F",
+                },
+        }),
+      );
+    });
+    const sorted = body.findAllByType("tr");
+    assert.ok(sorted[0]!.findByProps({ playerId: "player-two" }));
+    assert.ok(sorted[1]!.findByProps({ playerId: "player-one" }));
+    assert.ok(sorted[2]!.findByProps({ playerId: "unknown" }));
+    assert.equal(sorted[3]!.findAllByType("dl").length, 0);
+    assert.deepEqual(
+      body
+        .findAllByProps({ title: "Season rating" })
+        .map((badge) => badge.children[0]),
+      ["85", "45", "--"],
+    );
   } finally {
     act(() => renderer?.unmount());
   }
