@@ -107,13 +107,13 @@ export function RosterPlayerCard({
         </span>
       ) : null}
       {showCategories && (
-        <span className="col-span-3 mt-0.5 grid w-full grid-cols-7 border-t border-slate-200 pt-0.5 tabular-nums leading-3">
+        <span className="col-span-3 mt-0.5 grid w-full grid-cols-7 whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums leading-3 [container-type:inline-size]">
           {categories.map((label, i) => (
             <span key={label} className="flex min-w-0 flex-col items-center">
-              <span className="text-[7px] font-medium tracking-tighter text-slate-500">
+              <span className="text-[length:min(7px,6cqw)] font-medium tracking-tighter text-slate-500">
                 {label}
               </span>
-              <span className="text-[9px] font-semibold text-slate-900">
+              <span className="text-[length:min(9px,6.7cqw)] font-semibold tracking-tight text-slate-900">
                 {values?.[i] ?? "–"}
               </span>
             </span>
