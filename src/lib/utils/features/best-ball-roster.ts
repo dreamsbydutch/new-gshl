@@ -224,3 +224,12 @@ export function appearanceLimits(days: number) {
     D: Math.round((18 * days) / 7),
   };
 }
+
+export function cardStatsVisibility(
+  visible: { schedule: boolean; stats: "off" | "stats" | "ranks" },
+  waiversOpen: boolean,
+) {
+  const roster = visible.stats !== "off";
+  const waivers = waiversOpen && (roster || !visible.schedule);
+  return { roster, waivers };
+}

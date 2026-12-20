@@ -11,9 +11,11 @@ import {
   selectHomePowerRankingPreview,
   selectHomeUfaPreview,
   isHomeDraftHubVisible,
+  isHomeUfaWindowOpen,
   prioritizeHomeActivity,
   orderHomeMatchups,
 } from "./home-dashboard";
+import type { Season } from "@gshl-types";
 import type { LeagueActivityEvent } from "../../types/league-activity";
 import { limitLeagueActivity } from "./league-activity";
 
@@ -246,4 +248,37 @@ void test("home mock draft preview keeps four first-round picks in order", () =>
       .map((projection) => projection.id),
   );
   assert.equal(projections.length, 7);
+});
+
+void test("home UFA notice checks window open state purely from seasons", () => {
+  const seasons = [
+    {
+      id: "s-2026",
+      year: 2026,
+      name: "2025-26",
+      isActive: true,
+      signingEndDate: "2026-08-31",
+      draftStartAt: "2026-09-15T18:00:00Z",
+    },
+    {
+      id: "s-2027",
+      year: 2027,
+      name: "2026-27",
+      isActive: false,
+      draftStartAt: "2026-09-15T18:00:00Z",
+    },
+  ] as unknown as Season[];
+
+  assert.equal(
+    isHomeUfaWindowOpen(seasons, new Date("2026-08-15T12:00:00Z")),
+    false,
+  );
+  assert.equal(
+    isHomeUfaWindowOpen(seasons, new Date("2026-09-05T12:00:00Z")),
+    true,
+  );
+  assert.equal(
+    isHomeUfaWindowOpen(seasons, new Date("2026-09-20T12:00:00Z")),
+    false,
+  );
 });

@@ -4,6 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
+  nextNightlyRetry,
   planYahooSyncCycle,
   shiftYahooDate,
   type YahooSyncCheckpoint,
@@ -408,10 +409,13 @@ async function main() {
       }
     }
     // A Yahoo login/roster failure does not block NHL updates from stored lineups.
+    const refreshedDates = new Set<string>();
     if (plan.refreshNhl) {
       try {
-        for (const date of plan.refreshDates)
+        for (const date of plan.refreshDates) {
           run(date, ["--nhl-only", "--aggregate-mode", "frequent"]);
+          refreshedDates.add(date);
+        }
         if (values.apply) {
           checkpoint.lastNhlSyncAt = now.getTime();
           save();
@@ -431,11 +435,18 @@ async function main() {
           throw new Error(
             "Nightly refresh deferred: the scoring slate is not final.",
           );
-        run(plan.nightlyDate < endDate ? plan.nightlyDate : endDate, [
-          "--nhl-only",
-          "--aggregate-mode",
-          "frequent",
-        ]);
+        const gameDay = plan.nightlyDate < endDate ? plan.nightlyDate : endDate;
+        if (
+          !checkpoint.nightlyGameDayThrough ||
+          checkpoint.nightlyGameDayThrough < gameDay
+        ) {
+          if (!refreshedDates.has(gameDay))
+            run(gameDay, ["--nhl-only", "--aggregate-mode", "frequent"]);
+          if (values.apply) {
+            checkpoint.nightlyGameDayThrough = gameDay;
+            save();
+          }
+        }
         const nightly = spawnSync(
           process.execPath,
           [
@@ -471,11 +482,28 @@ async function main() {
         );
         if (nightly.stdout) log(nightly.stdout);
         if (nightly.stderr) log(nightly.stderr);
+        if (nightly.status !== 0 && values.apply) {
+          const retry = nextNightlyRetry(
+            checkpoint,
+            plan.nightlyDate,
+            Date.now(),
+          );
+          checkpoint.nightlyRetry = retry;
+          save();
+          log(
+            (retry.failures === 3 ? "ALERT: " : "") +
+              "Nightly season report failures: " +
+              retry.failures +
+              ". Retry after " +
+              new Date(retry.retryAt).toISOString(),
+          );
+        }
         if (nightly.status !== 0)
           throw new Error(
             "Nightly NHL season refresh did not finish; completion was not advanced.",
           );
         if (values.apply) {
+          delete checkpoint.nightlyRetry;
           checkpoint.nightlyCompletedThrough = plan.nightlyDate;
           save();
         }

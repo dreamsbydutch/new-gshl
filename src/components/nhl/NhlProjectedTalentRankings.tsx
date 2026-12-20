@@ -1,6 +1,7 @@
 "use client";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Button } from "@gshl-ui";
+import { formatNhlSeasonSpan, formatSignedScore as score } from "@gshl-utils";
 import { useNhlProjectedTalentRankings } from "../../hooks/features/useNhlProjectedTalentRankings";
 import type { NhlTalentConfidenceReason } from "../../lib/types/nhl-conditional-talent";
 
@@ -31,11 +32,7 @@ const deploymentReasonLabels: Record<string, string> = {
     "Deployment forecast has limited historical validation",
 };
 
-const score = (n: number | null | undefined, decimals = 2) =>
-  n === null || n === undefined
-    ? "—"
-    : `${n > 0 ? "+" : ""}${n.toFixed(decimals)}`;
-const season = (year: number) => `${year - 1}–${String(year).slice(-2)}`;
+const season = (year: number) => formatNhlSeasonSpan(year - 1);
 export function NhlProjectedTalentRankings() {
   const view = useNhlProjectedTalentRankings();
   return (
@@ -124,22 +121,33 @@ export function NhlProjectedTalentRankings() {
               <thead className="bg-muted">
                 <tr>
                   {[
-                    "Player",
-                    "Pos",
-                    "Team",
-                    view.ordering === "gar"
-                      ? "Projected lineup GAR"
-                      : "Value above average",
-                    "Last rated season",
-                    "Recorded GAR",
-                    "Rated-season TOI",
-                    "Prior-model season GAR",
-                    view.ordering === "gar"
-                      ? "Lineup workload"
-                      : "Standard workload",
-                    "Evidence",
-                  ].map((h) => (
-                    <th scope="col" key={h} className="px-4 py-3 text-left">
+                    ["Player"],
+                    ["Pos"],
+                    ["Team"],
+                    [
+                      view.ordering === "gar"
+                        ? "Projected lineup GAR"
+                        : "Value above average",
+                      "rating",
+                    ],
+                    ["Last rated season", "record"],
+                    ["Recorded GAR", "record"],
+                    ["Rated-season TOI", "record"],
+                    ["Prior-model season GAR", "usage"],
+                    [
+                      view.ordering === "gar"
+                        ? "Lineup workload"
+                        : "Standard workload",
+                      "usage",
+                    ],
+                    ["Evidence"],
+                  ].map(([h, group]) => (
+                    <th
+                      data-stat-group={group}
+                      scope="col"
+                      key={h}
+                      className="px-4 py-3 text-left"
+                    >
                       {h}
                     </th>
                   ))}
@@ -159,6 +167,7 @@ export function NhlProjectedTalentRankings() {
                       {row.displayTeams.join(" / ")}
                     </td>
                     <td
+                      data-stat-group="rating"
                       className="px-4 py-3 font-semibold tabular-nums"
                       title={
                         view.ordering === "gar"
@@ -174,25 +183,31 @@ export function NhlProjectedTalentRankings() {
                           : row.value?.standardSeasonGoalsAboveAverage,
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-stat-group="record" className="px-4 py-3">
                       {row.last ? season(row.last.year) : "—"}
                     </td>
                     <td
+                      data-stat-group="record"
                       className="px-4 py-3 tabular-nums"
                       title="Recorded historical GAR retains its original season-specific replacement reference."
                     >
                       {score(row.last?.gar)}
                     </td>
-                    <td className="px-4 py-3 tabular-nums">
+                    <td
+                      data-stat-group="record"
+                      className="px-4 py-3 tabular-nums"
+                    >
                       {row.last?.minutes.toFixed(0) ?? "—"}
                     </td>
                     <td
+                      data-stat-group="usage"
                       className="px-4 py-3 tabular-nums"
                       title="Participation-adjusted forecast from the prior replacement model; it has not been recalibrated to the 350F/175D/55G reference."
                     >
                       {score(row.expected?.valuePer82)}
                     </td>
                     <td
+                      data-stat-group="usage"
                       className="px-4 py-3 tabular-nums"
                       title={
                         view.ordering === "gar"

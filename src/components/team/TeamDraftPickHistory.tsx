@@ -111,9 +111,7 @@ export function TeamDraftPickHistory({
         {report.graded.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-slate-200 p-3">
-              <h3 className="text-sm font-semibold">
-                Biggest gain over slot
-              </h3>
+              <h3 className="text-sm font-semibold">Biggest gain over slot</h3>
               <p className="mt-1 text-sm">
                 {report.best
                   ? `${report.best.name} · #${report.best.pick} overall · ${signed(report.best.surplus)} rating points above expected`
@@ -121,9 +119,7 @@ export function TeamDraftPickHistory({
               </p>
             </div>
             <div className="rounded-lg border border-slate-200 p-3">
-              <h3 className="text-sm font-semibold">
-                Biggest shortfall
-              </h3>
+              <h3 className="text-sm font-semibold">Biggest shortfall</h3>
               <p className="mt-1 text-sm">
                 {report.worst
                   ? `${report.worst.name} · #${report.worst.pick} overall · ${number(Math.abs(report.worst.surplus!))} rating points below expected`
@@ -160,7 +156,7 @@ export function TeamDraftPickHistory({
               <th scope="col" className="px-2 py-2 text-left">
                 Season
               </th>
-              <th scope="col" className="px-2">
+              <th data-stat-group="rating" scope="col" className="px-2">
                 Team rating
               </th>
               <th scope="col" className="px-2">
@@ -186,7 +182,9 @@ export function TeamDraftPickHistory({
                     {entry.name}
                   </button>
                 </th>
-                <td className="px-2">{number(entry.teamRating)}</td>
+                <td data-stat-group="rating" className="px-2">
+                  {number(entry.teamRating)}
+                </td>
                 <td className="px-2">{number(entry.calderRating)}</td>
                 <td className="px-2">
                   {entry.winner
@@ -239,14 +237,24 @@ export function TeamDraftPickHistory({
                 >
                   Player / pick
                 </th>
-                {[
-                  "Slot value",
-                  contributionRatings ? "Rating / 100" : "Overall",
-                  "Team usage",
-                  "League usage",
-                  "Over slot",
-                ].map((label) => (
-                  <th key={label} scope="col" className="px-2 py-1 font-normal">
+                {(
+                  [
+                    ["Slot value"],
+                    [
+                      contributionRatings ? "Rating / 100" : "Overall",
+                      "rating",
+                    ],
+                    ["Team usage", "usage"],
+                    ["League usage", "usage"],
+                    ["Over slot"],
+                  ] as const
+                ).map(([label, group]) => (
+                  <th
+                    data-stat-group={group}
+                    key={label}
+                    scope="col"
+                    className="px-2 py-1 font-normal"
+                  >
                     <ColumnLabel label={label} />
                   </th>
                 ))}
@@ -273,7 +281,10 @@ export function TeamDraftPickHistory({
                     <td className="px-2 py-1 tabular-nums">
                       {number(pick.expectedRating)}
                     </td>
-                    <td className="px-2 py-1 tabular-nums">
+                    <td
+                      data-stat-group="rating"
+                      className="px-2 py-1 tabular-nums"
+                    >
                       {number(
                         isCategoryImpactRating(pick.ratingVersion)
                           ? compactGshlPerformanceRating(
@@ -284,13 +295,19 @@ export function TeamDraftPickHistory({
                           : pick.overallRating,
                       )}
                     </td>
-                    <td className="px-2 py-1 tabular-nums">
+                    <td
+                      data-stat-group="usage"
+                      className="px-2 py-1 tabular-nums"
+                    >
                       <RosterDays
                         days={pick.days}
                         percent={pick.teamDaysPercent}
                       />
                     </td>
-                    <td className="px-2 py-1 tabular-nums">
+                    <td
+                      data-stat-group="usage"
+                      className="px-2 py-1 tabular-nums"
+                    >
                       <RosterDays
                         days={pick.usageDays}
                         percent={pick.usagePercent}
@@ -364,13 +381,21 @@ export function TeamDraftPickHistory({
                   >
                     Player
                   </th>
-                  <th scope="col" className="px-2 py-1 font-normal">
+                  <th
+                    data-stat-group="usage"
+                    scope="col"
+                    className="px-2 py-1 font-normal"
+                  >
                     Salary
                   </th>
                   <th scope="col" className="px-2 py-1 font-normal">
                     Expected
                   </th>
-                  <th scope="col" className="px-2 py-1 font-normal">
+                  <th
+                    data-stat-group="rating"
+                    scope="col"
+                    className="px-2 py-1 font-normal"
+                  >
                     {contributionRatings ? "Rating / 100" : "Overall"}
                   </th>
                   <th scope="col" className="px-2 py-1 font-normal">
@@ -400,13 +425,19 @@ export function TeamDraftPickHistory({
                         </span>
                       </span>
                     </th>
-                    <td className="px-2 py-1 tabular-nums">
+                    <td
+                      data-stat-group="usage"
+                      className="px-2 py-1 tabular-nums"
+                    >
                       {formatMoney(pick.salary)}
                     </td>
                     <td className="px-2 py-1 tabular-nums">
                       {number(pick.salaryExpectedRating)}
                     </td>
-                    <td className="px-2 py-1 tabular-nums">
+                    <td
+                      data-stat-group="rating"
+                      className="px-2 py-1 tabular-nums"
+                    >
                       {number(
                         isCategoryImpactRating(pick.ratingVersion)
                           ? compactGshlPerformanceRating(
@@ -463,12 +494,12 @@ export function TeamDraftPickHistory({
           <p>
             A drop is the first absent day after consecutive roster days from
             season opening, even if the player later returns. Dated contract
-            endings identify buyouts and trades. Roster status covers
-            the regular season and playoffs.
-            Buyouts show the recorded transaction date only when they occur
-            between season opening and playoff end. Later buyouts do not change
-            full-season status. Ratings cover the regular season. Incomplete
-            daily history displays a dash rather than assuming a drop.
+            endings identify buyouts and trades. Roster status covers the
+            regular season and playoffs. Buyouts show the recorded transaction
+            date only when they occur between season opening and playoff end.
+            Later buyouts do not change full-season status. Ratings cover the
+            regular season. Incomplete daily history displays a dash rather than
+            assuming a drop.
           </p>
           <p>
             Signings are excluded from Calder and draft-slot grading. Their

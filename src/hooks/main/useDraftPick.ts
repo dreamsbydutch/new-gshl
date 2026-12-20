@@ -3,8 +3,6 @@
 import { useMemo } from "react";
 import { useQueries, usePaginatedQuery, useQuery } from "convex/react";
 import type { RequestForQueries } from "convex/react";
-import type { FunctionArgs } from "convex/server";
-import { useDomainMutation } from "./useDomainMutation";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { DraftPick, UseDraftPicksOptions } from "@gshl-types";
@@ -47,6 +45,35 @@ export function useDraftPicks(options: UseDraftPicksOptions = {}) {
   };
 }
 
+export function useDraftTemplate(history: string[]) {
+  const key = JSON.stringify(history);
+  const queries = useMemo<RequestForQueries>(
+    () =>
+      Object.fromEntries(
+        (JSON.parse(key) as string[]).map((seasonId) => [
+          seasonId,
+          { query: api.frontend.draftPicks, args: { where: { seasonId } } },
+        ]),
+      ),
+    [key],
+  );
+  return selectDraftTemplate(history, useQueries(queries));
+}
+
+export function selectDraftTemplate(
+  history: string[],
+  results: Record<string, unknown>,
+) {
+  for (const id of history) {
+    const result = results[id];
+    if (result instanceof Error) throw result;
+    if (result === undefined) return { data: [], isLoading: true };
+    if (Array.isArray(result) && result.length)
+      return { data: result as DraftPick[], isLoading: false };
+  }
+  return { data: [], isLoading: false };
+}
+
 export function useDraftPicksByTeams(teamIds: string[], enabled = true) {
   const teamKey = JSON.stringify([...new Set(teamIds)].sort());
   const queries = useMemo<RequestForQueries>(
@@ -71,15 +98,4 @@ export function useDraftPicksByTeams(teamIds: string[], enabled = true) {
     ),
     isLoading: results.some((value) => value === undefined),
   };
-}
-
-export function useUpdateDraftPick() {
-  return useDomainMutation(
-    api.frontend.updateDraftPick,
-    (
-      args: Omit<FunctionArgs<typeof api.frontend.updateDraftPick>, "id"> & {
-        id: string;
-      },
-    ) => ({ ...args, id: args.id as Id<"draftPicks"> }),
-  );
 }

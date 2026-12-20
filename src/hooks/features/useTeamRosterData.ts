@@ -6,9 +6,8 @@ import {
   type UseTeamRosterDataResult,
 } from "@gshl-types";
 import { buildCurrentRoster, calculateTotalCapHit } from "@gshl-utils";
-import { withNhlOveralls } from "@gshl-utils/features/team-roster";
-import { useSeasons } from "../main/useSeason";
-import { useSeasonNhlStats } from "../main/usePlayerStats";
+import { withRosterGrades } from "@gshl-utils/features/team-roster";
+import { useRosterRankings } from "../main/usePlayerStats";
 import { useInjuryReport } from "../main/useInjuryReport";
 import { buildAvailableTeamRoster } from "@gshl-utils/features/available-team-roster";
 
@@ -40,22 +39,14 @@ export function useTeamRosterData(
   const injuryReport = useInjuryReport();
 
   const seasonId = currentTeam?.seasonId;
-  const { data: seasons, isLoading: seasonsLoading } = useSeasons({
-    enabled: Boolean(seasonId),
-  });
-  const season = seasons.find((row) => row.id === seasonId);
-  const previous = seasons.find(
-    (row) => Number(row.year) === Number(season?.year) - 1,
-  );
-  const currentStats = useSeasonNhlStats(seasonId);
-  const previousStats = useSeasonNhlStats(previous?.id);
+  const rankings = useRosterRankings(seasonId);
   const currentRoster = useMemo(
     () =>
       buildCurrentRoster(
-        withNhlOveralls(players, currentStats.data, previousStats.data),
+        withRosterGrades(players, rankings?.grades ?? []),
         currentTeam,
       ),
-    [players, currentTeam, currentStats.data, previousStats.data],
+    [players, currentTeam, rankings],
   );
 
   const { teamLineup, benchPlayers, irPlayers } = useMemo(
@@ -68,12 +59,7 @@ export function useTeamRosterData(
     [contracts],
   );
 
-  const isLoading =
-    players === undefined ||
-    contracts === undefined ||
-    seasonsLoading ||
-    currentStats.isLoading ||
-    previousStats.isLoading;
+  const isLoading = players === undefined || contracts === undefined;
   const injuryUpdatesDelayed =
     Boolean(injuryReport.error) ||
     (injuryReport.data !== null &&
@@ -81,6 +67,7 @@ export function useTeamRosterData(
 
   return {
     currentRoster,
+    rankingsAsOf: rankings?.publishedAt ?? null,
     teamLineup,
     benchPlayers,
     irPlayers,

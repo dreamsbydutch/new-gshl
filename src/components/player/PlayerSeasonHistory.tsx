@@ -1,4 +1,5 @@
 "use client";
+import { groupStats, statGroup } from "@gshl-utils/features/stat-sections";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import type {
@@ -32,16 +33,16 @@ export function PlayerSeasonHistory({
   truncated?: boolean;
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const columns = [
+  const columns = groupStats([
     ...(league === "GSHL" ? ["days", "GP", "GS"] : ["GP"]),
     ...(goalie
       ? ["W", "GA", "GAA", "SV", "SA", "SVP", "SO"]
       : ["G", "A", "P", "PPP", "SOG", "HIT", "BLK", "PM", "PIM"]),
     "Rating",
-  ];
+  ], (key) => key);
   const statCells = (stats: (typeof rows)[number]["stats"]) =>
     columns.map((key) => (
-      <td key={key} className="px-2 py-1.5 tabular-nums">
+      <td data-stat-group={statGroup(key)} key={key} className="px-2 py-1.5 tabular-nums">
         {formatPlayerProfileStat(
           stats[key],
           key === "SVP" ? 3 : key === "GAA" ? 2 : key === "Rating" ? 1 : 0,
@@ -82,7 +83,7 @@ export function PlayerSeasonHistory({
                 Season / team
               </th>
               {columns.map((key) => (
-                <th scope="col" className="px-2 py-1.5" key={key}>
+                <th data-stat-group={statGroup(key)} scope="col" className="px-2 py-1.5" key={key}>
                   {key === "days"
                     ? "Roster days"
                     : key === "PM"

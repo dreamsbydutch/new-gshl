@@ -19,6 +19,7 @@ import {
   useContractData,
   useTeamAwards,
 } from "@gshl-hooks";
+import { recordBookAwardPlayerIds } from "@gshl-utils/features/team-record-book";
 import { getOwnerTeamIds, resolveSalaryCapSeason } from "@gshl-utils";
 import { isRosterSigningWindowOpen } from "@gshl-utils/features/roster-signing-window";
 import { resolveUfaSigningSeason } from "@gshl-utils/features/ufa-deadline";
@@ -167,24 +168,31 @@ export function LockerRoomContent() {
     teamIds: [...ownerTeamIds],
   });
   const seasonSplits = seasonSplitsQuery.data;
+  const awardPlayerIds = useMemo(
+    () => recordBookAwardPlayerIds(playerAwards, allTeams, ownerTeamIds),
+    [playerAwards, allTeams, ownerTeamIds],
+  );
   const recordBookPlayerIds = useMemo(
     () => [
       ...new Set(
         [...careerSplits, ...seasonSplits]
           .map((row) => String(row.playerId))
-          .concat(playerAwards.map((award) => String(award.playerId)))
+          .concat(awardPlayerIds)
           .filter(Boolean),
       ),
     ],
-    [careerSplits, playerAwards, seasonSplits],
+    [careerSplits, awardPlayerIds, seasonSplits],
   );
   const playerTotalsQuery = usePlayerTotalsByPlayers(
-    recordBookPlayerIds,
+    awardPlayerIds,
     isRecordBookTab,
   );
   const recordBookPlayersQuery = usePlayersByIds(
     recordBookPlayerIds,
-    isRecordBookTab,
+    isRecordBookTab &&
+      !careerSplitsQuery.isLoading &&
+      !seasonSplitsQuery.isLoading &&
+      !playerAwardsLoading,
   );
   const recordBookPlayers = useMemo(
     () =>

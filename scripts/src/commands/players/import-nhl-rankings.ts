@@ -3,7 +3,7 @@ import path from "node:path";
 import {
   configureConvexTarget,
   fetchModel,
-  updateById,
+  updateRowsById,
 } from "@gshl-lib/data/convex-store";
 
 loadEnv({ path: path.resolve(process.cwd(), ".env.local") });
@@ -80,9 +80,13 @@ async function main(): Promise<void> {
   const updates = resolved.filter(({ player, rank }) => player.nhlRk !== rank);
   console.log(JSON.stringify({ source: SOURCE_URL, target: options.target, top250: top250.length, honorableMentions: honorableMentions.length, matched: resolved.length, updates: updates.length, sample: updates.slice(0, 20).map(({ player, rank }) => ({ fullName: player.fullName, rank })) }, null, 2));
   if (!options.apply) return;
-  for (const { player, rank } of updates) {
-    await updateById<Player>("Player", player.id, { nhlRk: rank });
-  }
+  await updateRowsById(
+    "Player",
+    updates.map(({ player, rank }) => ({
+      id: player.id,
+      data: { nhlRk: rank },
+    })),
+  );
 }
 
 void main().catch((error: unknown) => {

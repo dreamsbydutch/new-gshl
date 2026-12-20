@@ -11,13 +11,26 @@ export function useMatchupRecords(
   const [clock, setClock] = useState(() => Date.now());
   const [result, setResult] = useState<{
     id: string;
-    data: MatchupRecords;
+    data: MatchupRecords | null;
   } | null>(null);
-  const enabled = recordWindow(start, end, clock);
+  const [attempt, setAttempt] = useState(0);
+  const [requested, setRequested] = useState<string | null>(null);
+  const available = recordWindow(start, end, clock);
+  const enabled = available && requested === matchupId;
   useEffect(() => {
-    const timer = setInterval(() => setClock(Date.now()), 300_000);
-    return () => clearInterval(timer);
-  }, []);
+    const refresh = () => {
+      if (document.visibilityState === "visible") setClock(Date.now());
+    };
+    const resume = () => {
+      if (Date.now() - clock >= 300_000) refresh();
+    };
+    const timer = setTimeout(refresh, 300_000);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [clock]);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
@@ -30,9 +43,23 @@ export function useMatchupRecords(
         if (!controller.signal.aborted) setResult({ id: matchupId, data });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setResult(null);
+        if (!controller.signal.aborted)
+          setResult({ id: matchupId, data: null });
       });
     return () => controller.abort();
-  }, [matchupId, enabled, clock]);
-  return enabled && result?.id === matchupId ? result.data : null;
+  }, [matchupId, enabled, clock, attempt]);
+  const current = enabled && result?.id === matchupId ? result : null;
+  return {
+    available,
+    enabled,
+    records: current?.data ?? null,
+    loading: enabled && !current,
+    error: current?.data === null,
+    toggle: () => {
+      setRequested(enabled && current?.data !== null ? null : matchupId);
+      setResult(null);
+      setAttempt((previous) => previous + 1);
+      setClock(Date.now());
+    },
+  };
 }

@@ -16,7 +16,7 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireCommissioner } from "./lib/auth";
+import { requireCommissioner, requireServerSecret } from "./lib/auth";
 import { buildLeagueActivity } from "../src/lib/utils/features/league-activity";
 import { buildOwnerRankingFacts } from "./lib/ownerRankingResearch";
 import { calculateDraftRosterTalentRating } from "../src/lib/utils/features/draft-roster-board";
@@ -2074,16 +2074,6 @@ export const revisions = query({
   },
 });
 
-export const prompt = query({
-  args: { editionId: v.id("weeklyEditions") },
-  handler: async (ctx, args) => {
-    await requireCommissioner(ctx);
-    const edition = await ctx.db.get(args.editionId);
-    if (!edition) throw new Error("Edition not found");
-    return buildWeeklyEditionChatGptPrompt(edition.facts);
-  },
-});
-
 export const aiStatus = query({
   args: {},
   handler: async (ctx) => {
@@ -3077,11 +3067,19 @@ export const processGenerationJob = internalMutation({
       skipped: 0,
     };
     const today = leagueDay();
-    for (const season of seasons) {
-      const weeks = await ctx.db
+    const weeksBySeasonId = new Map<Id<"seasons">, Doc<"weeks">[]>();
+    const loadSeasonWeeks = async (seasonId: Id<"seasons">) => {
+      const cached = weeksBySeasonId.get(seasonId);
+      if (cached) return cached;
+      const fetched = await ctx.db
         .query("weeks")
-        .withIndex("by_seasonId", (q) => q.eq("seasonId", season._id))
+        .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
         .collect();
+      weeksBySeasonId.set(seasonId, fetched);
+      return fetched;
+    };
+    for (const season of seasons) {
+      const weeks = await loadSeasonWeeks(season._id);
       for (const week of weeks.filter(
         (item) => dateKey(item.endDate) < today,
       )) {
@@ -3098,10 +3096,7 @@ export const processGenerationJob = internalMutation({
       }
     }
     for (const season of allSeasons) {
-      const weeks = await ctx.db
-        .query("weeks")
-        .withIndex("by_seasonId", (q) => q.eq("seasonId", season._id))
-        .collect();
+      const weeks = await loadSeasonWeeks(season._id);
       const finalWeek = [...weeks].sort(
         (left, right) => asNumber(right.weekNum) - asNumber(left.weekNum),
       )[0];
@@ -3148,11 +3143,7 @@ export const completeWeeklyRefresh = mutation({
     provisional: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    if (
-      !process.env.CONVEX_SERVER_SECRET ||
-      args.serverSecret !== process.env.CONVEX_SERVER_SECRET
-    )
-      throw new Error("Unauthorized server request");
+    requireServerSecret(args.serverSecret);
     const [season, week] = await Promise.all([
       ctx.db.get(args.seasonId),
       ctx.db.get(args.weekId),
@@ -3230,6 +3221,20 @@ export const completeWeeklyRefresh = mutation({
     }
     if (!week.weeklyRefreshCompletedAt) {
       await ctx.db.patch(week._id, { weeklyRefreshCompletedAt: Date.now() });
+      await ctx.scheduler.runAfter(
+        0,
+        internal.frontend.publishOwnerRankings,
+        {},
+      );
+      await ctx.scheduler.runAfter(0, internal.frontend.publishLineup, {
+        seasonId: season._id,
+        preview: false,
+      });
+      await ctx.scheduler.runAfter(
+        0,
+        internal.playerHistory.publishTransactions,
+        { seasonId: season._id, preview: false },
+      );
     }
     const completedWeek = (await ctx.db.get(week._id))!;
     if (process.env.OPENAI_API_KEY?.trim()) {

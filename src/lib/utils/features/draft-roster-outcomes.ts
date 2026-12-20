@@ -32,6 +32,12 @@ export function buildDraftRosterOutcomes(input: {
     roster.add(row.playerId);
     rosters.set(key, roster);
   }
+  const contractsByPlayer = new Map<string, ContractEnd[]>();
+  for (const entry of input.contracts) {
+    const list = contractsByPlayer.get(entry.playerId);
+    if (list) list.push(entry);
+    else contractsByPlayer.set(entry.playerId, [entry]);
+  }
   return new Map(
     input.picks.map((pick) => {
       const result = (
@@ -41,19 +47,20 @@ export function buildDraftRosterOutcomes(input: {
       if (!pick.playerId) return result("Awaiting selection");
       if (!input.start || !end) return result("Roster history unavailable");
       if (input.start > input.today) return result("Season not started");
-      const recordedEnd = input.contracts.find(
-        (entry) =>
-          entry.playerId === pick.playerId &&
-          entry.start &&
-          entry.start <= input.start! &&
-          entry.end &&
-          entry.end >= input.start! &&
-          entry.end <= end &&
-          entry.end <= input.today &&
-          ["buyout", "trade", "retired", "injured"].includes(
-            entry.status?.toLowerCase() ?? "",
-          ),
-      );
+      const recordedEnd = contractsByPlayer
+        .get(pick.playerId)
+        ?.find(
+          (entry) =>
+            entry.start &&
+            entry.start <= input.start! &&
+            entry.end &&
+            entry.end >= input.start! &&
+            entry.end <= end &&
+            entry.end <= input.today &&
+            ["buyout", "trade", "retired", "injured"].includes(
+              entry.status?.toLowerCase() ?? "",
+            ),
+        );
       const endLabel = (status: string | null | undefined) => {
         switch (status?.toLowerCase()) {
           case "buyout":

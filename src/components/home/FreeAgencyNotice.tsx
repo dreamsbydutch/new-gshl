@@ -1,11 +1,9 @@
 "use client";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { useUfaOverview } from "@gshl-hooks/features/useUfaData";
+
 /** A league event entry; personal offers stay on My Team. */
 export function FreeAgencyNotice() {
-  const { data, isLoading } = useUfaOverview("home");
-  if (isLoading || !data?.window.isOpen) return null;
   return (
     <section
       aria-label="Free agency is open"

@@ -15,10 +15,8 @@ import { useRosterCategories } from "@gshl-hooks/features/useRosterCategories";
 import { CategoryPeriodSelect } from "./CategoryPeriodSelect";
 import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
 import { RatingLegend } from "@gshl-components/team/roster/RatingLegend";
-import {
-  contractStyles,
-  rosterContractOutlook,
-} from "@gshl-utils/features/team-roster";
+import { contractStyles } from "@gshl-utils/features/contract-outlook";
+import { rosterContractOutlook } from "@gshl-utils/features/team-roster";
 import {
   arrangeRoster,
   moveLimit,

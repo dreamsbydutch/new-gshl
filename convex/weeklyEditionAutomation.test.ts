@@ -157,7 +157,7 @@ void test("template scanner does not rebuild existing milestones", async (t) => 
     }
     const originalQuery = f.ctx.db.query.bind(f.ctx.db);
     let sourceReads = 0;
-    f.ctx.db.query = ((table: string) => {
+    f.ctx.db.query = ((table: Parameters<typeof originalQuery>[0]) => {
       if (!["seasons", "weeks", "weeklyEditions"].includes(table))
         sourceReads++;
       return originalQuery(table);
@@ -350,7 +350,12 @@ void test("operator handoff enforces authorization, readiness, preview and idemp
     t.mock.timers.setTime(Date.parse("2026-11-16T17:00:00Z"));
     await invokeMutation(completeWeeklyRefresh, f.ctx, args);
     await invokeMutation(completeWeeklyRefresh, f.ctx, args);
-    assert.equal(f.scheduled.length, 1);
+    // Edition, owner ladder, lineup totals and transactions run once each.
+    assert.equal(f.scheduled.length, 4);
+    assert.equal(
+      f.scheduled.filter((job) => Object.keys(job.args).length === 0).length,
+      1,
+    );
     assert.ok(
       f.rows("weeks").find((row) => row._id === "w")!.weeklyRefreshCompletedAt,
     );
@@ -482,7 +487,7 @@ void test("automatic scanner skips an already-succeeded job without reading its 
       updatedAt: Date.now(),
     });
     const originalQuery = f.ctx.db.query.bind(f.ctx.db);
-    f.ctx.db.query = ((table: string) => {
+    f.ctx.db.query = ((table: Parameters<typeof originalQuery>[0]) => {
       if (table === "weeklyEditions" || table === "matchups")
         throw new Error("scanner should not read sources for a completed job");
       return originalQuery(table);

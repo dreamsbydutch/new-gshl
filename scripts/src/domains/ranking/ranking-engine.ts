@@ -3,6 +3,8 @@ import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import vm from "node:vm";
+import { historicalFirstPickPoints } from "../../runtime/draft-pick-values";
+import { calderPickPoints } from "./calder-pick-values";
 import { tryRankUniformImpactRows } from "../../integrations/ranking/uniform-impact";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
 import {
@@ -187,6 +189,15 @@ function createRankingEngineContext(
     console,
     RankingEngine: {},
     LeagueRuntime: {
+      historicalFirstPickPoints,
+      calderPickPoints(seasonId: string) {
+        return calderPickPoints(
+          String(seasonId),
+          rankingRows.seasonRows,
+          rankingRows.draftPickRows,
+          rankingRows.playerNhlRows,
+        );
+      },
       readModel(name: string) {
         return models[name] ?? [];
       },

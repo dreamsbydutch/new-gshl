@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { cardStatsVisibility } from "@gshl-utils/features/best-ball-roster";
 import { useNHLResource } from "../main/useNHL";
 import { useSeasonNhlStats } from "../main/usePlayerStats";
 import {
   type categoryPeriods,
-  cardStatsVisibility,
   categoryReport,
   indexCategories,
   indexRosterRatings,

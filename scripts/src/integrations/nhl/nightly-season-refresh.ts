@@ -1,3 +1,5 @@
+import { ConvexHttpClient } from "convex/browser";
+import { makeFunctionReference } from "convex/server";
 import { capturedCli } from "../data/production-operator-cli";
 import { rankRowsWithRankingEngine } from "../../domains/ranking/ranking-engine";
 import type { NativeNhlPlayer } from "../../domains/nhl/nightly-season-stats";
@@ -25,29 +27,55 @@ export async function createNightlyNhlClient() {
   ).trim();
   if (!secret || /[\r\n]/.test(secret))
     throw Error("Production NHL credential unavailable");
+  // Reuse one connection for the sequential population checks and batches.
+  const client = new ConvexHttpClient(`https://${deployment}.convex.cloud`);
   const call = async (
-    name: string,
+    name:
+      | "nightlyNhlStats:snapshot"
+      | "nightlyNhlStats:provisionIdentity"
+      | "nightlyNhlStats:provisionHistoricalIdentities"
+      | "nightlyNhlStats:refreshBatch",
     args: Record<string, unknown>,
-  ): Promise<unknown> =>
-    JSON.parse(
-      await capturedCli([
-        "run",
-        "--deployment",
-        deployment,
-        "--codegen",
-        "disable",
-        "--typecheck",
-        "disable",
-        name,
-        JSON.stringify({ ...args, serverSecret: secret }),
-      ]),
-    );
+  ): Promise<unknown> => {
+    const input = { ...args, serverSecret: secret };
+    try {
+      return name === "nightlyNhlStats:snapshot"
+        ? await client.query(makeFunctionReference<"query">(name), input)
+        : await client.mutation(makeFunctionReference<"mutation">(name), input);
+    } catch {
+      throw Error("Nightly NHL request failed; private diagnostics suppressed");
+    }
+  };
   return {
     deployment,
+    publishRankings: async (seasonId: string) => {
+      try {
+        await client.mutation(
+          makeFunctionReference<"mutation">("frontend:rebuildRankings"),
+          { seasonId, serverSecret: secret },
+        );
+      } catch (error) {
+        // Keep a verified stat import complete even when the derived view needs a rebuild.
+        if (
+          error instanceof Error &&
+          /Could not find public function.*frontend:rebuildRankings/i.test(
+            error.message,
+          )
+        )
+          console.warn(
+            "Roster ranking publication awaits the Convex deployment.",
+          );
+        else
+          console.warn(
+            "ALERT: Roster ranking publication failed. Rebuild rankings for the verified season.",
+          );
+      }
+    },
     provisionIdentity: async (args: Record<string, unknown>) =>
       (await call("nightlyNhlStats:provisionIdentity", args)) as {
         action: "existing" | "create" | "link";
         playerId: string | null;
+        player: NightlyDbSnapshot["players"][number] | null;
       },
     provisionHistoricalIdentities: async (args: Record<string, unknown>) =>
       (await call("nightlyNhlStats:provisionHistoricalIdentities", args)) as {
@@ -78,6 +106,27 @@ export async function createNightlyNhlClient() {
         }[];
       },
   };
+}
+
+/** Advance the expected population only with a confirmed mutation result.
+ * The next mutation still verifies the entire population on the server. */
+export function withProvisionedPlayer(
+  players: NightlyDbSnapshot["players"],
+  result: {
+    playerId: string | null;
+    player: NightlyDbSnapshot["players"][number] | null;
+  },
+  nhlPlayerId: number,
+) {
+  const player = result.player;
+  if (
+    !player ||
+    !player._id ||
+    player._id !== result.playerId ||
+    player.nhlApiId !== String(nhlPlayerId)
+  )
+    throw Error("NHL identity write was not confirmed");
+  return [...players.filter((p) => p._id !== player._id), player];
 }
 
 export async function prepareNightlyNhlRefresh(

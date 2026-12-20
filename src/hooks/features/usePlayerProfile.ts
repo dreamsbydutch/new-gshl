@@ -7,13 +7,14 @@ import { useContracts } from "../main/useContract";
 import { isPlayingContract } from "@gshl-utils/domain/contracts";
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { useNHLResource } from "../main/useNHL";
-import { periodRanksSchema } from "@gshl-utils/features/nhl-period-ranks";
+import { rollingRanksSchema } from "@gshl-utils/features/nhl-period-ranks";
 import { useState } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import { usePlayersByIds } from "../main/usePlayer";
 import {
   usePlayerNhlStatsByPlayers,
   useSeasonNhlStats,
+  usePeerRanks,
   usePlayerStats,
 } from "../main/usePlayerStats";
 import { useSeasons } from "../main/useSeason";
@@ -32,6 +33,7 @@ export function usePlayerProfile(
   playerId: string,
   context: PlayerProfileContext,
   tab = "overview",
+  compareRanks = false,
 ) {
   const loadStats = tab === "performance";
   const playerQuery = usePlayersByIds([playerId]);
@@ -63,11 +65,11 @@ export function usePlayerProfile(
   });
   const player = playerQuery.data[0];
   const nhl = useNhlPlayerProfile(player?.nhlApiId);
-  const nhlStats = useNhlPlayerStats(
-    player?.nhlApiId,
+  const nhlStats = useNhlPlayerStats(player?.nhlApiId, tab === "nhl");
+  const nhlRatings = usePlayerNhlStatsByPlayers(
+    [playerId],
     tab === "nhl" || tab === "overview",
   );
-  const nhlRatings = usePlayerNhlStatsByPlayers([playerId], tab === "nhl");
   const yearById = new Map(seasons.data.map((s) => [s.id, Number(s.year)]));
   const nhlSeasonRatings = new Map(
     nhlRatings.data.map((row) => [
@@ -116,10 +118,28 @@ export function usePlayerProfile(
       ? end.toISOString().slice(0, 10)
       : today;
   const through = !season?.isActive && endKey < today ? endKey : today;
-  const nhlPeers = useSeasonNhlStats(tab === "overview" ? seasonId : undefined);
+  const compareSeason =
+    tab === "overview" && compareRanks ? seasonId : undefined;
+  const selectedLine = nhlRatings.data.find(
+    (row) => row.seasonId === seasonId && Number(row.GP) > 0,
+  );
+  const ranks = usePeerRanks(compareSeason, selectedLine?.posGroup);
+  // Historical seasons without a published distribution retain the original calculation.
+  const nhlPeers = useSeasonNhlStats(
+    ranks.fields === null ? compareSeason : undefined,
+  );
   const storedSnapshot =
     tab === "overview"
-      ? nhlSeasonPeerSnapshot(nhlPeers.data, playerId, season)
+      ? nhlSeasonPeerSnapshot(
+          compareSeason && ranks.fields === null
+            ? nhlPeers.data
+            : nhlRatings.data,
+          playerId,
+          season,
+          compareSeason && ranks.fields !== null
+            ? (ranks.fields ?? [])
+            : undefined,
+        )
       : null;
   const periodUrl =
     tab === "overview" &&
@@ -129,21 +149,10 @@ export function usePlayerProfile(
       ? `/api/nhl/period-ranks?player=${player.nhlApiId}&season=${regularSeason}&group=${storedSnapshot?.position ?? player.posGroup}`
       : null;
   const base = periodUrl && `${periodUrl}&end=${through}`;
-  const week = useNHLResource(base && base + "&days=7", periodRanksSchema, 60);
-  const fortnight = useNHLResource(
-    base && base + "&days=14",
-    periodRanksSchema,
-    60,
-  );
-  const month = useNHLResource(
-    base && base + "&days=28",
-    periodRanksSchema,
-    60,
-  );
-  const fullSeason = useNHLResource(
-    base && base + "&days=season",
-    periodRanksSchema,
-    60,
+  const rolling = useNHLResource(
+    compareRanks && base ? base + "&days=rolling" : null,
+    rollingRanksSchema,
+    900,
   );
   const position = storedSnapshot?.position ?? player?.posGroup;
   const log = usePlayerGameLog(
@@ -164,16 +173,10 @@ export function usePlayerProfile(
     regularSeason,
     officialGP,
     storedSnapshot?.appearanceRank?.value,
-    fullSeason.data?.metrics.GP?.value,
     seasonTotals?.GP,
   );
   const nhlSnapshot =
-    season &&
-    position &&
-    (seasonGP != null ||
-      storedSnapshot ||
-      (base &&
-        (fullSeason.data?.played !== false || !!log.data?.gameLog.length)))
+    season && position && (seasonGP != null || storedSnapshot || base)
       ? {
           position,
           categories: playerSeasonColumns(season.categories, position === "G"),
@@ -181,10 +184,10 @@ export function usePlayerProfile(
       : null;
   const rows = (
     [
-      ["Last week", 7, week.data],
-      ["Last 2 weeks", 14, fortnight.data],
-      ["Last 4 weeks", 28, month.data],
-      ["Season", "season", fullSeason.data],
+      ["Last week", 7, rolling.data?.week],
+      ["Last 2 weeks", 14, rolling.data?.fortnight],
+      ["Last 4 weeks", 28, rolling.data?.month],
+      ["Season", "season", null],
     ] as const
   ).map(([label, days, report]) => {
     const totals =
@@ -193,8 +196,7 @@ export function usePlayerProfile(
         : selectedLog
           ? recentGameTotals(selectedLog.gameLog, through, days)
           : null;
-    const fallback =
-      days === "season" && !report?.played ? storedSnapshot : null;
+    const fallback = days === "season" ? storedSnapshot : null;
     const knownGP =
       fallback?.appearanceRank?.value ?? report?.metrics.GP?.value;
     const useLog = totals && (knownGP == null || totals.GP > knownGP);
@@ -221,7 +223,10 @@ export function usePlayerProfile(
         }
         return {
           value,
-          rank: !useLog && value === metric?.value ? metric?.rank : undefined,
+          rank:
+            compareRanks && !useLog && value === metric?.value
+              ? metric?.rank
+              : undefined,
           count: metric?.count,
         };
       }),
@@ -239,13 +244,15 @@ export function usePlayerProfile(
     currentTeam: currentTeams.data[0],
     contractsLoading: contracts.isLoading || currentTeams.isLoading,
     rows,
-    recentLoading:
-      fullSeason.isLoading ||
-      week.isLoading ||
-      fortnight.isLoading ||
-      month.isLoading,
+    recentLoading: rolling.isLoading || log.isLoading,
     recentError:
-      fullSeason.error ?? week.error ?? fortnight.error ?? month.error,
+      log.error ??
+      (compareRanks &&
+      !rolling.isLoading &&
+      (!rolling.data?.week || !rolling.data.fortnight || !rolling.data.month)
+        ? "Some recent NHL peer ranks are unavailable. Recent totals use the game log."
+        : undefined),
+    trendAvailable: compareRanks && !!rolling.data?.week,
     through,
     periodUrl,
     trendStartDate: normalizeDateOnlyValue(season?.startDate),
@@ -269,6 +276,7 @@ export function usePlayerProfile(
     isLoading:
       playerQuery.isLoading ||
       seasons.isLoading ||
+      ranks.isLoading ||
       nhlPeers.isLoading ||
       stats.status.isLoading ||
       dayStats.status.isLoading,

@@ -29,18 +29,51 @@ type ContractComparableValue = Date | number | string | null | undefined;
 
 type ReservedCapBySeason = ReadonlyMap<string, number>;
 
+export function transferableContractKind(contract: {
+  contractType: string | readonly string[];
+  expiryStatus?: string | null;
+}) {
+  return (
+    ["STANDARD", "EXTENSION"].includes(String(contract.contractType)) &&
+    !["Buyout", "Trade", "Retired", "Injured"].includes(
+      contract.expiryStatus ?? "",
+    )
+  );
+}
+
+export function isPendingTradeDraft(
+  start: string | null,
+  draft: number | null,
+  date: string,
+  now: number,
+) {
+  return Boolean(start && start > date && (draft === null || draft > now));
+}
+
 const NON_PLAYING_CONTRACT_STATUSES = new Set<string>([
   String(ContractStatus.BUYOUT),
   String(ContractStatus.RETIRED),
   String(ContractStatus.INJURED),
 ]);
 
-function seasonYear(season: Season): number {
+export function getSeasonYear(
+  season: Pick<Season, "year"> | { year: number | string | null | undefined },
+): number {
   const year = Number(season.year);
   return Number.isFinite(year) ? year : Number.NEGATIVE_INFINITY;
 }
 
-export { leagueDay as getTorontoDate };
+const seasonYear = getSeasonYear;
+export const getTorontoDate = leagueDay;
+
+/** Imported midnight dates retain their key; live signings use Toronto time. */
+export function tradeSigningDay(instant: number | null): string | null {
+  if (instant === null || !Number.isFinite(instant)) return null;
+  const date = new Date(instant);
+  return instant % 86400000 === 0
+    ? date.toISOString().slice(0, 10)
+    : getTorontoDate(date);
+}
 
 /** Free agency opens on the first Toronto date after the signing deadline. */
 export function isUfaFreeAgencyOpen(

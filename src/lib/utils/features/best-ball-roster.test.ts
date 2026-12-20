@@ -1,3 +1,4 @@
+import { cardStatsVisibility } from "./best-ball-roster";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { PlayerPosition } from "@gshl-types";
@@ -215,4 +216,21 @@ void test("appearance ceilings follow NHL game days, including extended matchups
     RW: 17,
     D: 26,
   });
+});
+
+void test("only open waiver cards default to stats when both details are off", () => {
+  for (const schedule of [true, false]) {
+    for (const stats of ["off", "stats", "ranks"] as const) {
+      const visible = { schedule, stats };
+      const roster = stats !== "off";
+      assert.deepEqual(cardStatsVisibility(visible, false), {
+        roster,
+        waivers: false,
+      });
+      assert.deepEqual(cardStatsVisibility(visible, true), {
+        roster,
+        waivers: stats === "off" ? !schedule : true,
+      });
+    }
+  }
 });

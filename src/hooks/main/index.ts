@@ -24,7 +24,11 @@ export { useImageUpload } from "./useImageUpload";
 export { useLeagueActivity } from "./useLeagueActivity";
 export { useMockDraftPreview } from "./useDraftHub";
 export { useOwnerRankings } from "./useOwnerRankings";
-export { useUfaCatalog, useUfaOfferMutation } from "./useUfa";
+export {
+  useUfaCatalog,
+  useUfaOfferMutation,
+  useUfaPublicState,
+} from "./useUfa";
 export { useConferenceContestView } from "./useConferenceContest";
 export { usePowerRankingsPreview } from "./usePowerRankings";
 export {
@@ -53,7 +57,11 @@ export type {
 } from "@gshl-types";
 
 // Draft pick hooks
-export { useDraftPicks, useDraftPickPages } from "./useDraftPick";
+export {
+  useDraftTemplate,
+  useDraftPicks,
+  useDraftPickPages,
+} from "./useDraftPick";
 export {
   useDraftHubStatus,
   useDraftHubState,
@@ -94,13 +102,11 @@ export {
   usePlayerPages,
   usePlayersByIds,
   useActivePlayers,
-  useRankedPlayers,
   useRosterPlayers,
 } from "./usePlayer";
 export type {
   PlayerRankField,
   UsePlayersOptions,
-  UseRankedPlayersOptions,
   UseRosterPlayersOptions,
 } from "@gshl-types";
 export {
@@ -138,23 +144,14 @@ export type {
 
 // Week and scheduling hooks
 export { useWeeks } from "./useWeek";
-export {
-  useTeamScheduleStats,
-  useTeamScheduleSummary,
-} from "./useTeamSchedule";
+export { useTeamScheduleSummary } from "./useTeamSchedule";
 export { useWeeklyScheduleSummary } from "./useWeeklySchedule";
 export type { UseWeeksOptions, WeekTimeMode } from "@gshl-types";
 
 // Navigation selection hooks
-export {
-  useNav,
-  useNavigationHydration,
-  useNavigationReset,
-  useSelectedSeasonId,
-} from "./useNav";
+export { useNav, useNavigationHydration } from "./useNav";
 export {
   useAppPathname,
   useAppRouter,
   useAppSearchParams,
 } from "./useNextNavigation";
-export { useDesktopViewport } from "./useDesktopViewport";

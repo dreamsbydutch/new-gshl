@@ -4,7 +4,15 @@ import {
   buildDraftPlayerCatalog,
   filterDraftPlayerCatalog,
 } from "@gshl-utils/features/draft-board-list";
+import { getTorontoDate } from "@gshl-utils/domain/contracts";
+import { tradeDraftWindow } from "@gshl-utils/domain/trade-draft-window";
 import { useDraftSeason } from "./useDraftSeason";
+import {
+  draftAvailability,
+  eliteDraftReturns,
+  forecastSigningSlots,
+  buildPickValues,
+} from "@gshl-utils/features/draft-pick-values";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type {
@@ -266,6 +274,42 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
       latestNhlStatsByPlayer,
     ],
   );
+  const pickValues = useMemo(() => {
+    const window = tradeDraftWindow(seasons, getTorontoDate(), Date.now());
+    const nearerDraft =
+      season && window.following?.startDate === season.startDate
+        ? window.season?.startDate
+        : undefined;
+    const picks = (state?.picks ?? []).map(({ pick }) => pick);
+    const pending =
+      season &&
+      (season.id === window.season?.id || season.id === window.following?.id);
+    return buildPickValues(
+      pending
+        ? forecastSigningSlots(picks, season.startDate, contractsQuery.data)
+        : picks,
+      allPlayersQuery.data,
+      allPlayersQuery.data,
+      draftAvailability(
+        season?.startDate ?? "",
+        allPlayersQuery.data,
+        contractsQuery.data,
+        nearerDraft,
+      ),
+      nearerDraft ? 2 : 1,
+      eliteDraftReturns(
+        season?.startDate,
+        allPlayersQuery.data,
+        contractsQuery.data,
+      ),
+    );
+  }, [
+    state?.picks,
+    allPlayersQuery.data,
+    contractsQuery.data,
+    season,
+    seasons,
+  ]);
   const eligiblePlayers = useMemo(
     () =>
       filterDraftPlayerCatalog(catalog, {
@@ -405,6 +449,7 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
     nextUserPick,
     mockProjectionByPickId,
     eligiblePlayers,
+    pickValues,
     playerSortKey,
     playerSortDirection,
     setPlayerSort,

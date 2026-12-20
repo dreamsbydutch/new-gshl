@@ -224,7 +224,15 @@ export const correctPicks = mutation({
       .query("draftPicks")
       .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
       .collect();
-    const started = (toUtcTimestamp(season.draftStartAt) ?? 0) <= Date.now();
+    const startAt = toUtcTimestamp(season.draftStartAt);
+    const started =
+      startAt !== null &&
+      startAt <= Date.now() &&
+      (!rows.some((row) => !row.isSigning && !Number(row.pick)) ||
+        rows.some(
+          (row) =>
+            row.onClockStartedAt != null || (!row.isSigning && row.playerId),
+        ));
     if (started && rows.some((p) => !p.isSigning && !p.playerId))
       throw new Error(
         "Corrections are available before the draft starts or after every pick is complete",
@@ -269,7 +277,7 @@ export const correctPicks = mutation({
     const players = new Set<string>();
     for (const row of finalRows) {
       const slot = `${Number(row.round)}:${Number(row.pick)}`;
-      if (slots.has(slot))
+      if (Number(row.pick) > 0 && slots.has(slot))
         throw new Error("Each round and pick must be unique after corrections");
       slots.add(slot);
       if (row.playerId) {

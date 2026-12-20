@@ -2,15 +2,25 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useStandingsData } from "@gshl-hooks";
+import type { Season } from "@gshl-types";
+import {
+  buildLockerRoomNavigationHref,
+  buildStandingsNavigationHref,
+  type StandingsGroup,
+} from "@gshl-utils";
 import { SectionHeading } from "@gshl-components/ui/SectionHeading";
 
-export function StandingsPreview({ seasonId }: { seasonId: string }) {
-  const { groups, selectedSeason, isLoading } = useStandingsData({
-    standingsType: "conference",
-    seasonId,
-    includeMatchups: false,
-  });
+export function StandingsPreview({
+  seasonId,
+  selectedSeason,
+  groups,
+  isLoading,
+}: {
+  seasonId: string;
+  selectedSeason: Season | null;
+  groups: StandingsGroup[];
+  isLoading: boolean;
+}) {
   const rankedTeams = groups
     .flatMap((group) => group.teams)
     .filter(
@@ -35,8 +45,10 @@ export function StandingsPreview({ seasonId }: { seasonId: string }) {
         (team.seasonStats?.teamT ?? 0) >
       0,
   );
-  const standingsHref =
-    "/standings?view=conference&season=" + encodeURIComponent(seasonId);
+  const standingsHref = buildStandingsNavigationHref("", {
+    view: "conference",
+    season: seasonId,
+  });
   return (
     <section className="gshl-section" aria-labelledby="home-standings-heading">
       <SectionHeading
@@ -119,10 +131,11 @@ export function StandingsPreview({ seasonId }: { seasonId: string }) {
                       <Link
                         href={
                           team.ownerId
-                            ? "/lockerroom?view=roster&owner=" +
-                              encodeURIComponent(team.ownerId) +
-                              "&season=" +
-                              encodeURIComponent(seasonId)
+                            ? buildLockerRoomNavigationHref("", {
+                                view: "roster",
+                                owner: team.ownerId,
+                                season: seasonId,
+                              })
                             : standingsHref
                         }
                         title={label}

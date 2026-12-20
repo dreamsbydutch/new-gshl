@@ -180,3 +180,49 @@
     @apply border-b border-slate-200 bg-slate-50;
   }
 }
+
+/* A single rule at each section boundary, including separate-border tables.
+   Only annotated cells participate, so spanning headings and details stay intact. */
+[data-stat-group] {
+  --stat-divider: 1px solid #94a3b8;
+}
+
+:is(th, td)[data-stat-group] {
+  border-inline-start: var(--stat-divider);
+}
+
+:is(th, td)[data-stat-group]:is(:last-child, :has(+ :not([data-stat-group]))) {
+  border-inline-end: 1px solid #94a3b8;
+}
+
+/* Narrow matchup tables transpose categories onto rows. */
+tr[data-stat-group] > :is(th, td) {
+  border-block-start: var(--stat-divider);
+}
+
+tr[data-stat-group]:last-child > :is(th, td) {
+  border-block-end: 1px solid #94a3b8;
+}
+
+/* Adjacent members of one section share its outer edges. */
+:is(
+  [data-stat-group="usage"] + [data-stat-group="usage"],
+  [data-stat-group="skater"] + [data-stat-group="skater"],
+  [data-stat-group="goalie"] + [data-stat-group="goalie"],
+  [data-stat-group="legacy"] + [data-stat-group="legacy"],
+  [data-stat-group="saves"] + [data-stat-group="saves"],
+  [data-stat-group="time"] + [data-stat-group="time"],
+  [data-stat-group="management"] + [data-stat-group="management"],
+  [data-stat-group="availability"] + [data-stat-group="availability"],
+  [data-stat-group="rating"] + [data-stat-group="rating"],
+  [data-stat-group="game"] + [data-stat-group="game"],
+  [data-stat-group="record"] + [data-stat-group="record"],
+  [data-stat-group="playoffs"] + [data-stat-group="playoffs"],
+  [data-stat-group="conference"] + [data-stat-group="conference"],
+  [data-stat-group="model"] + [data-stat-group="model"],
+  [data-stat-group="power"] + [data-stat-group="power"],
+  [data-stat-group="awards"] + [data-stat-group="awards"],
+  [data-stat-group="rank"] + [data-stat-group="rank"]
+) {
+  --stat-divider: none;
+}

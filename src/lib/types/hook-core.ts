@@ -69,14 +69,6 @@ export interface UsePlayerPagesOptions {
 
 export type PlayerRankField = "overallRk" | "seasonRk" | "preDraftRk";
 
-export interface UseRankedPlayersOptions extends UsePlayersOptions {
-  rankField?: PlayerRankField;
-  minRank?: number;
-  maxRank?: number;
-  limit?: number;
-  sortDirection?: "asc" | "desc";
-}
-
 export interface UseRosterPlayersOptions
   extends Omit<UsePlayersOptions, "ownerId"> {
   ownerId?: string | null;

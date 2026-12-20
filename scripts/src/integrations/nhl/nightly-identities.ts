@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import type { NativeNhlPlayer } from "../../domains/nhl/nightly-season-stats";
 
 const nameKey = (value: string) =>
@@ -9,9 +10,19 @@ export async function prepareNightlyIdentities(
   existing: readonly { nhlApiId?: string | null }[],
   source: readonly NativeNhlPlayer[],
   readJson: (url: string) => Promise<unknown> = async (url) => {
-    const response = await fetch(url, { signal: AbortSignal.timeout(30000) });
-    if (!response.ok) throw Error("Official NHL identity source unavailable");
-    return response.json();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const response = await fetch(url, {
+          signal: AbortSignal.timeout(30000),
+        });
+        if (response.ok) return await response.json();
+        if (response.status !== 429 && response.status < 500) break;
+      } catch {
+        // Retry transport failures without relaxing identity checks.
+      }
+      if (attempt < 2) await delay(1000 * 2 ** attempt);
+    }
+    throw Error("Official NHL identity source unavailable");
   },
 ) {
   const known = new Set(existing.map((p) => Number(p.nhlApiId)));

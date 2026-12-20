@@ -1,5 +1,11 @@
 "use client";
 
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  NHLScheduleHomeCardSkeleton,
+  NHLStandingsHomeCardSkeleton,
+  PowerRankingsHomeCardSkeleton,
+} from "@gshl-components/skeletons/HomeSkeleton";
 import { ActivityTeamGroup } from "./ActivityTeamGroup";
 import Link from "next/link";
 import { Bell, ChevronRight } from "lucide-react";
@@ -18,9 +24,38 @@ import { FreeAgencyNotice } from "./FreeAgencyNotice";
 import { LineupShameCard } from "./LineupShameCard";
 import { OwnerBriefing } from "./OwnerBriefing";
 
+/** Keep a measured slot in the masonry grid until the card is near the viewport. */
+function DeferredCard({
+  children,
+  fallback,
+}: {
+  children: ReactNode;
+  fallback: ReactNode;
+}) {
+  const slot = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!slot.current || typeof IntersectionObserver === "undefined") {
+      setReady(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          observer.disconnect();
+          setReady(true);
+        }
+      },
+      { rootMargin: "240px 0px" },
+    );
+    observer.observe(slot.current);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={slot}>{ready ? children : fallback}</div>;
+}
+
 export function HomeContent() {
   const view = useHomeDashboard();
-  const owner = view.owner.data;
   return (
     <main
       aria-labelledby="home-dashboard-heading"
@@ -35,7 +70,7 @@ export function HomeContent() {
         ) : view.season ? (
           <HomeScoreboard
             seasonId={view.season.id}
-            ownerTeamId={owner?.team?.id}
+            ownerTeamId={view.ownerTeamId}
           />
         ) : (
           <p className="py-4 text-sm text-slate-500">
@@ -55,7 +90,14 @@ export function HomeContent() {
             <WeeklyEditionHomeCard />
           </div>
         </section>
-        {view.season ? <StandingsPreview seasonId={view.season.id} /> : null}
+        {view.season ? (
+          <StandingsPreview
+            seasonId={view.season.id}
+            selectedSeason={view.season}
+            groups={view.conferenceStandings}
+            isLoading={view.standingsLoading}
+          />
+        ) : null}
         {view.attention.length ? (
           <section
             aria-label="Needs attention"
@@ -78,13 +120,18 @@ export function HomeContent() {
           </section>
         ) : null}
         <OwnerBriefing view={view} />
-        {!view.owner.isLoading &&
+        {!view.ownerLoading &&
         !view.matchup &&
         view.draftSeason?.draftStartAt ? (
           <DraftHubCard season={view.draftSeason} />
         ) : null}
-        <FreeAgencyNotice />
+        {view.isUfaOpen ? <FreeAgencyNotice /> : null}
 
+        {view.season ? (
+          <DeferredCard fallback={<PowerRankingsHomeCardSkeleton />}>
+            <PowerRankingsHomeCard seasonId={view.season.id} />
+          </DeferredCard>
+        ) : null}
         <section
           aria-labelledby="rundown-updates-heading"
           className="gshl-section"
@@ -106,7 +153,7 @@ export function HomeContent() {
                   <ActivityTeamGroup
                     group={group}
                     href={view.teamHref(group.teamId)}
-                    ownId={owner?.team?.id}
+                    ownId={view.ownerTeamId}
                     opponentId={view.matchup?.opponent?.id}
                   />
                 </li>
@@ -118,18 +165,25 @@ export function HomeContent() {
             </p>
           )}
         </section>
-        {view.season ? (
-          <PowerRankingsHomeCard seasonId={view.season.id} />
-        ) : null}
         <HockeyQuickLinksCard />
-        <NHLScheduleHomeCard />
+        <DeferredCard fallback={<NHLScheduleHomeCardSkeleton />}>
+          <NHLScheduleHomeCard />
+        </DeferredCard>
         {view.season ? (
-          <NHLStandingsHomeCard
-            seasonId={view.season.id}
-            seasonYear={view.season.year}
-          />
+          <DeferredCard fallback={<NHLStandingsHomeCardSkeleton />}>
+            <NHLStandingsHomeCard
+              seasonId={view.season.id}
+              seasonYear={view.season.year}
+            />
+          </DeferredCard>
         ) : null}
-        {view.season ? <LineupShameCard seasonId={view.season.id} /> : null}
+        {view.season ? (
+          <DeferredCard
+            fallback={<div aria-hidden="true" className="min-h-48" />}
+          >
+            <LineupShameCard seasonId={view.season.id} />
+          </DeferredCard>
+        ) : null}
       </MasonryGrid>
     </main>
   );

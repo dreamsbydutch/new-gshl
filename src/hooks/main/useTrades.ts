@@ -1,5 +1,5 @@
 "use client";
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { TradeFormInput, TradeSubmission } from "@gshl-lib/types/trades";
@@ -22,9 +22,11 @@ export function useTrades(
   input: TradeFormInput,
   review: TradeFormInput | null,
 ) {
+  const { isAuthenticated } = useConvexAuth();
   const catalog = useQuery(
     api.trades.catalog,
-    input.seasonId &&
+    isAuthenticated &&
+      input.seasonId &&
       input.teamAId &&
       input.teamBId &&
       input.teamAId !== input.teamBId
@@ -38,7 +40,7 @@ export function useTrades(
   );
   const preview = useQuery(
     api.trades.preview,
-    review ? tradeArgs(review) : "skip",
+    isAuthenticated && review ? tradeArgs(review) : "skip",
   );
   const record = useDomainMutation(
     api.trades.record,
@@ -48,5 +50,21 @@ export function useTrades(
       expectedVersion: args.expectedVersion,
     }),
   );
-  return { catalog, preview, record };
+  const issuePicks = useDomainMutation(
+    api.trades.issueFuturePicks,
+    (args: {
+      activeSeasonId: string;
+      year: string;
+      startDate?: string;
+      endDate?: string;
+    }) => ({ ...args, activeSeasonId: args.activeSeasonId as Id<"seasons"> }),
+  );
+  return { catalog, preview, record, issuePicks };
+}
+
+export function useRecentTrades(seasonId?: string, limit = 25) {
+  return useQuery(
+    api.trades.recent,
+    seasonId ? { seasonId: seasonId as Id<"seasons">, limit } : "skip",
+  );
 }

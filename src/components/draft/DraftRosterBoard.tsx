@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { MonitorUp } from "lucide-react";
@@ -405,7 +406,11 @@ export function CompactBestAvailableTable({
             <th className="whitespace-nowrap px-0.5 py-0 text-left">Player</th>
             <th className="whitespace-nowrap px-0.5 py-0">Pos</th>
             {statColumns.map(([, label]) => (
-              <th key={label} className="px-px py-0 text-right">
+              <th
+                data-stat-group={statGroup(label)}
+                key={label}
+                className="px-px py-0 text-right"
+              >
                 {label}
               </th>
             ))}
@@ -471,6 +476,7 @@ export function CompactBestAvailableTable({
                 </td>
                 {statColumns.map(([key]) => (
                   <td
+                    data-stat-group={statGroup(key)}
                     key={key}
                     className="px-px py-0 text-right align-top tabular-nums text-slate-600"
                   >

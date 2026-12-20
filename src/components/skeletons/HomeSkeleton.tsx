@@ -173,8 +173,8 @@ export function HomeSkeleton() {
               <Skeleton key={index} className="mx-auto h-11 w-full max-w-sm" />
             ))}
           </section>
-          <LeagueActivityCardSkeleton />
           <PowerRankingsHomeCardSkeleton />
+          <LeagueActivityCardSkeleton />
           <NHLScheduleHomeCardSkeleton />
           <NHLStandingsHomeCardSkeleton />
           <section

@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import Link from "next/link";
@@ -62,6 +63,11 @@ function Countdown({ deadlineAt }: { deadlineAt: number }) {
   );
 }
 
+const ufaColumns = (goalie: boolean) =>
+  goalie
+    ? ["GP", "W", "GAA", "SVP", "GA", "SV", "SA", "SO", "QS", "RBS"]
+    : ["GP", "G", "A", "P", "PPP", "SOG", "HIT", "BLK", "PM", "PIM"];
+
 function PlayerRows({
   players,
   showStats,
@@ -120,45 +126,15 @@ function PlayerRows({
               {formatMoney(player.salary)}
             </td>
             {showStats
-              ? goalie
-                ? [
-                    "GP",
-                    "W",
-                    "GA",
-                    "GAA",
-                    "SV",
-                    "SA",
-                    "SVP",
-                    "SO",
-                    "QS",
-                    "RBS",
-                  ].map((key) => (
-                    <td
-                      key={key}
-                      className={`whitespace-nowrap text-[9px] sm:px-2 sm:py-3 sm:text-xs ${mobileCellPadding}`}
-                    >
-                      {formatUfaStat(stats, key as keyof typeof stats)}
-                    </td>
-                  ))
-                : [
-                    "GP",
-                    "G",
-                    "A",
-                    "P",
-                    "PM",
-                    "PIM",
-                    "PPP",
-                    "SOG",
-                    "HIT",
-                    "BLK",
-                  ].map((key) => (
-                    <td
-                      key={key}
-                      className={`whitespace-nowrap text-[9px] sm:px-2 sm:py-3 sm:text-xs ${mobileCellPadding}`}
-                    >
-                      {formatUfaStat(stats, key as keyof typeof stats)}
-                    </td>
-                  ))
+              ? ufaColumns(goalie).map((key) => (
+                  <td
+                    data-stat-group={statGroup(key)}
+                    key={key}
+                    className={`whitespace-nowrap text-[9px] sm:px-2 sm:py-3 sm:text-xs ${mobileCellPadding}`}
+                  >
+                    {formatUfaStat(stats, key as keyof typeof stats)}
+                  </td>
+                ))
               : null}
             {showOffers ? (
               <td className={`sm:px-2 sm:py-3 ${mobileCellPadding}`}>
@@ -207,9 +183,7 @@ function PlayerTable({
       </div>
     );
   }
-  const statHeaders = hasGoalies
-    ? ["GP", "W", "GA", "GAA", "SV", "SA", "SV%", "SO", "QS", "RBS"]
-    : ["GP", "G", "A", "P", "+/−", "PIM", "PPP", "SOG", "HIT", "BLK"];
+  const statHeaders = ufaColumns(hasGoalies);
   const mobileCellPadding = showStats ? "px-1 py-1" : "px-0.5 py-0.5";
   return (
     <TableViewport
@@ -246,11 +220,16 @@ function PlayerTable({
             {showStats
               ? statHeaders.map((header) => (
                   <th
+                    data-stat-group={statGroup(header)}
                     key={header}
                     scope="col"
                     className={`whitespace-nowrap sm:px-2 sm:py-3 ${mobileCellPadding}`}
                   >
-                    {header}
+                    {header === "PM"
+                      ? "+/\u2212"
+                      : header === "SVP"
+                        ? "SV%"
+                        : header}
                   </th>
                 ))
               : null}

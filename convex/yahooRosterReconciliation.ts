@@ -1,6 +1,8 @@
+import { invalidateDay } from "./lib/activityDays";
 import { v } from "convex/values";
 import { mutation } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { requireServerSecret } from "./lib/auth";
 import { verifyPlayerDayRemoval } from "./lib/verifiedPlayerDayRemoval";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
 
@@ -14,11 +16,7 @@ export const removeSupersededDays = mutation({
     expected: v.array(v.record(v.string(), v.any())),
   },
   handler: async (ctx, args) => {
-    if (
-      !process.env.CONVEX_SERVER_SECRET ||
-      args.serverSecret !== process.env.CONVEX_SERVER_SECRET
-    )
-      throw new Error("Unauthorized server request");
+    requireServerSecret(args.serverSecret);
     if (!/^[a-f0-9]{64}$/.test(args.backupSha256) || args.expected.length > 25)
       throw new Error(
         "A verified backup digest and at most 25 rows are required.",
@@ -39,6 +37,11 @@ export const removeSupersededDays = mutation({
       verifyPlayerDayRemoval(actual, expected, args.seasonId, args.date);
       ids.push(id);
     }
+    if (ids.length)
+      await invalidateDay(ctx.db, "playerDayStatLines", {
+        seasonId: args.seasonId,
+        date: args.date,
+      });
     for (const id of ids) {
       await syncPlayerDayPerformanceIndex(
         ctx.db,

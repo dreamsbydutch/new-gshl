@@ -79,9 +79,8 @@ export function decryptTokens(value: string, secret: string): YahooTokens {
   }
 }
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+import { isRecord } from "../../src/lib/utils/core/data";
+export { isRecord };
 
 export function parseTokens(
   value: unknown,

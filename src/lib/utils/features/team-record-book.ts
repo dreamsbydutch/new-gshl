@@ -72,6 +72,30 @@ const PLAYER_AWARD_KEYS = new Set<AwardsListType>([
   AwardsList.PLAYOFF_AS,
 ]);
 
+/** Only award attribution requires totals. Split-only players need no totals. */
+export function recordBookAwardPlayerIds(
+  awards: readonly Pick<PlayerAward, "playerId" | "seasonId" | "award">[],
+  teams: readonly Pick<GSHLTeam, "id" | "seasonId">[],
+  ownerTeamIds: ReadonlySet<string>,
+) {
+  const seasons = new Set(
+    teams
+      .filter((team) => ownerTeamIds.has(String(team.id)))
+      .map((team) => String(team.seasonId)),
+  );
+  return [
+    ...new Set(
+      awards
+        .filter(
+          (award) =>
+            seasons.has(String(award.seasonId)) &&
+            PLAYER_AWARD_KEYS.has(String(award.award) as AwardsListType),
+        )
+        .map((award) => String(award.playerId)),
+    ),
+  ];
+}
+
 const ALL_STAR_AWARD_KEYS = new Set<AwardsListType>([
   AwardsList.FIRST_AS,
   AwardsList.SECOND_AS,

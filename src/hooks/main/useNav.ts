@@ -21,20 +21,6 @@ export function useNav() {
   );
 }
 
-/**
- * Returns only the navigation reset action for callers that do not need the
- * rest of the navigation store state.
- */
-export function useNavigationReset() {
-  const resetNavigation = useNavStore((state) => state.resetNavigation);
-  return { resetNavigation };
-}
-
-export function useSelectedSeasonId() {
-  const selectedSeasonId = useNavStore((state) => state.selectedSeasonId);
-  return { selectedSeasonId };
-}
-
 /** Keep the Stats tab's filters and page when switching primary destinations. */
 export function useStatsNavigation(search?: string) {
   const savedSearch = useNavStore((state) => state.statsSearch);

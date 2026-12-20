@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { planYahooSyncCycle } from "./sync-cycle";
+import {
+  nextNightlyRetry,
+  planYahooSyncCycle,
+  type YahooSyncCheckpoint,
+} from "./sync-cycle";
 
 const scope = { startDate: "2026-09-29", endDate: "2027-04-10" };
 test("late games keep updating from stored lineups through the overnight final pass", () => {
@@ -408,4 +412,39 @@ test("rollover starts at 3am Toronto and final reconciliation waits until noon a
     assert.equal(plan(morning!).morning, false);
     assert.equal(plan(noon!).morning, true);
   }
+});
+
+test("season retries back off independently of five-minute live updates", () => {
+  const checkpoint: YahooSyncCheckpoint = {};
+  const date = "2026-10-06";
+  const now = new Date("2026-10-07T05:05:00Z");
+  for (const minutes of [5, 15, 30, 60, 60]) {
+    checkpoint.nightlyRetry = nextNightlyRetry(checkpoint, date, now.getTime());
+    assert.equal(
+      checkpoint.nightlyRetry.retryAt - now.getTime(),
+      minutes * 60000,
+    );
+  }
+  const input = {
+    ...scope,
+    now,
+    checkpoint,
+    previousGames: [],
+    games: [{ gameState: "LIVE", gameScheduleState: "OK" }],
+  };
+  const plan = planYahooSyncCycle(input);
+  assert.equal(plan.refreshIntervalMinutes, 5);
+  assert.equal(plan.refreshNhl, true);
+  assert.equal(plan.nightlyDate, null);
+  assert.equal(
+    planYahooSyncCycle({
+      ...input,
+      now: new Date(checkpoint.nightlyRetry!.retryAt),
+    }).nightlyDate,
+    date,
+  );
+  assert.equal(
+    nextNightlyRetry(checkpoint, "2026-10-07", now.getTime()).failures,
+    1,
+  );
 });

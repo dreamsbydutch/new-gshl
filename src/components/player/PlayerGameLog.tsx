@@ -1,32 +1,28 @@
 "use client";
-import { Component, type ReactNode } from "react";
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
+import { type ReactNode } from "react";
+import { ErrorBoundary } from "@gshl-ui";
 import { usePlayerGameRatings } from "@gshl-hooks/main/usePlayerStats";
 import { usePlayerGameLog } from "@gshl-hooks/main/usePlayerGameLog";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import type { Season } from "@gshl-types";
 import { playerGameLogColumns } from "@gshl-utils/features/player-game-log";
-export class GameLogBoundary extends Component<{ children: ReactNode }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? (
-      <div role="alert" className="text-sm text-slate-600">
-        Game logs could not be loaded.{" "}
-        <button
-          type="button"
-          className="underline"
-          onClick={() => this.setState({ failed: false })}
-        >
-          Try again
-        </button>
-      </div>
-    ) : (
-      this.props.children
-    );
-  }
+export function GameLogBoundary({ children }: { children: ReactNode }) {
+  return (
+    <ErrorBoundary
+      fallback={(_error, reset) => (
+        <div role="alert" className="text-sm text-slate-600">
+          Game logs could not be loaded.{" "}
+          <button type="button" className="underline" onClick={reset}>
+            Try again
+          </button>
+        </div>
+      )}
+    >
+      {children}
+    </ErrorBoundary>
+  );
 }
 
 export function PlayerGameLog({
@@ -64,11 +60,14 @@ export function PlayerGameLog({
     );
   const { seasonId, gameLog } = query.data;
   const columns = playerGameLogColumns(seasonId, seasons, goalie);
-  const displayColumns = [
-    ...columns.filter(({ field }) => field !== "PM" && field !== "PIM"),
-    { field: "TOI", label: "TOI" } as const,
-    ...columns.filter(({ field }) => field === "PM" || field === "PIM"),
-  ];
+  const displayColumns = groupStats(
+    [
+      ...columns.filter(({ field }) => field !== "PM" && field !== "PIM"),
+      { field: "TOI", label: "TOI" } as const,
+      ...columns.filter(({ field }) => field === "PM" || field === "PIM"),
+    ],
+    (column) => column.field,
+  );
   return (
     <section className="space-y-3">
       <h3 className="text-lg font-semibold">
@@ -98,7 +97,12 @@ export function PlayerGameLog({
                 ...displayColumns.map((column) => column.label),
                 "Rating",
               ].map((label) => (
-                <th scope="col" key={label} className="px-2 py-2">
+                <th
+                  data-stat-group={statGroup(label)}
+                  scope="col"
+                  key={label}
+                  className="px-2 py-2"
+                >
                   {label}
                 </th>
               ))}
@@ -168,7 +172,11 @@ export function PlayerGameLog({
                     </span>
                   </td>
                   {displayColumns.map((column) => (
-                    <td key={column.field} className="px-2 py-1.5 tabular-nums">
+                    <td
+                      data-stat-group={statGroup(column.field)}
+                      key={column.field}
+                      className="px-2 py-1.5 tabular-nums"
+                    >
                       {column.field === "TOI"
                         ? game.didNotPlay
                           ? "-"
@@ -179,7 +187,10 @@ export function PlayerGameLog({
                           ).replace("—", "-")}
                     </td>
                   ))}
-                  <td className="px-2 py-1.5 tabular-nums">
+                  <td
+                    data-stat-group="rating"
+                    className="px-2 py-1.5 tabular-nums"
+                  >
                     {formatPlayerProfileStat(
                       game.didNotPlay ? null : ratings.get(game.gameDate),
                       1,

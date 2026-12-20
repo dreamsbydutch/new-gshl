@@ -1,9 +1,12 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
+import { invalidateDay } from "./lib/activityDays";
+import { requireServerSecret } from "./lib/auth";
 import { ratingSeasonYear } from "./lib/ratingSeasonYear";
 import {
   gshlPerformanceRating,
   MARKET_RATING_VERSION,
 } from "../src/lib/utils/domain/gshl-performance-rating";
+import { query } from "./_generated/server";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import { normalizeTimestampFields } from "./lib/timestamps";
@@ -87,12 +90,76 @@ function diagnosticValue(value: unknown): string {
   return value === null || value === undefined ? "" : JSON.stringify(value);
 }
 
-function requireServerSecret(serverSecret: string) {
-  const expected = process.env.CONVEX_SERVER_SECRET;
-  if (!expected || serverSecret !== expected) {
-    throw new Error("Unauthorized server request");
-  }
+function dailyIdentity(player: Record<string, unknown> & { _id: string }) {
+  const {
+    fullName,
+    firstName,
+    lastName,
+    nhlApiId,
+    nhlTeam,
+    nhlPos,
+    posGroup,
+    isActive,
+  } = player;
+  return {
+    id: player._id,
+    fullName,
+    firstName,
+    lastName,
+    nhlApiId,
+    nhlTeam,
+    nhlPos,
+    posGroup,
+    isActive,
+  };
 }
+
+export const dailyPlayers = query({
+  args: {
+    serverSecret: v.string(),
+    playerIds: v.array(v.id("players")),
+    nhlIds: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    requireServerSecret(args.serverSecret);
+    if (
+      args.playerIds.length + args.nhlIds.length > 100 ||
+      args.nhlIds.some((id) => !id.trim())
+    )
+      throw new Error("Invalid daily player scope");
+    const [roster, participants] = await Promise.all([
+      Promise.all(args.playerIds.map((id) => ctx.db.get(id))),
+      Promise.all(
+        args.nhlIds.map((id) =>
+          ctx.db
+            .query("players")
+            .withIndex("by_nhlApiId", (q) => q.eq("nhlApiId", id))
+            .take(2),
+        ),
+      ),
+    ]);
+    // Two matches are sufficient to flag an ambiguous official ID.
+    return [...roster, ...participants.flat()].flatMap((row) =>
+      row ? [dailyIdentity(row)] : [],
+    );
+  },
+});
+
+export const unlinkedDailyPlayers = query({
+  args: { serverSecret: v.string(), cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, args) => {
+    requireServerSecret(args.serverSecret);
+    // The optional string index sorts missing and null before the empty string.
+    const page = await ctx.db
+      .query("players")
+      .withIndex("by_nhlApiId", (q) => q.lte("nhlApiId", ""))
+      .paginate({ cursor: args.cursor, numItems: 150 });
+    return {
+      items: page.page.map(dailyIdentity),
+      nextCursor: page.isDone ? null : page.continueCursor,
+    };
+  },
+});
 
 export const listWeekRows = queryGeneric({
   args: {
@@ -121,8 +188,10 @@ export const listWeekRows = queryGeneric({
         );
     const page = await scoped.paginate({
       cursor: args.cursor,
-      numItems: 50,
+      numItems: args.table === "playerDayStatLines" ? 150 : 50,
     });
+    if (page.page.some((row) => row.seasonId !== args.seasonId))
+      throw Error("Week rows do not belong to the requested season");
     return {
       items: page.page.map(
         (row: Record<string, unknown> & { _id: string }) => ({
@@ -332,6 +401,17 @@ export const upsertAggregateRows = mutationGeneric({
             return range;
           })
           .first()) as unknown as { _id: string } | null;
+        await invalidateDay(
+          // Generic maintenance mutations use the same deployment schema.
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+          ctx.db,
+          args.table,
+          existing ?? undefined,
+          {
+            ...existing,
+            ...doc,
+          },
+        );
         if (existing) {
           await ctx.db.patch(
             existing._id as never,
@@ -385,6 +465,13 @@ export const deleteAggregateRows = mutationGeneric({
       if (!normalizedId) continue;
       const row = (await ctx.db.get(normalizedId as never)) as unknown;
       if (!row) continue;
+      await invalidateDay(
+        // Generic maintenance mutations use the same deployment schema.
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+        ctx.db,
+        args.table,
+        row as Record<string, unknown>,
+      );
       await ctx.db.delete(normalizedId as never);
       deleted += 1;
     }

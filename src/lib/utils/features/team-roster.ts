@@ -1,9 +1,15 @@
+import {
+  rosterGrades,
+  type NhlOverall,
+  type RosterGrade,
+} from "./roster-grades";
+import { contractOutlook } from "./contract-outlook";
 import { playerRatingTier } from "./player-rating-tiers";
 import type { Contract, GSHLTeam, Player } from "@gshl-types";
 import { ContractStatus, RosterPosition } from "../domain/constants";
 import { CAP_CEILING } from "./contract-table";
 import { isPlayingContract } from "../domain/contracts";
-import { normalizeDateOnlyValue, toNumber } from "../core";
+import { normalizeDateOnlyValue, toNullableNumber, toNumber } from "../core";
 import type {
   TeamRosterProps,
   PlayerCardProps,
@@ -30,41 +36,6 @@ export function getRatingColorClass(rank: number | null) {
 
 export function getRosterRatingClass(rank: Player["seasonRk"]) {
   return getRatingColorClass(rank ?? null);
-}
-
-export const contractStyles = {
-  term: {
-    label: "Signed beyond this season",
-    shade: "bg-green-50",
-    border: "border-green-300",
-    text: "text-emerald-800",
-  },
-  RFA: {
-    label: "Pending RFA",
-    shade: "bg-orange-50",
-    border: "border-orange-300",
-    text: "text-orange-700",
-  },
-  UFA: {
-    label: "Pending UFA",
-    shade: "bg-red-50",
-    border: "border-red-300",
-    text: "text-red-700",
-  },
-  expiring: {
-    label: "Expiring",
-    shade: "bg-slate-100",
-    border: "border-slate-300",
-    text: "text-slate-700",
-  },
-} as const;
-
-export function contractOutlook(years: number | null, status?: string | null) {
-  if (years == null) return undefined;
-  if (years > 1) return contractStyles.term;
-  if (status === ContractStatus.RFA) return contractStyles.RFA;
-  if (status === ContractStatus.UFA) return contractStyles.UFA;
-  return contractStyles.expiring;
 }
 
 export function rosterContractOutlook(
@@ -165,32 +136,23 @@ export function withNhlOveralls(
   previous: readonly NhlOverall[],
 ): Player[] | undefined {
   if (!players) return undefined;
-  const grades = new Map<string, number>();
-  for (const row of previous) {
-    const grade = toNullableNumber(row.overallRating);
-    if (grade !== null) grades.set(row.playerId, grade);
-  }
-  for (const row of current) {
-    const grade = toNullableNumber(row.overallRating);
-    if (grade !== null) grades.set(row.playerId, grade);
-  }
-  const ranks = new Map<number, number>();
-  [...grades.values()]
-    .sort((a, b) => b - a)
-    .forEach((grade, index) => {
-      if (!ranks.has(grade)) ranks.set(grade, index + 1);
-    });
-  return players.map((player) => {
-    const overallRating = grades.get(player.id) ?? null;
+  return withRosterGrades(players, rosterGrades(current, previous));
+}
+
+export function withRosterGrades(
+  players: Player[] | undefined,
+  published: readonly RosterGrade[],
+) {
+  const grades = new Map(published.map((row) => [row.playerId, row]));
+  return players?.map((player) => {
+    const grade = grades.get(player.id);
     return {
       ...player,
-      overallRating,
-      overallRk: overallRating === null ? null : ranks.get(overallRating),
+      overallRating: grade?.overallRating ?? null,
+      overallRk: grade?.overallRk ?? null,
     };
   });
 }
-
-type NhlOverall = { playerId: string; overallRating?: string | number | null };
 
 export function buildCurrentRoster(
   players: Player[] | undefined,
@@ -370,17 +332,3 @@ export const buildTeamLineup = (
     ],
   ];
 };
-
-/**
- * Converts nullable numeric inputs into finite numbers or null.
- */
-function toNullableNumber(
-  value: string | number | null | undefined,
-): number | null {
-  if (value === null || value === undefined || value === "") {
-    return null;
-  }
-
-  const parsed = toNumber(value, Number.NaN);
-  return Number.isFinite(parsed) ? parsed : null;
-}

@@ -255,6 +255,63 @@ export default defineSchema({
       }),
     ),
   }).index("by_team_week", ["teamId", "weekId"]),
+  transactionLookups: defineTable({
+    seasonId: v.id("seasons"),
+    bucket: v.number(),
+    latest: v.id("yahooTransactions"),
+    players: v.array(
+      v.object({
+        playerId: v.id("players"),
+        ids: v.array(v.id("yahooTransactions")),
+      }),
+    ),
+  }).index("by_season_bucket", ["seasonId", "bucket"]),
+  activityDays: defineTable({
+    seasonId: v.id("seasons"),
+    date: v.string(),
+    rows: v.array(
+      v.object({
+        id: v.id("playerDayStatLines"),
+        playerId: v.id("players"),
+        gshlTeamId: v.id("teams"),
+        add: v.boolean(),
+      }),
+    ),
+  }).index("by_season_date", ["seasonId", "date"]),
+  lineupTotals: defineTable({
+    seasonId: v.id("seasons"),
+    through: v.string(),
+    teams: v.array(
+      v.object({
+        gshlTeamId: v.id("teams"),
+        GP: v.number(),
+        GS: v.number(),
+        MS: v.number(),
+        BS: v.number(),
+      }),
+    ),
+  }).index("by_season", ["seasonId"]),
+  nhlPeerRanks: defineTable({
+    seasonId: v.id("seasons"),
+    position: v.string(),
+    fields: v.array(
+      v.object({ field: v.string(), values: v.array(v.number()) }),
+    ),
+  }).index("by_season_position", ["seasonId", "position"]),
+  rankingSnapshots: defineTable({
+    key: v.string(),
+    publishedAt: v.number(),
+    payload: v.union(
+      v.array(
+        v.object({
+          playerId: v.string(),
+          overallRating: v.number(),
+          overallRk: v.number(),
+        }),
+      ),
+      v.object({ rankings: v.array(v.any()) }),
+    ),
+  }).index("by_key", ["key"]),
   yahooTransactions: defineTable({
     transactionId: v.string(),
     seasonId: v.id("seasons"),
@@ -293,6 +350,7 @@ export default defineSchema({
       }),
     ),
   })
+    .index("by_seasonId", ["seasonId"])
     .index("by_transactionId", ["transactionId"])
     .index("by_seasonId_date", ["seasonId", "date"])
     .index("by_seasonId_kind_date", ["seasonId", "kind", "date"])

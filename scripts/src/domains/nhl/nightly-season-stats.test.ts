@@ -185,7 +185,7 @@ test("team records join official IDs to tricode and reconcile completed schedule
 test("public source rechecks schedule and rejects report lag before any publication", async () => {
   const x = fixture(),
     g = {
-      id: 1,
+      id: 2025020001,
       season,
       gameType: 2,
       gameState: "OFF",
@@ -209,18 +209,19 @@ test("public source rechecks schedule and rejects report lag before any publicat
               ? x.goalieGames
               : x.goalies
             : p.endsWith("/team/summary")
-              ? x.teams
+              ? u.searchParams.get("isGame") === "true"
+                ? x.teams.map(team => ({...team, gameId: g.id}))
+                : x.teams
               : p.endsWith("/team")
                 ? x.directory
-                : p.endsWith("/game")
-                  ? [{ id: 1, season, gameType: 2, gameStateId: 7 }]
-                  : null;
+                : null;
     if (!rows) throw Error("Unexpected test URL");
     return { data: rows, total: rows.length };
   };
   // Official per-game reports omit seasonId; the season-scoped completed-game
   // ledger supplies that join, independently of the season-summary identity.
   x.goalieGames.forEach((r) => {
+    r.gameId = g.id;
     delete (r as Record<string, unknown>).seasonId;
   });
   const result = await fetchNightlyNhlSnapshot("2025-10-20", season, {

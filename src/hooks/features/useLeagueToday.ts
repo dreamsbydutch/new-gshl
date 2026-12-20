@@ -1,16 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
-import { leagueDay } from "@gshl-utils/core/league-day";
-export function useLeagueToday() {
-  const [today, setToday] = useState(() => leagueDay());
+import { getTorontoDate } from "@gshl-utils/domain/contracts";
+export function useLeagueToday(
+  formatDate: (date: Date) => string = getTorontoDate,
+) {
+  const [today, setToday] = useState(() => formatDate(new Date()));
   useEffect(() => {
-    const refresh = () => setToday(leagueDay());
+    const refresh = () => setToday(formatDate(new Date()));
     const timer = setInterval(refresh, 30_000);
     window.addEventListener("focus", refresh);
     return () => {
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
+  }, [formatDate]);
   return today;
 }

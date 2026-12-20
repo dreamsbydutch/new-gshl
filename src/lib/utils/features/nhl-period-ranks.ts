@@ -32,6 +32,12 @@ export const periodRanksSchema = z.object({
   metrics: z.record(periodMetricSchema),
 });
 
+export const rollingRanksSchema = z.object({
+  week: periodRanksSchema.nullable(),
+  fortnight: periodRanksSchema.nullable(),
+  month: periodRanksSchema.nullable(),
+});
+
 export function periodRating(
   peers: readonly { id: number; stats: Record<string, number | null> }[],
   playerId: number,

@@ -4,18 +4,7 @@ import type {
   UfaPublicOffer,
   UfaPublicState,
 } from "@gshl-types";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function toStringValue(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "boolean") {
-    return String(value);
-  }
-  return "";
-}
+import { isRecord, toStringValue } from "../core/data";
 
 function toNumberValue(value: unknown): number {
   const number = Number(value);

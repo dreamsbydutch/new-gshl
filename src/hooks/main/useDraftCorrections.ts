@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type {
@@ -33,13 +33,18 @@ function toDraftCorrectionWriteArgs(
 }
 
 export function useDraftCorrections(seasonId: string, pickId?: string) {
+  const { isAuthenticated } = useConvexAuth();
   const data = useQuery(
     api.draft.adminPicks,
-    seasonId ? { seasonId: seasonId as Id<"seasons"> } : "skip",
+    isAuthenticated && seasonId
+      ? { seasonId: seasonId as Id<"seasons"> }
+      : "skip",
   );
   const history = useQuery(
     api.draft.correctionHistory,
-    pickId ? { pickId: pickId as Id<"draftPicks"> } : "skip",
+    isAuthenticated && pickId
+      ? { pickId: pickId as Id<"draftPicks"> }
+      : "skip",
   );
   const mutation = useDomainMutation(
     api.draft.correctPicks,

@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v, type Infer } from "convex/values";
+import { requireServerSecret } from "./lib/auth";
 import {
   nightlyPlayerFields,
   nightlyTeamFields,
@@ -16,11 +17,7 @@ const MODEL = "nhl-hockey-overall-reviewed-v1";
 type Row = Record<string, unknown>;
 const playerFields = v.object(nightlyPlayerFields);
 function authorize(secret: string) {
-  if (
-    !process.env.CONVEX_SERVER_SECRET ||
-    secret !== process.env.CONVEX_SERVER_SECRET
-  )
-    throw Error("Unauthorized NHL refresh");
+  requireServerSecret(secret, "Unauthorized NHL refresh");
 }
 function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
@@ -35,6 +32,35 @@ function population(rows: readonly Row[]) {
   return stable(
     [...rows].sort((a, b) => String(a._id).localeCompare(String(b._id))),
   );
+}
+
+// Compare the complete snapshot without sorting and serializing every nested
+// field twice per batch. Object key order is irrelevant, array order matters.
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a))
+    return Array.isArray(b) && a.length === b.length &&
+      a.every((value: unknown, index) => sameValue(value, b[index]));
+  if (Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  for (const key of keys) {
+    if (!Object.hasOwn(b, key) || !sameValue((a as Row)[key], (b as Row)[key]))
+      return false;
+  }
+  return true;
+}
+
+function sameStatsPopulation(current: Row[], expected: unknown[]) {
+  if (current.length !== expected.length) return false;
+  const remaining = new Map(current.map(row => [row._id, row]));
+  for (const row of expected) {
+    if (!row || typeof row !== "object" || !("_id" in row)) return false;
+    if (!sameValue(remaining.get(row._id), row)) return false;
+    remaining.delete(row._id);
+  }
+  return remaining.size === 0;
 }
 
 const officialIdentity = v.object({
@@ -333,9 +359,12 @@ export const refreshBatch = mutation({
     if (
       current.length > 2000 ||
       args.expectedStatsPopulation.length > 2000 ||
-      population(current) !== population(args.expectedStatsPopulation)
+      !sameStatsPopulation(current, args.expectedStatsPopulation)
     )
       throw Error("NHL category population snapshot changed");
+    const byPlayer = new Map<string, (typeof current)[number] | null>();
+    for (const row of current)
+      byPlayer.set(row.playerId, byPlayer.has(row.playerId) ? null : row);
     const plans: {
       table: "playerNhlStatLines" | "nhlTeamSeasonStatLines";
       id: string | null;
@@ -353,11 +382,11 @@ export const refreshBatch = mutation({
         .take(2);
       if (players.length !== 1 || players[0]!._id !== entry.playerId)
         throw Error("Missing or ambiguous canonical NHL player");
-      const matches = current.filter((row) => row.playerId === entry.playerId);
-      if (matches.length > 1)
+      const existing = byPlayer.get(entry.playerId);
+      if (existing === null)
         throw Error("Duplicate canonical NHL season stat line");
-      const row = matches[0] ?? null;
-      if (stable(row) !== stable(entry.expectedRow))
+      const row = existing ?? null;
+      if (!sameValue(row, entry.expectedRow))
         throw Error("NHL player row snapshot changed");
       if (
         row?.nhlStatsSourceFetchedAt &&

@@ -5,6 +5,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
+import { requireServerSecret } from "./lib/auth";
 import { nhlContractObservation } from "./lib/nhlContractFields";
 import {
   changedNhlContractFields,
@@ -18,12 +19,7 @@ const args = {
 type Observation = Infer<typeof nhlContractObservation>;
 
 function authorize(secret: string) {
-  if (
-    !process.env.CONVEX_SERVER_SECRET ||
-    secret !== process.env.CONVEX_SERVER_SECRET
-  ) {
-    throw new Error("Unauthorized server request");
-  }
+  requireServerSecret(secret);
 }
 
 async function plan(ctx: QueryCtx, rows: Observation[]) {

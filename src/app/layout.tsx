@@ -4,6 +4,8 @@ import { GeistMono } from "geist/font/mono";
 
 import "@gshl-styles";
 
+import { auth } from "@gshl-auth";
+import { env } from "@gshl-env";
 import { cn } from "@gshl-utils";
 import { AppShell } from "@gshl-nav";
 import { AuthProvider } from "@gshl-components/auth";
@@ -27,9 +29,11 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const session = env.AUTH_SECRET ? await auth() : null;
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -50,7 +54,7 @@ export default function RootLayout({
           "font-sans antialiased",
         )}
       >
-        <AuthProvider>
+        <AuthProvider session={session}>
           <ConvexClientProvider>
             <AppShell>{children}</AppShell>
             <Toaster />

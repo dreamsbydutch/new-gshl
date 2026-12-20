@@ -12,7 +12,7 @@ import {
   validateSchedule,
 } from "../src/lib/utils/features/schedule-builder";
 import type { PairHistory } from "../src/lib/types/schedule-builder";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   projectWeeklyScheduleMatchups,
   projectWeeklyScheduleTeam,
@@ -21,7 +21,6 @@ import {
   projectTeamScheduleRows,
   projectTeamScheduleTeam,
 } from "./lib/teamScheduleProjection";
-import { projectMatchupTeamWeekStats } from "./lib/matchupProjection";
 import { toUtcTimestamp, utcTimestampToDateKey } from "./lib/timestamps";
 import {
   validateCalendarDates,
@@ -504,15 +503,18 @@ export const publishBuilderSchedule = mutation({
  * The indexed matchup read and related point reads keep both the payload and
  * the query's reactive dependency set bounded to the selected week.
  */
-export const weeklySchedule = query({
-  args: {
-    seasonId: v.id("seasons"),
-    weekId: v.id("weeks"),
-  },
-  handler: async (ctx, args) => {
+function weeklyReader(ctx: QueryCtx) {
+  const reads = new Map<string, Promise<unknown>>();
+  function get<
+    T extends "seasons" | "weeks" | "teams" | "franchises" | "conferences",
+  >(id: Id<T>) {
+    if (!reads.has(id)) reads.set(id, ctx.db.get(id));
+    return reads.get(id) as Promise<Doc<T> | null>;
+  }
+  return async (args: { seasonId: Id<"seasons">; weekId: Id<"weeks"> }) => {
     const [season, week] = await Promise.all([
-      ctx.db.get(args.seasonId),
-      ctx.db.get(args.weekId),
+      get(args.seasonId),
+      get(args.weekId),
     ]);
     const today = leagueDay();
     const start = utcTimestampToDateKey(week?.startDate);
@@ -533,7 +535,7 @@ export const weeklySchedule = query({
       ),
     );
     const teamRows = (
-      await Promise.all(referencedTeamIds.map((teamId) => ctx.db.get(teamId)))
+      await Promise.all(referencedTeamIds.map((teamId) => get(teamId)))
     ).filter(present);
 
     const franchiseIds = Array.from(
@@ -543,10 +545,8 @@ export const weeklySchedule = query({
       new Set(teamRows.map((team) => team.confId)),
     );
     const [franchiseRows, conferenceRows] = await Promise.all([
-      Promise.all(franchiseIds.map((franchiseId) => ctx.db.get(franchiseId))),
-      Promise.all(
-        conferenceIds.map((conferenceId) => ctx.db.get(conferenceId)),
-      ),
+      Promise.all(franchiseIds.map((franchiseId) => get(franchiseId))),
+      Promise.all(conferenceIds.map((conferenceId) => get(conferenceId))),
     ]);
     const franchisesById = new Map(
       franchiseRows
@@ -604,6 +604,25 @@ export const weeklySchedule = query({
         ),
       ),
     };
+  };
+}
+
+export const weeklySchedule = query({
+  args: { seasonId: v.id("seasons"), weekId: v.id("weeks") },
+  handler: (ctx, args) => weeklyReader(ctx)(args),
+});
+
+export const scoreboard = query({
+  args: { seasonId: v.id("seasons"), weekIds: v.array(v.id("weeks")) },
+  handler: async (ctx, { seasonId, weekIds }) => {
+    if (weekIds.length > 3) throw new Error("At most three scoreboard weeks");
+    const read = weeklyReader(ctx);
+    return Promise.all(
+      [...new Set(weekIds)].map(async (weekId) => ({
+        weekId,
+        ...(await read({ seasonId, weekId })),
+      })),
+    );
   },
 });
 
@@ -722,49 +741,6 @@ export const teamSchedule = query({
       matchups: projectTeamScheduleRows(matchupRows, weeks),
       teams: projectedTeams,
       seasonCategories: season?.categories ?? [],
-    };
-  },
-});
-
-/** Lazily returns only the two category rows for one expanded schedule item. */
-export const teamScheduleStats = query({
-  args: {
-    seasonId: v.id("seasons"),
-    weekId: v.id("weeks"),
-    homeTeamId: v.id("teams"),
-    awayTeamId: v.id("teams"),
-  },
-  handler: async (ctx, args) => {
-    const [homeStats, awayStats] = await Promise.all([
-      ctx.db
-        .query("teamWeekStatLines")
-        .withIndex("by_seasonId_weekId_gshlTeamId", (q) =>
-          q
-            .eq("seasonId", args.seasonId)
-            .eq("weekId", args.weekId)
-            .eq("gshlTeamId", args.homeTeamId),
-        )
-        .order("desc")
-        .first(),
-      ctx.db
-        .query("teamWeekStatLines")
-        .withIndex("by_seasonId_weekId_gshlTeamId", (q) =>
-          q
-            .eq("seasonId", args.seasonId)
-            .eq("weekId", args.weekId)
-            .eq("gshlTeamId", args.awayTeamId),
-        )
-        .order("desc")
-        .first(),
-    ]);
-
-    return {
-      updatedAt: {
-        home: homeStats ? toUtcTimestamp(homeStats.updatedAt) : null,
-        away: awayStats ? toUtcTimestamp(awayStats.updatedAt) : null,
-      },
-      home: homeStats ? projectMatchupTeamWeekStats(homeStats) : null,
-      away: awayStats ? projectMatchupTeamWeekStats(awayStats) : null,
     };
   },
 });

@@ -28,6 +28,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { config as loadEnv } from "dotenv";
 import { load as loadHtml } from "cheerio";
 import { convexReader } from "@gshl-lib/data/reader";
+import { fetchSeasonModel } from "@gshl-lib/data/convex-store";
 import {
   getArgValue,
   hasFlag,
@@ -614,13 +615,9 @@ function resolveTargetWeeks(
 async function main(): Promise<void> {
   const optionsInput = parseOptions(process.argv.slice(2));
 
-  const [seasons, weeks, teams, matchups, teamWeekRows] = (await Promise.all([
-    convexReader.fetchModel("Season"),
-    convexReader.fetchModel("Week"),
-    convexReader.fetchModel("Team"),
-    convexReader.fetchModel("Matchup"),
-    convexReader.fetchModel("TeamWeekStatLine"),
-  ])) as unknown as [Season[], Week[], Team[], Matchup[], TeamWeekStatLine[]];
+  const seasons = (await convexReader.fetchModel(
+    "Season",
+  )) as unknown as Season[];
 
   const seasonId = optionsInput.seasonId || resolveActiveSeasonId(seasons);
   const options: YahooWeeklyMatchupCheckOptions = {
@@ -635,6 +632,13 @@ async function main(): Promise<void> {
       `[yahoo:check-weekly-matchups] Season ${options.seasonId} was not found.`,
     );
   }
+
+  const [weeks, teams, matchups, teamWeekRows] = (await Promise.all([
+    fetchSeasonModel("Week", options.seasonId),
+    fetchSeasonModel("Team", options.seasonId),
+    fetchSeasonModel("Matchup", options.seasonId),
+    fetchSeasonModel("TeamWeekStatLine", options.seasonId),
+  ])) as unknown as [Week[], Team[], Matchup[], TeamWeekStatLine[]];
 
   const targetWeeks = resolveTargetWeeks(options.seasonId, weeks, options);
   if (targetWeeks.length === 0) {

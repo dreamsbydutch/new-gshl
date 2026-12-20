@@ -1,4 +1,5 @@
 import { ratingSeasonYear } from "./lib/ratingSeasonYear";
+import { requireServerSecret } from "./lib/auth";
 import { mutation } from "./_generated/server";
 import {
   MARKET_RATING_VERSION,
@@ -72,11 +73,7 @@ function authorize(secret: string, table: string, ids: string[]) {
   authorizeBatch(secret, ids);
 }
 function authorizeBatch(secret: string, ids: string[]) {
-  if (
-    !process.env.CONVEX_SERVER_SECRET ||
-    secret !== process.env.CONVEX_SERVER_SECRET
-  )
-    throw Error("Unauthorized rating maintenance");
+  requireServerSecret(secret, "Unauthorized rating maintenance");
   if (ids.length > 100 || new Set(ids).size !== ids.length)
     throw Error("Rating batches require unique IDs and at most 100 rows");
 }

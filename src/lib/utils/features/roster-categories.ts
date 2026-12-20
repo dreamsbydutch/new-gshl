@@ -2,15 +2,6 @@ import { z } from "zod";
 import type { PlayerNHLStatLine } from "@gshl-types";
 import { periodRatings, rankRatings } from "./nhl-period-ranks";
 
-export function cardStatsVisibility(
-  visible: { schedule: boolean; stats: "off" | "stats" | "ranks" },
-  waiversOpen: boolean,
-) {
-  const roster = visible.stats !== "off";
-  const waivers = waiversOpen && (roster || !visible.schedule);
-  return { roster, waivers };
-}
-
 export const categoryPeriods = {
   season: "Season",
   month: "Last month",

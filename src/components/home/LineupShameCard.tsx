@@ -1,11 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { Component, type ReactNode } from "react";
 import { ClipboardX } from "lucide-react";
 import { useLineupShame } from "@gshl-hooks/features/useLineupShame";
 import type { LineupShameTeam } from "@gshl-lib/types/lineup-shame";
-import { Skeleton } from "../ui/SkeletonPrimitive";
+import { ErrorBoundary, Skeleton } from "@gshl-ui";
 
 function TeamMark({ team }: { team: LineupShameTeam }) {
   return team.logoUrl ? (
@@ -26,17 +25,11 @@ function TeamMark({ team }: { team: LineupShameTeam }) {
   );
 }
 
-class LineupShameErrorBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    if (this.state.failed)
-      return (
+export function LineupShameCard({ seasonId }: { seasonId: string }) {
+  return (
+    <ErrorBoundary
+      key={seasonId}
+      fallback={(_error, reset) => (
         <section
           aria-label="Bench of shame"
           role="alert"
@@ -50,22 +43,16 @@ class LineupShameErrorBoundary extends Component<
           </p>
           <button
             type="button"
-            onClick={() => this.setState({ failed: false })}
+            onClick={reset}
             className="mt-3 min-h-11 rounded-md px-3 text-sm font-semibold text-blue-700 hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
           >
             Try again
           </button>
         </section>
-      );
-    return this.props.children;
-  }
-}
-
-export function LineupShameCard({ seasonId }: { seasonId: string }) {
-  return (
-    <LineupShameErrorBoundary key={seasonId}>
+      )}
+    >
       <LineupShamePanel seasonId={seasonId} />
-    </LineupShameErrorBoundary>
+    </ErrorBoundary>
   );
 }
 
@@ -136,7 +123,11 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
                     <th scope="col" className="py-2 text-left">
                       Team
                     </th>
-                    <th scope="col" className="py-1.5 text-center">
+                    <th
+                      data-stat-group="management"
+                      scope="col"
+                      className="py-1.5 text-center"
+                    >
                       <abbr
                         title="Season missed starts"
                         className="no-underline"
@@ -144,7 +135,11 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
                         MS
                       </abbr>
                     </th>
-                    <th scope="col" className="py-1.5 text-center">
+                    <th
+                      data-stat-group="management"
+                      scope="col"
+                      className="py-1.5 text-center"
+                    >
                       Adds
                     </th>
                     <th scope="col" className="py-1.5 pr-1 text-right">
@@ -177,7 +172,10 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
                           </span>
                         </div>
                       </th>
-                      <td className="py-1.5 text-center">
+                      <td
+                        data-stat-group="management"
+                        className="py-1.5 text-center"
+                      >
                         <span
                           className={
                             entry.missedStarts > 0
@@ -197,7 +195,10 @@ function LineupShamePanel({ seasonId }: { seasonId: string }) {
                           </span>
                         ) : null}
                       </td>
-                      <td className="py-1.5 text-center tabular-nums">
+                      <td
+                        data-stat-group="management"
+                        className="py-1.5 text-center tabular-nums"
+                      >
                         {addsByTeam.get(entry.team.id) ?? "\u2014"}
                       </td>
                       <td className="py-1.5 pr-1 text-right">

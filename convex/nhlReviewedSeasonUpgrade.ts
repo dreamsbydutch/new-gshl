@@ -6,21 +6,10 @@ import {
   type nhlStatLineHockeyRating,
 } from "./lib/nhlSeasonValueFields";
 import { validateSeasonValue } from "./nhlSeasonValues";
+import { canonicalEqual as same } from "./lib/canonicalJson";
 import type { Doc } from "./_generated/dataModel";
 
 const MODEL = "nhl-hockey-overall-reviewed-v1";
-function canonical(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
-  if (value && typeof value === "object")
-    return `{${Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([k, v]) => `${JSON.stringify(k)}:${canonical(v)}`)
-      .join(",")}}`;
-  return JSON.stringify(value);
-}
-function same(a: unknown, b: unknown) {
-  return canonical(a) === canonical(b);
-}
 function rows(
   value: unknown[],
   label: string,

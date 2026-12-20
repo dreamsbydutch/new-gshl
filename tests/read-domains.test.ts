@@ -3,7 +3,6 @@ import {
   useDraftHubStatus,
   useDraftHubState,
 } from "../src/hooks/main/useDraftHub";
-import { useDraftAdminList } from "../src/hooks/features/useDraftAdminList";
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { Component, createElement, type ReactNode } from "react";
@@ -223,18 +222,6 @@ void test("optional split subscriptions retain real returned errors and recover"
   assert.equal(h.current.isLoading, false);
 });
 
-void test("draft admin preserves player loading until hydration without fabricated read state", (t) => {
-  const h = mount(t, () => useDraftAdminList());
-  assert.equal(h.current.playersLoading, true);
-  assert.equal("playersReady" in h.current, false);
-  assert.equal("error" in h.current, false);
-  h.publish("frontend:players", []);
-  assert.equal(h.current.playersLoading, false);
-  assert.equal(h.current.freeAgentsCount, 0);
-  assert.equal(h.current.isDraftPending, false);
-  assert.equal(h.current.isUndoPending, false);
-});
-
 void test("draft query adapters expose loading and data without invented errors", (t) => {
   const picks = mount(t, () => useDraftPicks({ enabled: false }));
   const status = mount(t, () => useDraftHubStatus());
@@ -246,7 +233,10 @@ void test("draft query adapters expose loading and data without invented errors"
   }
 });
 import { useUfaCatalog } from "../src/hooks/main/useUfa";
-import { useDraftPicksByTeams } from "../src/hooks/main/useDraftPick";
+import {
+  useDraftPicksByTeams,
+  selectDraftTemplate,
+} from "../src/hooks/main/useDraftPick";
 import { useLeagueActivity } from "../src/hooks/main/useLeagueActivity";
 
 void test("week-only bundle never requests every historical team", (t) => {
@@ -326,4 +316,18 @@ void test("activity expansion keeps its preview mounted and never carries it int
   h.rerender();
   assert.deepEqual(h.current.data, []);
   assert.equal(h.current.isLoading, true);
+});
+
+void test("a season without picks falls back to the most recent populated template", () => {
+  const history = ["current", "prior", "older"];
+  const prior = [{ id: "prior-pick" }];
+  assert.deepEqual(
+    selectDraftTemplate(history, {
+      current: [],
+      prior,
+      older: [{ id: "older-pick" }],
+    }),
+    { data: prior, isLoading: false },
+  );
+  assert.equal(selectDraftTemplate(history, { prior }).isLoading, true);
 });

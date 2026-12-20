@@ -106,6 +106,7 @@ void test("draft picks anchor the selected season's moves with the selecting tea
       date: null,
       timeShown: "",
       description: "Draft only · Drafted · round 3, pick 29",
+      teams: [summary.teams[3]],
     },
   ]);
   assert.equal(

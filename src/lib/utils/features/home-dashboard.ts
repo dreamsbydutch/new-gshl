@@ -1,4 +1,17 @@
-import type { DraftHubStatus } from "@gshl-types";
+import type { Contract, DraftHubStatus, Season } from "@gshl-types";
+import type { LeagueActivityEvent } from "../../types/league-activity";
+import { normalizeDateOnlyValue } from "../core/date";
+import {
+  getContractCoveredSeasonIds,
+  orderContractSeasons,
+} from "../domain/contracts";
+import { calculateContractCapSpaceWindow } from "./contract-table";
+import {
+  buildLeagueOfficeNavigationHref,
+  buildLockerRoomNavigationHref,
+} from "./contextual-navigation";
+import { groupLeagueActivity } from "./league-activity";
+import { isUfaOfferWindowOpen, resolveUfaSigningSeason } from "./ufa-deadline";
 
 export const HOME_LEAGUE_ACTIVITY_PREVIEW_LIMIT = 5;
 export const HOME_LEAGUE_ACTIVITY_QUERY_LIMIT = 12;
@@ -49,8 +62,118 @@ export function selectHomeUfaPreview<T>(entries: readonly T[]): T[] {
   return entries.slice(0, HOME_UFA_PREVIEW_LIMIT);
 }
 
-import type { LeagueActivityEvent } from "../../types/league-activity";
-import { groupLeagueActivity } from "./league-activity";
+/** Returns whether the Summer Free Agency window is currently open for these seasons. */
+export function isHomeUfaWindowOpen(
+  seasons: readonly Season[],
+  now: Date = new Date(),
+): boolean {
+  const activeSeason = resolveUfaSigningSeason(seasons, now.getTime());
+  if (!activeSeason) return false;
+  const orderedSeasons = orderContractSeasons([...seasons]);
+  const signingIndex = orderedSeasons.findIndex(
+    (season) => season.id === activeSeason.id,
+  );
+  const nextSeason =
+    signingIndex >= 0 ? (orderedSeasons[signingIndex + 1] ?? null) : null;
+  return isUfaOfferWindowOpen(
+    activeSeason.signingEndDate,
+    nextSeason?.draftStartAt ?? activeSeason.draftStartAt,
+    now.getTime(),
+  );
+}
+
+/** Builds the compact homepage "Needs attention" items from contracts and pending UFA offers. */
+export function buildHomeOwnerAttention(options: {
+  ownerId: string;
+  season: Season;
+  seasons: readonly Season[];
+  contracts: readonly Contract[];
+  pendingOffers: readonly {
+    seasonId: string;
+    contractLength: number;
+    salary: number;
+  }[];
+  nowMs?: number;
+}): { label: string; href: string }[] {
+  const {
+    ownerId,
+    season,
+    seasons,
+    contracts,
+    pendingOffers,
+    nowMs = Date.now(),
+  } = options;
+  const viewContracts = buildLockerRoomNavigationHref("", {
+    view: "salary",
+    owner: ownerId,
+    season: season.id,
+  });
+  const reviewOffer = buildLeagueOfficeNavigationHref("", {
+    view: "freeAgents",
+    season: season.id,
+  });
+
+  const capWindow = calculateContractCapSpaceWindow(
+    [...contracts],
+    season,
+    [...seasons],
+  );
+  const primaryCap = capWindow[0];
+  let reservedForPrimary = 0;
+  if (primaryCap) {
+    for (const offer of pendingOffers) {
+      const covered = getContractCoveredSeasonIds(
+        { seasonId: offer.seasonId, contractLength: offer.contractLength },
+        [...seasons],
+      );
+      if (covered.includes(String(season.id))) {
+        reservedForPrimary += offer.salary;
+      }
+    }
+  }
+
+  const expiryCutoff = nowMs + 30 * 86_400_000;
+  const latestExpiryByPlayer = new Map<string, string>();
+  for (const contract of contracts) {
+    if (contract.expiryStatus === "Buyout" || contract.expiryStatus === "Retired")
+      continue;
+    const expiry = normalizeDateOnlyValue(
+      contract.capHitEndDate ?? contract.expiryDate,
+    );
+    if (!expiry) continue;
+    const playerId = String(contract.playerId);
+    const existing = latestExpiryByPlayer.get(playerId);
+    if (!existing || expiry > existing) {
+      latestExpiryByPlayer.set(playerId, expiry);
+    }
+  }
+  let contractsDueCount = 0;
+  for (const expiry of latestExpiryByPlayer.values()) {
+    const parsed = Date.parse(expiry);
+    if (parsed >= nowMs && parsed <= expiryCutoff) contractsDueCount += 1;
+  }
+
+  const attention: { label: string; href: string }[] = [];
+  if (primaryCap && primaryCap.remaining - reservedForPrimary < 0) {
+    attention.push({
+      label: "Your team is over the cap",
+      href: viewContracts,
+    });
+  }
+  if (pendingOffers.length) {
+    attention.push({
+      label: `${pendingOffers.length} pending free-agent offer${pendingOffers.length === 1 ? "" : "s"}`,
+      href: reviewOffer,
+    });
+  }
+  if (contractsDueCount > 0) {
+    attention.push({
+      label: `${contractsDueCount} contract${contractsDueCount === 1 ? "" : "s"} expiring within 30 days`,
+      href: viewContracts,
+    });
+  }
+  return attention;
+}
 
 export function prioritizeHomeActivity(
   events: readonly LeagueActivityEvent[],

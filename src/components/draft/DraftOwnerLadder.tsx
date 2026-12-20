@@ -7,7 +7,7 @@ import { abbreviatePlayerName, cn } from "@gshl-utils";
 import type { DraftRosterTeamView } from "@gshl-types";
 
 export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
-  const { data, isLoading } = useOwnerRankingsData();
+  const { data, isLoading, publishedAt } = useOwnerRankingsData();
   const { panelRef, contentRef } = useDraftBoardFit();
   const activeOwnerIds = new Set(teams.map((team) => team.ownerId));
   const rankings = data.rankings;
@@ -25,6 +25,11 @@ export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
           <p className="text-[0.75em] text-slate-600">
             Active and inactive owners &middot; All-time ranks
           </p>
+          {publishedAt && (
+            <p className="text-xs text-slate-500">
+              Rankings as of {new Date(publishedAt).toLocaleString()}
+            </p>
+          )}
         </header>
         {isLoading ? (
           <p role="status" className="p-2 text-[0.9em]">
@@ -40,7 +45,11 @@ export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
                 <th scope="col" className="px-1 py-1 font-medium">
                   Owner
                 </th>
-                <th scope="col" className="px-1 py-1 text-right font-medium">
+                <th
+                  data-stat-group="rating"
+                  scope="col"
+                  className="px-1 py-1 text-right font-medium"
+                >
                   Rating
                 </th>
                 <th scope="col" className="px-1 py-1 text-right font-medium">
@@ -118,7 +127,10 @@ export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
                         ) : null}
                       </div>
                     </td>
-                    <td className="px-1 py-0.5 text-right tabular-nums">
+                    <td
+                      data-stat-group="rating"
+                      className="px-1 py-0.5 text-right tabular-nums"
+                    >
                       {Math.round(entry.rating).toLocaleString("en-CA")}
                     </td>
                     <td className="whitespace-nowrap px-1 py-0.5 text-right tabular-nums text-slate-700">
