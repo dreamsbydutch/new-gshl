@@ -343,6 +343,7 @@ function RosterBoard(
               </Link>
               <WaiverWire
                 {...cardDetails}
+                activeSchedule={schedule.days}
                 categoryLookup={categories.waiverLookup}
                 selection={waiver}
                 onPick={() => setPicked([])}

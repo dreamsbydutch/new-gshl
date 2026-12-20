@@ -78,6 +78,7 @@ export function WaiversPage({
             <p role="status">NHL schedule unavailable.</p>
           )}
           <FullWaiverBoard
+            activeSchedule={schedule.days}
             contractedIds={getContractedRosterPlayerIds(contracts.data, day)}
             categoryLookup={categories.waiverLookup}
             categoryRanks={categories.ranks}
@@ -314,6 +315,7 @@ export function WaiverConfirmation({
 
 export function WaiverWire({
   fullPage = false,
+  activeSchedule,
   selection,
   onPick,
   remaining,
@@ -330,6 +332,7 @@ export function WaiverWire({
   selection: ReturnType<typeof useWaiverSelection>;
   onPick?: () => void;
   fullPage?: boolean;
+  activeSchedule: ReturnType<typeof useRosterSchedule>["days"];
   remaining?: Record<string, number>;
 }) {
   const [group, setGroup] = useState<(typeof filters)[number][0]>();
@@ -405,7 +408,7 @@ export function WaiverWire({
             type="button"
             aria-pressed={active}
             onClick={() => setActive(!active)}
-            title="Only players with games remaining this week"
+            title="Show players with games remaining this week and their schedules"
             className="min-h-11 rounded-lg border bg-white px-3 text-xs font-semibold aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:text-white"
           >
             Active
@@ -420,6 +423,7 @@ export function WaiverWire({
             remaining={active ? remaining : undefined}
             search={search}
             {...cardProps}
+            schedule={active ? activeSchedule : cardProps.schedule}
             selectedId={selection.incoming?.id}
             disabled={selection.blocked}
             onChoose={(player) => {
