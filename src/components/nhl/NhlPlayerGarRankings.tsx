@@ -2,14 +2,14 @@
 
 import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import { Component, useState, type ReactNode } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Button } from "@gshl-ui";
+import { Button, ErrorBoundary } from "@gshl-ui";
+import {
+  formatNhlSeasonSpan as season,
+  formatSignedScore as score,
+} from "@gshl-utils";
 import { useNhlPlayerGarRankings } from "../../hooks/features/useNhlPlayerGarRankings";
-
-const season = (year: number) => `${year}–${String(year + 1).slice(-2)}`;
-const score = (value: number | null) =>
-  value === null ? "—" : `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
 
 const ProjectedTalent = dynamic(
   () =>
@@ -19,37 +19,21 @@ const ProjectedTalent = dynamic(
   { loading: () => <p role="status">Loading talent model…</p> },
 );
 
-class PlayerGarBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? (
-      <div role="alert" className="rounded-xl border p-6">
-        <p>
-          Player ratings could not load. Check your connection and try again.
-        </p>
-        <Button
-          className="mt-3"
-          onClick={() => this.setState({ failed: false })}
-        >
-          Try again
-        </Button>
-      </div>
-    ) : (
-      this.props.children
-    );
-  }
-}
-
 export function NhlPlayerGarRankings() {
   const [basis, setBasis] = useState<"recorded" | "talent">("recorded");
   return (
-    <PlayerGarBoundary>
+    <ErrorBoundary
+      fallback={(_error, reset) => (
+        <div role="alert" className="rounded-xl border p-6">
+          <p>
+            Player ratings could not load. Check your connection and try again.
+          </p>
+          <Button className="mt-3" onClick={reset}>
+            Try again
+          </Button>
+        </div>
+      )}
+    >
       <div className="space-y-5">
         <div
           role="group"
@@ -73,7 +57,7 @@ export function NhlPlayerGarRankings() {
         </div>
         {basis === "recorded" ? <PlayerGarTable /> : <ProjectedTalent />}
       </div>
-    </PlayerGarBoundary>
+    </ErrorBoundary>
   );
 }
 

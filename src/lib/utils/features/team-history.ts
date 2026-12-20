@@ -99,10 +99,11 @@ export const calculateWinLossRecord = (
   teams: TeamHistoryTeamSummary[],
 ): [number, number, number] => {
   const winLossRecord: [number, number, number] = [0, 0, 0];
+  const teamsById = new Map(teams.map((team) => [team.id, team]));
 
   schedule.forEach((matchup) => {
-    const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
-    const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
+    const homeTeam = teamsById.get(matchup.homeTeamId);
+    const awayTeam = teamsById.get(matchup.awayTeamId);
 
     if (teamOwnerId === homeTeam?.ownerId) {
       if (matchup.homeWin === true) winLossRecord[0] += 1;
@@ -175,10 +176,11 @@ export const buildOwnerOptions = (
   teams: TeamHistoryTeamSummary[],
   teamInfo: GSHLTeam,
 ): string[][] => {
+  const teamsById = new Map(teams.map((team) => [team.id, team]));
   const options = fullSchedule
     .map((matchup) => {
-      const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
-      const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
+      const homeTeam = teamsById.get(matchup.homeTeamId);
+      const awayTeam = teamsById.get(matchup.awayTeamId);
       const opp =
         homeTeam?.ownerId === teamInfo.ownerId
           ? awayTeam

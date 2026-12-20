@@ -151,6 +151,16 @@ export function buildAwardRaces({
       };
     },
   );
+  const playerById = new Map(players.map((p) => [p.id, p]));
+  const teamByIdOrFranchise = new Map<string, (typeof teams)[number]>();
+  for (const team of teams) {
+    if (!teamByIdOrFranchise.has(team.id)) {
+      teamByIdOrFranchise.set(team.id, team);
+    }
+    if (team.franchiseId && !teamByIdOrFranchise.has(team.franchiseId)) {
+      teamByIdOrFranchise.set(team.franchiseId, team);
+    }
+  }
   const playerCards = (
     [
       "crosby",
@@ -180,14 +190,10 @@ export function buildAwardRaces({
         const value = number(
           key === "ovechkin" ? row.G : key === "gretzky" ? row.P : row.Rating,
         );
-        const player = players.find((p) => p.id === row.playerId);
+        const player = playerById.get(row.playerId);
         if (value === null || !player) return [];
         const team = player.gshlTeamId
-          ? teams.find(
-              (t) =>
-                t.id === player.gshlTeamId ||
-                t.franchiseId === player.gshlTeamId,
-            )
+          ? teamByIdOrFranchise.get(player.gshlTeamId)
           : undefined;
         return [
           {

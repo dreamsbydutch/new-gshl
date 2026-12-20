@@ -33,7 +33,17 @@ export interface SelectProps
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
 
-export type LabelProps = React.LabelHTMLAttributes<HTMLLabelElement>;
+export interface ErrorBoundaryProps {
+  children: React.ReactNode;
+  fallback:
+    | React.ReactNode
+    | ((error: Error, reset: () => void) => React.ReactNode);
+  fallbackMessage?: string;
+}
+
+export interface ErrorBoundaryState {
+  error: Error | null;
+}
 
 export interface TableViewportProps {
   children: React.ReactNode;

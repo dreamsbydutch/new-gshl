@@ -2,7 +2,7 @@ export * from "./contract-table";
 export * from "./admin-navigation";
 export * from "./app-shell";
 export * from "./contextual-navigation";
-export * from "./cap-lab";
+export * from "./team-color";
 export * from "./contract-salary";
 export * from "./conference-contest";
 export * from "./owner-rankings";

@@ -1,17 +1,6 @@
 import type { JobRun, JobRunProgress } from "@gshl-types";
 import type { Id } from "@gshl-convex/_generated/dataModel";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function stringValue(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (typeof value === "number" || typeof value === "boolean") {
-    return String(value);
-  }
-  return "";
-}
+import { isRecord, toStringValue as stringValue } from "../core/data";
 
 function isJobRunId(value: unknown): value is Id<"jobRuns"> {
   return typeof value === "string" && value.length > 0;

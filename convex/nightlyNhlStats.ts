@@ -1,5 +1,6 @@
 import { mutation, query } from "./_generated/server";
 import { v, type Infer } from "convex/values";
+import { requireServerSecret } from "./lib/auth";
 import {
   nightlyPlayerFields,
   nightlyTeamFields,
@@ -16,11 +17,7 @@ const MODEL = "nhl-hockey-overall-reviewed-v1";
 type Row = Record<string, unknown>;
 const playerFields = v.object(nightlyPlayerFields);
 function authorize(secret: string) {
-  if (
-    !process.env.CONVEX_SERVER_SECRET ||
-    secret !== process.env.CONVEX_SERVER_SECRET
-  )
-    throw Error("Unauthorized NHL refresh");
+  requireServerSecret(secret, "Unauthorized NHL refresh");
 }
 function stable(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;

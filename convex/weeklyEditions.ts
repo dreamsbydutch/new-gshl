@@ -15,7 +15,8 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireCommissioner } from "./lib/auth";
+import { requireCommissioner, requireServerSecret } from "./lib/auth";
+import { torontoDateKey } from "./lib/timestamps";
 import { buildLeagueActivity } from "../src/lib/utils/features/league-activity";
 import { buildOwnerRankingFacts } from "./lib/ownerRankingResearch";
 import { calculateDraftRosterTalentRating } from "../src/lib/utils/features/draft-roster-board";
@@ -3076,11 +3077,19 @@ export const processGenerationJob = internalMutation({
       skipped: 0,
     };
     const today = dateKey(Date.now());
-    for (const season of seasons) {
-      const weeks = await ctx.db
+    const weeksBySeasonId = new Map<Id<"seasons">, Doc<"weeks">[]>();
+    const loadSeasonWeeks = async (seasonId: Id<"seasons">) => {
+      const cached = weeksBySeasonId.get(seasonId);
+      if (cached) return cached;
+      const fetched = await ctx.db
         .query("weeks")
-        .withIndex("by_seasonId", (q) => q.eq("seasonId", season._id))
+        .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
         .collect();
+      weeksBySeasonId.set(seasonId, fetched);
+      return fetched;
+    };
+    for (const season of seasons) {
+      const weeks = await loadSeasonWeeks(season._id);
       for (const week of weeks.filter(
         (item) => dateKey(item.endDate) < today,
       )) {
@@ -3097,10 +3106,7 @@ export const processGenerationJob = internalMutation({
       }
     }
     for (const season of allSeasons) {
-      const weeks = await ctx.db
-        .query("weeks")
-        .withIndex("by_seasonId", (q) => q.eq("seasonId", season._id))
-        .collect();
+      const weeks = await loadSeasonWeeks(season._id);
       const finalWeek = [...weeks].sort(
         (left, right) => asNumber(right.weekNum) - asNumber(left.weekNum),
       )[0];
@@ -3147,23 +3153,14 @@ export const completeWeeklyRefresh = mutation({
     provisional: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
-    if (
-      !process.env.CONVEX_SERVER_SECRET ||
-      args.serverSecret !== process.env.CONVEX_SERVER_SECRET
-    )
-      throw new Error("Unauthorized server request");
+    requireServerSecret(args.serverSecret);
     const [season, week] = await Promise.all([
       ctx.db.get(args.seasonId),
       ctx.db.get(args.weekId),
     ]);
     if (!season || !week || week.seasonId !== season._id)
       throw new Error("Season or week not found");
-    const today = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/Toronto",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(Date.now());
+    const today = torontoDateKey(Date.now());
     if (!dateKey(week.endDate) || dateKey(week.endDate) >= today)
       throw new Error("The selected week has not ended");
     const localHour = Number(

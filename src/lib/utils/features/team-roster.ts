@@ -8,7 +8,7 @@ import type { Contract, GSHLTeam, Player } from "@gshl-types";
 import { ContractStatus, RosterPosition } from "../domain/constants";
 import { CAP_CEILING } from "./contract-table";
 import { isPlayingContract } from "../domain/contracts";
-import { normalizeDateOnlyValue, toNumber } from "../core";
+import { normalizeDateOnlyValue, toNullableNumber, toNumber } from "../core";
 import type {
   TeamRosterProps,
   PlayerCardProps,
@@ -310,17 +310,3 @@ export const buildTeamLineup = (
     ],
   ];
 };
-
-/**
- * Converts nullable numeric inputs into finite numbers or null.
- */
-function toNullableNumber(
-  value: string | number | null | undefined,
-): number | null {
-  if (value === null || value === undefined || value === "") {
-    return null;
-  }
-
-  const parsed = toNumber(value, Number.NaN);
-  return Number.isFinite(parsed) ? parsed : null;
-}

@@ -69,19 +69,23 @@ export function useScheduleData(
   const filteredSchedule = useMemo(() => {
     if (!allMatchups || !teams) return [];
 
+    const weeksById = new Map(weeks?.map((w) => [w.id, w]) ?? []);
+    const seasonsById = new Map(seasons?.map((s) => [s.id, s]) ?? []);
+    const teamsById = new Map(teams.map((team) => [team.id, team]));
+
     let filtered = allMatchups.map((m) => {
       return {
         ...m,
-        week: weeks?.find((w) => w.id === m.weekId),
-        season: seasons?.find((s) => s.id === m.seasonId),
+        week: weeksById.get(m.weekId),
+        season: seasonsById.get(m.seasonId),
       };
     });
 
     // Filter by owner ID
     if (ownerID) {
       filtered = filtered.filter((matchup) => {
-        const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
-        const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
+        const homeTeam = teamsById.get(matchup.homeTeamId);
+        const awayTeam = teamsById.get(matchup.awayTeamId);
         return homeTeam?.ownerId === ownerID || awayTeam?.ownerId === ownerID;
       });
     }
@@ -106,8 +110,8 @@ export function useScheduleData(
     // Filter by opponent owner ID
     if (oppOwnerID) {
       filtered = filtered.filter((matchup) => {
-        const homeTeam = teams.find((team) => team.id === matchup.homeTeamId);
-        const awayTeam = teams.find((team) => team.id === matchup.awayTeamId);
+        const homeTeam = teamsById.get(matchup.homeTeamId);
+        const awayTeam = teamsById.get(matchup.awayTeamId);
 
         // If the current team is home, check if the opponent owner is away
         // If the current team is away, check if the opponent owner is home

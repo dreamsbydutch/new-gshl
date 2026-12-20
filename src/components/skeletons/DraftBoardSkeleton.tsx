@@ -87,10 +87,6 @@ function TeamRosterCardSkeleton() {
   );
 }
 
-export function DraftBoardTableSkeleton() {
-  return <DraftPlayerTableSkeleton />;
-}
-
 function MockDraftPickSkeleton() {
   return (
     <div className="rounded-md border bg-slate-50 p-2 shadow-sm">

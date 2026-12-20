@@ -42,10 +42,18 @@ export async function requireOwnerAccess(
 
 export type { CurrentUser };
 
-/** Authorizes trusted server and operator requests. */
-export function requireServerSecret(serverSecret: string) {
+/** Returns true when a configured server secret matches the provided token. */
+export function hasValidServerSecret(serverSecret?: string): boolean {
   const expected = process.env.CONVEX_SERVER_SECRET;
-  if (!expected || serverSecret !== expected) {
-    throw new Error("Unauthorized server request");
+  return Boolean(expected && serverSecret && serverSecret === expected);
+}
+
+/** Authorizes trusted server and operator requests. */
+export function requireServerSecret(
+  serverSecret: string,
+  message = "Unauthorized server request",
+) {
+  if (!hasValidServerSecret(serverSecret)) {
+    throw new Error(message);
   }
 }

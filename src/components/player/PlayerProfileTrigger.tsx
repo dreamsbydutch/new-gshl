@@ -1,14 +1,8 @@
 "use client";
 
-import {
-  Component,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { ErrorBoundary } from "@gshl-ui";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import { usePlayerIdByNhlId } from "@gshl-hooks/main/usePlayerIdByNhlId";
 import dynamic from "next/dynamic";
@@ -27,24 +21,11 @@ const PlayerProfileContent = dynamic(
   },
 );
 
-class ProfileErrorBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? (
-      <p role="alert" className="p-6 pt-16 text-sm text-slate-600">
-        Player details could not be loaded. Close this profile and try again.
-      </p>
-    ) : (
-      this.props.children
-    );
-  }
-}
+const PROFILE_ERROR_FALLBACK = (
+  <p role="alert" className="p-6 pt-16 text-sm text-slate-600">
+    Player details could not be loaded. Close this profile and try again.
+  </p>
+);
 
 function NhlProfileContent({
   nhlId,
@@ -173,13 +154,13 @@ export function PlayerProfileTrigger({
                   <path d="m6 6 12 12M18 6 6 18" />
                 </svg>
               </button>
-              <ProfileErrorBoundary>
+              <ErrorBoundary fallback={PROFILE_ERROR_FALLBACK}>
                 {playerId ? (
                   <PlayerProfileContent playerId={playerId} context={context} />
                 ) : nhlId ? (
                   <NhlProfileContent nhlId={nhlId} context={context} />
                 ) : null}
-              </ProfileErrorBoundary>
+              </ErrorBoundary>
             </div>
           </dialog>,
           document.body,

@@ -12,6 +12,7 @@ import {
   getContractCoveredSeasonIds,
 } from "../domain/contracts";
 import { RosterPosition } from "../domain/constants";
+import { getSeasonYear as seasonYear } from "../domain/contracts";
 import { calculateContractCapSpaceWindow } from "./contract-table";
 import {
   buildLockerRoomNavigationHref,
@@ -72,11 +73,6 @@ function rosterPositionOrder(player: OwnerCommandCenterRosterPlayer) {
     RosterPosition.IRplus,
   ].indexOf(position as never);
   return index < 0 ? Number.MAX_SAFE_INTEGER : index;
-}
-
-function seasonYear(season: { year: number }) {
-  const year = Number(season.year);
-  return Number.isFinite(year) ? year : Number.NEGATIVE_INFINITY;
 }
 
 function matchupResult(matchup: OwnerCommandCenterMatchup, teamId: string) {

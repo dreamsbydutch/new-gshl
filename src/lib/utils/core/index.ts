@@ -6,5 +6,5 @@ export * from "./date";
 export * from "./error";
 export * from "./format";
 export * from "./ids";
-export * from "./validation";
+export * from "./linear-solver";
 export * from "./query";

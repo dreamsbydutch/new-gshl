@@ -1,53 +1,18 @@
 "use client";
 
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import { Component, Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
 import { useNormalizedNhlContracts } from "../../hooks/features/useNormalizedNhlContracts";
-import { Button } from "@gshl-ui";
+import { Button, ErrorBoundary } from "@gshl-ui";
+import {
+  formatNhlSeasonSpan as season,
+  formatSignedScore as talentScore,
+  formatUsdDollars as dollars,
+} from "@gshl-utils";
 import { NhlExplorerError } from "../nhl/NhlExplorerError";
 
-const dollars = (value: number | null) =>
-  value === null
-    ? "—"
-    : new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        maximumFractionDigits: 0,
-      }).format(value);
 const percent = (value: number | null) =>
   value === null ? "—" : `${(value * 100).toFixed(2)}%`;
-const season = (year: number) => `${year}–${String(year + 1).slice(-2)}`;
-const talentScore = (value: number | null | undefined) =>
-  value === null || value === undefined
-    ? "—"
-    : `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
-
-class ContractRankingBoundary extends Component<
-  { children: ReactNode },
-  { error: Error | null }
-> {
-  state: { error: Error | null } = { error: null };
-  static getDerivedStateFromError(error: unknown) {
-    return {
-      error:
-        error instanceof Error
-          ? error
-          : new Error(
-              typeof error === "string" ? error : "Unknown NHL contract error",
-            ),
-    };
-  }
-  render() {
-    return this.state.error ? (
-      <NhlExplorerError
-        error={this.state.error}
-        reset={() => this.setState({ error: null })}
-      />
-    ) : (
-      this.props.children
-    );
-  }
-}
 
 export function NormalizedNhlContracts({
   readOnly = false,
@@ -55,9 +20,14 @@ export function NormalizedNhlContracts({
   readOnly?: boolean;
 }) {
   return (
-    <ContractRankingBoundary>
+    <ErrorBoundary
+      fallbackMessage="Unknown NHL contract error"
+      fallback={(error, reset) => (
+        <NhlExplorerError error={error} reset={reset} />
+      )}
+    >
       <ContractRankings readOnly={readOnly} />
-    </ContractRankingBoundary>
+    </ErrorBoundary>
   );
 }
 

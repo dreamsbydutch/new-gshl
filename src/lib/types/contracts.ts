@@ -97,62 +97,6 @@ export interface CapScenarioMoveListRow {
   onUndo: () => void;
 }
 
-export interface InteractiveContractTableProps {
-  currentSeason: Season | undefined;
-  currentTeam: GSHLTeam;
-  signablePlayers: Player[];
-  tradePlayers: Player[];
-  tradeContracts: Contract[];
-  contractPlayers: Player[];
-  nhlTeams: NHLTeam[];
-  existingContracts: Contract[];
-  seasons: Season[];
-  ready: boolean;
-}
-
-export interface InteractiveContractSelection {
-  id: string;
-  player: Player;
-  contract: Contract;
-  contractLength: ContractLength;
-  action: InteractiveContractAction;
-}
-
-export interface CapLabPlayerOption {
-  player: Player;
-  action: InteractiveContractAction;
-  contract?: Contract;
-}
-
-export interface UseInteractiveContractTableOptions {
-  currentSeason?: Season;
-  ownerId?: string;
-  signablePlayers: Player[];
-  tradePlayers: Player[];
-  tradeContracts: Contract[];
-  existingContracts: Contract[];
-  seasons: Season[];
-}
-
-export interface UseInteractiveContractTableResult {
-  availablePlayers: CapLabPlayerOption[];
-  contractLength: ContractLength;
-  setContractLength: (length: ContractLength) => void;
-  pickerError: string | null;
-  addPlayer: (playerId: string) => void;
-  removePlayer: (playerId: string) => void;
-  resetContracts: () => void;
-  restoreContract: (contractId: string) => void;
-  selections: InteractiveContractSelection[];
-  simulatedContracts: Contract[];
-  contractGroups: Contract[][];
-  capSpaceWindow: CapSpaceEntry[];
-  baselineCapSpaceWindow: CapSpaceEntry[];
-  capImpact: CapScenarioImpactEntry[];
-  ghostContracts: Contract[];
-  hasChanges: boolean;
-}
-
 export interface FranchiseContractHistoryRowType {
   playerId?: string;
   id: string;

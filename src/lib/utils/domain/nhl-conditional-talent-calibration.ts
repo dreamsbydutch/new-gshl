@@ -5,6 +5,7 @@ import type {
   NhlTalentRateObservation,
   NhlTalentRateValidationRow,
 } from "../../types/nhl-conditional-talent";
+import { solveLinearSystem } from "../core/linear-solver";
 
 const ridgeCandidates = [0, 1, 10, 100, 1000]; // Zero preserves the original model.
 type Example = {
@@ -36,24 +37,7 @@ export function nhlTalentDeploymentFeatures(
 }
 
 function solve(matrix: number[][], rhs: number[]): number[] {
-  const a = matrix.map((r, i) => [...r, rhs[i]!]);
-  for (let j = 0; j < rhs.length; j++) {
-    let pivot = j;
-    for (let i = j + 1; i < rhs.length; i++)
-      if (Math.abs(a[i]![j]!) > Math.abs(a[pivot]![j]!)) pivot = i;
-    [a[j], a[pivot]] = [a[pivot]!, a[j]!];
-    const divisor = a[j]![j]!;
-    if (!Number.isFinite(divisor) || Math.abs(divisor) < 1e-12)
-      throw Error("Unstable NHL deployment calibration");
-    for (let k = j; k <= rhs.length; k++) a[j]![k] = a[j]![k]! / divisor;
-    for (let i = 0; i < rhs.length; i++)
-      if (i !== j) {
-        const multiple = a[i]![j]!;
-        for (let k = j; k <= rhs.length; k++)
-          a[i]![k] = a[i]![k]! - multiple * a[j]![k]!;
-      }
-  }
-  return a.map((r) => r[rhs.length]!);
+  return solveLinearSystem(matrix, rhs, "Unstable NHL deployment calibration");
 }
 
 function fit(rows: Example[], ridge: number): NhlTalentDeploymentLinear {

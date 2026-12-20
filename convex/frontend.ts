@@ -28,7 +28,12 @@ import {
   query,
 } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireCommissioner, requireOwnerOrCommissioner } from "./lib/auth";
+import {
+  hasValidServerSecret,
+  requireCommissioner,
+  requireOwnerOrCommissioner,
+} from "./lib/auth";
+import { listQueryArgs } from "./lib/validators";
 import { validateAuthUserOwnerLink } from "./lib/authUserOwnerLink";
 import {
   deriveContractCreationTerms,
@@ -101,10 +106,7 @@ type Row = Record<string, unknown> & {
 type Direction = "asc" | "desc";
 
 const listArgs = {
-  where: v.optional(v.record(v.string(), v.any())),
-  orderBy: v.optional(
-    v.record(v.string(), v.union(v.literal("asc"), v.literal("desc"))),
-  ),
+  ...listQueryArgs,
   take: v.optional(v.number()),
 };
 
@@ -909,8 +911,7 @@ export const rebuildRankings = mutation({
     ctx,
     { serverSecret, seasonId },
   ): Promise<Id<"_scheduled_functions"> | undefined> => {
-    if (!serverSecret || serverSecret !== process.env.CONVEX_SERVER_SECRET)
-      await requireCommissioner(ctx);
+    if (!hasValidServerSecret(serverSecret)) await requireCommissioner(ctx);
     if (!seasonId)
       return ctx.scheduler.runAfter(
         0,
@@ -1796,17 +1797,11 @@ export const activity = query({
               .collect()
           : ctx.db
               .query("contracts")
-              .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
-              .collect()
-              .then((rows) =>
-                rows
-                  .sort(
-                    (a, b) =>
-                      (toUtcTimestamp(b.signingDate) ?? 0) -
-                      (toUtcTimestamp(a.signingDate) ?? 0),
-                  )
-                  .slice(0, 100),
-              ),
+              .withIndex("by_seasonId_signingDate", (q) =>
+                q.eq("seasonId", args.seasonId),
+              )
+              .order("desc")
+              .take(100),
         window
           ? activityRoster(ctx.db, args.seasonId, readFrom, latestDate)
           : (ctx.db as any)

@@ -1,50 +1,20 @@
 "use client";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import { Component, type ReactNode } from "react";
-import { Button } from "@gshl-ui";
+import { Button, ErrorBoundary } from "@gshl-ui";
+import { formatUsdDollars as dollars } from "@gshl-utils";
 import { useNormalizedNhlRosters } from "../../hooks/features/useNormalizedNhlRosters";
 import { NhlRosterTalentRankings } from "./NhlRosterTalentRankings";
 import { NhlExplorerError } from "../nhl/NhlExplorerError";
-
-const dollars = (value: number | null) =>
-  value === null
-    ? "—"
-    : new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        maximumFractionDigits: 0,
-      }).format(value);
-class RosterBoundary extends Component<
-  { children: ReactNode },
-  { error: Error | null }
-> {
-  state: { error: Error | null } = { error: null };
-  static getDerivedStateFromError(error: unknown) {
-    return {
-      error:
-        error instanceof Error
-          ? error
-          : new Error(
-              typeof error === "string" ? error : "Unknown NHL roster error",
-            ),
-    };
-  }
-  render() {
-    return this.state.error ? (
-      <NhlExplorerError
-        error={this.state.error}
-        reset={() => this.setState({ error: null })}
-      />
-    ) : (
-      this.props.children
-    );
-  }
-}
 export function NormalizedNhlRosters() {
   return (
-    <RosterBoundary>
+    <ErrorBoundary
+      fallbackMessage="Unknown NHL roster error"
+      fallback={(error, reset) => (
+        <NhlExplorerError error={error} reset={reset} />
+      )}
+    >
       <RosterContent />
-    </RosterBoundary>
+    </ErrorBoundary>
   );
 }
 function RosterContent() {

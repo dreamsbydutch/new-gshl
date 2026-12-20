@@ -1,6 +1,7 @@
 "use client";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Button } from "@gshl-ui";
+import { formatNhlSeasonSpan, formatSignedScore as score } from "@gshl-utils";
 import { useNhlProjectedTalentRankings } from "../../hooks/features/useNhlProjectedTalentRankings";
 import type { NhlTalentConfidenceReason } from "../../lib/types/nhl-conditional-talent";
 
@@ -31,11 +32,7 @@ const deploymentReasonLabels: Record<string, string> = {
     "Deployment forecast has limited historical validation",
 };
 
-const score = (n: number | null | undefined, decimals = 2) =>
-  n === null || n === undefined
-    ? "—"
-    : `${n > 0 ? "+" : ""}${n.toFixed(decimals)}`;
-const season = (year: number) => `${year - 1}–${String(year).slice(-2)}`;
+const season = (year: number) => formatNhlSeasonSpan(year - 1);
 export function NhlProjectedTalentRankings() {
   const view = useNhlProjectedTalentRankings();
   return (

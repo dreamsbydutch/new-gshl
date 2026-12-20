@@ -166,6 +166,18 @@ export function normalizeTimestampFields(
   return normalized;
 }
 
+const TORONTO_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Toronto",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Formats a Date or epoch millisecond timestamp as a Toronto YYYY-MM-DD key. */
+export function torontoDateKey(date: Date | number = new Date()): string {
+  return TORONTO_DATE_FORMATTER.format(date);
+}
+
 export function utcTimestampToDateKey(value: unknown): string | null {
   const timestamp = toUtcTimestamp(value);
   return timestamp === null

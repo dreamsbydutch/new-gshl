@@ -70,7 +70,6 @@ export * from "./nav";
 export * from "./hooks";
 export * from "./ui-primitives";
 export * from "./uploadthing";
-export * from "./league-office";
 export * from "./league-activity";
 export * from "./jobs";
 export * from "./app-mutation";

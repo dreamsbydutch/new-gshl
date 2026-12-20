@@ -8,6 +8,7 @@ import type {
   NhlTalentAgingProjectionInput,
 } from "../../types/nhl-contract-talent-aging";
 import { validateNhlTalentPeerAging } from "./nhl-contract-talent-peers";
+import { solveLinearSystem } from "../core/linear-solver";
 
 const MODEL = "nhl-hockey-overall-reviewed-v1";
 const VERSION = "nhl-talent-aging-v1";
@@ -47,25 +48,7 @@ function returnFeatures(
   ];
 }
 function solve(matrix: number[][], rhs: number[]): number[] {
-  const a = matrix.map((r, i) => [...r, rhs[i]!]),
-    n = rhs.length;
-  for (let j = 0; j < n; j++) {
-    let pivot = j;
-    for (let i = j + 1; i < n; i++)
-      if (Math.abs(a[i]![j]!) > Math.abs(a[pivot]![j]!)) pivot = i;
-    [a[j], a[pivot]] = [a[pivot]!, a[j]!];
-    const diagonal = a[j]![j]!;
-    if (!finite(diagonal) || Math.abs(diagonal) < 1e-12)
-      throw Error("Unstable NHL return model");
-    for (let k = j; k <= n; k++) a[j]![k] = a[j]![k]! / diagonal;
-    for (let i = 0; i < n; i++)
-      if (i !== j) {
-        const multiplier = a[i]![j]!;
-        for (let k = j; k <= n; k++)
-          a[i]![k] = a[i]![k]! - multiplier * a[j]![k]!;
-      }
-  }
-  return a.map((r) => r[n]!);
+  return solveLinearSystem(matrix, rhs, "Unstable NHL return model");
 }
 function logistic(rows: Transition[]): NhlTalentAgingModel["returnModel"] {
   const returns = rows.reduce((n, r) => n + r.y, 0),

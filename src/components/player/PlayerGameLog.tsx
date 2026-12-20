@@ -1,33 +1,28 @@
 "use client";
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
-import { Component, type ReactNode } from "react";
+import { type ReactNode } from "react";
+import { ErrorBoundary } from "@gshl-ui";
 import { usePlayerGameRatings } from "@gshl-hooks/main/usePlayerStats";
 import { usePlayerGameLog } from "@gshl-hooks/main/usePlayerGameLog";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import type { Season } from "@gshl-types";
 import { playerGameLogColumns } from "@gshl-utils/features/player-game-log";
-export class GameLogBoundary extends Component<{ children: ReactNode }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    return this.state.failed ? (
-      <div role="alert" className="text-sm text-slate-600">
-        Game logs could not be loaded.{" "}
-        <button
-          type="button"
-          className="underline"
-          onClick={() => this.setState({ failed: false })}
-        >
-          Try again
-        </button>
-      </div>
-    ) : (
-      this.props.children
-    );
-  }
+export function GameLogBoundary({ children }: { children: ReactNode }) {
+  return (
+    <ErrorBoundary
+      fallback={(_error, reset) => (
+        <div role="alert" className="text-sm text-slate-600">
+          Game logs could not be loaded.{" "}
+          <button type="button" className="underline" onClick={reset}>
+            Try again
+          </button>
+        </div>
+      )}
+    >
+      {children}
+    </ErrorBoundary>
+  );
 }
 
 export function PlayerGameLog({
