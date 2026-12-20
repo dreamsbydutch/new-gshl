@@ -1,0 +1,64 @@
+{
+  "byDraft": [
+    {
+      "startYear": 2021,
+      "open": 192,
+      "rated": 190,
+      "ambiguous": 0
+    },
+    {
+      "startYear": 2022,
+      "open": 191,
+      "rated": 188,
+      "ambiguous": 0
+    },
+    {
+      "startYear": 2023,
+      "open": 178,
+      "rated": 170,
+      "ambiguous": 2
+    },
+    {
+      "startYear": 2024,
+      "open": 160,
+      "rated": 155,
+      "ambiguous": 0
+    },
+    {
+      "startYear": 2025,
+      "open": 158,
+      "rated": 153,
+      "ambiguous": 0
+    },
+    {
+      "startYear": 2026,
+      "open": 163,
+      "rated": 160,
+      "ambiguous": 0
+    }
+  ],
+  "pooled": {
+    "logOddsPerGrade": 0.13143085,
+    "picks": 1016,
+    "validationPicks": 160,
+    "trainingLogOddsPerGrade": 0.1325909,
+    "validationLogLoss": 5.17938429,
+    "oldValidationLogLoss": 9.21412845
+  },
+  "firstRound": {
+    "logOddsPerGrade": 0.23056369,
+    "picks": 89,
+    "validationPicks": 14,
+    "trainingLogOddsPerGrade": 0.24461254,
+    "validationLogLoss": 4.46561463,
+    "oldValidationLogLoss": 5.84079586
+  },
+  "laterRounds": {
+    "logOddsPerGrade": 0.12691807,
+    "picks": 927,
+    "validationPicks": 146,
+    "trainingLogOddsPerGrade": 0.12770442,
+    "validationLogLoss": 5.24983187,
+    "oldValidationLogLoss": 9.5375987
+  }
+}

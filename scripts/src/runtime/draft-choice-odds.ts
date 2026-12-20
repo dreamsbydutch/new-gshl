@@ -1,10 +1,11 @@
-/** Plackett-Luce selection by published keeper grade. The five-grade, tenfold
- * pairwise odds are an explicit league-model assumption. Gumbel ordering
- * samples the same successive choices without replacement in one sort.
+import fit from "./contract-era-choice-fit.json";
+
+/** Simulate without replacement. Each round group uses a grade sensitivity
+ * fitted to the actual choice among the players left on the league's board.
  */
 export function draftChoiceCounts(
   candidates: readonly { id: string; grade: number; weight: number }[],
-  slots: readonly { playerId?: string | null }[],
+  slots: readonly { round: string; playerId?: string | null }[],
 ) {
   const draws = 512;
   const counts = slots.map(() => new Uint16Array(candidates.length));
@@ -17,40 +18,46 @@ export function draftChoiceCounts(
   slots.forEach((slot, i) => {
     if (slot.playerId) takenAt.set(slot.playerId, i);
   });
-  // Sort by ID before drawing so a query refresh cannot change the projection.
-  const stable = candidates
-    .map((p, i) => ({ ...p, i, logWeight: p.grade * (Math.log(10) / 5) }))
-    .sort((a, b) => a.id.localeCompare(b.id));
-  const priorities = new Float64Array(candidates.length);
   const actual = candidates.map((p) => takenAt.get(p.id) ?? -1);
+  const indexById = new Map(candidates.map((p, i) => [p.id, i]));
+  const stable = candidates
+    .map((_, i) => i)
+    .sort((a, b) => candidates[a]!.id.localeCompare(candidates[b]!.id));
+  const priorities = new Float64Array(candidates.length);
   for (let draw = 0; draw < draws; draw++) {
-    const order: number[] = [];
-    for (const p of stable) {
-      const enters = uniform() < p.weight;
-      priorities[p.i] = p.logWeight - Math.log(-Math.log(uniform()));
-      if (enters) order.push(p.i);
-    }
-    order.sort((a, b) => priorities[b]! - priorities[a]!);
+    const remaining = new Set(
+      stable.filter((j) => uniform() < candidates[j]!.weight),
+    );
+    let order: number[] = [];
+    let previousRate: number | undefined;
     let cursor = 0;
     for (const [i, slot] of slots.entries()) {
-      while (
-        cursor < order.length &&
-        actual[order[cursor]!]! >= 0 &&
-        actual[order[cursor]!]! < i
-      )
-        cursor++;
-      // On a completed slot price the pre-selection opportunity; the recorded
-      // player then leaves the pool. Open slots cannot consume a recorded pick.
-      let next = cursor;
-      if (!slot.playerId)
-        while (next < order.length && actual[order[next]!]! >= 0) next++;
-      const choice = order[next];
-      if (choice === undefined) continue;
-      counts[i]![choice] = counts[i]![choice]! + 1;
-      if (!slot.playerId) {
-        if (next === cursor) cursor++;
-        else order.splice(next, 1);
+      const rate =
+        Number(slot.round) === 1
+          ? fit.firstRound.logOddsPerGrade
+          : fit.laterRounds.logOddsPerGrade;
+      if (rate !== previousRate) {
+        order = [...remaining];
+        for (const j of order)
+          priorities[j] =
+            rate * candidates[j]!.grade - Math.log(-Math.log(uniform()));
+        order.sort((a, b) => priorities[b]! - priorities[a]!);
+        cursor = 0;
+        previousRate = rate;
       }
+      while (cursor < order.length && !remaining.has(order[cursor]!)) cursor++;
+      let next = cursor;
+      // Preserve observed selections across gaps in the published order.
+      if (!slot.playerId)
+        while (
+          next < order.length &&
+          (actual[order[next]!]! >= 0 || !remaining.has(order[next]!))
+        )
+          next++;
+      const choice = order[next];
+      if (choice !== undefined) counts[i]![choice] = counts[i]![choice]! + 1;
+      const remove = slot.playerId ? indexById.get(slot.playerId) : choice;
+      if (remove !== undefined) remaining.delete(remove);
     }
   }
   return { counts, draws };

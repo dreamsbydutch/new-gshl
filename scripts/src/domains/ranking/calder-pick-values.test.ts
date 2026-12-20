@@ -10,6 +10,7 @@ void test("Calder reconstructs a contract-era chart from prior NHL ratings and s
   const picks = ["1", "2", "3"].map((pick, i) => ({
     seasonId: "a",
     pick,
+    round: "1",
     playerId: String(i),
     isSigning: i === 2,
   }));
@@ -25,7 +26,7 @@ void test("Calder reconstructs a contract-era chart from prior NHL ratings and s
   assert.deepEqual(
     [...chart],
     [
-      [1, 1054],
+      [1, 1051],
       [2, 535],
     ],
   );

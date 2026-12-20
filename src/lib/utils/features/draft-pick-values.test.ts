@@ -25,7 +25,7 @@ void test("keepers and signing slots are excluded while completed picks retain t
   ];
   assert.deepEqual(
     buildPickValues(picks, available, players).map((row) => row.points),
-    [1054, 535],
+    [1051, 535],
   );
   assert.deepEqual(
     buildPickValues(picks, [], []).map((row) => row.points),
@@ -173,9 +173,12 @@ void test("a drafting franchise gets the surplus of the elite signing rights onc
   const ordinary = chart(pool, new Set()),
     special = chart(pool, elite);
   const bonus = special.map((v, i) => v - ordinary[i]!);
-  assert.ok(bonus[0]! > bonus[1]! && bonus[1]! > bonus[2]! && bonus[2]! > 0);
+  assert.ok(bonus[0]! > 0 && bonus[1]! > 0 && bonus[2]! > 0);
   assert.ok(bonus[3]! > 0);
-  assert.deepEqual(special.slice(-3), ordinary.slice(-3));
+  assert.ok(
+    bonus.slice(0, 3).reduce((a, b) => a + b, 0) >
+      bonus.slice(-3).reduce((a, b) => a + b, 0),
+  );
   assert.ok(
     chart(
       pool.map((p) => ({ ...p, salary: 1e9 })),
@@ -203,7 +206,13 @@ void test("selection odds respond to gaps, split ties, and remove the actual cho
   );
   const ordered = forecast(clear);
   assert.equal(ordered[0]!.favorite!.id, "a");
-  assert.ok(ordered[0]!.favorite!.probability > 0.97);
+  assert.ok(Math.abs(ordered[0]!.favorite!.probability - 0.91) < 0.04);
+  const laterRound = buildPickValues(
+    picks.map((p) => ({ ...p, round: "2" })),
+    clear,
+    clear,
+  );
+  assert.ok(Math.abs(laterRound[0]!.favorite!.probability - 0.78) < 0.04);
   assert.equal(ordered[1]!.favorite!.id, "b");
   const taken = buildPickValues(
     [{ ...picks[0]!, playerId: "b" }, picks[1]!],
