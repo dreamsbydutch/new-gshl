@@ -1,7 +1,6 @@
 "use client";
 
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import { CircleDollarSign } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerInjuryBadge } from "@gshl-components/player/PlayerInjuryBadge";
 import type { Contract, NHLTeam, Player } from "@gshl-types";
@@ -117,22 +116,21 @@ export function RosterPlayerCard({
   );
 
   return (
-    <div className={cn("grid grid-cols-2 px-2 text-center", className)}>
-      <div className="col-span-3 text-sm">
+    <div
+      className={cn(
+        "grid min-w-0 grid-cols-2 px-2 text-center",
+        isUnderContract && !selection?.pressed && "rounded-lg bg-green-50",
+        className,
+      )}
+      title={isUnderContract ? "Under contract" : undefined}
+    >
+      <div className="col-span-3 flex min-w-0 items-center justify-center text-sm">
         <PlayerProfileTrigger
           playerId={player.id}
           name={player.fullName}
           context={{ seasonId: seasonId ?? contract?.seasonId }}
         />
-        {isUnderContract && (
-          <span
-            className="ml-1 inline-block align-middle text-emerald-700"
-            title="Under contract"
-          >
-            <CircleDollarSign className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="sr-only">Under contract</span>
-          </span>
-        )}
+        {isUnderContract && <span className="sr-only">Under contract</span>}
         <PlayerInjuryBadge name={player.fullName} teams={player.nhlTeam} />
       </div>
       {selection ? (

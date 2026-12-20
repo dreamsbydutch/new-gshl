@@ -12,6 +12,7 @@ import { createPortal } from "react-dom";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import { usePlayerIdByNhlId } from "@gshl-hooks/main/usePlayerIdByNhlId";
 import dynamic from "next/dynamic";
+import { CompactPlayerName } from "./CompactPlayerName";
 
 const PlayerProfileContent = dynamic(
   () =>
@@ -128,7 +129,12 @@ export function PlayerProfileTrigger({
         }
         aria-label={`View ${name}'s player profile`}
       >
-        {children ?? name}
+        {children ??
+          (className && !className.includes("truncate") ? (
+            name
+          ) : (
+            <CompactPlayerName name={name} className="max-w-full" />
+          ))}
       </button>
       {open &&
         createPortal(
