@@ -81,6 +81,11 @@ void test("transaction pages retain the cursor past nonmatches and group every a
   };
   const ctx = {
     db: {
+      async get(id: string) {
+        return id.startsWith("team")
+          ? { seasonId: "season", franchiseId: "f" + id }
+          : { logoUrl: "/" + id + ".png" };
+      },
       query(table: string) {
         assert.equal(table, "yahooTransactions");
         return {
@@ -101,9 +106,17 @@ void test("transaction pages retain the cursor past nonmatches and group every a
                           {
                             ...move,
                             assets: [
-                              { playerId: "other" },
-                              { playerId: "target" },
-                              {},
+                              {
+                                playerId: "other",
+                                teamId: "teamB",
+                                teamName: "B",
+                              },
+                              {
+                                playerId: "target",
+                                teamId: "teamA",
+                                teamName: "A",
+                              },
+                              { teamId: "teamB", teamName: "B" },
                             ],
                           },
                         ],
@@ -128,7 +141,18 @@ void test("transaction pages retain the cursor past nonmatches and group every a
   });
   assert.deepEqual(
     await invoke(transactions, ctx, { ...args, cursor: "next" }),
-    { moves: [move], cursor: null },
+    {
+      moves: [
+        {
+          ...move,
+          teams: [
+            { id: "teamB", name: "B", logoUrl: "/fteamB.png" },
+            { id: "teamA", name: "A", logoUrl: "/fteamA.png" },
+          ],
+        },
+      ],
+      cursor: null,
+    },
   );
 });
 

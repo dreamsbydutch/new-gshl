@@ -4,6 +4,7 @@ export interface PlayerTransaction {
   date: string;
   timeShown: string;
   description: string;
+  teams?: Pick<PlayerHistoryTeam, "id" | "name" | "logoUrl">[];
 }
 
 export interface PlayerHistoryEvent {

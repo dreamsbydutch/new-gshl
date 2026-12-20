@@ -10,18 +10,27 @@ export function seasonPlayerTransactions(
   moves: readonly PlayerTransaction[],
   summary?: Pick<PlayerHistorySummary, "teams" | "events">,
 ) {
-  const picks = (summary?.events ?? [])
-    .filter((event) => event.type === "draft" && event.seasonId === seasonId)
-    .map((event) => ({
-      transactionId: event.id,
-      kind: "draft" as const,
-      date: event.date,
-      timeShown: "",
-      description: `${summary?.teams.find((team) => team.id === event.teamId)?.name ?? "Unknown team"} · ${event.detail}`,
-    }));
+  const events = (summary?.events ?? []).flatMap((event) => {
+    if (
+      event.seasonId !== seasonId ||
+      (event.type !== "draft" && event.type !== "signing")
+    )
+      return [];
+    const team = summary?.teams.find((team) => team.id === event.teamId);
+    return [
+      {
+        transactionId: event.id,
+        kind: event.type,
+        date: event.date,
+        timeShown: "",
+        description: team ? `${team.name} · ${event.detail}` : event.detail,
+        teams: team ? [team] : [],
+      },
+    ];
+  });
   // Draft summaries have day precision. Place the draft beneath timed moves on
   // the same day, and leave undated picks at the beginning of the season.
-  return [...moves, ...picks].sort(
+  return [...moves, ...events].sort(
     (a, b) =>
       (b.date ?? "").localeCompare(a.date ?? "") ||
       Number(a.kind === "draft") - Number(b.kind === "draft") ||
