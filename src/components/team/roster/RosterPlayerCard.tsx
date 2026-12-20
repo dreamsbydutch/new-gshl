@@ -22,6 +22,21 @@ import {
   toNumber,
 } from "@gshl-utils";
 
+function formatCardStat(label: string, value: number | null | undefined) {
+  if (value == null) return "–";
+  if (label === "TOI") return Math.round(value / 60);
+  if (label === "SV%")
+    return formatPlayerProfileStat(value, 3).replace(/^0\./, ".");
+  return formatPlayerProfileStat(value, label === "GAA" ? 2 : 0);
+}
+
+function statSize(value: string) {
+  if (value.length >= 5) return "text-[length:min(11px,4.3cqw)]";
+  if (value.length === 4) return "text-[length:min(11px,5cqw)]";
+  if (value.length === 3) return "text-[length:min(11px,6.7cqw)]";
+  return "text-[length:min(11px,9cqw)]";
+}
+
 export function RosterPlayerCard({
   player,
   contract,
@@ -126,45 +141,35 @@ export function RosterPlayerCard({
         <span
           className={cn(
             "col-span-3 mt-0.5 grid w-full grid-cols-7 whitespace-nowrap border-t border-slate-200 pt-0.5 tabular-nums [container-type:inline-size]",
-            waiver ? "leading-[14px]" : "leading-3",
+            waiver ? "leading-[14px]" : "gap-x-0.5 leading-[14px]",
           )}
         >
-          {labels.map((label, i) => (
-            <span key={label} className="flex min-w-0 flex-col items-center">
-              <span
-                className={cn(
-                  "font-medium tracking-tighter text-slate-500",
-                  waiver
-                    ? "text-[length:min(9px,6cqw)]"
-                    : "text-[length:min(7px,6cqw)]",
-                )}
-              >
-                {label}
+          {labels.map((label, i) => {
+            const value = String(formatCardStat(label, values?.[i]));
+            return (
+              <span key={label} className="flex min-w-0 flex-col items-center">
+                <span
+                  className={cn(
+                    "font-medium tracking-tighter text-slate-500",
+                    waiver
+                      ? "text-[length:min(9px,6cqw)]"
+                      : "text-[length:min(9px,6.1cqw)]",
+                  )}
+                >
+                  {label}
+                </span>
+                <span
+                  title={label === "TOI" ? iceTimeTitle : undefined}
+                  className={cn(
+                    "font-semibold tracking-tight text-slate-900",
+                    statSize(value),
+                  )}
+                >
+                  {value}
+                </span>
               </span>
-              <span
-                title={label === "TOI" ? iceTimeTitle : undefined}
-                className={cn(
-                  "font-semibold tracking-tight text-slate-900",
-                  goalie
-                    ? waiver
-                      ? "text-[length:min(11px,4.6cqw)]"
-                      : "text-[length:min(9px,4.6cqw)]"
-                    : waiver
-                      ? "text-[length:min(11px,6.7cqw)]"
-                      : "text-[length:min(9px,6.7cqw)]",
-                )}
-              >
-                {values?.[i] == null
-                  ? "–"
-                  : label === "TOI"
-                    ? Math.round(values[i] / 60)
-                    : formatPlayerProfileStat(
-                        values[i],
-                        label === "GAA" ? 2 : label === "SV%" ? 3 : 0,
-                      )}
-              </span>
-            </span>
-          ))}
+            );
+          })}
         </span>
       )}
       {schedule && schedule.length > 0 && (

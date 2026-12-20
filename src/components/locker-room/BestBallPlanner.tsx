@@ -243,7 +243,7 @@ function RosterBoard(
       ) : !reserves.length || !ids.length ? (
         <p>A swap requires players on both sides.</p>
       ) : null}
-      <div className="space-y-3 rounded-2xl border bg-gray-50 p-2">
+      <div className="-mx-1.5 space-y-3 rounded-2xl border bg-gray-50 px-0.5 py-2 sm:mx-0 sm:px-2">
         {(
           [
             ["Forwards", lines],
@@ -252,11 +252,11 @@ function RosterBoard(
           ] as const
         ).map(([title, slots]) => (
           <section key={title}>
-            <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-600">
+            <h3 className="mb-1 px-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600 sm:px-0">
               {title}
             </h3>
             <div
-              className={`grid gap-1 ${title === "Forwards" ? "grid-cols-3" : "grid-cols-2"}`}
+              className={`grid gap-x-[3px] gap-y-1 sm:gap-x-1 ${title === "Forwards" ? "grid-cols-3" : "grid-cols-2"}`}
             >
               {slots.map(({ player, position }, i) =>
                 card(player, position, i),
@@ -265,11 +265,11 @@ function RosterBoard(
           </section>
         ))}
       </div>
-      <section className="rounded-2xl border border-amber-200 bg-brown-50 p-2">
-        <h3 className="mb-2 font-semibold">
+      <section className="-mx-1.5 rounded-2xl border border-amber-200 bg-brown-50 px-0.5 py-2 sm:mx-0 sm:px-2">
+        <h3 className="mb-2 px-1.5 font-semibold sm:px-0">
           Reserves · {reserves.length}/{reserveLimit}
         </h3>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-2 gap-x-[3px] gap-y-1.5 sm:gap-x-1.5">
           {Array.from(
             { length: Math.max(reserveLimit, reserves.length) },
             (_, i) => card(reserves[i] ?? null, "Reserve", i, true),
