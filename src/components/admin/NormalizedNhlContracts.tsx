@@ -210,10 +210,18 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                   <th scope="col" className="px-1.5 py-1.5">
                     Player
                   </th>
-                  <th scope="col" className="px-1.5 py-1.5">
+                  <th
+                    data-stat-group="usage"
+                    scope="col"
+                    className="px-1.5 py-1.5"
+                  >
                     Seasons
                   </th>
-                  <th scope="col" className="px-1.5 py-1.5">
+                  <th
+                    data-stat-group="usage"
+                    scope="col"
+                    className="px-1.5 py-1.5"
+                  >
                     Years
                   </th>
                   <th scope="col" className="px-1.5 py-1.5 text-right">
@@ -231,6 +239,7 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                     <span className="font-normal">At a $100M cap</span>
                   </th>
                   <th
+                    data-stat-group="rating"
                     scope="col"
                     aria-sort={
                       view.sortBy === "actual" ? "descending" : undefined
@@ -242,6 +251,7 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                     <span className="font-normal">GAR/82 per year</span>
                   </th>
                   <th
+                    data-stat-group="rating"
                     scope="col"
                     aria-sort={
                       view.sortBy === "forecast" ? "descending" : undefined
@@ -281,21 +291,32 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                           {row.position}
                         </span>
                       </th>
-                      <td className="whitespace-nowrap px-1.5 py-1.5">
+                      <td
+                        data-stat-group="usage"
+                        className="whitespace-nowrap px-1.5 py-1.5"
+                      >
                         {season(row.startSeasonStartYear)} to{" "}
                         {season(row.expirySeasonStartYear)}
                       </td>
-                      <td className="px-1.5 py-1.5">{row.length}</td>
+                      <td data-stat-group="usage" className="px-1.5 py-1.5">
+                        {row.length}
+                      </td>
                       <td className="px-1.5 py-1.5 text-right tabular-nums">
                         {dollars(row.nominalAav)}
                       </td>
                       <td className="px-1.5 py-1.5 text-right font-semibold tabular-nums">
                         {dollars(row.normalizedAav)}
                       </td>
-                      <td className="px-1.5 py-1.5 text-right font-semibold tabular-nums">
+                      <td
+                        data-stat-group="rating"
+                        className="px-1.5 py-1.5 text-right font-semibold tabular-nums"
+                      >
                         {talentScore(row.actualTalent)}
                       </td>
-                      <td className="px-1.5 py-1.5 text-right font-semibold tabular-nums">
+                      <td
+                        data-stat-group="rating"
+                        className="px-1.5 py-1.5 text-right font-semibold tabular-nums"
+                      >
                         {talentScore(row.forecastTalent)}
                       </td>
                       <td className="px-1.5 py-1.5 text-right tabular-nums">
@@ -492,20 +513,32 @@ function ContractSeasonTable({
             ) : null}
             {hasActual ? (
               <>
-                <th scope="col" className="whitespace-nowrap p-2">
+                <th
+                  data-stat-group="rating"
+                  scope="col"
+                  className="whitespace-nowrap p-2"
+                >
                   Observed GAR
                 </th>
-                <th scope="col" className="whitespace-nowrap p-2">
+                <th
+                  data-stat-group="rating"
+                  scope="col"
+                  className="whitespace-nowrap p-2"
+                >
                   Observed GAR/82
                 </th>
               </>
             ) : null}
             {hasForecast ? (
               <>
-                <th scope="col" className="whitespace-nowrap p-2">
+                <th
+                  data-stat-group="rating"
+                  scope="col"
+                  className="whitespace-nowrap p-2"
+                >
                   Expected GAR/82
                 </th>
-                <th scope="col" className="p-2">
+                <th data-stat-group="rating" scope="col" className="p-2">
                   Historical 80% residual range
                 </th>
               </>
@@ -543,18 +576,23 @@ function ContractSeasonTable({
                 ) : null}
                 {hasActual ? (
                   <>
-                    <td className="p-2">
+                    <td data-stat-group="rating" className="p-2">
                       {talentScore(actual?.goalsAboveReplacement)}
                     </td>
-                    <td className="p-2">{talentScore(actual?.gar82)}</td>
+                    <td data-stat-group="rating" className="p-2">
+                      {talentScore(actual?.gar82)}
+                    </td>
                   </>
                 ) : null}
                 {hasForecast ? (
                   <>
-                    <td className="p-2">
+                    <td data-stat-group="rating" className="p-2">
                       {talentScore(prediction?.valuePer82)}
                     </td>
-                    <td className="whitespace-nowrap p-2">
+                    <td
+                      data-stat-group="rating"
+                      className="whitespace-nowrap p-2"
+                    >
                       {prediction?.interval
                         ? `${talentScore(prediction.interval.low)} to ${talentScore(prediction.interval.high)}`
                         : talentScore(null)}

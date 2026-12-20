@@ -92,6 +92,7 @@ void test("live accounting stays out of every rollup until the NHL slate is fina
     }
     assert.equal(Number(result.teamWeeks[0]!.G), 2);
   }
+  assert.ok("BS" in source[0]!);
   assert.equal(source[0]!.BS, "1");
 });
 
@@ -362,6 +363,7 @@ void test("postseason scaffolding respects roster participation and includes the
   assert.equal(result.teamWeeks.length, 1);
   assert.equal(result.teamSeasons.length, 1);
   assert.equal(result.teamSeasons[0]?.seasonType, "PO");
+  assert.equal(result.playerSplits[0]?.lastRosterDate, "2015-04-01");
   assert.equal(result.playerTotals[0]?.G, "1");
 });
 
@@ -479,6 +481,15 @@ void test("six rollups use Yahoo starters, retain previous days and split a play
   );
   assert.equal(result.playerWeeks.length, 3);
   assert.equal(result.playerSplits.filter((r) => r.playerId === "p").length, 2);
+  assert.equal(
+    result.playerSplits.find((r) => r.gshlTeamId === "b")?.lastRosterDate,
+    "2026-09-30",
+  );
+  assert.equal(
+    result.playerSplits.find((r) => r.playerId === "bench")?.lastRosterDate,
+    "2026-09-29",
+  );
+  assert.equal(result.playerTotals[0]?.lastRosterDate, undefined);
   assert.equal(
     Number(result.playerTotals.find((r) => r.playerId === "p")?.G),
     3,

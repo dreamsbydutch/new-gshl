@@ -1,3 +1,10 @@
+import { ratingSeasonYear } from "./lib/ratingSeasonYear";
+import { mutation } from "./_generated/server";
+import {
+  MARKET_RATING_VERSION,
+  gshlPerformanceRating,
+  isGshlRatingPeriod,
+} from "../src/lib/utils/domain/gshl-performance-rating";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
@@ -61,12 +68,15 @@ function equal(a: unknown, b: unknown): boolean {
   );
 }
 function authorize(secret: string, table: string, ids: string[]) {
+  if (!TABLES.has(table)) throw Error("Unsupported GSHL rating table");
+  authorizeBatch(secret, ids);
+}
+function authorizeBatch(secret: string, ids: string[]) {
   if (
     !process.env.CONVEX_SERVER_SECRET ||
     secret !== process.env.CONVEX_SERVER_SECRET
   )
     throw Error("Unauthorized rating maintenance");
-  if (!TABLES.has(table)) throw Error("Unsupported GSHL rating table");
   if (ids.length > 100 || new Set(ids).size !== ids.length)
     throw Error("Rating batches require unique IDs and at most 100 rows");
 }
@@ -319,6 +329,222 @@ export const rollbackBatch = mutationGeneric({
       updated: args.apply === true ? changes.length : 0,
       wouldUpdate: args.apply === true ? 0 : changes.length,
       already,
+    };
+  },
+});
+
+/** A full-row compare-and-set for the market model. The requested table
+ * determines the only fields this endpoint can change. */
+export const applyMarketBatch = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    table: v.string(),
+    apply: v.optional(v.boolean()),
+    rows: v.array(
+      v.object({
+        id: v.string(),
+        expected: v.record(v.string(), v.any()),
+        next: v.union(
+          v.object({ seasonRating: v.number() }),
+          v.object({
+            Rating: v.number(),
+            averageRating: v.number(),
+            ratingAppearances: v.number(),
+            ratingVersion: v.literal(MARKET_RATING_VERSION),
+          }),
+        ),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    const nhl = args.table === "playerNhlStatLines";
+    authorize(
+      args.serverSecret,
+      nhl ? "playerDayStatLines" : args.table,
+      args.rows.map((r) => r.id),
+    );
+    const yearFor = ratingSeasonYear(ctx.db);
+    const changes: { id: string; patch: Row; postimage: Row }[] = [];
+    for (const { id, expected, next } of args.rows) {
+      expectedIdentity(expected, id);
+      if (nhl !== "seasonRating" in next) throw Error("Wrong rating scope");
+      const patch: Row = { ...next };
+      if ("seasonRating" in next) {
+        if (
+          !Number.isFinite(next.seasonRating) ||
+          next.seasonRating < 0 ||
+          next.seasonRating > 100
+        )
+          throw Error("Invalid NHL season rating");
+      } else {
+        validNext({ ...next, ratingVersion: VERSION });
+        if (
+          (!next.ratingAppearances &&
+            (next.Rating !== 0 || next.averageRating !== 0)) ||
+          (next.ratingAppearances &&
+            Math.abs(
+              next.Rating / next.ratingAppearances - next.averageRating,
+            ) > 0.000011)
+        )
+          throw Error("Inconsistent market average");
+        if (args.table.startsWith("player") && isGshlRatingPeriod(args.table)) {
+          patch.performanceRating = gshlPerformanceRating(
+            {
+              ...next,
+              seasonType: expected.seasonType,
+              posGroup: expected.posGroup,
+            },
+            args.table,
+            await yearFor(expected),
+          );
+          patch.performanceValue = next.ratingAppearances ? next.Rating : null;
+          patch.performanceRatingVersion = MARKET_RATING_VERSION;
+        }
+      }
+      const normalized: unknown = ctx.db.normalizeId(args.table as never, id);
+      const current: unknown =
+        typeof normalized === "string"
+          ? await ctx.db.get(normalized as never)
+          : null;
+      if (!object(current))
+        throw Error("Rating source row missing or wrong table");
+      const postimage = { ...expected, ...patch };
+      if (equal(current, postimage)) continue;
+      if (!equal(current, expected))
+        throw Error("Rating source preimage changed");
+      changes.push({ id, patch, postimage });
+    }
+    if (args.apply)
+      for (const { id, patch, postimage } of changes) {
+        await ctx.db.patch(id as never, patch);
+        await syncPlayerDayPerformanceIndex(
+          ctx.db as never,
+          args.table,
+          id,
+          postimage,
+        );
+      }
+    return {
+      total: args.rows.length,
+      already: args.rows.length - changes.length,
+      updated: args.apply ? changes.length : 0,
+      wouldUpdate: args.apply ? 0 : changes.length,
+    };
+  },
+});
+
+const keeperGrade = v.union(v.number(), v.null());
+const keeperChange = v.object({
+  player: v.record(v.string(), v.any()),
+  line: v.union(v.null(), v.record(v.string(), v.any())),
+  next: v.object({
+    overallRating: keeperGrade,
+    overallRk: keeperGrade,
+    salary: v.number(),
+  }),
+});
+
+// Only projected input fields participate in the comparison. Concurrent roster
+// or contract changes remain untouched. The current NHL line and profile move
+// together, including when a partially completed plan is resumed.
+export const publishKeeperBatch = mutation({
+  args: {
+    serverSecret: v.string(),
+    seasonId: v.id("seasons"),
+    apply: v.boolean(),
+    rows: v.array(keeperChange),
+  },
+  handler: async (ctx, args) => {
+    authorizeBatch(
+      args.serverSecret,
+      args.rows.map((r) => String(r.player._id)),
+    );
+    if (!args.rows.length || args.rows.length > 50)
+      throw Error("Invalid keeper batch");
+    if (!(await ctx.db.get(args.seasonId))?.isActive)
+      throw Error("Keeper season changed");
+    let changes = 0;
+    for (const { player, line, next } of args.rows) {
+      const { overallRating, overallRk, salary } = next;
+      if (
+        !Number.isSafeInteger(salary) ||
+        salary < 1e6 ||
+        salary > 1e7 ||
+        salary % 50000 ||
+        (overallRating === null
+          ? overallRk !== null || salary !== 1e6
+          : !Number.isFinite(overallRating) ||
+            overallRating < 0 ||
+            overallRating > 100 ||
+            overallRk === null ||
+            !Number.isSafeInteger(overallRk) ||
+            overallRk < 1)
+      )
+        throw Error("Invalid keeper grade");
+      if (typeof player._id !== "string" || !Object.hasOwn(player, "isActive"))
+        throw Error("Missing player");
+      const id = ctx.db.normalizeId("players", player._id);
+      const current = id ? await ctx.db.get(id) : null;
+      if (!current || !id || (!current.isActive && !line))
+        throw Error("Invalid keeper player");
+      const nhl = await ctx.db
+        .query("playerNhlStatLines")
+        .withIndex("by_seasonId_playerId", (q) =>
+          q.eq("seasonId", args.seasonId).eq("playerId", id),
+        )
+        .unique();
+      if (
+        (line === null) !== (nhl === null) ||
+        (line &&
+          (line._id !== nhl?._id ||
+            line.playerId !== id ||
+            line.seasonId !== args.seasonId))
+      )
+        throw Error("Keeper season changed");
+      const matches = (row: Row, expected: Row) =>
+        [
+          ...Object.keys(expected),
+          "salary",
+          "overallRating",
+          ...(row._id === id
+            ? ["overallRk", "birthday", "nhlPos"]
+            : [
+                "seasonRating",
+                "nhlTeam",
+                "age",
+                "GP",
+                "G",
+                "A",
+                "P",
+                "TOI",
+                "SOG",
+                "HIT",
+                "BLK",
+                "PPP",
+                "W",
+                "GA",
+                "SV",
+                "SA",
+              ]),
+        ].every((k) => equal(row[k], expected[k]));
+      const patch = { overallRating, salary };
+      if (
+        matches(current, { ...player, ...next }) &&
+        (!nhl || matches(nhl, { ...line, ...patch }))
+      )
+        continue;
+      if (!matches(current, player) || (nhl && line && !matches(nhl, line)))
+        throw Error("Keeper source changed");
+      changes++;
+      if (args.apply) {
+        await ctx.db.patch(id, next);
+        if (nhl) await ctx.db.patch(nhl._id, patch);
+      }
+    }
+    return {
+      total: args.rows.length,
+      updated: args.apply ? changes : 0,
+      wouldUpdate: args.apply ? 0 : changes,
     };
   },
 });

@@ -412,6 +412,7 @@ export interface PlayerWeekStatLine extends CategoryImpactRatingFields {
   updatedAt: Date;
 }
 export interface PlayerSplitStatLine extends CategoryImpactRatingFields {
+  lastRosterDate?: string | null;
   id: string;
   seasonId: string;
   gshlTeamId: string;

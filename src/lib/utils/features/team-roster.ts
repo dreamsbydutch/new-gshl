@@ -1,3 +1,8 @@
+import {
+  rosterGrades,
+  type NhlOverall,
+  type RosterGrade,
+} from "./roster-grades";
 import { playerRatingTier } from "./player-rating-tiers";
 import type { Contract, GSHLTeam, Player } from "@gshl-types";
 import { ContractStatus, RosterPosition } from "../domain/constants";
@@ -101,8 +106,32 @@ export function normalizeRosterPlayer(player: Player): Player {
 }
 
 /**
- * Builds a sorted roster for the current franchise team.
+ * Attach published NHL overalls and their league-wide competition ranks.
  */
+export function withNhlOveralls(
+  players: Player[] | undefined,
+  current: readonly NhlOverall[],
+  previous: readonly NhlOverall[],
+): Player[] | undefined {
+  if (!players) return undefined;
+  return withRosterGrades(players, rosterGrades(current, previous));
+}
+
+export function withRosterGrades(
+  players: Player[] | undefined,
+  published: readonly RosterGrade[],
+) {
+  const grades = new Map(published.map((row) => [row.playerId, row]));
+  return players?.map((player) => {
+    const grade = grades.get(player.id);
+    return {
+      ...player,
+      overallRating: grade?.overallRating ?? null,
+      overallRk: grade?.overallRk ?? null,
+    };
+  });
+}
+
 export function buildCurrentRoster(
   players: Player[] | undefined,
   currentTeam: GSHLTeam | undefined,

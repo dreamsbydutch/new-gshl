@@ -133,6 +133,7 @@ export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
                       Team
                     </th>
                     <th
+                      data-stat-group="rating"
                       scope="col"
                       className="border-b border-slate-200 px-2.5 py-2 text-right"
                     >
@@ -141,7 +142,11 @@ export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
                     <th scope="col" className="border-b px-2">
                       Conf.
                     </th>
-                    <th scope="col" className="border-b px-2">
+                    <th
+                      data-stat-group="record"
+                      scope="col"
+                      className="border-b px-2"
+                    >
                       Record
                     </th>
                   </tr>
@@ -171,7 +176,10 @@ export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
                           </span>
                         </span>
                       </td>
-                      <td className="border-b border-slate-100 px-2.5 py-2 text-right font-mono font-semibold tabular-nums text-slate-700">
+                      <td
+                        data-stat-group="rating"
+                        className="border-b border-slate-100 px-2.5 py-2 text-right font-mono font-semibold tabular-nums text-slate-700"
+                      >
                         <RatingValue
                           value={entry.rating}
                           change={entry.ratingChanges?.rating}
@@ -190,7 +198,10 @@ export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
                           (entry.team.confName ?? "?")
                         )}
                       </td>
-                      <td className="whitespace-nowrap border-b px-2 text-center font-mono">
+                      <td
+                        data-stat-group="record"
+                        className="whitespace-nowrap border-b px-2 text-center font-mono"
+                      >
                         {formatStandingsRecord(
                           statsByTeam.get(entry.team.id),
                           season,

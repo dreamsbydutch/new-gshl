@@ -82,6 +82,7 @@ import {
 import { isLateSeasonAwardWindow } from "../src/lib/utils/features/weekly-edition-highlights";
 import { recordNumber } from "../src/lib/utils/features/performance-records";
 import { enrichWeeklyEditionRecords } from "./weeklyEditionRecords";
+import { isCurrentInjuryEdition } from "../src/lib/utils/features/weekly-edition-injuries";
 import {
   prepareEditionInjuryContext,
   addEditionInjuryReporting,
@@ -2541,13 +2542,30 @@ export const prepareAiGeneration = internalMutation({
       scheduledFor: scheduledForTimestamp,
       facts,
       sourceHash: hashWeeklyEditionSource(facts),
-      injuryContext: await prepareEditionInjuryContext(
-        ctx,
-        facts,
-        existing?._id,
-      ),
     };
   },
+});
+
+// Roster and recent player-day reads need a separate budget from the season report.
+export const readEditionInjuries = internalQuery({
+  args: {
+    seasonId: v.id("seasons"),
+    owners: v.array(
+      v.object({
+        ownerId: v.string(),
+        teamId: v.string(),
+        teamName: v.string(),
+      }),
+    ),
+    excludedEditionId: v.optional(v.id("weeklyEditions")),
+  },
+  handler: (ctx, args) =>
+    prepareEditionInjuryContext(
+      ctx,
+      args.seasonId,
+      args.owners,
+      args.excludedEditionId,
+    ),
 });
 
 export const finalizeAiGeneration = internalMutation({
@@ -2637,7 +2655,7 @@ async function writeNewsroomEdition(
     resolvedModel: model,
   });
   const deadlineAt = Date.now() + 8 * 60_000;
-  const { injuryContext, ...prepared } = await ctx.runMutation(
+  const prepared = await ctx.runMutation(
     internal.weeklyEditions.prepareAiGeneration,
     {
       seasonId: args.seasonId,
@@ -2646,9 +2664,24 @@ async function writeNewsroomEdition(
       ...(editedBy ? { seasonSelection: "edition" as const } : {}),
     },
   );
+  const packet = prepared.facts;
+  const injuryContext = isCurrentInjuryEdition(packet, Date.now())
+    ? await ctx.runQuery(internal.weeklyEditions.readEditionInjuries, {
+        seasonId: (packet.milestone?.analysisSeasonId ??
+          packet.season.id) as Id<"seasons">,
+        owners: (packet.research?.owners ?? []).map(
+          ({ ownerId, teamId, teamName }) => ({
+            ownerId,
+            teamId,
+            teamName,
+          }),
+        ),
+        excludedEditionId: prepared.existingEditionId,
+      })
+    : null;
   const facts = await addEditionInjuryReporting(
     await enrichWeeklyEditionRecords(ctx, prepared.facts),
-    injuryContext ?? null,
+    injuryContext,
   );
   const scoutPrompt = buildWeeklyEditionStoryScoutPrompt(facts, articleCount);
   let pitchRaw = await requestNewsroomJson({
@@ -3201,6 +3234,20 @@ export const completeWeeklyRefresh = mutation({
     }
     if (!week.weeklyRefreshCompletedAt) {
       await ctx.db.patch(week._id, { weeklyRefreshCompletedAt: Date.now() });
+      await ctx.scheduler.runAfter(
+        0,
+        internal.frontend.publishOwnerRankings,
+        {},
+      );
+      await ctx.scheduler.runAfter(0, internal.frontend.publishLineup, {
+        seasonId: season._id,
+        preview: false,
+      });
+      await ctx.scheduler.runAfter(
+        0,
+        internal.playerHistory.publishTransactions,
+        { seasonId: season._id, preview: false },
+      );
     }
     const completedWeek = (await ctx.db.get(week._id))!;
     if (process.env.OPENAI_API_KEY?.trim()) {

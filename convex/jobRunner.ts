@@ -292,6 +292,7 @@ export const processAwardsBackfill = internalMutationGeneric({
       ctx.db.query("conferences" as never).collect(),
     ]);
     const totals = emptyProgress();
+    let teamAwardsChanged = false;
     const summaries: Array<Record<string, unknown>> = [];
     const now = Date.now();
 
@@ -426,6 +427,8 @@ export const processAwardsBackfill = internalMutationGeneric({
         }
       }
 
+      if (inserted || updated || deletedTeamRows.length)
+        teamAwardsChanged = true;
       const managedPlayerAwards = new Set([
         "crosby",
         "lidstrom",
@@ -508,6 +511,13 @@ export const processAwardsBackfill = internalMutationGeneric({
         deleted,
         unchanged,
       });
+    }
+    if (run.apply && teamAwardsChanged) {
+      await ctx.scheduler.runAfter(
+        0,
+        actionRef("frontend:publishOwnerRankings"),
+        {},
+      );
     }
     await ctx.db.patch(args.runId, {
       progress: totals,

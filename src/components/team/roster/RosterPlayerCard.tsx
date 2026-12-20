@@ -41,9 +41,9 @@ export function RosterPlayerCard({
   const shouldShowSalaryBadge =
     showSalaries && player.isSignable && playerSalary > 0;
   const ratingValue =
-    typeof player.seasonRating === "number" &&
-    Number.isFinite(player.seasonRating)
-      ? formatNumber(player.seasonRating, 2)
+    typeof player.overallRating === "number" &&
+    Number.isFinite(player.overallRating)
+      ? formatNumber(player.overallRating, 2)
       : "--";
 
   return (
@@ -72,10 +72,10 @@ export function RosterPlayerCard({
       <div
         className={cn(
           "max-w-fit place-self-center rounded-lg px-2 text-2xs",
-          getRosterRatingClass(player.seasonRk),
+          getRosterRatingClass(player.overallRk),
         )}
       >
-        {ratingValue}
+        OVR {ratingValue}
       </div>
       {shouldShowSalaryBadge ? (
         <div

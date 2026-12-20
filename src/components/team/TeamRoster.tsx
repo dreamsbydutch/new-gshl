@@ -17,6 +17,7 @@ export function TeamRoster({
     benchPlayers,
     irPlayers,
     injuryStatus,
+    rankingsAsOf,
     contractByPlayerId,
     contractedPlayerIds,
     currentRoster,
@@ -45,6 +46,11 @@ export function TeamRoster({
         </p>
       )}
 
+      {rankingsAsOf && (
+        <p className="mb-2 text-xs text-slate-500">
+          Ranks as of {new Date(rankingsAsOf).toLocaleString()}
+        </p>
+      )}
       {injuryStatus && (
         <p role="status" className="mb-2 text-xs text-slate-500">
           {injuryStatus}

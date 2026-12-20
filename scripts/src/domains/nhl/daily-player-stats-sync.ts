@@ -1,3 +1,4 @@
+import { isUniformImpactVersion } from "../ranking/uniform-impact";
 import * as dataStore from "@gshl-lib/data/convex-store";
 import { promisify } from "node:util";
 import { execFile as execFileCallback } from "node:child_process";
@@ -17,7 +18,11 @@ import {
   type DatabaseRecord,
 } from "@gshl-lib/data/records";
 import { convexReader } from "@gshl-lib/data/reader";
-import { fetchPlayerDayWeeks, updateById } from "@gshl-lib/data/convex-store";
+import {
+  fetchPlayerDayWeeks,
+  fetchWeekScopedModel,
+  updateById,
+} from "@gshl-lib/data/convex-store";
 import { rankRowsWithRankingEngine } from "@gshl-lib/ranking/ranking-engine";
 import {
   applyPlayerDayDerivedColumns,
@@ -1498,6 +1503,31 @@ function parseExternalSeasonRosterPlayers(
   }));
 }
 
+export function orderLeaguePlayerDays(
+  rows: DatabaseRecord[],
+  seasonId: string,
+  weeks: string[],
+  teams: string[],
+) {
+  // Preserve the original week/team/creation ordering for lineup decisions.
+  const groups = new Map<string, DatabaseRecord[]>();
+  for (const row of rows) {
+    if (
+      row.seasonId !== seasonId ||
+      !weeks.includes(String(row.weekId)) ||
+      !teams.includes(String(row.gshlTeamId))
+    )
+      throw Error("Unexpected player-day scope");
+    const key = String(row.weekId) + ":" + String(row.gshlTeamId);
+    const bucket = groups.get(key) ?? [];
+    bucket.push(row);
+    groups.set(key, bucket);
+  }
+  return weeks.flatMap((week) =>
+    teams.flatMap((team) => groups.get(week + ":" + team) ?? []),
+  );
+}
+
 function normalizeTargetRows(rows: DatabaseRecord[]): PlayerDayStatLine[] {
   return rows.map((row) => ({
     ...(row as unknown as PlayerDayStatLine),
@@ -1630,11 +1660,10 @@ export async function runDailyNhlPlayerStatSync(
     );
   }
   const activeSeasonCategories = buildSeasonCategorySet(season);
-  const [weekRows, teamRows, playerRows] = (await Promise.all([
+  const [weekRows, teamRows] = (await Promise.all([
     dataStore.fetchSeasonModel<DatabaseRecord>("Week", resolvedSeasonId),
     dataStore.fetchSeasonModel<DatabaseRecord>("Team", resolvedSeasonId),
-    convexReader.fetchModel<DatabaseRecord>("Player"),
-  ])) as unknown as [Week[], Team[], Player[]];
+  ])) as unknown as [Week[], Team[]];
   const nhlSeasonToken = resolveNhlSeasonTokenFromSeason(season);
 
   const resolvedWeekIds = resolveRequestedRecordIds(
@@ -1719,20 +1748,30 @@ export async function runDailyNhlPlayerStatSync(
     options,
     `Loading PlayerDay rows for season ${resolvedSeasonId} across ${targetDates.length} target date(s).`,
   );
+  const weekKeys = readWeeks.map((week) => toTrimmedString(week.id));
+  const seasonTeams = teamRows
+    .filter((team) => toTrimmedString(team.seasonId) === resolvedSeasonId)
+    .map((team) => toTrimmedString(team.id));
+  const teamKeys = resolvedTeamIds.length ? resolvedTeamIds : seasonTeams;
+  // Use the same indexed query and cursors as aggregation. Convex can reuse
+  // unchanged pages and invalidates pages touched during the NHL fetch.
+  const fullScope =
+    seasonTeams.length > 0 && seasonTeams.every((id) => teamKeys.includes(id));
+  const rawDays = fullScope
+    ? await fetchWeekScopedModel<DatabaseRecord>(
+        "PlayerDayStatLine",
+        resolvedSeasonId,
+        weekKeys,
+      )
+    : await fetchPlayerDayWeeks<DatabaseRecord>(
+        resolvedSeasonId,
+        weekKeys,
+        teamKeys,
+      );
   const seasonPlayerDayRows = normalizeTargetRows(
-    await fetchPlayerDayWeeks<DatabaseRecord>(
-      resolvedSeasonId,
-      readWeeks.map((week) => toTrimmedString(week.id)),
-      // The deployed schema has a season/week/team index, not a season/week
-      // index. Enumerate this season's teams for league-wide runs as well.
-      resolvedTeamIds.length
-        ? resolvedTeamIds
-        : teamRows
-            .filter(
-              (team) => toTrimmedString(team.seasonId) === resolvedSeasonId,
-            )
-            .map((team) => toTrimmedString(team.id)),
-    ),
+    fullScope
+      ? orderLeaguePlayerDays(rawDays, resolvedSeasonId, weekKeys, teamKeys)
+      : rawDays,
   );
   const availableDateSet = new Set(
     seasonPlayerDayRows
@@ -1809,6 +1848,10 @@ export async function runDailyNhlPlayerStatSync(
   );
   const uniqueSeasonRosterTeamByNhlPlayerId =
     buildUniqueSeasonRosterTeamMapByNhlPlayerId(externalSeasonRosterPlayers);
+  const playerRows = (await dataStore.fetchDailyPlayers(
+    seasonPlayerDayRows.map((row) => toTrimmedString(row.playerId)),
+    externalRows.map((row) => toTrimmedString(row.nhlPlayerId)),
+  )) as unknown as Player[];
   const playersById = new Map(
     playerRows.map((player) => [toTrimmedString(player.id), player] as const),
   );
@@ -1972,7 +2015,7 @@ export async function runDailyNhlPlayerStatSync(
   );
 
   for (const row of preparedRows) {
-    if (row.ratingVersion === "gshl-category-impact-v3") continue;
+    if (isUniformImpactVersion(row.ratingVersion)) continue;
     row.Rating =
       row.Rating === "" || row.Rating === null || row.Rating === undefined
         ? ("0" as PlayerDayStatLine["Rating"])

@@ -1,10 +1,11 @@
-﻿import { TrophyWin } from "../team/TrophyCase";
+﻿import { FeaturedCupShowcase, TrophyWin } from "../team/TrophyCase";
 import { AwardsList } from "@gshl-utils/domain/constants";
 import type { GSHLTeam, Season } from "@gshl-types";
 import type { PlayerHistorySplit } from "@gshl-lib/types/player-history";
 import {
   ALL_STAR_AWARD_LABELS,
   ALL_STAR_MEDAL_EMOJIS,
+  AWARD_CATALOG,
   AWARD_CATALOG_BY_KEY,
   PLAYER_TROPHY_ICON_AWARDS,
   PLAYER_TROPHY_ICON_URLS,
@@ -40,24 +41,40 @@ export function PlayerAwardHistory({
     history.teams,
     splits,
   ).sort(newest);
+  const teamCards = trophies.map((r) =>
+    card(r.award, r.label, r.seasonId, r.team),
+  );
+  const cups = teamCards.filter((r) => r.award === AwardsList.GSHL_CUP);
   const sections = [
     {
+      title: "Team trophies",
+      order: AWARD_CATALOG.map((entry) => entry.key).filter(
+        (key) => key !== AwardsList.GSHL_CUP,
+      ),
+      rows: teamCards,
+    },
+    {
       title: "Player awards",
+      order: [...PLAYER_TROPHY_LABELS.keys()],
       rows: wins
         .filter((r) => PLAYER_TROPHY_LABELS.has(r.award))
         .map(personalCard),
     },
     {
       title: "All-Star teams",
+      order: [...ALL_STAR_AWARD_LABELS.keys()],
       rows: wins
         .filter((r) => ALL_STAR_AWARD_LABELS.has(r.award))
         .map(personalCard),
     },
-    {
-      title: "Team trophies",
-      rows: trophies.map((r) => card(r.award, r.label, r.seasonId, r.team)),
-    },
-  ].filter((section) => section.rows.length);
+  ]
+    .map(({ title, order, rows }) => ({
+      title,
+      groups: order
+        .map((award) => rows.filter((row) => row.award === award))
+        .filter((cards) => cards.length),
+    }))
+    .filter((section) => section.groups.length);
   function personalCard(row: (typeof wins)[number]) {
     const phase =
       row.award === AwardsList.PLAYOFF_AS ||
@@ -101,17 +118,22 @@ export function PlayerAwardHistory({
         : undefined,
     };
   }
-  if (!sections.length) return null;
+  if (!cups.length && !sections.length) return null;
   return (
     <section aria-label="Awards history" className="space-y-3">
       <h3 className="text-lg font-semibold">Awards history</h3>
-      {sections.map(({ title, rows }) => (
+      {cups.length > 0 && (
+        <div>
+          <h4 className="font-semibold">GSHL Cup</h4>
+          <FeaturedCupShowcase cards={cups} />
+        </div>
+      )}
+      {sections.map(({ title, groups }) => (
         <section key={title} className="rounded-xl border bg-slate-50 p-3">
           <h4 className="font-semibold">{title}</h4>
-          {[...new Set(rows.map((row) => row.award))].map((award) => {
-            const cards = rows.filter((row) => row.award === award);
+          {groups.map((cards) => {
             return (
-              <section key={award} className="mt-3">
+              <section key={cards[0]!.award} className="mt-3">
                 <h5 className="text-sm font-semibold">
                   {cards[0]?.catalog.fullName}
                 </h5>

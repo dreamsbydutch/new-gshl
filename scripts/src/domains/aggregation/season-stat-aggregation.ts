@@ -885,7 +885,7 @@ function canonicalizePlayerDayRows(
   return sortRows("PlayerDayStatLine", canonicalRows);
 }
 
-function buildWeekTypeMap(
+export function buildWeekTypeMap(
   weekRows: DatabaseRecord[],
   seasonId?: string,
 ): Map<string, string> {
@@ -1125,8 +1125,24 @@ function buildPlayerAggregate(
   return normalizeAggregateRowPrecision(aggregate);
 }
 
+export function splitRosterDates(
+  days: Iterable<DatabaseRecord>,
+  weekTypes: ReadonlyMap<string, string>,
+) {
+  const dates = new Map<string, string>();
+  for (const day of days) {
+    const phase = weekTypes.get(toTrimmedString(day.weekId));
+    if (!phase || !day.playerId || !day.gshlTeamId) continue;
+    const key = [day.playerId, day.gshlTeamId, phase].join("|");
+    const date = normalizeDateKey(day.date);
+    if (date > (dates.get(key) ?? "")) dates.set(key, date);
+  }
+  return dates;
+}
+
 function buildPlayerSplitsAndTotals(
   playerWeeks: DatabaseRecord[],
+  rosterDates: ReadonlyMap<string, string>,
   weekTypeMap: Map<string, string>,
   seasonId: string,
   fieldConfig: SeasonAggregationFieldConfig,
@@ -1155,7 +1171,7 @@ function buildPlayerSplitsAndTotals(
 
   const splits = Array.from(splitMap.entries()).map(([key, rows]) => {
     const [playerId, gshlTeamId, seasonType] = key.split("|");
-    return buildPlayerAggregate(
+    const split = buildPlayerAggregate(
       rows,
       {
         playerId: playerId ?? "",
@@ -1165,6 +1181,8 @@ function buildPlayerSplitsAndTotals(
       },
       fieldConfig,
     );
+    split.lastRosterDate = rosterDates.get(key);
+    return split;
   });
 
   const totals = Array.from(totalMap.entries()).map(([key, rows]) => {
@@ -2181,6 +2199,7 @@ export function buildSeasonStatLines(
   );
   const { splits, totals } = buildPlayerSplitsAndTotals(
     playerWeeks,
+    splitRosterDates(playerDays, weekTypeMap),
     weekTypeMap,
     seasonId,
     fieldConfig,

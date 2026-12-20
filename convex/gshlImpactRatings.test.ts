@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { upsertAggregateRows } from "./maintenanceScope";
 import {
   applyBatch,
+  publishKeeperBatch,
+  applyMarketBatch,
   rollbackBatch,
   readScopeIds,
   readInventory,
@@ -472,4 +475,168 @@ void test("rollback refuses changed postimages and ambiguous field absence repre
       /field presence/,
     );
     assert.deepEqual(f.get("line"), expected);
+  }));
+
+void test("scheduled aggregates replace the generic grade using the season calendar", async () =>
+  authenticated(async () => {
+    const table = "playerTotalStatLines";
+    const f = fixture(table);
+    f.put("seasons", "season", { year: "2022" });
+    const row = {
+      seasonId: "season",
+      seasonType: "RS",
+      playerId: "player",
+      posGroup: "G",
+      Rating: 25,
+      ratingAppearances: 30,
+      ratingVersion: "gshl-category-impact-v3-market-v1",
+      performanceRating: 68.96,
+    };
+    f.put(table, "line", row);
+    await invokeMutation(upsertAggregateRows, f.ctx, {
+      serverSecret: secret,
+      table,
+      rows: [row],
+    });
+    assert.equal(f.get("line")?.performanceRating, 69.45);
+    assert.equal(f.get("line")?.Rating, 25);
+  }));
+
+void test("market publication uses the stored season type for the display grade", async () =>
+  authenticated(async () => {
+    for (const seasonType of ["RS", "PO"]) {
+      const table = "playerTotalStatLines";
+      const f = fixture(table);
+      f.put("seasons", "season", { year: "2022" });
+      const expected = { ...f.expected, seasonType, posGroup: "G", GS: 30 };
+      f.put(table, "line", expected);
+      await invokeMutation(applyMarketBatch, f.ctx, {
+        serverSecret: secret,
+        table,
+        apply: true,
+        rows: [
+          {
+            id: "line",
+            expected,
+            next: {
+              ...next,
+              Rating: 25,
+              ratingAppearances: 30,
+              averageRating: 0.83333,
+              ratingVersion: "gshl-category-impact-v3-market-v1",
+            },
+          },
+        ],
+      });
+      assert.equal(
+        f.get("line")?.performanceRating,
+        seasonType === "RS" ? 69.45 : 57.42,
+      );
+      assert.equal(f.get("line")?.Rating, 25);
+    }
+  }));
+
+void test("market updates enforce authorization, row identity, scope and replay", async () =>
+  authenticated(async () => {
+    for (const table of [...tables, "playerNhlStatLines"]) {
+      const f = fixture(table);
+      const fields =
+        table === "playerNhlStatLines"
+          ? { seasonRating: 80 }
+          : { ...next, ratingVersion: "gshl-category-impact-v3-market-v1" };
+      const args = {
+        serverSecret: secret,
+        table,
+        rows: [{ id: "line", expected: f.expected, next: fields }],
+      };
+      await assert.rejects(
+        invokeMutation(applyMarketBatch, f.ctx, {
+          ...args,
+          serverSecret: "wrong",
+        }),
+        /Unauthorized/,
+      );
+      await assert.rejects(
+        invokeMutation(applyMarketBatch, f.ctx, {
+          ...args,
+          rows: [{ ...args.rows[0], expected: { ...f.expected, G: 99 } }],
+        }),
+        /preimage/,
+      );
+      assert.deepEqual(await invokeMutation(applyMarketBatch, f.ctx, args), {
+        total: 1,
+        already: 0,
+        updated: 0,
+        wouldUpdate: 1,
+      });
+      assert.deepEqual(f.get("line"), f.expected);
+      await invokeMutation(applyMarketBatch, f.ctx, { ...args, apply: true });
+      assert.equal(f.get("line")?.G, 2);
+      assert.equal(f.get("line")?.updatedAt, 123);
+      assert.deepEqual(await invokeMutation(applyMarketBatch, f.ctx, args), {
+        total: 1,
+        already: 1,
+        updated: 0,
+        wouldUpdate: 0,
+      });
+    }
+  }));
+void test("keeper publication pairs profile and current line and preserves contract fields", async () =>
+  authenticated(async () => {
+    const f = mutationFixture();
+    f.put("seasons", "s", { isActive: true });
+    f.put("players", "p", {
+      isActive: true,
+      salary: 1000000,
+      overallRk: 90,
+      overallRating: 63,
+      nhlSalary: 5000000,
+    });
+    f.put("playerNhlStatLines", "n", {
+      playerId: "p",
+      seasonId: "s",
+      GP: 26,
+      seasonRating: 70,
+      overallRating: 63,
+      salary: 1000000,
+    });
+    const row = {
+      player: f.get("p"),
+      line: f.get("n"),
+      next: { overallRating: 78, overallRk: 15, salary: 9500000 },
+    };
+    const args = {
+      seasonId: "s",
+      serverSecret: secret,
+      rows: [row],
+      apply: false,
+    };
+    const run = (changes: Record<string, unknown>) =>
+      invokeMutation(publishKeeperBatch, f.ctx, { ...args, ...changes });
+    await assert.rejects(run({ serverSecret: "bad" }), /Unauthorized/);
+    await assert.rejects(run({ seasonId: "wrong" }), /season changed/);
+    await assert.rejects(
+      run({ rows: [{ ...row, next: { ...row.next, salary: 1 } }] }),
+      /grade/,
+    );
+    await assert.rejects(
+      run({ rows: [{ ...row, line: { ...row.line, GP: 10 } }] }),
+      /source changed/,
+    );
+    assert.deepEqual(await run({}), { total: 1, wouldUpdate: 1, updated: 0 });
+    assert.equal(f.get("p")?.salary, 1000000);
+    assert.deepEqual(await run({ apply: true }), {
+      total: 1,
+      wouldUpdate: 0,
+      updated: 1,
+    });
+    assert.equal(f.get("p")?.nhlSalary, 5000000);
+    assert.equal(f.get("p")?.overallRk, 15);
+    assert.equal(f.get("n")?.seasonRating, 70);
+    assert.equal(f.get("n")?.salary, 9500000);
+    assert.deepEqual(await run({ apply: true }), {
+      total: 1,
+      wouldUpdate: 0,
+      updated: 0,
+    });
   }));

@@ -120,8 +120,15 @@ function FeaturedCupImage({
   );
 }
 
-function FeaturedCupShowcase({ section }: { section: TrophyCaseAwardSection }) {
-  const layout = buildTrophyCupShowcaseLayout(section.cards.length);
+export function FeaturedCupShowcase({
+  cards,
+}: {
+  cards: readonly (Pick<
+    TrophyCaseCard,
+    "id" | "seasonYear" | "franchiseName" | "franchiseLogoUrl"
+  > & { catalog: Pick<TrophyCaseCard["catalog"], "imageUrl"> })[];
+}) {
+  const layout = buildTrophyCupShowcaseLayout(cards.length);
 
   return (
     <section className="pt-3" aria-label="GSHL Cup championships">
@@ -130,11 +137,11 @@ function FeaturedCupShowcase({ section }: { section: TrophyCaseAwardSection }) {
         style={{ maxWidth: layout.maxWidth }}
       >
         {layout.positions.map((position) => {
-          const card = section.cards[position.itemIndex];
+          const card = cards[position.itemIndex];
           if (!card) return null;
           const offsetFromCenter = position.offsetRatio - 0.5;
           const left =
-            section.cards.length === 1
+            cards.length === 1
               ? "0"
               : `calc(${(offsetFromCenter * 100).toFixed(4)}% - ${(offsetFromCenter * 85).toFixed(4)}px)`;
 
@@ -298,7 +305,7 @@ export function TrophyCase(props: TrophyCaseProps) {
         </div>
       ) : null}
       {featuredCupSection ? (
-        <FeaturedCupShowcase section={featuredCupSection} />
+        <FeaturedCupShowcase cards={featuredCupSection.cards} />
       ) : null}
       {visibleGroups.map((group) => {
         const groupSections = regularAwardSections.filter(

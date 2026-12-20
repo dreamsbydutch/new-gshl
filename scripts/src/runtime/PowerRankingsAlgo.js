@@ -1848,6 +1848,7 @@ var PowerRankingsAlgo = (function buildPowerRankingsAlgo() {
           powerTalent: talentSnapshot ? talentSnapshot.rating : null,
           powerTalentModel: talentSnapshot ? talentSnapshot.model : "",
           powerTalentDetails: talentSnapshot ? {
+            overallGrades: talentSnapshot.overallGrades,
             rosterSize: talentSnapshot.rosterSize,
             unprovenPlayers: talentSnapshot.unprovenPlayers,
             unavailablePlayers: talentSnapshot.unavailablePlayers,

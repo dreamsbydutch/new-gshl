@@ -5,7 +5,23 @@ export type YahooSyncCheckpoint = {
   reconciledThrough?: string;
   morningRecheckOn?: string;
   nightlyCompletedThrough?: string;
+  nightlyGameDayThrough?: string;
+  nightlyRetry?: { date: string; failures: number; retryAt: number };
 };
+
+export function nextNightlyRetry(
+  checkpoint: YahooSyncCheckpoint,
+  date: string,
+  now: number,
+) {
+  const previous = checkpoint.nightlyRetry;
+  const failures = previous?.date === date ? previous.failures + 1 : 1;
+  return {
+    date,
+    failures,
+    retryAt: now + ([5, 15, 30][failures - 1] ?? 60) * 60_000,
+  };
+}
 
 export function shiftYahooDate(date: string, offset: number): string {
   const value = new Date(`${date}T12:00:00Z`);
@@ -63,6 +79,8 @@ export function planYahooSyncCycle(input: {
     input.startDate <= nightlyTarget &&
     (!input.checkpoint.nightlyCompletedThrough ||
       input.checkpoint.nightlyCompletedThrough < nightlyTarget) &&
+    (input.checkpoint.nightlyRetry?.date !== nightlyTarget ||
+      input.now.getTime() >= input.checkpoint.nightlyRetry.retryAt) &&
     nightlyGames !== undefined &&
     nightlyGames.every(
       (g) =>

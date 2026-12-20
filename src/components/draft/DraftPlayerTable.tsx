@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
@@ -85,12 +86,15 @@ export function DraftPlayerTable({
   );
   const hasSkaters = players.some((player) => player.posGroup !== "G");
   const hasGoalies = players.some((player) => player.posGroup === "G");
-  const stats = [
-    ...new Set([
-      ...(hasSkaters ? SKATER_STATS : []),
-      ...(hasGoalies ? GOALIE_STATS : []),
-    ]),
-  ];
+  const stats = groupStats(
+    [
+      ...new Set([
+        ...(hasSkaters ? SKATER_STATS : []),
+        ...(hasGoalies ? GOALIE_STATS : []),
+      ]),
+    ],
+    (key) => key,
+  );
   const isSubmitting = submittingPlayerId !== null;
   const actionLabel = commissionerRequired ? "Force pick" : "Draft";
 
@@ -114,6 +118,9 @@ export function DraftPlayerTable({
     const active = sortKey === key;
     return (
       <th
+        data-stat-group={
+          stats.some((stat) => stat === key) ? statGroup(key) : undefined
+        }
         key={key}
         scope="col"
         aria-sort={
@@ -190,12 +197,10 @@ export function DraftPlayerTable({
                   {RANKINGS.map(({ key, label, dividerBefore }) =>
                     heading(label, key, false, dividerBefore),
                   )}
-                  {stats.map((key, index) =>
+                  {stats.map((key) =>
                     heading(
                       key === "PM" ? "+/-" : key === "SVP" ? "SV%" : key,
                       key,
-                      false,
-                      index === 0,
                     ),
                   )}
                   <th
@@ -263,13 +268,11 @@ export function DraftPlayerTable({
                         </td>
                       );
                     })}
-                    {stats.map((key, index) => (
+                    {stats.map((key) => (
                       <td
+                        data-stat-group={statGroup(key)}
                         key={key}
-                        className={cn(
-                          "px-2 py-1 tabular-nums",
-                          index === 0 && "border-l border-slate-300",
-                        )}
+                        className="px-2 py-1 tabular-nums"
                       >
                         {(player.posGroup === "G"
                           ? GOALIE_STATS

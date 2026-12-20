@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type { MatchupRecords } from "@gshl-lib/types/performance-records";
 import { PerformanceRecordBadge } from "./PerformanceRecordBadge";
@@ -128,12 +129,6 @@ export function PlayerStatsTable({
           isHeader ? "z-30 bg-slate-50" : "z-20 bg-inherit"
         }`,
       );
-    }
-
-    if (columnKey === "Rating" || columnKey === "today") {
-      classes.push("border-x border-slate-300");
-    } else if (columnKey === "MS" || columnKey === "MG") {
-      classes.push("border-l border-slate-300");
     }
 
     if (
@@ -307,7 +302,10 @@ export function PlayerStatsTable({
         const tableColumns: (
           | PlayerStatColumn
           | { key: "today"; label: string; className?: string }
-        )[] = columnsForMatchupPosition(columns, goalie);
+        )[] = groupStats(
+          columnsForMatchupPosition(columns, goalie),
+          (c) => c.key,
+        );
         if (table.view === "today") {
           const rosterStart = tableColumns.findIndex(({ key }) => key === "MS");
           tableColumns.splice(rosterStart, 0, {
@@ -341,6 +339,7 @@ export function PlayerStatsTable({
                           : "descending";
                       return (
                         <th
+                          data-stat-group={statGroup(column.key)}
                           key={column.key}
                           scope="col"
                           aria-sort={isSorted ? direction : undefined}
@@ -404,6 +403,7 @@ export function PlayerStatsTable({
                                 if (column.key === "today")
                                   return (
                                     <td
+                                      data-stat-group="game"
                                       key="today"
                                       className={getColumnClassName("today")}
                                     >
@@ -529,6 +529,7 @@ export function PlayerStatsTable({
                                   </th>
                                 ) : (
                                   <td
+                                    data-stat-group={statGroup(column.key)}
                                     key={`${player.id}-${column.key}`}
                                     className={cellClassName}
                                   >
@@ -571,6 +572,7 @@ export function PlayerStatsTable({
                             if (column.key === "today")
                               return (
                                 <td
+                                  data-stat-group="game"
                                   key="today"
                                   className={getColumnClassName("today")}
                                 >
@@ -632,6 +634,7 @@ export function PlayerStatsTable({
                               </th>
                             ) : (
                               <td
+                                data-stat-group={statGroup(column.key)}
                                 key={`${player.id}-${column.key}`}
                                 className={cellClassName}
                               >

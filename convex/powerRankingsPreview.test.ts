@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { powerRankingsPreview } from "./frontend";
+import { powerRankingsPreview, scoreboardPower } from "./frontend";
 import {
   mutationFixture,
   invokeMutation,
@@ -46,6 +46,23 @@ void test("matchup ranks preserve entering snapshots and cap future weeks at cur
     })) as { entries: { rank: number }[] };
     return result.entries.map((entry) => entry.rank);
   };
+  const strip = (await invokeMutation(scoreboardPower, f.ctx, {
+    seasonId: "season",
+    weekIds: ["past", "current", "future"],
+    referenceDate: today,
+  })) as { power: { entries: { rank: number }[] } }[];
+  assert.deepEqual(
+    strip.map((row) => row.power.entries[0]?.rank),
+    [7, 2, 2],
+  );
+  await assert.rejects(
+    invokeMutation(scoreboardPower, f.ctx, {
+      seasonId: "season",
+      weekIds: ["past", "current", "future", "missing"],
+      referenceDate: today,
+    }),
+    /three/,
+  );
   assert.deepEqual(await ranks("past"), [7]);
   assert.deepEqual(await ranks("current"), [2]);
   assert.deepEqual(await ranks("future"), [2]);

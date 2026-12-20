@@ -1,4 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-base-to-string, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion */
+import type { Id } from "./_generated/dataModel";
+import { invalidateDay as invalidateActivityDay } from "./lib/activityDays";
+
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 import {
@@ -17,6 +20,24 @@ import {
 import { rebuildTeamLineup as rebuildLineup } from "./lib/teamLineup";
 import { pickDefinedFields } from "./lib/publicProjection";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
+
+// New transactions are detected by the newest-ID guard. In-place asset
+// corrections must also invalidate the lookup for newly associated players.
+async function invalidateDerivedReads(
+  ...args: Parameters<typeof invalidateActivityDay>
+) {
+  const [db, table, before, after] = args;
+  if (table !== "yahooTransactions" || !before || !after)
+    return invalidateActivityDay(...args);
+  if (before.seasonId === after.seasonId && before.assets === after.assets)
+    return;
+  const seasonId = after.seasonId as Id<"seasons">;
+  const buckets = await db
+    .query("transactionLookups")
+    .withIndex("by_season_bucket", (q) => q.eq("seasonId", seasonId))
+    .take(16);
+  await Promise.all(buckets.map((bucket) => db.delete(bucket._id)));
+}
 
 type Row = Record<string, unknown>;
 type ConvexRow = Row & { _id: string; _creationTime: number };
@@ -831,6 +852,7 @@ async function readAwardRows(
 async function deleteAllRows(ctx: { db: any }, table: string): Promise<number> {
   const rows = await ctx.db.query(table as never).collect();
   for (const row of rows) {
+    await invalidateDerivedReads(ctx.db, table, row);
     await syncPlayerDayPerformanceIndex(ctx.db, table, row._id, null);
     await ctx.db.delete(row._id);
   }
@@ -899,6 +921,10 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
         unchanged += 1;
         continue;
       }
+      await invalidateDerivedReads(ctx.db, args.table, existing, {
+        ...existing,
+        ...patch,
+      });
       await ctx.db.patch(existing._id as never, patch as never);
       await syncPlayerDayPerformanceIndex(ctx.db, args.table, existing._id, {
         ...existing,
@@ -916,6 +942,7 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
         updatedAt: row.updatedAt ?? now,
       } as never,
     );
+    await invalidateDerivedReads(ctx.db, args.table, undefined, row);
     await syncPlayerDayPerformanceIndex(ctx.db, args.table, insertedId, row);
     inserted += 1;
   }
@@ -926,6 +953,7 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
     for (const row of existingRows) {
       if (filter && !matchesWhere(args.table, row, filter)) continue;
       if (incomingKeys.has(compositeKey(row, args.keyColumns))) continue;
+      await invalidateDerivedReads(ctx.db, args.table, row);
       await ctx.db.delete(row._id as never);
       await syncPlayerDayPerformanceIndex(ctx.db, args.table, row._id, null);
       deleted += 1;
@@ -1250,6 +1278,7 @@ export const insertMany = mutationGeneric({
 
       const doc = normalizeDoc(args.table, row);
       const id = await ctx.db.insert(args.table as never, doc as never);
+      await invalidateDerivedReads(ctx.db, args.table, undefined, doc);
       await syncPlayerDayPerformanceIndex(ctx.db, args.table, id, doc);
       inserted.push({
         legacyId: typeof doc.legacyId === "string" ? doc.legacyId : null,
@@ -1319,6 +1348,10 @@ export const updateById = mutationGeneric({
       throw new Error(`${args.table} row ${args.id} not found`);
     }
 
+    await invalidateDerivedReads(ctx.db, args.table, row, {
+      ...row,
+      ...normalizeDoc(args.table, args.data),
+    });
     await ctx.db.patch(row._id, normalizeDoc(args.table, args.data) as never);
     await syncPlayerDayPerformanceIndex(ctx.db, args.table, row._id, {
       ...row,

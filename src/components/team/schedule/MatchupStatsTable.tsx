@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import type { MatchupStatsTableProps } from "@gshl-types";
 import { TeamStatsRow } from "./TeamStatsRow";
 
@@ -8,6 +9,7 @@ function StatHeadersRow({ headers }: { headers: string[] }) {
     <tr className="rounded-lg bg-gray-100 text-gray-600">
       {headers.map((header, index) => (
         <td
+          data-stat-group={statGroup(header)}
           key={`${header}-${index}`}
           className={`whitespace-nowrap py-1 text-center text-[10px] ${
             index === 0 ? "min-w-8" : "min-w-12"
@@ -27,8 +29,9 @@ export function MatchupStatsTable({
   opponentTeam,
   opponentStats,
   opponentScore,
-  categories,
+  categories: sourceCategories,
 }: MatchupStatsTableProps) {
+  const categories = groupStats(sourceCategories, (c) => c.label);
   const headers = [
     "",
     "Score",

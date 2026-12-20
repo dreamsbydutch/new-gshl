@@ -98,6 +98,12 @@ const timestampValue = optionalNullable(requiredTimestampValue);
 const dateOnlyValue = timestampValue;
 const dateKeyValue = optionalNullableString;
 
+const playerPerformanceFields = {
+  performanceRating: optionalNullableNumber,
+  performanceRatingVersion: optionalNullableString,
+  performanceValue: optionalNullableNumber,
+} satisfies TableShape;
+
 const statFields = {
   days: statValue,
   GP: statValue,
@@ -191,6 +197,109 @@ const performanceScoreFields = Object.fromEntries(
 ) as Record<PlayerDayScore, typeof optionalPerformanceScore>;
 
 export default defineSchema({
+  transactionLookups: defineTable({
+    seasonId: v.id("seasons"),
+    bucket: v.number(),
+    latest: v.id("yahooTransactions"),
+    players: v.array(
+      v.object({
+        playerId: v.id("players"),
+        ids: v.array(v.id("yahooTransactions")),
+      }),
+    ),
+  }).index("by_season_bucket", ["seasonId", "bucket"]),
+  activityDays: defineTable({
+    seasonId: v.id("seasons"),
+    date: v.string(),
+    rows: v.array(
+      v.object({
+        id: v.id("playerDayStatLines"),
+        playerId: v.id("players"),
+        gshlTeamId: v.id("teams"),
+        add: v.boolean(),
+      }),
+    ),
+  }).index("by_season_date", ["seasonId", "date"]),
+  lineupTotals: defineTable({
+    seasonId: v.id("seasons"),
+    through: v.string(),
+    teams: v.array(
+      v.object({
+        gshlTeamId: v.id("teams"),
+        GP: v.number(),
+        GS: v.number(),
+        MS: v.number(),
+        BS: v.number(),
+      }),
+    ),
+  }).index("by_season", ["seasonId"]),
+  nhlPeerRanks: defineTable({
+    seasonId: v.id("seasons"),
+    position: v.string(),
+    fields: v.array(
+      v.object({ field: v.string(), values: v.array(v.number()) }),
+    ),
+  }).index("by_season_position", ["seasonId", "position"]),
+  rankingSnapshots: defineTable({
+    key: v.string(),
+    publishedAt: v.number(),
+    payload: v.union(
+      v.array(
+        v.object({
+          playerId: v.string(),
+          overallRating: v.number(),
+          overallRk: v.number(),
+        }),
+      ),
+      v.object({ rankings: v.array(v.any()) }),
+    ),
+  }).index("by_key", ["key"]),
+  yahooTransactions: defineTable({
+    transactionId: v.string(),
+    seasonId: v.id("seasons"),
+    season: v.string(),
+    kind: v.union(v.literal("add"), v.literal("drop"), v.literal("trade")),
+    date: v.string(),
+    timeShown: v.string(),
+    description: v.string(),
+    yahooLeagueId: v.string(),
+    sourcePage: v.string(),
+    sourceRow: v.number(),
+    assets: v.array(
+      v.object({
+        label: v.string(),
+        teamName: v.string(),
+        yahooTeamId: v.string(),
+        teamId: v.id("teams"),
+        yahooPlayerId: v.optional(v.string()),
+        playerId: v.optional(v.id("players")),
+        details: v.optional(v.string()),
+      }),
+    ),
+    waiver: v.optional(
+      v.object({
+        winningPriority: v.string(),
+        sourcePage: v.string(),
+        sourceRow: v.number(),
+        claims: v.array(
+          v.object({
+            teamName: v.string(),
+            yahooTeamId: v.string(),
+            teamId: v.id("teams"),
+            detail: v.string(),
+          }),
+        ),
+      }),
+    ),
+  })
+    .index("by_seasonId", ["seasonId"])
+    .index("by_transactionId", ["transactionId"])
+    .index("by_seasonId_date", ["seasonId", "date"])
+    .index("by_seasonId_kind_date", ["seasonId", "kind", "date"])
+    .searchIndex("search_description", {
+      searchField: "description",
+      filterFields: ["seasonId", "kind"],
+    }),
   playerDayPerformanceIndex: table(
     {
       sourceId: v.string(),
@@ -854,6 +963,7 @@ export default defineSchema({
       opp: optionalNullableString,
       score: optionalNullableString,
       ...statFields,
+      ...playerPerformanceFields,
     },
     [
       "seasonId",
@@ -884,6 +994,7 @@ export default defineSchema({
       opp: optionalNullableString,
       score: optionalNullableString,
       ...statFields,
+      ...playerPerformanceFields,
       sourcePlayerDayId: stringValue,
       sourceKey: stringValue,
       ratingRank: optionalNullableNumber,
@@ -948,6 +1059,7 @@ export default defineSchema({
       posGroup: stringValue,
       nhlTeam: optionalNullableStringArray,
       ...statFields,
+      ...playerPerformanceFields,
     },
     [
       "seasonId",
@@ -962,6 +1074,7 @@ export default defineSchema({
 
   playerSplitStatLines: table(
     {
+      lastRosterDate: dateKeyValue,
       seasonId: id("seasons"),
       gshlTeamId: id("teams"),
       playerId: id("players"),
@@ -970,6 +1083,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
+      ...playerPerformanceFields,
     },
     [
       "seasonId",
@@ -990,6 +1104,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
+      ...playerPerformanceFields,
     },
     [
       "seasonId",
@@ -1008,6 +1123,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
+      ...playerPerformanceFields,
     },
     [
       "gshlTeamId",
@@ -1026,6 +1142,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
+      ...playerPerformanceFields,
     },
     ["playerId", "seasonType", ["playerId", "seasonType"]],
   ),
@@ -1108,6 +1225,12 @@ export default defineSchema({
       powerTalentModel: v.optional(v.string()),
       powerTalentDetails: v.optional(
         v.object({
+          overallGrades: v.optional(
+            v.record(
+              v.string(),
+              v.array(v.object({ date: v.string(), grade: v.number() })),
+            ),
+          ),
           rosterSize: v.number(),
           unprovenPlayers: v.number(),
           unavailablePlayers: v.number(),

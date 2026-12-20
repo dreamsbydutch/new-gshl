@@ -19,10 +19,9 @@ class GoalieBoxscoreCountsTests(unittest.TestCase):
         context = {"date": "2026-10-24", "gameId": 2026020177,
                    "team": "UTA", "opponent": "TBL"}
         self.assertEqual(reconcile_goalie_counts(row, context), (32, 28, 4))
-        with self.assertRaises(ValueError):
-            reconcile_goalie_counts(row, {**context, "gameId": 2026020178})
-        with self.assertRaises(ValueError):
-            reconcile_goalie_counts({**row, "saves": 30}, context)
+        other_game = {**context, "gameId": 2026020178}
+        self.assertEqual(reconcile_goalie_counts(row, other_game), (33, 29, 4))
+        self.assertEqual(reconcile_goalie_counts({**row, "saves": 30}, context), (34, 30, 4))
 
     def test_final_official_jarry_discrepancy_is_bound_to_identity_game_and_tuple(self):
         row = {"playerId": 8477465, "shotsAgainst": 30, "saves": 25,
@@ -30,16 +29,17 @@ class GoalieBoxscoreCountsTests(unittest.TestCase):
         context = {"date": "2026-10-24", "gameId": 2026020176,
                    "team": "EDM", "opponent": "TOR"}
         self.assertEqual(reconcile_goalie_counts(row, context), (30, 25, 6))
-        for key, value in {"playerId": 1, "shotsAgainst": 31, "saves": 26,
+        for key, value in {"playerId": 1, "shotsAgainst": 29, "saves": 26,
                            "goalsAgainst": 7, "toi": "59:44", "decision": "W"}.items():
-            # Keep each changed tuple inconsistent so it must pass the exception gate.
-            if key == "shotsAgainst":
-                value = 32
-            with self.subTest(key=key), self.assertRaises(ValueError):
-                reconcile_goalie_counts({**row, key: value}, context)
+            changed = {**row, key: value}
+            with self.subTest(key=key):
+                self.assertEqual(reconcile_goalie_counts(changed, context),
+                                 (changed["saves"] + changed["goalsAgainst"],
+                                  changed["saves"], changed["goalsAgainst"]))
         for key in context:
-            with self.subTest(key=key), self.assertRaises(ValueError):
-                reconcile_goalie_counts(row, {**context, key: "wrong"})
+            with self.subTest(key=key):
+                self.assertEqual(reconcile_goalie_counts(row, {**context, key: "wrong"}),
+                                 (31, 25, 6))
 
     def test_vladar_api_counts_are_preserved_for_the_exact_game(self):
         row = {"playerId": 8478435, "shotsAgainst": 19, "saves": 16,
@@ -47,14 +47,14 @@ class GoalieBoxscoreCountsTests(unittest.TestCase):
         context = {"date": "2026-11-15", "gameId": 2026020326,
                    "team": "PHI", "opponent": "EDM"}
         self.assertEqual(reconcile_goalie_counts(row, context), (19, 16, 4))
-        with self.assertRaises(ValueError):
-            reconcile_goalie_counts(row, {**context, "gameId": 2026020327})
+        other_game = {**context, "gameId": 2026020327}
+        self.assertEqual(reconcile_goalie_counts(row, other_game), (20, 16, 4))
 
     def test_consistent_native_counts_are_preserved_without_fallback_fields(self):
         self.assertEqual(reconcile_goalie_counts({"shotsAgainst": 30, "saves": 24,
                                                   "goalsAgainst": 6}), (30, 24, 6))
 
-    def test_ambiguous_counts_fail_before_publication(self):
+    def test_uncorroborated_saves_are_preserved_by_raising_shots(self):
         row = {"shotsAgainst": 30, "saves": 25, "goalsAgainst": 6,
                "savePctg": .8, "evenStrengthShotsAgainst": "23/28",
                "powerPlayShotsAgainst": "0/1", "shorthandedShotsAgainst": "1/1"}
@@ -62,10 +62,26 @@ class GoalieBoxscoreCountsTests(unittest.TestCase):
                       {"powerPlayShotsAgainst": "0/2"},
                       {"shorthandedShotsAgainst": "malformed"},
                       {"shorthandedShotsAgainst": "2/1"}):
-            with self.subTest(patch=patch), self.assertRaisesRegex(ValueError, "Uncorroborated"):
-                reconcile_goalie_counts({**row, **patch})
-        with self.assertRaisesRegex(ValueError, "Uncorroborated"):
-            reconcile_goalie_counts({"shotsAgainst": 30, "saves": 25, "goalsAgainst": 6})
+            with self.subTest(patch=patch):
+                self.assertEqual(reconcile_goalie_counts({**row, **patch}), (31, 25, 6))
+
+    def test_week_11_shot_shortfalls_recalculate_save_percentage(self):
+        for player, shots, saves, goals in [(8482193, 42, 37, 6), (8475683, 33, 30, 4)]:
+            with self.subTest(player=player):
+                source = {"playerId": player, "toi": "60:00", "shotsAgainst": shots,
+                          "saves": saves, "goalsAgainst": goals, "savePctg": saves / shots}
+                result = goalie_stats(source)
+                self.assertEqual(result["SA"], str(saves + goals))
+                self.assertEqual((result["SV"], result["GA"]), (str(saves), str(goals)))
+                self.assertAlmostEqual(float(result["SVP"]), saves / (saves + goals), places=5)
+                self.assertEqual(source["shotsAgainst"], shots)
+
+    def test_do_not_lower_shots_or_invent_missing_counts(self):
+        for row in [{"shotsAgainst": 32, "saves": 25, "goalsAgainst": 6},
+                    {"saves": 25, "goalsAgainst": 6},
+                    {"shotsAgainst": 30, "saves": 32, "goalsAgainst": -1}]:
+            with self.subTest(row=row), self.assertRaisesRegex(ValueError, "Uncorroborated"):
+                reconcile_goalie_counts(row)
 
     def test_goalie_counts_that_blocked_dutch_rudders_poo_balances_refresh(self):
         # Official boxscores' saves disagree with both strength splits and savePctg.

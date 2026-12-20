@@ -11,6 +11,7 @@ import {
   impactId,
   impactRowKey,
   IMPACT_TABLES,
+  MARKET_VERSION,
   scoreSeasonImpact,
   UNIFORM_IMPACT_VERSION,
   type ImpactFields,
@@ -421,7 +422,17 @@ async function runPlan(
         const patch = patches[i + offset]!;
         if (impactId(expected) !== patch.id)
           throw Error("Patch identity mismatch");
-        return { id: patch.id, expected, next: patch.next };
+        const ratingVersion = patch.next.ratingVersion;
+        if (
+          ratingVersion !== UNIFORM_IMPACT_VERSION ||
+          (mode === "apply" && expected.ratingVersion === MARKET_VERSION)
+        )
+          throw Error("Legacy rebuild cannot publish over market ratings");
+        return {
+          id: patch.id,
+          expected,
+          next: { ...patch.next, ratingVersion } as const,
+        };
       });
       const result =
         mode === "rollback"

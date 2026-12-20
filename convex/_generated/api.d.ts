@@ -8,11 +8,6 @@
  * @module
  */
 
-import type {
-  ApiFromModules,
-  FilterApi,
-  FunctionReference,
-} from "convex/server";
 import type * as accounts from "../accounts.js";
 import type * as authUsers from "../authUsers.js";
 import type * as awardCalculations from "../awardCalculations.js";
@@ -29,6 +24,7 @@ import type * as jobCatalog from "../jobCatalog.js";
 import type * as jobRunner from "../jobRunner.js";
 import type * as jobs from "../jobs.js";
 import type * as lib_activeRoster from "../lib/activeRoster.js";
+import type * as lib_activityDays from "../lib/activityDays.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_authUserOwnerLink from "../lib/authUserOwnerLink.js";
 import type * as lib_compatibilityRead from "../lib/compatibilityRead.js";
@@ -55,6 +51,7 @@ import type * as lib_playerDayPerformanceIndex from "../lib/playerDayPerformance
 import type * as lib_playerHistoryProjection from "../lib/playerHistoryProjection.js";
 import type * as lib_preseasonPower from "../lib/preseasonPower.js";
 import type * as lib_publicProjection from "../lib/publicProjection.js";
+import type * as lib_ratingSeasonYear from "../lib/ratingSeasonYear.js";
 import type * as lib_reporterDirectory from "../lib/reporterDirectory.js";
 import type * as lib_scheduleProjection from "../lib/scheduleProjection.js";
 import type * as lib_scheduling from "../lib/scheduling.js";
@@ -107,14 +104,12 @@ import type * as yahooBackfill from "../yahooBackfill.js";
 import type * as yahooConnectionStore from "../yahooConnectionStore.js";
 import type * as yahooRosterReconciliation from "../yahooRosterReconciliation.js";
 
-/**
- * A utility for referencing Convex functions in your app's API.
- *
- * Usage:
- * ```js
- * const myFunctionReference = api.myModule.myFunction;
- * ```
- */
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
+
 declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
   authUsers: typeof authUsers;
@@ -132,6 +127,7 @@ declare const fullApi: ApiFromModules<{
   jobRunner: typeof jobRunner;
   jobs: typeof jobs;
   "lib/activeRoster": typeof lib_activeRoster;
+  "lib/activityDays": typeof lib_activityDays;
   "lib/auth": typeof lib_auth;
   "lib/authUserOwnerLink": typeof lib_authUserOwnerLink;
   "lib/compatibilityRead": typeof lib_compatibilityRead;
@@ -158,6 +154,7 @@ declare const fullApi: ApiFromModules<{
   "lib/playerHistoryProjection": typeof lib_playerHistoryProjection;
   "lib/preseasonPower": typeof lib_preseasonPower;
   "lib/publicProjection": typeof lib_publicProjection;
+  "lib/ratingSeasonYear": typeof lib_ratingSeasonYear;
   "lib/reporterDirectory": typeof lib_reporterDirectory;
   "lib/scheduleProjection": typeof lib_scheduleProjection;
   "lib/scheduling": typeof lib_scheduling;
@@ -210,11 +207,31 @@ declare const fullApi: ApiFromModules<{
   yahooConnectionStore: typeof yahooConnectionStore;
   yahooRosterReconciliation: typeof yahooRosterReconciliation;
 }>;
+
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
 export declare const api: FilterApi<
   typeof fullApi,
   FunctionReference<any, "public">
 >;
+
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
 export declare const internal: FilterApi<
   typeof fullApi,
   FunctionReference<any, "internal">
 >;
+
+export declare const components: {};

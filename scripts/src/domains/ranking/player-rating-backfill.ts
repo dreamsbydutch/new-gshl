@@ -1,5 +1,3 @@
-import { buildSalaryByPlayerId } from "../../runtime/player-market-salary";
-export { getAgeMarketAdjustment } from "../../runtime/player-market-salary";
 import { ratingOutputFields } from "./rating-output-fields";
 import * as dataStore from "@gshl-lib/data/convex-store";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
@@ -21,7 +19,6 @@ import {
   preparePlayerRatingModelRows,
   toBoolean,
   toTrimmedString,
-  type PrimitiveCellValue,
   type SupportedPlayerRatingModelName,
 } from "@gshl-lib/ranking/player-rating-support";
 
@@ -137,7 +134,6 @@ function resolveModelsForSeason(
   return models.filter((modelName) => modelName === "PlayerNHLStatLine");
 }
 
-const MAX_LOOKBACK_SEASONS = 4;
 const RECENCY_WEIGHTS = [1.0, 0.78, 0.59, 0.43] as const;
 const RECENT_SEASON_INFLUENCE_BASE = 0.11;
 const RECENT_SEASON_INFLUENCE_MIN = 0.05;
@@ -162,15 +158,6 @@ function clip(value: number, min: number, max: number): number {
 
 function roundScore(value: number): number {
   return Math.round(value * 100) / 100;
-}
-
-function compareSeasonIdAsc(left: string, right: string): number {
-  const leftNumber = Number(left);
-  const rightNumber = Number(right);
-  if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) {
-    return leftNumber - rightNumber;
-  }
-  return left.localeCompare(right);
 }
 
 function normalizePositionGroupToken(value: unknown): string | null {
@@ -444,143 +431,16 @@ export function computeOverallRatingForHistory(
   return roundScore(clip(overall, 0, 125));
 }
 
-function buildSeasonIndexMap(rows: DatabaseRecord[]): Map<string, number> {
-  const seasonOrder = [
-    ...new Set(
-      rows.map((row) => toTrimmedString(row.seasonId)).filter(Boolean),
-    ),
-  ].sort(compareSeasonIdAsc);
-  return new Map(
-    seasonOrder.map((seasonId, index) => [seasonId, index] as const),
-  );
-}
-
-function buildRowsByPlayerId(
-  rows: DatabaseRecord[],
-): Map<string, DatabaseRecord[]> {
-  const rowsByPlayerId = new Map<string, DatabaseRecord[]>();
-
-  for (const row of rows) {
-    const playerId = toTrimmedString(row.playerId);
-    if (!playerId) continue;
-    const bucket = rowsByPlayerId.get(playerId) ?? [];
-    bucket.push(row);
-    rowsByPlayerId.set(playerId, bucket);
-  }
-
-  for (const bucket of rowsByPlayerId.values()) {
-    bucket.sort((left, right) =>
-      compareSeasonIdAsc(
-        toTrimmedString(right.seasonId),
-        toTrimmedString(left.seasonId),
-      ),
-    );
-  }
-
-  return rowsByPlayerId;
-}
-
-function getHistoryRowsForSeason(
-  playerId: string,
-  rowsByPlayerId: Map<string, DatabaseRecord[]>,
-  seasonIndexMap: Map<string, number>,
-  targetSeasonIndex: number,
-): DatabaseRecord[] {
-  const playerHistory = rowsByPlayerId.get(playerId) ?? [];
-  if (!playerHistory.length || !Number.isFinite(targetSeasonIndex)) return [];
-
-  return playerHistory
-    .filter((row) => {
-      const historyIndex = seasonIndexMap.get(toTrimmedString(row.seasonId));
-      return historyIndex !== undefined && historyIndex <= targetSeasonIndex;
-    })
-    .slice(0, MAX_LOOKBACK_SEASONS);
-}
-
-function getAgeValue(value: unknown): number | null {
-  const numeric = toFiniteNumber(value);
-  return numeric === null ? null : clip(numeric, 18, 45);
-}
-
-function applyPlayerNhlDerivedFields(
-  prepared: Awaited<ReturnType<typeof preparePlayerRatingModelRows>>,
-): void {
-  if (prepared.modelName !== "PlayerNHLStatLine") return;
-
-  const seasonRows = prepared.targetRows.map((entry) => entry.record);
-  const seasonLeagueAnchors = buildSeasonLeagueAnchors(seasonRows);
-  const seasonIndexMap = buildSeasonIndexMap(
-    prepared.rows.map((entry) => entry.record),
-  );
-  const targetSeasonIndex = seasonIndexMap.get(
-    toTrimmedString(prepared.targetRows[0]?.record.seasonId),
-  );
-  const rowsByPlayerId = buildRowsByPlayerId(
-    prepared.rows.map((entry) => entry.record),
-  );
-
-  const overallEntries = prepared.targetRows.map((entry) => {
-    const playerId = toTrimmedString(entry.record.playerId);
-    const seasonRating = resolveSeasonRatingValue(entry.record);
-    if (!playerId || targetSeasonIndex === undefined) {
-      return {
-        entry,
-        playerId,
-        seasonRating,
-        overallRating: null,
-      };
-    }
-
-    const historyRows = getHistoryRowsForSeason(
-      playerId,
-      rowsByPlayerId,
-      seasonIndexMap,
-      targetSeasonIndex,
-    );
-    const posGroup = getRecordPosGroup(entry.record);
-    const overallRating = computeOverallRatingForHistory(
-      historyRows,
-      seasonLeagueAnchors[posGroup] ?? 62.5,
-    );
-
-    return {
-      entry,
-      playerId,
-      seasonRating,
-      age: getAgeValue(entry.record.age),
-      overallRating,
-    };
-  });
-
-  const salaryByPlayerId = buildSalaryByPlayerId(
-    overallEntries
-      .filter(
-        (
-          entry,
-        ): entry is typeof entry & {
-          playerId: string;
-          overallRating: number;
-        } => Boolean(entry.playerId) && entry.overallRating !== null,
-      )
-      .map((entry) => ({
-        playerId: entry.playerId,
-        overallRating: entry.overallRating,
-        seasonRating: entry.seasonRating,
-        age: entry.age,
-      })),
-  );
-
-  for (const entry of overallEntries) {
-    const overallValue =
-      entry.overallRating === null
-        ? ""
-        : (entry.overallRating as PrimitiveCellValue);
-    const salaryValue = entry.playerId
-      ? (salaryByPlayerId.get(entry.playerId) ?? "")
-      : "";
-    entry.entry.record.overallRating = overallValue;
-    entry.entry.record.salary = salaryValue;
-  }
+export function getAgeMarketAdjustment(age: number | null): number {
+  if (age === null) return 0;
+  if (age <= 22) return 1.1;
+  if (age <= 24) return 0.8;
+  if (age <= 26) return 0.45;
+  if (age <= 28) return 0.15;
+  if (age <= 30) return 0;
+  if (age <= 32) return -0.3;
+  if (age <= 34) return -0.75;
+  return -1.1;
 }
 
 function isWritePermissionError(error: unknown): boolean {
@@ -740,7 +600,13 @@ export async function executePlayerRatingModelBackfill(
     }
   }
 
-  applyPlayerNhlDerivedFields(prepared);
+  // Only the reviewed keeper publication may set overall and base salary.
+  // Omit even existing values so a concurrent publication cannot be undone.
+  if (modelName === "PlayerNHLStatLine")
+    for (const row of targetRecords) {
+      delete row.salary;
+      delete row.overallRating;
+    }
 
   if (options.apply && prepared.targetRows.length > 0) {
     try {

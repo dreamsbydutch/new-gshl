@@ -1,3 +1,4 @@
+import { nhlSeasonRating } from "../../runtime/fantasy-market";
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -262,10 +263,36 @@ export async function rankRowsWithRankingEngine(
     includeBreakdown?: boolean;
     mutate?: boolean;
     dataContext?: RankingEngineDataContext;
+    legacyNhlComparison?: boolean;
     playerDayImpact?: PlayerDayImpactRatingOptions;
   },
 ): Promise<RankingEngineRow[]> {
   const requestedModel = normalizeRankingEngineModelName(options.dataModelName);
+  if (
+    requestedModel === "PlayerNHL" &&
+    !options.legacyNhlComparison &&
+    (!options.outputField || options.outputField === "seasonRating")
+  ) {
+    const seasons =
+      options.dataContext?.seasonRows ??
+      (await (
+        await import("@gshl-lib/data/convex-store")
+      ).fetchModel<RankingEngineRow>("Season"));
+    const years = new Map(
+      seasons.map((s) => [
+        String(s.id ?? s._id),
+        Number(s.year ?? s.seasonYear ?? 2026),
+      ]),
+    );
+    const result =
+      options.mutate === false ? rows.map((r) => ({ ...r })) : rows;
+    for (const r of result) {
+      const year = years.get(String(r.seasonId));
+      if (!year) throw Error("Unknown NHL rating season");
+      r.seasonRating = nhlSeasonRating(r, year);
+    }
+    return result;
+  }
   if (options.playerDayImpact) {
     if (requestedModel !== "PlayerDayStatLine")
       throw Error("Matchup impact is a player-day-only profile");
@@ -279,7 +306,9 @@ export async function rankRowsWithRankingEngine(
   if (
     (!options.outputField || options.outputField === "Rating") &&
     (!options.dataContext ||
-      rows.some((row) => row.ratingVersion === "gshl-category-impact-v3"))
+      rows.some((row) =>
+        String(row.ratingVersion).startsWith("gshl-category-impact-v3"),
+      ))
   ) {
     const target =
       options.mutate === false ? rows.map((row) => ({ ...row })) : rows;

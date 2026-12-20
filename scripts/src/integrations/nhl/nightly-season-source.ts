@@ -92,7 +92,10 @@ export async function fetchNightlyNhlSnapshot(
           isGame
             ? [
                 { property: "gameId", direction: "ASC" },
-                { property: "playerId", direction: "ASC" },
+                {
+                  property: kind === "team" ? "teamId" : "playerId",
+                  direction: "ASC",
+                },
               ]
             : [
                 {
@@ -101,7 +104,8 @@ export async function fetchNightlyNhlSnapshot(
                 },
               ],
         ),
-        cayenneExp: `seasonId=${season} and gameTypeId=2`,
+        // The NHL requires game type first, then inclusive upper and lower bounds.
+        cayenneExp: `gameTypeId=2 and seasonId<=${season} and seasonId>=${season}`,
       });
       const page = parseNhlReportPage(
         await read(
@@ -128,20 +132,11 @@ export async function fetchNightlyNhlSnapshot(
   const directory = parseNhlReportPage(
     await read("https://api.nhle.com/stats/rest/en/team?limit=1000"),
   ).data;
-  const gamesPage = parseNhlReportPage(
-    await read(
-      `https://api.nhle.com/stats/rest/en/game?cayenneExp=season=${season}%20and%20gameType=2&limit=2000`,
-    ),
+  const completedGameIds = completedRegularSeasonGames(
+    await report("team", "summary", true),
+    teamSummary,
+    season,
   );
-  if (
-    gamesPage.data.length !== gamesPage.total ||
-    gamesPage.data.some((g) => g.season !== season || g.gameType !== 2) ||
-    new Set(gamesPage.data.map((g) => g.id)).size !== gamesPage.total
-  )
-    throw Error("Incomplete official season schedule");
-  const completedGameIds = gamesPage.data
-    .filter((g) => g.gameStateId === 7)
-    .map((g) => Number(g.id));
   if (
     readiness.gameIds.some(
       (id) =>
@@ -191,4 +186,41 @@ export async function fetchNightlyNhlSnapshot(
       asOf: "Actual source fetch time, not a historical point-in-time snapshot",
     },
   };
+}
+
+// The NHL game directory no longer accepts a season filter. Reconcile the
+// official per-game report against each club's independent season total.
+export function completedRegularSeasonGames(
+  rows: NhlStatRow[],
+  teams: NhlStatRow[],
+  season: number,
+) {
+  const games = new Map<number, Set<number>>();
+  const remaining = new Map(
+    teams.map((t) => [t.teamId, Number(t.gamesPlayed)]),
+  );
+  for (const row of rows) {
+    const id = Number(row.gameId),
+      team = Number(row.teamId);
+    const clubs = games.get(id) ?? new Set<number>();
+    const left = remaining.get(team);
+    if (
+      !Number.isSafeInteger(id) ||
+      Math.floor(id / 10000) !== Math.floor(season / 10000) * 100 + 2 ||
+      row.gamesPlayed !== 1 ||
+      !left ||
+      clubs.has(team) ||
+      clubs.size >= 2
+    )
+      throw Error("Invalid NHL team-game identity");
+    clubs.add(team);
+    games.set(id, clubs);
+    remaining.set(team, left - 1);
+  }
+  if (
+    [...games.values()].some((clubs) => clubs.size !== 2) ||
+    [...remaining.values()].some((left) => left !== 0)
+  )
+    throw Error("Incomplete official NHL team-game report");
+  return [...games.keys()];
 }

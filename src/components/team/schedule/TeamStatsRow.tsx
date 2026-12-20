@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup } from "@gshl-utils/features/stat-sections";
 import Image from "next/image";
 import type {
   MatchupTeamWeekStats,
@@ -55,9 +56,12 @@ export function TeamStatsRow({
   return (
     <tr>
       <TeamLogoCell team={team} />
-      <td className={getScoreCellClass(scoreWon)}>{teamScore}</td>
+      <td data-stat-group="game" className={getScoreCellClass(scoreWon)}>
+        {teamScore}
+      </td>
       {categoryStates.map((categoryState) => (
         <td
+          data-stat-group={statGroup(categoryState.label)}
           key={categoryState.key}
           className={getStatCellClass(categoryState.winner === "home")}
         >

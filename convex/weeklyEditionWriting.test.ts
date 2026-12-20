@@ -13,6 +13,13 @@ import type {
   WeeklyEditionStorySubmission,
 } from "../src/lib/types";
 
+async function mockNewsroomQuery(fn: Parameters<typeof getFunctionName>[0]) {
+  if (getFunctionName(fn) === "weeklyEditions:currentAiCommissioner")
+    return { userId: "commissioner" };
+  assert.equal(getFunctionName(fn), "weeklyEditionRecords:calendar");
+  return null;
+}
+
 function writingFixture() {
   const teams = Array.from({ length: 8 }, (_, index) => ({
     teamId: `team-${index}`,
@@ -89,6 +96,66 @@ function writingFixture() {
   return { facts, submissions, content, assignments };
 }
 
+void test("current injury research runs separately from the edition preparation transaction", async () => {
+  const priorKey = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = "test-only";
+  const { facts } = writingFixture();
+  facts.week.endDate = new Date(Date.now() - 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const owner = { ownerId: "owner", teamId: "team", teamName: "Club" };
+  facts.research = {
+    asOf: facts.week.endDate,
+    analysisSeasonId: "s",
+    coverage: [],
+    limitations: [],
+    recentCoverage: [],
+    owners: [
+      {
+        ...owner,
+        name: "Owner",
+        seasons: [],
+        absentSeasons: 0,
+        status: "continuing",
+      },
+    ],
+  };
+  const stop = new Error("stop before model request");
+  try {
+    await assert.rejects(
+      (
+        generateWithAi as unknown as {
+          _handler: (ctx: unknown, args: unknown) => Promise<unknown>;
+        }
+      )._handler(
+        {
+          runMutation: async () => ({ facts, existingEditionId: "existing" }),
+          runQuery: async (
+            fn: Parameters<typeof getFunctionName>[0],
+            args: unknown,
+          ) => {
+            const name = getFunctionName(fn);
+            if (name === "weeklyEditions:currentAiCommissioner")
+              return { userId: "commissioner" };
+            assert.equal(name, "weeklyEditions:readEditionInjuries");
+            assert.deepEqual(args, {
+              seasonId: "s",
+              owners: [owner],
+              excludedEditionId: "existing",
+            });
+            throw stop;
+          },
+        },
+        { seasonId: "s", weekId: "w", issueType: "weekly" },
+      ),
+      (error) => error === stop,
+    );
+  } finally {
+    if (priorKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = priorKey;
+  }
+});
+
 void test("unsubstantiated copy-editor objections do not rewrite or block a grounded preview", async () => {
   const priorKey = process.env.OPENAI_API_KEY;
   process.env.OPENAI_API_KEY = "test-only";
@@ -156,7 +223,7 @@ void test("unsubstantiated copy-editor objections do not rewrite or block a grou
       }
     )._handler(
       {
-        runQuery: async () => ({ userId: "commissioner" }),
+        runQuery: mockNewsroomQuery,
         runMutation: async (
           fn: Parameters<typeof getFunctionName>[0],
           args: { raw: string },
@@ -307,7 +374,7 @@ void test("duplicate stories reopen the affected assignment before a reviewed re
         }
       )._handler(
         {
-          runQuery: async () => ({ userId: "commissioner" }),
+          runQuery: mockNewsroomQuery,
           runMutation: async (
             fn: Parameters<typeof getFunctionName>[0],
             args: { raw: string; facts: WeeklyEditionFactPacket },
@@ -401,7 +468,7 @@ void test("generation stops before another model request when its total time bud
         }
       )._handler(
         {
-          runQuery: async () => ({ userId: "commissioner" }),
+          runQuery: mockNewsroomQuery,
           runMutation: async (fn: Parameters<typeof getFunctionName>[0]) => {
             assert.equal(
               getFunctionName(fn),
@@ -502,7 +569,7 @@ void test("AI pipeline reviews corrected copy and never publishes unresolved edi
           }
         )._handler(
           {
-            runQuery: async () => ({ userId: "commissioner" }),
+            runQuery: mockNewsroomQuery,
             runMutation: async (
               fn: Parameters<typeof getFunctionName>[0],
               args: { seasonSelection?: string },

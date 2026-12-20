@@ -1,26 +1,19 @@
-import type { MutationCtx } from "../_generated/server";
+import type { QueryCtx } from "../_generated/server";
 import type { WeeklyEditionFactPacket } from "../../src/lib/types/weekly-edition";
 import type { EditionInjuryContext } from "../../src/lib/types/weekly-edition-injuries";
-import {
-  isCurrentInjuryEdition,
-  enrichEditionWithInjuries,
-} from "../../src/lib/utils/features/weekly-edition-injuries";
+import { enrichEditionWithInjuries } from "../../src/lib/utils/features/weekly-edition-injuries";
 import { parseEspnInjuries } from "../../src/lib/utils/features/injuries";
 import { utcTimestampToDateKey } from "./timestamps";
 
 export async function prepareEditionInjuryContext(
-  ctx: MutationCtx,
-  packet: WeeklyEditionFactPacket,
+  ctx: QueryCtx,
+  analysisSeasonId: string,
+  owners: { ownerId: string; teamId: string; teamName: string }[],
   excludedEditionId?: string,
 ): Promise<EditionInjuryContext | null> {
   const now = Date.now();
-  if (!isCurrentInjuryEdition(packet, now)) return null;
-  const owners = packet.research?.owners ?? [];
   if (!owners.length) return null;
-  const seasonId = ctx.db.normalizeId(
-    "seasons",
-    packet.milestone?.analysisSeasonId ?? packet.season.id,
-  );
+  const seasonId = ctx.db.normalizeId("seasons", analysisSeasonId);
   if (!seasonId) return null;
   const previousEditions = await ctx.db
     .query("weeklyEditions")

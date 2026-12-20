@@ -1,4 +1,27 @@
 ﻿import { z } from "zod";
+const DAY = 86_400_000;
+
+export function seasonRatingWeeks(start: string, end: string, through: string) {
+  const first = Date.parse(start);
+  const last = Math.min(Date.parse(end), Date.parse(through));
+  const weeks: { end: string; timestamp: number; days: number }[] = [];
+  if (
+    !Number.isFinite(first) ||
+    !Number.isFinite(last) ||
+    last - first > 366 * DAY
+  )
+    return weeks;
+  for (let day = first; day <= last; day += 7 * DAY) {
+    const timestamp = Math.min(day + 6 * DAY, last);
+    weeks.push({
+      end: new Date(timestamp).toISOString().slice(0, 10),
+      timestamp,
+      days: (timestamp - day) / DAY + 1,
+    });
+  }
+  return weeks;
+}
+
 export const periodMetricSchema = z.object({
   value: z.number(),
   rank: z.number().int().positive(),
@@ -7,6 +30,12 @@ export const periodMetricSchema = z.object({
 export const periodRanksSchema = z.object({
   played: z.boolean(),
   metrics: z.record(periodMetricSchema),
+});
+
+export const rollingRanksSchema = z.object({
+  week: periodRanksSchema.nullable(),
+  fortnight: periodRanksSchema.nullable(),
+  month: periodRanksSchema.nullable(),
 });
 
 export function periodRating(

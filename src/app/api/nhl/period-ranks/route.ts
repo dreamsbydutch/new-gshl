@@ -10,7 +10,19 @@ const params = z.object({
     .transform(Number)
     .refine((s) => Math.floor(s / 10000) + 1 === s % 10000),
   end: z.string().date(),
-  days: z.enum(["7", "14", "28", "season"]),
+  days: z.enum([
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "14",
+    "28",
+    "season",
+    "rolling",
+  ]),
   group: z.enum(["F", "D", "G"]),
 });
 export async function GET(request: Request) {
@@ -20,6 +32,21 @@ export async function GET(request: Request) {
   if (!result.success)
     return NextResponse.json({ error: "Invalid NHL period" }, { status: 400 });
   const { player, season, end, days, group } = result.data;
+  if (days === "rolling") {
+    const load = (length: number) =>
+      loadPeriodRanks(Number(player), season, end, length, group).catch(
+        () => null,
+      );
+    // Stop on an unsupported date filter. Never fan out a failed report.
+    const week = await load(7);
+    const [fortnight, month] = week
+      ? await Promise.all([load(14), load(28)])
+      : [null, null];
+    return NextResponse.json(
+      { week, fortnight, month },
+      { headers: { "Cache-Control": "public, max-age=300, s-maxage=900" } },
+    );
+  }
   try {
     return NextResponse.json(
       await loadPeriodRanks(

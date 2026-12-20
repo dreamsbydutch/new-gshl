@@ -1,3 +1,12 @@
+export interface PlayerTransaction {
+  transactionId: string;
+  kind: "add" | "drop" | "trade";
+  date: string;
+  timeShown: string;
+  description: string;
+  teams?: Pick<PlayerHistoryTeam, "id" | "name" | "logoUrl">[];
+}
+
 export interface PlayerHistoryEvent {
   id: string;
   seasonId: string;
@@ -21,6 +30,7 @@ export interface PlayerHistoryTeam {
 }
 
 export interface PlayerHistorySplit {
+  lastRosterDate?: string | null;
   id: string;
   seasonId: string;
   teamId: string;
@@ -31,6 +41,7 @@ export interface PlayerHistorySummary {
   teams: PlayerHistoryTeam[];
   seasons: { id: string; name: string; year: number }[];
   splits: PlayerHistorySplit[];
+  totals: Omit<PlayerHistorySplit, "teamId" | "lastRosterDate">[];
   events: PlayerHistoryEvent[];
   truncated: boolean;
 }

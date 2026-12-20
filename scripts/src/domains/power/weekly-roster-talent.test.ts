@@ -18,6 +18,7 @@ function fixture(): WeeklyTalentInput {
       gshlTeamId: team,
       nhlPos: [pos],
       posGroup: pos === "C" ? "F" : pos,
+      overallRating: 65,
       GP: 82,
       G: pos === "C" ? 30 : 5,
       A: 20,
@@ -31,6 +32,7 @@ function fixture(): WeeklyTalentInput {
   );
   return {
     season,
+    observationDate: "2026-10-07",
     seasons: [{ id: "prior", year: 2025 }, season],
     teams: ["a", "b", "c"].map((id) => ({ id, seasonId: "now" })),
     weeks: [
@@ -93,12 +95,12 @@ test("missing roster evidence is unrated and cannot create a spurious talent sig
   assert.equal(result.rosterSize, 0);
 });
 
-test("talent ignores rating units, owner reputation and future performance; inputs are immutable", () => {
+test("talent ignores performance rating units, owner reputation and future performance; inputs are immutable", () => {
   const input = fixture(),
     before = structuredClone(input),
     baseline = buildWeeklyTalentSnapshots(input);
   input.playerNhlRows.forEach((row) => {
-    row.overallRating = 9999;
+    row.seasonRating = 9999;
     row.Rating = -9999;
   });
   input.playerDays.push(
@@ -266,4 +268,64 @@ test("reference uses preceding seasons only and normalizes extended weeks", () =
       row.BLK = Number(row.BLK) * 2;
     });
   assert.deepEqual(snapshot(input), before);
+});
+
+test("weekly talent uses the last overall available before the cutoff and replays its saved inputs", () => {
+  const input = fixture();
+  const baseline = snapshot(input);
+  input.playerNhlRows.push({
+    playerId: "a-C",
+    seasonId: "now",
+    overallRating: 99,
+    nhlStatsSourceFetchedAt: new Date("2026-10-07"),
+  });
+  const rated = snapshot(input);
+  assert.ok(rated.score > baseline.score);
+  const opening = snapshot(input, "a", "w1");
+  assert.equal(opening.score, snapshot(fixture(), "a", "w1").score);
+  input.teamWeeks.push({
+    seasonId: "now",
+    weekId: "w1",
+    powerTalentModel: opening.model,
+    powerTalentDetails: { overallGrades: opening.overallGrades },
+  });
+  input.observationDate = "2026-10-08";
+  Object.assign(input.playerNhlRows.at(-1)!, {
+    overallRating: 15,
+    nhlStatsSourceFetchedAt: Date.parse("2026-10-01"),
+  });
+  assert.equal(snapshot(input).score, rated.score);
+  input.playerNhlRows = [];
+  input.teamWeeks = [];
+  assert.equal(snapshot(input).rating, null);
+});
+
+test("a pickup keeps the overall observed while the player was a free agent", () => {
+  const input = fixture();
+  input.playerNhlRows.push({
+    seasonId: "now",
+    playerId: "pickup",
+    overallRating: 94,
+  });
+  const weekOne = buildWeeklyTalentSnapshots(input).filter(
+    (row) => row.weekId === "w1",
+  );
+  for (const row of weekOne)
+    input.teamWeeks.push({
+      seasonId: "now",
+      weekId: row.weekId,
+      gshlTeamId: row.teamId,
+      powerTalentModel: row.model,
+      powerTalentDetails: { overallGrades: row.overallGrades },
+    });
+  input.playerDays.push({
+    ...input.playerDays[0],
+    date: "2026-10-08",
+    playerId: "pickup",
+  });
+  input.observationDate = "2026-10-08";
+  input.playerNhlRows.at(-1)!.overallRating = 0;
+  assert.ok(snapshot(input).rating !== null);
+  input.teamWeeks = [];
+  assert.equal(snapshot(input).rating, null);
 });

@@ -15,6 +15,7 @@ export interface RecordReader {
   week(
     seasonId: string,
     weekId: string,
+    finalizedAt?: number,
   ): Promise<{
     teams: RecordRow[];
     players: RecordRow[];
@@ -94,7 +95,16 @@ export async function loadMatchupRecords(
   for (let offset = 0; offset < comparable.length; offset += 6) {
     const batch = comparable.slice(offset, offset + 6);
     const results = await Promise.all(
-      batch.map((row) => reader.week(String(row.seasonId), row.id)),
+      batch.map((row) =>
+        reader.week(
+          String(row.seasonId),
+          row.id,
+          typeof row.weeklyRefreshCompletedAt === "number" &&
+            row.weeklyRefreshCompletedAt > 0
+            ? row.weeklyRefreshCompletedAt
+            : undefined,
+        ),
+      ),
     );
     for (const [index, result] of results.entries()) {
       const historicalWeek = batch[index]!;

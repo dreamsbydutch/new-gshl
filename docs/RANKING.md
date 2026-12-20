@@ -3,6 +3,9 @@
 This is the behavior contract for GSHL ratings and weekly power. Implementation
 details that can be discovered directly from code are intentionally omitted.
 
+For the published fantasy and keeper models, see the
+[ratings handoff](RATINGS-HANDOFF.md) for entry points, decisions and a worked comparison.
+
 ## Source and runtime
 
 The local calculation files live under
@@ -80,35 +83,51 @@ replacement-relative hockey value, workload and other explanatory statistics
 in their own named units. Those values can explain a rating but must not be
 presented as the 0–100 performance rating.
 
-### Current public GSHL performance scale
+### Current fantasy performance scale
 
-GSHL player and team performance ratings use a 0–100 historical comparison
-scale, versioned as `gshl-performance-rating-100-v1`. Every period has its own
-frozen reference, shared across teams, positions and seasons. A player-week's
-50 is the historical middle and 90 is approximately the top ten percent of
-the historical weekly reference. A new weak or strong week never refits the
-scale. Weekly values are computed from combined counted starter statistics,
-including pooled goalie workload, before comparison; daily ratings are neither
-added nor averaged to produce a weekly rating.
+NHL player seasons use today's categories for every year (G, A, P, PPP, SOG,
+HIT, BLK, W, GAA and SVP). GSHL days, weeks and seasons use the categories
+recorded on that GSHL season. The first two seasons exclude P. Plus/minus,
+penalty minutes, saves and shutouts contribute only in seasons that scored
+them. Career totals combine signed contributions from the applicable seasons.
 
-The weekly reference contains 65,238 played player-team weeks from completed
-2014–15 through 2025–26 seasons. Other period references use their published
-historical player/team contributions; careers use the October 24, 2026 snapshot.
-The daily reference is a deterministic stratified sample of 128 starter
-appearances per completed season (1,536 total), replayed against each season's
-frozen category-impact model. It is a sampled historical benchmark, not a
-percentile of today's live player pool. The checked-in reference includes
-sample counts, source hashes, sampling provenance and 1,001 quantile knots.
-Interpolation uses tied ranks, bounds results to 0–100 and gives the same
-contribution the same score in every year under this reference version.
+The market model compares a player with the same workload at the fringe of
+the roster pool. It estimates category supply from both the number of capable
+replacements and the chance of getting an event in a spot start. Surplus
+hits, blocks and shots above a player's third strongest category edge receive
+an additional supply-dependent discount. Waiver availability is estimated
+from NHL performance and roster depth. Actual free-agent lists are unavailable.
 
-Native statistics and signed `gshl-category-impact-v3` contribution units remain
-the internal calculation/persistence contract. Public stat queries and matchup
-projections expose the bounded `Rating` and retain raw units as `categoryImpact`.
-They do not convert averages into another rating. Missing, unplayed and
-incompatible old units are unrated. Updating the historical scale requires a
-new reference version; ordinary refreshes never rebuild it. NHL hockey value,
-Elo and salary units are separate measures and are not inputs to this scale.
+Frozen replacement profiles and matchup samples live in scripts/src/runtime.
+NHL seasons before 2022?23 use retrospective matchup samples, excluding the
+evaluated year. Later profiles use earlier matchups. Years after 2025?26
+reuse its frozen profile until a new calibration is published. Historical
+GSHL rules use their own matchup margins through 2019?20.
+
+Days and weeks score observed workloads against the distribution of matchup
+margins. Weeks pool counted starts and goalie workload before scoring. Player
+seasons spread production over a 26-week reference schedule. Team seasons
+combine weekly contributions. Each scope maps signed impact to a 0?100 grade
+with a fixed logistic scale and replacement at 50. A grade of 90 is a fixed
+impact threshold, not a live percentile. Unplayed GSHL lines are unrated.
+
+The stored version gshl-category-impact-v3-market-v1 uses hundredths of an
+expected matchup win. Public queries expose the grade and preserve raw impact
+as categoryImpact. Older v3 rows retain their historical percentile conversion.
+NHL hockey value, salaries and team power remain separate.
+
+For market-version regular-season player totals and team-specific player
+splits, the [display scale](../src/lib/utils/domain/gshl-performance-rating.ts)
+first divides impact by the share of NHL regular-season games through the
+last GSHL regular-season date. The calendar uses the season's ending year.
+Unknown seasons and compact facts without a year fall back to 70/82.
+A [position-specific adjustment](RATINGS-VALIDATION.md#regular-season-workload-normalization)
+then uses counted starts to account for lineup constraints. A trade, injury
+or benching still limits earned value. No NHL player grade or bench stats
+enter the calculation. Compact facts without position or workload use only
+the calendar adjustment. Replacement stays at 50 and the signed impact used
+in career aggregation is unchanged. Playoffs and other periods retain their
+existing scales.
 
 ### Legacy ranking runtime
 
@@ -821,9 +840,14 @@ The standard in-season composite is:
 career ladder snapshots for diagnostics. The ladder no longer contributes
 directly to weekly power; owner history already informs the opening forecast.
 
+The Current Roster badge shows the selected season's NHL overall, falling back to
+the preceding season for players without a grade. Badge colours use overall rank
+across the combined NHL player pool, counting each player once. Tied grades share
+a rank and missing grades show a dash.
+
 ### Weekly roster talent
 
-`weekly-roster-category-v1` replaces the weighted player-rating average. The
+`weekly-roster-overall-v1` uses published NHL player-season overall ratings. The
 latest full player-day roster snapshot on or before the week's start supplies
 membership, positional eligibility and IR status; completed draft picks are
 the fallback before snapshots exist. Departed players are never unioned into a
@@ -833,8 +857,7 @@ position priors and explicit coverage counts for unproven players.
 The shared preseason player projection supplies rates and availability from the
 preceding three NHL seasons, with small-sample shrinkage and stale-history
 workload reduction. Finalized current-season player-day appearances strictly
-before the week starts update those rates, including bench appearances. Player
-ratings, owner history and actual matchup results never enter talent. Traded
+before the week starts update those rates, including bench appearances. Owner history and actual matchup results do not enter this calculation. Traded
 player appearances are deduplicated by player/date. Current evidence has a
 28-day half-life and 20 prior appearances of rate shrinkage. Availability uses
 ten prior NHL opportunities; only a played appearance or verified missed-game
@@ -844,8 +867,13 @@ no projected appearances; this is an availability assumption, not a medical fore
 A deterministic 512-sample daily lineup allocation enforces the season's active
 slots and multi-position eligibility on a typical 3.2-game NHL week. Player-keyed
 stratified draws keep existing player opportunities unchanged when depth is added.
-The lineup maximizes an additive category-rate utility using a fixed historical
-player reference. Goalie ratios pool projected saves/shots and goals/minutes;
+Players with higher NHL overalls have first claim on eligible lineup slots.
+Each projected active appearance contributes the player's overall to team talent.
+Use the newest current-season grade observed by the power calculation before the week,
+falling back to the preceding season's overall. Weekly snapshots retain the league-wide pool of dated
+opening grades and the latest observations during the week so a later nightly NHL refresh can replay the opening and seed the next week. Historical weeks
+without a surviving current-season observation use the preceding season.
+A missing grade contributes zero. A roster with no grades receives no talent score. Goalie ratios pool projected saves/shots and goals/minutes;
 the seven-day appearance distribution supplies goalie-minimum qualification risk.
 
 Projected categories are compared with neutral team weeks from the preceding
@@ -854,8 +882,8 @@ empirical comparison supplies category-point estimates; goalie estimates are
 discounted by qualification probability. The smoothing width is 0.35 historical
 standard deviations, with floors of one count, 0.1 GAA and 0.005 save percentage.
 When a category lacks history, its comparison uses the projected current league,
-explicitly marked as a fallback. Summed category-point estimates are standardized
-across teams; `powerTalent = 50 + 25 * Z`, with a bounded 0–100 UI display. Older
+explicitly marked as a fallback. Category points are diagnostics. Total appearance-weighted overall is standardized
+across teams with at least one rated player; `powerTalent = 50 + 25 * Z`, with a bounded 0–100 UI display. Older
 unversioned snapshots retain their original display conversion, and changes across
 talent model versions are hidden.
 
@@ -1733,3 +1761,33 @@ Before changing behavior, account for every affected sheet, position, season
 type, comparison pool, and small-sample path. Report expected score/rank movement
 and affected cohorts. Keep tuning within the responsible profile and preserve
 the entering-week invariant. Run sync/check after focused tests and parity.
+
+## Keeper overall and annual base salary
+
+`scripts/src/runtime/keeper-talent.ts` estimates player value from up to five
+calendar years of NHL production. Historical NHL market grades supply the
+training outcomes. No individual fantasy appearances, contracts or current
+overall grades enter the forecast. Rates pool counts with declining weights
+and small-sample shrinkage. Games played relative to the schedule and ice
+time provide availability evidence without assigning a reason for absences.
+Workload uses season-equivalent games, while rates use actual sample sizes.
+Multi-club lines use league-average elapsed games because stint dates are unavailable.
+
+Separate forward, defense and goalie models forecast three seasons. Only
+completed outcomes enter training. Departures contribute zero and the two
+pandemic-shortened seasons are excluded as targets. The annual price uses
+65%, 25% and 10% of those forecasts with a floor of 90% of first-year value
+before ranking. This protects immediate production in the common price for
+all contract terms. It does not guarantee a dollar floor relative to a
+previous quote.
+
+Forward scarcity compares the next 14 eligible options at C, LW and RW
+after the top 126 forwards, capped at ±3%. A paired lineup simulation
+measures additional starts over the best single position, including utility.
+The bonus caps are 5% for center and wing, 3% for both wings and 7% for all
+three. Future seasons retain 75% and 55% of the bonus. A position can become
+more or less scarce with each new pool.
+
+Players share ranks at equal published grades. The relaunch salary curve
+prices those ranks in $50,000 increments from $1M to $10M. Profiles without
+recent appearances retain no grade or rank and receive the minimum.

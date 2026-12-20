@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { summary, activity } from "./playerHistory";
+import { summary, activity, transactions } from "./playerHistory";
 import type {
   PlayerHistorySummary,
   PlayerHistoryActivity,
@@ -71,8 +71,94 @@ function invoke<T>(fn: unknown, ctx: unknown, args: unknown): Promise<T> {
   )._handler(ctx, args);
 }
 
+void test("transaction pages retain the cursor past nonmatches and group every asset of a trade", async () => {
+  const move = {
+    kind: "trade",
+    transactionId: "42-00017",
+    date: "2025-11-01",
+    timeShown: "1:02 pm",
+    description: "Team A received Smith; Team B received Jones and Round 2",
+  };
+  const ctx = {
+    db: {
+      async get(id: string) {
+        return id.startsWith("team")
+          ? { seasonId: "season", franchiseId: "f" + id }
+          : { logoUrl: "/" + id + ".png" };
+      },
+      query(table: string) {
+        assert.equal(table, "yahooTransactions");
+        return {
+          withIndex(index: string, range: (q: unknown) => void) {
+            assert.equal(index, "by_seasonId_date");
+            range({
+              eq(field: string, value: string) {
+                assert.equal(field, "seasonId");
+                assert.equal(value, "season");
+              },
+            });
+            return {
+              order: () => ({
+                paginate: ({ cursor }: { cursor: string | null }) =>
+                  cursor
+                    ? {
+                        page: [
+                          {
+                            ...move,
+                            assets: [
+                              {
+                                playerId: "other",
+                                teamId: "teamB",
+                                teamName: "B",
+                              },
+                              {
+                                playerId: "target",
+                                teamId: "teamA",
+                                teamName: "A",
+                              },
+                              { teamId: "teamB", teamName: "B" },
+                            ],
+                          },
+                        ],
+                        isDone: true,
+                      }
+                    : {
+                        page: [{ ...move, assets: [{ playerId: "other" }] }],
+                        isDone: false,
+                        continueCursor: "next",
+                      },
+              }),
+            };
+          },
+        };
+      },
+    },
+  };
+  const args = { playerId: "target", seasonId: "season", cursor: null };
+  assert.deepEqual(await invoke(transactions, ctx, args), {
+    moves: [],
+    cursor: "next",
+  });
+  assert.deepEqual(
+    await invoke(transactions, ctx, { ...args, cursor: "next" }),
+    {
+      moves: [
+        {
+          ...move,
+          teams: [
+            { id: "teamB", name: "B", logoUrl: "/fteamB.png" },
+            { id: "teamA", name: "A", logoUrl: "/fteamA.png" },
+          ],
+        },
+      ],
+      cursor: null,
+    },
+  );
+});
+
 void test("a transferred contract is never attributed to the acquiring owner as its original signing team", async () => {
   const fixture = database({
+    playerTotalStatLines: [],
     playerSplitStatLines: [
       {
         _id: "split",
@@ -137,7 +223,7 @@ void test("a transferred contract is never attributed to the acquiring owner as 
   );
   assert.equal(
     fixture.reads.length,
-    3,
+    4,
     "Franchise identity reuses existing summary reads",
   );
 });
@@ -174,6 +260,15 @@ void test("trade events retain both recorded team logos without reading extra te
 });
 void test("career summary reads player aggregates and referenced identities without daily or league-wide scans", async () => {
   const fixture = database({
+    playerTotalStatLines: [
+      {
+        _id: "total",
+        playerId: "p1",
+        seasonId: "s1",
+        seasonType: "RS",
+        days: 25,
+      },
+    ],
     playerSplitStatLines: [
       {
         _id: "split",
@@ -182,6 +277,7 @@ void test("career summary reads player aggregates and referenced identities with
         gshlTeamId: "t1",
         seasonType: "RS",
         days: 25,
+        lastRosterDate: "2026-11-02",
         GP: 12,
         G: 3,
       },
@@ -209,14 +305,17 @@ void test("career summary reads player aggregates and referenced identities with
     { db: fixture.db },
     { playerId: "p1" },
   );
+  assert.equal(result.totals[0]?.stats.days, 25);
   assert.equal(result.splits.length, 1);
   assert.equal(result.splits[0]?.stats.days, 25);
+  assert.equal(result.splits[0]?.lastRosterDate, "2026-11-02");
   assert.equal(result.teams[0]?.logoUrl, "https://example.com/gems.png");
   assert.equal(result.events[0]?.type, "draft");
   assert.deepEqual(
     fixture.reads.map((r) => [r.table, r.index, r.equalities]),
     [
       ["playerSplitStatLines", "by_playerId", { playerId: "p1" }],
+      ["playerTotalStatLines", "by_playerId", { playerId: "p1" }],
       ["draftPicks", "by_playerId", { playerId: "p1" }],
       ["contracts", "by_playerId", { playerId: "p1" }],
     ],

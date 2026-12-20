@@ -7,7 +7,18 @@ This file is the command and flag manual. Read
 [AGENTS.md](../AGENTS.md) for repository rules and the concise
 [operations guide](../docs/OPERATIONS.md) for runtime and production safety.
 
-## Uniform GSHL contribution ratings
+## Market ratings and legacy rebuilds
+
+Scheduled refreshes use the market model in
+[`fantasy-market.ts`](src/runtime/fantasy-market.ts). The production migration
+used reviewed season snapshots and the ratings-only `applyMarketBatch`
+mutation. It also refreshed archived daily display columns separately.
+Verify that historical player splits and totals use
+`gshl-category-impact-v3-market-v1` before enabling career refreshes.
+Career aggregation rejects a mixture of legacy and market units.
+
+The command below is for legacy v3 snapshots only. It cannot publish over
+market ratings. It does not replay the one-time market migration.
 
 `src/commands/ratings/rebuild-gshl-impact.ts` previews and applies the reviewed
 category-contribution profile to all nine GSHL stat-line tables. Run its `--help`
@@ -636,6 +647,65 @@ Example:
 npm run player-bios:sync -- --apply
 ```
 
+#### NHL fantasy season impact preview
+
+Run this offline comparison from `scripts/` with a local JSON snapshot and a
+new output file. It has no Convex, network, salary or publication path.
+
+```bash
+node ../node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.json src/commands/ratings/preview-nhl-fantasy-impact.ts --input ../.local-data/rating-audit/input.json --output ../.local-data/rating-audit/preview-new.json
+```
+
+The input follows `PreviewInput` in `src/domains/ranking/nhl-fantasy-impact.ts`.
+Use numeric counts and season **ending** years. Supply complete 82-game NHL
+regular seasons with positive-GP player rows and the actual GSHL team count.
+Skaters need G, A, P, PPP, SOG, HIT and BLK. Goalies need GS, W, SV, SA, GA
+and TOI in minutes. Include source GAA and SVP for exact legacy replay.
+Each game needs a unique id, year, signed home-minus-away category margin and
+both team lines with skater counts, goalie totals and a boolean `qualified`
+for the two-appearance rule. Keep official forfeits in the margin. Use the
+current ten categories, completed regular-season matchups, at least one earlier
+season of games and each evaluated season's games.
+
+The report compares the legacy engine, the original accumulated value
+(`previousCandidate`), the spot-start adjustment (`candidate`) and a 20% rate
+blend. All three previews retain the original calibration scale.
+The model replaces equal skater games at the position's fringe, spreading
+the difference over 26 weeks. It estimates goalie partner workload from half
+the observed qualified team's minutes, with zero partner games on forfeits.
+It models four appearance opportunities per week and pools saves, shots, GA
+and minutes before judging ratios. The assumed roster depth is 9 F, 4 D and
+2 G per team. The next team-sized cohort supplies each replacement reference.
+The scale places replacement at 50 and the original 2022–23 99th percentile at 90.
+
+For every skater category, pool F and D for utility starts. Estimate two
+features independently from skaters outside the roster cutoff with 30+ GP.
+
+- **Scarcity** counts options reaching 75% of the average rate of the best
+  rostered specialists (one per team). Scarcity equals teams divided by teams
+  plus options, so one option per team is the midpoint.
+- **Obtainability** estimates the probability of at least one event in one
+  game for each of the best available specialists (one per team), then averages
+  those Poisson probabilities. Actual waiver status, game-by-game variation,
+  schedule clashes and transaction limits are unknown.
+
+Supply averages one minus scarcity and obtainability. Category weights range
+from 1.125 at zero supply to 0.75 at full supply. They apply to both surpluses
+and deficits. Measure edges in units of typical absolute weekly margins.
+Only shots, hits and blocks get an additional 45% times supply discount on the
+positive portion above the third-largest edge. The production model uses these supply adjustments.
+The report's impact and win estimates use adjusted contributions. Held-out wins
+always use the original unadjusted simulation to keep comparisons consistent.
+
+Each fold fits on earlier matchup margins and uses the evaluated NHL season's
+own player pool for replacement. Category gains count ties as half and share
+equal weight with simulated matchup gains after conversion to win units.
+The `categories` array gives the order of each player's contribution vector.
+Metrics are Spearman correlations with simulated win changes on held-out
+matchups for skaters with 30+ GP and goalies with 15+ GP. This measures
+stability under the same simulation assumptions. Actual starting lineups,
+game timing and individual wins attributable to players remain unobserved.
+
 #### Category-based fantasy forecast experiment
 
 `src/commands/ratings/backtest-fantasy-categories.ts` evaluates local category
@@ -1144,6 +1214,16 @@ Notable flags:
 - stale derived aggregate rows are removed by default with `--apply`
 - `--preserve-stale` to keep and report derived rows that are not regenerated
 - `--skip-player-nhl` to omit the external NHL season-total refresh
+
+#### `stats:backfill-split-dates`
+
+For one archived season, verify the SQLite player days against the portable
+backup and Convex manifest, then fill missing `lastRosterDate` values on
+existing player splits. Deploy the optional split field before applying.
+The dry run reports unmatched splits and conflicts. Resolve discrepancies
+before applying, then repeat the dry run to confirm zero pending changes.
+No player days are restored. Normal full-season rollups maintain these dates
+for seasons with live roster data.
 
 #### `stats:rebuild-rollups`
 
@@ -1663,3 +1743,22 @@ without network or league writes. See their `--help` and
   challenge clearance when Yahoo rejects direct requests.
 - The NHL helper scripts assume the target `PlayerDayStatLine` rows already
   exist before daily stat refreshes are applied.
+
+## Keeper price publication
+
+Use `scripts/src/commands/ratings/publish-keepers.ts` for a reviewed annual
+price snapshot. Its help describes the required inputs. Preview reads the
+active season, NHL history since 2009, club games and player profiles.
+Check the season, eligible population, missing grades, salary distribution
+and outliers. Keep the private plan and a byte-verified independent copy
+outside version control. The plan contains the original publication fields.
+
+Preflight replays the reviewed model, checks source drift and validates
+each batch without writing. Apply repeats preflight, updates active profiles
+and anyone with a current NHL line, and verifies the resulting fields.
+Each transaction pairs profile overall, rank and base salary with the
+current NHL line's overall and base salary where present. Signed contracts,
+season grades and prior lines stay untouched. After interruption, repeat
+preflight with the same plan and resume only if it passes. Verify again
+against a fresh snapshot. A changed source requires a new review. Routine
+season rating backfills leave the price snapshot alone.

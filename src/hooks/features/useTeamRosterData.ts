@@ -6,6 +6,8 @@ import {
   type UseTeamRosterDataResult,
 } from "@gshl-types";
 import { buildCurrentRoster, calculateTotalCapHit } from "@gshl-utils";
+import { withRosterGrades } from "@gshl-utils/features/team-roster";
+import { useRosterRankings } from "../main/usePlayerStats";
 import { useInjuryReport } from "../main/useInjuryReport";
 import { buildAvailableTeamRoster } from "@gshl-utils/features/available-team-roster";
 
@@ -36,9 +38,15 @@ export function useTeamRosterData(
   const { players, contracts, currentTeam } = options;
   const injuryReport = useInjuryReport();
 
+  const seasonId = currentTeam?.seasonId;
+  const rankings = useRosterRankings(seasonId);
   const currentRoster = useMemo(
-    () => buildCurrentRoster(players, currentTeam),
-    [players, currentTeam],
+    () =>
+      buildCurrentRoster(
+        withRosterGrades(players, rankings?.grades ?? []),
+        currentTeam,
+      ),
+    [players, currentTeam, rankings],
   );
 
   const { teamLineup, benchPlayers, irPlayers } = useMemo(
@@ -59,6 +67,7 @@ export function useTeamRosterData(
 
   return {
     currentRoster,
+    rankingsAsOf: rankings?.publishedAt ?? null,
     teamLineup,
     benchPlayers,
     irPlayers,

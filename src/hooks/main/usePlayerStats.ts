@@ -166,17 +166,27 @@ export function usePlayerSplitsByTeams(
 }
 
 export function usePlayerTotalsByPlayers(playerIds: string[], enabled = true) {
-  const ids = useMemo(() => [...new Set(playerIds)].sort(), [playerIds]);
-  const result = useQuery(
-    api.frontend.playerTotalsByPlayers,
-    enabled && ids.length ? { playerIds: ids as Id<"players">[] } : "skip",
-  );
+  const playerKey = enabled ? [...new Set(playerIds)].sort().join(",") : "";
+  const queries = useMemo<RequestForQueries>(() => {
+    const requests: RequestForQueries = {};
+    if (!playerKey) return requests;
+    const ids = playerKey.split(",");
+    // Each ID expands to a career of season totals.
+    for (let i = 0; i < ids.length; i += 20) {
+      requests[i] = {
+        query: api.frontend.playerTotalsByPlayers,
+        args: { playerIds: ids.slice(i, i + 20) },
+      };
+    }
+    return requests;
+  }, [playerKey]);
+  const pages = Object.values(useQueries(queries));
+  const error = pages.find((page): page is Error => page instanceof Error);
+  if (error) throw error;
+  const isLoading = pages.some((page) => page === undefined);
   return {
-    data:
-      result === undefined
-        ? EMPTY_TOTALS
-        : (result as unknown as PlayerTotalStatLine[]),
-    isLoading: enabled && ids.length > 0 && result === undefined,
+    data: isLoading ? EMPTY_TOTALS : (pages.flat() as PlayerTotalStatLine[]),
+    isLoading,
   };
 }
 
@@ -196,6 +206,24 @@ export function usePlayerNhlStatsByPlayers(
         : (result as unknown as PlayerNHLStatLine[]),
     isLoading: enabled && ids.length > 0 && result === undefined,
   };
+}
+
+export function useRosterRankings(seasonId?: string) {
+  return useQuery(
+    api.frontend.rosterRankings,
+    seasonId ? { seasonId: seasonId as Id<"seasons"> } : "skip",
+  );
+}
+
+export function usePeerRanks(seasonId?: string, position?: string) {
+  const enabled = Boolean(seasonId && position);
+  const fields = useQuery(
+    api.frontend.peerRanks,
+    seasonId && position
+      ? { seasonId: seasonId as Id<"seasons">, position }
+      : "skip",
+  );
+  return { fields, isLoading: enabled && fields === undefined };
 }
 
 export function useSeasonNhlStats(seasonId?: string) {
@@ -239,11 +267,19 @@ export function usePlayerDayStatsForDate(
 }
 
 export function usePlayerGameRatings(playerId: string, seasonId?: string) {
-  const args = seasonId ? { where: { playerId, seasonId } } : ("skip" as const);
-  const live = useQuery(api.frontend.playerDayStats, args);
-  const highlights = useQuery(api.frontend.playerDayHighlights, args);
+  const requests = useMemo((): RequestForQueries => {
+    if (!seasonId) return {};
+    const args = { where: { playerId, seasonId } };
+    return {
+      highlights: { query: api.frontend.playerDayHighlights, args },
+      live: { query: api.frontend.playerDayStats, args },
+    };
+  }, [playerId, seasonId]);
+  const { highlights, live } = useQueries(requests);
   const ratings = new Map<string, number>();
-  for (const row of [...(highlights ?? []), ...(live ?? [])]) {
+  for (const row of [highlights, live].flatMap((result) =>
+    Array.isArray(result) ? (result as PlayerDayStatLine[]) : [],
+  )) {
     if (
       typeof row.date === "string" &&
       typeof row.Rating === "number" &&
@@ -251,5 +287,8 @@ export function usePlayerGameRatings(playerId: string, seasonId?: string) {
     )
       ratings.set(row.date, row.Rating);
   }
-  return ratings;
+  return {
+    ratings,
+    error: highlights instanceof Error || live instanceof Error,
+  };
 }

@@ -2,6 +2,7 @@ import {
   careerImpactKey,
   impactFields,
   UNIFORM_IMPACT_VERSION,
+  MARKET_VERSION,
   type ImpactFields,
 } from "./uniform-impact";
 
@@ -14,7 +15,8 @@ export function sumPublishedCareerImpact(rows: readonly Row[]): ImpactFields {
   let appearances = 0;
   for (const row of rows) {
     if (
-      row.ratingVersion !== UNIFORM_IMPACT_VERSION ||
+      (row.ratingVersion !== UNIFORM_IMPACT_VERSION &&
+        row.ratingVersion !== MARKET_VERSION) ||
       typeof row.Rating !== "number" ||
       !Number.isFinite(row.Rating) ||
       typeof row.averageRating !== "number" ||
@@ -53,7 +55,15 @@ export function sumPublishedCareerImpact(rows: readonly Row[]): ImpactFields {
     if (!Number.isSafeInteger(ticks) || !Number.isSafeInteger(appearances))
       throw Error("Career contribution exceeds safe integer precision");
   }
-  return impactFields(ticks / SCALE, appearances);
+  if (new Set(rows.map((r) => r.ratingVersion)).size > 1)
+    throw Error("Mixed career rating units");
+  return {
+    ...impactFields(ticks / SCALE, appearances),
+    ratingVersion:
+      rows[0]?.ratingVersion === MARKET_VERSION
+        ? MARKET_VERSION
+        : UNIFORM_IMPACT_VERSION,
+  };
 }
 
 /** PS and PT must be composed separately: traded-player PT is not a sum of PS. */

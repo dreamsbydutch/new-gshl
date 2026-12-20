@@ -1,5 +1,6 @@
 "use client";
 
+import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { MatchupRankBadge, MatchupRanksContext } from "./MatchupRankBadge";
 import { usePowerRankingsPreview } from "@gshl-hooks/main/usePowerRankings";
 import { useTeams } from "@gshl-hooks/main/useTeam";
@@ -52,7 +53,7 @@ function CategoryResultsCard({
   title,
   scores,
   updatedAt,
-  categories,
+  categories: sourceCategories,
   homeTeam,
   awayTeam,
   details,
@@ -66,6 +67,7 @@ function CategoryResultsCard({
   awayTeam: MatchupDetailsTeam | null;
   details: MatchupDetailsPayload;
 }) {
+  const categories = groupStats(sourceCategories, (c) => c.label);
   const activity = useMatchupActivity(details);
   const { data: hosts, isLoading: venueLoading } = useTeams({
     teamId: details.matchup.homeTeamId,
@@ -192,6 +194,7 @@ function CategoryResultsCard({
             ) : null}
             {categories.map((category) => (
               <tr
+                data-stat-group={statGroup(category.label)}
                 key={category.key}
                 className="border-b border-slate-100 last:border-0 odd:bg-white even:bg-slate-50/50"
               >
@@ -227,11 +230,16 @@ function CategoryResultsCard({
                 Team
               </th>
               {categories.map((category) => (
-                <th key={category.key} scope="col" className="px-3 py-2">
+                <th
+                  data-stat-group={statGroup(category.label)}
+                  key={category.key}
+                  scope="col"
+                  className="px-3 py-2"
+                >
                   {category.label}
                 </th>
               ))}
-              <th scope="col" className="px-3 py-2">
+              <th data-stat-group="game" scope="col" className="px-3 py-2">
                 Score
               </th>
             </tr>
@@ -259,6 +267,7 @@ function CategoryResultsCard({
                   </th>
                   {categories.map((category) => (
                     <td
+                      data-stat-group={statGroup(category.label)}
                       key={category.key}
                       className={
                         category.winner === side
@@ -269,7 +278,10 @@ function CategoryResultsCard({
                       {categoryValue(category, side)}
                     </td>
                   ))}
-                  <td className="bg-slate-50 px-3 py-2 text-lg font-bold">
+                  <td
+                    data-stat-group="game"
+                    className="bg-slate-50 px-3 py-2 text-lg font-bold"
+                  >
                     {scores[side]}
                   </td>
                 </tr>
@@ -355,7 +367,12 @@ export function MatchupDetailsContent({
     matchup?.weekId,
   );
   const week = details?.week ?? null;
-  const records = useMatchupRecords(matchupId, week?.startDate, week?.endDate);
+  const comparison = useMatchupRecords(
+    matchupId,
+    week?.startDate,
+    week?.endDate,
+  );
+  const { records } = comparison;
   const isComplete = isMatchupDetailsComplete(matchup, week);
   const homeTeam = details?.teams.home ?? null;
   const awayTeam = details?.teams.away ?? null;
@@ -497,6 +514,31 @@ export function MatchupDetailsContent({
         <h1 id="matchup-page-heading" className="sr-only">
           {awayTeam?.name ?? "Away team"} at {homeTeam?.name ?? "Home team"}
         </h1>
+        {comparison.available && (
+          <div className="mb-2 flex items-center justify-end gap-2 text-xs">
+            <span role="status">
+              {comparison.loading
+                ? "Comparing records..."
+                : comparison.error
+                  ? "Comparison unavailable"
+                  : records && !records.badges.length
+                    ? "No records matched"
+                    : ""}
+            </span>
+            <button
+              type="button"
+              className="min-h-11 rounded-full border bg-white px-3"
+              aria-pressed={comparison.enabled}
+              onClick={comparison.toggle}
+            >
+              {comparison.error
+                ? "Retry comparison"
+                : comparison.enabled
+                  ? "Hide records"
+                  : "Compare records"}
+            </button>
+          </div>
+        )}
         <div className="mb-3 flex items-center justify-between gap-2 sm:mb-6">
           <Link
             href={matchupNavigation.backHref}

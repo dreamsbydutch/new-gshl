@@ -450,6 +450,12 @@ def reconcile_goalie_counts(
             return shots, split_saves, goals
     except (KeyError, TypeError, ValueError):
         pass
+    # Keep reported saves and goals when the only remaining issue is too few shots.
+    if (shots < saves + goals and
+            all(type(row.get(key)) is int and row[key] >= 0
+                for key in ("shotsAgainst", "saves", "goalsAgainst"))):
+        return saves + goals, saves, goals
+
     raise ValueError(
         f"Uncorroborated NHL goalie counts for player {row.get('playerId')}: "
         "saves + goalsAgainst differs from shotsAgainst"
