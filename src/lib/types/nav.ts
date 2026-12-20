@@ -12,6 +12,23 @@ import type { SeasonSummary } from "./season";
 
 export type ScheduleNavigationView = "week" | "team" | "nhl";
 
+export type SeasonHubSection = "matchups" | "standings" | "nhl";
+
+export interface SeasonHubHrefOptions {
+  currentSection: SeasonHubSection;
+  seasonId?: string | null;
+  persistedScheduleView?: string | null;
+  persistedStandingsView?: string | null;
+}
+
+export interface SeasonHubHrefs {
+  matchups: string;
+  standings: string;
+  nhl: string;
+  nhlSchedule: string;
+  nhlStandings: string;
+}
+
 export type StandingsNavigationView =
   | "overall"
   | "conference"

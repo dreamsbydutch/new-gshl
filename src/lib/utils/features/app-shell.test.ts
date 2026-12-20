@@ -25,8 +25,8 @@ void test("maps primary routes to the correct persistent navigation item", () =>
   assert.equal(getAppShellRouteContext("/").activeNavId, "home");
   assert.equal(getAppShellRouteContext("/stats").activeNavId, "more");
   assert.equal(getAppShellRouteContext("/teams").activeNavId, "lockerroom");
-  assert.equal(getAppShellRouteContext("/schedule").activeNavId, "schedule");
-  assert.equal(getAppShellRouteContext("/standings").activeNavId, "standings");
+  assert.equal(getAppShellRouteContext("/schedule").activeNavId, "season");
+  assert.equal(getAppShellRouteContext("/standings").activeNavId, "season");
   assert.equal(
     getAppShellRouteContext("/lockerroom").activeNavId,
     "lockerroom",
@@ -56,7 +56,7 @@ void test("groups Stats under Menu and gives Rulebook a desktop destination", ()
 void test("keeps detail routes connected to their parent destination", () => {
   assert.deepEqual(getAppShellRouteContext("/matchup/weekly-123"), {
     title: "Matchup",
-    activeNavId: "schedule",
+    activeNavId: "season",
     backHref: "/schedule",
     backLabel: "Back to Matchups",
   });
@@ -76,7 +76,7 @@ void test("restores source-aware Matchup context in the shell back link", () => 
     ),
     {
       title: "Matchup",
-      activeNavId: "schedule",
+      activeNavId: "season",
       backHref: "/schedule?view=team&season=12&owner=owner-4",
       backLabel: "Back to Matchups",
     },

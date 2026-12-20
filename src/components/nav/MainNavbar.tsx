@@ -14,7 +14,6 @@ import {
   House,
   Shirt,
   Trophy,
-  CalendarDays,
   BookOpenText,
 } from "lucide-react";
 import { useAppPathname, useGlobalSeasonContextNavigation } from "@gshl-hooks";
@@ -97,15 +96,9 @@ export function MainNavbar({ className, search = "" }: NavbarProps) {
       icon: <Shirt className="h-5 w-5" aria-hidden="true" />,
     },
     {
-      id: "schedule",
-      label: "Matchups",
+      id: "season",
+      label: "Season",
       href: "/schedule?view=week",
-      icon: <CalendarDays className="h-5 w-5" aria-hidden="true" />,
-    },
-    {
-      id: "standings",
-      label: "Standings",
-      href: "/standings",
       icon: <Trophy className="h-5 w-5" aria-hidden="true" />,
     },
   ];

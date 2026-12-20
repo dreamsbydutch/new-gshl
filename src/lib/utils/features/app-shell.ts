@@ -5,8 +5,7 @@ import {
 
 export type AppShellNavId =
   | "home"
-  | "schedule"
-  | "standings"
+  | "season"
   | "rulebook"
   | "lockerroom"
   | "more";
@@ -53,7 +52,7 @@ export function getAppShellRouteContext(
           : "Back to Matchups";
     return {
       title: "Matchup",
-      activeNavId: query.from === "lockerroom" ? "lockerroom" : "schedule",
+      activeNavId: query.from === "lockerroom" ? "lockerroom" : "season",
       backHref,
       backLabel,
     };
@@ -101,10 +100,10 @@ export function getAppShellRouteContext(
     return { title: "League activity", activeNavId: "home" };
   if (pathname === "/") return { title: "Home", activeNavId: "home" };
   if (isRoute(pathname, "/schedule")) {
-    return { title: "Matchups", activeNavId: "schedule" };
+    return { title: "Matchups", activeNavId: "season" };
   }
   if (isRoute(pathname, "/standings")) {
-    return { title: "Standings", activeNavId: "standings" };
+    return { title: "Standings", activeNavId: "season" };
   }
   if (isRoute(pathname, "/records")) {
     return { title: "Records", activeNavId: "more" };
@@ -141,7 +140,7 @@ export function getAppShellRouteContext(
   if (pathname.startsWith("/nhl/matchup/"))
     return {
       title: "NHL matchup",
-      activeNavId: "schedule",
+      activeNavId: "season",
       backHref: "/schedule?view=nhl",
       backLabel: "Back to NHL schedule",
     };
