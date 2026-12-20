@@ -14,6 +14,7 @@ import { WaiverWire, WaiverConfirmation } from "./WaiverWire";
 import { useRosterCategories } from "@gshl-hooks/features/useRosterCategories";
 import { CategoryPeriodSelect } from "./CategoryPeriodSelect";
 import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
+import { RatingLegend } from "@gshl-components/team/roster/RatingLegend";
 import {
   arrangeRoster,
   moveLimit,
@@ -227,38 +228,41 @@ function RosterBoard(
             </div>
           </section>
         ))}
-        <ul
-          aria-label="Roster legend"
-          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-slate-200 px-1 pt-2 text-[10px] font-medium text-slate-600"
-        >
-          {[
-            ["Signed player", "border-green-300 bg-green-50"],
-            ["Open spot", "border-dashed border-slate-400"],
-            ...(cardDetails.schedule?.length
-              ? [["Today", "border-sky-200 bg-sky-100"]]
-              : []),
-            ...(picked.length || replacing
-              ? [
-                  [
-                    replacing ? "Add" : "Promote",
-                    "border-2 border-emerald-600 bg-emerald-50",
-                  ],
-                  [
-                    replacing ? "Drop" : "Demote",
-                    "border-2 border-amber-600 bg-amber-50",
-                  ],
-                ]
-              : []),
-          ].map(([label, color]) => (
-            <li key={label} className="inline-flex items-center gap-1">
-              <span
-                aria-hidden="true"
-                className={`size-3 rounded-[3px] border ${color}`}
-              />
-              {label}
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-1.5 border-t border-slate-200 px-1 pt-2">
+          <ul
+            aria-label="Roster legend"
+            className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] font-medium text-slate-600"
+          >
+            {[
+              ["Signed player", "border-green-300 bg-green-50"],
+              ["Open spot", "border-dashed border-slate-400"],
+              ...(cardDetails.schedule?.length
+                ? [["Today", "border-sky-200 bg-sky-100"]]
+                : []),
+              ...(picked.length || replacing
+                ? [
+                    [
+                      replacing ? "Add" : "Promote",
+                      "border-2 border-emerald-600 bg-emerald-50",
+                    ],
+                    [
+                      replacing ? "Drop" : "Demote",
+                      "border-2 border-amber-600 bg-amber-50",
+                    ],
+                  ]
+                : []),
+            ].map(([label, color]) => (
+              <li key={label} className="inline-flex items-center gap-1">
+                <span
+                  aria-hidden="true"
+                  className={`size-3 rounded-[3px] border ${color}`}
+                />
+                {label}
+              </li>
+            ))}
+          </ul>
+          <RatingLegend compact />
+        </div>
       </div>
       <section className="-mx-1.5 rounded-2xl border border-amber-200 bg-brown-50 px-0.5 py-2 sm:mx-0 sm:px-2">
         <h3 className="mb-2 px-1.5 font-semibold sm:px-0">
