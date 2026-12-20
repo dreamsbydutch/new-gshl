@@ -367,6 +367,7 @@ export const available = query({
         ? source.filter((q) => q.eq(q.field("posGroup"), group))
         : source;
     const page = await matching
+      .filter((q) => q.eq(q.field("isActive"), true))
       .filter((q) =>
         q.or(
           q.eq(q.field("ownerId"), null),
@@ -458,19 +459,22 @@ export const openWaivers = query({
       .query("waiverWindows")
       .withIndex("by_open_deadline", (q) => q.eq("open", true))
       .take(64);
-    return Promise.all(
+    const entries = await Promise.all(
       windows.map(async (w) => {
         const player = await ctx.db.get(w.playerId);
+        if (!player?.isActive || player.ownerId || player.gshlTeamId)
+          return null;
         return {
           id: w.playerId,
-          name: player?.fullName ?? "Unknown",
-          positions: player?.nhlPos ?? [],
-          team: player?.nhlTeam ?? [],
+          name: player.fullName,
+          positions: player.nhlPos ?? [],
+          team: player.nhlTeam ?? [],
           deadline: w.deadline,
           windowId: w._id,
         };
       }),
     );
+    return entries.filter((entry) => entry !== null);
   },
 });
 
@@ -545,6 +549,8 @@ export const claim = mutation({
     if (user.ownerId !== state.ownerId)
       throw new ConvexError("Only the team owner can claim players.");
     const player = await ctx.db.get(args.playerId);
+    if (!player?.isActive)
+      throw new ConvexError("This player is no longer active in the NHL.");
     const window = await openWindow(ctx, args.playerId);
     if (
       (window?._id ?? null) !== args.windowId ||
@@ -561,7 +567,7 @@ export const claim = mutation({
       throw new ConvexError("Both adds for this matchup are used or reserved.");
     if (state.pending.some((b) => b.playerId === args.playerId))
       throw new ConvexError("You already bid for this player.");
-    const next = player && applyChoice(state, player, args);
+    const next = applyChoice(state, player, args);
     if (!next || !(await commitmentsFit(ctx, next)))
       throw new ConvexError(
         "Choose an available player and a legal opening or replacement in that tier.",
@@ -611,7 +617,7 @@ export const resolve = internalMutation({
     const valid = [];
     for (const bid of bids) {
       const state = await load(ctx, bid.teamId, managementDate(new Date()));
-      const next = player && applyChoice(state, player, bid);
+      const next = player?.isActive && applyChoice(state, player, bid);
       if (
         !next ||
         !state.week ||

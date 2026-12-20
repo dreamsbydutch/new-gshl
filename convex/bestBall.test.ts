@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { claim, drop, exchange, resolve, roster } from "./bestBall";
+import {
+  claim,
+  drop,
+  exchange,
+  openWaivers,
+  resolve,
+  roster,
+} from "./bestBall";
 import { managementDate } from "../src/lib/utils/features/best-ball-roster";
 
 type Row = { _id: string; [key: string]: unknown };
@@ -39,12 +46,14 @@ function fixture() {
     put("teams", team, { seasonId: "s", franchiseId: "f" + team });
     for (let i = 0; i < 8; i++)
       put("players", team + i, {
+        isActive: true,
         ownerId: "owner" + team,
         nhlPos: ["D"],
         posGroup: "D",
       });
   }
-  for (let i = 0; i < 4; i++) put("players", "free" + i, { nhlPos: ["D"] });
+  for (let i = 0; i < 4; i++)
+    put("players", "free" + i, { nhlPos: ["D"], isActive: true });
   const get = (id: string) =>
     Object.values(tables)
       .flat()
@@ -135,6 +144,40 @@ void test("only the owner can commit, stale requests fail and tiers survive the 
   const later = await read("a", tomorrow);
   assert.equal(later.moves, 0);
   assert.deepEqual(later.main, saved.main);
+});
+
+void test("inactive rated players cannot be claimed or awarded from an open window", async () => {
+  const { read, call, get, tables } = fixture();
+  Object.assign(get("free0")!, { isActive: false, overallRating: 99 });
+  await assert.rejects(
+    call(claim, {
+      ...(await read()).expected,
+      playerId: "free0",
+      tier: "reserve",
+      windowId: null,
+    }),
+    /no longer active/,
+  );
+  assert.equal((await read()).adds, 0);
+  await call(drop, { ...(await read()).expected, playerId: "a4" });
+  const window = tables.waiverWindows![0]!;
+  await call(
+    claim,
+    {
+      ...(await read("b")).expected,
+      playerId: "a4",
+      tier: "reserve",
+      windowId: window._id,
+    },
+    "b",
+  );
+  get("a4")!.isActive = false;
+  assert.deepEqual(await call(openWaivers, {}), []);
+  window.deadline = Date.now() - 1;
+  await call(resolve, { windowId: window._id });
+  assert.equal(get("a4")?.ownerId, null);
+  assert.equal(tables.waiverBids![0]?.status, "invalid");
+  assert.equal((await read("b")).adds, 0);
 });
 
 void test("free agents join immediately and a third pickup cannot spend a third add", async () => {
