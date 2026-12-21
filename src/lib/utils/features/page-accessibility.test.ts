@@ -140,13 +140,14 @@ void test("shared dropdown navigation uses a labelled native select", () => {
 void test("the application header owns the accessible global season control", () => {
   const shell = readSource("src/components/nav/AppShell.tsx");
   const navbar = readSource("src/components/nav/MainNavbar.tsx");
+  const seasonLayout = readSource("src/components/season/SeasonHubLayout.tsx");
   const seasonNavigation = readSource(
     "src/components/nav/SeasonNavigation.tsx",
   );
 
   assert.doesNotMatch(shell, /GlobalSeasonBar|--app-season-bar-height/);
-  assert.match(navbar, /<GlobalSeasonSelect[^>]*placement="mobile"/);
-  assert.match(navbar, /placement="desktop"/);
+  assert.match(navbar, /<AuthNavControl compact \/>/);
+  assert.match(seasonLayout, /<DesktopPageSeasonSelect \/>/);
   assert.match(seasonNavigation, /aria-label="League season"/);
   assert.match(seasonNavigation, /`Return to \$\{currentSeason\.name\}`/);
 
