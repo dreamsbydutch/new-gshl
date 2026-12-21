@@ -5,6 +5,7 @@ import type { Season } from "@gshl-types";
 import {
   buildSeasonSummaries,
   findMockDraftSeason,
+  formatSeasonEndYear,
   isSeasonPickable,
   SEASON_PICKER_ADVANCE_DAYS,
   findCurrentSeason,
@@ -177,4 +178,12 @@ void test("season picker summaries exclude sentinel and too-early seasons", () =
     summaries.map(({ id }) => id),
     ["past", "soon"],
   );
+});
+
+void test("formatSeasonEndYear extracts the four-digit season end year", () => {
+  assert.equal(formatSeasonEndYear({ name: "2025-26", year: 2026 }), "2026");
+  assert.equal(formatSeasonEndYear({ name: "2026-27", year: 2027 }), "2027");
+  assert.equal(formatSeasonEndYear({ name: "1999-00", year: 2000 }), "2000");
+  assert.equal(formatSeasonEndYear({ name: "2026-2027", year: 2027 }), "2027");
+  assert.equal(formatSeasonEndYear({ name: "Season 12", year: 2026 }), "2026");
 });

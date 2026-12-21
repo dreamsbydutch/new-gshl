@@ -66,6 +66,7 @@ export interface StandingsTeamCardViewModel {
   awardRaces?: string[];
   currentGame?: StandingsTeamGameContext | null;
   previousGames: StandingsTeamGameContext[];
+  streak?: string | null;
   topPlayers: StandingsTopPlayer[];
   upcomingGames: StandingsTeamGameContext[];
 }
@@ -73,12 +74,14 @@ export interface StandingsTeamCardViewModel {
 export interface StandingsTeamCardProps {
   season: Season;
   teamId: string;
+  onStreakResolved?: (teamId: string, streak: string) => void;
 }
 
 export interface UseStandingsTeamDetailOptions {
   today?: string;
   seasonId?: string | null;
   teamId?: string | null;
+  usesLegacyTies?: boolean;
   enabled?: boolean;
 }
 

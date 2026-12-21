@@ -445,3 +445,110 @@ test("standings detail projects the complete expanded-card DTO", () => {
     ],
   );
 });
+
+test("standings detail resolves home wins, home losses, and streaks on modern vs legacy seasons", () => {
+  const weeks = [
+    { _id: "week-1", weekNum: 1, weekType: "RS" },
+    { _id: "week-2", weekNum: 2, weekType: "RS" },
+    { _id: "week-3", weekNum: 3, weekType: "RS" },
+  ];
+  const opponents = [
+    { id: "team-1", name: "Aurora", logoUrl: null },
+    { id: "team-2", name: "Bears", logoUrl: null },
+  ];
+  const matchups = [
+    {
+      _id: "game-1",
+      weekId: "week-1",
+      homeTeamId: "team-1",
+      awayTeamId: "team-2",
+      homeScore: 7,
+      awayScore: 3,
+      isComplete: true,
+    },
+    {
+      _id: "game-2",
+      weekId: "week-2",
+      homeTeamId: "team-1",
+      awayTeamId: "team-2",
+      homeScore: 5,
+      awayScore: 5,
+      tie: true,
+      isComplete: true,
+    },
+    {
+      _id: "game-3",
+      weekId: "week-3",
+      homeTeamId: "team-2",
+      awayTeamId: "team-1",
+      homeScore: 4,
+      awayScore: 6,
+      isComplete: true,
+    },
+  ];
+
+  const homeModern = projectStandingsTeamDetail({
+    teamId: "team-1",
+    usesLegacyTies: false,
+    owner: null,
+    conference: null,
+    teamStats: [],
+    matchups,
+    weeks,
+    opponents,
+    playerTotals: [],
+    players: [],
+  });
+  assert.deepEqual(
+    homeModern.previousGames.map((game) => [game.resultLabel, game.resultTone]),
+    [
+      ["W 7-3", "win"],
+      ["W 5-5", "win"],
+      ["W 6-4", "win"],
+    ],
+  );
+  assert.equal(homeModern.streak, "3W");
+
+  const awayModern = projectStandingsTeamDetail({
+    teamId: "team-2",
+    usesLegacyTies: false,
+    owner: null,
+    conference: null,
+    teamStats: [],
+    matchups,
+    weeks,
+    opponents,
+    playerTotals: [],
+    players: [],
+  });
+  assert.deepEqual(
+    awayModern.previousGames.map((game) => [game.resultLabel, game.resultTone]),
+    [
+      ["L 3-7", "loss"],
+      ["L 5-5", "loss"],
+      ["L 4-6", "loss"],
+    ],
+  );
+  assert.equal(awayModern.streak, "3L");
+
+  const legacyHome = projectStandingsTeamDetail({
+    teamId: "team-1",
+    usesLegacyTies: true,
+    owner: null,
+    conference: null,
+    teamStats: [],
+    matchups: matchups.slice(0, 2),
+    weeks: weeks.slice(0, 2),
+    opponents,
+    playerTotals: [],
+    players: [],
+  });
+  assert.deepEqual(
+    legacyHome.previousGames.map((game) => [game.resultLabel, game.resultTone]),
+    [
+      ["W 7-3", "win"],
+      ["T 5-5", "tie"],
+    ],
+  );
+  assert.equal(legacyHome.streak, "1T");
+});

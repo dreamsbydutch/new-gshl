@@ -13,7 +13,7 @@ export function PageContextNavigation({
       aria-label={ariaLabel}
       data-page-context-rows={mobileRows}
       className={cn(
-        "sticky top-[calc(var(--app-mobile-header-height)+env(safe-area-inset-top))] z-40 border-b border-slate-200 bg-white/95 backdrop-blur lg:top-[calc(var(--app-primary-nav-height)+env(safe-area-inset-top))] print:hidden",
+        "sticky top-[env(safe-area-inset-top)] z-40 border-b border-slate-200 bg-white/95 backdrop-blur lg:top-[calc(var(--app-primary-nav-height)+env(safe-area-inset-top))] print:hidden",
         className,
       )}
     >

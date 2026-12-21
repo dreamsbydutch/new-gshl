@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { LockerRoomHeader } from "@gshl-components/team/LockerRoomHeader";
 import {
   useAuthSession,
@@ -97,10 +97,31 @@ const TradeBlock = dynamic(
     ),
   },
 );
+const UfaLeagueOffice = dynamic(
+  () =>
+    import("@gshl-components/contracts/UfaSigning").then(
+      (module) => module.UfaLeagueOffice,
+    ),
+  {
+    loading: () => (
+      <p className="py-3 text-xs text-slate-500">Loading free agency...</p>
+    ),
+  },
+);
+const TeamSeasonsHistory = dynamic(
+  () =>
+    import("@gshl-components/team/TeamSeasonsHistory").then(
+      (module) => module.TeamSeasonsHistory,
+    ),
+  {
+    loading: () => (
+      <p className="py-3 text-xs text-slate-500">Loading seasons...</p>
+    ),
+  },
+);
 
 export function LockerRoomContent() {
   const { session } = useAuthSession();
-  const [capView, setCapView] = useState("contracts");
   const { selectedSeason, currentSeason, defaultSeason, seasons } =
     useSeasonState();
   const contextSeason = selectedSeason ?? currentSeason ?? defaultSeason;
@@ -115,7 +136,9 @@ export function LockerRoomContent() {
     [contextSeason, defaultSeason, seasons],
   );
   const isRosterView =
-    selectedLockerRoomType === "roster" || selectedLockerRoomType === "salary";
+    selectedLockerRoomType === "roster" ||
+    selectedLockerRoomType === "salary" ||
+    selectedLockerRoomType === "capHistory";
   const teamCatalog = useLockerRoomTeamOptions();
   const teamsLoading = teamCatalog.isLoading;
   const allTeams = teamCatalog.allTeams;
@@ -299,6 +322,54 @@ export function LockerRoomContent() {
           {lastTeamSeason ? ` - Last team: ${lastTeamSeason.name}` : ""}
         </p>
       )}
+      {selectedLockerRoomType === "roster" && (
+        <BestBallPlanner
+          key={JSON.stringify([
+            currentTeam.id,
+            ...players.map((p) => [p.id, p.nhlPos]).sort(),
+          ])}
+          players={players}
+          contracts={rosterContracts}
+          seasonYear={contextSeason?.year}
+          currentTeam={currentTeam}
+          showSalaries={showRosterSalaries}
+          showContractIcons
+        />
+      )}
+      {selectedLockerRoomType === "salary" && (
+        <TeamContractTable
+          {...{
+            currentSeason: salaryCapSeason,
+            players: contractPlayers,
+            nhlTeams,
+            contracts: currentContracts,
+            currentTeam,
+            ...teamContractTableData,
+          }}
+        />
+      )}
+      {selectedLockerRoomType === "capHistory" && (
+        <FranchiseContractHistory {...teamContractHistory} />
+      )}
+      {(selectedLockerRoomType === "tradeBlock" ||
+        selectedLockerRoomType === "myBlock") &&
+        (session?.user.status === "active" ? (
+          <TradeBlock
+            key={`${currentTeam.ownerId}-${selectedLockerRoomType}`}
+            currentTeam={currentTeam}
+            mode={selectedLockerRoomType === "myBlock" ? "myBlock" : "league"}
+          />
+        ) : (
+          <p className="py-6 text-sm text-slate-500">
+            Sign in to explore the trade market.{" "}
+            <Link
+              className="underline"
+              href={`/signin?callbackUrl=${encodeURIComponent(`/lockerroom?view=${selectedLockerRoomType}`)}`}
+            >
+              Sign in
+            </Link>
+          </p>
+        ))}
       {isWaiversView && (
         <WaiversPage
           key={currentTeam.id}
@@ -307,83 +378,36 @@ export function LockerRoomContent() {
           nhlTeams={nhlTeams}
         />
       )}
-      {isRosterView && (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <div className="min-w-0">
-            <BestBallPlanner
-              key={JSON.stringify([
-                currentTeam.id,
-                ...players.map((p) => [p.id, p.nhlPos]).sort(),
-              ])}
-              players={players}
-              contracts={rosterContracts}
-              seasonYear={contextSeason?.year}
-              currentTeam={currentTeam}
-              showSalaries={showRosterSalaries}
-              showContractIcons
-            />
-          </div>
-          <div
-            className={
-              selectedLockerRoomType === "salary"
-                ? "order-first min-w-0 lg:order-none"
-                : "min-w-0"
-            }
-          >
-            <div
-              className="mb-3 flex gap-4 border-b border-slate-200"
-              role="group"
-              aria-label="Salary cap views"
-            >
-              {(
-                [
-                  ["contracts", "Contracts"],
-                  ["history", "History"],
-                ] as const
-              ).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  aria-pressed={capView === key}
-                  onClick={() => setCapView(key)}
-                  className={`min-h-11 border-b-2 px-1 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${capView === key ? "border-slate-950 font-semibold text-slate-950" : "border-transparent text-slate-500"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div hidden={capView !== "contracts"}>
-              <TeamContractTable
-                {...{
-                  currentSeason: salaryCapSeason,
-                  players: contractPlayers,
-                  nhlTeams,
-                  contracts: currentContracts,
-                  currentTeam,
-                  ...teamContractTableData,
-                }}
-              />
-            </div>
-            <div hidden={capView !== "history"}>
-              <FranchiseContractHistory {...teamContractHistory} />
-            </div>
-          </div>
-        </div>
+      {selectedLockerRoomType === "makeTrade" && (
+        <section className="rounded-lg border border-slate-200 bg-white p-5">
+          <h2 className="text-base font-semibold text-slate-900">Make Trade</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Trade builder and proposals will appear here soon.
+          </p>
+        </section>
       )}
-      {selectedLockerRoomType === "tradeBlock" &&
+      {selectedLockerRoomType === "freeAgency" &&
         (session?.user.status === "active" ? (
-          <TradeBlock key={currentTeam.ownerId} currentTeam={currentTeam} />
+          <UfaLeagueOffice />
         ) : (
           <p className="py-6 text-sm text-slate-500">
-            Sign in to explore the trade market.{" "}
+            Sign in to view free agency.{" "}
             <Link
               className="underline"
-              href="/signin?callbackUrl=%2Flockerroom%3Fview%3DtradeBlock"
+              href="/signin?callbackUrl=%2Flockerroom%3Fview%3DfreeAgency"
             >
               Sign in
             </Link>
           </p>
         ))}
+      {selectedLockerRoomType === "seasons" && (
+        <TeamSeasonsHistory
+          key={currentTeam.ownerId}
+          currentTeam={currentTeam}
+          allTeams={allTeams}
+          seasons={seasons}
+        />
+      )}
       {selectedLockerRoomType === "history" && (
         <TeamHistoryContainer
           key={currentTeam.ownerId}

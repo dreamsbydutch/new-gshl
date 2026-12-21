@@ -17,6 +17,8 @@ export * from "./matchup-details";
 export * from "./mock-draft";
 export * from "./playoff-bracket";
 export * from "./season-awards";
+export * from "./season-hub";
+export * from "./gshl-leaders";
 
 export * from "./locker-room-header";
 export * from "./league-activity";

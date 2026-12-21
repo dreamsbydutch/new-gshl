@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { SectionNavigation } from "@gshl-components/nav/SectionNavigation";
+import { LeagueHubHeader } from "@gshl-components/league-office/LeagueHubHeader";
 
 export default function RecordsLayout({
   children,
@@ -7,11 +7,11 @@ export default function RecordsLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
+    <div className="font-varela">
       <Suspense fallback={null}>
-        <SectionNavigation section="league" />
+        <LeagueHubHeader />
       </Suspense>
       {children}
-    </>
+    </div>
   );
 }

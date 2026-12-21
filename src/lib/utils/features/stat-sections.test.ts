@@ -49,13 +49,13 @@ void test("mixed stat tables keep current scoring, usage, legacy and lineup stat
       "HIT",
       "BLK",
       "W",
+      "GA",
       "GAA",
+      "SV",
+      "SA",
       "SVP",
       "PM",
       "PIM",
-      "GA",
-      "SV",
-      "SA",
       "SO",
       "MS",
       "BS",
@@ -78,13 +78,15 @@ void test("display aliases match their source fields and preserve category value
     assert.ok(statGroup(field));
     assert.equal(statGroup(label), statGroup(field));
   }
-  const columns = ["W", "GA", "GAA", "SV", "SV%", "Rating"].map((field, i) => ({
-    field,
-    i,
-  }));
+  const columns = ["W", "GAA", "SV%", "GA", "SV", "SA", "Rating"].map(
+    (field, i) => ({
+      field,
+      i,
+    }),
+  );
   assert.deepEqual(
-    groupStats(columns, (c) => c.field).map((c) => c.i),
-    [0, 2, 4, 1, 3, 5],
+    groupStats(columns, (c) => c.field).map((c) => c.field),
+    ["W", "GA", "GAA", "SV", "SA", "SV%", "Rating"],
   );
   assert.deepEqual(groupStats([], String), []);
 });

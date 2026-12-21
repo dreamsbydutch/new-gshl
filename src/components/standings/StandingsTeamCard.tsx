@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { matchupWindow } from "@gshl-utils/domain/matchup-window";
 import { useLeagueToday } from "../../hooks/features/useLeagueToday";
 import { StandingsTeamPerformance } from "./StandingsTeamPerformance";
@@ -181,13 +182,24 @@ function StandingsCategoryRanks({
   );
 }
 
-export function StandingsTeamCard({ season, teamId }: StandingsTeamCardProps) {
+export function StandingsTeamCard({
+  season,
+  teamId,
+  onStreakResolved,
+}: StandingsTeamCardProps) {
   const today = useLeagueToday();
   const { data: context, isLoading } = useStandingsTeamDetail({
     seasonId: season.id,
     teamId,
     today,
+    usesLegacyTies: season.usesLegacyTies,
   });
+
+  useEffect(() => {
+    if (context?.streak && onStreakResolved) {
+      onStreakResolved(teamId, context.streak);
+    }
+  }, [context?.streak, onStreakResolved, teamId]);
 
   if (isLoading) {
     return (

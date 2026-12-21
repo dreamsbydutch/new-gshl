@@ -1,13 +1,13 @@
 import { Suspense } from "react";
-import { ScheduleLayout } from "@gshl-components/schedule/ScheduleLayout";
+import { SeasonHubLayout } from "@gshl-components/season/SeasonHubLayout";
 import { ScheduleSkeleton } from "@gshl-skeletons";
 
-export default function ScheduleRouteLayout({
+export default function SeasonRouteLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <Suspense fallback={<ScheduleSkeleton />}>
-      <ScheduleLayout>{children}</ScheduleLayout>
+      <SeasonHubLayout>{children}</SeasonHubLayout>
     </Suspense>
   );
 }

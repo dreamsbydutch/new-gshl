@@ -454,7 +454,10 @@ export function matchupHasOutcome(matchup: DatabaseRecord): boolean {
   return homeScore !== null && awayScore !== null;
 }
 
-function resolveMatchupOutcome(matchup: DatabaseRecord) {
+export function resolveMatchupOutcome(
+  matchup: DatabaseRecord,
+  usesLegacyTies = false,
+) {
   const homeScore = toNullableNumber(matchup.homeScore);
   const awayScore = toNullableNumber(matchup.awayScore);
   const scoresWereEqual =
@@ -465,6 +468,7 @@ function resolveMatchupOutcome(matchup: DatabaseRecord) {
     MatchupType.SEMI_FINAL,
     MatchupType.FINAL,
   ].includes(gameType as MatchupType);
+  const allowTie = usesLegacyTies && !isPlayoff;
 
   if (isPlayoff && homeScore !== null && awayScore !== null) {
     return {
@@ -482,17 +486,27 @@ function resolveMatchupOutcome(matchup: DatabaseRecord) {
       homeWin: true,
       awayWin: false,
       tie: false,
-      scoresWereEqual: false,
+      scoresWereEqual: true,
     };
   }
 
   if (toBooleanFlag(matchup.tie)) {
+    if (allowTie) {
+      return {
+        hasOutcome: true,
+        homeWin: false,
+        awayWin: false,
+        tie: true,
+        scoresWereEqual,
+      };
+    }
+
     return {
       hasOutcome: true,
-      homeWin: false,
+      homeWin: true,
       awayWin: false,
-      tie: true,
-      scoresWereEqual,
+      tie: false,
+      scoresWereEqual: true,
     };
   }
 
@@ -518,6 +532,16 @@ function resolveMatchupOutcome(matchup: DatabaseRecord) {
 
   if (homeScore !== null && awayScore !== null) {
     if (scoresWereEqual) {
+      if (allowTie) {
+        return {
+          hasOutcome: true,
+          homeWin: false,
+          awayWin: false,
+          tie: true,
+          scoresWereEqual: true,
+        };
+      }
+
       return {
         hasOutcome: true,
         homeWin: true,
@@ -718,7 +742,7 @@ function computeHeadToHeadStatsForGroup(
     const awayStats = stats.get(awayId);
     if (!homeStats || !awayStats) continue;
 
-    const outcome = resolveMatchupOutcome(matchup);
+    const outcome = resolveMatchupOutcome(matchup, usesLegacyTies);
 
     homeStats.h2hCatsFor += toNumber(matchup.homeScore);
     awayStats.h2hCatsFor += toNumber(matchup.awayScore);
@@ -1188,6 +1212,12 @@ export async function rebuildSeasonStandingsForSeasonId(
     recalculatedMatchups,
     regularSeasonWeekIds,
   );
+  const weekOrderById = new Map<string, number>();
+  for (const week of seasonWeeks) {
+    const weekId = normalizeRecordId(week.id);
+    if (!weekId) continue;
+    weekOrderById.set(weekId, toNumber(week.weekNum));
+  }
   const standingsUpdates: TeamSeasonStandingUpdate[] = [];
   const rankingEntries: RankingEntry[] = [];
 
@@ -1213,11 +1243,15 @@ export async function rebuildSeasonStandingsForSeasonId(
           normalizeRecordId(matchup.awayTeamId) === teamId
         );
       })
-      .sort((left, right) =>
-        normalizeRecordId(left.weekId).localeCompare(
-          normalizeRecordId(right.weekId),
-        ),
-      );
+      .sort((left, right) => {
+        const leftWeekId = normalizeRecordId(left.weekId);
+        const rightWeekId = normalizeRecordId(right.weekId);
+        const leftWeekNum =
+          weekOrderById.get(leftWeekId) ?? Number.MAX_SAFE_INTEGER;
+        const rightWeekNum =
+          weekOrderById.get(rightWeekId) ?? Number.MAX_SAFE_INTEGER;
+        return leftWeekNum - rightWeekNum || leftWeekId.localeCompare(rightWeekId);
+      });
 
     let teamW = 0;
     let teamHW = 0;
@@ -1241,7 +1275,7 @@ export async function rebuildSeasonStandingsForSeasonId(
       const isConference =
         Boolean(teamConference) && teamConference === opponentConference;
 
-      const outcome = resolveMatchupOutcome(matchup);
+      const outcome = resolveMatchupOutcome(matchup, usesLegacyTies);
 
       let result = "";
       if (outcome.tie) {

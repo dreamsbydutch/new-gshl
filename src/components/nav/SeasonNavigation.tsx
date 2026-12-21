@@ -8,7 +8,7 @@ import type {
   GlobalSeasonSelectProps,
 } from "@gshl-types";
 import { Skeleton } from "@gshl-ui";
-import { cn } from "@gshl-utils";
+import { cn, formatSeasonEndYear } from "@gshl-utils";
 
 export function GlobalSeasonSelectFallback({
   placement,
@@ -17,9 +17,8 @@ export function GlobalSeasonSelectFallback({
     <Skeleton
       aria-hidden="true"
       className={cn(
-        "h-8 rounded-md",
-        "w-28",
-        placement === "mobile" && "bg-slate-700",
+        "h-7 rounded-md sm:h-8",
+        placement === "mobile" ? "w-[4.75rem] bg-slate-200" : "w-[4.75rem]",
       )}
     />
   );
@@ -40,14 +39,14 @@ export function GlobalSeasonSelect({
       className={cn(
         "flex shrink-0 items-center gap-1",
         !isMobile &&
-          "rounded-lg border border-slate-200 bg-slate-50 px-1.5 py-1",
-        !isMobile && isHistoricalSeason && "border-amber-300 bg-amber-50",
+          "sm:rounded-lg sm:border sm:border-slate-200 sm:bg-slate-50 sm:px-1.5 sm:py-0.5",
+        !isMobile && isHistoricalSeason && "sm:border-amber-300 sm:bg-amber-50",
       )}
     >
       <CalendarRange
         className={cn(
-          "h-4 w-4 shrink-0",
-          isMobile ? "hidden text-white sm:block" : "text-slate-500",
+          "hidden h-4 w-4 shrink-0 sm:block",
+          "text-slate-500",
           !isMobile && isHistoricalSeason && "text-amber-800",
         )}
         aria-hidden="true"
@@ -59,16 +58,15 @@ export function GlobalSeasonSelect({
           value={selectedSeason.id}
           onChange={(event) => onSelectSeason(event.target.value)}
           className={cn(
-            "h-8 rounded-md border bg-white px-2 pr-6 text-xs font-semibold shadow-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-offset-1 motion-reduce:transition-none",
-            isMobile
-              ? "w-28 border-slate-600 text-slate-950 focus-visible:ring-white focus-visible:ring-offset-slate-950"
-              : "w-24 border-slate-300 text-slate-800 focus-visible:ring-slate-500 xl:w-28",
-            isHistoricalSeason && "border-amber-400 text-amber-950",
+            "h-7 w-auto min-w-[4.75rem] rounded-md border px-2.5 pr-7 text-xs font-semibold tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 sm:h-8 sm:bg-white sm:shadow-sm motion-reduce:transition-none",
+            isHistoricalSeason
+              ? "border-amber-400 bg-amber-50 text-amber-950"
+              : "border-slate-300 bg-white text-slate-900 sm:text-slate-800",
           )}
         >
           {options.map((season) => (
             <option key={season.id} value={season.id}>
-              {season.name}
+              {formatSeasonEndYear(season)}
             </option>
           ))}
         </select>
@@ -79,7 +77,7 @@ export function GlobalSeasonSelect({
           aria-label={`Return to ${currentSeason.name}`}
           title={`Return to ${currentSeason.name}`}
           onClick={() => onSelectSeason(currentSeason.id)}
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-md text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-1 motion-reduce:transition-none"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-1 sm:h-8 sm:w-8 motion-reduce:transition-none"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -92,7 +90,7 @@ export function DesktopPageSeasonSelect() {
   const navigation = useGlobalSeasonContextNavigation();
   const selected = navigation.selectedSeasonSummary;
   return (
-    <div className="hidden shrink-0 lg:block">
+    <div className="shrink-0">
       {navigation.isReady && selected ? (
         <GlobalSeasonSelect
           placement="desktop"
