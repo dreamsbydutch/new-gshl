@@ -85,11 +85,20 @@ function formatPlayerStatValue(
 }
 
 function GSHLPlayerLeadersTable() {
-  const { selectedSeason, selectedSeasonId, isLoading: seasonLoading } =
-    useStandingsData({
-      standingsType: "overall",
-      includeMatchups: false,
-    });
+  const {
+    selectedSeason,
+    selectedSeasonId,
+    teams,
+    isLoading: seasonLoading,
+  } = useStandingsData({
+    standingsType: "overall",
+    includeMatchups: false,
+  });
+
+  const teamById = useMemo(
+    () => new Map(teams.map((team) => [String(team.id), team])),
+    [teams],
+  );
 
   const [position, setPosition] = useState<StatsFilters["position"]>("skater");
   const [sortStat, setSortStat] = useState<string>("P");
@@ -254,7 +263,7 @@ function GSHLPlayerLeadersTable() {
                   >
                     Player
                   </th>
-                  <th scope="col" className="px-2 py-2.5 text-left">
+                  <th scope="col" className="px-2 py-2.5 text-center">
                     Team
                   </th>
                   {columns.map((stat) => {
@@ -358,8 +367,38 @@ function GSHLPlayerLeadersTable() {
                           </div>
                         </div>
                       </th>
-                      <td className="px-2 py-2 text-left text-xs font-medium text-slate-500">
-                        {row.teams.map((team) => team.name).join("/") || "—"}
+                      <td className="px-2 py-2 text-center">
+                        {row.teams.length > 0 ? (
+                          <div className="inline-flex items-center justify-center gap-1">
+                            {row.teams.map((rowTeam) => {
+                              const fullTeam = teamById.get(String(rowTeam.id));
+                              const logoUrl = fullTeam?.logoUrl;
+                              const label =
+                                fullTeam?.name ?? rowTeam.name ?? "Team";
+                              return logoUrl ? (
+                                <Image
+                                  key={rowTeam.id}
+                                  src={logoUrl}
+                                  alt={label}
+                                  title={label}
+                                  width={22}
+                                  height={22}
+                                  className="h-5.5 w-5.5 shrink-0 object-contain"
+                                />
+                              ) : (
+                                <span
+                                  key={rowTeam.id}
+                                  title={label}
+                                  className="text-xs font-medium text-slate-500"
+                                >
+                                  {rowTeam.name}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
                       </td>
                       {columns.map((stat) => (
                         <td
