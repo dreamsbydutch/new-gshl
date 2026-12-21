@@ -8,7 +8,7 @@ import { cn } from "@gshl-utils";
 
 const SECTIONS = [
   { key: "roster", label: "Roster", icon: Shirt },
-  { key: "tradeBlock", label: "Open Market", icon: ArrowLeftRight },
+  { key: "tradeBlock", label: "Market", icon: ArrowLeftRight },
   { key: "draft", label: "Draft", icon: ListOrdered },
   { key: "seasons", label: "History", icon: History },
 ] as const;
@@ -102,7 +102,7 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
               isRoster
                 ? "Roster views"
                 : isOpenMarket
-                  ? "Open market views"
+                  ? "Market views"
                   : "Team history views"
             }
             className="border-t border-slate-100 bg-slate-50/60"
