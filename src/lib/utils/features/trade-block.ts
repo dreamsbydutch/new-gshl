@@ -306,25 +306,20 @@ export function normalizeTradeBlockNote(value: string | null | undefined) {
 /** Separates the selected owner's listings from the league without granting edit access. */
 export function getTradeBlockPerspective<T extends { ownerId: string }>(
   listings: readonly T[],
-  selectedOwnerId: string,
+  selectedOwnerId: string | null | undefined,
   viewerOwnerId: string | null | undefined,
   canManage: boolean,
   isCommissioner = false,
 ) {
+  const ownerId = selectedOwnerId ?? "";
   return {
-    teamListings: listings.filter(
-      (listing) => listing.ownerId === selectedOwnerId,
-    ),
-    leagueListings: listings.filter(
-      (listing) => listing.ownerId !== selectedOwnerId,
-    ),
+    teamListings: listings.filter((listing) => listing.ownerId === ownerId),
+    leagueListings: listings.filter((listing) => listing.ownerId !== ownerId),
     canManageTeam:
-      canManage &&
-      Boolean(selectedOwnerId) &&
-      selectedOwnerId === viewerOwnerId,
+      canManage && Boolean(ownerId) && ownerId === viewerOwnerId,
     canRemoveTeamListings:
       canManage &&
-      Boolean(selectedOwnerId) &&
-      (selectedOwnerId === viewerOwnerId || isCommissioner),
+      Boolean(ownerId) &&
+      (ownerId === viewerOwnerId || isCommissioner),
   };
 }

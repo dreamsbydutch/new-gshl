@@ -36,6 +36,7 @@ import {
   describeTradePlayerSalary,
   filterTradeAssets,
   getTradeBlockPerspective,
+  isTradePick,
   isTradePlayer,
   tradeBlockFilterOptions,
 } from "@gshl-utils/features/trade-block";
@@ -365,6 +366,7 @@ export function TradeListingRows({
           {rows.map(({ row, metric }) => {
             const own = row.ownerId === viewer;
             const player = isTradePlayer(row) ? row : null;
+            const pick = isTradePick(row) ? row : null;
             const goalie = player?.posGroup === "G";
             const talentTier = player
               ? playerRatingTier(player.overallRank, "overall")
@@ -442,7 +444,7 @@ export function TradeListingRows({
                           </span>
                         </>
                       ) : (
-                        <span className="text-slate-500">· {row.draft}</span>
+                        <span className="text-slate-500">· {pick?.draft}</span>
                       )}
                     </div>
                   </div>
@@ -470,7 +472,7 @@ export function TradeListingRows({
                     </div>
                   ) : (
                     <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                      Rd {row.round}
+                      Rd {pick?.round}
                     </span>
                   )}
                 </td>
