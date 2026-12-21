@@ -211,32 +211,34 @@ export function NHLStandings() {
                   OT means overtime and shootout losses. RP counts all currently
                   rostered GSHL players, including bench and injured players.
                 </caption>
-                <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                  <tr>
-                    <th scope="col" className="px-3 py-2.5 text-left">
-                      Team
-                    </th>
-                    {["GP", "Record", "PTS", "+/−"].map((label) => (
-                      <th
-                        data-stat-group={label === "GP" ? "usage" : "record"}
-                        scope="col"
-                        className="px-2 py-2.5"
-                        key={label}
-                      >
-                        {label}
+                {viewMode === "overall" ? (
+                  <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th scope="col" className="px-3 py-2.5 text-left">
+                        Team
                       </th>
-                    ))}
-                    <th scope="col" className="px-2 py-2.5">
-                      RP
-                    </th>
-                  </tr>
-                </thead>
+                      {["GP", "Record", "PTS", "+/−"].map((label) => (
+                        <th
+                          data-stat-group={label === "GP" ? "usage" : "record"}
+                          scope="col"
+                          className="px-2 py-2.5"
+                          key={label}
+                        >
+                          {label}
+                        </th>
+                      ))}
+                      <th scope="col" className="px-2 py-2.5">
+                        RP
+                      </th>
+                    </tr>
+                  </thead>
+                ) : null}
                 <tbody>
                   {viewMode === "overall"
                     ? overallTeams.map((team, index) =>
                         renderTeamRow(team, index + 1, true),
                       )
-                    : divisions.map((division) => {
+                    : divisions.map((division, divisionIndex) => {
                         const teams = standings
                           .filter((team) => team.divisionName === division)
                           .sort(
@@ -248,33 +250,56 @@ export function NHLStandings() {
 
                         return (
                           <Fragment key={division}>
-                            <tr className="border-y-2 border-slate-300 bg-slate-200/80 text-left">
+                            <tr
+                              className={cn(
+                                "border-b border-slate-300 bg-slate-200/85 text-xs font-semibold uppercase tracking-wide text-slate-600",
+                                divisionIndex > 0 &&
+                                  "border-t-2 border-t-slate-300",
+                              )}
+                            >
                               <th
-                                colSpan={6}
-                                scope="colgroup"
-                                className="border-l-4 border-l-slate-900 px-3 py-2.5"
+                                scope="col"
+                                className="border-l-4 border-l-slate-900 px-3 py-2.5 text-left normal-case tracking-normal"
                               >
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2.5">
-                                    {hasLogo ? (
-                                      <Image
-                                        src={`/nhl-divisions/${divisionSlug}.png`}
-                                        alt=""
-                                        width={40}
-                                        height={28}
-                                        className="h-7 w-10 shrink-0 object-contain"
-                                      />
-                                    ) : null}
-                                    <span className="text-sm font-extrabold tracking-tight text-slate-950 sm:text-base">
-                                      {division} Division
-                                    </span>
-                                  </div>
-                                  {conferenceName ? (
-                                    <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-300/80">
-                                      {conferenceName} Conference
-                                    </span>
+                                <div className="flex items-center gap-2">
+                                  {hasLogo ? (
+                                    <Image
+                                      src={`/nhl-divisions/${divisionSlug}.png`}
+                                      alt=""
+                                      width={36}
+                                      height={24}
+                                      className="h-6 w-9 shrink-0 object-contain"
+                                    />
                                   ) : null}
+                                  <div className="min-w-0">
+                                    <span className="block truncate text-sm font-extrabold tracking-tight text-slate-950 sm:text-base">
+                                      {division}
+                                    </span>
+                                    {conferenceName ? (
+                                      <span className="hidden text-[11px] font-medium text-slate-500 sm:block">
+                                        {conferenceName} Conference
+                                      </span>
+                                    ) : null}
+                                  </div>
                                 </div>
+                              </th>
+                              {["GP", "Record", "PTS", "+/−"].map((label) => (
+                                <th
+                                  data-stat-group={
+                                    label === "GP" ? "usage" : "record"
+                                  }
+                                  scope="col"
+                                  className="px-2 py-2.5 align-bottom"
+                                  key={`${division}-${label}`}
+                                >
+                                  {label}
+                                </th>
+                              ))}
+                              <th
+                                scope="col"
+                                className="px-2 py-2.5 align-bottom"
+                              >
+                                RP
                               </th>
                             </tr>
                             {teams.map((team) =>
