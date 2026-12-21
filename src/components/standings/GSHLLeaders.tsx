@@ -573,7 +573,7 @@ function GSHLTeamLeadersTable() {
                   </td>
                   <th
                     scope="row"
-                    title={team.name}
+                    title={team.name ?? undefined}
                     className={cn(
                       "sticky left-0 z-10 bg-white py-2 text-left font-normal transition-[max-width,padding] duration-150 group-hover:bg-slate-50/90 motion-reduce:transition-none",
                       scrolledX
