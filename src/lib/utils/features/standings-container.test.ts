@@ -5,6 +5,7 @@ import test from "node:test";
 import type { GSHLTeam, Matchup, Week } from "@gshl-types";
 import {
   buildStandingsTeamGames,
+  normalizeStandingsGameContext,
   restoreStandingsGameVenues,
   getStandingsViewDataRequirements,
   standingsMatchupSummary,
@@ -144,8 +145,96 @@ void test("buildStandingsTeamGames returns the three latest finals and available
     [
       ["W1", "Bears", "W 7-4", "win"],
       ["W2", "Comets", "L 6-8", "loss"],
-      ["W3", "Comets", "T 9-9", "tie"],
+      ["W3", "Comets", "HW 9-9", "win"],
     ],
+  );
+  const awayEqualResult = buildStandingsTeamGames(
+    "team-c",
+    matchups,
+    weeks,
+    teams,
+  );
+  assert.deepEqual(
+    awayEqualResult.previousGames.map((game) => [
+      game.weekLabel,
+      game.resultLabel,
+      game.resultTone,
+    ]),
+    [
+      ["W2", "W 8-6", "win"],
+      ["W3", "HL 9-9", "loss"],
+    ],
+  );
+  const legacyResult = buildStandingsTeamGames(
+    "team-a",
+    matchups,
+    weeks,
+    teams,
+    undefined,
+    [],
+    true,
+  );
+  assert.deepEqual(
+    legacyResult.previousGames.map((game) => [
+      game.weekLabel,
+      game.resultLabel,
+      game.resultTone,
+    ]),
+    [
+      ["W1", "W 7-4", "win"],
+      ["W2", "L 6-8", "loss"],
+      ["W3", "T 9-9", "tie"],
+    ],
+  );
+  assert.deepEqual(
+    normalizeStandingsGameContext(
+      {
+        id: "game-3",
+        isComplete: true,
+        venueLabel: "v",
+        opponentLogoUrl: null,
+        opponentName: "Comets",
+        resultLabel: "T 9-9",
+        resultTone: "tie",
+        weekLabel: "W3",
+      },
+      false,
+    ),
+    {
+      id: "game-3",
+      isComplete: true,
+      venueLabel: "v",
+      opponentLogoUrl: null,
+      opponentName: "Comets",
+      resultLabel: "HW 9-9",
+      resultTone: "win",
+      weekLabel: "W3",
+    },
+  );
+  assert.deepEqual(
+    normalizeStandingsGameContext(
+      {
+        id: "game-3",
+        isComplete: true,
+        venueLabel: "@",
+        opponentLogoUrl: null,
+        opponentName: "Aurora",
+        resultLabel: "T 9-9",
+        resultTone: "tie",
+        weekLabel: "W3",
+      },
+      false,
+    ),
+    {
+      id: "game-3",
+      isComplete: true,
+      venueLabel: "@",
+      opponentLogoUrl: null,
+      opponentName: "Aurora",
+      resultLabel: "HL 9-9",
+      resultTone: "loss",
+      weekLabel: "W3",
+    },
   );
   assert.deepEqual(
     result.upcomingGames.map((game) => [

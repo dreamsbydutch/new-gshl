@@ -7,7 +7,10 @@ import type { Id } from "../../../convex/_generated/dataModel";
 import { useMatchups } from "./useMatchups";
 import { useWeeks } from "./useWeek";
 import { useTeams, useTeamSeasonStats } from "./useTeam";
-import { buildStandingsTeamGames } from "@gshl-utils/features/standings-container";
+import {
+  buildStandingsTeamGames,
+  normalizeStandingsGameContext,
+} from "@gshl-utils/features/standings-container";
 import type {
   StandingsTeamCardViewModel,
   UseStandingsTeamDetailOptions,
@@ -50,7 +53,13 @@ export function useStandingsTeamDetail(
   isLoading: boolean;
   error: null;
 } {
-  const { enabled = true, seasonId, teamId, today } = options;
+  const {
+    enabled = true,
+    seasonId,
+    teamId,
+    today,
+    usesLegacyTies = false,
+  } = options;
   const shouldQuery = enabled && Boolean(seasonId) && Boolean(teamId);
   const ids = shouldQuery
     ? { seasonId: seasonId as Id<"seasons">, teamId: teamId as Id<"teams"> }
@@ -78,30 +87,43 @@ export function useStandingsTeamDetail(
   const stats = useTeamSeasonStats({ ...scope, seasonType: "RS" });
   const loadingSchedule =
     matchups.isLoading || weeks.isLoading || teams.isLoading || stats.isLoading;
+  const rawData =
+    legacy && result && teamId && !loadingSchedule
+      ? {
+          ...result,
+          categoryRanks: result.categoryRanks.map((category) => ({
+            ...category,
+            isLast:
+              category.isLast ??
+              (category.rank != null &&
+                category.rank > 1 &&
+                category.rank ===
+                  (category.rankedTeams ?? teams.data.length)),
+          })),
+          ...buildStandingsTeamGames(
+            teamId,
+            matchups.data,
+            weeks.data,
+            teams.data,
+            today,
+            stats.data,
+            usesLegacyTies,
+          ),
+        }
+      : result;
+  const data = rawData
+    ? {
+        ...rawData,
+        previousGames: rawData.previousGames.map((game) =>
+          normalizeStandingsGameContext(game, usesLegacyTies),
+        ),
+        currentGame: rawData.currentGame
+          ? normalizeStandingsGameContext(rawData.currentGame, usesLegacyTies)
+          : rawData.currentGame,
+      }
+    : rawData;
   return {
-    data:
-      legacy && result && teamId && !loadingSchedule
-        ? {
-            ...result,
-            categoryRanks: result.categoryRanks.map((category) => ({
-              ...category,
-              isLast:
-                category.isLast ??
-                (category.rank != null &&
-                  category.rank > 1 &&
-                  category.rank ===
-                    (category.rankedTeams ?? teams.data.length)),
-            })),
-            ...buildStandingsTeamGames(
-              teamId,
-              matchups.data,
-              weeks.data,
-              teams.data,
-              today,
-              stats.data,
-            ),
-          }
-        : result,
+    data,
     isLoading: (shouldQuery && result === undefined) || loadingSchedule,
     error: null,
   };
