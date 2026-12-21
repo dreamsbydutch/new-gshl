@@ -26,17 +26,26 @@ export const STANDINGS_NAVIGATION_VIEWS = [
   "power",
   "playoff",
   "awards",
+  "leaders",
+  "teamLeaders",
   "nhl",
+  "nhlLeaders",
 ] as const;
 
 export const LOCKER_ROOM_NAVIGATION_VIEWS = [
   "overview",
   "roster",
   "salary",
+  "capHistory",
+  "seasons",
   "history",
   "trophy",
   "recordbook",
   "tradeBlock",
+  "waivers",
+  "myBlock",
+  "makeTrade",
+  "freeAgency",
   "draft",
 ] as const;
 

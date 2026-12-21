@@ -66,8 +66,7 @@ export function WeeksToggle({
     <div className="text-center">
       <div
         className={cn(
-          "py-0.5",
-          week.weekNum < 10 ? "px-1.5" : "px-0.5",
+          "inline-flex min-w-[2.25rem] items-center justify-center px-1.5 py-0.5 tabular-nums",
           isSelected
             ? "rounded-sm bg-slate-200 font-bold text-gray-900 ring-1 ring-slate-300"
             : "text-gray-700",

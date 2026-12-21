@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import Image from "next/image";
 import { ChevronDown } from "lucide-react";
 import { StandingsTeamCard } from "@gshl-components/standings/StandingsTeamCard";
@@ -111,6 +111,14 @@ function StandingsGroupTable({
   standingsType,
 }: StandingsGroupTableProps) {
   const [openTeamId, setOpenTeamId] = useState<string | null>(null);
+  const [resolvedStreaks, setResolvedStreaks] = useState<
+    Record<string, string>
+  >({});
+  const handleStreakResolved = useCallback((teamId: string, streak: string) => {
+    setResolvedStreaks((current) =>
+      current[teamId] === streak ? current : { ...current, [teamId]: streak },
+    );
+  }, []);
   const isConferenceGroup =
     group.title === "Sunview" || group.title === "Hickory Hotel";
   const logoUrl = isConferenceGroup
@@ -313,7 +321,9 @@ function StandingsGroupTable({
                         METRIC_VISIBILITY.pointsPercentage,
                       ],
                       [
-                        team.seasonStats?.streak ?? "-",
+                        resolvedStreaks[team.id] ??
+                          team.seasonStats?.streak ??
+                          "-",
                         METRIC_VISIBILITY.streak,
                       ],
                       [
@@ -344,7 +354,11 @@ function StandingsGroupTable({
                         className="bg-white px-2 pb-3 pt-1 [@container(min-width:30rem)]:px-4 [@container(min-width:30rem)]:pb-4"
                       >
                         <div className="w-full max-w-[calc(100cqi-1rem)] [@container(min-width:30rem)]:max-w-[calc(100cqi-2rem)]">
-                          <StandingsTeamCard season={season} teamId={team.id} />
+                          <StandingsTeamCard
+                            season={season}
+                            teamId={team.id}
+                            onStreakResolved={handleStreakResolved}
+                          />
                         </div>
                       </td>
                     </tr>

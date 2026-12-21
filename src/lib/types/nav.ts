@@ -12,6 +12,25 @@ import type { SeasonSummary } from "./season";
 
 export type ScheduleNavigationView = "week" | "team" | "nhl";
 
+export type SeasonHubSection = "matchups" | "standings" | "leaders" | "nhl";
+
+export interface SeasonHubHrefOptions {
+  currentSection: SeasonHubSection;
+  seasonId?: string | null;
+  persistedScheduleView?: string | null;
+  persistedStandingsView?: string | null;
+}
+
+export interface SeasonHubHrefs {
+  matchups: string;
+  standings: string;
+  leaders: string;
+  nhl: string;
+  nhlSchedule: string;
+  nhlStandings: string;
+  nhlLeaders: string;
+}
+
 export type StandingsNavigationView =
   | "overall"
   | "conference"
@@ -19,16 +38,25 @@ export type StandingsNavigationView =
   | "power"
   | "playoff"
   | "awards"
-  | "nhl";
+  | "leaders"
+  | "teamLeaders"
+  | "nhl"
+  | "nhlLeaders";
 
 export type LockerRoomNavigationView =
   | "overview"
   | "roster"
   | "salary"
+  | "capHistory"
+  | "seasons"
   | "history"
   | "trophy"
   | "recordbook"
   | "tradeBlock"
+  | "waivers"
+  | "myBlock"
+  | "makeTrade"
+  | "freeAgency"
   | "draft";
 
 export type LeagueOfficeNavigationView =

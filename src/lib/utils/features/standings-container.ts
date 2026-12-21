@@ -5,6 +5,10 @@
  * Type definitions are sourced from @gshl-types
  */
 
+import {
+  normalizeStandingsGameContext,
+  resolveTeamMatchupOutcome,
+} from "../domain/matchup-outcome";
 import { formatWeekLabel } from "../domain/week-label";
 import type {
   GSHLTeam,
@@ -663,6 +667,7 @@ function formatMatchupContext(
   matchup: Matchup,
   weekLabel: string,
   teamById: Map<string, GSHLTeam>,
+  usesLegacyTies = false,
 ): StandingsTeamGameContext {
   const isHome = matchup.homeTeamId === teamId;
   const opponentId = isHome ? matchup.awayTeamId : matchup.homeTeamId;
@@ -674,17 +679,21 @@ function formatMatchupContext(
   let resultTone: StandingsTeamGameContext["resultTone"] = "upcoming";
 
   if (matchup.isComplete) {
-    if (!hasScore || teamScore === opponentScore) {
-      resultTone = "tie";
-    } else {
-      resultTone = teamScore > opponentScore ? "win" : "loss";
-    }
-
-    const resultPrefix =
-      resultTone === "win" ? "W" : resultTone === "loss" ? "L" : "T";
-    resultLabel = hasScore
-      ? `${resultPrefix} ${teamScore}-${opponentScore}`
-      : "Final";
+    const outcome = resolveTeamMatchupOutcome({
+      isHome,
+      teamScore,
+      opponentScore,
+      gameType: matchup.gameType,
+      usesLegacyTies,
+      homeWin: matchup.homeWin,
+      awayWin: matchup.awayWin,
+      tie: matchup.tie,
+    });
+    resultTone = outcome.resultTone;
+    resultLabel =
+      hasScore && outcome.code
+        ? `${outcome.code} ${teamScore}-${opponentScore}`
+        : (outcome.code ?? "Final");
   }
 
   return {
@@ -698,6 +707,8 @@ function formatMatchupContext(
     weekLabel,
   };
 }
+
+export { normalizeStandingsGameContext };
 
 export function restoreStandingsGameVenues(
   games: StandingsTeamGameContext[],
@@ -725,6 +736,7 @@ export function buildStandingsTeamGames(
   allTeams: GSHLTeam[],
   today?: string,
   stats: TeamSeasonStatLine[] = [],
+  usesLegacyTies = false,
 ): Pick<
   StandingsTeamCardViewModel,
   "previousGames" | "currentGame" | "upcomingGames"
@@ -774,6 +786,7 @@ export function buildStandingsTeamGames(
         game.gameType,
       ),
       teamById,
+      usesLegacyTies,
     );
     const home = game.homeTeamId === teamId;
     const opponentRank = game.isComplete

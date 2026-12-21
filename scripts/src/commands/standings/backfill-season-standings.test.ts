@@ -4,6 +4,7 @@ import {
   buildCategoriesForMap,
   hasQualifiedGoalieStats,
   matchupHasOutcome,
+  resolveMatchupOutcome,
   sortEntriesWithTiebreakers,
 } from "./backfill-season-standings";
 
@@ -193,4 +194,33 @@ test("standings exclude live scores and stale winner flags until matchup finaliz
     true,
   );
   assert.equal(matchupHasOutcome({ homeScore: 5, awayScore: 3 }), true);
+});
+
+test("resolveMatchupOutcome awards equal scores to the home team on non-legacy seasons even when tie is flagged", () => {
+  assert.deepEqual(
+    resolveMatchupOutcome(
+      { homeScore: 5, awayScore: 5, tie: true, isComplete: true },
+      false,
+    ),
+    {
+      hasOutcome: true,
+      homeWin: true,
+      awayWin: false,
+      tie: false,
+      scoresWereEqual: true,
+    },
+  );
+  assert.deepEqual(
+    resolveMatchupOutcome(
+      { homeScore: 5, awayScore: 5, tie: true, isComplete: true },
+      true,
+    ),
+    {
+      hasOutcome: true,
+      homeWin: false,
+      awayWin: false,
+      tie: true,
+      scoresWereEqual: true,
+    },
+  );
 });

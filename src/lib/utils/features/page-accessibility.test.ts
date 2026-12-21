@@ -9,8 +9,7 @@ function readSource(relativePath: string) {
 
 void test("contextual layouts expose a labelled main landmark", () => {
   for (const [path, headingId] of [
-    ["src/components/schedule/ScheduleLayout.tsx", "schedule-page-heading"],
-    ["src/components/standings/StandingsLayout.tsx", "standings-page-heading"],
+    ["src/components/season/SeasonHubLayout.tsx", "season-page-heading"],
     [
       "src/components/locker-room/LockerRoomLayout.tsx",
       "locker-room-page-heading",
@@ -141,20 +140,18 @@ void test("shared dropdown navigation uses a labelled native select", () => {
 void test("the application header owns the accessible global season control", () => {
   const shell = readSource("src/components/nav/AppShell.tsx");
   const navbar = readSource("src/components/nav/MainNavbar.tsx");
+  const seasonLayout = readSource("src/components/season/SeasonHubLayout.tsx");
   const seasonNavigation = readSource(
     "src/components/nav/SeasonNavigation.tsx",
   );
 
   assert.doesNotMatch(shell, /GlobalSeasonBar|--app-season-bar-height/);
-  assert.match(navbar, /<GlobalSeasonSelect[^>]*placement="mobile"/);
-  assert.match(navbar, /placement="desktop"/);
+  assert.match(navbar, /<AuthNavControl compact \/>/);
+  assert.match(seasonLayout, /<DesktopPageSeasonSelect \/>/);
   assert.match(seasonNavigation, /aria-label="League season"/);
   assert.match(seasonNavigation, /`Return to \$\{currentSeason\.name\}`/);
 
-  for (const path of [
-    "src/components/schedule/ScheduleLayout.tsx",
-    "src/components/standings/StandingsLayout.tsx",
-  ]) {
+  for (const path of ["src/components/season/SeasonHubLayout.tsx"]) {
     assert.doesNotMatch(readSource(path), /SeasonToggleNav/);
   }
 });

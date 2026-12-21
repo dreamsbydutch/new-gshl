@@ -170,13 +170,17 @@ export const teamDetail = query({
       opponentFranchises.map((row) => [row._id, row] as const),
     );
 
+    const season = await ctx.db.get(args.seasonId);
+
     return projectStandingsTeamDetail({
       teamId: String(team._id),
       owner,
       conference,
       teamStats,
       today,
-      seasonEnd: (await ctx.db.get(args.seasonId))?.endDate,
+      seasonEnd: season?.endDate,
+      usesLegacyTies: season?.usesLegacyTies === true,
+      seasonMatchups: matchupRows,
       matchups: selectedMatchups,
       weeks,
       opponents: presentOpponentTeams.map((opponentTeam) => {
