@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useNHLLeadersData } from "@gshl-hooks/features/useNHLLeadersData";
 import { StandingsSkeleton } from "@gshl-skeletons";
 import type { NHLLeaderStat } from "@gshl-lib/types/nhl-leaders";
-import { cn } from "@gshl-utils";
+import { abbreviatePlayerName, cn } from "@gshl-utils";
 import {
   formatNHLLeaderStat,
   getNHLLeaderStat,
@@ -52,6 +53,7 @@ export function NHLLeaders() {
   const [sortStat, setSortStat] = useState<NHLLeaderStat>("P");
   const [direction, setDirection] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
+  const [scrolledX, setScrolledX] = useState(false);
 
   const rawColumns =
     group === "goalies" ? NHL_GOALIE_COLUMNS : NHL_SKATER_COLUMNS;
@@ -173,6 +175,10 @@ export function NHLLeaders() {
         role="region"
         aria-label="NHL scoring leaders"
         tabIndex={0}
+        onScroll={(event) => {
+          const next = event.currentTarget.scrollLeft > 8;
+          setScrolledX((prev) => (prev === next ? prev : next));
+        }}
         className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
       >
         <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm">
@@ -183,12 +189,17 @@ export function NHLLeaders() {
           </caption>
           <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             <tr>
-              <th scope="col" className="w-9 px-2.5 py-2.5 text-center">
+              <th scope="col" className="w-8 px-2 py-2.5 text-center">
                 #
               </th>
               <th
                 scope="col"
-                className="sticky left-0 z-10 bg-slate-50 px-3 py-2.5 text-left"
+                className={cn(
+                  "sticky left-0 z-10 bg-slate-50 py-2.5 text-left transition-[max-width,padding] duration-150 motion-reduce:transition-none",
+                  scrolledX
+                    ? "max-w-28 px-2 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.12)] sm:max-w-36"
+                    : "max-w-36 px-3 sm:max-w-44",
+                )}
               >
                 Player
               </th>
@@ -243,23 +254,36 @@ export function NHLLeaders() {
                   </td>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 max-w-44 bg-white px-3 py-2 text-left font-normal group-hover:bg-slate-50/90 sm:max-w-56"
+                    title={player.name}
+                    className={cn(
+                      "sticky left-0 z-10 bg-white py-2 text-left font-normal transition-[max-width,padding] duration-150 group-hover:bg-slate-50/90 motion-reduce:transition-none",
+                      scrolledX
+                        ? "max-w-28 px-2 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.12)] sm:max-w-36"
+                        : "max-w-36 px-3 sm:max-w-44",
+                    )}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       {teamAbbrev ? (
                         <NHLLogo
                           team={{ name: teamAbbrev, logoUrl: "" }}
-                          size={20}
+                          size={scrolledX ? 16 : 20}
                           className="!mx-0 shrink-0"
                         />
                       ) : null}
                       <div className="min-w-0">
                         <div className="truncate font-semibold text-slate-900">
-                          {player.name}
+                          <PlayerProfileTrigger
+                            nhlId={player.id}
+                            name={player.name}
+                          >
+                            {abbreviatePlayerName(player.name)}
+                          </PlayerProfileTrigger>
                         </div>
-                        <span className="block truncate text-[11px] text-slate-500">
-                          {player.team}
-                        </span>
+                        {!scrolledX ? (
+                          <span className="block truncate text-[11px] text-slate-500">
+                            {player.team}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   </th>

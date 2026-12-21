@@ -15,7 +15,7 @@ import type {
   GSHLLeaderStatKey,
 } from "@gshl-types";
 import type { StatsFilters } from "@gshl-lib/types/stats-browser";
-import { cn, formatGSHLLeaderValue } from "@gshl-utils";
+import { abbreviatePlayerName, cn, formatGSHLLeaderValue } from "@gshl-utils";
 import { groupStats, statGroup } from "@gshl-utils/features/stat-sections";
 import {
   STATS_PAGE_SIZE,
@@ -95,6 +95,7 @@ function GSHLPlayerLeadersTable() {
   const [sortStat, setSortStat] = useState<string>("P");
   const [direction, setDirection] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(0);
+  const [scrolledX, setScrolledX] = useState(false);
 
   const rawColumns = statsColumns(position);
   const sortableColumns = useMemo(
@@ -242,6 +243,10 @@ function GSHLPlayerLeadersTable() {
             role="region"
             aria-label="GSHL player leaders"
             tabIndex={0}
+            onScroll={(event) => {
+              const next = event.currentTarget.scrollLeft > 8;
+              setScrolledX((prev) => (prev === next ? prev : next));
+            }}
             className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
           >
             <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm">
@@ -252,16 +257,21 @@ function GSHLPlayerLeadersTable() {
               </caption>
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                 <tr>
-                  <th scope="col" className="w-9 px-2.5 py-2.5 text-center">
+                  <th scope="col" className="w-8 px-2 py-2.5 text-center">
                     #
                   </th>
                   <th
                     scope="col"
-                    className="sticky left-0 z-10 bg-slate-50 px-3 py-2.5 text-left"
+                    className={cn(
+                      "sticky left-0 z-10 bg-slate-50 py-2.5 text-left transition-[max-width,padding] duration-150 motion-reduce:transition-none",
+                      scrolledX
+                        ? "max-w-28 px-2 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.12)] sm:max-w-36"
+                        : "max-w-36 px-3 sm:max-w-44",
+                    )}
                   >
                     Player
                   </th>
-                  <th scope="col" className="px-2.5 py-2.5 text-left">
+                  <th scope="col" className="px-2 py-2.5 text-left">
                     Team
                   </th>
                   {columns.map((stat) => {
@@ -331,13 +341,19 @@ function GSHLPlayerLeadersTable() {
                       </td>
                       <th
                         scope="row"
-                        className="sticky left-0 z-10 max-w-44 bg-white px-3 py-2 text-left font-normal group-hover:bg-slate-50/90 sm:max-w-56"
+                        title={row.name}
+                        className={cn(
+                          "sticky left-0 z-10 bg-white py-2 text-left font-normal transition-[max-width,padding] duration-150 group-hover:bg-slate-50/90 motion-reduce:transition-none",
+                          scrolledX
+                            ? "max-w-28 px-2 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.12)] sm:max-w-36"
+                            : "max-w-36 px-3 sm:max-w-44",
+                        )}
                       >
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           {nhlTeam ? (
                             <NHLLogo
                               team={{ name: nhlTeam, logoUrl: "" }}
-                              size={20}
+                              size={scrolledX ? 16 : 20}
                               className="!mx-0 shrink-0"
                             />
                           ) : null}
@@ -346,17 +362,21 @@ function GSHLPlayerLeadersTable() {
                               <PlayerProfileTrigger
                                 playerId={row.playerId}
                                 name={row.name}
-                              />
+                              >
+                                {abbreviatePlayerName(row.name)}
+                              </PlayerProfileTrigger>
                             </div>
-                            <span className="block truncate text-[11px] text-slate-500">
-                              {row.positions.join("/")}
-                              {nhlTeam ? ` · ${nhlTeam}` : ""}
-                            </span>
+                            {!scrolledX ? (
+                              <span className="block truncate text-[11px] text-slate-500">
+                                {row.positions.join("/")}
+                                {nhlTeam ? ` · ${nhlTeam}` : ""}
+                              </span>
+                            ) : null}
                           </div>
                         </div>
                       </th>
-                      <td className="px-2.5 py-2 text-left text-xs text-slate-500">
-                        {row.teams.map((team) => team.name).join(" / ") || "—"}
+                      <td className="px-2 py-2 text-left text-xs font-medium text-slate-500">
+                        {row.teams.map((team) => team.name).join("/") || "—"}
                       </td>
                       {columns.map((stat) => (
                         <td
@@ -431,6 +451,7 @@ function GSHLTeamLeadersTable() {
 
   const [sortStat, setSortStat] = useState<GSHLLeaderStatKey>("P");
   const [direction, setDirection] = useState<"asc" | "desc">("desc");
+  const [scrolledX, setScrolledX] = useState(false);
 
   const columns = useMemo(
     () => groupStats([...TEAM_LEADER_COLUMNS], (key) => key),
@@ -486,6 +507,10 @@ function GSHLTeamLeadersTable() {
         role="region"
         aria-label="GSHL team leaders"
         tabIndex={0}
+        onScroll={(event) => {
+          const next = event.currentTarget.scrollLeft > 8;
+          setScrolledX((prev) => (prev === next ? prev : next));
+        }}
         className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
       >
         <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm">
@@ -496,12 +521,17 @@ function GSHLTeamLeadersTable() {
           </caption>
           <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             <tr>
-              <th scope="col" className="w-9 px-2.5 py-2.5 text-center">
+              <th scope="col" className="w-8 px-2 py-2.5 text-center">
                 #
               </th>
               <th
                 scope="col"
-                className="sticky left-0 z-10 bg-slate-50 px-3 py-2.5 text-left"
+                className={cn(
+                  "sticky left-0 z-10 bg-slate-50 py-2.5 text-left transition-[max-width,padding] duration-150 motion-reduce:transition-none",
+                  scrolledX
+                    ? "max-w-20 px-2 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.12)]"
+                    : "max-w-28 px-3",
+                )}
               >
                 Team
               </th>
@@ -563,34 +593,45 @@ function GSHLTeamLeadersTable() {
                   </td>
                   <th
                     scope="row"
-                    className="sticky left-0 z-10 max-w-48 bg-white px-3 py-2 text-left font-normal group-hover:bg-slate-50/90"
+                    title={team.name}
+                    className={cn(
+                      "sticky left-0 z-10 bg-white py-2 text-left font-normal transition-[max-width,padding] duration-150 group-hover:bg-slate-50/90 motion-reduce:transition-none",
+                      scrolledX
+                        ? "max-w-20 px-2 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.12)]"
+                        : "max-w-28 px-3",
+                    )}
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       {team.logoUrl ? (
                         <Image
                           src={team.logoUrl}
                           alt=""
-                          width={22}
-                          height={22}
-                          className="h-5.5 w-5.5 shrink-0 object-contain"
+                          width={scrolledX ? 18 : 22}
+                          height={scrolledX ? 18 : 22}
+                          className={cn(
+                            "shrink-0 object-contain",
+                            scrolledX ? "h-4.5 w-4.5" : "h-5.5 w-5.5",
+                          )}
                         />
                       ) : null}
                       <div className="min-w-0">
                         {href ? (
                           <Link
                             href={href}
-                            className="block truncate font-semibold text-slate-900 hover:underline"
+                            className="block truncate font-bold tracking-wide text-slate-900 hover:underline"
                           >
-                            {team.name}
+                            {team.abbr?.trim() ? team.abbr : team.name}
                           </Link>
                         ) : (
-                          <span className="block truncate font-semibold text-slate-900">
-                            {team.name}
+                          <span className="block truncate font-bold tracking-wide text-slate-900">
+                            {team.abbr?.trim() ? team.abbr : team.name}
                           </span>
                         )}
-                        <span className="block text-[11px] text-slate-500">
-                          {record}
-                        </span>
+                        {!scrolledX ? (
+                          <span className="block text-[11px] text-slate-500">
+                            {record}
+                          </span>
+                        ) : null}
                       </div>
                     </div>
                   </th>
