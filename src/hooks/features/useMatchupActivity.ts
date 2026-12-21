@@ -9,7 +9,7 @@ import {
 } from "@gshl-utils/features/matchup-activity";
 
 export function useMatchupActivity(details: MatchupDetailsPayload) {
-  const schedule = useNHLHomeSchedule(3);
+  const schedule = useNHLHomeSchedule();
   const date = schedule.selectedDay?.date ?? "";
   return {
     schedule,

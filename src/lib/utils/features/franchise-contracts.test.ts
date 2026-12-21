@@ -274,12 +274,12 @@ void test("recent free agents remain visible through the Toronto signing deadlin
     const input = { ownerContracts: [contract("expiry", { expiryStatus })] };
     const before = view({
       ...input,
-      referenceDate: new Date("2026-06-21T03:59:59Z"),
+      referenceDate: new Date("2026-06-21T06:59:59Z"),
     });
     assert.equal(before.currentContracts.length, 1);
     assert.equal(before.expiredRows.length, 1);
     assert.equal(
-      view({ ...input, referenceDate: new Date("2026-06-21T04:00:00Z") })
+      view({ ...input, referenceDate: new Date("2026-06-21T07:00:00Z") })
         .currentContracts.length,
       0,
     );

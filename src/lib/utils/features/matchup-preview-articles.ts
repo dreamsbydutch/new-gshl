@@ -189,8 +189,7 @@ export function matchupPreviewExpiresAt(date: string | null): number | null {
   const wednesday = new Date(midnight + daysThroughTuesday * 86400000)
     .toISOString()
     .slice(0, 10);
-  // Wednesday has no Eastern DST transition; midnight is three hours before 3 a.m.
-  return matchupPreviewStartsAt(wednesday)! - 3 * 3600000;
+  return matchupPreviewStartsAt(wednesday);
 }
 
 export function isPreviewDue(startsAt: number | null, now: number) {

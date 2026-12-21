@@ -1,3 +1,4 @@
+import { leagueDay } from "../core/league-day";
 /**
  * Standings Container Utility Functions
  *
@@ -649,7 +650,7 @@ export function getStandingsMatchupWindow(
     .filter((entry) => entry.weekNum !== null)
     .sort((left, right) => (left.weekNum ?? 0) - (right.weekNum ?? 0));
 
-  const today = new Date().toISOString().split("T")[0] ?? "";
+  const today = leagueDay();
   const activeWeekId = weeks.find(
     (week) => week.startDate <= today && week.endDate >= today,
   )?.id;

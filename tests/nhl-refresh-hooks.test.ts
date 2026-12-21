@@ -67,7 +67,7 @@ void test("matchup schedule keeps yesterday after midnight and refreshes at 3 a.
   });
   let latest: ReturnType<typeof useNHLHomeSchedule> | undefined;
   function Probe() {
-    latest = useNHLHomeSchedule(3);
+    latest = useNHLHomeSchedule();
     return null;
   }
   let renderer: ReactTestRenderer | undefined;
