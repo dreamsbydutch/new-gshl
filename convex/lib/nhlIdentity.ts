@@ -1,9 +1,20 @@
+import {
+  calculateAgeFromBirthDate,
+  formatNhlHeightInches,
+} from "./nhlPlayerBioSync";
+
 export type OfficialNhlIdentity = {
   nhlPlayerId: number;
   firstName: string;
   lastName: string;
   birthDate: string;
   position: string;
+  teamAbbr?: string | null;
+  jerseyNum?: number | null;
+  heightInInches?: number | null;
+  weightInPounds?: number | null;
+  handedness?: string | null;
+  country?: string | null;
   sourceUrl: string;
   sourceFetchedAt: number;
   sourceSha256: string;
@@ -57,6 +68,12 @@ export function planOfficialNhlIdentity(
           "lastName",
           "birthDate",
           "position",
+          "teamAbbr",
+          "jerseyNum",
+          "heightInInches",
+          "weightInPounds",
+          "handedness",
+          "country",
           "sourceUrl",
           "sourceFetchedAt",
           "sourceSha256",
@@ -131,6 +148,40 @@ export function planOfficialNhlIdentity(
       previousNhlApiId: candidate.nhlApiId ?? null,
     };
   }
+  const teamAbbr =
+    typeof bio.teamAbbr === "string" &&
+    /^[A-Z]{2,4}$/.test(bio.teamAbbr.trim().toUpperCase())
+      ? bio.teamAbbr.trim().toUpperCase()
+      : null;
+  const jerseyNum =
+    typeof bio.jerseyNum === "number" &&
+    Number.isInteger(bio.jerseyNum) &&
+    bio.jerseyNum >= 0 &&
+    bio.jerseyNum <= 99
+      ? bio.jerseyNum
+      : null;
+  const height =
+    bio.heightInInches !== undefined && bio.heightInInches !== null
+      ? formatNhlHeightInches(bio.heightInInches)
+      : null;
+  const weight =
+    typeof bio.weightInPounds === "number" &&
+    Number.isFinite(bio.weightInPounds) &&
+    bio.weightInPounds >= 100 &&
+    bio.weightInPounds <= 350
+      ? Math.round(bio.weightInPounds)
+      : null;
+  const handedness =
+    typeof bio.handedness === "string" &&
+    ["L", "R"].includes(bio.handedness.trim().toUpperCase())
+      ? bio.handedness.trim().toUpperCase()
+      : null;
+  const country =
+    typeof bio.country === "string" &&
+    /^[A-Z]{2,3}$/.test(bio.country.trim().toUpperCase())
+      ? bio.country.trim().toUpperCase()
+      : null;
+  const calculatedAge = calculateAgeFromBirthDate(bio.birthDate, now);
   return {
     action: "create" as const,
     playerId: null,
@@ -141,6 +192,7 @@ export function planOfficialNhlIdentity(
       lastName: bio.lastName,
       fullName,
       birthday: birth,
+      ...(calculatedAge !== null ? { age: calculatedAge } : {}),
       posGroup,
       nhlPos: [
         bio.position === "L"
@@ -149,6 +201,12 @@ export function planOfficialNhlIdentity(
             ? "RW"
             : bio.position,
       ],
+      ...(teamAbbr ? { nhlTeam: [teamAbbr] } : {}),
+      ...(jerseyNum !== null ? { jerseyNum } : {}),
+      ...(height ? { height } : {}),
+      ...(weight !== null ? { weight } : {}),
+      ...(handedness ? { handedness } : {}),
+      ...(country ? { country } : {}),
       isActive: !historical,
       isSignable: false,
       isResignable: false,

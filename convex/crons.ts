@@ -90,5 +90,15 @@ if (
     scanDueWeeklyEditionMilestones,
     {},
   );
+if (
+  process.env.GSHL_AUTOMATION_ENABLED === "true" &&
+  scheduledFunctionsEnabled()
+)
+  crons.daily(
+    "sync NHL player bios",
+    { hourUTC: 10, minuteUTC: 0 },
+    internal.nhlPlayerBios.syncDaily,
+    {},
+  );
 
 export default crons;
