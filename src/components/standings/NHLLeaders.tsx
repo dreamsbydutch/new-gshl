@@ -190,10 +190,10 @@ export function NHLLeaders() {
               <th
                 scope="col"
                 className={cn(
-                  "sticky left-0 z-10 bg-slate-50 py-2.5 text-left transition-[max-width,padding] duration-150 motion-reduce:transition-none",
+                  "sticky left-0 z-10 bg-slate-50 py-2.5 text-left transition-[padding] duration-150 motion-reduce:transition-none",
                   scrolledX
-                    ? "max-w-28 px-2 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.12)] sm:max-w-36"
-                    : "max-w-36 px-3 sm:max-w-44",
+                    ? "px-2 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.12)]"
+                    : "px-2.5 sm:px-3",
                 )}
               >
                 Player
@@ -251,10 +251,10 @@ export function NHLLeaders() {
                     scope="row"
                     title={player.name}
                     className={cn(
-                      "sticky left-0 z-10 bg-white py-2 text-left font-normal transition-[max-width,padding] duration-150 group-hover:bg-slate-50/90 motion-reduce:transition-none",
+                      "sticky left-0 z-10 bg-white py-2 text-left font-normal transition-[padding] duration-150 group-hover:bg-slate-50/90 motion-reduce:transition-none",
                       scrolledX
-                        ? "max-w-28 px-2 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.12)] sm:max-w-36"
-                        : "max-w-36 px-3 sm:max-w-44",
+                        ? "px-2 shadow-[2px_0_6px_-2px_rgba(15,23,42,0.12)]"
+                        : "px-2.5 sm:px-3",
                     )}
                   >
                     <div className="flex items-center gap-1.5">
@@ -265,7 +265,7 @@ export function NHLLeaders() {
                           className="!mx-0 shrink-0"
                         />
                       ) : null}
-                      <span className="min-w-0 truncate font-semibold text-slate-900">
+                      <span className="shrink-0 whitespace-nowrap font-semibold text-slate-900">
                         <PlayerProfileTrigger
                           nhlId={player.id}
                           name={player.name}
