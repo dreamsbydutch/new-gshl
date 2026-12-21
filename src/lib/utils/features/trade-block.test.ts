@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   buildTradeProposalMessage,
+  describeTradePlayerSalary,
   filterTradeAssets,
   formatContractTermLabel,
   normalizeTradeBlockNote,
@@ -138,4 +139,80 @@ void test("trade market helpers filter assets, summarize sides, and format two-t
   assert.match(proposal, /Oilers sends:\n- Connor McDavid \(\$6\.500 M, One more year\)/);
   assert.match(proposal, /Leafs sends:\n- 2027-28 · Round 1 · TOR/);
   assert.match(proposal, /Note: Let me know if you want another mid-round pick\./);
+
+  assert.deepEqual(
+    describeTradePlayerSalary({
+      isUnderContract: true,
+      contractSalary: 4_250_000,
+      capHit: 3_000_000,
+      yearsRemaining: 2,
+      expiryStatus: "UFA",
+      baseSalary: null,
+      isSignable: false,
+    }),
+    {
+      primary: "$4.250 M",
+      termLabel: "One more year",
+      termClassName: "text-emerald-800",
+      secondary: "Cap $3.000 M",
+      isContracted: true,
+    },
+  );
+
+  assert.deepEqual(
+    describeTradePlayerSalary({
+      isUnderContract: true,
+      contractSalary: 2_000_000,
+      capHit: 2_000_000,
+      yearsRemaining: 1,
+      expiryStatus: "RFA",
+      baseSalary: 3_000_000,
+      isSignable: true,
+    }),
+    {
+      primary: "$2.000 M",
+      termLabel: "Pending RFA",
+      termClassName: "text-orange-700",
+      secondary: "RFA $3.450 M",
+      isContracted: true,
+    },
+  );
+
+  assert.deepEqual(
+    describeTradePlayerSalary({
+      isUnderContract: false,
+      contractSalary: null,
+      capHit: null,
+      yearsRemaining: null,
+      expiryStatus: null,
+      baseSalary: 2_500_000,
+      isSignable: true,
+    }),
+    {
+      primary: "$2.500 M",
+      termLabel: "Est. signing",
+      termClassName: "text-slate-500",
+      secondary: null,
+      isContracted: false,
+    },
+  );
+
+  assert.deepEqual(
+    describeTradePlayerSalary({
+      isUnderContract: false,
+      contractSalary: null,
+      capHit: null,
+      yearsRemaining: null,
+      expiryStatus: null,
+      baseSalary: null,
+      isSignable: false,
+    }),
+    {
+      primary: "Unsigned",
+      termLabel: null,
+      termClassName: null,
+      secondary: null,
+      isContracted: false,
+    },
+  );
 });

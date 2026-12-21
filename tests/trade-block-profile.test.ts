@@ -260,7 +260,11 @@ void test("trade listings link same-name players by player ID beside the listing
     nhlPos: [],
     nhlTeam: [],
     overallRating: id === "one" ? 90 : 50,
-    overallRank: null,
+    overallRank: id === "one" ? 12 : 120,
+    seasonRating: null,
+    seasonRank: null,
+    baseSalary: id === "one" ? null : 2_500_000,
+    isSignable: id !== "one",
     isUnderContract: id === "one",
     contractSalary: id === "one" ? 4250000 : null,
     yearsRemaining: id === "one" ? 2 : null,
@@ -310,7 +314,7 @@ void test("trade listings link same-name players by player ID beside the listing
       );
       assert.equal(article.findAllByType("dl").length, 1);
       assert.equal(article.findAllByType("dd").length, 7);
-      const notes = article.findAllByType("td").at(-1)!;
+      const notes = article.findAllByType("td")[4]!;
       if (i === 0) {
         assert.equal(notes.findByType("span").children[0], "Open to offers");
       } else {
@@ -331,11 +335,23 @@ void test("trade listings link same-name players by player ID beside the listing
     }
     assert.equal(body.findAllByType("tr").length, 2);
     assert.equal(
-      body.findAll((n) => n.children.includes("$4,250,000")).length,
+      body.findAll((n) => n.children.includes("$4.250 M")).length,
+      1,
+    );
+    assert.equal(
+      body.findAll((n) => n.children.includes("$2.500 M")).length,
+      1,
+    );
+    assert.equal(
+      body.findAll((n) => n.children.includes("Est. signing")).length,
       1,
     );
     assert.equal(
       body.findAll((n) => n.children.includes("One more year")).length,
+      1,
+    );
+    assert.equal(
+      body.findAll((n) => n.children.includes("90")).length,
       1,
     );
     assert.equal(

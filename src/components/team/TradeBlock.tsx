@@ -32,10 +32,9 @@ import {
   type indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
-import { contractOutlook } from "@gshl-utils/features/contract-outlook";
 import {
+  describeTradePlayerSalary,
   filterTradeAssets,
-  formatContractTermLabel,
   getTradeBlockPerspective,
   isTradePlayer,
   tradeBlockFilterOptions,
@@ -315,10 +314,11 @@ export function TradeListingRows({
   const rows = listings.map((row) => {
     if ("pickId" in row) return { row, sortRating: null, metric: undefined };
     const metric = seasonRatings?.(row.playerId, row.nhlApiId, row.fullName);
+    const seasonValue = metric?.value ?? row.seasonRating;
     return {
       row,
       metric,
-      sortRating: seasonSort ? metric?.value : row.overallRating,
+      sortRating: seasonSort ? seasonValue : row.overallRating,
     };
   });
   rows.sort((a, b) => {
@@ -330,24 +330,34 @@ export function TradeListingRows({
     );
   });
   return (
-    <div className="overflow-hidden rounded-xl border bg-white [container-type:inline-size]">
-      <table className="w-full table-fixed text-left text-xs">
+    <div className="overflow-x-auto rounded-xl border bg-white">
+      <table className="w-full min-w-[760px] border-collapse text-left text-xs">
         <caption className="sr-only">
-          Trade block listings and NHL season stats
+          Trade block listings with player talent, season performance, salaries,
+          and notes
         </caption>
         <thead className="bg-slate-100 text-[11px] uppercase tracking-wide text-slate-600">
           <tr>
-            <th scope="col" className="px-2 py-1.5">
-              Player / Pick{" "}
+            <th scope="col" className="min-w-[180px] px-2.5 py-2">
+              Player / Pick
+            </th>
+            <th scope="col" className="w-[88px] px-2 py-2 text-center">
+              Talent
+            </th>
+            <th scope="col" className="min-w-[245px] px-2 py-2">
+              Performance{" "}
               <span className="font-normal normal-case text-slate-500">
                 · NHL season
               </span>
             </th>
-            <th scope="col" className="w-12 [@container(min-width:620px)]:w-20">
-              <span className="sr-only">Actions</span>
+            <th scope="col" className="min-w-[138px] px-2 py-2">
+              Salary
             </th>
-            <th scope="col" className="w-[25%] px-2 py-1.5">
+            <th scope="col" className="min-w-[140px] max-w-[220px] px-2 py-2">
               Notes
+            </th>
+            <th scope="col" className="w-[72px] px-2 py-2 text-right">
+              <span className="sr-only">Actions</span>
             </th>
           </tr>
         </thead>
@@ -355,9 +365,23 @@ export function TradeListingRows({
           {rows.map(({ row, metric }) => {
             const own = row.ownerId === viewer;
             const player = isTradePlayer(row) ? row : null;
-            const years = player?.yearsRemaining ?? null;
-            const outlook = contractOutlook(years, player?.expiryStatus);
             const goalie = player?.posGroup === "G";
+            const talentTier = player
+              ? playerRatingTier(player.overallRank, "overall")
+              : undefined;
+            const seasonScore = metric?.value ?? player?.seasonRating ?? null;
+            const seasonTier = player
+              ? playerRatingTier(
+                  metric?.rank ?? player.seasonRank,
+                  metric?.group ??
+                    (player.posGroup === "F" ||
+                    player.posGroup === "D" ||
+                    player.posGroup === "G"
+                      ? player.posGroup
+                      : "overall"),
+                )
+              : undefined;
+            const salary = player ? describeTradePlayerSalary(player) : null;
             const values = player
               ? lookup?.(
                   player.nhlApiId,
@@ -366,121 +390,176 @@ export function TradeListingRows({
                   goalie,
                 )
               : undefined;
-            const stats = player ? (
-              <dl className="flex items-center justify-between gap-0.5 text-center tabular-nums leading-3">
-                {(goalie ? goalieCategories : categories).map(
-                  (label, index) => {
-                    const n = values?.[index];
-                    return (
-                      <div key={label}>
-                        <dt className="text-[9px] font-medium text-slate-500">
-                          {label}
-                        </dt>
-                        <dd className="whitespace-nowrap text-[10px] font-semibold [@container(min-width:720px)]:text-[11px]">
-                          {n == null
-                            ? "–"
-                            : label === "GAA"
-                              ? n.toFixed(2)
-                              : label === "SV%"
-                                ? n.toFixed(3).replace(/^0/, "")
-                                : label === "TOI"
-                                  ? Math.round(n / 60)
-                                  : n}
-                        </dd>
-                      </div>
-                    );
-                  },
-                )}
-              </dl>
-            ) : null;
             return (
               <tr
                 key={row.listingId}
                 className={own ? "bg-emerald-50/50" : "hover:bg-slate-50"}
               >
-                <td className="h-12 px-1.5 py-0.5 align-middle">
-                  <div className="grid items-center gap-x-3 gap-y-1 [@container(min-width:620px)]:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1 font-semibold text-slate-900">
-                        {row.team.logoUrl && (
-                          <Image
-                            alt=""
-                            width={16}
-                            height={16}
-                            className="size-4 shrink-0 object-contain"
-                            src={row.team.logoUrl}
-                          />
-                        )}
-                        {player ? (
-                          <PlayerProfileTrigger
-                            playerId={player.playerId}
-                            name={row.fullName}
-                          />
-                        ) : (
-                          <span className="leading-4">{row.fullName}</span>
-                        )}
-                        {player && (
-                          <span
-                            title="Season rating"
-                            className={`shrink-0 rounded px-1 text-[10px] tabular-nums ${playerRatingTier(metric?.rank, metric?.group)?.class ?? "bg-slate-100"}`}
-                          >
-                            {metric ? formatNumber(metric.value, 2) : "--"}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1 whitespace-nowrap text-[10px] leading-4 text-slate-600">
-                        <span
-                          title={row.team.name}
-                          className={
-                            own
-                              ? "font-semibold text-emerald-800"
-                              : "truncate font-medium"
-                          }
-                        >
-                          {own ? "Yours" : row.team.abbr || row.team.name}
-                        </span>
-                        {player && (
-                          <>
-                            <NHLLogo
-                              team={findNhlTeamByAbbreviation(
-                                nhlTeams,
-                                player.nhlTeam,
-                              )}
-                              size={13}
-                              className="mx-0"
-                            />
-                            {player.nhlPos.join("/") || player.posGroup}
-                          </>
-                        )}
-                      </div>
-                      {player?.isUnderContract && (
-                        <div className="flex flex-wrap items-center gap-x-1 text-[11px] font-semibold tabular-nums leading-4 text-emerald-800">
-                          <span>
-                            {player.contractSalary != null &&
-                            player.contractSalary > 0
-                              ? "$" +
-                                player.contractSalary.toLocaleString("en-US")
-                              : "Salary unavailable"}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span
-                            className={`whitespace-nowrap ${outlook?.text ?? "text-slate-500"}`}
-                          >
-                            {formatContractTermLabel(
-                              years,
-                              player.expiryStatus,
+                <td className="px-2.5 py-2 align-middle">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                      {row.team.logoUrl && (
+                        <Image
+                          alt=""
+                          width={16}
+                          height={16}
+                          className="size-4 shrink-0 object-contain"
+                          src={row.team.logoUrl}
+                        />
+                      )}
+                      {player ? (
+                        <PlayerProfileTrigger
+                          playerId={player.playerId}
+                          name={row.fullName}
+                        />
+                      ) : (
+                        <span className="leading-4">{row.fullName}</span>
+                      )}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] leading-4 text-slate-600">
+                      <span
+                        title={row.team.name}
+                        className={
+                          own
+                            ? "font-semibold text-emerald-800"
+                            : "truncate font-medium"
+                        }
+                      >
+                        {own ? "Yours" : row.team.abbr || row.team.name}
+                      </span>
+                      {player ? (
+                        <>
+                          <NHLLogo
+                            team={findNhlTeamByAbbreviation(
+                              nhlTeams,
+                              player.nhlTeam,
                             )}
+                            size={13}
+                            className="mx-0"
+                          />
+                          <span>
+                            {player.nhlPos.join("/") || player.posGroup}
                           </span>
+                        </>
+                      ) : (
+                        <span className="text-slate-500">· {row.draft}</span>
+                      )}
+                    </div>
+                  </div>
+                </td>
+                <td className="border-l border-slate-100 px-2 py-2 text-center align-middle tabular-nums">
+                  {player ? (
+                    <div className="inline-flex flex-col items-center gap-0.5">
+                      <span
+                        title={
+                          talentTier?.range
+                            ? `Overall talent · ${talentTier.range}`
+                            : "Overall rating"
+                        }
+                        className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${talentTier?.class ?? "bg-slate-100 text-slate-800"}`}
+                      >
+                        {player.overallRating != null
+                          ? formatNumber(player.overallRating, 2)
+                          : "--"}
+                      </span>
+                      {player.overallRank != null && (
+                        <span className="text-[10px] text-slate-500">
+                          #{player.overallRank}
+                        </span>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                      Rd {row.round}
+                    </span>
+                  )}
+                </td>
+                <td className="border-l border-slate-100 px-2 py-2 align-middle">
+                  {player ? (
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        title="Season rating"
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${seasonTier?.class ?? "bg-slate-100 text-slate-800"}`}
+                      >
+                        {seasonScore != null
+                          ? formatNumber(seasonScore, 2)
+                          : "--"}
+                      </span>
+                      <dl className="grid flex-1 grid-cols-7 gap-1 text-center tabular-nums leading-3">
+                        {(goalie ? goalieCategories : categories).map(
+                          (label, index) => {
+                            const n = values?.[index];
+                            return (
+                              <div key={label}>
+                                <dt className="text-[9px] font-medium text-slate-500">
+                                  {label}
+                                </dt>
+                                <dd className="whitespace-nowrap text-[11px] font-semibold text-slate-800">
+                                  {n == null
+                                    ? "–"
+                                    : label === "GAA"
+                                      ? n.toFixed(2)
+                                      : label === "SV%"
+                                        ? n.toFixed(3).replace(/^0/, "")
+                                        : label === "TOI"
+                                          ? Math.round(n / 60)
+                                          : n}
+                                </dd>
+                              </div>
+                            );
+                          },
+                        )}
+                      </dl>
+                    </div>
+                  ) : (
+                    <span className="text-[11px] text-slate-400">
+                      Upcoming draft pick
+                    </span>
+                  )}
+                </td>
+                <td className="border-l border-slate-100 px-2 py-2 align-middle tabular-nums">
+                  {salary ? (
+                    <div className="space-y-0.5 leading-tight">
+                      <div
+                        className={
+                          salary.isContracted
+                            ? "text-[11px] font-semibold text-emerald-800"
+                            : "text-[11px] font-semibold text-slate-800"
+                        }
+                      >
+                        {salary.primary}
+                      </div>
+                      {salary.termLabel && (
+                        <div
+                          className={`whitespace-nowrap text-[10px] font-medium ${salary.termClassName ?? "text-slate-500"}`}
+                        >
+                          {salary.termLabel}
+                        </div>
+                      )}
+                      {salary.secondary && (
+                        <div className="whitespace-nowrap text-[10px] text-slate-500">
+                          {salary.secondary}
                         </div>
                       )}
                     </div>
-                    {stats}
-                  </div>
+                  ) : (
+                    <span className="text-[11px] text-slate-400">
+                      Draft pick
+                    </span>
+                  )}
                 </td>
-                <td className="align-middle">
-                  <div className="flex flex-col items-center justify-center [@container(min-width:620px)]:flex-row">
+                <td className="border-l border-slate-100 px-2 py-1.5 align-middle text-[11px] leading-[15px] text-slate-700 [overflow-wrap:anywhere]">
+                  {row.note ? (
+                    <ListingNote note={row.note} />
+                  ) : (
+                    <span className="text-slate-400">Open to offers</span>
+                  )}
+                </td>
+                <td className="border-l border-slate-100 px-1.5 py-1.5 align-middle">
+                  <div className="flex items-center justify-end gap-0.5">
                     {own && onEdit && (
                       <button
+                        type="button"
                         className="grid size-8 place-items-center rounded text-slate-700 hover:bg-slate-100"
                         title="Edit listing"
                         aria-label={"Edit " + row.fullName}
@@ -491,6 +570,7 @@ export function TradeListingRows({
                     )}
                     {(own || moderate === row.ownerId) && onRemove && (
                       <button
+                        type="button"
                         className="grid size-8 place-items-center rounded text-red-700 hover:bg-red-50"
                         title="Remove listing"
                         disabled={busy}
@@ -502,7 +582,8 @@ export function TradeListingRows({
                     )}
                     {!own && onTrade && (
                       <button
-                        className="min-h-10 w-full text-[11px] font-semibold text-blue-800 hover:underline"
+                        type="button"
+                        className="min-h-9 rounded px-2 text-[11px] font-semibold text-blue-800 hover:bg-blue-50 hover:underline"
                         aria-label={"Start trade for " + row.fullName}
                         onClick={() => onTrade(row)}
                       >
@@ -510,13 +591,6 @@ export function TradeListingRows({
                       </button>
                     )}
                   </div>
-                </td>
-                <td className="border-l border-slate-100 px-1.5 py-1 align-middle text-[11px] leading-[15px] text-slate-700 [overflow-wrap:anywhere]">
-                  {row.note ? (
-                    <ListingNote note={row.note} />
-                  ) : (
-                    <span className="text-slate-400">Open to offers</span>
-                  )}
                 </td>
               </tr>
             );

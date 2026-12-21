@@ -69,6 +69,18 @@ function setup() {
 void test("trade listings use salary and remaining playing years even when cap terms differ", async () => {
   const f = setup();
   const year = new Date().getUTCFullYear() + 1;
+  f.put("players", "pa", {
+    ownerId: "a",
+    fullName: "Player a",
+    nhlPos: ["C"],
+    posGroup: "F",
+    salary: 2750000,
+    isSignable: true,
+    overallRating: 88.5,
+    overallRk: 14,
+    seasonRating: 82.25,
+    seasonRk: 25,
+  });
   f.put("seasons", "current", {
     isActive: true,
     year: String(year),
@@ -87,10 +99,22 @@ void test("trade listings use salary and remaining playing years even when cap t
     capHitEndDate: Date.UTC(year + 2, 5, 30),
   });
   await invokeMutation(saveBatch, f.ctx, { items: [{ playerId: "pa" }] });
-  const [listing] = (await f.board()).listings;
+  const [listing] = (await f.board()).listings as Array<{
+    contractSalary: number | null;
+    yearsRemaining: number | null;
+    expiryStatus: string | null;
+    baseSalary: number | null;
+    isSignable: boolean;
+    seasonRating: number | null;
+    seasonRank: number | null;
+  }>;
   assert.equal(listing?.contractSalary, 4250000);
   assert.equal(listing?.yearsRemaining, 2);
   assert.equal(listing?.expiryStatus, "UFA");
+  assert.equal(listing?.baseSalary, 2750000);
+  assert.equal(listing?.isSignable, true);
+  assert.equal(listing?.seasonRating, 82.25);
+  assert.equal(listing?.seasonRank, 25);
 });
 
 void test("lists a mixed batch with distinct notes and only offers owned picks in the next two fantasy drafts", async () => {

@@ -123,13 +123,36 @@ function projectCandidate(options: {
     nhlPos: player.nhlPos ?? [],
     nhlTeam: player.nhlTeam ?? [],
     overallRating:
-      player.overallRating === null || player.overallRating === undefined
+      player.overallRating === null ||
+      player.overallRating === undefined ||
+      player.overallRating === ""
         ? null
         : Number(player.overallRating),
     overallRank:
-      player.overallRk === null || player.overallRk === undefined
+      player.overallRk === null ||
+      player.overallRk === undefined ||
+      player.overallRk === ""
         ? null
         : Number(player.overallRk),
+    seasonRating:
+      player.seasonRating === null ||
+      player.seasonRating === undefined ||
+      player.seasonRating === ""
+        ? null
+        : Number(player.seasonRating),
+    seasonRank:
+      player.seasonRk === null ||
+      player.seasonRk === undefined ||
+      player.seasonRk === ""
+        ? null
+        : Number(player.seasonRk),
+    baseSalary:
+      player.salary === null ||
+      player.salary === undefined ||
+      player.salary === ""
+        ? null
+        : Number(player.salary),
+    isSignable: Boolean(player.isSignable),
     isUnderContract: Boolean(contract),
     expiryStatus: contract?.expiryStatus ?? null,
     contractSalary:

@@ -3,12 +3,15 @@ import type {
   TradeBlockFilterGroup,
   TradePickAsset,
   TradePlayerAsset,
+  TradePlayerSalaryDisplay,
   TradeProposalInput,
   TradeRatingLookup,
   TradeSideSummary,
 } from "@gshl-lib/types/trades";
+import { ContractStatus } from "../domain/constants";
 import { formatMoney } from "../core/format";
 import { contractOutlook } from "./contract-outlook";
+import { getDisplayedRosterSalary } from "./team-roster";
 
 export const playerSortOptions = {
   overall: "Overall rating",
@@ -92,6 +95,80 @@ export function formatContractTermLabel(
   if (yearsRemaining === 2) return "One more year";
   if (yearsRemaining === 3) return "Two more years";
   return `${yearsRemaining - 1} more years`;
+}
+
+export function describeTradePlayerSalary(
+  player: Pick<
+    TradePlayerAsset,
+    | "isUnderContract"
+    | "contractSalary"
+    | "capHit"
+    | "yearsRemaining"
+    | "expiryStatus"
+    | "baseSalary"
+    | "isSignable"
+  >,
+): TradePlayerSalaryDisplay {
+  const baseSalary =
+    player.baseSalary != null && Number.isFinite(player.baseSalary) && player.baseSalary > 0
+      ? player.baseSalary
+      : null;
+
+  if (player.isUnderContract) {
+    const outlook = contractOutlook(player.yearsRemaining, player.expiryStatus);
+    const hasSalary =
+      player.contractSalary != null &&
+      Number.isFinite(player.contractSalary) &&
+      player.contractSalary > 0;
+    const primary = hasSalary
+      ? formatMoney(player.contractSalary)
+      : "Salary unavailable";
+    const secondaryParts: string[] = [];
+    if (
+      player.capHit != null &&
+      Number.isFinite(player.capHit) &&
+      player.capHit > 0 &&
+      player.capHit !== player.contractSalary
+    ) {
+      secondaryParts.push(`Cap ${formatMoney(player.capHit)}`);
+    }
+    if (player.yearsRemaining === 1 && baseSalary != null) {
+      const est = getDisplayedRosterSalary(baseSalary, {
+        expiryStatus: player.expiryStatus ?? undefined,
+      });
+      secondaryParts.push(
+        `${player.expiryStatus === ContractStatus.RFA ? "RFA" : "Est."} ${formatMoney(est)}`,
+      );
+    }
+    return {
+      primary,
+      termLabel: formatContractTermLabel(
+        player.yearsRemaining,
+        player.expiryStatus,
+      ),
+      termClassName: outlook?.text ?? "text-slate-500",
+      secondary: secondaryParts.length ? secondaryParts.join(" · ") : null,
+      isContracted: true,
+    };
+  }
+
+  if (baseSalary != null) {
+    return {
+      primary: formatMoney(baseSalary),
+      termLabel: player.isSignable ? "Est. signing" : "Base salary",
+      termClassName: "text-slate-500",
+      secondary: null,
+      isContracted: false,
+    };
+  }
+
+  return {
+    primary: "Unsigned",
+    termLabel: null,
+    termClassName: null,
+    secondary: null,
+    isContracted: false,
+  };
 }
 
 export function summarizeTradeSide(

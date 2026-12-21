@@ -22,6 +22,14 @@ export interface TradeSideSummary {
   totalCapHit: number;
 }
 
+export interface TradePlayerSalaryDisplay {
+  primary: string;
+  termLabel: string | null;
+  termClassName: string | null;
+  secondary: string | null;
+  isContracted: boolean;
+}
+
 export interface TradeProposalInput {
   viewerTeamName: string;
   partnerTeamName: string;
