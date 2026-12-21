@@ -2,284 +2,178 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import {
-  usePlayersByIds,
-  usePlayerStats,
-  useStandingsData,
-} from "@gshl-hooks";
+import { useStandingsData } from "@gshl-hooks";
+import { useStats } from "@gshl-hooks/main/useStats";
 import { StandingsSkeleton } from "@gshl-skeletons";
+import { Skeleton } from "@gshl-ui";
 import type {
-  GSHLLeaderCategoryBoard,
   GSHLLeadersProps,
-  GSHLPlayerLeaderEntry,
-  GSHLTeamLeaderEntry,
+  GSHLLeaderStatKey,
 } from "@gshl-types";
+import type { StatsFilters } from "@gshl-lib/types/stats-browser";
+import { cn, formatGSHLLeaderValue } from "@gshl-utils";
+import { groupStats, statGroup } from "@gshl-utils/features/stat-sections";
 import {
-  buildGSHLPlayerLeaderBoards,
-  buildGSHLTeamLeaderBoards,
-  cn,
-} from "@gshl-utils";
+  STATS_PAGE_SIZE,
+  statsColumns,
+} from "@gshl-utils/features/stats-browser";
 
-function PlayerLeaderCard({
-  board,
-}: {
-  board: GSHLLeaderCategoryBoard<GSHLPlayerLeaderEntry>;
-}) {
-  return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-      <header className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5">
-        <h3 className="text-sm font-bold text-slate-900">{board.label}</h3>
-        <span className="rounded-md bg-slate-200/80 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-slate-700">
-          {board.stat === "SVP" ? "SV%" : board.stat}
-        </span>
-      </header>
-      {board.entries.length === 0 ? (
-        <p className="px-3.5 py-6 text-center text-xs text-slate-500">
-          No recorded stats yet.
-        </p>
-      ) : (
-        <ol className="divide-y divide-slate-100">
-          {board.entries.map((entry, index) => (
-            <li
-              key={`${board.stat}-${entry.playerId}`}
-              className={cn(
-                "flex items-center gap-2.5 px-3.5 py-2",
-                index === 0 && "bg-slate-50/70",
-              )}
-            >
-              <span
-                className={cn(
-                  "w-4 shrink-0 text-center text-xs font-bold tabular-nums",
-                  index === 0 ? "text-slate-950" : "text-slate-400",
-                )}
-              >
-                {index + 1}
-              </span>
-              {entry.nhlTeam ? (
-                <NHLLogo
-                  team={{ name: entry.nhlTeam, logoUrl: "" }}
-                  size={20}
-                  className="!mx-0 shrink-0"
-                />
-              ) : null}
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-semibold text-slate-900">
-                  <PlayerProfileTrigger
-                    playerId={entry.playerId}
-                    name={entry.name}
-                  />
-                </div>
-                <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-                  {entry.gshlTeamLogoUrl ? (
-                    <Image
-                      src={entry.gshlTeamLogoUrl}
-                      alt=""
-                      width={14}
-                      height={14}
-                      className="h-3.5 w-3.5 shrink-0 object-contain"
-                    />
-                  ) : null}
-                  <span className="truncate">
-                    {entry.gshlTeamName ?? entry.gshlTeamAbbr ?? "Free Agent"}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span className="shrink-0 tabular-nums">{entry.gp} GP</span>
-                </div>
-              </div>
-              <span
-                className={cn(
-                  "shrink-0 font-mono text-sm tabular-nums",
-                  index === 0
-                    ? "font-extrabold text-slate-950"
-                    : "font-semibold text-slate-700",
-                )}
-              >
-                {entry.formattedValue}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  );
+const MAX_LEADERS = 100;
+const MAX_LEADER_PAGES = Math.ceil(MAX_LEADERS / STATS_PAGE_SIZE);
+
+const POSITION_OPTIONS: readonly {
+  key: StatsFilters["position"];
+  label: string;
+}[] = [
+  { key: "skater", label: "Skaters" },
+  { key: "goalie", label: "Goalies" },
+  { key: "C", label: "C" },
+  { key: "LW", label: "LW" },
+  { key: "RW", label: "RW" },
+  { key: "D", label: "D" },
+];
+
+const TEAM_LEADER_COLUMNS: readonly GSHLLeaderStatKey[] = [
+  "G",
+  "A",
+  "P",
+  "PPP",
+  "SOG",
+  "HIT",
+  "BLK",
+  "W",
+  "GAA",
+  "SVP",
+  "Rating",
+];
+
+function formatStatLabel(stat: string): string {
+  if (stat === "PM") return "+/−";
+  if (stat === "SVP") return "SV%";
+  if (stat === "Rating") return "Rtg";
+  return stat;
 }
 
-function TeamLeaderCard({
-  board,
-  seasonId,
-}: {
-  board: GSHLLeaderCategoryBoard<GSHLTeamLeaderEntry>;
-  seasonId: string | null;
-}) {
-  return (
-    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-      <header className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3.5 py-2.5">
-        <h3 className="text-sm font-bold text-slate-900">{board.label}</h3>
-        <span className="rounded-md bg-slate-200/80 px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-slate-700">
-          {board.stat === "SVP" ? "SV%" : board.stat}
-        </span>
-      </header>
-      {board.entries.length === 0 ? (
-        <p className="px-3.5 py-6 text-center text-xs text-slate-500">
-          No recorded stats yet.
-        </p>
-      ) : (
-        <ol className="divide-y divide-slate-100">
-          {board.entries.map((entry, index) => {
-            const href =
-              entry.ownerId && seasonId
-                ? `/lockerroom?view=roster&owner=${encodeURIComponent(entry.ownerId)}&season=${encodeURIComponent(seasonId)}`
-                : null;
-            const identity = (
-              <>
-                {entry.logoUrl ? (
-                  <Image
-                    src={entry.logoUrl}
-                    alt=""
-                    width={24}
-                    height={24}
-                    className="h-6 w-6 shrink-0 object-contain"
-                  />
-                ) : (
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded bg-slate-100 text-[10px] font-bold text-slate-600">
-                    {entry.abbr.slice(0, 3)}
-                  </span>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-slate-900">
-                    {entry.name}
-                  </div>
-                  <div className="text-[11px] tabular-nums text-slate-500">
-                    {entry.record}
-                  </div>
-                </div>
-              </>
-            );
-
-            return (
-              <li
-                key={`${board.stat}-${entry.teamId}`}
-                className={cn(
-                  "flex items-center gap-2.5 px-3.5 py-2",
-                  index === 0 && "bg-slate-50/70",
-                )}
-              >
-                <span
-                  className={cn(
-                    "w-4 shrink-0 text-center text-xs font-bold tabular-nums",
-                    index === 0 ? "text-slate-950" : "text-slate-400",
-                  )}
-                >
-                  {index + 1}
-                </span>
-                {href ? (
-                  <Link
-                    href={href}
-                    className="flex min-w-0 flex-1 items-center gap-2.5 rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
-                  >
-                    {identity}
-                  </Link>
-                ) : (
-                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                    {identity}
-                  </div>
-                )}
-                <span
-                  className={cn(
-                    "shrink-0 font-mono text-sm tabular-nums",
-                    index === 0
-                      ? "font-extrabold text-slate-950"
-                      : "font-semibold text-slate-700",
-                  )}
-                >
-                  {entry.formattedValue}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </section>
-  );
+function formatPlayerStatValue(
+  value: number | null | undefined,
+  stat: string,
+): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  if (stat === "SVP") return value.toFixed(3).replace(/^0/, "");
+  if (stat === "GAA") return value.toFixed(2);
+  if (stat === "Rating") return value.toFixed(1);
+  return Math.round(value).toLocaleString("en-US");
 }
 
-export function GSHLLeaders({ mode }: GSHLLeadersProps) {
-  const {
-    selectedSeason,
-    selectedSeasonId,
-    teams,
-    stats,
-    isLoading: standingsLoading,
-  } = useStandingsData({
-    standingsType: "overall",
-    includeMatchups: false,
-  });
+function GSHLPlayerLeadersTable() {
+  const { selectedSeason, selectedSeasonId, isLoading: seasonLoading } =
+    useStandingsData({
+      standingsType: "overall",
+      includeMatchups: false,
+    });
 
-  const isPlayersMode = mode === "players";
-  const playerTotalsQuery = usePlayerStats({
-    seasonId: selectedSeasonId ?? undefined,
-    enabled: isPlayersMode && Boolean(selectedSeasonId),
-    includeDaily: false,
-    includeWeekly: false,
-    includeSplits: false,
-    includeTotals: true,
-  });
+  const [position, setPosition] = useState<StatsFilters["position"]>("skater");
+  const [sortStat, setSortStat] = useState<string>("P");
+  const [direction, setDirection] = useState<"asc" | "desc">("desc");
+  const [page, setPage] = useState(0);
 
-  const playerIds = useMemo(
-    () =>
-      isPlayersMode
-        ? playerTotalsQuery.totals.map((row) => String(row.playerId))
-        : [],
-    [isPlayersMode, playerTotalsQuery.totals],
+  const rawColumns = statsColumns(position);
+  const columns = useMemo(
+    () => groupStats([...rawColumns], (key) => key),
+    [rawColumns],
+  );
+  const activeStat = rawColumns.some((col) => col === sortStat)
+    ? sortStat
+    : position === "goalie"
+      ? "W"
+      : "P";
+
+  const filters = useMemo<StatsFilters>(
+    () => ({
+      seasonId: selectedSeasonId ?? "",
+      seasonType: "RS",
+      position,
+      stat: activeStat,
+      direction,
+      page: Math.min(page, MAX_LEADER_PAGES - 1),
+    }),
+    [activeStat, direction, page, position, selectedSeasonId],
   );
 
-  const { data: players = [], isLoading: playersLoading } = usePlayersByIds(
-    playerIds,
-    isPlayersMode && !playerTotalsQuery.status.isLoading && playerIds.length > 0,
-  );
-
-  const playerBoards = useMemo(
-    () =>
-      isPlayersMode
-        ? buildGSHLPlayerLeaderBoards(playerTotalsQuery.totals, players, teams)
-        : [],
-    [isPlayersMode, playerTotalsQuery.totals, players, teams],
-  );
-
-  const teamBoards = useMemo(
-    () =>
-      !isPlayersMode
-        ? buildGSHLTeamLeaderBoards(stats, teams, selectedSeason ?? null)
-        : [],
-    [isPlayersMode, selectedSeason, stats, teams],
-  );
-
+  const result = useStats(filters, Boolean(selectedSeasonId));
   const isLoading =
-    standingsLoading ||
-    (isPlayersMode && (playerTotalsQuery.status.isLoading || playersLoading));
+    seasonLoading || Boolean(selectedSeasonId && !result.data && !result.error);
 
-  if (isLoading) return <StandingsSkeleton />;
+  const cappedTotal = Math.min(result.data?.total ?? 0, MAX_LEADERS);
+  const totalPages = Math.max(
+    1,
+    Math.min(result.data?.pages ?? 1, MAX_LEADER_PAGES),
+  );
+  const currentPage = Math.min(result.data?.page ?? page, totalPages - 1);
+  const startRank = currentPage * STATS_PAGE_SIZE + 1;
+  const rows = result.data?.rows ?? [];
 
-  const skaterBoards = playerBoards.filter((board) => board.group === "skater");
-  const goalieBoards = playerBoards.filter((board) => board.group === "goalie");
+  const handlePositionChange = (nextPosition: StatsFilters["position"]) => {
+    setPosition(nextPosition);
+    const nextCols = statsColumns(nextPosition);
+    if (!nextCols.some((col) => col === sortStat)) {
+      setSortStat(nextPosition === "goalie" ? "W" : "P");
+      setDirection("desc");
+    }
+    setPage(0);
+  };
+
+  const handleSort = (stat: string) => {
+    if (activeStat === stat) {
+      setDirection((prev) => (prev === "desc" ? "asc" : "desc"));
+    } else {
+      setSortStat(stat);
+      setDirection(stat === "GAA" ? "asc" : "desc");
+    }
+    setPage(0);
+  };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-3 py-5">
-      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-3">
+    <div className="mx-auto max-w-6xl space-y-4 px-3 py-5">
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
             {selectedSeason?.name ?? "Season"} GSHL Leaders
           </p>
           <h2 className="mt-0.5 text-lg font-bold text-slate-950">
-            {isPlayersMode
-              ? "Regular-season player leaders"
-              : "Regular-season team category leaders"}
+            Top {MAX_LEADERS} player leaders
           </h2>
         </div>
-        {isPlayersMode ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            role="group"
+            aria-label="Filter by position"
+            className="inline-flex rounded-xl bg-slate-100 p-1"
+          >
+            {POSITION_OPTIONS.map(({ key, label }) => {
+              const active = position === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => handlePositionChange(key)}
+                  className={cn(
+                    "min-h-8 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
+                    active
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "text-slate-600 hover:text-slate-950",
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
           <Link
             href={
               selectedSeasonId
@@ -288,57 +182,417 @@ export function GSHLLeaders({ mode }: GSHLLeadersProps) {
             }
             className="gshl-text-action"
           >
-            Full stats table
+            Full stats
           </Link>
-        ) : null}
+        </div>
       </div>
 
-      {isPlayersMode ? (
-        <>
-          <section aria-labelledby="gshl-skater-leaders-heading" className="space-y-3">
-            <h3
-              id="gshl-skater-leaders-heading"
-              className="text-xs font-bold uppercase tracking-wider text-slate-500"
-            >
-              Skaters
-            </h3>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {skaterBoards.map((board) => (
-                <PlayerLeaderCard key={`skater-${board.stat}`} board={board} />
-              ))}
-            </div>
-          </section>
-
-          <section aria-labelledby="gshl-goalie-leaders-heading" className="space-y-3">
-            <h3
-              id="gshl-goalie-leaders-heading"
-              className="text-xs font-bold uppercase tracking-wider text-slate-500"
-            >
-              Goalies
-            </h3>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {goalieBoards.map((board) => (
-                <PlayerLeaderCard key={`goalie-${board.stat}`} board={board} />
-              ))}
-            </div>
-          </section>
-        </>
+      {result.error ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+        >
+          {result.error}{" "}
+          <button
+            type="button"
+            className="ml-2 underline"
+            onClick={result.refresh}
+          >
+            Try again
+          </button>
+        </div>
+      ) : isLoading ? (
+        <div
+          role="status"
+          aria-label="Loading GSHL player leaders"
+          className="space-y-2"
+        >
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <Skeleton key={index} className="h-11 w-full rounded-lg" />
+          ))}
+        </div>
       ) : (
-        <section aria-labelledby="gshl-team-leaders-heading" className="space-y-3">
-          <h3 id="gshl-team-leaders-heading" className="sr-only">
-            GSHL team leaders
-          </h3>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {teamBoards.map((board) => (
-              <TeamLeaderCard
-                key={`team-${board.stat}`}
-                board={board}
-                seasonId={selectedSeasonId ?? null}
-              />
-            ))}
+        <>
+          <div
+            role="region"
+            aria-label="GSHL player leaders"
+            tabIndex={0}
+            className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+          >
+            <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm">
+              <caption className="sr-only">
+                {selectedSeason?.name ?? "Season"} GSHL player leaders sorted by{" "}
+                {formatStatLabel(activeStat)}{" "}
+                {direction === "desc" ? "descending" : "ascending"}
+              </caption>
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th scope="col" className="w-9 px-2.5 py-2.5 text-center">
+                    #
+                  </th>
+                  <th
+                    scope="col"
+                    className="sticky left-0 z-10 bg-slate-50 px-3 py-2.5 text-left"
+                  >
+                    Player
+                  </th>
+                  <th scope="col" className="px-2.5 py-2.5 text-left">
+                    Team
+                  </th>
+                  {columns.map((stat) => (
+                    <th
+                      key={stat}
+                      data-stat-group={statGroup(stat)}
+                      scope="col"
+                      aria-sort={
+                        activeStat === stat
+                          ? direction === "desc"
+                            ? "descending"
+                            : "ascending"
+                          : "none"
+                      }
+                      className="px-2 py-1"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleSort(stat)}
+                        aria-label={`Sort by ${formatStatLabel(stat)}`}
+                        className={cn(
+                          "inline-flex min-h-9 items-center gap-1 rounded px-1.5 font-semibold transition-colors hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500",
+                          activeStat === stat && "text-slate-950",
+                        )}
+                      >
+                        {formatStatLabel(stat)}
+                        {activeStat === stat ? (
+                          direction === "desc" ? (
+                            <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                          ) : (
+                            <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                          )
+                        ) : null}
+                      </button>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {rows.map((row, index) => {
+                  const rank = startRank + index;
+                  const nhlTeam = row.nhlTeams[row.nhlTeams.length - 1] ?? "";
+                  return (
+                    <tr
+                      key={row.id}
+                      className="group bg-white hover:bg-slate-50/90"
+                    >
+                      <td className="px-2.5 py-2 text-center text-xs font-semibold text-slate-400">
+                        {rank}
+                      </td>
+                      <th
+                        scope="row"
+                        className="sticky left-0 z-10 max-w-44 bg-white px-3 py-2 text-left font-normal group-hover:bg-slate-50/90 sm:max-w-56"
+                      >
+                        <div className="flex items-center gap-2">
+                          {nhlTeam ? (
+                            <NHLLogo
+                              team={{ name: nhlTeam, logoUrl: "" }}
+                              size={20}
+                              className="!mx-0 shrink-0"
+                            />
+                          ) : null}
+                          <div className="min-w-0">
+                            <div className="truncate font-semibold text-slate-900">
+                              <PlayerProfileTrigger
+                                playerId={row.playerId}
+                                name={row.name}
+                              />
+                            </div>
+                            <span className="block truncate text-[11px] text-slate-500">
+                              {row.positions.join("/")}
+                              {nhlTeam ? ` · ${nhlTeam}` : ""}
+                            </span>
+                          </div>
+                        </div>
+                      </th>
+                      <td className="px-2.5 py-2 text-left text-xs text-slate-500">
+                        {row.teams.map((team) => team.name).join(" / ") || "—"}
+                      </td>
+                      {columns.map((stat) => (
+                        <td
+                          key={stat}
+                          data-stat-group={statGroup(stat)}
+                          className={cn(
+                            "px-2.5 py-2 font-mono",
+                            activeStat === stat
+                              ? "bg-slate-50/90 font-bold text-slate-950"
+                              : "text-slate-600",
+                          )}
+                        >
+                          {formatPlayerStatValue(row.stats[stat], stat)}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {rows.length === 0 ? (
+              <p className="p-8 text-center text-sm text-slate-500">
+                No recorded GSHL player stats yet for this season.
+              </p>
+            ) : null}
           </div>
-        </section>
+
+          {cappedTotal > 0 ? (
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+              <p role="status">
+                Showing {startRank}–{startRank + rows.length - 1} of top{" "}
+                {cappedTotal} · Page {currentPage + 1} of {totalPages}
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  aria-label="Previous leaders page"
+                  disabled={currentPage <= 0}
+                  onClick={() => setPage((value) => Math.max(0, value - 1))}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next leaders page"
+                  disabled={currentPage + 1 >= totalPages}
+                  onClick={() =>
+                    setPage((value) => Math.min(totalPages - 1, value + 1))
+                  }
+                  className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  Next
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </>
       )}
     </div>
+  );
+}
+
+function GSHLTeamLeadersTable() {
+  const { selectedSeason, selectedSeasonId, teams, stats, isLoading } =
+    useStandingsData({
+      standingsType: "overall",
+      includeMatchups: false,
+    });
+
+  const [sortStat, setSortStat] = useState<GSHLLeaderStatKey>("P");
+  const [direction, setDirection] = useState<"asc" | "desc">("desc");
+
+  const columns = useMemo(
+    () => groupStats([...TEAM_LEADER_COLUMNS], (key) => key),
+    [],
+  );
+
+  const sortedRows = useMemo(() => {
+    const teamById = new Map(teams.map((team) => [String(team.id), team]));
+    return stats
+      .filter((row) => (row.GP ?? 0) > 0 && teamById.has(String(row.gshlTeamId)))
+      .map((row) => ({
+        row,
+        team: teamById.get(String(row.gshlTeamId))!,
+      }))
+      .sort((a, b) => {
+        const left = Number(a.row[sortStat]);
+        const right = Number(b.row[sortStat]);
+        const leftValid = Number.isFinite(left);
+        const rightValid = Number.isFinite(right);
+        if (!leftValid && rightValid) return 1;
+        if (!rightValid && leftValid) return -1;
+        const diff = (left || 0) - (right || 0);
+        return (
+          (direction === "asc" ? diff : -diff) ||
+          (a.team.name ?? "").localeCompare(b.team.name ?? "")
+        );
+      });
+  }, [direction, sortStat, stats, teams]);
+
+  if (isLoading) return <StandingsSkeleton />;
+
+  const handleSort = (stat: GSHLLeaderStatKey) => {
+    if (sortStat === stat) {
+      setDirection((prev) => (prev === "desc" ? "asc" : "desc"));
+    } else {
+      setSortStat(stat);
+      setDirection(stat === "GAA" ? "asc" : "desc");
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-4 px-3 py-5">
+      <div className="border-b border-slate-200 pb-3">
+        <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+          {selectedSeason?.name ?? "Season"} GSHL Leaders
+        </p>
+        <h2 className="mt-0.5 text-lg font-bold text-slate-950">
+          Team season stat leaders
+        </h2>
+      </div>
+
+      <div
+        role="region"
+        aria-label="GSHL team leaders"
+        tabIndex={0}
+        className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+      >
+        <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm">
+          <caption className="sr-only">
+            {selectedSeason?.name ?? "Season"} GSHL team leaders sorted by{" "}
+            {formatStatLabel(sortStat)}{" "}
+            {direction === "desc" ? "descending" : "ascending"}
+          </caption>
+          <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <tr>
+              <th scope="col" className="w-9 px-2.5 py-2.5 text-center">
+                #
+              </th>
+              <th
+                scope="col"
+                className="sticky left-0 z-10 bg-slate-50 px-3 py-2.5 text-left"
+              >
+                Team
+              </th>
+              <th scope="col" className="px-2.5 py-2.5">
+                GP
+              </th>
+              {columns.map((stat) => (
+                <th
+                  key={stat}
+                  data-stat-group={statGroup(stat)}
+                  scope="col"
+                  aria-sort={
+                    sortStat === stat
+                      ? direction === "desc"
+                        ? "descending"
+                        : "ascending"
+                      : "none"
+                  }
+                  className="px-2 py-1"
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSort(stat)}
+                    aria-label={`Sort by ${formatStatLabel(stat)}`}
+                    className={cn(
+                      "inline-flex min-h-9 items-center gap-1 rounded px-1.5 font-semibold transition-colors hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500",
+                      sortStat === stat && "text-slate-950",
+                    )}
+                  >
+                    {formatStatLabel(stat)}
+                    {sortStat === stat ? (
+                      direction === "desc" ? (
+                        <ArrowDown className="h-3 w-3" aria-hidden="true" />
+                      ) : (
+                        <ArrowUp className="h-3 w-3" aria-hidden="true" />
+                      )
+                    ) : null}
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {sortedRows.map(({ row, team }, index) => {
+              const record = `${row.teamW ?? 0}-${row.teamL ?? 0}${
+                selectedSeason?.usesLegacyTies ? `-${row.teamT ?? 0}` : ""
+              }`;
+              const href =
+                team.ownerId && selectedSeasonId
+                  ? `/lockerroom?view=roster&owner=${encodeURIComponent(team.ownerId)}&season=${encodeURIComponent(selectedSeasonId)}`
+                  : null;
+              return (
+                <tr
+                  key={team.id}
+                  className="group bg-white hover:bg-slate-50/90"
+                >
+                  <td className="px-2.5 py-2 text-center text-xs font-semibold text-slate-400">
+                    {index + 1}
+                  </td>
+                  <th
+                    scope="row"
+                    className="sticky left-0 z-10 max-w-48 bg-white px-3 py-2 text-left font-normal group-hover:bg-slate-50/90"
+                  >
+                    <div className="flex items-center gap-2">
+                      {team.logoUrl ? (
+                        <Image
+                          src={team.logoUrl}
+                          alt=""
+                          width={22}
+                          height={22}
+                          className="h-5.5 w-5.5 shrink-0 object-contain"
+                        />
+                      ) : null}
+                      <div className="min-w-0">
+                        {href ? (
+                          <Link
+                            href={href}
+                            className="block truncate font-semibold text-slate-900 hover:underline"
+                          >
+                            {team.name}
+                          </Link>
+                        ) : (
+                          <span className="block truncate font-semibold text-slate-900">
+                            {team.name}
+                          </span>
+                        )}
+                        <span className="block text-[11px] text-slate-500">
+                          {record}
+                        </span>
+                      </div>
+                    </div>
+                  </th>
+                  <td className="px-2.5 py-2 font-mono text-slate-500">
+                    {row.GP}
+                  </td>
+                  {columns.map((stat) => {
+                    const value = Number(row[stat]);
+                    return (
+                      <td
+                        key={stat}
+                        data-stat-group={statGroup(stat)}
+                        className={cn(
+                          "px-2.5 py-2 font-mono",
+                          sortStat === stat
+                            ? "bg-slate-50/90 font-bold text-slate-950"
+                            : "text-slate-600",
+                        )}
+                      >
+                        {Number.isFinite(value)
+                          ? formatGSHLLeaderValue(stat, value)
+                          : "—"}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {sortedRows.length === 0 ? (
+          <p className="p-8 text-center text-sm text-slate-500">
+            No recorded GSHL team stats yet for this season.
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function GSHLLeaders({ mode }: GSHLLeadersProps) {
+  return mode === "teams" ? (
+    <GSHLTeamLeadersTable />
+  ) : (
+    <GSHLPlayerLeadersTable />
   );
 }
