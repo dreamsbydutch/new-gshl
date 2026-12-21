@@ -138,7 +138,7 @@ void test("matchup schedule rolls over at 3 a.m. Eastern, including DST and year
     ["2026-11-01T08:00:00Z", "2026-11-01"],
   ] as const) {
     assert.equal(
-      getNHLHomeScheduleDays(new Date(instant), 3)[1]?.date,
+      getNHLHomeScheduleDays(new Date(instant))[1]?.date,
       expected,
       instant,
     );

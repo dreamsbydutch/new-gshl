@@ -1,7 +1,7 @@
 "use client";
+import { leagueDay } from "@gshl-utils/core/league-day";
 
 import { useEffect, useMemo, useState } from "react";
-import { toLocalIsoDateOnly } from "@gshl-utils/core/date";
 import { useQueries, type RequestForQueries } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../../convex/_generated/api";
@@ -14,7 +14,7 @@ export function usePowerRankingsPreview(
   const [referenceDate, setReferenceDate] = useState<string>();
   useEffect(() => {
     if (!weekId) return;
-    const refresh = () => setReferenceDate(toLocalIsoDateOnly(new Date()));
+    const refresh = () => setReferenceDate(leagueDay(new Date()));
     refresh();
     const timer = setInterval(refresh, 60_000);
     return () => clearInterval(timer);

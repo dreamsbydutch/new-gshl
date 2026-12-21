@@ -7,11 +7,11 @@ import {
   UFA_OFFER_MS,
 } from "./ufa-deadline";
 
-void test("offer window respects Toronto midnight, the draft instant, and missing dates", () => {
+void test("offer window respects the Toronto 3 a.m. rollover, the draft instant, and missing dates", () => {
   const draft = "2026-09-20T23:00:00Z";
   for (const [now, expected] of [
-    ["2026-07-01T03:59:59Z", false],
-    ["2026-07-01T04:00:00Z", true],
+    ["2026-07-01T06:59:59Z", false],
+    ["2026-07-01T07:00:00Z", true],
     ["2026-09-20T22:59:59Z", true],
     [draft, false],
     ["2026-12-01T12:00:00Z", false],

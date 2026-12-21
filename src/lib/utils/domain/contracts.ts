@@ -1,3 +1,4 @@
+import { leagueDay } from "../core/league-day";
 /**
  * Contract Domain Utilities
  * -------------------------
@@ -63,19 +64,7 @@ export function getSeasonYear(
 }
 
 const seasonYear = getSeasonYear;
-
-/** Returns the league-local date used for signing-period decisions. */
-export function getTorontoDate(referenceDate: Date = new Date()): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Toronto",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(referenceDate);
-  const value = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? "";
-  return `${value("year")}-${value("month")}-${value("day")}`;
-}
+export const getTorontoDate = leagueDay;
 
 /** Imported midnight dates retain their key; live signings use Toronto time. */
 export function tradeSigningDay(instant: number | null): string | null {
@@ -92,9 +81,7 @@ export function isUfaFreeAgencyOpen(
   referenceDate: Date = new Date(),
 ): boolean {
   const signingEndDate = normalizeDateOnlyValue(signingSeason?.signingEndDate);
-  return Boolean(
-    signingEndDate && getTorontoDate(referenceDate) > signingEndDate,
-  );
+  return Boolean(signingEndDate && leagueDay(referenceDate) > signingEndDate);
 }
 
 /**
@@ -145,9 +132,7 @@ export function shouldShowExpiredFreeAgentContract(options: {
       (currentSeasonMatchesExpiry ? currentSeason?.signingEndDate : null),
   );
 
-  return Boolean(
-    signingEndDate && getTorontoDate(referenceDate) <= signingEndDate,
-  );
+  return Boolean(signingEndDate && leagueDay(referenceDate) <= signingEndDate);
 }
 
 /** Orders seasons chronologically, with their ids as a stable tie-breaker. */
@@ -513,7 +498,7 @@ export function deriveContractCreationTerms(options: {
     contractSalary: Math.round(baseSalary * multiplier),
     signingStatus,
     expiryStatus,
-    startDate: getTorontoDate(referenceDate),
+    startDate: leagueDay(referenceDate),
     expiryDate: expirySeason.endDate,
   };
 }
