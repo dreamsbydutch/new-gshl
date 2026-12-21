@@ -2,7 +2,51 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "@gshl-convex/_generated/api";
 
 type Market = FunctionReturnType<typeof api.tradeBlock.market>;
-export type TradeAsset = Market["listings"][number] | Market["picks"][number];
+export type TradePlayerAsset = Market["listings"][number];
+export type TradePickAsset = Market["picks"][number];
+export type TradeAsset = TradePlayerAsset | TradePickAsset;
+export type TradePartner = Market["partners"][number];
+export type TradePartnerAssets = FunctionReturnType<
+  typeof api.tradeBlock.partnerAssets
+>;
+export type TradeBuilderSide = "viewer" | "partner";
+export type TradeAssetTab = "players" | "picks";
+export type TradeBlockFilterGroup = "all" | "F" | "D" | "G" | "pick";
+
+export interface TradeSideSummary {
+  totalCount: number;
+  playerCount: number;
+  pickCount: number;
+  contractedCount: number;
+  totalSalary: number;
+  totalCapHit: number;
+}
+
+export interface TradeProposalInput {
+  viewerTeamName: string;
+  partnerTeamName: string;
+  viewerSends: readonly TradeAsset[];
+  partnerSends: readonly TradeAsset[];
+  message?: string;
+}
+
+export type TradeRatingLookup = (
+  playerId: string,
+  nhlApiId: string | null | undefined,
+  fullName: string,
+) => { value: number; rank: number; group: "F" | "D" | "G" } | undefined;
+
+export interface UseTradeBuilderOptions {
+  partners: readonly TradePartner[];
+  viewerTeamName: string;
+  viewerAssets: readonly TradeAsset[];
+  partnerOwnerId: string;
+  onPartnerOwnerIdChange: (ownerId: string) => void;
+  partnerData?: TradePartnerAssets | null;
+  partnerLoading?: boolean;
+  initialTarget?: TradeAsset;
+  ratingLookup?: TradeRatingLookup;
+}
 
 export interface TradeFormInput {
   seasonId: string;

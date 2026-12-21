@@ -94,7 +94,10 @@ export type { UseStandingsTeamDetailOptions } from "@gshl-types";
 // Team history hooks
 export { useTeamHistorySummary } from "./useTeamHistory";
 export type { UseTeamHistorySummaryOptions } from "@gshl-types";
-export { useTradeBlockMarket } from "./useTradeBlock";
+export {
+  useTradeBlockMarket,
+  useTradePartnerAssets,
+} from "./useTradeBlock";
 
 // Player hooks
 export {

@@ -222,6 +222,94 @@ async function projectPick(
   };
 }
 
+async function loadOwnerPicks(
+  ctx: QueryCtx,
+  ownerId: Id<"owners">,
+  drafts: Doc<"seasons">[],
+  listedByPickId: ReadonlyMap<string, Doc<"tradeBlockEntries">>,
+) {
+  const picks = new Map<string, Doc<"draftPicks">>();
+  const franchises = await ctx.db
+    .query("franchises")
+    .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
+    .take(10);
+  for (const season of drafts) {
+    for (const franchise of franchises) {
+      const team = await ctx.db
+        .query("teams")
+        .withIndex("by_seasonId_franchiseId", (q) =>
+          q.eq("seasonId", season._id).eq("franchiseId", franchise._id),
+        )
+        .unique();
+      if (!team) continue;
+      const held = await ctx.db
+        .query("draftPicks")
+        .withIndex("by_gshlTeamId", (q) => q.eq("gshlTeamId", team._id))
+        .take(101);
+      for (const pick of held) picks.set(pick._id, pick);
+    }
+  }
+  const results = await Promise.all(
+    [...picks.values()].map(async (pick) => {
+      const row = await projectPick(ctx, pick, drafts);
+      if (row?.ownerId !== String(ownerId)) return null;
+      const listing = listedByPickId.get(String(pick._id));
+      if (listing?.ownerId === row.ownerId) {
+        return {
+          ...row,
+          listingId: String(listing._id),
+          note: listing.note ?? null,
+        };
+      }
+      return row;
+    }),
+  );
+  return results
+    .filter((row): row is NonNullable<typeof row> => row !== null)
+    .sort(
+      (a, b) =>
+        drafts.findIndex((s) => s._id === a.seasonId) -
+          drafts.findIndex((s) => s._id === b.seasonId) ||
+        a.round - b.round ||
+        a.fullName.localeCompare(b.fullName),
+    );
+}
+
+async function loadOwnerPlayers(
+  ctx: QueryCtx,
+  ownerId: Id<"owners">,
+  resources: {
+    contracts: Doc<"contracts">[];
+    franchise: Doc<"franchises"> | null;
+  },
+  activeYear: number,
+  listedByPlayerId: ReadonlyMap<string, Doc<"tradeBlockEntries">>,
+  now: number,
+) {
+  const players = await ctx.db
+    .query("players")
+    .withIndex("by_ownerId", (range) => range.eq("ownerId", ownerId))
+    .take(101);
+  return players
+    .map((player) => {
+      const contract = selectDisplayContract(
+        resources.contracts,
+        ownerId,
+        player._id,
+        now,
+      );
+      return projectCandidate({
+        player,
+        activeYear,
+        ownerId,
+        contract,
+        franchise: resources.franchise,
+        listing: listedByPlayerId.get(String(player._id)),
+      });
+    })
+    .sort((left, right) => left.fullName.localeCompare(right.fullName));
+}
+
 async function pickMarket(
   ctx: QueryCtx,
   viewer: Id<"owners"> | null,
@@ -300,11 +388,12 @@ export const market = query({
         ].map((ownerId) => [String(ownerId), ownerId] as const),
       ).values(),
     ];
-    const [ownerResources, seasons] = await Promise.all([
+    const [ownerResources, seasons, allFranchises] = await Promise.all([
       loadOwnerResources(ctx, ownerIds),
       args.includePicks || listings.length
         ? ctx.db.query("seasons").take(201)
         : [],
+      ctx.db.query("franchises").take(65),
     ]);
     const activeYear = Number(
       seasons.find((s) => s.isActive && !s.nhlOnly)?.year,
@@ -365,52 +454,122 @@ export const market = query({
     let candidates: ReturnType<typeof projectCandidate>[] = [];
     if (viewerOwnerId) {
       const resources = ownerResources.get(String(viewerOwnerId));
-      const players = await ctx.db
-        .query("players")
-        .withIndex("by_ownerId", (range) => range.eq("ownerId", viewerOwnerId))
-        .collect();
       const listingByPlayerId = new Map(
         listings
           .filter((listing) => listing.ownerId === viewerOwnerId)
           .map((listing) => [String(listing.playerId), listing]),
       );
       if (resources) {
-        candidates = players
-          .map((player) => {
-            const contract = selectDisplayContract(
-              resources.contracts,
-              viewerOwnerId,
-              player._id,
-              now,
-            );
-            return projectCandidate({
-              player,
-              activeYear,
-              ownerId: viewerOwnerId,
-              contract,
-              franchise: resources.franchise,
-              listing: listingByPlayerId.get(String(player._id)),
-            });
-          })
-          .filter(
-            (candidate): candidate is NonNullable<typeof candidate> =>
-              candidate !== null,
-          )
-          .sort((left, right) => left.fullName.localeCompare(right.fullName));
+        candidates = await loadOwnerPlayers(
+          ctx,
+          viewerOwnerId,
+          resources,
+          activeYear,
+          listingByPlayerId,
+          now,
+        );
       }
     }
 
+    const partners = [
+      ...new Map(
+        allFranchises
+          .filter(
+            (franchise) =>
+              franchise.isActive &&
+              (!viewerOwnerId || franchise.ownerId !== viewerOwnerId),
+          )
+          .map((franchise) => [
+            String(franchise.ownerId),
+            {
+              ownerId: String(franchise.ownerId),
+              team: {
+                name: franchise.name,
+                abbr: franchise.abbr,
+                logoUrl: franchise.logoUrl ?? null,
+              },
+            },
+          ]),
+      ).values(),
+    ].sort((left, right) => left.team.name.localeCompare(right.team.name));
+
+    const viewerFranchise = viewerOwnerId
+      ? ownerResources.get(String(viewerOwnerId))?.franchise ?? null
+      : null;
+
     return {
       viewerOwnerId: viewerOwnerId ? String(viewerOwnerId) : null,
+      viewerTeam: viewerFranchise
+        ? {
+            name: viewerFranchise.name,
+            abbr: viewerFranchise.abbr,
+            logoUrl: viewerFranchise.logoUrl ?? null,
+          }
+        : null,
       canManage:
         user.role === "commissioner" ||
         (user.role === "owner" && Boolean(viewerOwnerId)),
       isCommissioner: user.role === "commissioner",
+      partners,
       picks: args.includePicks
         ? await pickMarket(ctx, viewerOwnerId, entries, seasons)
         : [],
       listings: projectedListings,
       candidates,
+    };
+  },
+});
+
+export const partnerAssets = query({
+  args: { partnerOwnerId: v.id("owners") },
+  handler: async (ctx, args) => {
+    await requireActiveUser(ctx);
+    const [ownerResources, seasons, ownerEntries] = await Promise.all([
+      loadOwnerResources(ctx, [args.partnerOwnerId]),
+      ctx.db.query("seasons").take(201),
+      ctx.db
+        .query("tradeBlockEntries")
+        .withIndex("by_ownerId", (q) => q.eq("ownerId", args.partnerOwnerId))
+        .take(101),
+    ]);
+    const resources = ownerResources.get(String(args.partnerOwnerId));
+    const activeYear = Number(
+      seasons.find((s) => s.isActive && !s.nhlOnly)?.year,
+    );
+    const drafts = upcomingDrafts(seasons);
+    const listedByPlayerId = new Map(
+      ownerEntries.flatMap((entry) =>
+        entry.playerId ? [[String(entry.playerId), entry] as const] : [],
+      ),
+    );
+    const listedByPickId = new Map(
+      ownerEntries.flatMap((entry) =>
+        entry.pickId ? [[String(entry.pickId), entry] as const] : [],
+      ),
+    );
+    const now = Date.now();
+    const [players, picks] = await Promise.all([
+      resources
+        ? loadOwnerPlayers(
+            ctx,
+            args.partnerOwnerId,
+            resources,
+            activeYear,
+            listedByPlayerId,
+            now,
+          )
+        : [],
+      loadOwnerPicks(ctx, args.partnerOwnerId, drafts, listedByPickId),
+    ]);
+    return {
+      ownerId: String(args.partnerOwnerId),
+      team: {
+        name: resources?.franchise?.name ?? "Unknown team",
+        abbr: resources?.franchise?.abbr ?? "",
+        logoUrl: resources?.franchise?.logoUrl ?? null,
+      },
+      players,
+      picks,
     };
   },
 });

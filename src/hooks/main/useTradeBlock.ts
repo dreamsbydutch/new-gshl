@@ -49,3 +49,22 @@ export function useTradeBlockMarket(enabled = true, includePicks = false) {
     ),
   };
 }
+
+export function useTradePartnerAssets(
+  partnerOwnerId?: string | null,
+  enabled = true,
+) {
+  const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
+  const canQuery = enabled && isAuthenticated && Boolean(partnerOwnerId);
+  const data = useQuery(
+    api.tradeBlock.partnerAssets,
+    canQuery ? { partnerOwnerId: partnerOwnerId as Id<"owners"> } : "skip",
+  );
+  return {
+    data,
+    isLoading:
+      enabled &&
+      Boolean(partnerOwnerId) &&
+      (isAuthLoading || (isAuthenticated && data === undefined)),
+  };
+}

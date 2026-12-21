@@ -14,19 +14,17 @@ import {
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { contractOutlook } from "@gshl-utils/features/contract-outlook";
 import type { indexRosterRatings } from "@gshl-utils/features/roster-categories";
-import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import type { TradeAsset } from "@gshl-lib/types/trades";
 import {
   TRADE_BLOCK_NOTE_LIMIT,
+  isTradePick,
+  isTradePlayer,
   playerSortOptions,
   positionGroups,
   sortTradePlayers,
+  tradeAssetId,
   tradePositionIndex,
 } from "@gshl-utils/features/trade-block";
-
-function idOf(row: TradeAsset) {
-  return "pickId" in row ? row.pickId : row.playerId;
-}
 
 export function TradeAssetDialog({
   mode,
@@ -38,7 +36,7 @@ export function TradeAssetDialog({
   onClose,
   onSave,
 }: {
-  mode: "add" | "edit" | "trade";
+  mode: "add" | "edit";
   target?: TradeAsset;
   candidates: TradeAsset[];
   nhlTeams?: NHLTeam[];
@@ -52,63 +50,46 @@ export function TradeAssetDialog({
   ) => Promise<void>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const trade = mode === "trade";
   const edit = mode === "edit";
   const [review, setReview] = useState(edit);
   const [tab, setTab] = useState("players");
   const [sort, setSort] = useState<keyof typeof playerSortOptions>("overall");
   const [selected, setSelected] = useState<string[]>(
-    edit && target ? [idOf(target)] : [],
+    edit && target ? [tradeAssetId(target)] : [],
   );
   const [notes, setNotes] = useState<Record<string, string>>(
-    edit && target ? { [idOf(target)]: target.note ?? "" } : {},
+    edit && target ? { [tradeAssetId(target)]: target.note ?? "" } : {},
   );
-  const [message, setMessage] = useState("");
   const [generalNote, setGeneralNote] = useState("");
   function noteFor(row: TradeAsset) {
-    return notes[idOf(row)] ?? ("playerId" in row ? generalNote : "");
+    return notes[tradeAssetId(row)] ?? (isTradePlayer(row) ? generalNote : "");
   }
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
   const available = candidates.filter(
-    (row) =>
-      trade || !row.listingId || (edit && row.listingId === target?.listingId),
+    (row) => !row.listingId || (edit && row.listingId === target?.listingId),
   );
-  const chosen = available.filter((row) => selected.includes(idOf(row)));
-  const changed =
-    (mode !== "add" && !target) || chosen.length !== selected.length;
+  const chosen = available.filter((row) =>
+    selected.includes(tradeAssetId(row)),
+  );
+  const changed = (edit && !target) || chosen.length !== selected.length;
   const sortingPlayers = mode === "add" && tab === "players";
-  const players = available.filter((row) => "playerId" in row);
+  const players = available.filter(isTradePlayer);
   const visible: TradeAsset[] = sortingPlayers
     ? sortTradePlayers(players, sort, ratingLookup)
     : tab === "players"
       ? players
-      : available.filter((row) => "pickId" in row);
-  const proposal =
-    trade && target && chosen.length
-      ? [
-          "Trade proposal for " + target.team.name,
-          "Requested: " + target.fullName,
-          "Offered by " +
-            chosen[0]!.team.name +
-            ": " +
-            chosen.map((asset) => asset.fullName).join(", "),
-          message.trim(),
-        ]
-          .filter(Boolean)
-          .join("\n")
-      : "";
+      : available.filter(isTradePick);
   async function save() {
     if (changed || !chosen.length || pending) return;
     try {
       await onSave(
         chosen.map((row) => ({
-          ...("pickId" in row
+          ...(isTradePick(row)
             ? { pickId: row.pickId }
             : { playerId: row.playerId }),
           note: noteFor(row),
@@ -120,13 +101,11 @@ export function TradeAssetDialog({
       );
     }
   }
-  const title = trade
-    ? "Start trade"
-    : edit
-      ? "Edit listing"
-      : review
-        ? "Listing notes"
-        : "Add to trade block";
+  const title = edit
+    ? "Edit listing"
+    : review
+      ? "Listing notes"
+      : "Add to trade block";
   return (
     <dialog
       ref={ref}
@@ -152,24 +131,8 @@ export function TradeAssetDialog({
               <X size={19} />
             </button>
           </div>
-          {trade && target && (
-            <div className="rounded-xl bg-slate-100 px-3 py-2">
-              <p className="text-xs text-slate-600">
-                Request from {target.team.name}
-              </p>
-              <strong>{target.fullName}</strong>
-              {target.note && (
-                <p className="break-words text-xs">{target.note}</p>
-              )}
-            </div>
-          )}
           {!review && (
             <>
-              {trade && (
-                <p className="mb-2 mt-1 text-xs text-slate-600">
-                  Choose what to offer in return.
-                </p>
-              )}
               <div
                 role="group"
                 aria-label="Available assets"
@@ -185,7 +148,7 @@ export function TradeAssetDialog({
                     {key === "players" ? "Players" : "Draft picks"} ·{" "}
                     {
                       available.filter((row) =>
-                        key === "players" ? "playerId" in row : "pickId" in row,
+                        key === "players" ? isTradePlayer(row) : isTradePick(row),
                       ).length
                     }
                   </button>
@@ -238,10 +201,10 @@ export function TradeAssetDialog({
                 </p>
               )}
               {visible.map((row, index) => {
-                const id = idOf(row),
+                const id = tradeAssetId(row),
                   pressed = selected.includes(id),
                   prev = visible[index - 1];
-                const player = "playerId" in row ? row : null;
+                const player = isTradePlayer(row) ? row : null;
                 const outlook =
                   sortingPlayers && player?.isUnderContract
                     ? contractOutlook(
@@ -290,7 +253,6 @@ export function TradeAssetDialog({
                             : [...selected, id],
                         );
                         setError("");
-                        setCopied(false);
                       }}
                       className={cn(
                         "flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left hover:border-slate-400 aria-pressed:border-emerald-600",
@@ -354,33 +316,9 @@ export function TradeAssetDialog({
                 );
               })}
             </>
-          ) : trade ? (
-            <>
-              <h3 className="font-semibold">Your offer</h3>
-              {chosen.map((row) => (
-                <p key={idOf(row)}>{row.fullName}</p>
-              ))}
-              <label className="block pt-2 text-xs font-medium">
-                Message (optional)
-                <textarea
-                  className="mt-1 w-full rounded-lg border p-2 text-sm"
-                  rows={3}
-                  maxLength={500}
-                  value={message}
-                  onChange={(e) => {
-                    setMessage(e.target.value);
-                    setCopied(false);
-                  }}
-                />
-              </label>
-              <p className="text-xs text-slate-500">
-                Share this proposal with {target?.team.name}. Only a
-                commissioner can record the trade.
-              </p>
-            </>
           ) : (
             <>
-              {!edit && chosen.some((row) => "playerId" in row) && (
+              {!edit && chosen.some(isTradePlayer) && (
                 <label className="block space-y-1 border-b pb-3 font-medium">
                   General notes
                   <textarea
@@ -400,7 +338,7 @@ export function TradeAssetDialog({
               {chosen.map((row) => (
                 <label
                   className="block space-y-1 pb-2 font-medium"
-                  key={idOf(row)}
+                  key={tradeAssetId(row)}
                 >
                   {row.fullName}
                   <textarea
@@ -410,7 +348,7 @@ export function TradeAssetDialog({
                     maxLength={TRADE_BLOCK_NOTE_LIMIT}
                     value={noteFor(row)}
                     onChange={(e) =>
-                      setNotes({ ...notes, [idOf(row)]: e.target.value })
+                      setNotes({ ...notes, [tradeAssetId(row)]: e.target.value })
                     }
                   />
                 </label>
@@ -448,35 +386,8 @@ export function TradeAssetDialog({
                 disabled={changed || !selected.length}
                 onClick={() => setReview(true)}
               >
-                {trade ? "Review offer" : "Add notes"}
+                Add notes
               </Button>
-            ) : trade ? (
-              <>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={changed}
-                  onClick={async () => {
-                    try {
-                      await navigator.clipboard.writeText(proposal);
-                      setCopied(true);
-                      setError("");
-                    } catch {
-                      setError(
-                        "Clipboard unavailable. Try sharing through WhatsApp.",
-                      );
-                    }
-                  }}
-                >
-                  {copied ? "Copied" : "Copy offer"}
-                </Button>
-                <WhatsAppShareButton
-                  disabled={changed}
-                  message={proposal}
-                  label="WhatsApp"
-                  path="/lockerroom?view=tradeBlock"
-                />
-              </>
             ) : (
               <Button
                 size="sm"

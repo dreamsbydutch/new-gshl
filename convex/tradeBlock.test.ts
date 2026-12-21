@@ -4,7 +4,7 @@ import {
   mutationFixture,
   invokeMutation,
 } from "../tools/testing/convexMutationFixture";
-import { market, remove, saveBatch } from "./tradeBlock";
+import { market, partnerAssets, remove, saveBatch } from "./tradeBlock";
 
 function setup() {
   const f = mutationFixture();
@@ -188,4 +188,55 @@ void test("transferred picks hide old notes and a started draft cannot be listed
   await assert.rejects(
     invokeMutation(saveBatch, f.ctx, { items: [{ pickId: "picks1a" }] }),
   );
+});
+
+void test("market lists active trade partners and partnerAssets returns partner players and upcoming picks", async () => {
+  const f = setup();
+  f.put("franchises", "finactive", {
+    ownerId: "c",
+    name: "Retired Club",
+    abbr: "RET",
+    isActive: false,
+  });
+  f.signIn("userb");
+  await invokeMutation(saveBatch, f.ctx, {
+    items: [
+      { playerId: "pb", note: "Available" },
+      { pickId: "picks1b", note: "First rounder" },
+    ],
+  });
+  f.signIn("usera");
+  const board = (await invokeMutation(market, f.ctx, {
+    includePicks: true,
+  })) as {
+    viewerTeam: { name: string; abbr: string } | null;
+    partners: { ownerId: string; team: { name: string; abbr: string } }[];
+  };
+  assert.equal(board.viewerTeam?.name, "Team a");
+  assert.deepEqual(
+    board.partners.map((partner) => partner.ownerId),
+    ["b"],
+  );
+
+  const partner = (await invokeMutation(partnerAssets, f.ctx, {
+    partnerOwnerId: "b",
+  })) as {
+    ownerId: string;
+    team: { name: string; abbr: string };
+    players: { playerId: string; listingId: string | null; note: string | null }[];
+    picks: { pickId: string; listingId: string | null; note: string | null }[];
+  };
+  assert.equal(partner.ownerId, "b");
+  assert.equal(partner.team.name, "Team b");
+  assert.equal(partner.players.length, 1);
+  assert.equal(partner.players[0]?.playerId, "pb");
+  assert.ok(partner.players[0]?.listingId);
+  assert.equal(partner.players[0]?.note, "Available");
+  assert.deepEqual(
+    partner.picks.map((pick) => pick.pickId),
+    ["picks1b", "picks3b"],
+  );
+  assert.ok(partner.picks[0]?.listingId);
+  assert.equal(partner.picks[0]?.note, "First rounder");
+  assert.equal(partner.picks[1]?.listingId, null);
 });

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import {
   ArrowDownWideNarrow,
+  ArrowLeftRight,
   Pencil,
   Plus,
   Search,
@@ -13,7 +14,10 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { useNHLTeams, useToast } from "@gshl-hooks";
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
-import type { TradeAsset } from "@gshl-lib/types/trades";
+import type {
+  TradeAsset,
+  TradeBlockFilterGroup,
+} from "@gshl-lib/types/trades";
 import type { GSHLTeam, NHLTeam } from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
 import {
@@ -29,15 +33,14 @@ import {
 } from "@gshl-utils/features/roster-categories";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { contractOutlook } from "@gshl-utils/features/contract-outlook";
+import {
+  filterTradeAssets,
+  formatContractTermLabel,
+  isTradePlayer,
+  tradeBlockFilterOptions,
+} from "@gshl-utils/features/trade-block";
 import { TradeAssetDialog } from "./TradeAssetDialog";
-
-const filters = [
-  ["all", "All"],
-  ["F", "Forwards"],
-  ["D", "Defense"],
-  ["G", "Goalies"],
-  ["pick", "Picks"],
-] as const;
+import { TradeBuilderDialog } from "./TradeBuilderDialog";
 
 export function TradeBlock({
   currentTeam,
@@ -47,7 +50,7 @@ export function TradeBlock({
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
-  const [position, setPosition] = useState("all");
+  const [position, setPosition] = useState<TradeBlockFilterGroup>("all");
   const [seasonSort, setSeasonSort] = useState(false);
   const [dialog, setDialog] = useState<{
     mode: "add" | "edit" | "trade";
@@ -61,9 +64,14 @@ export function TradeBlock({
     stats,
     listings,
     candidates,
+    partners,
     viewer,
+    viewerTeam,
     canManage,
-  } = useTradeBlockBoard(currentTeam.seasonId, dialog?.mode === "add");
+  } = useTradeBlockBoard(
+    currentTeam.seasonId,
+    dialog?.mode === "add" || dialog?.mode === "trade",
+  );
   if (!market.data)
     return (
       <div aria-label="Loading trade block" className="space-y-2">
@@ -72,24 +80,9 @@ export function TradeBlock({
         ))}
       </div>
     );
-  const query = search.trim().toLowerCase();
-  const rows = listings.filter((row) => {
-    const group = "pickId" in row ? "pick" : row.posGroup;
-    return (
-      (position === "all" || position === group) &&
-      [
-        row.fullName,
-        row.team.name,
-        row.team.abbr,
-        row.note,
-        ...("playerId" in row ? [...row.nhlPos, ...row.nhlTeam] : []),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query)
-    );
-  });
+  const rows = filterTradeAssets(listings, { query: search, group: position });
   const target = listings.find((row) => row.listingId === dialog?.listingId);
+  const viewerTeamName = viewerTeam?.name ?? currentTeam.name ?? "Your team";
   async function remove(row: TradeAsset) {
     if (!row.listingId) return;
     try {
@@ -116,10 +109,20 @@ export function TradeBlock({
           </span>
         </h2>
         {canManage && (
-          <Button size="sm" onClick={() => setDialog({ mode: "add" })}>
-            <Plus size={16} />
-            Add to block
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setDialog({ mode: "trade" })}
+            >
+              <ArrowLeftRight size={15} />
+              Build trade
+            </Button>
+            <Button size="sm" onClick={() => setDialog({ mode: "add" })}>
+              <Plus size={16} />
+              Add to block
+            </Button>
+          </div>
         )}
       </header>
       <div className="flex flex-wrap items-center gap-2">
@@ -151,7 +154,7 @@ export function TradeBlock({
           aria-label="Filter trade block"
           className="flex w-full rounded-lg border bg-white p-0.5 sm:w-auto"
         >
-          {filters.map(([key, label]) => (
+          {tradeBlockFilterOptions.map(([key, label]) => (
             <button
               type="button"
               key={key}
@@ -213,7 +216,18 @@ export function TradeBlock({
             : "No players or picks are on the trade block yet."}
         </p>
       )}
-      {dialog && canManage && (
+      {dialog && canManage && dialog.mode === "trade" && (
+        <TradeBuilderDialog
+          partners={partners}
+          viewerTeamName={viewerTeamName}
+          viewerAssets={candidates}
+          initialTarget={target}
+          nhlTeams={nhlTeams}
+          ratingLookup={ratingLookup}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog && canManage && dialog.mode !== "trade" && (
         <TradeAssetDialog
           mode={dialog.mode}
           target={target}
@@ -311,7 +325,7 @@ export function TradeListingRows({
         <tbody className="divide-y divide-slate-200">
           {rows.map(({ row, metric }) => {
             const own = row.ownerId === viewer;
-            const player = "playerId" in row ? row : null;
+            const player = isTradePlayer(row) ? row : null;
             const years = player?.yearsRemaining ?? null;
             const outlook = contractOutlook(years, player?.expiryStatus);
             const goalie = player?.posGroup === "G";
@@ -423,15 +437,10 @@ export function TradeListingRows({
                           <span
                             className={`whitespace-nowrap ${outlook?.text ?? "text-slate-500"}`}
                           >
-                            {years == null
-                              ? "Term unavailable"
-                              : years === 1
-                                ? outlook?.label
-                                : years === 2
-                                  ? "One more year"
-                                  : years === 3
-                                    ? "Two more years"
-                                    : years - 1 + " more years"}
+                            {formatContractTermLabel(
+                              years,
+                              player.expiryStatus,
+                            )}
                           </span>
                         </div>
                       )}

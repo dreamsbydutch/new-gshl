@@ -1,5 +1,14 @@
-import type { TradeAsset } from "@gshl-lib/types/trades";
-import type { indexRosterRatings } from "./roster-categories";
+import type {
+  TradeAsset,
+  TradeBlockFilterGroup,
+  TradePickAsset,
+  TradePlayerAsset,
+  TradeProposalInput,
+  TradeRatingLookup,
+  TradeSideSummary,
+} from "@gshl-lib/types/trades";
+import { formatMoney } from "../core/format";
+import { contractOutlook } from "./contract-outlook";
 
 export const playerSortOptions = {
   overall: "Overall rating",
@@ -15,8 +24,156 @@ export const positionGroups = [
   "Other",
 ] as const;
 
-type TradePlayer = Extract<TradeAsset, { playerId: string }>;
-export function tradePositionIndex(player: TradePlayer) {
+export const tradeBlockFilterOptions: ReadonlyArray<
+  readonly [TradeBlockFilterGroup, string]
+> = [
+  ["all", "All"],
+  ["F", "Forwards"],
+  ["D", "Defense"],
+  ["G", "Goalies"],
+  ["pick", "Picks"],
+] as const;
+
+export function isTradePlayer(asset: TradeAsset): asset is TradePlayerAsset {
+  return "playerId" in asset;
+}
+
+export function isTradePick(asset: TradeAsset): asset is TradePickAsset {
+  return "pickId" in asset;
+}
+
+export function tradeAssetId(asset: TradeAsset): string {
+  return isTradePick(asset) ? asset.pickId : asset.playerId;
+}
+
+export function tradeAssetGroup(
+  asset: TradeAsset,
+): Exclude<TradeBlockFilterGroup, "all"> {
+  if (isTradePick(asset)) return "pick";
+  if (
+    asset.posGroup === "F" ||
+    asset.posGroup === "D" ||
+    asset.posGroup === "G"
+  ) {
+    return asset.posGroup;
+  }
+  return "F";
+}
+
+export function filterTradeAssets<T extends TradeAsset>(
+  assets: readonly T[],
+  options: { query?: string; group?: TradeBlockFilterGroup } = {},
+): T[] {
+  const query = options.query?.trim().toLowerCase() ?? "";
+  const group = options.group ?? "all";
+  return assets.filter((row) => {
+    const assetGroup = isTradePick(row) ? "pick" : row.posGroup;
+    if (group !== "all" && assetGroup !== group) return false;
+    if (!query) return true;
+    const fields = [
+      row.fullName,
+      row.team.name,
+      row.team.abbr,
+      row.note,
+      ...(isTradePlayer(row) ? [...row.nhlPos, ...row.nhlTeam] : [row.draft]),
+    ];
+    return fields.filter(Boolean).join(" ").toLowerCase().includes(query);
+  });
+}
+
+export function formatContractTermLabel(
+  yearsRemaining: number | null,
+  expiryStatus?: string | null,
+): string {
+  if (yearsRemaining == null) return "Term unavailable";
+  if (yearsRemaining === 1) {
+    return contractOutlook(yearsRemaining, expiryStatus)?.label ?? "Expiring";
+  }
+  if (yearsRemaining === 2) return "One more year";
+  if (yearsRemaining === 3) return "Two more years";
+  return `${yearsRemaining - 1} more years`;
+}
+
+export function summarizeTradeSide(
+  assets: readonly TradeAsset[],
+): TradeSideSummary {
+  let playerCount = 0;
+  let pickCount = 0;
+  let contractedCount = 0;
+  let totalSalary = 0;
+  let totalCapHit = 0;
+
+  for (const asset of assets) {
+    if (isTradePick(asset)) {
+      pickCount += 1;
+      continue;
+    }
+    playerCount += 1;
+    if (asset.isUnderContract) {
+      contractedCount += 1;
+      if (asset.contractSalary != null && asset.contractSalary > 0) {
+        totalSalary += asset.contractSalary;
+      }
+      if (asset.capHit != null && asset.capHit > 0) {
+        totalCapHit += asset.capHit;
+      }
+    }
+  }
+
+  return {
+    totalCount: assets.length,
+    playerCount,
+    pickCount,
+    contractedCount,
+    totalSalary,
+    totalCapHit,
+  };
+}
+
+function formatProposalAssetLine(asset: TradeAsset): string {
+  if (isTradePick(asset)) return `- ${asset.fullName}`;
+  if (!asset.isUnderContract) return `- ${asset.fullName}`;
+  const salary =
+    asset.contractSalary != null && asset.contractSalary > 0
+      ? formatMoney(asset.contractSalary)
+      : "Signed";
+  const term = formatContractTermLabel(
+    asset.yearsRemaining,
+    asset.expiryStatus,
+  );
+  return `- ${asset.fullName} (${salary}, ${term})`;
+}
+
+export function buildTradeProposalMessage({
+  viewerTeamName,
+  partnerTeamName,
+  viewerSends,
+  partnerSends,
+  message,
+}: TradeProposalInput): string {
+  const viewerName = viewerTeamName.trim() || "My team";
+  const partnerName = partnerTeamName.trim() || "Trade partner";
+  const lines: string[] = [
+    `Trade proposal: ${viewerName} ↔ ${partnerName}`,
+    "",
+    `${partnerName} sends:`,
+    ...(partnerSends.length
+      ? partnerSends.map(formatProposalAssetLine)
+      : ["- None"]),
+    "",
+    `${viewerName} sends:`,
+    ...(viewerSends.length
+      ? viewerSends.map(formatProposalAssetLine)
+      : ["- None"]),
+  ];
+  const note = message?.trim();
+  if (note) {
+    lines.push("", `Note: ${note}`);
+  }
+  return lines.join("\n");
+}
+
+export function tradePositionIndex(player: TradePlayerAsset) {
   switch (player.posGroup) {
     case "F":
       return 0;
@@ -30,11 +187,11 @@ export function tradePositionIndex(player: TradePlayer) {
 }
 
 export function sortTradePlayers(
-  players: TradePlayer[],
+  players: readonly TradePlayerAsset[],
   sort: keyof typeof playerSortOptions,
-  ratings?: ReturnType<typeof indexRosterRatings>,
+  ratings?: TradeRatingLookup,
 ) {
-  const score = (player: TradePlayer) =>
+  const score = (player: TradePlayerAsset) =>
     (sort === "season"
       ? ratings?.(player.playerId, player.nhlApiId, player.fullName)?.value
       : player.overallRating) ?? -Infinity;
