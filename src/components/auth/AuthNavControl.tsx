@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, LogIn, LogOut, User } from "lucide-react";
+import { Bell, LogIn, LogOut, ShieldCheck, User } from "lucide-react";
 import { useAuthActions, useAuthSession } from "@gshl-hooks";
 import { useNotificationCount } from "@gshl-hooks/main/useNotifications";
 import {
@@ -122,6 +122,20 @@ export function AuthNavControl({ compact = false }: AuthNavControlProps) {
               ) : null}
             </Link>
           </DropdownMenuItem>
+          {session.user.role === "commissioner" ? (
+            <DropdownMenuItem
+              asChild
+              className="min-h-11 cursor-pointer rounded px-3 py-2"
+            >
+              <Link href="/admin">
+                <ShieldCheck
+                  className="h-4 w-4 text-slate-600"
+                  aria-hidden="true"
+                />
+                <span className="font-semibold text-slate-900">Admin</span>
+              </Link>
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuItem
             onSelect={() => void signOut()}
             className="min-h-11 cursor-pointer rounded px-3 py-2 text-rose-700 focus:text-rose-700"
@@ -155,6 +169,16 @@ export function AuthNavControl({ compact = false }: AuthNavControlProps) {
         </div>
       </div>
       <NotificationBell />
+      {session.user.role === "commissioner" ? (
+        <Link
+          href="/admin"
+          aria-label="Admin"
+          title="Admin"
+          className="grid min-h-11 min-w-11 place-items-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 motion-reduce:transition-none"
+        >
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      ) : null}
       <button
         type="button"
         aria-label="Sign out"

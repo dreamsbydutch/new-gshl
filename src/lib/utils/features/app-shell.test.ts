@@ -5,10 +5,10 @@ import {
   getAppShellRouteContext,
 } from "./app-shell";
 
-void test("Records remains reachable through the league menu", () => {
+void test("Records remains reachable through the league section", () => {
   assert.deepEqual(getAppShellRouteContext("/records"), {
     title: "Records",
-    activeNavId: "more",
+    activeNavId: "league",
   });
 });
 
@@ -23,7 +23,7 @@ void test("calculates bounded page scroll progress", () => {
 
 void test("maps primary routes to the correct persistent navigation item", () => {
   assert.equal(getAppShellRouteContext("/").activeNavId, "home");
-  assert.equal(getAppShellRouteContext("/stats").activeNavId, "more");
+  assert.equal(getAppShellRouteContext("/stats").activeNavId, "league");
   assert.equal(getAppShellRouteContext("/teams").activeNavId, "lockerroom");
   assert.equal(getAppShellRouteContext("/schedule").activeNavId, "season");
   assert.equal(getAppShellRouteContext("/standings").activeNavId, "season");
@@ -31,24 +31,24 @@ void test("maps primary routes to the correct persistent navigation item", () =>
     getAppShellRouteContext("/lockerroom").activeNavId,
     "lockerroom",
   );
-  assert.equal(getAppShellRouteContext("/leagueoffice").activeNavId, "more");
+  assert.equal(getAppShellRouteContext("/leagueoffice").activeNavId, "league");
   assert.deepEqual(getAppShellRouteContext("/admin"), {
     title: "Admin",
-    activeNavId: "more",
+    activeNavId: "league",
   });
 });
 
-void test("groups Stats under Menu and gives Rulebook a desktop destination", () => {
+void test("groups Stats and Rulebook under League", () => {
   for (const path of ["/stats", "/players"]) {
     assert.deepEqual(getAppShellRouteContext(path), {
       title: "Stats",
-      activeNavId: "more",
+      activeNavId: "league",
     });
   }
   for (const path of ["/rulebook", "/rules", "/rulebook/contracts"]) {
     assert.deepEqual(getAppShellRouteContext(path), {
       title: "Rulebook",
-      activeNavId: "rulebook",
+      activeNavId: "league",
     });
   }
 });
@@ -62,7 +62,7 @@ void test("keeps detail routes connected to their parent destination", () => {
   });
   assert.deepEqual(getAppShellRouteContext("/headlines/edition-123"), {
     title: "League news",
-    activeNavId: "more",
+    activeNavId: "league",
     backHref: "/headlines",
     backLabel: "Back to League news",
   });
@@ -93,13 +93,13 @@ void test("restores source-aware Matchup context in the shell back link", () => 
 void test("gives draft child routes a deterministic way back to the board", () => {
   assert.deepEqual(getAppShellRouteContext("/draft/my-team"), {
     title: "Draft: My Team",
-    activeNavId: "more",
+    activeNavId: "league",
     backHref: "/draft",
     backLabel: "Back to Draft Board",
   });
   assert.deepEqual(getAppShellRouteContext("/draft/teams"), {
     title: "Draft: Teams",
-    activeNavId: "more",
+    activeNavId: "league",
     backHref: "/draft",
     backLabel: "Back to Draft Board",
   });
@@ -117,9 +117,9 @@ void test("uses segment boundaries and leaves fallback pages unselected", () => 
   });
 });
 
-void test("NHL Explorer keeps More active", () => {
+void test("NHL Explorer keeps League active", () => {
   assert.deepEqual(getAppShellRouteContext("/nhl", "view=players"), {
     title: "NHL Explorer",
-    activeNavId: "more",
+    activeNavId: "league",
   });
 });
