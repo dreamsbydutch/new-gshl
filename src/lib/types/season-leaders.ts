@@ -9,7 +9,10 @@ export type GSHLLeaderStatKey =
   | "HIT"
   | "BLK"
   | "W"
+  | "GA"
   | "GAA"
+  | "SV"
+  | "SA"
   | "SVP"
   | "Rating";
 

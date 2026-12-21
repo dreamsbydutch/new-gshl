@@ -331,77 +331,152 @@ export function NHLStandings() {
               Waiting for playoff seeds.
             </p>
           ) : (
-            <div className="grid items-center gap-5 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-              {bracket.map(({ conference, groups }) => (
-                <section
-                  key={conference}
-                  aria-label={conference + " Conference"}
-                  className={
-                    conference === "Western"
-                      ? "row-start-3 md:col-start-3 md:row-start-1"
-                      : ""
-                  }
-                >
-                  <div
-                    className={`relative grid auto-rows-fr gap-4 md:before:absolute md:before:inset-y-[calc(25%-0.25rem)] md:before:border-slate-300 md:after:absolute md:after:top-1/2 md:after:w-2 md:after:border-t ${conference === "Western" ? "md:before:-left-3 md:before:border-l md:after:-left-5" : "md:before:-right-3 md:before:border-r md:after:-right-5"}`}
+            <div className="mx-auto flex max-w-2xl flex-col items-center gap-4">
+              {bracket
+                .filter((side) => side.conference === "Eastern")
+                .map(({ conference, groups }) => (
+                  <section
+                    key={conference}
+                    aria-label={conference + " Conference"}
+                    className="w-full space-y-2"
                   >
-                    {groups.map(({ division, matchups }) => (
-                      <section
-                        key={division}
-                        aria-label={division + " Division"}
-                        className={`relative flex items-center gap-2 rounded-lg border bg-white p-2 sm:p-3 md:after:absolute md:after:top-1/2 md:after:w-3 md:after:border-t md:after:border-slate-300 ${conference === "Western" ? "md:after:right-full" : "md:after:left-full"}`}
-                      >
-                        <Image
-                          alt=""
-                          width={64}
-                          height={44}
-                          src={`/nhl-divisions/${division.toLowerCase()}.png`}
-                          className={`h-auto w-12 shrink-0 lg:w-16 ${conference === "Western" ? "" : "order-last"}`}
-                        />
-                        <div
-                          className={`grid min-w-0 flex-1 gap-2 border-slate-300 ${conference === "Western" ? "border-l-2 pl-3" : "border-r-2 pr-3"}`}
+                    <h3 className="text-center text-xs font-bold uppercase tracking-widest text-slate-500">
+                      {conference} Conference
+                    </h3>
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                      {groups.map(({ division, matchups }) => (
+                        <section
+                          key={division}
+                          aria-label={division + " Division"}
+                          className="rounded-lg border border-slate-200 bg-white p-2 sm:p-3"
                         >
-                          {matchups.map((pair) => (
-                            <div
-                              key={pair[0].teamAbbrev.default}
-                              className={`relative divide-y rounded-lg border bg-white after:absolute after:top-1/2 after:w-3 after:border-t ${conference === "Western" ? "after:right-full" : "after:left-full"}`}
-                            >
-                              {pair.map((team) => (
-                                <div
-                                  key={team.teamAbbrev.default}
-                                  className="flex items-center gap-2 px-2 py-1.5 text-sm"
-                                >
-                                  <span className="w-7 shrink-0 text-center text-xs tabular-nums text-slate-500">
-                                    {team.divisionSequence <= 3
-                                      ? team.divisionSequence
-                                      : `WC${team.wildcardSequence}`}
-                                  </span>
-                                  <NHLLogo
-                                    team={{
-                                      name: team.teamAbbrev.default,
-                                      logoUrl: "",
-                                    }}
-                                    size={24}
-                                    className="!mx-0"
-                                  />
-                                  {team.teamName.default}
-                                </div>
-                              ))}
-                            </div>
-                          ))}
-                        </div>
-                      </section>
-                    ))}
-                  </div>
-                </section>
-              ))}
-              <Image
-                src="/awards/gshl-cup-transparent.png"
-                alt="Stanley Cup"
-                width={96}
-                height={128}
-                className="row-start-2 mx-auto h-24 w-16 object-contain md:col-start-2 md:row-start-1 lg:h-32 lg:w-24"
-              />
+                          <header className="mb-2 flex items-center justify-center gap-1.5 border-b border-slate-100 pb-1.5">
+                            <Image
+                              alt=""
+                              width={32}
+                              height={22}
+                              src={`/nhl-divisions/${division.toLowerCase()}.png`}
+                              className="h-5 w-7 shrink-0 object-contain"
+                            />
+                            <span className="truncate text-xs font-bold text-slate-900 sm:text-sm">
+                              {division}
+                            </span>
+                          </header>
+                          <div className="grid gap-2">
+                            {matchups.map((pair) => (
+                              <div
+                                key={pair[0].teamAbbrev.default}
+                                className="divide-y divide-slate-100 rounded-md border border-slate-200 bg-slate-50/40"
+                              >
+                                {pair.map((team) => (
+                                  <div
+                                    key={team.teamAbbrev.default}
+                                    title={team.teamName.default}
+                                    className="flex items-center gap-2 px-2 py-1.5 text-xs sm:text-sm"
+                                  >
+                                    <span className="w-7 shrink-0 text-center text-[11px] font-semibold tabular-nums text-slate-500">
+                                      {team.divisionSequence <= 3
+                                        ? team.divisionSequence
+                                        : `WC${team.wildcardSequence}`}
+                                    </span>
+                                    <NHLLogo
+                                      team={{
+                                        name: team.teamAbbrev.default,
+                                        logoUrl: "",
+                                      }}
+                                      size={22}
+                                      className="!mx-0 shrink-0"
+                                    />
+                                    <span className="font-bold tracking-wide text-slate-900">
+                                      {team.teamAbbrev.default}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              <div className="flex items-center justify-center py-1">
+                <Image
+                  src="/awards/gshl-cup-transparent.png"
+                  alt="Stanley Cup"
+                  width={72}
+                  height={96}
+                  className="h-20 w-14 object-contain sm:h-24 sm:w-16"
+                />
+              </div>
+              {bracket
+                .filter((side) => side.conference === "Western")
+                .map(({ conference, groups }) => (
+                  <section
+                    key={conference}
+                    aria-label={conference + " Conference"}
+                    className="w-full space-y-2"
+                  >
+                    <h3 className="text-center text-xs font-bold uppercase tracking-widest text-slate-500">
+                      {conference} Conference
+                    </h3>
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+                      {groups.map(({ division, matchups }) => (
+                        <section
+                          key={division}
+                          aria-label={division + " Division"}
+                          className="rounded-lg border border-slate-200 bg-white p-2 sm:p-3"
+                        >
+                          <header className="mb-2 flex items-center justify-center gap-1.5 border-b border-slate-100 pb-1.5">
+                            <Image
+                              alt=""
+                              width={32}
+                              height={22}
+                              src={`/nhl-divisions/${division.toLowerCase()}.png`}
+                              className="h-5 w-7 shrink-0 object-contain"
+                            />
+                            <span className="truncate text-xs font-bold text-slate-900 sm:text-sm">
+                              {division}
+                            </span>
+                          </header>
+                          <div className="grid gap-2">
+                            {matchups.map((pair) => (
+                              <div
+                                key={pair[0].teamAbbrev.default}
+                                className="divide-y divide-slate-100 rounded-md border border-slate-200 bg-slate-50/40"
+                              >
+                                {pair.map((team) => (
+                                  <div
+                                    key={team.teamAbbrev.default}
+                                    title={team.teamName.default}
+                                    className="flex items-center gap-2 px-2 py-1.5 text-xs sm:text-sm"
+                                  >
+                                    <span className="w-7 shrink-0 text-center text-[11px] font-semibold tabular-nums text-slate-500">
+                                      {team.divisionSequence <= 3
+                                        ? team.divisionSequence
+                                        : `WC${team.wildcardSequence}`}
+                                    </span>
+                                    <NHLLogo
+                                      team={{
+                                        name: team.teamAbbrev.default,
+                                        logoUrl: "",
+                                      }}
+                                      size={22}
+                                      className="!mx-0 shrink-0"
+                                    />
+                                    <span className="font-bold tracking-wide text-slate-900">
+                                      {team.teamAbbrev.default}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
+                  </section>
+                ))}
             </div>
           )}
         </section>

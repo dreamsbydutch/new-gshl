@@ -46,10 +46,25 @@ const TEAM_LEADER_COLUMNS: readonly GSHLLeaderStatKey[] = [
   "HIT",
   "BLK",
   "W",
+  "GA",
   "GAA",
+  "SV",
+  "SA",
   "SVP",
   "Rating",
 ];
+
+const GSHL_GOALIE_DISPLAY_COLUMNS = [
+  "GP",
+  "W",
+  "GA",
+  "GAA",
+  "SV",
+  "SA",
+  "SVP",
+  "SO",
+  "Rating",
+] as const;
 
 function formatStatLabel(stat: string): string {
   if (stat === "PM") return "+/−";
@@ -82,9 +97,19 @@ function GSHLPlayerLeadersTable() {
   const [page, setPage] = useState(0);
 
   const rawColumns = statsColumns(position);
-  const columns = useMemo(
-    () => groupStats([...rawColumns], (key) => key),
+  const sortableColumns = useMemo(
+    () => new Set<string>(rawColumns),
     [rawColumns],
+  );
+  const columns = useMemo(
+    () =>
+      groupStats(
+        position === "goalie"
+          ? [...GSHL_GOALIE_DISPLAY_COLUMNS]
+          : [...rawColumns],
+        (key) => key,
+      ),
+    [position, rawColumns],
   );
   const activeStat = rawColumns.some((col) => col === sortStat)
     ? sortStat
@@ -239,40 +264,57 @@ function GSHLPlayerLeadersTable() {
                   <th scope="col" className="px-2.5 py-2.5 text-left">
                     Team
                   </th>
-                  {columns.map((stat) => (
-                    <th
-                      key={stat}
-                      data-stat-group={statGroup(stat)}
-                      scope="col"
-                      aria-sort={
-                        activeStat === stat
-                          ? direction === "desc"
-                            ? "descending"
-                            : "ascending"
-                          : "none"
-                      }
-                      className="px-2 py-1"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleSort(stat)}
-                        aria-label={`Sort by ${formatStatLabel(stat)}`}
-                        className={cn(
-                          "inline-flex min-h-9 items-center gap-1 rounded px-1.5 font-semibold transition-colors hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500",
-                          activeStat === stat && "text-slate-950",
-                        )}
+                  {columns.map((stat) => {
+                    const isSortable = sortableColumns.has(stat);
+                    return (
+                      <th
+                        key={stat}
+                        data-stat-group={statGroup(stat)}
+                        scope="col"
+                        aria-sort={
+                          !isSortable
+                            ? undefined
+                            : activeStat === stat
+                              ? direction === "desc"
+                                ? "descending"
+                                : "ascending"
+                              : "none"
+                        }
+                        className="px-2 py-1"
                       >
-                        {formatStatLabel(stat)}
-                        {activeStat === stat ? (
-                          direction === "desc" ? (
-                            <ArrowDown className="h-3 w-3" aria-hidden="true" />
-                          ) : (
-                            <ArrowUp className="h-3 w-3" aria-hidden="true" />
-                          )
-                        ) : null}
-                      </button>
-                    </th>
-                  ))}
+                        {isSortable ? (
+                          <button
+                            type="button"
+                            onClick={() => handleSort(stat)}
+                            aria-label={`Sort by ${formatStatLabel(stat)}`}
+                            className={cn(
+                              "inline-flex min-h-9 items-center gap-1 rounded px-1.5 font-semibold transition-colors hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500",
+                              activeStat === stat && "text-slate-950",
+                            )}
+                          >
+                            {formatStatLabel(stat)}
+                            {activeStat === stat ? (
+                              direction === "desc" ? (
+                                <ArrowDown
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <ArrowUp
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
+                              )
+                            ) : null}
+                          </button>
+                        ) : (
+                          <span className="inline-flex min-h-9 items-center px-1.5 font-semibold">
+                            {formatStatLabel(stat)}
+                          </span>
+                        )}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -425,7 +467,7 @@ function GSHLTeamLeadersTable() {
       setDirection((prev) => (prev === "desc" ? "asc" : "desc"));
     } else {
       setSortStat(stat);
-      setDirection(stat === "GAA" ? "asc" : "desc");
+      setDirection(stat === "GAA" || stat === "GA" ? "asc" : "desc");
     }
   };
 

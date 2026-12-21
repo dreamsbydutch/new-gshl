@@ -31,11 +31,11 @@ const NHL_SKATER_COLUMNS: readonly NHLLeaderStat[] = [
 const NHL_GOALIE_COLUMNS: readonly NHLLeaderStat[] = [
   "GP",
   "W",
+  "GA",
   "GAA",
-  "SVP",
   "SV",
   "SA",
-  "GA",
+  "SVP",
 ];
 
 function formatNhlStatLabel(stat: NHLLeaderStat): string {
