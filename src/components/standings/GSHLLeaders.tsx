@@ -349,19 +349,18 @@ function GSHLPlayerLeadersTable() {
                               className="!mx-0 shrink-0"
                             />
                           ) : null}
-                          <div className="min-w-0">
-                            <div className="truncate font-semibold text-slate-900">
+                          <div className="flex min-w-0 items-baseline gap-1">
+                            <span className="truncate font-semibold text-slate-900">
                               <PlayerProfileTrigger
                                 playerId={row.playerId}
                                 name={row.name}
                               >
                                 {abbreviatePlayerName(row.name)}
                               </PlayerProfileTrigger>
-                            </div>
-                            {!scrolledX ? (
-                              <span className="block truncate text-[11px] text-slate-500">
-                                {row.positions.join("/")}
-                                {nhlTeam ? ` · ${nhlTeam}` : ""}
+                            </span>
+                            {!scrolledX && row.positions.length > 0 ? (
+                              <span className="shrink-0 text-[11px] text-slate-400">
+                                · {row.positions.join("/")}
                               </span>
                             ) : null}
                           </div>
@@ -595,9 +594,6 @@ function GSHLTeamLeadersTable() {
           </thead>
           <tbody className="divide-y divide-slate-100">
             {sortedRows.map(({ row, team }, index) => {
-              const record = `${row.teamW ?? 0}-${row.teamL ?? 0}${
-                selectedSeason?.usesLegacyTies ? `-${row.teamT ?? 0}` : ""
-              }`;
               const href =
                 team.ownerId && selectedSeasonId
                   ? `/lockerroom?view=roster&owner=${encodeURIComponent(team.ownerId)}&season=${encodeURIComponent(selectedSeasonId)}`
@@ -646,11 +642,6 @@ function GSHLTeamLeadersTable() {
                             {team.abbr?.trim() ? team.abbr : team.name}
                           </span>
                         )}
-                        {!scrolledX ? (
-                          <span className="block text-[11px] text-slate-500">
-                            {record}
-                          </span>
-                        ) : null}
                       </div>
                     </div>
                   </th>

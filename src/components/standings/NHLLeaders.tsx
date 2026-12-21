@@ -265,21 +265,14 @@ export function NHLLeaders() {
                           className="!mx-0 shrink-0"
                         />
                       ) : null}
-                      <div className="min-w-0">
-                        <div className="truncate font-semibold text-slate-900">
-                          <PlayerProfileTrigger
-                            nhlId={player.id}
-                            name={player.name}
-                          >
-                            {abbreviatePlayerName(player.name)}
-                          </PlayerProfileTrigger>
-                        </div>
-                        {!scrolledX ? (
-                          <span className="block truncate text-[11px] text-slate-500">
-                            {player.team}
-                          </span>
-                        ) : null}
-                      </div>
+                      <span className="min-w-0 truncate font-semibold text-slate-900">
+                        <PlayerProfileTrigger
+                          nhlId={player.id}
+                          name={player.name}
+                        >
+                          {abbreviatePlayerName(player.name)}
+                        </PlayerProfileTrigger>
+                      </span>
                     </div>
                   </th>
                   {columns.map((stat) => (
