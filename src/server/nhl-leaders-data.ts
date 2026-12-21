@@ -54,14 +54,13 @@ export async function readReport<T>(
   for (let start = 0; start < 2000; start += 100) {
     const params = new URLSearchParams({
       isAggregate: dates ? "true" : "false",
-      isGame: "false",
+      isGame: dates ? "true" : "false",
       start: String(start),
       limit: "100",
-      cayenneExp:
-        `gameTypeId=2 and seasonId<=${seasonId} and seasonId>=${seasonId}` +
-        (dates
-          ? ` and gameDate>="${dates.start}" and gameDate<="${dates.end}"`
-          : ""),
+      // NHL accepts one ordered range per report, with an inclusive end of day.
+      cayenneExp: dates
+        ? `gameDate<="${dates.end} 23:59:59" and gameDate>="${dates.start}" and gameTypeId=2`
+        : `gameTypeId=2 and seasonId<=${seasonId} and seasonId>=${seasonId}`,
       sort: JSON.stringify([{ property: "playerId", direction: "ASC" }]),
     });
     const page = z
