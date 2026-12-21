@@ -23,6 +23,14 @@ const NHLStandings = dynamic(
   () => import("./NHLStandings").then((module) => module.NHLStandings),
   { loading: () => <StandingsSkeleton /> },
 );
+const NHLLeaders = dynamic(
+  () => import("./NHLLeaders").then((module) => module.NHLLeaders),
+  { loading: () => <StandingsSkeleton /> },
+);
+const GSHLLeaders = dynamic(
+  () => import("./GSHLLeaders").then((module) => module.GSHLLeaders),
+  { loading: () => <StandingsSkeleton /> },
+);
 
 const PlayoffBracket = dynamic(
   () =>
@@ -55,11 +63,15 @@ const PowerRankings = dynamic(
 
 export function StandingsContent() {
   const { selectedStandingsType } = useNav();
-  return selectedStandingsType === "nhl" ? (
-    <NHLStandings />
-  ) : (
-    <GSHLStandingsContent />
-  );
+  if (selectedStandingsType === "nhl") return <NHLStandings />;
+  if (selectedStandingsType === "nhlLeaders") return <NHLLeaders />;
+  if (selectedStandingsType === "leaders") {
+    return <GSHLLeaders mode="players" />;
+  }
+  if (selectedStandingsType === "teamLeaders") {
+    return <GSHLLeaders mode="teams" />;
+  }
+  return <GSHLStandingsContent />;
 }
 
 function GSHLStandingsContent() {

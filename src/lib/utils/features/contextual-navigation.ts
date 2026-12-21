@@ -26,7 +26,10 @@ export const STANDINGS_NAVIGATION_VIEWS = [
   "power",
   "playoff",
   "awards",
+  "leaders",
+  "teamLeaders",
   "nhl",
+  "nhlLeaders",
 ] as const;
 
 export const LOCKER_ROOM_NAVIGATION_VIEWS = [

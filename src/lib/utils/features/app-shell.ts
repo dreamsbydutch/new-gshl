@@ -103,7 +103,18 @@ export function getAppShellRouteContext(
     return { title: "Matchups", activeNavId: "season" };
   }
   if (isRoute(pathname, "/standings")) {
-    return { title: "Standings", activeNavId: "season" };
+    const view = readContextualNavigationQuery(search).view;
+    return {
+      title:
+        view === "leaders" || view === "teamLeaders"
+          ? "Leaders"
+          : view === "nhlLeaders"
+            ? "NHL Leaders"
+            : view === "nhl"
+              ? "NHL Standings"
+              : "Standings",
+      activeNavId: "season",
+    };
   }
   if (isRoute(pathname, "/records")) {
     return { title: "Records", activeNavId: "more" };

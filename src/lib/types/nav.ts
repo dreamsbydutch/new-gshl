@@ -12,7 +12,7 @@ import type { SeasonSummary } from "./season";
 
 export type ScheduleNavigationView = "week" | "team" | "nhl";
 
-export type SeasonHubSection = "matchups" | "standings" | "nhl";
+export type SeasonHubSection = "matchups" | "standings" | "leaders" | "nhl";
 
 export interface SeasonHubHrefOptions {
   currentSection: SeasonHubSection;
@@ -24,9 +24,11 @@ export interface SeasonHubHrefOptions {
 export interface SeasonHubHrefs {
   matchups: string;
   standings: string;
+  leaders: string;
   nhl: string;
   nhlSchedule: string;
   nhlStandings: string;
+  nhlLeaders: string;
 }
 
 export type StandingsNavigationView =
@@ -36,7 +38,10 @@ export type StandingsNavigationView =
   | "power"
   | "playoff"
   | "awards"
-  | "nhl";
+  | "leaders"
+  | "teamLeaders"
+  | "nhl"
+  | "nhlLeaders";
 
 export type LockerRoomNavigationView =
   | "overview"

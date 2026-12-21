@@ -15,7 +15,8 @@ export function resolveSeasonHubSection(
   pathname: string,
   view: string | null | undefined,
 ): SeasonHubSection {
-  if (view === "nhl") return "nhl";
+  if (view === "nhl" || view === "nhlLeaders") return "nhl";
+  if (view === "leaders" || view === "teamLeaders") return "leaders";
   if (pathname === "/standings" || pathname.startsWith("/standings/")) {
     return "standings";
   }
@@ -28,18 +29,30 @@ function resolveNonNhlScheduleView(
   return persistedView === "team" ? "team" : "week";
 }
 
-function resolveNonNhlStandingsView(
+function resolveGshlStandingsView(
   persistedView: string | null | undefined,
-): Exclude<StandingsNavigationView, "nhl" | "wildcard"> {
+): Exclude<
+  StandingsNavigationView,
+  "nhl" | "nhlLeaders" | "leaders" | "teamLeaders" | "wildcard"
+> {
   if (persistedView === "wildcard") return "playoff";
   if (
     isStandingsNavigationView(persistedView) &&
     persistedView !== "nhl" &&
+    persistedView !== "nhlLeaders" &&
+    persistedView !== "leaders" &&
+    persistedView !== "teamLeaders" &&
     persistedView !== "wildcard"
   ) {
     return persistedView;
   }
   return "overall";
+}
+
+function resolveGshlLeadersView(
+  persistedView: string | null | undefined,
+): "leaders" | "teamLeaders" {
+  return persistedView === "teamLeaders" ? "teamLeaders" : "leaders";
 }
 
 export function buildSeasonHubHrefs({
@@ -54,7 +67,11 @@ export function buildSeasonHubHrefs({
     season,
   });
   const standings = buildStandingsNavigationHref("", {
-    view: resolveNonNhlStandingsView(persistedStandingsView),
+    view: resolveGshlStandingsView(persistedStandingsView),
+    season,
+  });
+  const leaders = buildStandingsNavigationHref("", {
+    view: resolveGshlLeadersView(persistedStandingsView),
     season,
   });
   const nhlSchedule = buildScheduleNavigationHref("", {
@@ -65,12 +82,25 @@ export function buildSeasonHubHrefs({
     view: "nhl",
     season,
   });
+  const nhlLeaders = buildStandingsNavigationHref("", {
+    view: "nhlLeaders",
+    season,
+  });
+
+  const nhl =
+    currentSection === "leaders"
+      ? nhlLeaders
+      : currentSection === "standings"
+        ? nhlStandings
+        : nhlSchedule;
 
   return {
     matchups,
     standings,
-    nhl: currentSection === "standings" ? nhlStandings : nhlSchedule,
+    leaders,
+    nhl,
     nhlSchedule,
     nhlStandings,
+    nhlLeaders,
   };
 }

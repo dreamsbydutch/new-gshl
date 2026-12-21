@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CalendarDays, Medal, Shield, Trophy } from "lucide-react";
 import { DesktopPageSeasonSelect } from "@gshl-components/nav/SeasonNavigation";
 import {
   useAppPathname,
@@ -11,15 +12,17 @@ import {
   useStandingsContextNavigation,
 } from "@gshl-hooks";
 import {
-  HorizontalToggle,
   PageContextNavigation,
-  SecondaryPageToolbar,
   TeamsToggle,
   TertiaryPageToolbar,
   WeeksToggle,
 } from "@gshl-nav";
 import { ScheduleSkeleton, StandingsSkeleton } from "@gshl-skeletons";
-import type { LabeledToggleOption, SeasonHubHrefs } from "@gshl-types";
+import type {
+  LabeledToggleOption,
+  SeasonHubHrefs,
+  SeasonHubSection,
+} from "@gshl-types";
 import {
   buildSeasonHubHrefs,
   cn,
@@ -27,68 +30,149 @@ import {
   resolveSeasonHubSection,
 } from "@gshl-utils";
 
-const NHL_SUB_VIEWS: LabeledToggleOption[] = [
-  { key: "schedule", label: "Schedule" },
-  { key: "standings", label: "Standings" },
-];
-
 const SCHEDULE_SUB_VIEWS: LabeledToggleOption[] = [
   { key: "week", label: "By week" },
   { key: "team", label: "By team" },
 ];
 
+const LEADERS_SUB_VIEWS: LabeledToggleOption[] = [
+  { key: "leaders", label: "Players" },
+  { key: "teamLeaders", label: "Teams" },
+];
+
+const NHL_SUB_VIEWS: LabeledToggleOption[] = [
+  { key: "schedule", label: "Schedule" },
+  { key: "standings", label: "Standings" },
+  { key: "leaders", label: "Leaders" },
+];
+
+const PRIMARY_SECTIONS = [
+  { key: "matchups", label: "Matchups", icon: CalendarDays },
+  { key: "standings", label: "Standings", icon: Trophy },
+  { key: "leaders", label: "Leaders", icon: Medal },
+  { key: "nhl", label: "NHL", icon: Shield },
+] as const;
+
+function SeasonPrimaryHeader({
+  activeSection,
+  hrefs,
+  subTabs,
+  activeSubTabKey,
+  subTabsLabel,
+  onSelectSubTab,
+}: {
+  activeSection: SeasonHubSection;
+  hrefs: SeasonHubHrefs;
+  subTabs: readonly LabeledToggleOption[];
+  activeSubTabKey: string | null;
+  subTabsLabel: string;
+  onSelectSubTab: (key: string) => void;
+}) {
+  return (
+    <PageContextNavigation
+      ariaLabel="Season navigation"
+      mobileRows={2}
+      className="border-b border-slate-200/90 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur"
+    >
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-2 py-2 sm:px-3">
+        <div className="grid min-w-0 flex-1 grid-cols-4 gap-1 rounded-xl bg-slate-100/90 p-1 lg:max-w-xl">
+          {PRIMARY_SECTIONS.map(({ key, label, icon: Icon }) => {
+            const active = activeSection === key;
+            const href = hrefs[key];
+            return (
+              <Link
+                key={key}
+                href={href}
+                scroll={false}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 sm:text-sm motion-reduce:transition-none",
+                  active
+                    ? "bg-slate-900 text-white shadow-xs"
+                    : "text-slate-600 hover:bg-white/70 hover:text-slate-950",
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "hidden h-3.5 w-3.5 shrink-0 sm:block",
+                    active ? "text-white" : "text-slate-500",
+                  )}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+        <DesktopPageSeasonSelect />
+      </div>
+      <div
+        role="group"
+        aria-label={subTabsLabel}
+        className="border-t border-slate-100 bg-slate-50/50"
+      >
+        <div className="no-scrollbar mx-auto flex max-w-6xl items-center justify-start gap-1 overflow-x-auto px-2 sm:justify-center sm:gap-2 sm:px-3">
+          {subTabs.map((tab) => {
+            const active = activeSubTabKey === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelectSubTab(tab.key)}
+                className={cn(
+                  "relative flex min-h-10 shrink-0 items-center justify-center border-b-2 px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 sm:px-4 sm:text-sm motion-reduce:transition-none",
+                  active
+                    ? "border-slate-900 font-semibold text-slate-950"
+                    : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
+                )}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </PageContextNavigation>
+  );
+}
+
 function ScheduleSectionShell({
   children,
+  activeSection,
   hrefs,
 }: {
   children: React.ReactNode;
+  activeSection: SeasonHubSection;
   hrefs: SeasonHubHrefs;
 }) {
   const navigation = useScheduleContextNavigation();
   const { router } = useAppRouter();
   const scheduleType = navigation.selectedView;
   const isNhl = scheduleType === "nhl";
-  const selectedScheduleType =
-    SCHEDULE_SUB_VIEWS.find((type) => type.key === scheduleType) ?? null;
 
   return (
     <>
-      <div
-        className="gshl-local-controls"
-        role="group"
-        aria-label={isNhl ? "NHL views" : "Matchup views"}
-      >
-        <div className="flex items-center lg:mx-auto lg:max-w-6xl lg:px-3">
-          <SecondaryPageToolbar className="text-center sm:justify-center">
-            {isNhl ? (
-              <HorizontalToggle<LabeledToggleOption>
-                items={NHL_SUB_VIEWS}
-                selectedItem={NHL_SUB_VIEWS[0] ?? null}
-                onSelect={(type) => {
-                  if (type.key === "standings") {
-                    router.push(hrefs.nhlStandings, { scroll: false });
-                  }
-                }}
-                getItemKey={(type) => type.key}
-                getItemLabel={(type) => type.label}
-                itemClassName="text-sm"
-              />
-            ) : (
-              <HorizontalToggle<LabeledToggleOption>
-                items={SCHEDULE_SUB_VIEWS}
-                selectedItem={selectedScheduleType}
-                onSelect={(type) =>
-                  navigation.selectView(type.key === "team" ? "team" : "week")
-                }
-                getItemKey={(type) => type.key}
-                getItemLabel={(type) => type.label}
-                itemClassName="text-sm"
-              />
-            )}
-          </SecondaryPageToolbar>
-          <DesktopPageSeasonSelect />
-        </div>
-        <TertiaryPageToolbar>
+      <SeasonPrimaryHeader
+        activeSection={activeSection}
+        hrefs={hrefs}
+        subTabs={isNhl ? NHL_SUB_VIEWS : SCHEDULE_SUB_VIEWS}
+        activeSubTabKey={isNhl ? "schedule" : scheduleType}
+        subTabsLabel={isNhl ? "NHL views" : "Matchup views"}
+        onSelectSubTab={(key) => {
+          if (isNhl) {
+            if (key === "standings") {
+              router.push(hrefs.nhlStandings, { scroll: false });
+            } else if (key === "leaders") {
+              router.push(hrefs.nhlLeaders, { scroll: false });
+            }
+            return;
+          }
+          navigation.selectView(key === "team" ? "team" : "week");
+        }}
+      />
+      <div className="border-b border-slate-200/80 bg-slate-50/70">
+        <TertiaryPageToolbar className="border-t-0">
           {scheduleType === "team" ? (
             <TeamsToggle
               seasonId={navigation.selectedSeasonId}
@@ -116,15 +200,19 @@ function ScheduleSectionShell({
 
 function StandingsSectionShell({
   children,
+  activeSection,
   hrefs,
 }: {
   children: React.ReactNode;
+  activeSection: SeasonHubSection;
   hrefs: SeasonHubHrefs;
 }) {
   const navigation = useStandingsContextNavigation();
   const { router } = useAppRouter();
   const selectedType = navigation.selectedView;
-  const isNhl = selectedType === "nhl";
+  const isNhl = selectedType === "nhl" || selectedType === "nhlLeaders";
+  const isLeaders =
+    selectedType === "leaders" || selectedType === "teamLeaders";
 
   const standingsTypes: LabeledToggleOption[] = [
     { key: "overall", label: "Overall" },
@@ -136,58 +224,67 @@ function StandingsSectionShell({
       : []),
   ];
 
-  const selectedStandingsType =
-    standingsTypes.find((type) => type.key === selectedType) ?? null;
+  const subTabs = isNhl
+    ? NHL_SUB_VIEWS
+    : isLeaders
+      ? LEADERS_SUB_VIEWS
+      : standingsTypes;
+
+  const activeSubTabKey = isNhl
+    ? selectedType === "nhlLeaders"
+      ? "leaders"
+      : "standings"
+    : selectedType;
+
+  const headingText = isNhl
+    ? selectedType === "nhlLeaders"
+      ? "NHL leaders"
+      : "NHL standings"
+    : isLeaders
+      ? "GSHL leaders"
+      : "Standings";
 
   return (
     <>
-      <div
-        className="gshl-local-controls"
-        role="group"
-        aria-label={isNhl ? "NHL views" : "Standings views"}
-      >
-        <div className="flex items-center lg:mx-auto lg:max-w-6xl lg:px-3">
-          <SecondaryPageToolbar className="text-center sm:justify-center">
-            {isNhl ? (
-              <HorizontalToggle<LabeledToggleOption>
-                items={NHL_SUB_VIEWS}
-                selectedItem={NHL_SUB_VIEWS[1] ?? null}
-                onSelect={(type) => {
-                  if (type.key === "schedule") {
-                    router.push(hrefs.nhlSchedule, { scroll: false });
-                  }
-                }}
-                getItemKey={(type) => type.key}
-                getItemLabel={(type) => type.label}
-                itemClassName="text-sm"
-              />
-            ) : (
-              <HorizontalToggle<LabeledToggleOption>
-                items={standingsTypes}
-                selectedItem={selectedStandingsType}
-                onSelect={(type) => {
-                  if (
-                    type.key === "overall" ||
-                    type.key === "conference" ||
-                    type.key === "power" ||
-                    type.key === "playoff" ||
-                    type.key === "awards"
-                  ) {
-                    navigation.selectView(type.key);
-                  }
-                }}
-                getItemKey={(type) => type.key}
-                getItemLabel={(type) => type.label}
-                itemClassName="text-sm"
-              />
-            )}
-          </SecondaryPageToolbar>
-          <DesktopPageSeasonSelect />
-        </div>
-      </div>
+      <SeasonPrimaryHeader
+        activeSection={activeSection}
+        hrefs={hrefs}
+        subTabs={subTabs}
+        activeSubTabKey={activeSubTabKey}
+        subTabsLabel={
+          isNhl
+            ? "NHL views"
+            : isLeaders
+              ? "Leaders views"
+              : "Standings views"
+        }
+        onSelectSubTab={(key) => {
+          if (isNhl) {
+            if (key === "schedule") {
+              router.push(hrefs.nhlSchedule, { scroll: false });
+            } else if (key === "standings") {
+              navigation.selectView("nhl");
+            } else if (key === "leaders") {
+              navigation.selectView("nhlLeaders");
+            }
+            return;
+          }
+          if (
+            key === "overall" ||
+            key === "conference" ||
+            key === "power" ||
+            key === "playoff" ||
+            key === "awards" ||
+            key === "leaders" ||
+            key === "teamLeaders"
+          ) {
+            navigation.selectView(key);
+          }
+        }}
+      />
       <main aria-labelledby="season-page-heading">
         <h1 id="season-page-heading" className="sr-only">
-          {isNhl ? "NHL standings" : "Standings"}
+          {headingText}
         </h1>
         {navigation.isReady ? children : <StandingsSkeleton />}
       </main>
@@ -219,41 +316,16 @@ export function SeasonHubLayout({ children }: { children: React.ReactNode }) {
     persistedStandingsView: selectedStandingsType,
   });
 
-  const sections = [
-    { key: "matchups", label: "Matchups", href: hrefs.matchups },
-    { key: "standings", label: "Standings", href: hrefs.standings },
-    { key: "nhl", label: "NHL", href: hrefs.nhl },
-  ] as const;
-
   return (
     <div className="font-varela">
-      <PageContextNavigation ariaLabel="Season sections">
-        <div className="no-scrollbar mx-auto flex max-w-6xl overflow-x-auto">
-          {sections.map((section) => {
-            const active = activeSection === section.key;
-            return (
-              <Link
-                key={section.key}
-                href={section.href}
-                scroll={false}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex min-h-11 min-w-max flex-1 items-center justify-center border-t-2 px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 lg:border-b-2 lg:border-t-0 lg:text-sm",
-                  active
-                    ? "border-slate-950 bg-slate-100 text-slate-950"
-                    : "border-transparent text-slate-600 hover:bg-slate-50",
-                )}
-              >
-                {section.label}
-              </Link>
-            );
-          })}
-        </div>
-      </PageContextNavigation>
       {isStandingsRoute ? (
-        <StandingsSectionShell hrefs={hrefs}>{children}</StandingsSectionShell>
+        <StandingsSectionShell activeSection={activeSection} hrefs={hrefs}>
+          {children}
+        </StandingsSectionShell>
       ) : (
-        <ScheduleSectionShell hrefs={hrefs}>{children}</ScheduleSectionShell>
+        <ScheduleSectionShell activeSection={activeSection} hrefs={hrefs}>
+          {children}
+        </ScheduleSectionShell>
       )}
     </div>
   );
