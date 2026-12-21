@@ -131,7 +131,7 @@ export function NHLStandings() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-3 py-5">
+    <div className="mx-auto max-w-5xl space-y-4 px-3 py-3">
       {data?.isPreseason && (
         <p className="text-center text-xs text-slate-500">
           Preseason · Regular-season totals start at zero.

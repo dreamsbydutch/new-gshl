@@ -120,20 +120,15 @@ export function NHLLeaders() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 px-3 py-5">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
-            {selectedSeason?.name ?? "NHL"} Official Stats
-          </p>
-          <h2 className="mt-0.5 text-lg font-bold text-slate-950">
-            Top {MAX_LEADERS} NHL scoring leaders
-          </h2>
-        </div>
+    <div className="mx-auto max-w-6xl space-y-3 px-3 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+        <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+          {selectedSeason?.name ?? "NHL"} NHL Top {MAX_LEADERS}
+        </h2>
         <div
           role="group"
           aria-label="Filter NHL leaders"
-          className="inline-flex rounded-xl bg-slate-100 p-1"
+          className="inline-flex rounded-lg bg-slate-100 p-0.5"
         >
           {(
             [
@@ -149,7 +144,7 @@ export function NHLLeaders() {
                 aria-pressed={active}
                 onClick={() => handleGroupChange(key)}
                 className={cn(
-                  "min-h-8 rounded-lg px-3 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
+                  "min-h-7 rounded-md px-3 py-0.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
                   active
                     ? "bg-slate-900 text-white shadow-xs"
                     : "text-slate-600 hover:text-slate-950",
