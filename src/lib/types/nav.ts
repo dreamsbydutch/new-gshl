@@ -47,6 +47,7 @@ export type LockerRoomNavigationView =
   | "overview"
   | "roster"
   | "salary"
+  | "capHistory"
   | "history"
   | "trophy"
   | "recordbook"

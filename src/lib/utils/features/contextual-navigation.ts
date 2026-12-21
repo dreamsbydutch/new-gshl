@@ -36,6 +36,7 @@ export const LOCKER_ROOM_NAVIGATION_VIEWS = [
   "overview",
   "roster",
   "salary",
+  "capHistory",
   "history",
   "trophy",
   "recordbook",

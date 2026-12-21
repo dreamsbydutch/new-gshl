@@ -7,10 +7,16 @@ import { LockerRoomSkeleton } from "@gshl-skeletons";
 import { cn } from "@gshl-utils";
 
 const SECTIONS = [
-  { key: "roster", label: "Roster & cap", icon: Shirt },
-  { key: "tradeBlock", label: "Trade block", icon: ArrowLeftRight },
+  { key: "roster", label: "Roster", icon: Shirt },
+  { key: "tradeBlock", label: "Trades", icon: ArrowLeftRight },
   { key: "draft", label: "Draft", icon: ListOrdered },
   { key: "history", label: "History", icon: History },
+] as const;
+
+const ROSTER_TABS = [
+  { key: "roster", label: "Lineup" },
+  { key: "salary", label: "Contracts" },
+  { key: "capHistory", label: "Cap history" },
 ] as const;
 
 const HISTORY_TABS = [
@@ -21,27 +27,28 @@ const HISTORY_TABS = [
 
 export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
   const navigation = useLockerRoomContextNavigation();
-  const isHistory = HISTORY_TABS.some(
-    ({ key }) => key === navigation.selectedView,
-  );
+  const normalizedView =
+    navigation.selectedView === "overview" ? "roster" : navigation.selectedView;
+  const isRoster = ROSTER_TABS.some(({ key }) => key === normalizedView);
+  const isHistory = HISTORY_TABS.some(({ key }) => key === normalizedView);
+  const subTabs = isRoster ? ROSTER_TABS : isHistory ? HISTORY_TABS : null;
 
   return (
     <div className="font-varela">
       <PageContextNavigation
         ariaLabel="Team sections"
-        mobileRows={isHistory ? 2 : 1}
+        mobileRows={subTabs ? 2 : 1}
         className="border-b border-slate-200/90 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur"
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1 sm:px-3">
           <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 rounded-lg bg-slate-100/90 p-0.5 lg:max-w-lg">
             {SECTIONS.map(({ key, label, icon: Icon }) => {
               const active =
-                key === "history"
-                  ? isHistory
-                  : navigation.selectedView === key ||
-                    (key === "roster" &&
-                      (navigation.selectedView === "overview" ||
-                        navigation.selectedView === "salary"));
+                key === "roster"
+                  ? isRoster
+                  : key === "history"
+                    ? isHistory
+                    : normalizedView === key;
               return (
                 <button
                   key={key}
@@ -68,15 +75,15 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
             })}
           </div>
         </div>
-        {isHistory ? (
+        {subTabs ? (
           <div
             role="group"
-            aria-label="Team history views"
+            aria-label={isRoster ? "Roster views" : "Team history views"}
             className="border-t border-slate-100 bg-slate-50/60"
           >
             <div className="no-scrollbar mx-auto flex max-w-6xl items-center justify-start gap-0.5 overflow-x-auto px-2 sm:justify-center sm:gap-1.5 sm:px-3">
-              {HISTORY_TABS.map(({ key, label }) => {
-                const active = navigation.selectedView === key;
+              {subTabs.map(({ key, label }) => {
+                const active = normalizedView === key;
                 return (
                   <button
                     key={key}
