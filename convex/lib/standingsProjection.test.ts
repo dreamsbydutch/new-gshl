@@ -503,7 +503,7 @@ test("standings detail resolves home wins, home losses, and streaks on modern vs
     homeModern.previousGames.map((game) => [game.resultLabel, game.resultTone]),
     [
       ["W 7-3", "win"],
-      ["HW 5-5", "win"],
+      ["W 5-5", "win"],
       ["W 6-4", "win"],
     ],
   );
@@ -525,7 +525,7 @@ test("standings detail resolves home wins, home losses, and streaks on modern vs
     awayModern.previousGames.map((game) => [game.resultLabel, game.resultTone]),
     [
       ["L 3-7", "loss"],
-      ["HL 5-5", "loss"],
+      ["L 5-5", "loss"],
       ["L 4-6", "loss"],
     ],
   );

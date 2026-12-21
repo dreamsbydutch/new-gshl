@@ -1,4 +1,4 @@
-export type MatchupOutcomeCode = "W" | "HW" | "L" | "HL" | "T";
+export type MatchupOutcomeCode = "W" | "L" | "T";
 export type MatchupStreakResult = "W" | "L" | "T";
 
 export interface TeamMatchupOutcome {
@@ -17,8 +17,8 @@ function isFiniteScore(value: number | null | undefined): value is number {
  * Resolves a completed matchup outcome from one team's perspective.
  *
  * Under modern GSHL rules (`usesLegacyTies !== true`) and in all playoff
- * rounds, equal scores are awarded to the home team as a Home Win (`HW`) and
- * to the away team as a Home Loss (`HL`). Both count toward W/L streaks.
+ * rounds, equal scores are awarded to the home team as a win (`W`) and to the
+ * away team as a loss (`L`). Both count toward W/L streaks.
  */
 export function resolveTeamMatchupOutcome(input: {
   isHome: boolean;
@@ -46,8 +46,8 @@ export function resolveTeamMatchupOutcome(input: {
       return { code: "T", resultTone: "tie", streakResult: "T" };
     }
     return input.isHome
-      ? { code: "HW", resultTone: "win", streakResult: "W" }
-      : { code: "HL", resultTone: "loss", streakResult: "L" };
+      ? { code: "W", resultTone: "win", streakResult: "W" }
+      : { code: "L", resultTone: "loss", streakResult: "L" };
   }
 
   if (input.tie === true) {
@@ -55,8 +55,8 @@ export function resolveTeamMatchupOutcome(input: {
       return { code: "T", resultTone: "tie", streakResult: "T" };
     }
     return input.isHome
-      ? { code: "HW", resultTone: "win", streakResult: "W" }
-      : { code: "HL", resultTone: "loss", streakResult: "L" };
+      ? { code: "W", resultTone: "win", streakResult: "W" }
+      : { code: "L", resultTone: "loss", streakResult: "L" };
   }
 
   const teamWon = input.isHome
@@ -122,7 +122,7 @@ export function normalizeStandingsGameContext<
     return {
       ...game,
       resultTone: "win",
-      resultLabel: `HW${scoreSuffix}`,
+      resultLabel: `W${scoreSuffix}`,
     };
   }
 
@@ -130,7 +130,7 @@ export function normalizeStandingsGameContext<
     return {
       ...game,
       resultTone: "loss",
-      resultLabel: `HL${scoreSuffix}`,
+      resultLabel: `L${scoreSuffix}`,
     };
   }
 

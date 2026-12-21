@@ -145,7 +145,7 @@ void test("buildStandingsTeamGames returns the three latest finals and available
     [
       ["W1", "Bears", "W 7-4", "win"],
       ["W2", "Comets", "L 6-8", "loss"],
-      ["W3", "Comets", "HW 9-9", "win"],
+      ["W3", "Comets", "W 9-9", "win"],
     ],
   );
   const awayEqualResult = buildStandingsTeamGames(
@@ -162,7 +162,7 @@ void test("buildStandingsTeamGames returns the three latest finals and available
     ]),
     [
       ["W2", "W 8-6", "win"],
-      ["W3", "HL 9-9", "loss"],
+      ["W3", "L 9-9", "loss"],
     ],
   );
   const legacyResult = buildStandingsTeamGames(
@@ -206,7 +206,7 @@ void test("buildStandingsTeamGames returns the three latest finals and available
       venueLabel: "v",
       opponentLogoUrl: null,
       opponentName: "Comets",
-      resultLabel: "HW 9-9",
+      resultLabel: "W 9-9",
       resultTone: "win",
       weekLabel: "W3",
     },
@@ -231,7 +231,7 @@ void test("buildStandingsTeamGames returns the three latest finals and available
       venueLabel: "@",
       opponentLogoUrl: null,
       opponentName: "Aurora",
-      resultLabel: "HL 9-9",
+      resultLabel: "L 9-9",
       resultTone: "loss",
       weekLabel: "W3",
     },
