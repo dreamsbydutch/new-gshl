@@ -17,8 +17,8 @@ export function GlobalSeasonSelectFallback({
     <Skeleton
       aria-hidden="true"
       className={cn(
-        "h-8 rounded-lg",
-        placement === "mobile" ? "w-16 bg-slate-200" : "w-16 sm:w-20",
+        "h-7 rounded-md sm:h-8",
+        placement === "mobile" ? "w-[4.75rem] bg-slate-200" : "w-[4.75rem]",
       )}
     />
   );
@@ -58,10 +58,10 @@ export function GlobalSeasonSelect({
           value={selectedSeason.id}
           onChange={(event) => onSelectSeason(event.target.value)}
           className={cn(
-            "h-8 w-16 rounded-lg border px-2 pr-5 text-xs font-bold tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 sm:w-[4.75rem] sm:rounded-md sm:bg-white sm:pr-6 sm:font-semibold sm:shadow-sm motion-reduce:transition-none",
+            "h-7 w-auto min-w-[4.75rem] rounded-md border px-2.5 pr-7 text-xs font-semibold tabular-nums outline-none transition-colors focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 sm:h-8 sm:bg-white sm:shadow-sm motion-reduce:transition-none",
             isHistoricalSeason
               ? "border-amber-400 bg-amber-50 text-amber-950"
-              : "border-slate-200 bg-slate-100/90 text-slate-900 sm:border-slate-300 sm:text-slate-800",
+              : "border-slate-300 bg-white text-slate-900 sm:text-slate-800",
           )}
         >
           {options.map((season) => (
@@ -77,7 +77,7 @@ export function GlobalSeasonSelect({
           aria-label={`Return to ${currentSeason.name}`}
           title={`Return to ${currentSeason.name}`}
           onClick={() => onSelectSeason(currentSeason.id)}
-          className="grid h-8 w-7 shrink-0 place-items-center rounded-md text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-1 sm:w-8 motion-reduce:transition-none"
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-amber-900 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-1 sm:h-8 sm:w-8 motion-reduce:transition-none"
         >
           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
         </button>

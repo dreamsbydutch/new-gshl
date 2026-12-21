@@ -74,8 +74,8 @@ function SeasonPrimaryHeader({
       mobileRows={2}
       className="border-b border-slate-200/90 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur"
     >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-1.5 px-2 py-1 sm:gap-2 sm:px-3">
-        <div className="flex min-w-0 flex-1 items-center gap-0.5 rounded-lg bg-slate-100/90 p-0.5 sm:grid sm:grid-cols-4 lg:max-w-lg">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1 sm:px-3">
+        <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 rounded-lg bg-slate-100/90 p-0.5 lg:max-w-lg">
           {PRIMARY_SECTIONS.map(({ key, label, icon: Icon }) => {
             const active = activeSection === key;
             const href = hrefs[key];
@@ -86,7 +86,7 @@ function SeasonPrimaryHeader({
                 scroll={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-8 flex-auto items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
+                  "flex min-h-8 items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
                   active
                     ? "bg-slate-900 text-white shadow-xs"
                     : "text-slate-600 hover:bg-white/70 hover:text-slate-950",
@@ -104,33 +104,40 @@ function SeasonPrimaryHeader({
             );
           })}
         </div>
-        <DesktopPageSeasonSelect />
+        <div className="hidden shrink-0 lg:block">
+          <DesktopPageSeasonSelect />
+        </div>
       </div>
       <div
         role="group"
         aria-label={subTabsLabel}
         className="border-t border-slate-100 bg-slate-50/60"
       >
-        <div className="no-scrollbar mx-auto flex max-w-6xl items-center justify-start gap-0.5 overflow-x-auto px-2 sm:justify-center sm:gap-1.5 sm:px-3">
-          {subTabs.map((tab) => {
-            const active = activeSubTabKey === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onSelectSubTab(tab.key)}
-                className={cn(
-                  "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 sm:px-3.5 motion-reduce:transition-none",
-                  active
-                    ? "border-slate-900 font-semibold text-slate-950"
-                    : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
-                )}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 sm:px-3">
+          <div className="no-scrollbar flex min-w-0 flex-1 items-center justify-start gap-0.5 overflow-x-auto sm:gap-1.5 lg:justify-center">
+            {subTabs.map((tab) => {
+              const active = activeSubTabKey === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onSelectSubTab(tab.key)}
+                  className={cn(
+                    "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 sm:px-3.5 motion-reduce:transition-none",
+                    active
+                      ? "border-slate-900 font-semibold text-slate-950"
+                      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="shrink-0 border-l border-slate-200/80 py-0.5 pl-2 lg:hidden">
+            <DesktopPageSeasonSelect />
+          </div>
         </div>
       </div>
     </PageContextNavigation>
