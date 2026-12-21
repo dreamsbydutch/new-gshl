@@ -1,3 +1,7 @@
+import {
+  calculateMatchupStreak,
+  resolveTeamMatchupOutcome,
+} from "../../src/lib/utils/domain/matchup-outcome";
 import { matchupWindow } from "../../src/lib/utils/domain/matchup-window";
 import { formatWeekLabel } from "../../src/lib/utils/domain/week-label";
 import type {
@@ -42,6 +46,9 @@ type StandingsMatchupSource = {
   awayRank?: number | null;
   homeScore?: number | null;
   awayScore?: number | null;
+  homeWin?: boolean | null;
+  awayWin?: boolean | null;
+  tie?: boolean | null;
   isComplete?: boolean | null;
 };
 
@@ -335,6 +342,7 @@ function projectGame(
   opponentById: ReadonlyMap<string, StandingsOpponentSource>,
   teamStats: readonly StandingsTeamStatSource[],
   currentWeekId?: string,
+  usesLegacyTies = false,
 ): StandingsTeamGameContext {
   const isHome = String(matchup.homeTeamId) === teamId;
   const opponentId = String(isHome ? matchup.awayTeamId : matchup.homeTeamId);
@@ -346,17 +354,21 @@ function projectGame(
   let resultTone: StandingsTeamGameContext["resultTone"] = "upcoming";
 
   if (matchup.isComplete) {
-    if (!hasScore || teamScore === opponentScore) {
-      resultTone = "tie";
-    } else {
-      resultTone = teamScore > opponentScore ? "win" : "loss";
-    }
-
-    const resultPrefix =
-      resultTone === "win" ? "W" : resultTone === "loss" ? "L" : "T";
-    resultLabel = hasScore
-      ? `${resultPrefix} ${teamScore}-${opponentScore}`
-      : "Final";
+    const outcome = resolveTeamMatchupOutcome({
+      isHome,
+      teamScore,
+      opponentScore,
+      gameType: matchup.gameType,
+      usesLegacyTies,
+      homeWin: matchup.homeWin,
+      awayWin: matchup.awayWin,
+      tie: matchup.tie,
+    });
+    resultTone = outcome.resultTone;
+    resultLabel =
+      hasScore && outcome.code
+        ? `${outcome.code} ${teamScore}-${opponentScore}`
+        : (outcome.code ?? "Final");
   }
 
   const rank = matchup.isComplete
@@ -407,10 +419,69 @@ function projectTopPlayers(
   });
 }
 
+function calculateStandingsTeamStreak(
+  teamId: string,
+  matchups: readonly StandingsMatchupSource[],
+  weeks: readonly StandingsWeekSource[],
+  usesLegacyTies = false,
+): string | null {
+  const weekById = new Map(weeks.map((week) => [String(week._id), week]));
+  const completedRegularSeason = matchups
+    .filter((matchup) => {
+      if (!matchup.isComplete) return false;
+      if (
+        String(matchup.homeTeamId) !== teamId &&
+        String(matchup.awayTeamId) !== teamId
+      ) {
+        return false;
+      }
+      const week = weekById.get(String(matchup.weekId));
+      if (week?.weekType === "PO") return false;
+      if (
+        matchup.gameType === "QF" ||
+        matchup.gameType === "SF" ||
+        matchup.gameType === "F" ||
+        matchup.gameType === "LT"
+      ) {
+        return false;
+      }
+      return true;
+    })
+    .sort((left, right) => {
+      const leftWeekNum =
+        Number(weekById.get(String(left.weekId))?.weekNum) ||
+        Number.MAX_SAFE_INTEGER;
+      const rightWeekNum =
+        Number(weekById.get(String(right.weekId))?.weekNum) ||
+        Number.MAX_SAFE_INTEGER;
+      return leftWeekNum - rightWeekNum || left._id.localeCompare(right._id);
+    });
+
+  const results = completedRegularSeason.flatMap((matchup) => {
+    const isHome = String(matchup.homeTeamId) === teamId;
+    const outcome = resolveTeamMatchupOutcome({
+      isHome,
+      teamScore: isHome ? matchup.homeScore : matchup.awayScore,
+      opponentScore: isHome ? matchup.awayScore : matchup.homeScore,
+      gameType: matchup.gameType,
+      usesLegacyTies,
+      homeWin: matchup.homeWin,
+      awayWin: matchup.awayWin,
+      tie: matchup.tie,
+    });
+    return outcome.streakResult ? [outcome.streakResult] : [];
+  });
+
+  const streak = calculateMatchupStreak(results);
+  return streak || null;
+}
+
 export function projectStandingsTeamDetail(options: {
   teamId: string;
   today?: string;
   seasonEnd?: string | number | null;
+  usesLegacyTies?: boolean | null;
+  seasonMatchups?: readonly StandingsMatchupSource[];
   owner: StandingsOwnerSource | null;
   conference: StandingsConferenceSource | null;
   teamStats: readonly StandingsTeamStatSource[];
@@ -431,6 +502,7 @@ export function projectStandingsTeamDetail(options: {
     teamStats,
     weeks,
   } = options;
+  const usesLegacyTies = options.usesLegacyTies === true;
   const selectedStats = teamStats.find(
     (row) => String(row.gshlTeamId) === teamId,
   );
@@ -467,7 +539,14 @@ export function projectStandingsTeamDetail(options: {
       opponentById,
       teamStats,
       currentWeek?._id,
+      usesLegacyTies,
     ),
+  );
+  const streak = calculateStandingsTeamStreak(
+    teamId,
+    options.seasonMatchups ?? matchups,
+    weeks,
+    usesLegacyTies,
   );
 
   return {
@@ -505,6 +584,7 @@ export function projectStandingsTeamDetail(options: {
     previousGames: games.filter(
       (game) => game.isComplete && game.id !== currentId,
     ),
+    streak,
     topPlayers: projectTopPlayers(playerTotals, players),
     upcomingGames: games.filter(
       (game) => !game.isComplete && game.id !== currentId,

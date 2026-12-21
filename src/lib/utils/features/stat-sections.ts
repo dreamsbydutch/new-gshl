@@ -19,9 +19,9 @@ const sections = {
     "playersUsed",
   ],
   skater: ["G", "A", "P", "PPP", "SOG", "HIT", "BLK"],
-  goalie: ["W", "GAA", "SVP", "SV%"],
+  goalie: ["W", "GA", "GAA", "SV", "SA", "SVP", "SV%"],
   legacy: ["PM", "+/-", "+/−", "PIM", "PPG"],
-  saves: ["GA", "SV", "SA", "SO", "QS", "RBS"],
+  saves: ["SO", "QS", "RBS"],
   time: ["TOI", "TOI/G"],
   management: ["MS", "BS", "ADD", "Adds"],
   availability: ["MG", "IR", "IRplus", "IR+"],
@@ -56,12 +56,17 @@ const byKey = new Map(
   ),
 );
 
+const goalieOrder = new Map(
+  sections.goalie.map((k, index) => [k.toUpperCase(), index] as const),
+);
+
 export function statGroup(key: string) {
   return byKey.get(key.toUpperCase());
 }
 
 // Keep labels and actions in place. Sort only display columns, retaining the
-// original order inside each section and a trailing rating when present.
+// original order inside each section (and canonical W GA GAA SV SA SV% order
+// for goalie stats) and a trailing rating when present.
 export function groupStats<T>(
   columns: readonly T[],
   key: (column: T) => string,
@@ -71,7 +76,15 @@ export function groupStats<T>(
   function flush() {
     for (const group of Object.keys(sections)) {
       const members = groups.get(group);
-      if (members) result.push(...members);
+      if (!members) continue;
+      if (group === "goalie") {
+        members.sort(
+          (a, b) =>
+            (goalieOrder.get(key(a).toUpperCase()) ?? 99) -
+            (goalieOrder.get(key(b).toUpperCase()) ?? 99),
+        );
+      }
+      result.push(...members);
     }
     groups.clear();
   }

@@ -84,6 +84,7 @@ export * from "./draft-hub";
 export * from "./matchup";
 export * from "./playoff-bracket";
 export * from "./season";
+export * from "./season-leaders";
 export * from "./team";
 export * from "./team-history";
 export * from "./team-schedule";

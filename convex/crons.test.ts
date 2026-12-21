@@ -33,11 +33,12 @@ for (const [enabled, scheduling] of [
       { schedule: Record<string, number | string> }
     >;
     const shouldRegister = enabled === "true" && scheduling !== "false";
-    assert.equal(Object.keys(jobs).length, shouldRegister ? 6 : 0);
+    assert.equal(Object.keys(jobs).length, shouldRegister ? 7 : 0);
     if (shouldRegister) {
       assert.ok(jobs["publish due GSHL Weekly editions"]);
       assert.ok(jobs["deliver due notifications"]);
       assert.ok(jobs["resolve due UFA offer groups"]);
+      assert.ok(jobs["sync NHL player bios"]);
       for (const name of [
         "dispatch due job schedules",
         "resolve due UFA offer groups",

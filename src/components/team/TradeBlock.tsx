@@ -36,6 +36,7 @@ import { contractOutlook } from "@gshl-utils/features/contract-outlook";
 import {
   filterTradeAssets,
   formatContractTermLabel,
+  getTradeBlockPerspective,
   isTradePlayer,
   tradeBlockFilterOptions,
 } from "@gshl-utils/features/trade-block";
@@ -44,8 +45,10 @@ import { TradeBuilderDialog } from "./TradeBuilderDialog";
 
 export function TradeBlock({
   currentTeam,
+  mode = "all",
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
+  mode?: "all" | "league" | "myBlock";
 }) {
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
@@ -80,7 +83,23 @@ export function TradeBlock({
         ))}
       </div>
     );
-  const rows = filterTradeAssets(listings, { query: search, group: position });
+  const perspective = getTradeBlockPerspective(
+    listings,
+    currentTeam.ownerId,
+    viewer,
+    canManage,
+    market.data.isCommissioner,
+  );
+  const scopedListings =
+    mode === "myBlock"
+      ? perspective.teamListings
+      : mode === "league"
+        ? perspective.leagueListings
+        : listings;
+  const rows = filterTradeAssets(scopedListings, {
+    query: search,
+    group: position,
+  });
   const target = listings.find((row) => row.listingId === dialog?.listingId);
   const viewerTeamName = viewerTeam?.name ?? currentTeam.name ?? "Your team";
   async function remove(row: TradeAsset) {
@@ -103,25 +122,29 @@ export function TradeBlock({
     >
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="trade-block-heading" className="text-lg font-semibold">
-          Trade block{" "}
+          {mode === "myBlock" ? "My block" : "Trade block"}{" "}
           <span className="text-sm font-normal text-slate-500">
-            {listings.length}
+            {scopedListings.length}
           </span>
         </h2>
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setDialog({ mode: "trade" })}
-            >
-              <ArrowLeftRight size={15} />
-              Build trade
-            </Button>
-            <Button size="sm" onClick={() => setDialog({ mode: "add" })}>
-              <Plus size={16} />
-              Add to block
-            </Button>
+            {mode !== "myBlock" && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setDialog({ mode: "trade" })}
+              >
+                <ArrowLeftRight size={15} />
+                Build trade
+              </Button>
+            )}
+            {mode !== "league" && (
+              <Button size="sm" onClick={() => setDialog({ mode: "add" })}>
+                <Plus size={16} />
+                Add to block
+              </Button>
+            )}
           </div>
         )}
       </header>
@@ -211,9 +234,15 @@ export function TradeBlock({
         />
       ) : (
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">
-          {listings.length
+          {scopedListings.length
             ? "No listings match these filters."
-            : "No players or picks are on the trade block yet."}
+            : mode === "myBlock"
+              ? perspective.canManageTeam
+                ? "No players or picks are on your trade block yet."
+                : `${currentTeam.name} has no players or picks listed.`
+              : mode === "league"
+                ? "No other teams have listed players or picks yet."
+                : "No players or picks are on the trade block yet."}
         </p>
       )}
       {dialog && canManage && dialog.mode === "trade" && (

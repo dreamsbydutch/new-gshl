@@ -3,13 +3,7 @@ import {
   resolveMatchupBackHref,
 } from "./contextual-navigation";
 
-export type AppShellNavId =
-  | "home"
-  | "schedule"
-  | "standings"
-  | "rulebook"
-  | "lockerroom"
-  | "more";
+export type AppShellNavId = "home" | "season" | "league" | "lockerroom";
 
 export interface AppShellRouteContext {
   title: string;
@@ -53,7 +47,7 @@ export function getAppShellRouteContext(
           : "Back to Matchups";
     return {
       title: "Matchup",
-      activeNavId: query.from === "lockerroom" ? "lockerroom" : "schedule",
+      activeNavId: query.from === "lockerroom" ? "lockerroom" : "season",
       backHref,
       backLabel,
     };
@@ -62,7 +56,7 @@ export function getAppShellRouteContext(
   if (pathname.startsWith("/headlines/")) {
     return {
       title: "League news",
-      activeNavId: "more",
+      activeNavId: "league",
       backHref: "/headlines",
       backLabel: "Back to League news",
     };
@@ -71,7 +65,7 @@ export function getAppShellRouteContext(
   if (pathname === "/leagueoffice/mock-draft") {
     return {
       title: "Mock draft",
-      activeNavId: "more",
+      activeNavId: "league",
       backHref: "/stats",
       backLabel: "Back to Stats",
     };
@@ -80,7 +74,7 @@ export function getAppShellRouteContext(
   if (pathname === "/draft/my-team") {
     return {
       title: "Draft: My Team",
-      activeNavId: "more",
+      activeNavId: "league",
       backHref: "/draft",
       backLabel: "Back to Draft Board",
     };
@@ -89,7 +83,7 @@ export function getAppShellRouteContext(
   if (pathname === "/draft/teams" || pathname.startsWith("/draft/teams/")) {
     return {
       title: "Draft: Teams",
-      activeNavId: "more",
+      activeNavId: "league",
       backHref: "/draft",
       backLabel: "Back to Draft Board",
     };
@@ -101,27 +95,38 @@ export function getAppShellRouteContext(
     return { title: "League activity", activeNavId: "home" };
   if (pathname === "/") return { title: "Home", activeNavId: "home" };
   if (isRoute(pathname, "/schedule")) {
-    return { title: "Matchups", activeNavId: "schedule" };
+    return { title: "Matchups", activeNavId: "season" };
   }
   if (isRoute(pathname, "/standings")) {
-    return { title: "Standings", activeNavId: "standings" };
+    const view = readContextualNavigationQuery(search).view;
+    return {
+      title:
+        view === "leaders" || view === "teamLeaders"
+          ? "Leaders"
+          : view === "nhlLeaders"
+            ? "NHL Leaders"
+            : view === "nhl"
+              ? "NHL Standings"
+              : "Standings",
+      activeNavId: "season",
+    };
   }
   if (isRoute(pathname, "/records")) {
-    return { title: "Records", activeNavId: "more" };
+    return { title: "Records", activeNavId: "league" };
   }
   if (isRoute(pathname, "/lockerroom")) {
     return { title: "My Team", activeNavId: "lockerroom" };
   }
   if (isRoute(pathname, "/headlines")) {
-    return { title: "League news", activeNavId: "more" };
+    return { title: "League news", activeNavId: "league" };
   }
   if (isRoute(pathname, "/rulebook") || isRoute(pathname, "/rules")) {
-    return { title: "Rulebook", activeNavId: "rulebook" };
+    return { title: "Rulebook", activeNavId: "league" };
   }
   if (isRoute(pathname, "/league"))
-    return { title: "League", activeNavId: "more" };
+    return { title: "League", activeNavId: "league" };
   if (isRoute(pathname, "/stats") || isRoute(pathname, "/players"))
-    return { title: "Stats", activeNavId: "more" };
+    return { title: "Stats", activeNavId: "league" };
   if (isRoute(pathname, "/leagueoffice")) {
     const view = readContextualNavigationQuery(search).view;
     return {
@@ -135,26 +140,26 @@ export function getAppShellRouteContext(
               : view === "confBattle"
                 ? "Conference challenge"
                 : "Draft classes",
-      activeNavId: "more",
+      activeNavId: "league",
     };
   }
   if (pathname.startsWith("/nhl/matchup/"))
     return {
       title: "NHL matchup",
-      activeNavId: "schedule",
+      activeNavId: "season",
       backHref: "/schedule?view=nhl",
       backLabel: "Back to NHL schedule",
     };
   if (isRoute(pathname, "/notifications"))
-    return { title: "Notifications", activeNavId: "more" };
+    return { title: "Notifications", activeNavId: "league" };
   if (isRoute(pathname, "/admin")) {
-    return { title: "Admin", activeNavId: "more" };
+    return { title: "Admin", activeNavId: "league" };
   }
   if (pathname === "/nhl") {
-    return { title: "NHL Explorer", activeNavId: "more" };
+    return { title: "NHL Explorer", activeNavId: "league" };
   }
   if (isRoute(pathname, "/draft") || isRoute(pathname, "/draftboard")) {
-    return { title: "Draft hub", activeNavId: "more" };
+    return { title: "Draft hub", activeNavId: "league" };
   }
   if (isRoute(pathname, "/signin")) {
     return { title: "Sign in", activeNavId: null };
