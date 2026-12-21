@@ -86,7 +86,7 @@ function SeasonPrimaryHeader({
                 scroll={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-8 flex-1 items-center justify-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 sm:px-2 sm:text-xs motion-reduce:transition-none",
+                  "flex min-h-8 flex-auto items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
                   active
                     ? "bg-slate-900 text-white shadow-xs"
                     : "text-slate-600 hover:bg-white/70 hover:text-slate-950",

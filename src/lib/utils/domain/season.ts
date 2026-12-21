@@ -532,6 +532,24 @@ export function toSeasonSummary(
 }
 
 /**
+ * Formats a season label as its four-digit end year (e.g. "2026-27" -> "2027").
+ */
+export function formatSeasonEndYear(
+  season: Pick<SeasonSummary, "name" | "year">,
+): string {
+  const trimmed = season.name.trim();
+  const shortSpan = /^(\d{4})\s*[-–/]\s*(\d{2})$/.exec(trimmed);
+  if (shortSpan) {
+    return String(Number(shortSpan[1]) + 1);
+  }
+  const fullSpan = /^(\d{4})\s*[-–/]\s*(\d{4})$/.exec(trimmed);
+  if (fullSpan?.[2]) {
+    return fullSpan[2];
+  }
+  return String(season.year);
+}
+
+/**
  * Checks whether a season may be selected from season navigation.
  *
  * Season zero is a sentinel and is never selectable. Future seasons become
