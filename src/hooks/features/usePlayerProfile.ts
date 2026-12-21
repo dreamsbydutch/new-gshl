@@ -1,10 +1,12 @@
 "use client";
-import { useLeagueToday } from "./useLeagueToday";
 
 import { overviewSeasonGP } from "@gshl-utils/features/nhl-player-profile";
 import { useTeams } from "../main/useTeam";
 import { useContracts } from "../main/useContract";
-import { isPlayingContract } from "@gshl-utils/domain/contracts";
+import {
+  getTorontoDate,
+  isPlayingContract,
+} from "@gshl-utils/domain/contracts";
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { useNHLResource } from "../main/useNHL";
 import { rollingRanksSchema } from "@gshl-utils/features/nhl-period-ranks";
@@ -81,7 +83,7 @@ export function usePlayerProfile(
   const regularSeason = season
     ? (Number(season.year) - 1) * 10000 + Number(season.year)
     : undefined;
-  const today = useLeagueToday();
+  const today = getTorontoDate();
   const contracts = useContracts({
     enabled: tab === "overview",
     filters: { playerIds: [playerId] },
@@ -142,10 +144,7 @@ export function usePlayerProfile(
         )
       : null;
   const periodUrl =
-    tab === "overview" &&
-    player?.nhlApiId &&
-    regularSeason &&
-    (player.isActive || !season?.isActive)
+    tab === "overview" && player?.nhlApiId && regularSeason
       ? `/api/nhl/period-ranks?player=${player.nhlApiId}&season=${regularSeason}&group=${storedSnapshot?.position ?? player.posGroup}`
       : null;
   const base = periodUrl && `${periodUrl}&end=${through}`;

@@ -14,13 +14,15 @@ import {
 } from "@gshl-utils/features/team-roster";
 import { compareRosterTalent } from "@gshl-utils/features/best-ball-roster";
 import { useLeagueToday } from "./useLeagueToday";
+import { toIsoDateOnly } from "@gshl-utils/core/date";
+import { leagueDay } from "@gshl-utils/core/league-day";
 import { useTeamRosterData } from "./useTeamRosterData";
 
 export function useTeamRosterView(
   options: UseTeamRosterDataOptions & { showContractIcons?: boolean } = {},
 ) {
   const rosterData = useTeamRosterData(options);
-  const cards = useRosterCardData(options);
+  const cards = useRosterCardData(options, toIsoDateOnly);
   return {
     ...rosterData,
     ...cards,
@@ -51,6 +53,7 @@ export function useBestBallRosterView(options: TeamRosterProps) {
 
 function useRosterCardData(
   options: UseTeamRosterDataOptions & { showContractIcons?: boolean },
+  formatDate: (date: Date) => string = leagueDay,
 ) {
   const { data: nhlTeams = [], isLoading: nhlTeamsLoading } = useNHLTeams();
 
@@ -65,7 +68,7 @@ function useRosterCardData(
     [nhlTeams],
   );
 
-  const today = useLeagueToday();
+  const today = useLeagueToday(formatDate);
   const signedContracts = useMemo(
     () =>
       getSignedRosterContracts(

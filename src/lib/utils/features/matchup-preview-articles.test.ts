@@ -166,15 +166,15 @@ void test("preview brief centers owners and playful rivalry while retaining an e
   );
 });
 
-void test("preview readership ends at 3 a.m. Wednesday Eastern across start days and DST", () => {
+void test("preview readership ends at midnight Wednesday Eastern across start days and DST", () => {
   for (const [date, expiry] of [
-    ["2026-10-04", "2026-10-07T07:00:00Z"],
-    ["2026-10-05", "2026-10-07T07:00:00Z"],
-    ["2026-10-06", "2026-10-07T07:00:00Z"],
-    ["2026-10-07", "2026-10-14T07:00:00Z"],
-    ["2026-11-01", "2026-11-04T08:00:00Z"],
-    ["2026-03-08", "2026-03-11T07:00:00Z"],
-    ["2026-12-31", "2027-01-06T08:00:00Z"],
+    ["2026-10-04", "2026-10-07T04:00:00Z"],
+    ["2026-10-05", "2026-10-07T04:00:00Z"],
+    ["2026-10-06", "2026-10-07T04:00:00Z"],
+    ["2026-10-07", "2026-10-14T04:00:00Z"],
+    ["2026-11-01", "2026-11-04T05:00:00Z"],
+    ["2026-03-08", "2026-03-11T04:00:00Z"],
+    ["2026-12-31", "2027-01-06T05:00:00Z"],
   ])
     assert.equal(matchupPreviewExpiresAt(date!), Date.parse(expiry!));
   assert.equal(matchupPreviewExpiresAt(null), null);

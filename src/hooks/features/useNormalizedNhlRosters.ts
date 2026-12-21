@@ -1,5 +1,4 @@
 "use client";
-import { leagueDay } from "@gshl-utils/core/league-day";
 import { useMemo, useState } from "react";
 import { useNhlRosterAnalytics } from "../main/useNhlRosterAnalytics";
 import { useNhlOrganizations } from "../main/useNhlOrganizations";
@@ -30,7 +29,7 @@ const average = parseAverageNhlTalentArtifact(averageJson);
 
 export function useNormalizedNhlRosters() {
   const [seasonStartYear, setSeasonStartYear] = useState(() => {
-    const now = new Date(leagueDay());
+    const now = new Date();
     return now.getUTCFullYear() - (now.getUTCMonth() < 6 ? 1 : 0);
   });
   const [search, setSearch] = useState("");

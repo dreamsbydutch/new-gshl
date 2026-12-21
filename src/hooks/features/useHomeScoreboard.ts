@@ -7,11 +7,14 @@ import { useWeeks } from "../main";
 import { useLeagueToday } from "./useLeagueToday";
 import { orderHomeMatchups } from "@gshl-utils/features/home-dashboard";
 import { selectWeekForReferenceDate } from "@gshl-utils/domain/schedule";
-import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
+import {
+  normalizeDateOnlyValue,
+  toLocalIsoDateOnly,
+} from "@gshl-utils/core/date";
 
 /** Home follows today's week, independently of the schedule's saved selection. */
 export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
-  const today = useLeagueToday();
+  const today = useLeagueToday(toLocalIsoDateOnly);
   const referenceDate = useMemo(() => new Date(`${today}T12:00:00`), [today]);
 
   const weeks = useWeeks({ seasonId });

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNHLSchedule } from "../main/useNHL";
 import { useWeeks } from "../main/useWeek";
 import { useLeagueToday } from "./useLeagueToday";
+import { leagueDay } from "@gshl-utils/core/league-day";
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import {
   remainingWeeklyGames,
@@ -12,7 +13,7 @@ import {
 } from "@gshl-utils/features/nhl";
 
 export function useRosterSchedule(weekId: string | null, enabled = true) {
-  const today = useLeagueToday();
+  const today = useLeagueToday(leagueDay);
   const [clock, setClock] = useState(Date.now);
   useEffect(() => {
     if (!enabled) return;

@@ -5,6 +5,7 @@ import { useMemo, useRef, useState, type ComponentProps } from "react";
 import type { GSHLTeam, NHLTeam, Player } from "@gshl-types";
 import { useWaivers, useBestBall } from "@gshl-hooks/main/useBestBall";
 import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
+import { leagueDay } from "@gshl-utils/core/league-day";
 import { useRosterSchedule } from "@gshl-hooks/features/useRosterSchedule";
 import { useRosterCategories } from "@gshl-hooks/features/useRosterCategories";
 import { CategoryPeriodSelect } from "./CategoryPeriodSelect";
@@ -12,7 +13,7 @@ import { waiverLimit } from "@gshl-utils/features/best-ball-roster";
 import { buildLockerRoomNavigationHref } from "@gshl-utils/features/contextual-navigation";
 import { TeamRosterSkeleton } from "@gshl-skeletons";
 import { getPlayerNhlAbbreviation } from "@gshl-utils/domain/player";
-import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
+import { LineupPlayerCard } from "./LineupPlayerCard";
 import { useContracts } from "@gshl-hooks/main/useContract";
 import { useWaiverSelection } from "@gshl-hooks/features/useWaiverSelection";
 import { getContractedRosterPlayerIds } from "@gshl-utils/features/team-roster";
@@ -36,7 +37,7 @@ export function WaiversPage({
   players: Player[];
   nhlTeams: NHLTeam[];
 }) {
-  const day = useLeagueToday();
+  const day = useLeagueToday(leagueDay);
   const actions = useBestBall(team.id, day);
   const { data } = actions;
   const categories = useRosterCategories(Boolean(data?.canEdit));
@@ -143,7 +144,7 @@ function FullWaiverBoard({
                               : "rounded-lg border bg-white"
                           }
                         >
-                          <RosterPlayerCard
+                          <LineupPlayerCard
                             player={p}
                             className="grid-cols-3 px-1 py-1"
                             nhlTeamByAbbr={props.nhlTeamByAbbr}
@@ -321,7 +322,7 @@ export function WaiverWire({
   remaining,
   ...cardProps
 }: Pick<
-  ComponentProps<typeof RosterPlayerCard>,
+  ComponentProps<typeof LineupPlayerCard>,
   | "nhlTeamByAbbr"
   | "schedule"
   | "seasonId"
@@ -446,7 +447,7 @@ function WaiverList({
   onChoose,
   ...cardProps
 }: Pick<
-  ComponentProps<typeof RosterPlayerCard>,
+  ComponentProps<typeof LineupPlayerCard>,
   | "nhlTeamByAbbr"
   | "schedule"
   | "seasonId"
@@ -475,7 +476,7 @@ function WaiverList({
                 : "min-w-0 rounded-lg border border-slate-200 bg-white"
             }
           >
-            <RosterPlayerCard
+            <LineupPlayerCard
               {...cardProps}
               layout="waiver"
               player={{

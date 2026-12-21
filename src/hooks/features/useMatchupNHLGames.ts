@@ -9,7 +9,7 @@ import { useNHLHomeSchedule } from "./useNHLHomeSchedule";
 import { isMatchupUpcoming } from "@gshl-utils/features/matchup-preview";
 
 export function useMatchupNHLGames(details: MatchupDetailsPayload) {
-  const schedule = useNHLHomeSchedule();
+  const schedule = useNHLHomeSchedule(3);
   return {
     ...schedule,
     isUpcoming: isMatchupUpcoming(

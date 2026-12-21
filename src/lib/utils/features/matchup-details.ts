@@ -1,4 +1,3 @@
-import { leagueDay } from "../core/league-day";
 import type {
   CategoryResult,
   MatchupPlayerDayRow,
@@ -92,7 +91,12 @@ export function isMatchupDetailsComplete(
     return true;
   const endDate = normalizeDateOnlyValue(week?.endDate);
   if (!endDate) return false;
-  const today = leagueDay(now);
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
   // The end date is inclusive: games can still be active that evening.
   return endDate < today;
 }
@@ -350,8 +354,7 @@ export function columnsForMatchupPosition(
 ) {
   if (!goalie) {
     return columns.filter(
-      (column) =>
-        !GOALIE_CARD_STAT_KEYS.has(column.key as PlayerStatCategoryKey),
+      (column) => !GOALIE_CARD_STAT_KEYS.has(column.key as PlayerStatCategoryKey),
     );
   }
 

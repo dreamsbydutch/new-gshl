@@ -1,4 +1,3 @@
-import { leagueDay } from "../core/league-day";
 import {
   AWARD_CATALOG_BY_KEY,
   AWARD_GROUP_ORDER,
@@ -26,7 +25,7 @@ import type {
   SeasonType as SeasonTypeValue,
   TeamAward,
 } from "@gshl-types";
-import { normalizeDateOnlyValue } from "../core/date";
+import { normalizeDateOnlyValue, toLocalIsoDateOnly } from "../core/date";
 import { normalizeIdList } from "../core/ids";
 import { formatPlayerPositionList } from "../domain/player";
 
@@ -147,7 +146,7 @@ export function isSeasonAwardsInProgress(
   referenceDate: Date = new Date(),
 ): boolean {
   const endDate = normalizeDateOnlyValue(season?.endDate);
-  return Boolean(endDate && endDate >= leagueDay(referenceDate));
+  return Boolean(endDate && endDate >= toLocalIsoDateOnly(referenceDate));
 }
 
 /**

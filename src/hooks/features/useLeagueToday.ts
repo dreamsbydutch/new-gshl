@@ -7,10 +7,10 @@ export function useLeagueToday(
   const [today, setToday] = useState(() => formatDate(new Date()));
   useEffect(() => {
     const refresh = () => setToday(formatDate(new Date()));
-    const timer = setInterval(refresh, 30_000);
+    const timer = window.setInterval(refresh, 30_000);
     window.addEventListener("focus", refresh);
     return () => {
-      clearInterval(timer);
+      window.clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
   }, [formatDate]);

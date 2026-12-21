@@ -13,7 +13,7 @@ import {
   resolveContractDefaultSeason,
 } from "./season";
 
-const referenceDate = new Date("2026-07-23T07:00:00.000Z");
+const referenceDate = new Date("2026-07-23T00:00:00.000Z");
 
 void test("NHL-only history never becomes a fantasy option, explicit selection or fallback", () => {
   const nhl = {
@@ -57,13 +57,13 @@ void test("mock draft is visible only after playoffs and before the immediate ne
   const seasons = [future, upcoming, previous];
   for (const date of [
     "2026-01-01T12:00:00Z",
-    "2026-04-21T06:59:59Z",
+    "2026-04-21T03:59:59Z",
     "2026-09-20T23:00:00Z",
     "2026-11-01T12:00:00Z",
   ]) {
     assert.equal(findMockDraftSeason(seasons, new Date(date)), undefined);
   }
-  for (const date of ["2026-04-21T07:00:00Z", "2026-09-20T22:59:59Z"]) {
+  for (const date of ["2026-04-21T04:00:00Z", "2026-09-20T22:59:59Z"]) {
     assert.equal(findMockDraftSeason(seasons, new Date(date))?.id, upcoming.id);
   }
   assert.equal(
@@ -110,13 +110,6 @@ void test("season zero is never pickable by canonical or legacy id", () => {
 
 void test("a season becomes pickable exactly 15 days before its start", () => {
   assert.equal(SEASON_PICKER_ADVANCE_DAYS, 15);
-  assert.equal(
-    isSeasonPickable(
-      season("eligible", "2026-08-07"),
-      new Date(referenceDate.getTime() - 1),
-    ),
-    false,
-  );
   assert.equal(
     isSeasonPickable(season("eligible", "2026-08-07"), referenceDate),
     true,

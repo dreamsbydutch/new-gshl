@@ -1,4 +1,3 @@
-import { leagueDay } from "../lib/utils/core/league-day";
 import type { GSHLTeam, Player, PlayerDayStatLine } from "@gshl-types";
 import type { NHLGame } from "@gshl-lib/types/nhl";
 import {
@@ -43,7 +42,12 @@ export async function loadNHLMatchupRoster(
   const season = (await reader.seasons(game.season % 10000))[0] ?? null;
   if (!season) return { season, players: [], updatedAt: now };
   const teams = await reader.teams(season.id);
-  const today = leagueDay(now);
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(now));
   const upcoming = ["FUT", "PRE"].includes(game.gameState);
   const allowCurrentRoster =
     upcoming ||

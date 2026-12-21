@@ -1,4 +1,3 @@
-import { leagueDay } from "../src/lib/utils/core/league-day";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { query, mutation, internalMutation } from "./_generated/server";
@@ -342,7 +341,7 @@ export const talentSeason = query({
         if (row) sources.set(id, row);
       }),
     );
-    const now = new Date(leagueDay());
+    const now = new Date();
     const currentSeasonStartYear = Math.max(
       now.getUTCFullYear() - (now.getUTCMonth() < 6 ? 1 : 0),
       ...Object.keys(talentReferences.seasons).map((year) => Number(year) + 1),

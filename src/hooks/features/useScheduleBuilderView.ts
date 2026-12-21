@@ -1,5 +1,4 @@
 "use client";
-import { leagueDay } from "@gshl-utils/core/league-day";
 
 import { useMemo, useState } from "react";
 import { useScheduleBuilder } from "../main/useScheduleBuilder";
@@ -77,8 +76,7 @@ export function useScheduleBuilderView() {
         ids: data.context.calendar.map((week) => week.id),
         locked: data.context.calendar.map(
           (week) =>
-            week.isActive ||
-            Date.parse(week.startDate ?? "") <= Date.parse(leagueDay()),
+            week.isActive || Date.parse(week.startDate ?? "") <= Date.now(),
         ),
       },
     });

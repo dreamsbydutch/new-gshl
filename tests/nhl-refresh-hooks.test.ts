@@ -5,6 +5,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { useNHLSchedule, useNHLStandings } from "../src/hooks/main/useNHL";
 import { useNHLHomeSchedule } from "../src/hooks/features/useNHLHomeSchedule";
 import { useLeagueToday } from "../src/hooks/features/useLeagueToday";
+import { leagueDay } from "../src/lib/utils/core/league-day";
 import { rosterCalendar } from "../src/lib/utils/features/nhl";
 
 void test("roster highlights Sunday until Monday at 3 a.m. Toronto time", async (t) => {
@@ -13,7 +14,7 @@ void test("roster highlights Sunday until Monday at 3 a.m. Toronto time", async 
   const end = "2026-12-27";
   let highlighted: string | undefined;
   function Probe() {
-    const today = useLeagueToday();
+    const today = useLeagueToday(leagueDay);
     highlighted = rosterCalendar(today, start, end).header.find(
       (day) => day.today,
     )?.date;
@@ -105,7 +106,7 @@ void test("matchup schedule keeps yesterday after midnight and refreshes at 3 a.
   });
   let latest: ReturnType<typeof useNHLHomeSchedule> | undefined;
   function Probe() {
-    latest = useNHLHomeSchedule();
+    latest = useNHLHomeSchedule(3);
     return null;
   }
   let renderer: ReactTestRenderer | undefined;
@@ -160,6 +161,7 @@ function browser(t: TestContext) {
     apis: ["Date", "setInterval"],
     now: new Date("2026-09-26T12:00:00Z"),
   });
+  Object.assign(events, { setInterval, clearInterval });
   return { events, restore };
 }
 

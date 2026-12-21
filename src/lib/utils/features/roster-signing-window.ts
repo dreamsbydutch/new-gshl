@@ -1,4 +1,3 @@
-import { leagueDay } from "../core/league-day";
 import type { Season } from "@gshl-types";
 import { normalizeDateOnlyValue } from "../core/date";
 
@@ -9,6 +8,11 @@ export function isRosterSigningWindowOpen(
 ): boolean {
   const finalDay = normalizeDateOnlyValue(season?.endDate);
   const deadline = normalizeDateOnlyValue(season?.signingEndDate);
-  const today = leagueDay(now);
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(now));
   return Boolean(finalDay && deadline && today > finalDay && today <= deadline);
 }

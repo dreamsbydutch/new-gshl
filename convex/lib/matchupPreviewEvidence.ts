@@ -1,4 +1,3 @@
-import { leagueDay } from "../../src/lib/utils/core/league-day";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type {
@@ -114,9 +113,9 @@ async function teamEvidence(ctx: QueryCtx, team: Doc<"teams">, now: number) {
       };
     }),
   );
-  const start = utcTimestampToDateKey(Date.parse(leagueDay(now)) - 14 * DAY)!;
-  const middle = utcTimestampToDateKey(Date.parse(leagueDay(now)) - 7 * DAY)!;
-  const end = utcTimestampToDateKey(Date.parse(leagueDay(now)) - DAY)!;
+  const start = utcTimestampToDateKey(now - 14 * DAY)!;
+  const middle = utcTimestampToDateKey(now - 7 * DAY)!;
+  const end = utcTimestampToDateKey(now - DAY)!;
   const players = await Promise.all(
     roster.map(async (player) => {
       const days = await ctx.db
@@ -231,7 +230,7 @@ export async function loadMatchupPreviewEvidence(
       const start = utcTimestampToDateKey(week.startDate);
       return (
         end &&
-        end < leagueDay(now) &&
+        end < utcTimestampToDateKey(now)! &&
         start &&
         own.results.some((result) => result.date === start) &&
         other.results.some((result) => result.date === start)
@@ -303,9 +302,7 @@ export async function loadMatchupPreviewEvidence(
     }
   }
   const streakOwner = latestResult === "W" ? own : other;
-  const recentFrom = utcTimestampToDateKey(
-    Date.parse(leagueDay(now)) - RECENT_FORM_DAYS * DAY,
-  )!;
+  const recentFrom = utcTimestampToDateKey(now - RECENT_FORM_DAYS * DAY)!;
   const facts: MatchupPreviewFact[] = [
     {
       id: "matchup",
@@ -323,7 +320,7 @@ export async function loadMatchupPreviewEvidence(
     {
       id: "owner-head-to-head",
       text: JSON.stringify({
-        asOf: leagueDay(now),
+        asOf: utcTimestampToDateKey(now),
         teamOwner: { id: own.ownerId, name: own.ownerName, teamName: own.name },
         opponentOwner: {
           id: other.ownerId,
@@ -362,7 +359,7 @@ export async function loadMatchupPreviewEvidence(
         weekNumber: number(completedWeek?.weekNum),
       }),
     });
-  const rankingCutoff = leagueDay(Math.min(now, startsAt - 1));
+  const rankingCutoff = utcTimestampToDateKey(Math.min(now, startsAt - 1))!;
   const rankings = await loadOwnerRankingResearch(
     ctx,
     team.seasonId,
@@ -435,7 +432,7 @@ export async function loadMatchupPreviewEvidence(
       id: `${label}-form`,
       text: JSON.stringify({
         name: data.name,
-        asOf: leagueDay(now),
+        asOf: utcTimestampToDateKey(now),
         recentFormDays: RECENT_FORM_DAYS,
         recentCompletedMatchups: data.results
           .filter((row) => row.date! >= recentFrom)

@@ -1,4 +1,3 @@
-import { leagueDay } from "../../src/lib/utils/core/league-day";
 import type { QueryCtx } from "../_generated/server";
 import type { WeeklyEditionFactPacket } from "../../src/lib/types/weekly-edition";
 import type { EditionInjuryContext } from "../../src/lib/types/weekly-edition-injuries";
@@ -30,10 +29,8 @@ export async function prepareEditionInjuryContext(
   const previousIds = new Set(
     previous?.observations.map((row) => row.playerId),
   );
-  const startDate = utcTimestampToDateKey(
-    Date.parse(leagueDay(now)) - 30 * 86400000,
-  )!;
-  const endDate = leagueDay(now);
+  const startDate = utcTimestampToDateKey(now - 30 * 86400000)!;
+  const endDate = utcTimestampToDateKey(now)!;
   const players = (
     await Promise.all(
       owners.map(async (owner) => {

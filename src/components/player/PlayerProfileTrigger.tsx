@@ -6,7 +6,6 @@ import { ErrorBoundary } from "@gshl-ui";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import { usePlayerIdByNhlId } from "@gshl-hooks/main/usePlayerIdByNhlId";
 import dynamic from "next/dynamic";
-import { CompactPlayerName } from "./CompactPlayerName";
 
 const PlayerProfileContent = dynamic(
   () =>
@@ -110,12 +109,7 @@ export function PlayerProfileTrigger({
         }
         aria-label={`View ${name}'s player profile`}
       >
-        {children ??
-          (className && !className.includes("truncate") ? (
-            name
-          ) : (
-            <CompactPlayerName name={name} className="max-w-full" />
-          ))}
+        {children ?? name}
       </button>
       {open &&
         createPortal(

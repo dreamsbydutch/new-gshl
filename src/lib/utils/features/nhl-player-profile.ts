@@ -1,6 +1,4 @@
 import { z } from "zod";
-import type { PlayerHistorySplit } from "@gshl-lib/types/player-history";
-import { sumHistoryStats } from "./player-gshl-history";
 
 export const NHL_PLAYER_REFRESH_SECONDS = 3600;
 const stat = z.number().finite().nullish();
@@ -58,7 +56,6 @@ export const nhlPlayerProfileSchema = z.object({
         gamesStarted: stat,
         goalsAgainst: stat,
         goalsAgainstAvg: stat,
-        timeOnIce: z.union([z.number(), z.string()]).nullish(),
         shotsAgainst: stat,
         saves: stat,
         savePctg: stat,
@@ -107,7 +104,7 @@ export function nhlHistoryRows(
     )
     .map((row) => Math.floor(row.season / 10000));
   if (!seasons.length) return [];
-  const result: { season: number; lines: typeof totals }[] = [];
+  const result: typeof totals = [];
   for (let year = Math.max(...seasons); year >= Math.min(...seasons); year--) {
     const season = year * 10000 + year + 1;
     const rows = totals.filter(
@@ -117,7 +114,7 @@ export function nhlHistoryRows(
         row.leagueAbbrev === "NHL",
     );
     if (rows.length > 1) {
-      const newerTeam = result.at(-1)?.lines.at(-1)?.teamName?.default;
+      const newerTeam = result.at(-1)?.teamName?.default;
       const olderTeams = totals.filter(
         (row) =>
           row.season === season - 10001 &&
@@ -139,90 +136,13 @@ export function nhlHistoryRows(
           (b.sequence ?? 0) - (a.sequence ?? 0),
       );
     }
-    result.push({ season, lines: rows });
+    result.push(
+      ...(rows.length
+        ? rows
+        : [{ season, gameTypeId: phase, leagueAbbrev: "NHL" }]),
+    );
   }
   return result;
-}
-
-function minutesPlayed(time?: number | string | null) {
-  if (typeof time === "number") return time / 60;
-  if (!time || !/^\d+:[0-5]\d$/.test(time)) return null;
-  const [minutes, seconds] = time.split(":");
-  return Number(minutes) + Number(seconds) / 60;
-}
-
-function nhlTotals(lines: { stats: PlayerHistorySplit["stats"] }[]) {
-  if (lines.length === 1) return { ...lines[0]!.stats };
-  const stats = sumHistoryStats(lines);
-  // Older seasons can lack entire categories. Avoid reporting partial totals.
-  for (const key of Object.keys(stats)) {
-    if (
-      key !== "SVP" &&
-      key !== "GAA" &&
-      lines.some((line) => line.stats[key] == null)
-    )
-      delete stats[key];
-  }
-  if (!stats.TOI || stats.GA == null) delete stats.GAA;
-  if (!stats.SA || stats.SV == null) delete stats.SVP;
-  return stats;
-}
-
-export function nhlSeasonHistory(
-  totals: z.infer<typeof nhlPlayerProfileSchema>["seasonTotals"],
-  phase: 2 | 3,
-  ratings: ReadonlyMap<number | undefined, string>,
-) {
-  const grouped = nhlHistoryRows(totals, phase);
-  const teamsById = new Map<string, { name: string; logoUrl: string | null }>();
-  const career: { stats: PlayerHistorySplit["stats"] }[] = [];
-  const rows = grouped.map(({ season: year, lines }) => {
-    const season = {
-      id: String(year),
-      name: `${String(year).slice(0, 4)}–${String(year).slice(6)}`,
-    };
-    const splits = lines.map((line, index) => {
-      const id = `${year}:${index}`;
-      if (line.teamName || line.teamLogo)
-        teamsById.set(id, {
-          name: line.teamName?.default ?? "NHL team",
-          logoUrl: line.teamLogo ?? null,
-        });
-      const stats = {
-        GP: line.gamesPlayed ?? null,
-        G: line.goals ?? null,
-        A: line.assists ?? null,
-        P: line.points ?? null,
-        PPP: line.powerPlayPoints ?? null,
-        SOG: line.shots ?? null,
-        HIT: line.hits ?? null,
-        BLK: line.blockedShots ?? null,
-        PM: line.plusMinus ?? null,
-        PIM: line.pim ?? null,
-        W: line.wins ?? null,
-        GA: line.goalsAgainst ?? null,
-        GAA: line.goalsAgainstAvg ?? null,
-        SV: line.saves ?? null,
-        SA: line.shotsAgainst ?? null,
-        SVP: line.savePctg ?? null,
-        SO: line.shutouts ?? null,
-        TOI: minutesPlayed(line.timeOnIce),
-      };
-      return { id, teamId: id, stats };
-    });
-    career.push(...splits);
-    const stats = nhlTotals(splits);
-    if (phase === 2 && stats.GP != null)
-      stats.Rating = ratings.get(year % 10000) ?? null;
-    const teams =
-      splits.length === 1 && !teamsById.has(splits[0]!.id) ? [] : splits;
-    return { season, stats, teams };
-  });
-  return {
-    rows,
-    teamsById,
-    totals: career.length ? nhlTotals(career) : undefined,
-  };
 }
 
 export function overviewSeasonGP(

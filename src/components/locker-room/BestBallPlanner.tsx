@@ -7,13 +7,14 @@ import { TeamRosterSkeleton } from "@gshl-skeletons";
 import type { Player, TeamRosterProps } from "@gshl-types";
 import { useBestBallRosterView } from "@gshl-hooks/features/useTeamRosterView";
 import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
+import { leagueDay } from "@gshl-utils/core/league-day";
 import { useRosterSchedule } from "@gshl-hooks/features/useRosterSchedule";
 import { useBestBall } from "@gshl-hooks/main/useBestBall";
 import { useWaiverSelection } from "@gshl-hooks/features/useWaiverSelection";
 import { WaiverWire, WaiverConfirmation } from "./WaiverWire";
 import { useRosterCategories } from "@gshl-hooks/features/useRosterCategories";
 import { CategoryPeriodSelect } from "./CategoryPeriodSelect";
-import { RosterPlayerCard } from "@gshl-components/team/roster/RosterPlayerCard";
+import { LineupPlayerCard } from "./LineupPlayerCard";
 import { RatingLegend } from "@gshl-components/team/roster/RatingLegend";
 import { contractStyles } from "@gshl-utils/features/contract-outlook";
 import { rosterContractOutlook } from "@gshl-utils/features/team-roster";
@@ -54,7 +55,7 @@ function AllowanceSummary({
 
 export function BestBallPlanner(props: TeamRosterProps & { seasonYear?: number }) {
   const view = useBestBallRosterView(props);
-  const day = useLeagueToday();
+  const day = useLeagueToday(leagueDay);
   const actions = useBestBall(props.currentTeam.id, day);
   const boardKey = [
     props.currentTeam.id,
@@ -168,7 +169,7 @@ function RosterBoard(
         key={player.id}
         className={`flex min-w-0 flex-col rounded-lg border ${selected ? (reserve && !replacing ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600" : "border-amber-600 bg-amber-50 ring-1 ring-amber-600") : "border-slate-200 bg-white"}`}
       >
-        <RosterPlayerCard
+        <LineupPlayerCard
           player={player}
           contract={contractByPlayerId.get(player.id)}
           outlook={rosterContractOutlook(

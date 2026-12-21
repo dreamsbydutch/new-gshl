@@ -1,4 +1,3 @@
-import { leagueDay } from "../src/lib/utils/core/league-day";
 import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { scheduleAfter } from "./lib/scheduling";
 import { isCategoryImpactRating } from "../src/lib/utils/features/stat-rating";
@@ -17,6 +16,7 @@ import {
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireCommissioner, requireServerSecret } from "./lib/auth";
+import { torontoDateKey } from "./lib/timestamps";
 import { buildLeagueActivity } from "../src/lib/utils/features/league-activity";
 import { buildOwnerRankingFacts } from "./lib/ownerRankingResearch";
 import { calculateDraftRosterTalentRating } from "../src/lib/utils/features/draft-roster-board";
@@ -1299,7 +1299,7 @@ async function generateForWeek(
   week: Doc<"weeks">,
   options: GenerationOptions = {},
 ) {
-  const today = leagueDay();
+  const today = dateKey(Date.now());
   const weekStart = toUtcTimestamp(week.startDate);
   const weekEnd = toUtcTimestamp(week.endDate);
   const weekEndDate = dateKey(week.endDate);
@@ -2485,7 +2485,7 @@ export const prepareAiGeneration = internalMutation({
     let scheduledForTimestamp: number;
     if (args.issueType === "weekly") {
       const weekEndDate = dateKey(week.endDate);
-      if (!weekEndDate || weekEndDate >= leagueDay()) {
+      if (!weekEndDate || weekEndDate >= dateKey(Date.now())) {
         throw new Error("The selected week has not ended");
       }
       facts = await buildSource(ctx, season, week);
@@ -3066,7 +3066,7 @@ export const processGenerationJob = internalMutation({
       unchanged: 0,
       skipped: 0,
     };
-    const today = leagueDay();
+    const today = dateKey(Date.now());
     const weeksBySeasonId = new Map<Id<"seasons">, Doc<"weeks">[]>();
     const loadSeasonWeeks = async (seasonId: Id<"seasons">) => {
       const cached = weeksBySeasonId.get(seasonId);
@@ -3150,7 +3150,7 @@ export const completeWeeklyRefresh = mutation({
     ]);
     if (!season || !week || week.seasonId !== season._id)
       throw new Error("Season or week not found");
-    const today = leagueDay();
+    const today = torontoDateKey(Date.now());
     if (!dateKey(week.endDate) || dateKey(week.endDate) >= today)
       throw new Error("The selected week has not ended");
     const localHour = Number(
@@ -3262,7 +3262,7 @@ export const completeWeeklyRefresh = mutation({
 export const scanDueMilestones = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const today = leagueDay();
+    const today = dateKey(Date.now());
     const seasons = await ctx.db.query("seasons").collect();
     const currentSeason = (season: Doc<"seasons">) =>
       season.isActive ||

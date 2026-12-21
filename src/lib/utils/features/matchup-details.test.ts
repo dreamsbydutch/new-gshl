@@ -27,24 +27,11 @@ void test("position tables keep shared stats and separate season-specific catego
     players: [],
     categories: ["PIM", "SO", "G", "SV%"],
   });
-  const skaters = columnsForMatchupPosition(columns, false).map(
-    (col) => col.key,
-  );
-  const goalies = columnsForMatchupPosition(columns, true).map(
-    (col) => col.key,
-  );
-  assert.deepEqual(
-    skaters.filter((key) => !goalies.includes(key)),
-    ["PIM", "G"],
-  );
+  const skaters = columnsForMatchupPosition(columns, false).map((col) => col.key);
+  const goalies = columnsForMatchupPosition(columns, true).map((col) => col.key);
+  assert.deepEqual(skaters.filter((key) => !goalies.includes(key)), ["PIM", "G"]);
   assert.deepEqual(goalies.slice(goalies.indexOf("W"), goalies.indexOf("MS")), [
-    "W",
-    "GA",
-    "GAA",
-    "SV",
-    "SA",
-    "SVP",
-    "SO",
+    "W", "GA", "GAA", "SV", "SA", "SVP", "SO",
   ]);
   for (const keys of [skaters, goalies]) assert.ok(keys.includes("ADD"));
 });
@@ -53,12 +40,7 @@ void test("goalie context precedes roster stats even in a skater-only scoring se
   const columns = buildPlayerStatColumns({ players: [], categories: ["G"] });
   const keys = columnsForMatchupPosition(columns, true).map(({ key }) => key);
   assert.deepEqual(keys.slice(keys.indexOf("GP") + 1, keys.indexOf("MS")), [
-    "W",
-    "GA",
-    "GAA",
-    "SV",
-    "SA",
-    "SVP",
+    "W", "GA", "GAA", "SV", "SA", "SVP",
   ]);
 });
 
@@ -198,11 +180,11 @@ void test("live scores and the final evening of a matchup do not reveal Three St
   const live = { isComplete: false, homeScore: 7, awayScore: 5 };
   const week = { endDate: "2026-10-01" };
   assert.equal(
-    isMatchupDetailsComplete(live, week, new Date("2026-10-02T06:59:59Z")),
+    isMatchupDetailsComplete(live, week, new Date("2026-10-02T03:59:59Z")),
     false,
   );
   assert.equal(
-    isMatchupDetailsComplete(live, week, new Date("2026-10-02T07:00:00Z")),
+    isMatchupDetailsComplete(live, week, new Date("2026-10-02T04:00:00Z")),
     true,
   );
   assert.equal(

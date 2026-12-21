@@ -1,4 +1,3 @@
-import { leagueDay } from "../src/lib/utils/core/league-day";
 import { scheduleAfter } from "./lib/scheduling";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-base-to-string */
@@ -255,7 +254,7 @@ export const processAwardsBackfill = internalMutationGeneric({
     const allSeasons = selectSeasonScope(
       await ctx.db.query("seasons" as never).collect(),
     );
-    const today = leagueDay();
+    const today = utcTimestampToDateKey(Date.now())!;
     const isActiveSeasonPipeline = run.mode === "pipeline";
     const seasons = requestedSeasonId
       ? allSeasons.filter(

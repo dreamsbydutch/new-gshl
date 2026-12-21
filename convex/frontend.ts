@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment, @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/prefer-optional-chain */
 // @ts-nocheck
-import { leagueDay } from "../src/lib/utils/core/league-day";
 import {
   indexPeerFields,
   type PeerField,
@@ -278,17 +277,16 @@ export const ownerDraftHistory = query({
           );
           const stat = stats.find((row) => teamIds.has(row.gshlTeamId));
           const end = toUtcTimestamp(season.endDate);
-          const dayStart = Date.parse(leagueDay());
           const hasRatings =
-            (toUtcTimestamp(season.startDate) ?? Infinity) <= dayStart &&
+            (toUtcTimestamp(season.startDate) ?? Infinity) <= Date.now() &&
             stats.some((row) => (draftNumber(row.calderRating) ?? 0) !== 0);
           return {
             id: seasonId,
             name: season.name,
             year: Number(season.year),
-            complete: end != null && end < dayStart,
+            complete: end != null && end < Date.now(),
             teamRating:
-              (toUtcTimestamp(season.startDate) ?? Infinity) <= dayStart &&
+              (toUtcTimestamp(season.startDate) ?? Infinity) <= Date.now() &&
               stats.some((row) => (draftNumber(row.Rating) ?? 0) !== 0)
                 ? stat
                   ? gshlPerformanceRating(stat, "teamSeasonStatLines")
@@ -460,7 +458,7 @@ export const ownerDraftHistory = query({
       })),
       start: rosterWindow.start,
       end: rosterWindow.end,
-      today: leagueDay(),
+      today: utcTimestampToDateKey(Date.now())!,
       days: days.map((row) => ({
         teamId: row.gshlTeamId,
         playerId: row.playerId,
@@ -1010,7 +1008,7 @@ async function powerPreviewReader(ctx, args) {
       ? weeks.find((week) => week._id === args.weekId)
       : null;
     if (args.weekId && !requestedWeek) return null;
-    const today = args.referenceDate ?? leagueDay();
+    const today = args.referenceDate ?? utcTimestampToDateKey(Date.now());
     // Completed weeks use their own snapshot or the nearest older one.
     // Active/upcoming matchups use the latest rankings saved through today.
     const historicalWeek =
