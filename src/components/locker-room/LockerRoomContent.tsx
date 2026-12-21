@@ -96,6 +96,28 @@ const TradeBlock = dynamic(
     ),
   },
 );
+const UfaLeagueOffice = dynamic(
+  () =>
+    import("@gshl-components/contracts/UfaSigning").then(
+      (module) => module.UfaLeagueOffice,
+    ),
+  {
+    loading: () => (
+      <p className="py-3 text-xs text-slate-500">Loading free agency...</p>
+    ),
+  },
+);
+const TeamSeasonsHistory = dynamic(
+  () =>
+    import("@gshl-components/team/TeamSeasonsHistory").then(
+      (module) => module.TeamSeasonsHistory,
+    ),
+  {
+    loading: () => (
+      <p className="py-3 text-xs text-slate-500">Loading seasons...</p>
+    ),
+  },
+);
 
 export function LockerRoomContent() {
   const { session } = useAuthSession();
@@ -326,20 +348,63 @@ export function LockerRoomContent() {
       {selectedLockerRoomType === "capHistory" && (
         <FranchiseContractHistory {...teamContractHistory} />
       )}
-      {selectedLockerRoomType === "tradeBlock" &&
+      {(selectedLockerRoomType === "tradeBlock" ||
+        selectedLockerRoomType === "myBlock") &&
         (session?.user.status === "active" ? (
-          <TradeBlock key={currentTeam.ownerId} currentTeam={currentTeam} />
+          <TradeBlock
+            key={`${currentTeam.ownerId}-${selectedLockerRoomType}`}
+            currentTeam={currentTeam}
+            mode={selectedLockerRoomType === "myBlock" ? "myBlock" : "league"}
+          />
         ) : (
           <p className="py-6 text-sm text-slate-500">
             Sign in to explore the trade market.{" "}
             <Link
               className="underline"
-              href="/signin?callbackUrl=%2Flockerroom%3Fview%3DtradeBlock"
+              href={`/signin?callbackUrl=${encodeURIComponent(`/lockerroom?view=${selectedLockerRoomType}`)}`}
             >
               Sign in
             </Link>
           </p>
         ))}
+      {selectedLockerRoomType === "waivers" && (
+        <section className="rounded-lg border border-slate-200 bg-white p-5">
+          <h2 className="text-base font-semibold text-slate-900">Waivers</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Waiver claims and priority order will appear here soon.
+          </p>
+        </section>
+      )}
+      {selectedLockerRoomType === "makeTrade" && (
+        <section className="rounded-lg border border-slate-200 bg-white p-5">
+          <h2 className="text-base font-semibold text-slate-900">Make Trade</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Trade builder and proposals will appear here soon.
+          </p>
+        </section>
+      )}
+      {selectedLockerRoomType === "freeAgency" &&
+        (session?.user.status === "active" ? (
+          <UfaLeagueOffice />
+        ) : (
+          <p className="py-6 text-sm text-slate-500">
+            Sign in to view free agency.{" "}
+            <Link
+              className="underline"
+              href="/signin?callbackUrl=%2Flockerroom%3Fview%3DfreeAgency"
+            >
+              Sign in
+            </Link>
+          </p>
+        ))}
+      {selectedLockerRoomType === "seasons" && (
+        <TeamSeasonsHistory
+          key={currentTeam.ownerId}
+          currentTeam={currentTeam}
+          allTeams={allTeams}
+          seasons={seasons}
+        />
+      )}
       {selectedLockerRoomType === "history" && (
         <TeamHistoryContainer
           key={currentTeam.ownerId}

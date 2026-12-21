@@ -48,10 +48,15 @@ export type LockerRoomNavigationView =
   | "roster"
   | "salary"
   | "capHistory"
+  | "seasons"
   | "history"
   | "trophy"
   | "recordbook"
   | "tradeBlock"
+  | "waivers"
+  | "myBlock"
+  | "makeTrade"
+  | "freeAgency"
   | "draft";
 
 export type LeagueOfficeNavigationView =

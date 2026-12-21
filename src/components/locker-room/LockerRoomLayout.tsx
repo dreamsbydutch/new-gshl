@@ -8,9 +8,9 @@ import { cn } from "@gshl-utils";
 
 const SECTIONS = [
   { key: "roster", label: "Roster", icon: Shirt },
-  { key: "tradeBlock", label: "Trades", icon: ArrowLeftRight },
+  { key: "tradeBlock", label: "Open Market", icon: ArrowLeftRight },
   { key: "draft", label: "Draft", icon: ListOrdered },
-  { key: "history", label: "History", icon: History },
+  { key: "seasons", label: "History", icon: History },
 ] as const;
 
 const ROSTER_TABS = [
@@ -19,7 +19,16 @@ const ROSTER_TABS = [
   { key: "capHistory", label: "Cap history" },
 ] as const;
 
+const OPEN_MARKET_TABS = [
+  { key: "tradeBlock", label: "Trade Block" },
+  { key: "waivers", label: "Waivers" },
+  { key: "myBlock", label: "My Block" },
+  { key: "makeTrade", label: "Make Trade" },
+  { key: "freeAgency", label: "Free Agency" },
+] as const;
+
 const HISTORY_TABS = [
+  { key: "seasons", label: "Seasons" },
   { key: "history", label: "Matchups" },
   { key: "trophy", label: "Trophies" },
   { key: "recordbook", label: "Records" },
@@ -30,8 +39,17 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
   const normalizedView =
     navigation.selectedView === "overview" ? "roster" : navigation.selectedView;
   const isRoster = ROSTER_TABS.some(({ key }) => key === normalizedView);
+  const isOpenMarket = OPEN_MARKET_TABS.some(
+    ({ key }) => key === normalizedView,
+  );
   const isHistory = HISTORY_TABS.some(({ key }) => key === normalizedView);
-  const subTabs = isRoster ? ROSTER_TABS : isHistory ? HISTORY_TABS : null;
+  const subTabs = isRoster
+    ? ROSTER_TABS
+    : isOpenMarket
+      ? OPEN_MARKET_TABS
+      : isHistory
+        ? HISTORY_TABS
+        : null;
 
   return (
     <div className="font-varela">
@@ -46,9 +64,11 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
               const active =
                 key === "roster"
                   ? isRoster
-                  : key === "history"
-                    ? isHistory
-                    : normalizedView === key;
+                  : key === "tradeBlock"
+                    ? isOpenMarket
+                    : key === "seasons"
+                      ? isHistory
+                      : normalizedView === key;
               return (
                 <button
                   key={key}
@@ -78,7 +98,13 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
         {subTabs ? (
           <div
             role="group"
-            aria-label={isRoster ? "Roster views" : "Team history views"}
+            aria-label={
+              isRoster
+                ? "Roster views"
+                : isOpenMarket
+                  ? "Open market views"
+                  : "Team history views"
+            }
             className="border-t border-slate-100 bg-slate-50/60"
           >
             <div className="no-scrollbar mx-auto flex max-w-6xl items-center justify-start gap-0.5 overflow-x-auto px-2 sm:justify-center sm:gap-1.5 sm:px-3">

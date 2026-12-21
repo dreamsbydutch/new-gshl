@@ -37,10 +37,15 @@ export const LOCKER_ROOM_NAVIGATION_VIEWS = [
   "roster",
   "salary",
   "capHistory",
+  "seasons",
   "history",
   "trophy",
   "recordbook",
   "tradeBlock",
+  "waivers",
+  "myBlock",
+  "makeTrade",
+  "freeAgency",
   "draft",
 ] as const;
 

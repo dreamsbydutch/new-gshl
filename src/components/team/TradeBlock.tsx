@@ -34,8 +34,10 @@ const POSITION_FILTERS = [
 
 export function TradeBlock({
   currentTeam,
+  mode = "all",
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name">;
+  mode?: "all" | "league" | "myBlock";
 }) {
   const { session } = useAuthSession();
   const market = useTradeBlockMarket();
@@ -173,6 +175,9 @@ export function TradeBlock({
 
   if (market.isLoading) return <TradeBlockLoading />;
 
+  const showMyBlock = mode === "all" || mode === "myBlock";
+  const showLeagueBlock = mode === "all" || mode === "league";
+
   return (
     <section
       aria-labelledby="trade-block-heading"
@@ -180,7 +185,7 @@ export function TradeBlock({
     >
       <header className="mb-3 flex items-center justify-between gap-2">
         <h2 id="trade-block-heading" className="text-base font-semibold">
-          Trade Block
+          {mode === "myBlock" ? "My Block" : "Trade Block"}
         </h2>
         {canShare && (market.data?.listings.length ?? 0) > 0 ? (
           <WhatsAppShareButton
@@ -188,17 +193,20 @@ export function TradeBlock({
               market.data?.listings ?? [],
             )}
             path={buildLockerRoomNavigationHref("", {
-              view: "tradeBlock",
+              view: mode === "myBlock" ? "myBlock" : "tradeBlock",
               owner: currentTeam.ownerId,
             })}
             label="Share trade block"
           />
         ) : null}
       </header>
-      <section
-        aria-labelledby="manage-trade-block-heading"
-        className="mb-3 border-b border-slate-200 pb-3"
-      >
+      {showMyBlock ? (
+        <section
+          aria-labelledby="manage-trade-block-heading"
+          className={
+            showLeagueBlock ? "mb-3 border-b border-slate-200 pb-3" : undefined
+          }
+        >
         <div className="flex min-h-9 items-center justify-between gap-2">
           <h3 id="manage-trade-block-heading" className="text-sm font-semibold">
             {perspective.canManageTeam ? "Your listings" : "Team listings"}
@@ -326,8 +334,10 @@ export function TradeBlock({
               : `${currentTeam.name} has no players listed.`}
           </p>
         ) : null}
-      </section>
-      <section aria-labelledby="trade-market-heading">
+        </section>
+      ) : null}
+      {showLeagueBlock ? (
+        <section aria-labelledby="trade-market-heading">
         <h3 id="trade-market-heading" className="mb-2 text-sm font-semibold">
           Around the league{" "}
           <span className="font-normal text-slate-500">
@@ -371,7 +381,8 @@ export function TradeBlock({
               : "No other teams have listed players yet."}
           </p>
         ) : null}
-      </section>
+        </section>
+      ) : null}
     </section>
   );
 }
