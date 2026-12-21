@@ -1,85 +1,109 @@
 "use client";
+
+import { ArrowLeftRight, History, ListOrdered, Shirt } from "lucide-react";
 import { useLockerRoomContextNavigation } from "@gshl-hooks";
 import { PageContextNavigation } from "@gshl-nav";
 import { LockerRoomSkeleton } from "@gshl-skeletons";
 import { cn } from "@gshl-utils";
-const sections = [
-  ["roster", "Roster & cap"],
-  ["tradeBlock", "Trade block"],
-  ["draft", "Draft history"],
-  ["history", "History"],
+
+const SECTIONS = [
+  { key: "roster", label: "Roster & cap", icon: Shirt },
+  { key: "tradeBlock", label: "Trade block", icon: ArrowLeftRight },
+  { key: "draft", label: "Draft", icon: ListOrdered },
+  { key: "history", label: "History", icon: History },
 ] as const;
-const history = [
-  ["history", "Matchups"],
-  ["trophy", "Trophies"],
-  ["recordbook", "Records"],
+
+const HISTORY_TABS = [
+  { key: "history", label: "Matchups" },
+  { key: "trophy", label: "Trophies" },
+  { key: "recordbook", label: "Records" },
 ] as const;
+
 export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
   const navigation = useLockerRoomContextNavigation();
-  const isHistory = history.some(([key]) => key === navigation.selectedView);
+  const isHistory = HISTORY_TABS.some(
+    ({ key }) => key === navigation.selectedView,
+  );
+
   return (
-    <>
-      <PageContextNavigation ariaLabel="Team sections">
-        <div className="no-scrollbar mx-auto flex max-w-6xl overflow-x-auto">
-          {sections.map(([key, label]) => {
-            const active =
-              key === "history"
-                ? isHistory
-                : navigation.selectedView === key ||
-                  (key === "roster" &&
-                    (navigation.selectedView === "overview" ||
-                      navigation.selectedView === "salary"));
-            return (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => navigation.selectView(key)}
-                className={cn(
-                  "min-h-11 min-w-max flex-1 border-t-2 px-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 lg:border-b-2 lg:border-t-0 lg:text-sm",
-                  active
-                    ? "border-slate-950 bg-slate-100 text-slate-950"
-                    : "border-transparent text-slate-600 hover:bg-slate-50",
-                )}
-              >
-                {label}
-              </button>
-            );
-          })}
+    <div className="font-varela">
+      <PageContextNavigation
+        ariaLabel="Team sections"
+        mobileRows={isHistory ? 2 : 1}
+        className="border-b border-slate-200/90 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur"
+      >
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1 sm:px-3">
+          <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 rounded-lg bg-slate-100/90 p-0.5 lg:max-w-lg">
+            {SECTIONS.map(({ key, label, icon: Icon }) => {
+              const active =
+                key === "history"
+                  ? isHistory
+                  : navigation.selectedView === key ||
+                    (key === "roster" &&
+                      (navigation.selectedView === "overview" ||
+                        navigation.selectedView === "salary"));
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => navigation.selectView(key)}
+                  className={cn(
+                    "flex min-h-8 items-center justify-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 sm:px-2 motion-reduce:transition-none",
+                    active
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "text-slate-600 hover:bg-white/70 hover:text-slate-950",
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "hidden h-3.5 w-3.5 shrink-0 sm:block",
+                      active ? "text-white" : "text-slate-500",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </PageContextNavigation>
-      {isHistory ? (
-        <div className="gshl-local-controls">
+        {isHistory ? (
           <div
             role="group"
             aria-label="Team history views"
-            className="no-scrollbar mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3"
+            className="border-t border-slate-100 bg-slate-50/60"
           >
-            {history.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={navigation.selectedView === key}
-                onClick={() => navigation.selectView(key)}
-                className={cn(
-                  "min-h-11 shrink-0 border-b-2 px-3 text-xs font-medium focus-visible:ring-2 focus-visible:ring-slate-500",
-                  navigation.selectedView === key
-                    ? "border-slate-950 text-slate-950"
-                    : "border-transparent text-slate-500",
-                )}
-              >
-                {label}
-              </button>
-            ))}
+            <div className="no-scrollbar mx-auto flex max-w-6xl items-center justify-start gap-0.5 overflow-x-auto px-2 sm:justify-center sm:gap-1.5 sm:px-3">
+              {HISTORY_TABS.map(({ key, label }) => {
+                const active = navigation.selectedView === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => navigation.selectView(key)}
+                    className={cn(
+                      "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 sm:px-3.5 motion-reduce:transition-none",
+                      active
+                        ? "border-slate-900 font-semibold text-slate-950"
+                        : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      ) : null}
+        ) : null}
+      </PageContextNavigation>
       <main aria-labelledby="locker-room-page-heading" className="gshl-page">
         <h1 id="locker-room-page-heading" className="sr-only">
           Team
         </h1>
         {navigation.isReady ? children : <LockerRoomSkeleton />}
       </main>
-    </>
+    </div>
   );
 }
