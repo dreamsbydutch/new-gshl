@@ -1,4 +1,5 @@
 "use client";
+import { reportBrowserError } from "./useTrafficDiagnostics";
 import { useEffect } from "react";
 import {
   claimNhlExplorerChunkReload,
@@ -12,6 +13,7 @@ export function useNhlExplorerRecovery(error: Error) {
     const chunk = isNhlExplorerChunkError(error);
     if (!reported.has(error)) {
       reported.add(error);
+      reportBrowserError(error, "React");
       const view = new URLSearchParams(window.location.search).get("view");
       void fetch("/api/nhl/client-error", {
         method: "POST",

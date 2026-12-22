@@ -56,7 +56,10 @@ export function SignInContent({
             Cloudflare Web Analytics
           </a>{" "}
           to measure page views, visits and page performance without analytics
-          cookies. Commissioners see daily totals.
+          cookies. GSHL also records screen and window sizes, loading times and
+          technical errors for about 30 days. Commissioners can see page names,
+          code locations and error request IDs. These reports omit account
+          details and URL parameters.
         </p>
       </section>
     </main>

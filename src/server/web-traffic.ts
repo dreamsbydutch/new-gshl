@@ -1,29 +1,25 @@
 import "server-only";
 import { env } from "@gshl-env";
-import type { TrafficReport } from "@gshl-types";
+import { callConvex } from "@gshl-lib/data/convex-store";
+import type {
+  Diagnostics,
+  TrafficDashboard,
+  TrafficRange,
+  TrafficReport,
+} from "@gshl-types";
 import {
   canTrack,
-  parseTraffic,
-  trafficDates,
+  readTrafficReport,
   trafficHost,
+  trafficPeriod,
+  trafficQuery,
 } from "@gshl-utils/features/web-traffic";
+import { summarizeDiagnostics } from "@gshl-utils/features/traffic-diagnostics";
 
-const query = `query Traffic($account: String!, $host: String!, $start: Date!, $end: Date!) {
-  viewer {
-    accounts(filter: {accountTag: $account}) {
-      daily: rumPageloadEventsAdaptiveGroups(
-        limit: 7
-        filter: {date_geq: $start, date_leq: $end, requestHost: $host}
-      ) {
-        dimensions { date }
-        count
-        sum { visits }
-      }
-    }
-  }
-}`;
-
-export async function loadTraffic(): Promise<TrafficReport> {
+async function cloudflare(
+  period: ReturnType<typeof trafficPeriod>,
+  range: TrafficRange,
+): Promise<TrafficReport> {
   const account = env.GSHL_CLOUDFLARE_ACCOUNT_ID;
   const token = env.GSHL_CLOUDFLARE_ANALYTICS_API_TOKEN;
   if (
@@ -32,35 +28,68 @@ export async function loadTraffic(): Promise<TrafficReport> {
     !canTrack(trafficHost, env.GSHL_CLOUDFLARE_BEACON_TOKEN ?? "")
   )
     return { status: "unconfigured" };
-  const dates = trafficDates(new Date());
+  const time = (ms: number) => new Date(ms).toISOString().replace(".000Z", "Z");
+  const variables = {
+    account,
+    host: trafficHost,
+    start: time(period.start),
+    end: time(period.end),
+  };
+  const signal = AbortSignal.timeout(12000);
   try {
-    const response = await fetch(
-      "https://api.cloudflare.com/client/v4/graphql",
-      {
-        method: "POST",
-        cache: "no-store",
-        signal: AbortSignal.timeout(10000),
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          query,
-          variables: {
-            account,
-            host: trafficHost,
-            start: dates[0],
-            end: dates[6],
+    // Keep the trend available if an optional grouping is rejected.
+    for (const groups of [true, false]) {
+      const response = await fetch(
+        "https://api.cloudflare.com/client/v4/graphql",
+        {
+          method: "POST",
+          cache: "no-store",
+          signal,
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
           },
-        }),
-      },
-    );
-    if (response.ok) {
-      const days = parseTraffic(await response.json(), dates);
-      if (days) return { status: "ready", days };
+          body: JSON.stringify({
+            query: trafficQuery(range === "24h", groups),
+            variables,
+          }),
+        },
+      );
+      if (response.status === 401 || response.status === 403)
+        return { status: "error", reason: "access" };
+      if (response.status === 429) return { status: "error", reason: "rate" };
+      if (response.status >= 500) return { status: "error", reason: "network" };
+      if (!response.ok) continue;
+      const report = readTrafficReport(await response.json(), period.dates);
+      if (report.status === "ready") return report;
     }
   } catch {
-    // Never expose provider details or mistake failed requests for zero activity.
+    return { status: "error", reason: "network" };
   }
-  return { status: "error" };
+  return { status: "error", reason: "query" };
+}
+
+async function diagnostics(start: number, end: number): Promise<Diagnostics> {
+  if (!env.CONVEX_SERVER_SECRET) return { status: "unconfigured" };
+  try {
+    const data = await callConvex<Parameters<typeof summarizeDiagnostics>[0]>(
+      "query",
+      "traffic:report",
+      { start, end },
+    );
+    return summarizeDiagnostics(data, Boolean(env.GSHL_CONVEX_LOG_SECRET));
+  } catch {
+    return { status: "error" };
+  }
+}
+
+export async function loadTraffic(
+  range: TrafficRange,
+): Promise<TrafficDashboard> {
+  const period = trafficPeriod(new Date(), range);
+  const [traffic, collection] = await Promise.all([
+    cloudflare(period, range),
+    diagnostics(period.start, period.end),
+  ]);
+  return { traffic, diagnostics: collection };
 }

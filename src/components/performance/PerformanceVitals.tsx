@@ -1,23 +1,17 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useReportWebVitals } from "next/web-vitals";
+import { useTrafficDiagnostics } from "@gshl-hooks/main/useTrafficDiagnostics";
 import { useAppPathname } from "@gshl-hooks";
 
 const NAVIGATION_MARK = "gshl-navigation-start";
 
-/** Development-only Core Web Vitals and client-navigation diagnostics. */
+/** Production diagnostics and development navigation timings. */
 export function PerformanceVitals() {
   const { pathname } = useAppPathname();
   const previousPathname = useRef(pathname);
 
-  useReportWebVitals((metric: unknown) => {
-    if (process.env.NODE_ENV === "development") {
-      console.info("[Web Vital]", metric, {
-        path: window.location.pathname,
-      });
-    }
-  });
+  useTrafficDiagnostics();
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "development") return;

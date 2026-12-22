@@ -16,7 +16,20 @@ Set these variables in the GSHL Vercel project for Production only, then redeplo
 
 The Next.js site currently sets no CSP. If adding an upstream policy, [allow the manual beacon](https://developers.cloudflare.com/web-analytics/faq/) at `https://static.cloudflareinsights.com/beacon.min.js` in script-src and `https://cloudflareinsights.com` in connect-src. The separate Convex HTTP policy does not serve app pages.
 
-Check for one beacon script on production and none on preview. Navigate between pages and verify RUM requests. After ingestion, compare **Admin > Web traffic** (`/admin?view=traffic`) with the same hostname and UTC dates in Cloudflare. Refresh requests the current partial UTC day and six preceding days. Visits are not unique people. Only active commissioners can read the uncached aggregate API. Missing settings, provider failures and days with no events are distinct. No visitor records are stored in Convex.
+Check for one beacon script on production and none on preview. Navigate between pages and verify RUM requests. Compare **Admin > Web traffic** (`/admin?view=traffic`) with the same hostname and UTC dates in Cloudflare. The 24h view covers a rolling day with partial hours at the edges. The 7d and 30d views include today. Visits are not unique visitors.
+
+### Dashboard data and privacy
+
+- **Overview** and **Audience** use Cloudflare for views, visits, popular pages, referring domains, country, device type, browser and OS. The app groups dynamic paths by route and shows ten results per list from up to 100 provider groups. Referrers use visits. Other Cloudflare lists use views.
+- **Audience** also measures screen and viewport size in CSS pixels once per document load. **Performance** shows the 75th percentile for document load, TTFB, FCP, LCP, INP and CLS. Browser support, interaction and page exits affect sample counts. These measurements do not increment Cloudflare views.
+- **Errors** groups browser failures and lists UTC timestamps, affected routes, Convex functions, request IDs and sanitized stack locations. Client and server reports with the same request ID and function merge. The app excludes raw exception messages, user IDs, full URLs, arguments and query strings from diagnostic storage. Anonymous browser samples are untrusted and may be incomplete.
+- Only active commissioners can read the uncached report. The production-only browser endpoint accepts small same-origin events with a fixed schema. Convex requires the existing server secret for all external reads and writes. Collection is capped at 120 recent events per minute for browser submissions and ten errors per document. Reports flag truncation beyond the latest 2,000 sample batches or 500 error reports per period. The hourly cleanup removes data older than 30 days in batches.
+
+### Rollout and Convex failures
+
+Deploy the Convex schema, functions and cron with the normal production automation settings before releasing Next.js. Confirm that `expire traffic diagnostics` is registered. Check that `CONVEX_SERVER_SECRET` matches between the two runtimes. Cloudflare reports and first-party diagnostics can load independently. Screen sizes and performance start accumulating after release.
+
+For background failures and server timeout details, configure a [Convex log stream](https://docs.convex.dev/production/integrations/log-streams) on the production deployment if the plan supports webhooks. Select JSON array delivery to `https://gshlapp.vercel.app/api/traffic/convex`. Save the stream's HMAC secret as `GSHL_CONVEX_LOG_SECRET` in Vercel Production, redeploy Next.js and verify delivery. The endpoint checks the signature over the exact request bytes. Only recent failed function executions are retained. It ignores diagnostic functions to avoid recursion. Without the stream, browser-visible Convex errors still include available request IDs. Use the Convex logs to look up the underlying cause.
 
 ## Runtime configuration
 
