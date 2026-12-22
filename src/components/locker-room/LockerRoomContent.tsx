@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { LockerRoomHeader } from "@gshl-components/team/LockerRoomHeader";
+import { OpenMarketTradeOffers } from "@gshl-components/team/OpenMarketTradeOffers";
 import { TeamMarketSnapshot } from "@gshl-components/team/TeamMarketSnapshot";
 import {
   useAuthSession,
@@ -22,7 +23,7 @@ import {
   useTeamAwards,
 } from "@gshl-hooks";
 import { useTeamMarketSnapshot } from "@gshl-hooks/features/useTeamMarketSnapshot";
-import type { TradeAsset } from "@gshl-lib/types/trades";
+import type { TradeAsset, TradeProposalItem } from "@gshl-lib/types/trades";
 import { tradeAssetId } from "@gshl-utils/features/trade-block";
 import { recordBookAwardPlayerIds } from "@gshl-utils/features/team-record-book";
 import { getOwnerTeamIds, resolveSalaryCapSeason } from "@gshl-utils";
@@ -153,6 +154,8 @@ export function LockerRoomContent() {
   >("all");
   const [pendingTradeTarget, setPendingTradeTarget] =
     useState<TradeAsset | null>(null);
+  const [pendingCounterProposal, setPendingCounterProposal] =
+    useState<TradeProposalItem | null>(null);
   const lockerRoomNav = useLockerRoomContextNavigation();
   const { selectedSeason, currentSeason, defaultSeason, seasons } =
     useSeasonState();
@@ -402,17 +405,27 @@ export function LockerRoomContent() {
         <FranchiseContractHistory {...teamContractHistory} />
       )}
       {isOpenMarketView && session?.user.status === "active" && (
-        <TeamMarketSnapshot
-          snapshot={marketSnapshot}
-          isLoading={marketSnapshotLoading}
-          teamName={currentTeam.name}
-          activeFilterGroup={
-            canFilterMarketByPosition ? marketPositionFilter : undefined
-          }
-          onSelectFilterGroup={
-            canFilterMarketByPosition ? setMarketPositionFilter : undefined
-          }
-        />
+        <>
+          <OpenMarketTradeOffers
+            variant="full"
+            onCounter={(proposal) => {
+              setPendingTradeTarget(null);
+              setPendingCounterProposal(proposal);
+              lockerRoomNav.selectView("makeTrade");
+            }}
+          />
+          <TeamMarketSnapshot
+            snapshot={marketSnapshot}
+            isLoading={marketSnapshotLoading}
+            teamName={currentTeam.name}
+            activeFilterGroup={
+              canFilterMarketByPosition ? marketPositionFilter : undefined
+            }
+            onSelectFilterGroup={
+              canFilterMarketByPosition ? setMarketPositionFilter : undefined
+            }
+          />
+        </>
       )}
       {(selectedLockerRoomType === "tradeBlock" ||
         selectedLockerRoomType === "myBlock") &&
@@ -425,6 +438,7 @@ export function LockerRoomContent() {
             onPositionFilterChange={setMarketPositionFilter}
             capSeasons={marketSnapshot?.capSeasons}
             onStartTrade={(asset) => {
+              setPendingCounterProposal(null);
               setPendingTradeTarget(asset ?? null);
               lockerRoomNav.selectView("makeTrade");
             }}
@@ -462,12 +476,13 @@ export function LockerRoomContent() {
       {selectedLockerRoomType === "makeTrade" &&
         (session?.user.status === "active" ? (
           <MakeTradeBuilder
-            key={`${currentTeam.ownerId}-${currentTeam.seasonId}-${pendingTradeTarget ? tradeAssetId(pendingTradeTarget) : "none"}`}
+            key={`${currentTeam.ownerId}-${currentTeam.seasonId}-${pendingTradeTarget ? tradeAssetId(pendingTradeTarget) : "none"}-${pendingCounterProposal?.id ?? "none"}`}
             currentTeam={currentTeam}
             seasons={seasons}
             baseSeason={salaryCapSeason}
             viewerCapSeasons={marketSnapshot?.capSeasons}
             initialTarget={pendingTradeTarget}
+            initialCounterProposal={pendingCounterProposal}
           />
         ) : (
           <p className="py-6 text-sm text-slate-500">

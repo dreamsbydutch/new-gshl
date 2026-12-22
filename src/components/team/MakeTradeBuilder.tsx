@@ -23,7 +23,6 @@ import {
   useTradePartnerAssets,
   useTradeProposals,
 } from "@gshl-hooks";
-import { TradeProposalsTray } from "./TradeProposalsTray";
 import { useTeamMarketSnapshot } from "@gshl-hooks/features/useTeamMarketSnapshot";
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
 import { useTradeBuilder } from "@gshl-hooks/features/useTradeBuilder";
@@ -872,22 +871,26 @@ export function MakeTradeBuilder({
   baseSeason,
   viewerCapSeasons,
   initialTarget,
+  initialCounterProposal,
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
   seasons: readonly Season[];
   baseSeason?: Season | null;
   viewerCapSeasons?: readonly MarketCapSeasonProjection[];
   initialTarget?: TradeAsset | null;
+  initialCounterProposal?: TradeProposalItem | null;
 }) {
   const { data: nhlTeams = [] } = useNHLTeams();
   const { toast } = useToast();
   const proposalsQuery = useTradeProposals(true);
-  const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState("");
   const { market, ratingLookup, candidates, partners, viewer, viewerTeam } =
     useTradeBlockBoard(currentTeam.seasonId, true);
 
   const defaultPartnerId = useMemo(() => {
+    if (initialCounterProposal?.proposerOwnerId) {
+      return initialCounterProposal.proposerOwnerId;
+    }
     if (initialTarget?.ownerId) {
       return initialTarget.ownerId;
     }
@@ -899,10 +902,16 @@ export function MakeTradeBuilder({
       return currentTeam.ownerId;
     }
     return partners[0]?.ownerId ?? "";
-  }, [currentTeam.ownerId, initialTarget?.ownerId, partners, viewer]);
+  }, [
+    currentTeam.ownerId,
+    initialCounterProposal?.proposerOwnerId,
+    initialTarget?.ownerId,
+    partners,
+    viewer,
+  ]);
 
   const [partnerOwnerId, setPartnerOwnerId] = useState<string>(
-    initialTarget?.ownerId ?? "",
+    initialCounterProposal?.proposerOwnerId ?? initialTarget?.ownerId ?? "",
   );
 
   useEffect(() => {
@@ -947,6 +956,23 @@ export function MakeTradeBuilder({
     initialTarget: initialTarget ?? undefined,
     ratingLookup,
   });
+
+  useEffect(() => {
+    if (!initialCounterProposal) return;
+    vm.loadDeal({
+      partnerOwnerId: initialCounterProposal.proposerOwnerId,
+      viewerAssetIds: [
+        ...initialCounterProposal.recipientPlayerIds,
+        ...initialCounterProposal.recipientPickIds,
+      ],
+      partnerAssetIds: [
+        ...initialCounterProposal.proposerPlayerIds,
+        ...initialCounterProposal.proposerPickIds,
+      ],
+    });
+    // Only run when a new counter proposal is handed in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCounterProposal?.id]);
 
   const viewerCapImpact = useMemo(
     () =>
@@ -1027,96 +1053,8 @@ export function MakeTradeBuilder({
     }
   }
 
-  async function handleAcceptProposal(proposal: TradeProposalItem) {
-    setBusyProposalId(proposal.id);
-    try {
-      await proposalsQuery.accept.mutateAsync({ proposalId: proposal.id });
-      toast({
-        title: "Trade accepted & processed",
-        description: `Rosters, contracts, and draft picks with ${proposal.proposerTeamName} have been updated.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Could not complete trade",
-        description:
-          error instanceof Error ? error.message : "Trade validation failed.",
-        variant: "destructive",
-      });
-    } finally {
-      setBusyProposalId(null);
-    }
-  }
-
-  async function handleDeclineProposal(proposal: TradeProposalItem) {
-    setBusyProposalId(proposal.id);
-    try {
-      await proposalsQuery.decline.mutateAsync({ proposalId: proposal.id });
-      toast({
-        title: "Trade offer declined",
-        description: `${proposal.proposerTeamName} has been notified.`,
-      });
-    } catch (error) {
-      toast({
-        title: "Could not decline offer",
-        description:
-          error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setBusyProposalId(null);
-    }
-  }
-
-  async function handleCancelProposal(proposal: TradeProposalItem) {
-    setBusyProposalId(proposal.id);
-    try {
-      await proposalsQuery.cancel.mutateAsync({ proposalId: proposal.id });
-      toast({
-        title: "Trade offer cancelled",
-      });
-    } catch (error) {
-      toast({
-        title: "Could not cancel offer",
-        description:
-          error instanceof Error ? error.message : "Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setBusyProposalId(null);
-    }
-  }
-
-  function handleCounterProposal(proposal: TradeProposalItem) {
-    vm.loadDeal({
-      partnerOwnerId: proposal.proposerOwnerId,
-      viewerAssetIds: [
-        ...proposal.recipientPlayerIds,
-        ...proposal.recipientPickIds,
-      ],
-      partnerAssetIds: [
-        ...proposal.proposerPlayerIds,
-        ...proposal.proposerPickIds,
-      ],
-    });
-    toast({
-      title: "Counter-offer loaded",
-      description: `Adjust players or picks below and send a counter to ${proposal.proposerTeamName}.`,
-    });
-  }
-
   return (
     <section aria-label="Make a trade" className="space-y-4">
-      <TradeProposalsTray
-        incoming={proposalsQuery.data?.incoming ?? []}
-        outgoing={proposalsQuery.data?.outgoing ?? []}
-        recent={proposalsQuery.data?.recent ?? []}
-        busyProposalId={busyProposalId}
-        onAccept={handleAcceptProposal}
-        onDecline={handleDeclineProposal}
-        onCancel={handleCancelProposal}
-        onCounter={handleCounterProposal}
-      />
-
       {/* Deal Summary & Cap Implications */}
       <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

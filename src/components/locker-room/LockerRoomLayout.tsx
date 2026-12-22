@@ -1,7 +1,11 @@
 "use client";
 
 import { ArrowLeftRight, History, ListOrdered, Shirt } from "lucide-react";
-import { useLockerRoomContextNavigation } from "@gshl-hooks";
+import {
+  useAuthSession,
+  useLockerRoomContextNavigation,
+  useTradeProposals,
+} from "@gshl-hooks";
 import { PageContextNavigation } from "@gshl-nav";
 import { LockerRoomSkeleton } from "@gshl-skeletons";
 import { cn } from "@gshl-utils";
@@ -35,7 +39,10 @@ const HISTORY_TABS = [
 ] as const;
 
 export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
+  const { session } = useAuthSession();
   const navigation = useLockerRoomContextNavigation();
+  const proposalsQuery = useTradeProposals(session?.user.status === "active");
+  const incomingTradeCount = proposalsQuery.data?.incoming.length ?? 0;
   const normalizedView =
     navigation.selectedView === "overview" ? "roster" : navigation.selectedView;
   const isRoster = ROSTER_TABS.some(({ key }) => key === normalizedView);
@@ -90,6 +97,14 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                     aria-hidden="true"
                   />
                   <span className="truncate">{label}</span>
+                  {key === "tradeBlock" && incomingTradeCount > 0 && (
+                    <span
+                      aria-label={`${incomingTradeCount} incoming trade offers`}
+                      className="rounded-full bg-emerald-600 px-1.5 py-0.25 text-[10px] font-bold leading-none text-white"
+                    >
+                      {incomingTradeCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -124,6 +139,14 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                     )}
                   >
                     {label}
+                    {key === "makeTrade" && incomingTradeCount > 0 && (
+                      <span
+                        aria-label={`${incomingTradeCount} incoming trade offers`}
+                        className="ml-1 rounded-full bg-emerald-600 px-1.5 py-0.25 text-[10px] font-bold leading-none text-white"
+                      >
+                        {incomingTradeCount}
+                      </span>
+                    )}
                   </button>
                 );
               })}
