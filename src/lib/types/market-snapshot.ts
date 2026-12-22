@@ -1,0 +1,49 @@
+export type MarketPositionSlot = "C" | "LW" | "RW" | "D" | "G";
+
+export interface MarketCapSeasonProjection {
+  year: number;
+  label: string;
+  committed: number;
+  activeCap: number;
+  buyoutCap: number;
+  remaining: number;
+  signedCount: number;
+  utilizationPct: number;
+  overCap: boolean;
+}
+
+export interface MarketPositionPlayer {
+  id: string;
+  fullName: string;
+  overallRating: number | null;
+  overallRank: number | null;
+  isUnderContract: boolean;
+  expiryStatus: string | null;
+}
+
+export interface MarketPositionGroup {
+  slot: MarketPositionSlot;
+  filterGroup: "F" | "D" | "G";
+  label: string;
+  targetStarters: number;
+  playerCount: number;
+  starterAvgRating: number | null;
+  status: "strong" | "solid" | "thin" | "hole";
+  players: MarketPositionPlayer[];
+}
+
+export interface TeamMarketSnapshotData {
+  capSeasons: MarketCapSeasonProjection[];
+  positions: MarketPositionGroup[];
+  totalRosterCount: number;
+  contractedCount: number;
+}
+
+export interface TradeCapImpactSeason {
+  year: number;
+  label: string;
+  beforeRemaining: number;
+  afterRemaining: number;
+  delta: number;
+  overCap: boolean;
+}

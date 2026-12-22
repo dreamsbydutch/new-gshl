@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { ArrowDownWideNarrow, Plus, Search } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
@@ -35,12 +35,19 @@ import {
 
 export function WaiverWire({
   currentTeam,
+  externalPositionFilter,
+  onPositionFilterChange,
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
+  externalPositionFilter?: "all" | "F" | "D" | "G";
+  onPositionFilterChange?: (group: "all" | "F" | "D" | "G") => void;
 }) {
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
   const vm = useWaiverPool(currentTeam.seasonId);
+  useEffect(() => {
+    if (externalPositionFilter) vm.setPosition(externalPositionFilter);
+  }, [externalPositionFilter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (vm.isLoading || !vm.data) {
     return (
@@ -155,7 +162,10 @@ export function WaiverWire({
               type="button"
               key={key}
               aria-pressed={vm.position === key}
-              onClick={() => vm.setPosition(key)}
+              onClick={() => {
+                vm.setPosition(key);
+                onPositionFilterChange?.(key);
+              }}
               className="min-h-10 flex-1 rounded-md px-1.5 text-xs font-medium aria-pressed:bg-slate-900 aria-pressed:text-white sm:px-3"
             >
               {label}

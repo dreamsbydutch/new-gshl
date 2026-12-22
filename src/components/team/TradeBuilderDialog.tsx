@@ -6,6 +6,7 @@ import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import { useTradePartnerAssets } from "@gshl-hooks";
 import { useTradeBuilder } from "@gshl-hooks/features/useTradeBuilder";
+import type { MarketCapSeasonProjection } from "@gshl-lib/types/market-snapshot";
 import type {
   TradeAsset,
   TradePartner,
@@ -33,6 +34,7 @@ import {
   tradeAssetId,
   tradePositionIndex,
 } from "@gshl-utils/features/trade-block";
+import { projectTradeCapImpact } from "@gshl-utils/features/team-market-snapshot";
 
 function formatSideSummary(summary: TradeSideSummary): string {
   if (!summary.totalCount) return "No assets selected";
@@ -60,6 +62,7 @@ export function TradeBuilderDialog({
   initialTarget,
   nhlTeams = [],
   ratingLookup,
+  capSeasons,
   onClose,
 }: {
   partners: readonly TradePartner[];
@@ -68,6 +71,7 @@ export function TradeBuilderDialog({
   initialTarget?: TradeAsset;
   nhlTeams?: NHLTeam[];
   ratingLookup?: ReturnType<typeof indexRosterRatings>;
+  capSeasons?: readonly MarketCapSeasonProjection[];
   onClose: () => void;
 }) {
   const [partnerOwnerId, setPartnerOwnerId] = useState<string>(
@@ -89,6 +93,7 @@ export function TradeBuilderDialog({
       initialTarget={initialTarget}
       nhlTeams={nhlTeams}
       ratingLookup={ratingLookup}
+      capSeasons={capSeasons}
       onClose={onClose}
     />
   );
@@ -105,6 +110,7 @@ export function TradeBuilderView({
   initialTarget,
   nhlTeams = [],
   ratingLookup,
+  capSeasons,
   onClose,
 }: {
   partners: readonly TradePartner[];
@@ -117,6 +123,7 @@ export function TradeBuilderView({
   initialTarget?: TradeAsset;
   nhlTeams?: NHLTeam[];
   ratingLookup?: ReturnType<typeof indexRosterRatings>;
+  capSeasons?: readonly MarketCapSeasonProjection[];
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -131,6 +138,13 @@ export function TradeBuilderView({
     initialTarget,
     ratingLookup,
   });
+  const capImpact = capSeasons?.length
+    ? projectTradeCapImpact({
+        capSeasons,
+        outgoingAssets: vm.viewerSelected,
+        incomingAssets: vm.partnerSelected,
+      })
+    : [];
 
   useEffect(() => {
     const dialog = ref.current;
@@ -256,6 +270,48 @@ export function TradeBuilderView({
                   </div>
                 ))}
               </div>
+
+              {capImpact.length > 0 && (
+                <div
+                  aria-label="Projected cap impact"
+                  className="grid grid-cols-3 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] tabular-nums"
+                >
+                  {capImpact.map((season) => (
+                    <div key={season.year} className="min-w-0">
+                      <span className="font-semibold text-slate-700">
+                        {season.label}:{" "}
+                      </span>
+                      <span
+                        className={cn(
+                          "font-semibold",
+                          season.overCap
+                            ? "text-rose-700"
+                            : season.delta > 0
+                              ? "text-emerald-700"
+                              : "text-slate-900",
+                        )}
+                      >
+                        {season.afterRemaining < 0
+                          ? `-${formatMoney(Math.abs(season.afterRemaining))} over`
+                          : `${formatMoney(season.afterRemaining)} free`}
+                      </span>
+                      {season.delta !== 0 && (
+                        <span
+                          className={cn(
+                            "ml-1 text-[10px]",
+                            season.delta > 0
+                              ? "text-emerald-700"
+                              : "text-amber-700",
+                          )}
+                        >
+                          ({season.delta > 0 ? "+" : "-"}
+                          {formatMoney(Math.abs(season.delta))})
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div
                 role="group"

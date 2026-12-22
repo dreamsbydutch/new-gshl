@@ -2,8 +2,9 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { LockerRoomHeader } from "@gshl-components/team/LockerRoomHeader";
+import { TeamMarketSnapshot } from "@gshl-components/team/TeamMarketSnapshot";
 import {
   useAuthSession,
   useCareerSplits,
@@ -19,6 +20,7 @@ import {
   useContractData,
   useTeamAwards,
 } from "@gshl-hooks";
+import { useTeamMarketSnapshot } from "@gshl-hooks/features/useTeamMarketSnapshot";
 import { recordBookAwardPlayerIds } from "@gshl-utils/features/team-record-book";
 import { getOwnerTeamIds, resolveSalaryCapSeason } from "@gshl-utils";
 import { isRosterSigningWindowOpen } from "@gshl-utils/features/roster-signing-window";
@@ -132,6 +134,9 @@ const TeamSeasonsHistory = dynamic(
 
 export function LockerRoomContent() {
   const { session } = useAuthSession();
+  const [marketPositionFilter, setMarketPositionFilter] = useState<
+    "all" | "F" | "D" | "G"
+  >("all");
   const { selectedSeason, currentSeason, defaultSeason, seasons } =
     useSeasonState();
   const contextSeason = selectedSeason ?? currentSeason ?? defaultSeason;
@@ -141,6 +146,16 @@ export function LockerRoomContent() {
   const { selectedLockerRoomType: storedView, selectedOwnerId } = useNav();
   const selectedLockerRoomType =
     storedView === "overview" ? "roster" : storedView;
+  const isOpenMarketView =
+    selectedLockerRoomType === "tradeBlock" ||
+    selectedLockerRoomType === "waivers" ||
+    selectedLockerRoomType === "myBlock" ||
+    selectedLockerRoomType === "makeTrade" ||
+    selectedLockerRoomType === "freeAgency";
+  const canFilterMarketByPosition =
+    selectedLockerRoomType === "tradeBlock" ||
+    selectedLockerRoomType === "myBlock" ||
+    selectedLockerRoomType === "waivers";
   const salaryCapSeason = useMemo(
     () => resolveSalaryCapSeason(seasons, contextSeason, defaultSeason),
     [contextSeason, defaultSeason, seasons],
@@ -237,6 +252,16 @@ export function LockerRoomContent() {
       ),
     [players, recordBookPlayersQuery.data],
   );
+
+  const {
+    snapshot: marketSnapshot,
+    isLoading: marketSnapshotLoading,
+  } = useTeamMarketSnapshot({
+    ownerId: currentTeam?.ownerId,
+    seasons,
+    baseSeason: salaryCapSeason,
+    enabled: isOpenMarketView && session?.user.status === "active",
+  });
 
   const {
     table: teamContractTableData,
@@ -359,6 +384,19 @@ export function LockerRoomContent() {
       {selectedLockerRoomType === "capHistory" && (
         <FranchiseContractHistory {...teamContractHistory} />
       )}
+      {isOpenMarketView && session?.user.status === "active" && (
+        <TeamMarketSnapshot
+          snapshot={marketSnapshot}
+          isLoading={marketSnapshotLoading}
+          teamName={currentTeam.name}
+          activeFilterGroup={
+            canFilterMarketByPosition ? marketPositionFilter : undefined
+          }
+          onSelectFilterGroup={
+            canFilterMarketByPosition ? setMarketPositionFilter : undefined
+          }
+        />
+      )}
       {(selectedLockerRoomType === "tradeBlock" ||
         selectedLockerRoomType === "myBlock") &&
         (session?.user.status === "active" ? (
@@ -366,6 +404,9 @@ export function LockerRoomContent() {
             key={`${currentTeam.ownerId}-${selectedLockerRoomType}`}
             currentTeam={currentTeam}
             mode={selectedLockerRoomType === "myBlock" ? "myBlock" : "league"}
+            externalPositionFilter={marketPositionFilter}
+            onPositionFilterChange={setMarketPositionFilter}
+            capSeasons={marketSnapshot?.capSeasons}
           />
         ) : (
           <p className="py-6 text-sm text-slate-500">
@@ -380,7 +421,12 @@ export function LockerRoomContent() {
         ))}
       {selectedLockerRoomType === "waivers" &&
         (session?.user.status === "active" ? (
-          <WaiverWire key={currentTeam.seasonId} currentTeam={currentTeam} />
+          <WaiverWire
+            key={currentTeam.seasonId}
+            currentTeam={currentTeam}
+            externalPositionFilter={marketPositionFilter}
+            onPositionFilterChange={setMarketPositionFilter}
+          />
         ) : (
           <p className="py-6 text-sm text-slate-500">
             Sign in to browse waivers.{" "}

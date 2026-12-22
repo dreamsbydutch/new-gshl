@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   ArrowDownWideNarrow,
@@ -14,6 +14,7 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { useNHLTeams, useToast } from "@gshl-hooks";
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
+import type { MarketCapSeasonProjection } from "@gshl-lib/types/market-snapshot";
 import type {
   TradeAsset,
   TradeBlockFilterGroup,
@@ -47,14 +48,25 @@ import { TradeBuilderDialog } from "./TradeBuilderDialog";
 export function TradeBlock({
   currentTeam,
   mode = "all",
+  externalPositionFilter,
+  onPositionFilterChange,
+  capSeasons,
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
   mode?: "all" | "league" | "myBlock";
+  externalPositionFilter?: "all" | "F" | "D" | "G";
+  onPositionFilterChange?: (group: "all" | "F" | "D" | "G") => void;
+  capSeasons?: readonly MarketCapSeasonProjection[];
 }) {
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
-  const [position, setPosition] = useState<TradeBlockFilterGroup>("all");
+  const [position, setPosition] = useState<TradeBlockFilterGroup>(
+    externalPositionFilter ?? "all",
+  );
+  useEffect(() => {
+    if (externalPositionFilter) setPosition(externalPositionFilter);
+  }, [externalPositionFilter]);
   const [seasonSort, setSeasonSort] = useState(false);
   const [dialog, setDialog] = useState<{
     mode: "add" | "edit" | "trade";
@@ -183,7 +195,10 @@ export function TradeBlock({
               type="button"
               key={key}
               aria-pressed={position === key}
-              onClick={() => setPosition(key)}
+              onClick={() => {
+                setPosition(key);
+                if (key !== "pick") onPositionFilterChange?.(key);
+              }}
               className="min-h-10 flex-1 rounded-md px-1 text-xs font-medium aria-pressed:bg-slate-900 aria-pressed:text-white sm:px-3"
             >
               {label}
@@ -254,6 +269,7 @@ export function TradeBlock({
           initialTarget={target}
           nhlTeams={nhlTeams}
           ratingLookup={ratingLookup}
+          capSeasons={capSeasons}
           onClose={() => setDialog(null)}
         />
       )}
