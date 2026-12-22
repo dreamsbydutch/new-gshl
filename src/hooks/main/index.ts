@@ -98,6 +98,7 @@ export {
   useTradeBlockMarket,
   useTradePartnerAssets,
 } from "./useTradeBlock";
+export { useWaivers } from "./useWaivers";
 
 // Player hooks
 export {

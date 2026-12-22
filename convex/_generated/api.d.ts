@@ -99,6 +99,7 @@ import type * as tradeBlock from "../tradeBlock.js";
 import type * as trades from "../trades.js";
 import type * as ufa from "../ufa.js";
 import type * as ufaOdds from "../ufaOdds.js";
+import type * as waivers from "../waivers.js";
 import type * as weeklyEditionRecords from "../weeklyEditionRecords.js";
 import type * as weeklyEditions from "../weeklyEditions.js";
 import type * as yahoo from "../yahoo.js";
@@ -204,6 +205,7 @@ declare const fullApi: ApiFromModules<{
   trades: typeof trades;
   ufa: typeof ufa;
   ufaOdds: typeof ufaOdds;
+  waivers: typeof waivers;
   weeklyEditionRecords: typeof weeklyEditionRecords;
   weeklyEditions: typeof weeklyEditions;
   yahoo: typeof yahoo;

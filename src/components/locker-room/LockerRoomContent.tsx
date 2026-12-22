@@ -96,6 +96,17 @@ const TradeBlock = dynamic(
     ),
   },
 );
+const WaiverWire = dynamic(
+  () =>
+    import("@gshl-components/team/WaiverWire").then(
+      (module) => module.WaiverWire,
+    ),
+  {
+    loading: () => (
+      <p className="py-3 text-xs text-slate-500">Loading waivers...</p>
+    ),
+  },
+);
 const UfaLeagueOffice = dynamic(
   () =>
     import("@gshl-components/contracts/UfaSigning").then(
@@ -367,14 +378,20 @@ export function LockerRoomContent() {
             </Link>
           </p>
         ))}
-      {selectedLockerRoomType === "waivers" && (
-        <section className="rounded-lg border border-slate-200 bg-white p-5">
-          <h2 className="text-base font-semibold text-slate-900">Waivers</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Waiver claims and priority order will appear here soon.
+      {selectedLockerRoomType === "waivers" &&
+        (session?.user.status === "active" ? (
+          <WaiverWire key={currentTeam.seasonId} currentTeam={currentTeam} />
+        ) : (
+          <p className="py-6 text-sm text-slate-500">
+            Sign in to browse waivers.{" "}
+            <Link
+              className="underline"
+              href="/signin?callbackUrl=%2Flockerroom%3Fview%3Dwaivers"
+            >
+              Sign in
+            </Link>
           </p>
-        </section>
-      )}
+        ))}
       {selectedLockerRoomType === "makeTrade" && (
         <section className="rounded-lg border border-slate-200 bg-white p-5">
           <h2 className="text-base font-semibold text-slate-900">Make Trade</h2>
