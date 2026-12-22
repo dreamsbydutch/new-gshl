@@ -13,26 +13,30 @@ import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 
 const POSITION_STATUS_STYLES: Record<
   MarketPositionGroup["status"],
-  { pill: string; dot: string; label: string }
+  { bar: string; bg: string; text: string; label: string }
 > = {
   strong: {
-    pill: "border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100/80",
-    dot: "bg-emerald-500",
+    bar: "bg-emerald-500",
+    bg: "bg-emerald-50/40 hover:bg-emerald-50/80",
+    text: "text-emerald-700",
     label: "Strong",
   },
   solid: {
-    pill: "border-yellow-200 bg-yellow-50/80 text-slate-900 hover:bg-yellow-100/70",
-    dot: "bg-yellow-500",
+    bar: "bg-yellow-400",
+    bg: "bg-yellow-50/30 hover:bg-yellow-50/70",
+    text: "text-slate-600",
     label: "Solid",
   },
   thin: {
-    pill: "border-amber-200 bg-amber-50 text-amber-950 hover:bg-amber-100/80",
-    dot: "bg-amber-500",
+    bar: "bg-amber-500",
+    bg: "bg-amber-50/40 hover:bg-amber-50/80",
+    text: "text-amber-700",
     label: "Thin",
   },
   hole: {
-    pill: "border-rose-200 bg-rose-50 text-rose-950 hover:bg-rose-100/80",
-    dot: "bg-rose-500",
+    bar: "bg-rose-500",
+    bg: "bg-rose-50/50 hover:bg-rose-50/90",
+    text: "text-rose-700",
     label: "Need",
   },
 };
@@ -62,7 +66,7 @@ export function TeamMarketSnapshot({
   const [expanded, setExpanded] = useState(false);
 
   if (isLoading) {
-    return <Skeleton className="mb-3 h-14 w-full rounded-xl" />;
+    return <Skeleton className="mb-3 h-20 w-full rounded-xl" />;
   }
   if (!snapshot) return null;
 
@@ -73,11 +77,32 @@ export function TeamMarketSnapshot({
           ? `${teamName} cap and roster snapshot`
           : "Team cap and roster snapshot"
       }
-      className="mb-3 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs"
+      className="mb-3 overflow-hidden rounded-xl border border-slate-200 bg-white text-xs shadow-xs"
     >
-      <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+      {/* Header strip */}
+      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-1.5">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+          Cap space &amp; positional strength
+        </span>
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((current) => !current)}
+          className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-slate-600 hover:text-slate-950"
+        >
+          {expanded ? "Hide details" : "Details"}
+          {expanded ? (
+            <ChevronUp size={13} aria-hidden="true" />
+          ) : (
+            <ChevronDown size={13} aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      {/* Unified 2-band layout: 3-season cap strip + 5-column position grid */}
+      <div className="grid grid-cols-1 divide-y divide-slate-200 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
         {/* Multi-year Cap & Signed Counts */}
-        <div className="grid min-w-0 flex-1 grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 divide-x divide-slate-100">
           {snapshot.capSeasons.map((season) => {
             const barColor = season.overCap
               ? "bg-rose-500"
@@ -87,124 +112,131 @@ export function TeamMarketSnapshot({
             return (
               <div
                 key={season.year}
-                className="min-w-0 rounded-lg border border-slate-200/80 bg-white px-2 py-1.5"
+                className="min-w-0 px-2.5 py-2"
                 title={`${season.label}: ${formatMoney(season.committed)} committed (${season.signedCount} signed)`}
               >
                 <div className="flex items-baseline justify-between gap-1 leading-none">
-                  <span className="text-[11px] font-semibold text-slate-800">
+                  <span className="text-[11px] font-semibold text-slate-600">
                     {season.label}
                   </span>
-                  <span className="text-[10px] tabular-nums text-slate-500">
+                  <span className="text-[10px] tabular-nums text-slate-400">
                     {season.signedCount} signed
                   </span>
                 </div>
-                <div className="my-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className={cn(
+                    "mt-1 flex items-baseline gap-1 tabular-nums leading-none",
+                    season.overCap ? "text-rose-700" : "text-slate-900",
+                  )}
+                >
+                  <span className="text-sm font-bold">
+                    {formatCompactMoney(season.remaining)}
+                  </span>
+                  <span className="text-[10px] font-medium text-slate-500">
+                    {season.overCap ? "over" : "free"}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
                   <div
                     className={`h-full rounded-full ${barColor}`}
                     style={{ width: `${season.utilizationPct}%` }}
                   />
-                </div>
-                <div
-                  className={cn(
-                    "truncate text-[10px] font-semibold tabular-nums leading-none",
-                    season.overCap ? "text-rose-700" : "text-slate-700",
-                  )}
-                >
-                  {season.overCap
-                    ? `${formatCompactMoney(season.remaining)} over`
-                    : `${formatCompactMoney(season.remaining)} free`}
                 </div>
               </div>
             );
           })}
         </div>
 
-        {/* Positional Strength & Depth Pills + Expand Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 lg:justify-end">
-          <div
-            role="group"
-            aria-label="Roster positional strength"
-            className="flex flex-wrap items-center gap-1"
-          >
-            {snapshot.positions.map((pos) => {
-              const style = POSITION_STATUS_STYLES[pos.status];
-              const isSelected = activeFilterGroup === pos.filterGroup;
-              const interactive = Boolean(onSelectFilterGroup);
-              const content = (
-                <>
+        {/* Equal-width 5-Column Positional Strength Bar */}
+        <div
+          role="group"
+          aria-label="Roster positional strength"
+          className="grid grid-cols-5 divide-x divide-slate-100"
+        >
+          {snapshot.positions.map((pos) => {
+            const style = POSITION_STATUS_STYLES[pos.status];
+            const isSelected = activeFilterGroup === pos.filterGroup;
+            const interactive = Boolean(onSelectFilterGroup);
+            const title = `${pos.label}: ${style.label} · ${pos.playerCount} rostered (target ${pos.targetStarters})${pos.starterAvgRating != null ? ` · starter avg ${formatNumber(pos.starterAvgRating, 1)}` : ""}${interactive ? " · Click to filter" : ""}`;
+
+            const inner = (
+              <>
+                <div className="flex w-full flex-col items-center px-1 py-2">
                   <span
-                    className={`size-1.5 shrink-0 rounded-full ${style.dot}`}
-                    aria-hidden="true"
-                  />
-                  <span className="font-bold">{pos.slot}</span>
-                  <span className="tabular-nums opacity-85">
+                    className={cn(
+                      "text-[10px] font-bold uppercase tracking-wide leading-none",
+                      isSelected ? "text-white/80" : "text-slate-500",
+                    )}
+                  >
+                    {pos.slot}
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-1 text-sm font-bold tabular-nums leading-none",
+                      isSelected ? "text-white" : "text-slate-900",
+                    )}
+                  >
                     {pos.starterAvgRating != null
                       ? Math.round(pos.starterAvgRating)
                       : "–"}
                   </span>
-                  <span className="text-[10px] tabular-nums opacity-65">
-                    ({pos.playerCount})
-                  </span>
-                </>
-              );
-              const title = `${pos.label}: ${style.label} · ${pos.playerCount} rostered (target ${pos.targetStarters})${pos.starterAvgRating != null ? ` · starter avg ${formatNumber(pos.starterAvgRating, 1)}` : ""}${interactive ? " · Click to filter" : ""}`;
-
-              if (interactive) {
-                return (
-                  <button
-                    key={pos.slot}
-                    type="button"
-                    aria-pressed={isSelected}
-                    title={title}
-                    onClick={() =>
-                      onSelectFilterGroup?.(
-                        isSelected ? "all" : pos.filterGroup,
-                      )
-                    }
+                  <span
                     className={cn(
-                      "inline-flex min-h-7 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] transition-colors",
-                      style.pill,
-                      isSelected && "ring-2 ring-slate-900 ring-offset-1",
+                      "mt-0.5 text-[10px] font-medium tabular-nums leading-none",
+                      isSelected ? "text-white/75" : style.text,
                     )}
                   >
-                    {content}
-                  </button>
-                );
-              }
-              return (
-                <span
-                  key={pos.slot}
-                  title={title}
+                    {pos.playerCount}{" "}
+                    <span className="hidden sm:inline">
+                      {pos.playerCount === 1 ? "ply" : "ply"}
+                    </span>
+                  </span>
+                </div>
+                <div
+                  aria-hidden="true"
                   className={cn(
-                    "inline-flex min-h-7 items-center gap-1 rounded-md border px-2 py-0.5 text-[11px]",
-                    style.pill,
+                    "h-1 w-full",
+                    isSelected ? "bg-slate-900" : style.bar,
+                  )}
+                />
+              </>
+            );
+
+            if (interactive) {
+              return (
+                <button
+                  key={pos.slot}
+                  type="button"
+                  aria-pressed={isSelected}
+                  title={title}
+                  onClick={() =>
+                    onSelectFilterGroup?.(isSelected ? "all" : pos.filterGroup)
+                  }
+                  className={cn(
+                    "flex flex-col justify-between text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900",
+                    isSelected ? "bg-slate-900 text-white" : style.bg,
                   )}
                 >
-                  {content}
-                </span>
+                  {inner}
+                </button>
               );
-            })}
-          </div>
-
-          <button
-            type="button"
-            aria-expanded={expanded}
-            onClick={() => setExpanded((current) => !current)}
-            className="inline-flex min-h-7 items-center gap-0.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-          >
-            {expanded ? "Hide" : "Details"}
-            {expanded ? (
-              <ChevronUp size={13} aria-hidden="true" />
-            ) : (
-              <ChevronDown size={13} aria-hidden="true" />
-            )}
-          </button>
+            }
+            return (
+              <div
+                key={pos.slot}
+                title={title}
+                className={cn("flex flex-col justify-between text-center", style.bg)}
+              >
+                {inner}
+              </div>
+            );
+          })}
         </div>
       </div>
 
       {/* Expandable Details Drawer */}
       {expanded && (
-        <div className="mt-2.5 grid gap-3 border-t border-slate-200 pt-2.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+        <div className="grid gap-3 border-t border-slate-200 bg-slate-50/50 p-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
           <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
             <table className="w-full border-collapse text-left text-[11px] tabular-nums">
               <thead className="bg-slate-100 text-[10px] uppercase tracking-wide text-slate-600">
