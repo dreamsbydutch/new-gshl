@@ -14,6 +14,7 @@ import {
   usePlayerTotalsByPlayers,
   usePlayerAwards,
   useSeasonState,
+  useLockerRoomContextNavigation,
   useLockerRoomTeamOptions,
   useNHLTeams,
   useNav,
@@ -21,6 +22,8 @@ import {
   useTeamAwards,
 } from "@gshl-hooks";
 import { useTeamMarketSnapshot } from "@gshl-hooks/features/useTeamMarketSnapshot";
+import type { TradeAsset } from "@gshl-lib/types/trades";
+import { tradeAssetId } from "@gshl-utils/features/trade-block";
 import { recordBookAwardPlayerIds } from "@gshl-utils/features/team-record-book";
 import { getOwnerTeamIds, resolveSalaryCapSeason } from "@gshl-utils";
 import { isRosterSigningWindowOpen } from "@gshl-utils/features/roster-signing-window";
@@ -109,6 +112,17 @@ const WaiverWire = dynamic(
     ),
   },
 );
+const MakeTradeBuilder = dynamic(
+  () =>
+    import("@gshl-components/team/MakeTradeBuilder").then(
+      (module) => module.MakeTradeBuilder,
+    ),
+  {
+    loading: () => (
+      <p className="py-3 text-xs text-slate-500">Loading trade builder...</p>
+    ),
+  },
+);
 const UfaLeagueOffice = dynamic(
   () =>
     import("@gshl-components/contracts/UfaSigning").then(
@@ -137,6 +151,9 @@ export function LockerRoomContent() {
   const [marketPositionFilter, setMarketPositionFilter] = useState<
     "all" | "F" | "D" | "G"
   >("all");
+  const [pendingTradeTarget, setPendingTradeTarget] =
+    useState<TradeAsset | null>(null);
+  const lockerRoomNav = useLockerRoomContextNavigation();
   const { selectedSeason, currentSeason, defaultSeason, seasons } =
     useSeasonState();
   const contextSeason = selectedSeason ?? currentSeason ?? defaultSeason;
@@ -407,6 +424,10 @@ export function LockerRoomContent() {
             externalPositionFilter={marketPositionFilter}
             onPositionFilterChange={setMarketPositionFilter}
             capSeasons={marketSnapshot?.capSeasons}
+            onStartTrade={(asset) => {
+              setPendingTradeTarget(asset ?? null);
+              lockerRoomNav.selectView("makeTrade");
+            }}
           />
         ) : (
           <p className="py-6 text-sm text-slate-500">
@@ -438,14 +459,27 @@ export function LockerRoomContent() {
             </Link>
           </p>
         ))}
-      {selectedLockerRoomType === "makeTrade" && (
-        <section className="rounded-lg border border-slate-200 bg-white p-5">
-          <h2 className="text-base font-semibold text-slate-900">Make Trade</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Trade builder and proposals will appear here soon.
+      {selectedLockerRoomType === "makeTrade" &&
+        (session?.user.status === "active" ? (
+          <MakeTradeBuilder
+            key={`${currentTeam.ownerId}-${currentTeam.seasonId}-${pendingTradeTarget ? tradeAssetId(pendingTradeTarget) : "none"}`}
+            currentTeam={currentTeam}
+            seasons={seasons}
+            baseSeason={salaryCapSeason}
+            viewerCapSeasons={marketSnapshot?.capSeasons}
+            initialTarget={pendingTradeTarget}
+          />
+        ) : (
+          <p className="py-6 text-sm text-slate-500">
+            Sign in to build and share trade proposals.{" "}
+            <Link
+              className="underline"
+              href="/signin?callbackUrl=%2Flockerroom%3Fview%3DmakeTrade"
+            >
+              Sign in
+            </Link>
           </p>
-        </section>
-      )}
+        ))}
       {selectedLockerRoomType === "freeAgency" &&
         (session?.user.status === "active" ? (
           <UfaLeagueOffice />

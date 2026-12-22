@@ -278,17 +278,17 @@ export function WaiverWireTable({
             <th scope="col" className={`min-w-[185px] ${t.th}`}>
               Player
             </th>
-            <th scope="col" className={`w-[86px] text-center ${t.th}`}>
+            <th scope="col" className={`w-[86px] text-center ${t.thBorder}`}>
               Talent
             </th>
-            <th scope="col" className={`min-w-[255px] ${t.th}`}>
+            <th scope="col" className={`min-w-[265px] ${t.thBorder}`}>
               Performance{" "}
               <span className="font-normal normal-case text-slate-500">
                 · {periodLabel}
               </span>
             </th>
             {showSchedule && (
-              <th scope="col" className={`min-w-[205px] ${t.th}`}>
+              <th scope="col" className={`min-w-[215px] ${t.thBorder}`}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="grid flex-1 grid-cols-7 gap-0.5 text-center tabular-nums">
                     {scheduleDays.map((day) => (
@@ -407,7 +407,7 @@ export function WaiverWireTable({
                     >
                       {perfScore != null ? formatNumber(perfScore, 2) : "--"}
                     </span>
-                    <dl className="grid flex-1 grid-cols-7 gap-1 text-center tabular-nums leading-tight">
+                    <dl className="grid flex-1 grid-cols-7 gap-1 border-l border-slate-200 pl-2 text-center tabular-nums leading-tight sm:pl-2.5">
                       {(goalie ? goalieCategories : categories).map(
                         (label, index) => {
                           const n = values?.[index];

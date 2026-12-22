@@ -8,8 +8,9 @@ export const openMarketTable = {
   thead:
     "bg-slate-100 text-[10px] uppercase tracking-wide text-slate-600 sm:text-[11px]",
   th: "px-2 py-2 sm:px-2.5",
+  thBorder: "border-l border-slate-200 px-2 py-2 sm:px-2.5",
   td: "px-2 py-2 align-middle sm:px-2.5 sm:py-2.5",
-  tdBorder: "border-l border-slate-100 px-2 py-2 align-middle sm:px-2.5 sm:py-2.5",
+  tdBorder: "border-l border-slate-200 px-2 py-2 align-middle sm:px-2.5 sm:py-2.5",
   stickyTh:
     "sticky right-0 z-10 border-l border-slate-200 bg-slate-100 px-1.5 py-2 text-center shadow-[-4px_0_6px_-4px_rgba(15,23,42,0.12)] sm:px-2",
   stickyTd:

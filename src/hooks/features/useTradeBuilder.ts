@@ -202,6 +202,7 @@ export function useTradeBuilder({
   return {
     partnerOwnerId,
     partnerTeamName,
+    partnerAssets,
     viewerTeamName,
     partnerLoading,
     activeSide,

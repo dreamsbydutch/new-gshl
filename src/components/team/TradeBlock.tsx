@@ -51,12 +51,14 @@ export function TradeBlock({
   externalPositionFilter,
   onPositionFilterChange,
   capSeasons,
+  onStartTrade,
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
   mode?: "all" | "league" | "myBlock";
   externalPositionFilter?: "all" | "F" | "D" | "G";
   onPositionFilterChange?: (group: "all" | "F" | "D" | "G") => void;
   capSeasons?: readonly MarketCapSeasonProjection[];
+  onStartTrade?: (asset?: TradeAsset) => void;
 }) {
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
@@ -146,7 +148,9 @@ export function TradeBlock({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => setDialog({ mode: "trade" })}
+                onClick={() =>
+                  onStartTrade ? onStartTrade() : setDialog({ mode: "trade" })
+                }
               >
                 <ArrowLeftRight size={15} />
                 Build trade
@@ -244,7 +248,10 @@ export function TradeBlock({
           }
           onTrade={
             canManage
-              ? (row) => setDialog({ mode: "trade", listingId: row.listingId })
+              ? (row) =>
+                  onStartTrade
+                    ? onStartTrade(row)
+                    : setDialog({ mode: "trade", listingId: row.listingId })
               : undefined
           }
         />
