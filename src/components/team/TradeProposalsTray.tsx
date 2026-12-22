@@ -336,6 +336,8 @@ export function TradeProposalsTray({
   onCounter: (proposal: TradeProposalItem) => void;
 }) {
   const [confirmAcceptId, setConfirmAcceptId] = useState<string | null>(null);
+  const [showIncoming, setShowIncoming] = useState(false);
+  const [showOutgoing, setShowOutgoing] = useState(false);
   const [showRecent, setShowRecent] = useState(false);
 
   if (!incoming.length && !outgoing.length && !recent.length) {
@@ -348,24 +350,55 @@ export function TradeProposalsTray({
       {incoming.length > 0 && (
         <section
           aria-label="Incoming trade offers"
-          className="rounded-xl border border-emerald-300 bg-emerald-50/40 p-3.5 shadow-xs"
+          className="rounded-xl border border-emerald-300 bg-emerald-50/40 px-3.5 py-2.5 shadow-xs"
         >
-          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Inbox size={16} className="text-emerald-700" aria-hidden="true" />
+          <button
+            type="button"
+            aria-expanded={showIncoming}
+            onClick={() => setShowIncoming((open) => !open)}
+            className="flex w-full flex-wrap items-center justify-between gap-2 text-left"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              {showIncoming ? (
+                <ChevronDown
+                  size={15}
+                  className="shrink-0 text-emerald-700"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ChevronRight
+                  size={15}
+                  className="shrink-0 text-emerald-700"
+                  aria-hidden="true"
+                />
+              )}
+              <Inbox
+                size={15}
+                className="shrink-0 text-emerald-700"
+                aria-hidden="true"
+              />
               <h3 className="text-sm font-semibold text-slate-900">
                 Incoming trade {incoming.length === 1 ? "offer" : "offers"}
               </h3>
               <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[11px] font-semibold text-white">
                 {incoming.length}
               </span>
+              {!showIncoming && (
+                <span className="hidden truncate text-xs text-slate-600 sm:inline">
+                  from{" "}
+                  {[...new Set(incoming.map((p) => p.proposerTeamName))].join(
+                    ", ",
+                  )}
+                </span>
+              )}
             </div>
-            <span className="text-[11px] text-slate-500">
-              Accepting processes immediately
+            <span className="text-[11px] font-medium text-emerald-800">
+              {showIncoming ? "Hide" : "Review"}
             </span>
-          </div>
+          </button>
 
-          <div className="space-y-2.5">
+          {showIncoming && (
+            <div className="mt-2.5 space-y-2.5 border-t border-emerald-200/80 pt-2.5">
             {incoming.map((proposal) => {
               const isBusy = busyProposalId === proposal.id;
               const isConfirming = confirmAcceptId === proposal.id;
@@ -494,7 +527,8 @@ export function TradeProposalsTray({
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
         </section>
       )}
 
@@ -502,15 +536,54 @@ export function TradeProposalsTray({
       {outgoing.length > 0 && (
         <section
           aria-label="Outgoing trade offers"
-          className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs"
+          className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-xs"
         >
-          <div className="mb-2.5 flex items-center gap-2">
-            <Send size={15} className="text-slate-600" aria-hidden="true" />
-            <h3 className="text-sm font-semibold text-slate-900">
-              Sent offers awaiting response ({outgoing.length})
-            </h3>
-          </div>
-          <div className="space-y-2.5">
+          <button
+            type="button"
+            aria-expanded={showOutgoing}
+            onClick={() => setShowOutgoing((open) => !open)}
+            className="flex w-full flex-wrap items-center justify-between gap-2 text-left"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              {showOutgoing ? (
+                <ChevronDown
+                  size={15}
+                  className="shrink-0 text-slate-600"
+                  aria-hidden="true"
+                />
+              ) : (
+                <ChevronRight
+                  size={15}
+                  className="shrink-0 text-slate-600"
+                  aria-hidden="true"
+                />
+              )}
+              <Send
+                size={14}
+                className="shrink-0 text-slate-600"
+                aria-hidden="true"
+              />
+              <h3 className="text-sm font-semibold text-slate-900">
+                Sent offers awaiting response
+              </h3>
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                {outgoing.length}
+              </span>
+              {!showOutgoing && (
+                <span className="hidden truncate text-xs text-slate-500 sm:inline">
+                  to{" "}
+                  {[...new Set(outgoing.map((p) => p.recipientTeamName))].join(
+                    ", ",
+                  )}
+                </span>
+              )}
+            </div>
+            <span className="text-[11px] font-medium text-slate-600">
+              {showOutgoing ? "Hide" : "View"}
+            </span>
+          </button>
+          {showOutgoing && (
+            <div className="mt-2.5 space-y-2.5 border-t border-slate-200 pt-2.5">
             {outgoing.map((proposal) => {
               const isBusy = busyProposalId === proposal.id;
               return (
@@ -586,7 +659,8 @@ export function TradeProposalsTray({
                 </div>
               );
             })}
-          </div>
+            </div>
+          )}
         </section>
       )}
 
