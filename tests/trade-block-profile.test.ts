@@ -340,10 +340,18 @@ void test("trade listings link same-name players by player ID beside the listing
     );
     assert.equal(
       body.findAll((n) => n.children.includes("$2.500 M")).length,
-      1,
+      0,
     );
     assert.equal(
       body.findAll((n) => n.children.includes("Est. signing")).length,
+      0,
+    );
+    assert.equal(
+      body.findAll((n) => n.children.includes("Unsigned")).length,
+      0,
+    );
+    assert.equal(
+      body.findAll((n) => n.children.includes("—")).length,
       1,
     );
     assert.equal(

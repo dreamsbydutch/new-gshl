@@ -8,10 +8,8 @@ import type {
   TradeRatingLookup,
   TradeSideSummary,
 } from "@gshl-lib/types/trades";
-import { ContractStatus } from "../domain/constants";
 import { formatMoney } from "../core/format";
 import { contractOutlook } from "./contract-outlook";
-import { getDisplayedRosterSalary } from "./team-roster";
 
 export const playerSortOptions = {
   overall: "Overall rating",
@@ -102,18 +100,10 @@ export function describeTradePlayerSalary(
     TradePlayerAsset,
     | "isUnderContract"
     | "contractSalary"
-    | "capHit"
     | "yearsRemaining"
     | "expiryStatus"
-    | "baseSalary"
-    | "isSignable"
   >,
 ): TradePlayerSalaryDisplay {
-  const baseSalary =
-    player.baseSalary != null && Number.isFinite(player.baseSalary) && player.baseSalary > 0
-      ? player.baseSalary
-      : null;
-
   if (player.isUnderContract) {
     const outlook = contractOutlook(player.yearsRemaining, player.expiryStatus);
     const hasSalary =
@@ -123,23 +113,6 @@ export function describeTradePlayerSalary(
     const primary = hasSalary
       ? formatMoney(player.contractSalary)
       : "Salary unavailable";
-    const secondaryParts: string[] = [];
-    if (
-      player.capHit != null &&
-      Number.isFinite(player.capHit) &&
-      player.capHit > 0 &&
-      player.capHit !== player.contractSalary
-    ) {
-      secondaryParts.push(`Cap ${formatMoney(player.capHit)}`);
-    }
-    if (player.yearsRemaining === 1 && baseSalary != null) {
-      const est = getDisplayedRosterSalary(baseSalary, {
-        expiryStatus: player.expiryStatus ?? undefined,
-      });
-      secondaryParts.push(
-        `${player.expiryStatus === ContractStatus.RFA ? "RFA" : "Est."} ${formatMoney(est)}`,
-      );
-    }
     return {
       primary,
       termLabel: formatContractTermLabel(
@@ -147,23 +120,13 @@ export function describeTradePlayerSalary(
         player.expiryStatus,
       ),
       termClassName: outlook?.text ?? "text-slate-500",
-      secondary: secondaryParts.length ? secondaryParts.join(" · ") : null,
+      secondary: null,
       isContracted: true,
     };
   }
 
-  if (baseSalary != null) {
-    return {
-      primary: formatMoney(baseSalary),
-      termLabel: player.isSignable ? "Est. signing" : "Base salary",
-      termClassName: "text-slate-500",
-      secondary: null,
-      isContracted: false,
-    };
-  }
-
   return {
-    primary: "Unsigned",
+    primary: "—",
     termLabel: null,
     termClassName: null,
     secondary: null,

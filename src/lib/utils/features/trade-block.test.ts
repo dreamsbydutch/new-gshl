@@ -144,17 +144,14 @@ void test("trade market helpers filter assets, summarize sides, and format two-t
     describeTradePlayerSalary({
       isUnderContract: true,
       contractSalary: 4_250_000,
-      capHit: 3_000_000,
       yearsRemaining: 2,
       expiryStatus: "UFA",
-      baseSalary: null,
-      isSignable: false,
     }),
     {
       primary: "$4.250 M",
       termLabel: "One more year",
       termClassName: "text-emerald-800",
-      secondary: "Cap $3.000 M",
+      secondary: null,
       isContracted: true,
     },
   );
@@ -163,17 +160,14 @@ void test("trade market helpers filter assets, summarize sides, and format two-t
     describeTradePlayerSalary({
       isUnderContract: true,
       contractSalary: 2_000_000,
-      capHit: 2_000_000,
       yearsRemaining: 1,
       expiryStatus: "RFA",
-      baseSalary: 3_000_000,
-      isSignable: true,
     }),
     {
       primary: "$2.000 M",
       termLabel: "Pending RFA",
       termClassName: "text-orange-700",
-      secondary: "RFA $3.450 M",
+      secondary: null,
       isContracted: true,
     },
   );
@@ -182,33 +176,11 @@ void test("trade market helpers filter assets, summarize sides, and format two-t
     describeTradePlayerSalary({
       isUnderContract: false,
       contractSalary: null,
-      capHit: null,
       yearsRemaining: null,
       expiryStatus: null,
-      baseSalary: 2_500_000,
-      isSignable: true,
     }),
     {
-      primary: "$2.500 M",
-      termLabel: "Est. signing",
-      termClassName: "text-slate-500",
-      secondary: null,
-      isContracted: false,
-    },
-  );
-
-  assert.deepEqual(
-    describeTradePlayerSalary({
-      isUnderContract: false,
-      contractSalary: null,
-      capHit: null,
-      yearsRemaining: null,
-      expiryStatus: null,
-      baseSalary: null,
-      isSignable: false,
-    }),
-    {
-      primary: "Unsigned",
+      primary: "—",
       termLabel: null,
       termClassName: null,
       secondary: null,

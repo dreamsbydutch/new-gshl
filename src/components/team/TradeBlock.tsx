@@ -352,7 +352,7 @@ export function TradeListingRows({
               </span>
             </th>
             <th scope="col" className="min-w-[138px] px-2 py-2">
-              Salary
+              Contract
             </th>
             <th scope="col" className="min-w-[140px] max-w-[220px] px-2 py-2">
               Notes
@@ -402,7 +402,8 @@ export function TradeListingRows({
                     <div className="flex items-center gap-1.5 font-semibold text-slate-900">
                       {row.team.logoUrl && (
                         <Image
-                          alt=""
+                          alt={row.team.name}
+                          title={row.team.name}
                           width={16}
                           height={16}
                           className="size-4 shrink-0 object-contain"
@@ -419,16 +420,6 @@ export function TradeListingRows({
                       )}
                     </div>
                     <div className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] leading-4 text-slate-600">
-                      <span
-                        title={row.team.name}
-                        className={
-                          own
-                            ? "font-semibold text-emerald-800"
-                            : "truncate font-medium"
-                        }
-                      >
-                        {own ? "Yours" : row.team.abbr || row.team.name}
-                      </span>
                       {player ? (
                         <>
                           <NHLLogo
@@ -444,7 +435,7 @@ export function TradeListingRows({
                           </span>
                         </>
                       ) : (
-                        <span className="text-slate-500">· {pick?.draft}</span>
+                        <span className="text-slate-500">{pick?.draft}</span>
                       )}
                     </div>
                   </div>
@@ -521,29 +512,22 @@ export function TradeListingRows({
                 </td>
                 <td className="border-l border-slate-100 px-2 py-2 align-middle tabular-nums">
                   {salary ? (
-                    <div className="space-y-0.5 leading-tight">
-                      <div
-                        className={
-                          salary.isContracted
-                            ? "text-[11px] font-semibold text-emerald-800"
-                            : "text-[11px] font-semibold text-slate-800"
-                        }
-                      >
-                        {salary.primary}
+                    salary.isContracted ? (
+                      <div className="space-y-0.5 leading-tight">
+                        <div className="text-[11px] font-semibold text-emerald-800">
+                          {salary.primary}
+                        </div>
+                        {salary.termLabel && (
+                          <div
+                            className={`whitespace-nowrap text-[10px] font-medium ${salary.termClassName ?? "text-slate-500"}`}
+                          >
+                            {salary.termLabel}
+                          </div>
+                        )}
                       </div>
-                      {salary.termLabel && (
-                        <div
-                          className={`whitespace-nowrap text-[10px] font-medium ${salary.termClassName ?? "text-slate-500"}`}
-                        >
-                          {salary.termLabel}
-                        </div>
-                      )}
-                      {salary.secondary && (
-                        <div className="whitespace-nowrap text-[10px] text-slate-500">
-                          {salary.secondary}
-                        </div>
-                      )}
-                    </div>
+                    ) : (
+                      <span className="text-[11px] text-slate-400">—</span>
+                    )
                   ) : (
                     <span className="text-[11px] text-slate-400">
                       Draft pick
