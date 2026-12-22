@@ -38,7 +38,6 @@ export type Diagnostics =
       vitals: { name: VitalName; p75: number; count: number }[];
       issues: TrafficIssue[];
       limited: boolean;
-      stream: boolean;
     }
   | { status: "error" | "unconfigured" };
 export type TrafficDashboard = {

@@ -70,12 +70,10 @@ function Errors({ data }: { data: Extract<Diagnostics, { status: "ready" }> }) {
   );
   return (
     <>
-      {!data.stream && (
-        <p className="text-xs text-muted-foreground">
-          Browser reports only. Connect the Convex log stream to identify server
-          timeouts and background failures.
-        </p>
-      )}
+      <p className="text-xs text-muted-foreground">
+        Browser reports only. Search Convex logs by request ID for server
+        details.
+      </p>
       <Breakdown title="Errors by type" rows={rows} unit="Occurrences" />
       {data.issues.length > 0 && (
         <section>
@@ -191,10 +189,13 @@ export function WebTraffic() {
           <p>Cloudflare Web Analytics is not configured for GSHL.</p>
         )}
         {tab !== "Overview" && data?.status === "error" && (
-          <p>Could not load GSHL diagnostics. Refresh to retry.</p>
+          <p>
+            Could not load PostHog diagnostics. Check the project and Query Read
+            permission.
+          </p>
         )}
         {tab !== "Overview" && data?.status === "unconfigured" && (
-          <p>GSHL diagnostics are not configured.</p>
+          <p>Set up PostHog to see browser diagnostics.</p>
         )}
         {tab !== "Overview" && data?.status === "ready" && data.limited && (
           <p>

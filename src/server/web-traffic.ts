@@ -1,8 +1,7 @@
 import "server-only";
 import { env } from "@gshl-env";
-import { callConvex } from "@gshl-lib/data/convex-store";
+import { diagnostics } from "./posthog";
 import type {
-  Diagnostics,
   TrafficDashboard,
   TrafficRange,
   TrafficReport,
@@ -14,7 +13,6 @@ import {
   trafficPeriod,
   trafficQuery,
 } from "@gshl-utils/features/web-traffic";
-import { summarizeDiagnostics } from "@gshl-utils/features/traffic-diagnostics";
 
 async function cloudflare(
   period: ReturnType<typeof trafficPeriod>,
@@ -67,20 +65,6 @@ async function cloudflare(
     return { status: "error", reason: "network" };
   }
   return { status: "error", reason: "query" };
-}
-
-async function diagnostics(start: number, end: number): Promise<Diagnostics> {
-  if (!env.CONVEX_SERVER_SECRET) return { status: "unconfigured" };
-  try {
-    const data = await callConvex<Parameters<typeof summarizeDiagnostics>[0]>(
-      "query",
-      "traffic:report",
-      { start, end },
-    );
-    return summarizeDiagnostics(data, Boolean(env.GSHL_CONVEX_LOG_SECRET));
-  } catch {
-    return { status: "error" };
-  }
 }
 
 export async function loadTraffic(

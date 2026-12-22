@@ -97,7 +97,6 @@ import type * as teamHistory from "../teamHistory.js";
 import type * as timestampMigration from "../timestampMigration.js";
 import type * as tradeBlock from "../tradeBlock.js";
 import type * as trades from "../trades.js";
-import type * as traffic from "../traffic.js";
 import type * as ufa from "../ufa.js";
 import type * as ufaOdds from "../ufaOdds.js";
 import type * as weeklyEditionRecords from "../weeklyEditionRecords.js";
@@ -203,7 +202,6 @@ declare const fullApi: ApiFromModules<{
   timestampMigration: typeof timestampMigration;
   tradeBlock: typeof tradeBlock;
   trades: typeof trades;
-  traffic: typeof traffic;
   ufa: typeof ufa;
   ufaOdds: typeof ufaOdds;
   weeklyEditionRecords: typeof weeklyEditionRecords;

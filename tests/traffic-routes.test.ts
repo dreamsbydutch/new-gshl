@@ -1,88 +1,95 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHmac, randomBytes } from "node:crypto";
-import { record, report, failures, expire } from "../convex/traffic";
-
-function invoke(fn: unknown, args: Record<string, unknown>, db: unknown = {}) {
-  return (
-    fn as {
-      _handler: (
-        ctx: unknown,
-        args: Record<string, unknown>,
-      ) => Promise<unknown>;
+import { randomBytes } from "node:crypto";
+const api = randomBytes(32).toString("hex");
+const token = "phc_" + randomBytes(20).toString("hex");
+Object.assign(process.env, {
+  GSHL_POSTHOG_REGION: "eu",
+  GSHL_POSTHOG_PROJECT_ID: "123",
+  GSHL_POSTHOG_PROJECT_TOKEN: token,
+  GSHL_POSTHOG_READ_KEY: api,
+  VERCEL_ENV: "production",
+});
+void test("diagnostics use only regional PostHog endpoints and keep read credentials out of capture", async (t) => {
+  const { POST } = await import("../src/app/api/traffic/route");
+  const { diagnostics } = await import("../src/server/posthog");
+  const measurement = { metrics: { LCP: 325 } };
+  const issue = {
+    category: "TypeError",
+    page: "/admin",
+    frames: ["file.js:1:2"],
+  };
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    calls.push(url);
+    const body = init.body;
+    assert.ok(typeof body === "string");
+    if (url === "https://eu.i.posthog.com/i/v0/e/") {
+      assert.ok(!body.includes(api));
+      assert.equal(new Headers(init.headers).get("Authorization"), null);
+      const record = JSON.parse(body) as {
+        api_key: string;
+        event: string;
+        properties: Record<string, unknown>;
+      };
+      assert.equal(record.api_key, token);
+      assert.equal(record.event, "$exception");
+      assert.equal(record.properties.$process_person_profile, false);
+      assert.equal(
+        record.properties.gshl_payload,
+        JSON.stringify({
+          page: "/admin",
+          category: "TypeError",
+          frames: issue.frames,
+        }),
+      );
+      return Response.json({ status: 1 });
     }
-  )._handler({ db }, args);
-}
-void test("only the server can write or read traffic", async () => {
-  for (const fn of [record, report, failures])
-    await assert.rejects(invoke(fn, { serverSecret: "" }), /Unauthorized/);
-});
-void test("limit traffic ingestion and bound the report window", async () => {
-  const serverSecret = randomBytes(32).toString("hex");
-  process.env.CONVEX_SERVER_SECRET = serverSecret;
-  const db = {
-    query: () => ({
-      withIndex: () => ({ take: (n: number) => Array.from({ length: n }) }),
-    }),
-  };
-  assert.equal(
-    await invoke(record, { serverSecret, event: { metrics: { INP: 23 } } }, db),
-    false,
-  );
-  await assert.rejects(
-    invoke(report, { serverSecret, start: 0, end: 31 * 86400000 }),
-    /Invalid reporting period/,
-  );
-});
-void test("expiration deletes only the indexed batch older than 30 days", async () => {
-  const deleted: string[] = [];
-  const now = Date.now();
-  const db = {
-    delete: async (id: string) => {
-      deleted.push(id);
-    },
-    query: () => ({
-      withIndex: (name: string, select: (q: unknown) => unknown) => {
-        assert.equal(name, "by_at");
-        select({
-          lt: (field: string, cutoff: number) => {
-            assert.equal(field, "at");
-            assert.ok(Math.abs(cutoff - (now - 30 * 86400000)) < 1000);
-          },
-        });
-        return {
-          take: (n: number) => {
-            assert.equal(n, 500);
-            return [{ _id: "old" }];
-          },
-        };
-      },
-    }),
-  };
-  await invoke(expire, {}, db);
-  assert.deepEqual(deleted, ["old"]);
-});
-void test("log receiver validates the raw webhook body before accepting verification events", async () => {
-  const secret = randomBytes(32).toString("hex");
-  process.env.GSHL_CONVEX_LOG_SECRET = secret;
-  process.env.VERCEL_ENV = "production";
-  const { POST } = await import("../src/app/api/traffic/convex/route");
-  const body = JSON.stringify([{ topic: "verification" }]);
-  const signature =
-    "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
-  const request = (text: string, header: string) =>
-    new Request("https://gshlapp.vercel.app/api/traffic/convex", {
-      method: "POST",
-      body: text,
-      headers: { "x-webhook-signature": header },
+    assert.equal(url, "https://eu.posthog.com/api/projects/123/query/");
+    assert.equal(
+      new Headers(init.headers).get("Authorization"),
+      "Bearer " + api,
+    );
+    assert.ok(!body.includes(token));
+    return Response.json({
+      results: [
+        [10, JSON.stringify(body.includes("$exception") ? issue : measurement)],
+      ],
     });
-  assert.equal((await POST(request(body, ""))).status, 401);
-  assert.equal((await POST(request(body + " ", signature))).status, 401);
-  assert.equal((await POST(request(body, signature))).status, 200);
+  });
+  const host = "https://gshlapp.vercel.app";
+  const body = JSON.stringify(issue);
+  const result = await POST(
+    new Request(host + "/api/traffic", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: host,
+        "content-length": String(body.length),
+      },
+      body,
+    }),
+  );
+  assert.equal(result.status, 204);
+  const data = await diagnostics(0, 20000);
+  assert.equal(data.status, "ready");
+  if (data.status === "ready") {
+    assert.equal(data.issues[0]?.at, 10000);
+    assert.equal(data.vitals[0]?.p75, 325);
+  }
+  assert.equal(calls.length, 3);
+});
+void test("provider errors stay distinct from empty traffic", async (t) => {
+  const { diagnostics } = await import("../src/server/posthog");
+  t.mock.method(
+    globalThis,
+    "fetch",
+    async () => new Response("private provider response", { status: 403 }),
+  );
+  assert.deepEqual(await diagnostics(0, 20000), { status: "error" });
 });
 void test("browser endpoint rejects wrong hosts, cross-origin writes and arbitrary text", async () => {
   process.env.VERCEL_ENV = "production";
-  process.env.CONVEX_SERVER_SECRET = randomBytes(32).toString("hex");
   const { POST } = await import("../src/app/api/traffic/route");
   const site = "https://gshlapp.vercel.app";
   const request = (host: string, origin: string) =>

@@ -26,7 +26,10 @@ export const env = createEnv({
     GSHL_CLOUDFLARE_BEACON_TOKEN: z.string().optional(),
     GSHL_CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
     GSHL_CLOUDFLARE_ANALYTICS_API_TOKEN: z.string().optional(),
-    GSHL_CONVEX_LOG_SECRET: z.string().optional(),
+    GSHL_POSTHOG_REGION: z.string().optional(),
+    GSHL_POSTHOG_PROJECT_ID: z.string().optional(),
+    GSHL_POSTHOG_PROJECT_TOKEN: z.string().optional(),
+    GSHL_POSTHOG_READ_KEY: z.string().optional(),
     CRON_SECRET: z.string().optional(),
   },
 
@@ -62,7 +65,10 @@ export const env = createEnv({
     GSHL_CLOUDFLARE_ACCOUNT_ID: process.env.GSHL_CLOUDFLARE_ACCOUNT_ID,
     GSHL_CLOUDFLARE_ANALYTICS_API_TOKEN:
       process.env.GSHL_CLOUDFLARE_ANALYTICS_API_TOKEN,
-    GSHL_CONVEX_LOG_SECRET: process.env.GSHL_CONVEX_LOG_SECRET,
+    GSHL_POSTHOG_REGION: process.env.GSHL_POSTHOG_REGION,
+    GSHL_POSTHOG_PROJECT_ID: process.env.GSHL_POSTHOG_PROJECT_ID,
+    GSHL_POSTHOG_PROJECT_TOKEN: process.env.GSHL_POSTHOG_PROJECT_TOKEN,
+    GSHL_POSTHOG_READ_KEY: process.env.GSHL_POSTHOG_READ_KEY,
     CRON_SECRET: process.env.CRON_SECRET,
     NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
   },

@@ -197,28 +197,6 @@ const performanceScoreFields = Object.fromEntries(
 ) as Record<PlayerDayScore, typeof optionalPerformanceScore>;
 
 export default defineSchema({
-  trafficEvents: defineTable({
-    at: v.number(),
-    kind: v.union(v.literal("sample"), v.literal("issue")),
-    sample: v.optional(
-      v.object({
-        screen: v.optional(v.string()),
-        viewport: v.optional(v.string()),
-        metrics: v.optional(v.record(v.string(), v.number())),
-      }),
-    ),
-    issue: v.optional(
-      v.object({
-        page: v.string(),
-        category: v.string(),
-        operation: v.optional(v.string()),
-        requestId: v.optional(v.string()),
-        frames: v.array(v.string()),
-      }),
-    ),
-  })
-    .index("by_kind_at", ["kind", "at"])
-    .index("by_at", ["at"]),
   transactionLookups: defineTable({
     seasonId: v.id("seasons"),
     bucket: v.number(),

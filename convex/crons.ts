@@ -9,17 +9,6 @@ const crons = cronJobs();
 if (
   process.env.GSHL_AUTOMATION_ENABLED === "true" &&
   scheduledFunctionsEnabled()
-) {
-  crons.interval(
-    "expire traffic diagnostics",
-    { hours: 1 },
-    internal.traffic.expire,
-    {},
-  );
-}
-if (
-  process.env.GSHL_AUTOMATION_ENABLED === "true" &&
-  scheduledFunctionsEnabled()
 )
   crons.daily(
     "write matchup previews (Eastern daylight time)",

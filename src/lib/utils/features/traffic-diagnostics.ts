@@ -128,43 +128,6 @@ export function browserIssue(
   };
 }
 
-const execution = z.object({
-  topic: z.literal("function_execution"),
-  status: z.literal("failure"),
-  timestamp: z.number().int(),
-  function: z.object({ path: operation, request_id: requestId }),
-  error_message: z.string().optional(),
-});
-export function backendIssues(input: unknown, now: number) {
-  const issues: TrafficIssue[] = [];
-  if (!Array.isArray(input)) return issues;
-  for (const item of input) {
-    const parsed = execution.safeParse(item);
-    if (!parsed.success) continue;
-    const {
-      timestamp,
-      function: fn,
-      error_message: message = "",
-    } = parsed.data;
-    if (
-      fn.path.startsWith("traffic:") ||
-      timestamp < now - 86400000 ||
-      timestamp > now + 60000
-    )
-      continue;
-    issues.push({
-      at: timestamp,
-      category: /timed out|timeout/i.test(message)
-        ? "Convex timeout"
-        : "Convex",
-      operation: fn.path,
-      requestId: fn.request_id,
-      page: "Backend",
-      frames: stackLocations(message),
-    });
-  }
-  return issues;
-}
 export function rankedCounts(entries: Iterable<[string, number]>) {
   const counts = new Map<string, number>();
   for (const [key, n] of entries) counts.set(key, (counts.get(key) ?? 0) + n);
@@ -172,10 +135,11 @@ export function rankedCounts(entries: Iterable<[string, number]>) {
     .sort((a, b) => b.count - a.count)
     .slice(0, 10);
 }
-export function summarizeDiagnostics(
-  data: { samples: TrafficSample[]; issues: TrafficIssue[]; limited: boolean },
-  stream: boolean,
-): Diagnostics {
+export function summarizeDiagnostics(data: {
+  samples: TrafficSample[];
+  issues: TrafficIssue[];
+  limited: boolean;
+}): Diagnostics {
   const sizes = (key: "screen" | "viewport") =>
     rankedCounts(
       data.samples.flatMap((s) =>
@@ -205,7 +169,6 @@ export function summarizeDiagnostics(
     const prior = key ? known.get(key) : undefined;
     if (prior) {
       if (issue.category === "Convex timeout") prior.category = issue.category;
-      if (prior.page === "Backend") prior.page = issue.page;
       prior.frames = Array.from(
         new Set([...prior.frames, ...issue.frames]),
       ).slice(0, 12);
@@ -222,6 +185,5 @@ export function summarizeDiagnostics(
     issues,
     vitals,
     limited: data.limited,
-    stream,
   };
 }

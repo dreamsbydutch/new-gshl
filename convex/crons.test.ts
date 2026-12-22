@@ -33,7 +33,7 @@ for (const [enabled, scheduling] of [
       { schedule: Record<string, number | string> }
     >;
     const shouldRegister = enabled === "true" && scheduling !== "false";
-    assert.equal(Object.keys(jobs).length, shouldRegister ? 8 : 0);
+    assert.equal(Object.keys(jobs).length, shouldRegister ? 7 : 0);
     if (shouldRegister) {
       assert.ok(jobs["publish due GSHL Weekly editions"]);
       assert.ok(jobs["deliver due notifications"]);

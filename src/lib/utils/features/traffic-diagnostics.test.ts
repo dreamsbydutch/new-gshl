@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  backendIssues,
   browserIssue,
   browserEvent,
   summarizeDiagnostics,
@@ -17,14 +16,6 @@ const browser = new Error(
 browser.stack =
   "Error: user@example.org\n    at fn (https://site.test/_next/static/chunks/750-a.js:3:10335)\n at https://site.test/?token=abc";
 const issue = browserIssue(browser, "/matchup/private?email=x");
-const event = {
-  topic: "function_execution",
-  status: "failure",
-  timestamp: now.getTime(),
-  function: { path: "frontend:players", request_id: id },
-  error_message:
-    "Function execution timed out\n at handler (convex/frontend.ts:33:4)",
-};
 
 void test("rolling hours and UTC days span month boundaries", () => {
   const period = trafficPeriod(now, "24h");
@@ -90,55 +81,33 @@ void test("browser events exclude parameters, messages, arbitrary data and inval
   ])
     assert.equal(browserEvent.safeParse(invalid).success, false);
 });
-void test("ignore successes, old events and logging recursion", () => {
-  assert.equal(
-    backendIssues(
-      [
-        null,
-        {},
-        { ...event, status: "success" },
-        { ...event, timestamp: 0 },
-        { ...event, function: { ...event.function, path: "traffic:record" } },
-      ],
-      now.getTime(),
-    ).length,
-    0,
-  );
-});
-void test("a timeout and its browser notification form one diagnostic with both locations", () => {
-  const failures = backendIssues([event], now.getTime());
-  const result = summarizeDiagnostics(
-    {
-      samples: [],
-      issues: [...failures, { ...issue, at: now.getTime() }],
-      limited: false,
-    },
-    true,
-  );
+void test("duplicate browser reports merge by request and function", () => {
+  const result = summarizeDiagnostics({
+    samples: [],
+    issues: [
+      { ...issue, frames: [], at: now.getTime() },
+      { ...issue, at: now.getTime() },
+    ],
+    limited: false,
+  });
   assert.equal(result.status, "ready");
   if (result.status !== "ready") return;
   assert.equal(result.issues.length, 1);
-  assert.equal(result.issues[0]?.category, "Convex timeout");
+  assert.equal(result.issues[0]?.category, "Convex");
   assert.equal(result.issues[0]?.page, "/matchup");
-  assert.deepEqual(result.issues[0]?.frames, [
-    "frontend.ts:33:4",
-    "750-a.js:3:10335",
-  ]);
+  assert.deepEqual(result.issues[0]?.frames, ["750-a.js:3:10335"]);
 });
 void test("each metric has an independent P75 and screen counts ignore metric-only batches", () => {
   const samples = [10, 100, 30, 20].map((LCP) => ({ metrics: { LCP } }));
-  const report = summarizeDiagnostics(
-    {
-      issues: [],
-      limited: false,
-      samples: [
-        ...samples,
-        { screen: "1440x900", viewport: "900x800" },
-        { metrics: { CLS: 0 } },
-      ],
-    },
-    false,
-  );
+  const report = summarizeDiagnostics({
+    issues: [],
+    limited: false,
+    samples: [
+      ...samples,
+      { screen: "1440x900", viewport: "900x800" },
+      { metrics: { CLS: 0 } },
+    ],
+  });
   assert.equal(report.status, "ready");
   if (report.status !== "ready") return;
   assert.deepEqual(report.vitals, [

@@ -18,18 +18,22 @@ The Next.js site currently sets no CSP. If adding an upstream policy, [allow the
 
 Check for one beacon script on production and none on preview. Navigate between pages and verify RUM requests. Compare **Admin > Web traffic** (`/admin?view=traffic`) with the same hostname and UTC dates in Cloudflare. The 24h view covers a rolling day with partial hours at the edges. The 7d and 30d views include today. Visits are not unique visitors.
 
-### Dashboard data and privacy
+### PostHog diagnostics
 
-- **Overview** and **Audience** use Cloudflare for views, visits, popular pages, referring domains, country, device type, browser and OS. The app groups dynamic paths by route and shows ten results per list from up to 100 provider groups. Referrers use visits. Other Cloudflare lists use views.
-- **Audience** also measures screen and viewport size in CSS pixels once per document load. **Performance** shows the 75th percentile for document load, TTFB, FCP, LCP, INP and CLS. Browser support, interaction and page exits affect sample counts. These measurements do not increment Cloudflare views.
-- **Errors** groups browser failures and lists UTC timestamps, affected routes, Convex functions, request IDs and sanitized stack locations. Client and server reports with the same request ID and function merge. The app excludes raw exception messages, user IDs, full URLs, arguments and query strings from diagnostic storage. Anonymous browser samples are untrusted and may be incomplete.
-- Only active commissioners can read the uncached report. The production-only browser endpoint accepts small same-origin events with a fixed schema. Convex requires the existing server secret for all external reads and writes. Collection is capped at 120 recent events per minute for browser submissions and ten errors per document. Reports flag truncation beyond the latest 2,000 sample batches or 500 error reports per period. The hourly cleanup removes data older than 30 days in batches.
+Use a dedicated GSHL project in [PostHog Cloud](https://posthog.com/). Skip the SDK snippet and session replay. Under project settings copy the numeric project ID and project token. In personal settings create a [personal API key](https://posthog.com/docs/api/queries) restricted to this project with only Query Read. Set the following on the GSHL Vercel project in Production and redeploy.
 
-### Rollout and Convex failures
+- `GSHL_POSTHOG_REGION` is `us` or `eu`, matching the PostHog project URL.
+- `GSHL_POSTHOG_PROJECT_ID` is the numeric ID.
+- `GSHL_POSTHOG_PROJECT_TOKEN` is the project token for capture.
+- `GSHL_POSTHOG_READ_KEY` is the private Query Read key. Keep all four settings server-side.
 
-Deploy the Convex schema, functions and cron with the normal production automation settings before releasing Next.js. Confirm that `expire traffic diagnostics` is registered. Check that `CONVEX_SERVER_SECRET` matches between the two runtimes. Cloudflare reports and first-party diagnostics can load independently. Screen sizes and performance start accumulating after release.
+Stay on the free plan without enabling paid usage. If billing is enabled, set [billing limits](https://posthog.com/docs/billing/limits-alerts) for Product Analytics and Error Tracking before enabling collection. Check query usage too. GSHL does not configure billing automatically.
 
-For background failures and server timeout details, configure a [Convex log stream](https://docs.convex.dev/production/integrations/log-streams) on the production deployment if the plan supports webhooks. Select JSON array delivery to `https://gshlapp.vercel.app/api/traffic/convex`. Save the stream's HMAC secret as `GSHL_CONVEX_LOG_SECRET` in Vercel Production, redeploy Next.js and verify delivery. The endpoint checks the signature over the exact request bytes. Only recent failed function executions are retained. It ignores diagnostic functions to avoid recursion. Without the stream, browser-visible Convex errors still include available request IDs. Use the Convex logs to look up the underlying cause.
+The Next.js production endpoint forwards only validated measurements and sanitized errors. It uses ephemeral random identifiers, disables person processing and GeoIP, and sends no raw messages, account fields, URL parameters or session recordings. No analytics SDK, automatic page views, log stream or Convex diagnostics storage is needed. The browser limits errors to ten per document. A best-effort server limit accepts 120 events per minute per instance. Without all settings the endpoint discards reports and the dashboard shows a setup notice.
+
+Verify `gshl_measurement` in PostHog after loading the production site and `$exception` when a browser failure occurs. The commissioner report uses two bounded [queries](https://posthog.com/docs/api/queries) per refresh. It shows screen and viewport sizes in CSS pixels, 75th percentile load and Web Vitals, and browser errors with stack locations and available Convex request IDs. It flags truncation after 2,000 measurement batches or 500 errors. Search Convex logs manually for server details. Normal GSHL authentication still checks the user account.
+
+Publish Next.js before retiring the old Convex traffic functions and cron. Removing the schema definition does not purge existing documents. Review legacy data separately before any deletion. Do not deploy a backend that drops the live trade block features missing from main.
 
 ## Runtime configuration
 

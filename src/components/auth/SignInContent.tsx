@@ -56,10 +56,10 @@ export function SignInContent({
             Cloudflare Web Analytics
           </a>{" "}
           to measure page views, visits and page performance without analytics
-          cookies. GSHL also records screen and window sizes, loading times and
-          technical errors for about 30 days. Commissioners can see page names,
-          code locations and error request IDs. These reports omit account
-          details and URL parameters.
+          cookies. GSHL uses PostHog for screen and window sizes, loading times
+          and browser errors. Reports include page names, code locations and
+          error request IDs. We omit account details, URL parameters and raw
+          error messages. We do not record sessions.
         </p>
       </section>
     </main>
