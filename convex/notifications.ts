@@ -393,10 +393,10 @@ export const fanOut = internalMutation({
         continue;
       if (
         event.category === "trade_block" &&
-        (user.role !== "owner" ||
-          !user.ownerId ||
-          user.ownerId === event.excludeOwnerId)
+        (user.role !== "owner" || !user.ownerId)
       )
+        continue;
+      if (event.excludeOwnerId && user.ownerId === event.excludeOwnerId)
         continue;
       if (event.ownerId && user.role === "viewer") continue;
       const existing = await ctx.db

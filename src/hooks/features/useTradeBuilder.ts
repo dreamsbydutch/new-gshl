@@ -182,6 +182,21 @@ export function useTradeBuilder({
     setError("");
   }
 
+  function loadDeal(input: {
+    partnerOwnerId: string;
+    viewerAssetIds: readonly string[];
+    partnerAssetIds: readonly string[];
+    message?: string;
+  }) {
+    onPartnerOwnerIdChange(input.partnerOwnerId);
+    setViewerSelectedIds([...input.viewerAssetIds]);
+    setPartnerSelectedIds([...input.partnerAssetIds]);
+    setMessage(input.message ?? "");
+    setReview(false);
+    setCopied(false);
+    setError("");
+  }
+
   function updateMessage(value: string) {
     setMessage(value);
     setCopied(false);
@@ -233,6 +248,7 @@ export function useTradeBuilder({
     toggleAsset,
     removeAsset,
     clearDeal,
+    loadDeal,
     copyProposal,
   };
 }

@@ -93,3 +93,41 @@ export interface LeagueTradeSummary {
   notes: string;
 }
 export type AdminAssetFilterScope = "receiving" | "all";
+
+export type TradeProposalStatus =
+  | "pending"
+  | "accepted"
+  | "declined"
+  | "cancelled"
+  | "expired";
+
+export interface TradeProposalItem {
+  id: string;
+  seasonId: string;
+  direction: "incoming" | "outgoing";
+  proposerOwnerId: string;
+  recipientOwnerId: string;
+  proposerTeamName: string;
+  recipientTeamName: string;
+  proposerTeamLogoUrl: string | null;
+  recipientTeamLogoUrl: string | null;
+  proposerPlayerIds: string[];
+  recipientPlayerIds: string[];
+  proposerPickIds: string[];
+  recipientPickIds: string[];
+  proposerAssetsSummary: string[];
+  recipientAssetsSummary: string[];
+  note: string;
+  responseNote: string | null;
+  status: TradeProposalStatus;
+  tradeId: string | null;
+  createdAt: number;
+  updatedAt: number;
+  expiresAt: number;
+}
+
+export interface TradeProposalsResponse {
+  incoming: TradeProposalItem[];
+  outgoing: TradeProposalItem[];
+  recent: TradeProposalItem[];
+}

@@ -11,12 +11,19 @@ import {
   Copy,
   RotateCcw,
   Search,
+  Send,
   X,
 } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
-import { useNHLTeams, useTradePartnerAssets } from "@gshl-hooks";
+import {
+  useNHLTeams,
+  useToast,
+  useTradePartnerAssets,
+  useTradeProposals,
+} from "@gshl-hooks";
+import { TradeProposalsTray } from "./TradeProposalsTray";
 import { useTeamMarketSnapshot } from "@gshl-hooks/features/useTeamMarketSnapshot";
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
 import { useTradeBuilder } from "@gshl-hooks/features/useTradeBuilder";
@@ -29,6 +36,7 @@ import type {
   TradePartner,
   TradePickAsset,
   TradePlayerAsset,
+  TradeProposalItem,
   TradeSideSummary,
 } from "@gshl-lib/types/trades";
 import type { GSHLTeam, NHLTeam, Season } from "@gshl-types";
@@ -872,6 +880,10 @@ export function MakeTradeBuilder({
   initialTarget?: TradeAsset | null;
 }) {
   const { data: nhlTeams = [] } = useNHLTeams();
+  const { toast } = useToast();
+  const proposalsQuery = useTradeProposals(true);
+  const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState("");
   const { market, ratingLookup, candidates, partners, viewer, viewerTeam } =
     useTradeBlockBoard(currentTeam.seasonId, true);
 
@@ -974,9 +986,137 @@ export function MakeTradeBuilder({
   const activePartner = partners.find((p) => p.ownerId === partnerOwnerId);
   const anySelected =
     vm.viewerSelected.length > 0 || vm.partnerSelected.length > 0;
+  const capViolations = [
+    ...viewerCapImpact
+      .filter((s) => s.overCap && s.delta < 0)
+      .map((s) => `${vm.viewerTeamName} over cap in ${s.label}`),
+    ...partnerCapImpact
+      .filter((s) => s.overCap && s.delta < 0)
+      .map((s) => `${vm.partnerTeamName} over cap in ${s.label}`),
+  ];
+
+  async function handleSendProposal() {
+    if (!vm.canReview || !partnerOwnerId || capViolations.length > 0) return;
+    setSubmitError("");
+    try {
+      await proposalsQuery.propose.mutateAsync({
+        recipientOwnerId: partnerOwnerId,
+        proposerPlayerIds: vm.viewerSelected
+          .filter(isTradePlayer)
+          .map((p) => p.playerId),
+        recipientPlayerIds: vm.partnerSelected
+          .filter(isTradePlayer)
+          .map((p) => p.playerId),
+        proposerPickIds: vm.viewerSelected
+          .filter(isTradePick)
+          .map((p) => p.pickId),
+        recipientPickIds: vm.partnerSelected
+          .filter(isTradePick)
+          .map((p) => p.pickId),
+        note: vm.message,
+      });
+      vm.clearDeal();
+      toast({
+        title: "Trade offer sent",
+        description: `${vm.partnerTeamName} has been notified to review your proposal.`,
+      });
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : "Could not send trade offer.",
+      );
+    }
+  }
+
+  async function handleAcceptProposal(proposal: TradeProposalItem) {
+    setBusyProposalId(proposal.id);
+    try {
+      await proposalsQuery.accept.mutateAsync({ proposalId: proposal.id });
+      toast({
+        title: "Trade accepted & processed",
+        description: `Rosters, contracts, and draft picks with ${proposal.proposerTeamName} have been updated.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Could not complete trade",
+        description:
+          error instanceof Error ? error.message : "Trade validation failed.",
+        variant: "destructive",
+      });
+    } finally {
+      setBusyProposalId(null);
+    }
+  }
+
+  async function handleDeclineProposal(proposal: TradeProposalItem) {
+    setBusyProposalId(proposal.id);
+    try {
+      await proposalsQuery.decline.mutateAsync({ proposalId: proposal.id });
+      toast({
+        title: "Trade offer declined",
+        description: `${proposal.proposerTeamName} has been notified.`,
+      });
+    } catch (error) {
+      toast({
+        title: "Could not decline offer",
+        description:
+          error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setBusyProposalId(null);
+    }
+  }
+
+  async function handleCancelProposal(proposal: TradeProposalItem) {
+    setBusyProposalId(proposal.id);
+    try {
+      await proposalsQuery.cancel.mutateAsync({ proposalId: proposal.id });
+      toast({
+        title: "Trade offer cancelled",
+      });
+    } catch (error) {
+      toast({
+        title: "Could not cancel offer",
+        description:
+          error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setBusyProposalId(null);
+    }
+  }
+
+  function handleCounterProposal(proposal: TradeProposalItem) {
+    vm.loadDeal({
+      partnerOwnerId: proposal.proposerOwnerId,
+      viewerAssetIds: [
+        ...proposal.recipientPlayerIds,
+        ...proposal.recipientPickIds,
+      ],
+      partnerAssetIds: [
+        ...proposal.proposerPlayerIds,
+        ...proposal.proposerPickIds,
+      ],
+    });
+    toast({
+      title: "Counter-offer loaded",
+      description: `Adjust players or picks below and send a counter to ${proposal.proposerTeamName}.`,
+    });
+  }
 
   return (
     <section aria-label="Make a trade" className="space-y-4">
+      <TradeProposalsTray
+        incoming={proposalsQuery.data?.incoming ?? []}
+        outgoing={proposalsQuery.data?.outgoing ?? []}
+        recent={proposalsQuery.data?.recent ?? []}
+        busyProposalId={busyProposalId}
+        onAccept={handleAcceptProposal}
+        onDecline={handleDeclineProposal}
+        onCancel={handleCancelProposal}
+        onCounter={handleCounterProposal}
+      />
+
       {/* Deal Summary & Cap Implications */}
       <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -996,7 +1136,10 @@ export function MakeTradeBuilder({
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={vm.clearDeal}
+                onClick={() => {
+                  setSubmitError("");
+                  vm.clearDeal();
+                }}
                 className="gap-1"
               >
                 <RotateCcw size={13} aria-hidden="true" />
@@ -1007,13 +1150,36 @@ export function MakeTradeBuilder({
               <Button
                 type="button"
                 size="sm"
-                onClick={() => vm.setReview(!vm.review)}
+                disabled={capViolations.length > 0}
+                onClick={() => {
+                  setSubmitError("");
+                  vm.setReview(!vm.review);
+                }}
+                className="gap-1.5"
               >
-                {vm.review ? "Hide proposal" : "Review & share"}
+                <Send size={13} aria-hidden="true" />
+                {vm.review ? "Hide send panel" : "Review & send offer"}
               </Button>
             )}
           </div>
         </div>
+
+        {capViolations.length > 0 && (
+          <div
+            role="alert"
+            className="mb-3 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-800"
+          >
+            <AlertTriangle
+              size={15}
+              className="mt-0.5 shrink-0 text-rose-700"
+              aria-hidden="true"
+            />
+            <div>
+              Cannot submit over-cap trade (Rule 7): {capViolations.join(" · ")}
+              .
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           <TradePackagePanel
@@ -1044,11 +1210,11 @@ export function MakeTradeBuilder({
           />
         </div>
 
-        {/* Inline Proposal & Share Panel */}
+        {/* Inline Proposal & Send Panel */}
         {vm.review && vm.canReview && (
           <div className="mt-3 space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3">
             <label className="block text-xs font-medium text-slate-700">
-              Proposal note (optional)
+              Message to {vm.partnerTeamName} (optional)
               <textarea
                 className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900"
                 rows={2}
@@ -1060,10 +1226,25 @@ export function MakeTradeBuilder({
             </label>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-slate-500">
-                Share this proposal with {vm.partnerTeamName}. Once agreed,
-                submit through Yahoo and a commissioner will record the trade.
+                Sends an instant notification to {vm.partnerTeamName}. If
+                accepted, rosters, contracts, and draft picks process
+                automatically.
               </p>
               <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={
+                    proposalsQuery.propose.isPending || capViolations.length > 0
+                  }
+                  onClick={() => void handleSendProposal()}
+                  className="gap-1.5 bg-emerald-700 text-white hover:bg-emerald-800"
+                >
+                  <Send size={13} aria-hidden="true" />
+                  {proposalsQuery.propose.isPending
+                    ? "Sending…"
+                    : `Send offer to ${vm.partnerTeamName}`}
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
@@ -1072,14 +1253,14 @@ export function MakeTradeBuilder({
                   className="gap-1.5"
                 >
                   <Copy size={13} aria-hidden="true" />
-                  {vm.copied ? "Copied" : "Copy proposal"}
+                  {vm.copied ? "Copied" : "Copy text"}
                 </Button>
                 <WhatsAppShareButton message={vm.proposal} />
               </div>
             </div>
-            {vm.error && (
+            {(submitError || vm.error) && (
               <p role="alert" className="text-xs font-medium text-rose-700">
-                {vm.error}
+                {submitError || vm.error}
               </p>
             )}
           </div>

@@ -413,11 +413,11 @@ void test("start reminder waits for its window and stale rescheduling cancels pu
   assert.equal(f.rows("notificationEvents").size, 1);
 });
 
-void test("nine independent preferences preserve explicit opt-outs", () => {
-  assert.equal(NOTIFICATION_OPTIONS.length, 9);
+void test("independent notification preferences preserve explicit opt-outs", () => {
+  assert.equal(NOTIFICATION_OPTIONS.length, 11);
   assert.equal(
     new Set(NOTIFICATION_OPTIONS.map((option) => option.key)).size,
-    9,
+    11,
   );
   assert.deepEqual(notificationChoice("draft_turn"), {
     inbox: true,
