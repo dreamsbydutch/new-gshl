@@ -4,6 +4,8 @@ import { useState } from "react";
 import { RefreshCw, ArrowUpRight } from "lucide-react";
 import { useWebTraffic } from "@gshl-hooks/main/useWebTraffic";
 import { trafficHost, trafficTotals } from "@gshl-utils/features/web-traffic";
+import { TrafficAudience } from "./TrafficAudience";
+import { TrafficActivity, TrafficPaths } from "./TrafficActivity";
 import { TrafficTrend } from "./TrafficTrend";
 import { TrafficBreakdown } from "./TrafficBreakdown";
 import { TrafficPerformance, TrafficErrors } from "./TrafficDiagnostics";
@@ -222,33 +224,12 @@ export function WebTraffic() {
       )}
       {tab === "Audience" && report && (
         <>
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-6 lg:grid-cols-2">
             {groups && (
-              <>
-                <TrafficBreakdown
-                  title="Countries"
-                  rows={groups.countryName}
-                  total={totals?.views}
-                />
-                <TrafficBreakdown
-                  title="Devices"
-                  rows={groups.deviceType}
-                  total={totals?.views}
-                />
-                <TrafficBreakdown
-                  title="Browsers"
-                  rows={groups.userAgentBrowser}
-                  total={totals?.views}
-                />
-                <TrafficBreakdown
-                  title="Operating systems"
-                  rows={groups.userAgentOS}
-                  total={totals?.views}
-                />
-              </>
+              <TrafficAudience groups={groups} total={totals?.views ?? 0} />
             )}
             {ready && (
-              <>
+              <div className="grid gap-5 sm:grid-cols-2">
                 <TrafficBreakdown
                   title="Screen resolution"
                   unit="Loads"
@@ -259,7 +240,7 @@ export function WebTraffic() {
                   unit="Loads"
                   rows={ready.viewports}
                 />
-              </>
+              </div>
             )}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -271,45 +252,8 @@ export function WebTraffic() {
       {tab === "Behavior" && ready && (
         <>
           <div className="grid gap-6 lg:grid-cols-2">
-            <section>
-              <h3 className="font-semibold">Visible time by page</h3>
-              {ready.pages.length ? (
-                <table className="mt-3 w-full text-right text-xs">
-                  <thead>
-                    <tr className="border-b text-muted-foreground">
-                      <th className="pb-2 text-left">Page</th>
-                      <th>Spans</th>
-                      <th>Total</th>
-                      <th>Average</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ready.pages.map((p) => (
-                      <tr key={p.label} className="border-b">
-                        <th
-                          scope="row"
-                          className="max-w-28 break-words py-3 text-left font-medium"
-                        >
-                          {p.label}
-                        </th>
-                        <td>{p.views}</td>
-                        <td>{duration(p.seconds)}</td>
-                        <td>{duration(Math.round(p.seconds / p.views))}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <p className="mt-3 text-muted-foreground">
-                  No completed viewing spans yet.
-                </p>
-              )}
-            </section>
-            <TrafficBreakdown
-              title="Where visitors went next"
-              unit="Moves"
-              rows={ready.transitions}
-            />
+            <TrafficPaths data={ready} />
+            <TrafficActivity data={ready} />
           </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
             A span ends when the page changes or the tab becomes hidden. Each

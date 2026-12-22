@@ -55,6 +55,13 @@ export type Diagnostics =
       pages: { label: string; seconds: number; views: number }[];
       transitions: TrafficList;
       loads: number;
+      dates: string[];
+      activity: {
+        day: number;
+        hour: number;
+        width: ViewportGroup;
+        count: number;
+      }[];
       issues: TrafficIssue[];
       limited: boolean;
     }

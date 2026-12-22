@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  errorTimeline,
+  vitalRating,
   widthGroup,
   browserIssue,
   browserEvent,
@@ -205,4 +207,51 @@ void test("segmented P75 excludes missing values and includes genuine zeros", ()
     1,
   );
   assert.equal(data.vitals.find((v) => v.name === "LCP")?.count, 1);
+});
+
+void test("load activity groups UTC weekdays and viewport widths without counting metric batches", () => {
+  const at = Date.parse("2026-03-01T23:59:59Z");
+  const load = { at, screen: "1080x900", viewport: "390x800" };
+  const report = summarizeDiagnostics({
+    samples: [
+      load,
+      load,
+      { ...load, at: at + 1000, viewport: "1280x800" },
+      { at, metrics: { CLS: 0 } },
+    ],
+    issues: [],
+    limited: false,
+  });
+  assert.ok(report.status === "ready");
+  assert.deepEqual(report.activity, [
+    { day: 6, hour: 23, width: "Small", count: 2 },
+    { day: 0, hour: 0, width: "Large", count: 1 },
+  ]);
+});
+void test("error timeline preserves empty buckets and UTC boundaries", () => {
+  const issue = {
+    at: Date.parse("2026-03-01T23:59:59Z"),
+    category: "Error",
+    page: "/",
+    frames: [],
+  };
+  assert.deepEqual(
+    errorTimeline(["2026-03-01", "2026-03-02"], [issue]).map(
+      (b) => b.items.length,
+    ),
+    [1, 0],
+  );
+  assert.deepEqual(
+    errorTimeline(
+      ["2026-03-01T23:00:00Z", "2026-03-02T00:00:00Z"],
+      [issue, { ...issue, at: issue.at + 1000 }],
+    ).map((b) => b.items.length),
+    [1, 1],
+  );
+});
+void test("P75 health uses inclusive Core Web Vitals thresholds only", () => {
+  assert.equal(vitalRating("CLS", 0.1), "Good");
+  assert.equal(vitalRating("LCP", 4000), "Needs improvement");
+  assert.equal(vitalRating("INP", 501), "Poor");
+  assert.equal(vitalRating("Load", 500), null);
 });

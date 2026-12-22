@@ -9,7 +9,11 @@ import {
 } from "recharts";
 import { useState } from "react";
 import type { Diagnostics, VitalName } from "@gshl-types";
-import { rankedCounts } from "@gshl-utils/features/traffic-diagnostics";
+import {
+  errorTimeline,
+  vitalRating,
+  rankedCounts,
+} from "@gshl-utils/features/traffic-diagnostics";
 import { TrafficBreakdown } from "./TrafficBreakdown";
 const labels = {
   Load: "Page load",
@@ -159,7 +163,14 @@ export function TrafficPerformance({
         {vitals.map(({ name, p50, p75, p95, count }) => (
           <section className="border-t pt-3" key={name}>
             <div className="flex items-center justify-between gap-2">
-              <h4 className="font-medium">{labels[name]}</h4>
+              <h4 className="font-medium">
+                {labels[name]}
+                {vitalRating(name, p75) && (
+                  <span className="mt-1 block text-xs text-muted-foreground">
+                    P75 · {vitalRating(name, p75)}
+                  </span>
+                )}
+              </h4>
               <span className="text-xs text-muted-foreground">
                 {count} {count === 1 ? "sample" : "samples"}
               </span>
@@ -201,12 +212,16 @@ export function TrafficErrors({
 }) {
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(10);
-  const issues = data.issues.filter((i) =>
+  const [period, setPeriod] = useState("");
+  const matching = data.issues.filter((i) =>
     [i.category, i.page, i.operation, i.requestId, i.width, ...i.frames]
       .join(" ")
       .toLowerCase()
       .includes(query.trim().toLowerCase()),
   );
+  const timeline = errorTimeline(data.dates, matching);
+  const issues = timeline.find((t) => t.date === period)?.items ?? matching;
+  const peak = Math.max(1, ...timeline.map((t) => t.items.length));
   return (
     <section className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -220,11 +235,74 @@ export function TrafficErrors({
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
+            setPeriod("");
             setLimit(10);
           }}
           className="h-10 w-full rounded-md border px-3 sm:w-72"
         />
       </div>
+      {matching.length > 0 && timeline.length > 0 && (
+        <section className="space-y-2 text-xs">
+          <div className="flex items-center justify-between">
+            <h4 className="font-medium" aria-live="polite">
+              {period
+                ? period.replace("T", " ").replace(":00Z", "") +
+                  " UTC · " +
+                  issues.length +
+                  " errors"
+                : "Errors over time · UTC"}
+            </h4>
+            {period && (
+              <button
+                className="min-h-10 underline"
+                onClick={() => setPeriod("")}
+              >
+                Clear time filter
+              </button>
+            )}
+          </div>
+          <div className="flex gap-1 overflow-x-auto pb-2">
+            {timeline.map(({ date, items }) => {
+              const label = date.includes("T")
+                ? date.slice(11, 16)
+                : date.slice(5);
+              return (
+                <button
+                  key={date}
+                  disabled={!items.length}
+                  aria-label={date + " UTC, " + items.length + " errors"}
+                  aria-pressed={period === date}
+                  onClick={() => {
+                    setPeriod(period === date ? "" : date);
+                    setLimit(10);
+                  }}
+                  className="flex min-w-10 flex-1 flex-col items-center rounded pt-1 disabled:text-muted-foreground aria-pressed:bg-slate-200"
+                >
+                  {items.length}
+                  <svg
+                    viewBox="0 0 20 60"
+                    className="my-1 h-16 w-6"
+                    aria-hidden="true"
+                  >
+                    <rect
+                      x="0"
+                      width="20"
+                      y={60 - (items.length / peak) * 60}
+                      height={(items.length / peak) * 60}
+                      rx="2"
+                      className="fill-slate-600"
+                    />
+                  </svg>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-muted-foreground">
+            Select a bar to filter the reports below.
+          </p>
+        </section>
+      )}
       {issues.length ? (
         <>
           <div className="grid gap-5 md:grid-cols-2">

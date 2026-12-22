@@ -275,6 +275,8 @@ export function summarizeDiagnostics(data: {
   }
   return {
     status: "ready",
+    dates: data.dates ?? [],
+    activity: loadActivity(data.samples),
     screens: sizes("screen"),
     viewports: sizes("viewport"),
     issues,
@@ -285,4 +287,50 @@ export function summarizeDiagnostics(data: {
     transitions: rankedCounts(paths),
     limited: data.limited,
   };
+}
+
+function loadActivity(samples: TrafficSample[]) {
+  const cells = new Map<
+    string,
+    Extract<Diagnostics, { status: "ready" }>["activity"][number]
+  >();
+  for (const sample of samples) {
+    if (!sample.screen || !sample.viewport || sample.at === undefined) continue;
+    const date = new Date(sample.at);
+    const day = (date.getUTCDay() + 6) % 7;
+    const hour = date.getUTCHours();
+    const width = widthGroup(parseInt(sample.viewport, 10));
+    const key = [day, hour, width].join("/");
+    const cell = cells.get(key) ?? { day, hour, width, count: 0 };
+    cell.count++;
+    cells.set(key, cell);
+  }
+  return [...cells.values()];
+}
+export function vitalRating(name: VitalName, value: number) {
+  const bounds =
+    name === "LCP"
+      ? ([2500, 4000] as const)
+      : name === "INP"
+        ? ([200, 500] as const)
+        : name === "CLS"
+          ? ([0.1, 0.25] as const)
+          : null;
+  if (!bounds) return null;
+  return value <= bounds[0]
+    ? "Good"
+    : value <= bounds[1]
+      ? "Needs improvement"
+      : "Poor";
+}
+export function errorTimeline(dates: string[], issues: TrafficIssue[]) {
+  const hourly = dates[0]?.includes("T");
+  const buckets = new Map(dates.map((date) => [date, [] as TrafficIssue[]]));
+  for (const issue of issues) {
+    const stamp = new Date(issue.at).toISOString();
+    buckets
+      .get(hourly ? stamp.slice(0, 13) + ":00:00Z" : stamp.slice(0, 10))
+      ?.push(issue);
+  }
+  return Array.from(buckets, ([date, items]) => ({ date, items }));
 }
