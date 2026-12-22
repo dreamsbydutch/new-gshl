@@ -350,55 +350,87 @@ export function TradeProposalsTray({
       {incoming.length > 0 && (
         <section
           aria-label="Incoming trade offers"
-          className="rounded-xl border border-emerald-300 bg-emerald-50/40 px-3.5 py-2.5 shadow-xs"
+          className={cn(
+            "rounded-xl transition-colors",
+            showIncoming
+              ? "border border-emerald-300 bg-emerald-50/40 p-3.5 shadow-xs"
+              : "border-2 border-emerald-500 bg-emerald-50 px-4 py-3 shadow-sm hover:bg-emerald-100/70",
+          )}
         >
-          <button
-            type="button"
-            aria-expanded={showIncoming}
-            onClick={() => setShowIncoming((open) => !open)}
-            className="flex w-full flex-wrap items-center justify-between gap-2 text-left"
-          >
-            <div className="flex min-w-0 items-center gap-2">
-              {showIncoming ? (
+          {showIncoming ? (
+            <button
+              type="button"
+              aria-expanded={true}
+              onClick={() => setShowIncoming(false)}
+              className="mb-2.5 flex w-full flex-wrap items-center justify-between gap-2 text-left"
+            >
+              <div className="flex items-center gap-2">
                 <ChevronDown
                   size={15}
                   className="shrink-0 text-emerald-700"
                   aria-hidden="true"
                 />
-              ) : (
-                <ChevronRight
-                  size={15}
-                  className="shrink-0 text-emerald-700"
+                <Inbox
+                  size={16}
+                  className="text-emerald-700"
                   aria-hidden="true"
                 />
-              )}
-              <Inbox
-                size={15}
-                className="shrink-0 text-emerald-700"
-                aria-hidden="true"
-              />
-              <h3 className="text-sm font-semibold text-slate-900">
-                Incoming trade {incoming.length === 1 ? "offer" : "offers"}
-              </h3>
-              <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[11px] font-semibold text-white">
-                {incoming.length}
-              </span>
-              {!showIncoming && (
-                <span className="hidden truncate text-xs text-slate-600 sm:inline">
-                  from{" "}
-                  {[...new Set(incoming.map((p) => p.proposerTeamName))].join(
-                    ", ",
-                  )}
+                <h3 className="text-sm font-semibold text-slate-900">
+                  Incoming trade {incoming.length === 1 ? "offer" : "offers"}
+                </h3>
+                <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[11px] font-semibold text-white">
+                  {incoming.length}
                 </span>
-              )}
-            </div>
-            <span className="text-[11px] font-medium text-emerald-800">
-              {showIncoming ? "Hide" : "Review"}
-            </span>
-          </button>
+              </div>
+              <div className="flex items-center gap-2.5 text-[11px]">
+                <span className="hidden text-slate-500 sm:inline">
+                  Accepting processes immediately
+                </span>
+                <span className="font-medium text-emerald-800">Hide</span>
+              </div>
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-expanded={false}
+              onClick={() => setShowIncoming(true)}
+              className="flex w-full flex-wrap items-center justify-between gap-3 text-left"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-emerald-700 text-white shadow-xs">
+                  <Inbox size={18} aria-hidden="true" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-bold text-emerald-950 sm:text-base">
+                      {incoming.length === 1
+                        ? "1 Incoming Trade Offer"
+                        : `${incoming.length} Incoming Trade Offers`}
+                    </h3>
+                    <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+                      Action needed
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs font-medium text-emerald-900/80">
+                    From{" "}
+                    {[...new Set(incoming.map((p) => p.proposerTeamName))].join(
+                      ", ",
+                    )}
+                    {incoming.length === 1 && incoming[0]
+                      ? ` · ${incoming[0].proposerAssetsSummary.join(", ")} for ${incoming[0].recipientAssetsSummary.join(", ")}`
+                      : ""}
+                  </p>
+                </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white shadow-xs">
+                Review {incoming.length === 1 ? "offer" : "offers"}
+                <ChevronRight size={14} aria-hidden="true" />
+              </span>
+            </button>
+          )}
 
           {showIncoming && (
-            <div className="mt-2.5 space-y-2.5 border-t border-emerald-200/80 pt-2.5">
+            <div className="space-y-2.5">
             {incoming.map((proposal) => {
               const isBusy = busyProposalId === proposal.id;
               const isConfirming = confirmAcceptId === proposal.id;
