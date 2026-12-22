@@ -4,7 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireActiveUser } from "./lib/auth";
-import { scheduleAfter } from "./lib/scheduling";
+import { scheduleAfter, scheduledFunctionsEnabled } from "./lib/scheduling";
 import { executePreparedTrade } from "./lib/tradeExecution";
 import {
   prepareTrade,
@@ -86,10 +86,31 @@ async function emitNotification(
     createdAt: event.now,
     expiresAt: event.now + 7 * 24 * 60 * 60 * 1000,
   });
-  await scheduleAfter(ctx, 0, internal.notifications.fanOut, {
-    eventId,
-    cursor: null,
-  });
+  if (scheduledFunctionsEnabled()) {
+    await scheduleAfter(ctx, 0, internal.notifications.fanOut, {
+      eventId,
+      cursor: null,
+    });
+  } else if (event.ownerId) {
+    const recipients = await ctx.db
+      .query("authUsers")
+      .withIndex("by_ownerId", (q) => q.eq("ownerId", event.ownerId))
+      .take(10);
+    for (const user of recipients) {
+      if (user.status !== "active" || user.role === "viewer") continue;
+      await ctx.db.insert("notifications", {
+        userId: user._id,
+        eventId,
+        category: event.category,
+        title: event.title.slice(0, 100),
+        body: event.body.slice(0, 500),
+        href: event.href,
+        inbox: true,
+        read: false,
+        createdAt: event.now,
+      });
+    }
+  }
 }
 
 function projectProposal(
