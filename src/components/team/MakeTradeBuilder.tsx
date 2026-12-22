@@ -49,7 +49,6 @@ import {
   findNhlTeamByAbbreviation,
   formatMoney,
   formatNumber,
-  getRosterRatingClass,
 } from "@gshl-utils";
 import { contractOutlook } from "@gshl-utils/features/contract-outlook";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
@@ -468,7 +467,10 @@ function PlayerPickRow({
     player.nhlApiId,
     player.fullName,
   );
-  const seasonRating = seasonRatingEntry?.value ?? null;
+  const seasonRating = seasonRatingEntry?.value ?? player.seasonRating ?? null;
+  const seasonTier = seasonRatingEntry
+    ? playerRatingTier(seasonRatingEntry.rank, seasonRatingEntry.group)
+    : playerRatingTier(player.seasonRank, "overall");
   const outlook = player.isUnderContract
     ? contractOutlook(player.yearsRemaining, player.expiryStatus)
     : undefined;
@@ -553,7 +555,7 @@ function PlayerPickRow({
             title="Season performance rating"
             className={cn(
               "hidden rounded px-1.5 py-0.5 text-[11px] font-semibold sm:inline-block",
-              getRosterRatingClass(seasonRating),
+              seasonTier?.class ?? "bg-slate-100 text-slate-700",
             )}
           >
             {formatNumber(seasonRating, 1)}
@@ -705,9 +707,19 @@ function TradePackagePanel({
                   asset.nhlTeam,
                 );
                 const tier = playerRatingTier(asset.overallRank, "overall");
+                const seasonRatingEntry = ratingLookup?.(
+                  asset.playerId,
+                  asset.nhlApiId,
+                  asset.fullName,
+                );
                 const seasonRating =
-                  ratingLookup?.(asset.playerId, asset.nhlApiId, asset.fullName)
-                    ?.value ?? null;
+                  seasonRatingEntry?.value ?? asset.seasonRating ?? null;
+                const seasonTier = seasonRatingEntry
+                  ? playerRatingTier(
+                      seasonRatingEntry.rank,
+                      seasonRatingEntry.group,
+                    )
+                  : playerRatingTier(asset.seasonRank, "overall");
                 const outlook = asset.isUnderContract
                   ? contractOutlook(asset.yearsRemaining, asset.expiryStatus)
                   : undefined;
@@ -784,9 +796,7 @@ function TradePackagePanel({
                         title="Season performance rating"
                         className={cn(
                           "rounded px-1.5 py-0.5 text-xs font-semibold",
-                          seasonRating != null
-                            ? getRosterRatingClass(seasonRating)
-                            : "bg-slate-100 text-slate-500",
+                          seasonTier?.class ?? "bg-slate-100 text-slate-500",
                         )}
                       >
                         {seasonRating != null
