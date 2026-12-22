@@ -259,56 +259,60 @@ export function TeamMarketSnapshot({
             </table>
           </div>
 
-          <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-2">
+          <div className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
             {snapshot.positions.map((pos) => (
               <div
                 key={pos.slot}
-                className="flex flex-wrap items-center gap-1.5 text-[11px]"
+                className="grid grid-cols-[2.25rem_minmax(0,1fr)] items-start gap-x-2 px-2.5 py-2 text-[11px]"
               >
-                <span className="w-8 shrink-0 font-bold text-slate-700">
+                <span className="pt-0.5 font-bold text-slate-700">
                   {pos.slot}
                 </span>
-                {pos.players.length > 0 ? (
-                  pos.players.map((player) => {
-                    const tier = playerRatingTier(
-                      player.overallRank,
-                      "overall",
-                    );
-                    return (
-                      <span
-                        key={player.id}
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded border border-slate-200/80 px-1.5 py-0.5 text-[11px]",
-                          tier?.subtle ?? "bg-slate-50",
-                        )}
-                      >
-                        <PlayerProfileTrigger
-                          playerId={player.id}
-                          name={player.fullName}
-                        />
-                        <span className="font-semibold tabular-nums text-slate-700">
-                          {player.overallRating != null
-                            ? Math.round(player.overallRating)
-                            : "–"}
-                        </span>
-                        {player.isUnderContract && (
-                          <span
-                            title={
-                              player.expiryStatus
-                                ? `Signed (${player.expiryStatus})`
-                                : "Under contract"
-                            }
-                            className="text-[10px] font-bold text-emerald-700"
-                          >
-                            $
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {pos.players.length > 0 ? (
+                    pos.players.map((player) => {
+                      const tier = playerRatingTier(
+                        player.overallRank,
+                        "overall",
+                      );
+                      return (
+                        <span
+                          key={player.id}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded border border-slate-200/80 px-1.5 py-0.5 text-[11px]",
+                            tier?.subtle ?? "bg-slate-50",
+                          )}
+                        >
+                          <PlayerProfileTrigger
+                            playerId={player.id}
+                            name={player.fullName}
+                          />
+                          <span className="font-semibold tabular-nums text-slate-700">
+                            {player.overallRating != null
+                              ? Math.round(player.overallRating)
+                              : "–"}
                           </span>
-                        )}
-                      </span>
-                    );
-                  })
-                ) : (
-                  <span className="text-slate-400">No rostered players</span>
-                )}
+                          {player.isUnderContract && (
+                            <span
+                              title={
+                                player.expiryStatus
+                                  ? `Signed (${player.expiryStatus})`
+                                  : "Under contract"
+                              }
+                              className="text-[10px] font-bold text-emerald-700"
+                            >
+                              $
+                            </span>
+                          )}
+                        </span>
+                      );
+                    })
+                  ) : (
+                    <span className="pt-0.5 text-slate-400">
+                      No rostered players
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
