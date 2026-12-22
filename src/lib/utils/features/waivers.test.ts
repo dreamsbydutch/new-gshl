@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { WaiverPlayer } from "@gshl-lib/types/waivers";
-import { filterWaiverPlayers, sortWaiverPlayers } from "./waivers";
+import {
+  enrichWaiverPlayerTeams,
+  filterWaiverPlayers,
+  sortWaiverPlayers,
+} from "./waivers";
 
 const sample: WaiverPlayer[] = [
   {
@@ -51,4 +55,30 @@ void test("waiver helpers filter by position and query and sort by overall, seas
     sortWaiverPlayers(sample, "alpha").map((p) => p.playerId),
     ["p2", "p1"],
   );
+});
+
+void test("enrichWaiverPlayerTeams fills missing nhlTeam from season stats or category report", () => {
+  const missingTeam: WaiverPlayer[] = [
+    {
+      ...sample[0]!,
+      playerId: "nikishin",
+      nhlApiId: "8482100",
+      fullName: "Alexander Nikishin",
+      nhlTeam: [],
+    },
+    {
+      ...sample[1]!,
+      playerId: "report-only",
+      nhlApiId: "8482762",
+      fullName: "Simon Edvinsson",
+      nhlTeam: [],
+    },
+  ];
+  const enriched = enrichWaiverPlayerTeams(
+    missingTeam,
+    [{ playerId: "nikishin", nhlTeam: "CAR" }],
+    [{ id: 8482762, teams: "DET" }],
+  );
+  assert.deepEqual(enriched[0]?.nhlTeam, ["CAR"]);
+  assert.deepEqual(enriched[1]?.nhlTeam, ["DET"]);
 });

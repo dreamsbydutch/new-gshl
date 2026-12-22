@@ -1,9 +1,11 @@
+import type { PlayerNHLStatLine } from "@gshl-types";
 import type { TradeRatingLookup } from "@gshl-lib/types/trades";
 import type {
   WaiverPlayer,
   WaiverPositionFilter,
   WaiverSortKey,
 } from "@gshl-lib/types/waivers";
+import { getPlayerNhlAbbreviations } from "../domain/player";
 
 export const waiverPositionFilters: ReadonlyArray<
   readonly [WaiverPositionFilter, string]
@@ -19,6 +21,37 @@ export const waiverSortOptions: Record<WaiverSortKey, string> = {
   season: "Season rating",
   alpha: "Last name A–Z",
 };
+
+export function enrichWaiverPlayerTeams(
+  players: readonly WaiverPlayer[],
+  seasonStats: readonly Pick<PlayerNHLStatLine, "playerId" | "nhlTeam">[] = [],
+  categoryRows: readonly { id: number; teams: string }[] = [],
+): WaiverPlayer[] {
+  const teamByPlayerId = new Map<string, string[]>();
+  for (const row of seasonStats) {
+    const abbrs = getPlayerNhlAbbreviations(row.nhlTeam);
+    if (abbrs.length) teamByPlayerId.set(row.playerId, abbrs);
+  }
+  const teamByNhlApiId = new Map<number, string[]>();
+  for (const row of categoryRows) {
+    const tokens = row.teams
+      .split(/,\s*/)
+      .map((token) => token.trim().toUpperCase())
+      .filter(Boolean);
+    if (tokens.length) teamByNhlApiId.set(row.id, [tokens.at(-1)!]);
+  }
+  return players.map((player) => {
+    if (player.nhlTeam.length) return player;
+    const fromSeason = teamByPlayerId.get(player.playerId);
+    if (fromSeason?.length) return { ...player, nhlTeam: fromSeason };
+    const apiId = player.nhlApiId ? Number(player.nhlApiId) : Number.NaN;
+    const fromReport = Number.isInteger(apiId)
+      ? teamByNhlApiId.get(apiId)
+      : undefined;
+    if (fromReport?.length) return { ...player, nhlTeam: fromReport };
+    return player;
+  });
+}
 
 export function filterWaiverPlayers(
   players: readonly WaiverPlayer[],

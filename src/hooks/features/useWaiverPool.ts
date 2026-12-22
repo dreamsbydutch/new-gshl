@@ -11,6 +11,7 @@ import {
   indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
 import {
+  enrichWaiverPlayerTeams,
   filterWaiverPlayers,
   sortWaiverPlayers,
 } from "@gshl-utils/features/waivers";
@@ -50,13 +51,23 @@ export function useWaiverPool(seasonId: string) {
   );
   const lookup = useMemo(() => indexCategories(stats.data ?? []), [stats.data]);
 
+  const enrichedPlayers = useMemo(
+    () =>
+      enrichWaiverPlayerTeams(
+        data?.players ?? [],
+        season.data,
+        stats.data ?? [],
+      ),
+    [data?.players, season.data, stats.data],
+  );
+
   const filteredPlayers = useMemo(() => {
-    const base = filterWaiverPlayers(data?.players ?? [], {
+    const base = filterWaiverPlayers(enrichedPlayers, {
       query: search,
       position,
     });
     return sortWaiverPlayers(base, sort, ratingLookup);
-  }, [data?.players, position, ratingLookup, search, sort]);
+  }, [enrichedPlayers, position, ratingLookup, search, sort]);
 
   const visiblePlayers = useMemo(
     () => filteredPlayers.slice(0, limit),
