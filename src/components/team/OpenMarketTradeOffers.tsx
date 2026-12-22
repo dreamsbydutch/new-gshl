@@ -18,6 +18,7 @@ import {
   useToast,
   useTradeProposals,
 } from "@gshl-hooks";
+import { setTradeCounterHandoff } from "@gshl-hooks/features/useTradeDraftHandoff";
 import type { TradeProposalItem } from "@gshl-lib/types/trades";
 import { Button } from "@gshl-ui";
 import {
@@ -269,6 +270,7 @@ export function OpenMarketTradeOffers({
                     </Button>
                     <Link
                       href="/lockerroom?view=makeTrade"
+                      onClick={() => setTradeCounterHandoff(proposal)}
                       className="ml-auto text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:underline"
                     >
                       Review / counter

@@ -23,8 +23,10 @@ import {
   useTeamAwards,
 } from "@gshl-hooks";
 import { useTeamMarketSnapshot } from "@gshl-hooks/features/useTeamMarketSnapshot";
-import type { TradeAsset, TradeProposalItem } from "@gshl-lib/types/trades";
-import { tradeAssetId } from "@gshl-utils/features/trade-block";
+import {
+  setTradeCounterHandoff,
+  setTradeTargetHandoff,
+} from "@gshl-hooks/features/useTradeDraftHandoff";
 import { recordBookAwardPlayerIds } from "@gshl-utils/features/team-record-book";
 import { getOwnerTeamIds, resolveSalaryCapSeason } from "@gshl-utils";
 import { isRosterSigningWindowOpen } from "@gshl-utils/features/roster-signing-window";
@@ -152,11 +154,7 @@ export function LockerRoomContent() {
   const [marketPositionFilter, setMarketPositionFilter] = useState<
     "all" | "F" | "D" | "G"
   >("all");
-  const [pendingTradeTarget, setPendingTradeTarget] =
-    useState<TradeAsset | null>(null);
-  const [pendingCounterProposal, setPendingCounterProposal] =
-    useState<TradeProposalItem | null>(null);
-  const lockerRoomNav = useLockerRoomContextNavigation();
+  const lockerRoomNav = useLockerRoomContextNavigation(false);
   const { selectedSeason, currentSeason, defaultSeason, seasons } =
     useSeasonState();
   const contextSeason = selectedSeason ?? currentSeason ?? defaultSeason;
@@ -409,8 +407,7 @@ export function LockerRoomContent() {
           <OpenMarketTradeOffers
             variant="full"
             onCounter={(proposal) => {
-              setPendingTradeTarget(null);
-              setPendingCounterProposal(proposal);
+              setTradeCounterHandoff(proposal);
               lockerRoomNav.selectView("makeTrade");
             }}
           />
@@ -438,8 +435,7 @@ export function LockerRoomContent() {
             onPositionFilterChange={setMarketPositionFilter}
             capSeasons={marketSnapshot?.capSeasons}
             onStartTrade={(asset) => {
-              setPendingCounterProposal(null);
-              setPendingTradeTarget(asset ?? null);
+              setTradeTargetHandoff(asset ?? null);
               lockerRoomNav.selectView("makeTrade");
             }}
           />
@@ -476,13 +472,11 @@ export function LockerRoomContent() {
       {selectedLockerRoomType === "makeTrade" &&
         (session?.user.status === "active" ? (
           <MakeTradeBuilder
-            key={`${currentTeam.ownerId}-${currentTeam.seasonId}-${pendingTradeTarget ? tradeAssetId(pendingTradeTarget) : "none"}-${pendingCounterProposal?.id ?? "none"}`}
+            key={`${currentTeam.ownerId}-${currentTeam.seasonId}`}
             currentTeam={currentTeam}
             seasons={seasons}
             baseSeason={salaryCapSeason}
             viewerCapSeasons={marketSnapshot?.capSeasons}
-            initialTarget={pendingTradeTarget}
-            initialCounterProposal={pendingCounterProposal}
           />
         ) : (
           <p className="py-6 text-sm text-slate-500">

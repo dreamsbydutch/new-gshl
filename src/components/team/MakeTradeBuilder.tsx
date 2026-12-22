@@ -24,6 +24,11 @@ import {
   useTradeProposals,
 } from "@gshl-hooks";
 import { useTeamMarketSnapshot } from "@gshl-hooks/features/useTeamMarketSnapshot";
+import {
+  clearTradeDraftHandoff,
+  getTradeDraftHandoff,
+  useTradeDraftHandoff,
+} from "@gshl-hooks/features/useTradeDraftHandoff";
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
 import { useTradeBuilder } from "@gshl-hooks/features/useTradeBuilder";
 import type {
@@ -35,7 +40,6 @@ import type {
   TradePartner,
   TradePickAsset,
   TradePlayerAsset,
-  TradeProposalItem,
   TradeSideSummary,
 } from "@gshl-lib/types/trades";
 import type { GSHLTeam, NHLTeam, Season } from "@gshl-types";
@@ -870,29 +874,33 @@ export function MakeTradeBuilder({
   seasons,
   baseSeason,
   viewerCapSeasons,
-  initialTarget,
-  initialCounterProposal,
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
   seasons: readonly Season[];
   baseSeason?: Season | null;
   viewerCapSeasons?: readonly MarketCapSeasonProjection[];
-  initialTarget?: TradeAsset | null;
-  initialCounterProposal?: TradeProposalItem | null;
 }) {
   const { data: nhlTeams = [] } = useNHLTeams();
   const { toast } = useToast();
   const proposalsQuery = useTradeProposals(true);
+  const handoff = useTradeDraftHandoff();
+  const [seededTarget, setSeededTarget] = useState<TradeAsset | undefined>(() => {
+    const initial = getTradeDraftHandoff();
+    return initial?.kind === "target" ? initial.asset : undefined;
+  });
   const [submitError, setSubmitError] = useState("");
   const { market, ratingLookup, candidates, partners, viewer, viewerTeam } =
     useTradeBlockBoard(currentTeam.seasonId, true);
 
   const defaultPartnerId = useMemo(() => {
-    if (initialCounterProposal?.proposerOwnerId) {
-      return initialCounterProposal.proposerOwnerId;
+    if (handoff?.kind === "counter") {
+      return handoff.proposal.proposerOwnerId;
     }
-    if (initialTarget?.ownerId) {
-      return initialTarget.ownerId;
+    if (handoff?.kind === "target") {
+      return handoff.asset.ownerId;
+    }
+    if (seededTarget?.ownerId) {
+      return seededTarget.ownerId;
     }
     if (
       currentTeam.ownerId &&
@@ -902,17 +910,14 @@ export function MakeTradeBuilder({
       return currentTeam.ownerId;
     }
     return partners[0]?.ownerId ?? "";
-  }, [
-    currentTeam.ownerId,
-    initialCounterProposal?.proposerOwnerId,
-    initialTarget?.ownerId,
-    partners,
-    viewer,
-  ]);
+  }, [currentTeam.ownerId, handoff, partners, seededTarget?.ownerId, viewer]);
 
-  const [partnerOwnerId, setPartnerOwnerId] = useState<string>(
-    initialCounterProposal?.proposerOwnerId ?? initialTarget?.ownerId ?? "",
-  );
+  const [partnerOwnerId, setPartnerOwnerId] = useState<string>(() => {
+    const initial = getTradeDraftHandoff();
+    if (initial?.kind === "counter") return initial.proposal.proposerOwnerId;
+    if (initial?.kind === "target") return initial.asset.ownerId;
+    return "";
+  });
 
   useEffect(() => {
     if (!partnerOwnerId && defaultPartnerId) {
@@ -953,26 +958,37 @@ export function MakeTradeBuilder({
     onPartnerOwnerIdChange: setPartnerOwnerId,
     partnerData: partnerQuery.data,
     partnerLoading: partnerQuery.isLoading,
-    initialTarget: initialTarget ?? undefined,
+    initialTarget: seededTarget,
     ratingLookup,
   });
 
   useEffect(() => {
-    if (!initialCounterProposal) return;
-    vm.loadDeal({
-      partnerOwnerId: initialCounterProposal.proposerOwnerId,
-      viewerAssetIds: [
-        ...initialCounterProposal.recipientPlayerIds,
-        ...initialCounterProposal.recipientPickIds,
-      ],
-      partnerAssetIds: [
-        ...initialCounterProposal.proposerPlayerIds,
-        ...initialCounterProposal.proposerPickIds,
-      ],
-    });
-    // Only run when a new counter proposal is handed in.
+    if (!handoff) return;
+    if (handoff.kind === "target") {
+      setSeededTarget(handoff.asset);
+      vm.loadDeal({
+        partnerOwnerId: handoff.asset.ownerId,
+        viewerAssetIds: [],
+        partnerAssetIds: [tradeAssetId(handoff.asset)],
+      });
+    } else {
+      setSeededTarget(undefined);
+      vm.loadDeal({
+        partnerOwnerId: handoff.proposal.proposerOwnerId,
+        viewerAssetIds: [
+          ...handoff.proposal.recipientPlayerIds,
+          ...handoff.proposal.recipientPickIds,
+        ],
+        partnerAssetIds: [
+          ...handoff.proposal.proposerPlayerIds,
+          ...handoff.proposal.proposerPickIds,
+        ],
+      });
+    }
+    clearTradeDraftHandoff(handoff.nonce);
+    // Apply each handoff exactly once when its nonce changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialCounterProposal?.id]);
+  }, [handoff?.nonce]);
 
   const viewerCapImpact = useMemo(
     () =>

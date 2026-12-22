@@ -161,3 +161,7 @@ export interface TradeProposalsResponse {
   outgoing: TradeProposalItem[];
   recent: TradeProposalItem[];
 }
+
+export type TradeDraftHandoff =
+  | { kind: "target"; asset: TradeAsset; nonce: number }
+  | { kind: "counter"; proposal: TradeProposalItem; nonce: number };
