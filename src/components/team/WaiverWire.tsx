@@ -299,14 +299,17 @@ export function WaiverWireTable({
                       </span>
                     ))}
                   </div>
-                  <span className="w-11 shrink-0 text-right text-[10px] font-semibold normal-case text-slate-500">
+                  <span className="min-w-[46px] shrink-0 text-right text-[10px] font-semibold normal-case text-slate-500">
                     Left
                   </span>
                 </div>
               </th>
             )}
-            <th scope="col" className="w-[92px] px-2.5 py-2.5 text-right">
-              <span className="sr-only">Actions</span>
+            <th
+              scope="col"
+              className="sticky right-0 z-10 w-14 border-l border-slate-200 bg-slate-100 px-2 py-2.5 text-center shadow-[-4px_0_6px_-4px_rgba(15,23,42,0.12)]"
+            >
+              <span className="sr-only">Add</span>
             </th>
           </tr>
         </thead>
@@ -345,7 +348,7 @@ export function WaiverWireTable({
             const isAddingThis = addingPlayerId === player.playerId;
 
             return (
-              <tr key={player.playerId} className="hover:bg-slate-50">
+              <tr key={player.playerId} className="group hover:bg-slate-50">
                 <td className="px-3 py-2.5 align-middle">
                   <div className="min-w-0">
                     <div className="text-sm font-semibold leading-5 text-slate-900">
@@ -469,7 +472,7 @@ export function WaiverWireTable({
                       <span
                         title="Games remaining this week"
                         className={cn(
-                          "w-11 shrink-0 rounded-full px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums",
+                          "min-w-[46px] shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums",
                           gamesLeft != null && gamesLeft >= 3
                             ? "bg-emerald-100 text-emerald-800"
                             : gamesLeft != null && gamesLeft > 0
@@ -477,28 +480,36 @@ export function WaiverWireTable({
                               : "text-slate-400",
                         )}
                       >
-                        {gamesLeft != null ? `${gamesLeft}g` : "–"}
+                        {gamesLeft != null ? `${gamesLeft} gp` : "–"}
                       </span>
                     </div>
                   </td>
                 )}
-                <td className="border-l border-slate-100 px-2.5 py-2 text-right align-middle">
+                <td className="sticky right-0 z-10 border-l border-slate-200 bg-white px-2 py-2 text-center align-middle shadow-[-4px_0_6px_-4px_rgba(15,23,42,0.12)] group-hover:bg-slate-50">
                   {canAdd && onAdd ? (
                     <Button
                       type="button"
-                      size="sm"
+                      size="icon"
                       variant="outline"
                       disabled={busy}
+                      title={
+                        viewerTeamName
+                          ? `Add ${player.fullName} to ${viewerTeamName}`
+                          : `Add ${player.fullName}`
+                      }
                       aria-label={
                         viewerTeamName
                           ? `Add ${player.fullName} to ${viewerTeamName}`
                           : `Add ${player.fullName}`
                       }
                       onClick={() => onAdd(player)}
-                      className="h-8 gap-1 px-2.5 text-xs font-semibold"
+                      className="mx-auto size-8"
                     >
-                      <Plus size={14} aria-hidden="true" />
-                      {isAddingThis ? "Adding…" : "Add"}
+                      {isAddingThis ? (
+                        <span className="text-xs font-semibold">…</span>
+                      ) : (
+                        <Plus size={16} aria-hidden="true" />
+                      )}
                     </Button>
                   ) : null}
                 </td>
