@@ -21,6 +21,7 @@ import {
   getPlayerNhlAbbreviation,
 } from "@gshl-utils";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
+import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
 import {
   categories,
   categoryPeriods,
@@ -256,28 +257,28 @@ export function WaiverWireTable({
   const showSchedule = scheduleDays.length > 0;
 
   return (
-    <div className="overflow-x-auto rounded-xl border bg-white">
-      <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+    <div className={t.wrapper}>
+      <table className="w-full min-w-[740px] border-collapse text-left text-xs">
         <caption className="sr-only">
           Available waiver players with talent, performance stats, weekly
           schedule, and add actions
         </caption>
-        <thead className="bg-slate-100 text-[11px] uppercase tracking-wide text-slate-600">
+        <thead className={t.thead}>
           <tr>
-            <th scope="col" className="min-w-[205px] px-3 py-2.5">
+            <th scope="col" className={`min-w-[185px] ${t.th}`}>
               Player
             </th>
-            <th scope="col" className="w-[92px] px-2 py-2.5 text-center">
+            <th scope="col" className={`w-[86px] text-center ${t.th}`}>
               Talent
             </th>
-            <th scope="col" className="min-w-[275px] px-2.5 py-2.5">
+            <th scope="col" className={`min-w-[255px] ${t.th}`}>
               Performance{" "}
               <span className="font-normal normal-case text-slate-500">
                 · {periodLabel}
               </span>
             </th>
             {showSchedule && (
-              <th scope="col" className="min-w-[215px] px-2.5 py-2">
+              <th scope="col" className={`min-w-[205px] ${t.th}`}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="grid flex-1 grid-cols-7 gap-0.5 text-center tabular-nums">
                     {scheduleDays.map((day) => (
@@ -305,10 +306,7 @@ export function WaiverWireTable({
                 </div>
               </th>
             )}
-            <th
-              scope="col"
-              className="sticky right-0 z-10 w-14 border-l border-slate-200 bg-slate-100 px-2 py-2.5 text-center shadow-[-4px_0_6px_-4px_rgba(15,23,42,0.12)]"
-            >
+            <th scope="col" className={`w-12 sm:w-14 ${t.stickyTh}`}>
               <span className="sr-only">Add</span>
             </th>
           </tr>
@@ -349,21 +347,21 @@ export function WaiverWireTable({
 
             return (
               <tr key={player.playerId} className="group hover:bg-slate-50">
-                <td className="px-3 py-2.5 align-middle">
+                <td className={t.td}>
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold leading-5 text-slate-900">
+                    <div className={t.playerName}>
                       <PlayerProfileTrigger
                         playerId={player.playerId}
                         name={player.fullName}
                       />
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-xs leading-4 text-slate-600">
+                    <div className={t.playerMeta}>
                       <NHLLogo
                         team={findNhlTeamByAbbreviation(
                           nhlTeams,
                           player.nhlTeam,
                         )}
-                        size={16}
+                        size={t.nhlLogoSize}
                         className="mx-0"
                       />
                       <span className="font-medium">
@@ -372,7 +370,7 @@ export function WaiverWireTable({
                     </div>
                   </div>
                 </td>
-                <td className="border-l border-slate-100 px-2 py-2.5 text-center align-middle tabular-nums">
+                <td className={`${t.tdBorder} text-center tabular-nums`}>
                   <div className="inline-flex flex-col items-center gap-0.5">
                     <span
                       title={
@@ -380,24 +378,22 @@ export function WaiverWireTable({
                           ? `Overall talent · ${talentTier.range}`
                           : "Overall rating"
                       }
-                      className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${talentTier?.class ?? "bg-slate-100 text-slate-800"}`}
+                      className={`${t.ratingBadge} ${talentTier?.class ?? "bg-slate-100 text-slate-800"}`}
                     >
                       {player.overallRating != null
                         ? formatNumber(player.overallRating, 2)
                         : "--"}
                     </span>
                     {player.overallRank != null && (
-                      <span className="text-[11px] text-slate-500">
-                        #{player.overallRank}
-                      </span>
+                      <span className={t.rankLabel}>#{player.overallRank}</span>
                     )}
                   </div>
                 </td>
-                <td className="border-l border-slate-100 px-2.5 py-2.5 align-middle">
-                  <div className="flex items-center gap-3">
+                <td className={t.tdBorder}>
+                  <div className="flex items-center gap-2 sm:gap-2.5">
                     <span
                       title="Performance rating"
-                      className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${perfTier?.class ?? "bg-slate-100 text-slate-800"}`}
+                      className={`${t.ratingBadge} ${perfTier?.class ?? "bg-slate-100 text-slate-800"}`}
                     >
                       {perfScore != null ? formatNumber(perfScore, 2) : "--"}
                     </span>
@@ -407,10 +403,8 @@ export function WaiverWireTable({
                           const n = values?.[index];
                           return (
                             <div key={label}>
-                              <dt className="text-[10px] font-medium text-slate-500">
-                                {label}
-                              </dt>
-                              <dd className="whitespace-nowrap text-xs font-semibold text-slate-800">
+                              <dt className={t.statLabel}>{label}</dt>
+                              <dd className={t.statValue}>
                                 {n == null
                                   ? "–"
                                   : label === "GAA"
@@ -429,7 +423,7 @@ export function WaiverWireTable({
                   </div>
                 </td>
                 {showSchedule && (
-                  <td className="border-l border-slate-100 px-2.5 py-2 align-middle">
+                  <td className={t.tdBorder}>
                     <div className="flex items-center justify-between gap-2">
                       <div className="grid flex-1 grid-cols-7 gap-0.5">
                         {scheduleDays.map((day) => {
@@ -447,7 +441,7 @@ export function WaiverWireTable({
                               aria-label={label}
                               aria-current={day.today ? "date" : undefined}
                               className={cn(
-                                "flex h-6 items-center justify-center rounded",
+                                "flex h-5 items-center justify-center rounded sm:h-6",
                                 day.past && "opacity-30",
                                 day.today && "bg-sky-100",
                               )}
@@ -455,7 +449,7 @@ export function WaiverWireTable({
                               {opponentTeam ? (
                                 <NHLLogo
                                   team={opponentTeam}
-                                  size={16}
+                                  size={t.nhlLogoSize}
                                   className="mx-0"
                                 />
                               ) : opponent ? (
@@ -485,7 +479,7 @@ export function WaiverWireTable({
                     </div>
                   </td>
                 )}
-                <td className="sticky right-0 z-10 border-l border-slate-200 bg-white px-2 py-2 text-center align-middle shadow-[-4px_0_6px_-4px_rgba(15,23,42,0.12)] group-hover:bg-slate-50">
+                <td className={`${t.stickyTd} text-center`}>
                   {canAdd && onAdd ? (
                     <Button
                       type="button"

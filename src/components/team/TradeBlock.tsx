@@ -32,6 +32,7 @@ import {
   type indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
+import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
 import {
   describeTradePlayerSalary,
   filterTradeAssets,
@@ -331,33 +332,33 @@ export function TradeListingRows({
     );
   });
   return (
-    <div className="overflow-x-auto rounded-xl border bg-white">
-      <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+    <div className={t.wrapper}>
+      <table className="w-full min-w-[740px] border-collapse text-left text-xs">
         <caption className="sr-only">
-          Trade block listings with player talent, season performance, salaries,
-          and notes
+          Trade block listings with player talent, season performance, active
+          contracts, and notes
         </caption>
-        <thead className="bg-slate-100 text-[11px] uppercase tracking-wide text-slate-600">
+        <thead className={t.thead}>
           <tr>
-            <th scope="col" className="min-w-[180px] px-2.5 py-2">
+            <th scope="col" className={`min-w-[185px] ${t.th}`}>
               Player / Pick
             </th>
-            <th scope="col" className="w-[88px] px-2 py-2 text-center">
+            <th scope="col" className={`w-[86px] text-center ${t.th}`}>
               Talent
             </th>
-            <th scope="col" className="min-w-[245px] px-2 py-2">
+            <th scope="col" className={`min-w-[255px] ${t.th}`}>
               Performance{" "}
               <span className="font-normal normal-case text-slate-500">
                 · NHL season
               </span>
             </th>
-            <th scope="col" className="min-w-[138px] px-2 py-2">
+            <th scope="col" className={`min-w-[132px] ${t.th}`}>
               Contract
             </th>
-            <th scope="col" className="min-w-[140px] max-w-[220px] px-2 py-2">
+            <th scope="col" className={`min-w-[140px] max-w-[220px] ${t.th}`}>
               Notes
             </th>
-            <th scope="col" className="w-[72px] px-2 py-2 text-right">
+            <th scope="col" className={`w-[72px] ${t.stickyTh}`}>
               <span className="sr-only">Actions</span>
             </th>
           </tr>
@@ -395,18 +396,20 @@ export function TradeListingRows({
             return (
               <tr
                 key={row.listingId}
-                className={own ? "bg-emerald-50/50" : "hover:bg-slate-50"}
+                className={
+                  own ? "group bg-emerald-50/50" : "group hover:bg-slate-50"
+                }
               >
-                <td className="px-2.5 py-2 align-middle">
+                <td className={t.td}>
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                    <div className={`flex items-center gap-1.5 ${t.playerName}`}>
                       {row.team.logoUrl && (
                         <Image
                           alt={row.team.name}
                           title={row.team.name}
-                          width={16}
-                          height={16}
-                          className="size-4 shrink-0 object-contain"
+                          width={18}
+                          height={18}
+                          className="size-[18px] shrink-0 object-contain"
                           src={row.team.logoUrl}
                         />
                       )}
@@ -416,10 +419,10 @@ export function TradeListingRows({
                           name={row.fullName}
                         />
                       ) : (
-                        <span className="leading-4">{row.fullName}</span>
+                        <span>{row.fullName}</span>
                       )}
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] leading-4 text-slate-600">
+                    <div className={t.playerMeta}>
                       {player ? (
                         <>
                           <NHLLogo
@@ -427,10 +430,10 @@ export function TradeListingRows({
                               nhlTeams,
                               player.nhlTeam,
                             )}
-                            size={13}
+                            size={t.nhlLogoSize}
                             className="mx-0"
                           />
-                          <span>
+                          <span className="font-medium">
                             {player.nhlPos.join("/") || player.posGroup}
                           </span>
                         </>
@@ -440,7 +443,7 @@ export function TradeListingRows({
                     </div>
                   </div>
                 </td>
-                <td className="border-l border-slate-100 px-2 py-2 text-center align-middle tabular-nums">
+                <td className={`${t.tdBorder} text-center tabular-nums`}>
                   {player ? (
                     <div className="inline-flex flex-col items-center gap-0.5">
                       <span
@@ -449,45 +452,45 @@ export function TradeListingRows({
                             ? `Overall talent · ${talentTier.range}`
                             : "Overall rating"
                         }
-                        className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${talentTier?.class ?? "bg-slate-100 text-slate-800"}`}
+                        className={`${t.ratingBadge} ${talentTier?.class ?? "bg-slate-100 text-slate-800"}`}
                       >
                         {player.overallRating != null
                           ? formatNumber(player.overallRating, 2)
                           : "--"}
                       </span>
                       {player.overallRank != null && (
-                        <span className="text-[10px] text-slate-500">
+                        <span className={t.rankLabel}>
                           #{player.overallRank}
                         </span>
                       )}
                     </div>
                   ) : (
-                    <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                    <span
+                      className={`${t.ratingBadge} bg-slate-100 text-slate-700`}
+                    >
                       Rd {pick?.round}
                     </span>
                   )}
                 </td>
-                <td className="border-l border-slate-100 px-2 py-2 align-middle">
+                <td className={t.tdBorder}>
                   {player ? (
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex items-center gap-2 sm:gap-2.5">
                       <span
                         title="Season rating"
-                        className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${seasonTier?.class ?? "bg-slate-100 text-slate-800"}`}
+                        className={`${t.ratingBadge} ${seasonTier?.class ?? "bg-slate-100 text-slate-800"}`}
                       >
                         {seasonScore != null
                           ? formatNumber(seasonScore, 2)
                           : "--"}
                       </span>
-                      <dl className="grid flex-1 grid-cols-7 gap-1 text-center tabular-nums leading-3">
+                      <dl className="grid flex-1 grid-cols-7 gap-1 text-center tabular-nums leading-tight">
                         {(goalie ? goalieCategories : categories).map(
                           (label, index) => {
                             const n = values?.[index];
                             return (
                               <div key={label}>
-                                <dt className="text-[9px] font-medium text-slate-500">
-                                  {label}
-                                </dt>
-                                <dd className="whitespace-nowrap text-[11px] font-semibold text-slate-800">
+                                <dt className={t.statLabel}>{label}</dt>
+                                <dd className={t.statValue}>
                                   {n == null
                                     ? "–"
                                     : label === "GAA"
@@ -505,44 +508,54 @@ export function TradeListingRows({
                       </dl>
                     </div>
                   ) : (
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-slate-400 sm:text-xs">
                       Upcoming draft pick
                     </span>
                   )}
                 </td>
-                <td className="border-l border-slate-100 px-2 py-2 align-middle tabular-nums">
+                <td className={`${t.tdBorder} tabular-nums`}>
                   {salary ? (
                     salary.isContracted ? (
                       <div className="space-y-0.5 leading-tight">
-                        <div className="text-[11px] font-semibold text-emerald-800">
+                        <div className="text-[11px] font-semibold text-emerald-800 sm:text-xs">
                           {salary.primary}
                         </div>
                         {salary.termLabel && (
                           <div
-                            className={`whitespace-nowrap text-[10px] font-medium ${salary.termClassName ?? "text-slate-500"}`}
+                            className={`whitespace-nowrap text-[10px] font-medium sm:text-[11px] ${salary.termClassName ?? "text-slate-500"}`}
                           >
                             {salary.termLabel}
                           </div>
                         )}
                       </div>
                     ) : (
-                      <span className="text-[11px] text-slate-400">—</span>
+                      <span className="text-[11px] text-slate-400 sm:text-xs">
+                        —
+                      </span>
                     )
                   ) : (
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-slate-400 sm:text-xs">
                       Draft pick
                     </span>
                   )}
                 </td>
-                <td className="border-l border-slate-100 px-2 py-1.5 align-middle text-[11px] leading-[15px] text-slate-700 [overflow-wrap:anywhere]">
+                <td
+                  className={`${t.tdBorder} text-[11px] leading-[15px] text-slate-700 [overflow-wrap:anywhere] sm:text-xs sm:leading-4`}
+                >
                   {row.note ? (
                     <ListingNote note={row.note} />
                   ) : (
                     <span className="text-slate-400">Open to offers</span>
                   )}
                 </td>
-                <td className="border-l border-slate-100 px-1.5 py-1.5 align-middle">
-                  <div className="flex items-center justify-end gap-0.5">
+                <td
+                  className={
+                    own
+                      ? `${t.stickyTd} bg-emerald-50 group-hover:bg-emerald-50`
+                      : t.stickyTd
+                  }
+                >
+                  <div className="flex items-center justify-center gap-0.5">
                     {own && onEdit && (
                       <button
                         type="button"
@@ -569,7 +582,7 @@ export function TradeListingRows({
                     {!own && onTrade && (
                       <button
                         type="button"
-                        className="min-h-9 rounded px-2 text-[11px] font-semibold text-blue-800 hover:bg-blue-50 hover:underline"
+                        className="min-h-8 rounded px-2 text-xs font-semibold text-blue-800 hover:bg-blue-50 hover:underline"
                         aria-label={"Start trade for " + row.fullName}
                         onClick={() => onTrade(row)}
                       >
