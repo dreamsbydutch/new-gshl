@@ -12,9 +12,22 @@ import {
   Send,
   X,
 } from "lucide-react";
-import type { TradeProposalItem } from "@gshl-lib/types/trades";
+import { NHLLogo } from "@gshl-components/player/NHLLogo";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import type {
+  TradeProposalAssetDetail,
+  TradeProposalItem,
+} from "@gshl-lib/types/trades";
+import type { NHLTeam } from "@gshl-types";
 import { Button } from "@gshl-ui";
-import { cn } from "@gshl-utils";
+import {
+  cn,
+  findNhlTeamByAbbreviation,
+  formatNumber,
+} from "@gshl-utils";
+import { contractOutlook } from "@gshl-utils/features/contract-outlook";
+import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
+import { formatContractTermLabel } from "@gshl-utils/features/trade-block";
 
 function formatRelativeTime(timestamp: number): string {
   const diffMs = Date.now() - timestamp;
@@ -26,10 +39,286 @@ function formatRelativeTime(timestamp: number): string {
   return `${days}d ago`;
 }
 
+function formatCompactMoney(amount: number): string {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? "-" : "";
+  if (abs >= 1_000_000) {
+    const m = abs / 1_000_000;
+    return `${sign}$${m >= 10 ? m.toFixed(1) : m.toFixed(2)}M`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}$${Math.round(abs / 1_000)}k`;
+  }
+  return `${sign}$${Math.round(abs)}`;
+}
+
+export function summarizeTradeScope(
+  receiveAssets: readonly TradeProposalAssetDetail[],
+  sendAssets: readonly TradeProposalAssetDetail[],
+  receiveSalary: number,
+  sendSalary: number,
+) {
+  const countLabel = (assets: readonly TradeProposalAssetDetail[]) => {
+    const players = assets.filter((a) => a.kind === "player").length;
+    const picks = assets.filter((a) => a.kind === "pick").length;
+    const parts: string[] = [];
+    if (players) parts.push(`${players} ${players === 1 ? "player" : "players"}`);
+    if (picks) parts.push(`${picks} ${picks === 1 ? "pick" : "picks"}`);
+    return parts.join(" + ") || "0 assets";
+  };
+
+  const avgTalent = (assets: readonly TradeProposalAssetDetail[]) => {
+    const ratings = assets
+      .filter((a) => a.kind === "player" && a.overallRating != null)
+      .map((a) => (a.kind === "player" ? (a.overallRating ?? 0) : 0));
+    if (!ratings.length) return null;
+    return ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
+  };
+
+  const receiveAvg = avgTalent(receiveAssets);
+  const sendAvg = avgTalent(sendAssets);
+  const netCapDelta = sendSalary - receiveSalary; // positive = viewer frees cap space
+
+  return {
+    structureLabel: `${countLabel(receiveAssets)} for ${countLabel(sendAssets)}`,
+    receiveAvg,
+    sendAvg,
+    netCapDelta,
+  };
+}
+
+export function TradeProposalAssetList({
+  heading,
+  teamLogoUrl,
+  salaryTotal,
+  assets,
+  nhlTeams,
+  tone,
+  compact = false,
+}: {
+  heading: string;
+  teamLogoUrl?: string | null;
+  salaryTotal: number;
+  assets: readonly TradeProposalAssetDetail[];
+  nhlTeams: NHLTeam[];
+  tone: "receive" | "send";
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "overflow-hidden rounded-lg border",
+        tone === "receive"
+          ? "border-emerald-200/80 bg-emerald-50/30"
+          : "border-slate-200 bg-slate-50/60",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 px-2.5 py-1.5">
+        <div className="flex min-w-0 items-center gap-1.5">
+          {teamLogoUrl && (
+            <Image
+              src={teamLogoUrl}
+              alt=""
+              width={16}
+              height={16}
+              className="size-4 shrink-0 object-contain"
+            />
+          )}
+          <span
+            className={cn(
+              "truncate text-[10px] font-semibold uppercase tracking-wide",
+              tone === "receive" ? "text-emerald-800" : "text-slate-600",
+            )}
+          >
+            {heading}
+          </span>
+        </div>
+        {salaryTotal > 0 && (
+          <span className="shrink-0 text-[10px] font-semibold tabular-nums text-slate-600">
+            {formatCompactMoney(salaryTotal)}
+          </span>
+        )}
+      </div>
+
+      <ul className="divide-y divide-slate-200/70 bg-white">
+        {assets.map((asset) => {
+          if (asset.kind === "player") {
+            const nhlTeam = findNhlTeamByAbbreviation(nhlTeams, asset.nhlTeam);
+            const tier = playerRatingTier(asset.overallRank, "overall");
+            const outlook = asset.isUnderContract
+              ? contractOutlook(asset.yearsRemaining, asset.expiryStatus)
+              : undefined;
+
+            return (
+              <li
+                key={asset.id}
+                className={cn(
+                  "flex items-center justify-between gap-2",
+                  compact ? "px-2 py-1.5" : "px-2.5 py-2",
+                )}
+              >
+                <div className="flex min-w-0 flex-1 items-center gap-1.5">
+                  {nhlTeam && (
+                    <NHLLogo
+                      team={nhlTeam}
+                      size={compact ? 16 : 18}
+                      className="mx-0 shrink-0"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className={cn(
+                        "truncate font-semibold leading-snug text-slate-900",
+                        compact ? "text-xs" : "text-[13px]",
+                      )}
+                    >
+                      <PlayerProfileTrigger
+                        playerId={asset.id}
+                        name={asset.fullName}
+                      />
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-slate-600">
+                      <span className="font-medium">
+                        {asset.nhlPos.join("/") || asset.posGroup}
+                      </span>
+                      {asset.isUnderContract && (
+                        <span
+                          className={cn(
+                            "inline-flex items-center rounded border px-1 py-0.25 font-semibold tabular-nums",
+                            outlook
+                              ? `${outlook.shade} ${outlook.border} ${outlook.text}`
+                              : "border-emerald-200 bg-emerald-50 text-emerald-800",
+                          )}
+                        >
+                          {asset.capHit != null && asset.capHit > 0
+                            ? formatCompactMoney(asset.capHit)
+                            : "Signed"}
+                          {!compact &&
+                            ` · ${formatContractTermLabel(asset.yearsRemaining, asset.expiryStatus)}`}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {asset.overallRating != null && (
+                  <div className="flex shrink-0 flex-col items-end tabular-nums">
+                    <span
+                      title="Overall talent rating"
+                      className={cn(
+                        "rounded px-1.5 py-0.5 font-semibold",
+                        compact ? "text-[10px]" : "text-[11px]",
+                        tier?.class ?? "bg-slate-100 text-slate-800",
+                      )}
+                    >
+                      {formatNumber(asset.overallRating, 1)}
+                    </span>
+                    {!compact && asset.overallRank != null && (
+                      <span className="text-[9px] text-slate-500">
+                        #{asset.overallRank}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          }
+
+          return (
+            <li
+              key={asset.id}
+              className={cn(
+                "flex items-center gap-2",
+                compact ? "px-2 py-1.5" : "px-2.5 py-2",
+              )}
+            >
+              <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
+                Rd {asset.round || "–"}
+              </span>
+              <span
+                className={cn(
+                  "truncate font-semibold text-slate-900",
+                  compact ? "text-xs" : "text-[13px]",
+                )}
+              >
+                {asset.label}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+export function TradeScopeStrip({
+  receiveAssets,
+  sendAssets,
+  receiveSalary,
+  sendSalary,
+  compact = false,
+}: {
+  receiveAssets: readonly TradeProposalAssetDetail[];
+  sendAssets: readonly TradeProposalAssetDetail[];
+  receiveSalary: number;
+  sendSalary: number;
+  compact?: boolean;
+}) {
+  const scope = summarizeTradeScope(
+    receiveAssets,
+    sendAssets,
+    receiveSalary,
+    sendSalary,
+  );
+
+  return (
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-md bg-slate-100/80 px-2.5 py-1 text-slate-700 tabular-nums",
+        compact ? "text-[10px]" : "text-[11px]",
+      )}
+    >
+      <span className="font-semibold text-slate-800">
+        {scope.structureLabel}
+      </span>
+      {scope.receiveAvg != null && scope.sendAvg != null && (
+        <span className="text-slate-600">
+          Avg Talent:{" "}
+          <strong className="text-emerald-800">
+            {formatNumber(scope.receiveAvg, 1)}
+          </strong>{" "}
+          in vs{" "}
+          <strong className="text-slate-900">
+            {formatNumber(scope.sendAvg, 1)}
+          </strong>{" "}
+          out
+        </span>
+      )}
+      {(receiveSalary > 0 || sendSalary > 0) && (
+        <span
+          className={cn(
+            "font-semibold",
+            scope.netCapDelta > 0
+              ? "text-emerald-700"
+              : scope.netCapDelta < 0
+                ? "text-amber-700"
+                : "text-slate-600",
+          )}
+        >
+          {scope.netCapDelta === 0
+            ? "Even cap"
+            : `Cap: ${scope.netCapDelta > 0 ? "+" : "-"}${formatCompactMoney(Math.abs(scope.netCapDelta))}`}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function TradeProposalsTray({
   incoming,
   outgoing,
   recent,
+  nhlTeams = [],
   busyProposalId,
   onAccept,
   onDecline,
@@ -39,6 +328,7 @@ export function TradeProposalsTray({
   incoming: readonly TradeProposalItem[];
   outgoing: readonly TradeProposalItem[];
   recent: readonly TradeProposalItem[];
+  nhlTeams?: NHLTeam[];
   busyProposalId: string | null;
   onAccept: (proposal: TradeProposalItem) => Promise<void>;
   onDecline: (proposal: TradeProposalItem) => Promise<void>;
@@ -60,7 +350,7 @@ export function TradeProposalsTray({
           aria-label="Incoming trade offers"
           className="rounded-xl border border-emerald-300 bg-emerald-50/40 p-3.5 shadow-xs"
         >
-          <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Inbox size={16} className="text-emerald-700" aria-hidden="true" />
               <h3 className="text-sm font-semibold text-slate-900">
@@ -83,7 +373,7 @@ export function TradeProposalsTray({
               return (
                 <div
                   key={proposal.id}
-                  className="rounded-lg border border-slate-200 bg-white p-3"
+                  className="space-y-2.5 rounded-lg border border-slate-200 bg-white p-3"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -91,8 +381,8 @@ export function TradeProposalsTray({
                         <Image
                           src={proposal.proposerTeamLogoUrl}
                           alt=""
-                          width={20}
-                          height={20}
+                          width={22}
+                          height={22}
                           className="size-5 shrink-0 object-contain"
                         />
                       )}
@@ -170,31 +460,34 @@ export function TradeProposalsTray({
                     </div>
                   </div>
 
-                  <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <div className="rounded-md border border-emerald-200/70 bg-emerald-50/40 px-2.5 py-2">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-emerald-800">
-                        You receive ({proposal.proposerTeamName})
-                      </div>
-                      <ul className="mt-1 space-y-0.5 text-xs font-medium text-slate-900">
-                        {proposal.proposerAssetsSummary.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="rounded-md border border-slate-200 bg-slate-50/70 px-2.5 py-2">
-                      <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-600">
-                        You send ({proposal.recipientTeamName})
-                      </div>
-                      <ul className="mt-1 space-y-0.5 text-xs font-medium text-slate-900">
-                        {proposal.recipientAssetsSummary.map((item) => (
-                          <li key={item}>{item}</li>
-                        ))}
-                      </ul>
-                    </div>
+                  <TradeScopeStrip
+                    receiveAssets={proposal.proposerAssets}
+                    sendAssets={proposal.recipientAssets}
+                    receiveSalary={proposal.proposerSalaryTotal}
+                    sendSalary={proposal.recipientSalaryTotal}
+                  />
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <TradeProposalAssetList
+                      heading={`You receive (${proposal.proposerTeamName})`}
+                      teamLogoUrl={proposal.proposerTeamLogoUrl}
+                      salaryTotal={proposal.proposerSalaryTotal}
+                      assets={proposal.proposerAssets}
+                      nhlTeams={nhlTeams}
+                      tone="receive"
+                    />
+                    <TradeProposalAssetList
+                      heading={`You send (${proposal.recipientTeamName})`}
+                      teamLogoUrl={proposal.recipientTeamLogoUrl}
+                      salaryTotal={proposal.recipientSalaryTotal}
+                      assets={proposal.recipientAssets}
+                      nhlTeams={nhlTeams}
+                      tone="send"
+                    />
                   </div>
 
                   {proposal.note && (
-                    <p className="mt-2 rounded bg-slate-50 px-2.5 py-1.5 text-xs italic text-slate-600">
+                    <p className="rounded bg-slate-50 px-2.5 py-1.5 text-xs italic text-slate-600">
                       &ldquo;{proposal.note}&rdquo;
                     </p>
                   )}
@@ -211,23 +504,32 @@ export function TradeProposalsTray({
           aria-label="Outgoing trade offers"
           className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs"
         >
-          <div className="mb-2 flex items-center gap-2">
+          <div className="mb-2.5 flex items-center gap-2">
             <Send size={15} className="text-slate-600" aria-hidden="true" />
             <h3 className="text-sm font-semibold text-slate-900">
               Sent offers awaiting response ({outgoing.length})
             </h3>
           </div>
-          <div className="divide-y divide-slate-200">
+          <div className="space-y-2.5">
             {outgoing.map((proposal) => {
               const isBusy = busyProposalId === proposal.id;
               return (
                 <div
                   key={proposal.id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0 last:pb-0"
+                  className="space-y-2 rounded-lg border border-slate-200 bg-slate-50/40 p-3"
                 >
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="font-semibold text-slate-900">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      {proposal.recipientTeamLogoUrl && (
+                        <Image
+                          src={proposal.recipientTeamLogoUrl}
+                          alt=""
+                          width={20}
+                          height={20}
+                          className="size-5 shrink-0 object-contain"
+                        />
+                      )}
+                      <span className="text-sm font-semibold text-slate-900">
                         To {proposal.recipientTeamName}
                       </span>
                       <span className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-2 py-0.25 text-[10px] font-semibold text-amber-800">
@@ -238,27 +540,49 @@ export function TradeProposalsTray({
                         · {formatRelativeTime(proposal.createdAt)}
                       </span>
                     </div>
-                    <p className="text-xs text-slate-600">
-                      <span className="font-medium text-slate-800">
-                        You send:
-                      </span>{" "}
-                      {proposal.proposerAssetsSummary.join(", ")} ·{" "}
-                      <span className="font-medium text-slate-800">
-                        You get:
-                      </span>{" "}
-                      {proposal.recipientAssetsSummary.join(", ")}
-                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isBusy}
+                      onClick={() => void onCancel(proposal)}
+                      className="shrink-0 text-xs"
+                    >
+                      {isBusy ? "Cancelling…" : "Cancel offer"}
+                    </Button>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={isBusy}
-                    onClick={() => void onCancel(proposal)}
-                    className="shrink-0 text-xs"
-                  >
-                    {isBusy ? "Cancelling…" : "Cancel offer"}
-                  </Button>
+
+                  <TradeScopeStrip
+                    receiveAssets={proposal.recipientAssets}
+                    sendAssets={proposal.proposerAssets}
+                    receiveSalary={proposal.recipientSalaryTotal}
+                    sendSalary={proposal.proposerSalaryTotal}
+                  />
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    <TradeProposalAssetList
+                      heading={`You send (${proposal.proposerTeamName})`}
+                      teamLogoUrl={proposal.proposerTeamLogoUrl}
+                      salaryTotal={proposal.proposerSalaryTotal}
+                      assets={proposal.proposerAssets}
+                      nhlTeams={nhlTeams}
+                      tone="send"
+                    />
+                    <TradeProposalAssetList
+                      heading={`You receive (${proposal.recipientTeamName})`}
+                      teamLogoUrl={proposal.recipientTeamLogoUrl}
+                      salaryTotal={proposal.recipientSalaryTotal}
+                      assets={proposal.recipientAssets}
+                      nhlTeams={nhlTeams}
+                      tone="receive"
+                    />
+                  </div>
+
+                  {proposal.note && (
+                    <p className="rounded bg-white px-2.5 py-1.5 text-xs italic text-slate-600">
+                      &ldquo;{proposal.note}&rdquo;
+                    </p>
+                  )}
                 </div>
               );
             })}

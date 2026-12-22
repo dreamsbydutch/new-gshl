@@ -11,7 +11,11 @@ import {
   tradeFingerprint,
   type TradeRequest,
 } from "./lib/tradeTransaction";
-import { getTorontoDate } from "../src/lib/utils/domain/contracts";
+import {
+  getTorontoDate,
+  transferableContractKind,
+} from "../src/lib/utils/domain/contracts";
+import { utcTimestampToDateKey } from "./lib/timestamps";
 
 const PROPOSAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RECENT_RESOLVED_MS = 14 * 24 * 60 * 60 * 1000;
@@ -113,12 +117,131 @@ async function emitNotification(
   }
 }
 
+type EnrichedProposalAsset =
+  | {
+      kind: "player";
+      id: string;
+      fullName: string;
+      posGroup: string;
+      nhlPos: string[];
+      nhlTeam: string[];
+      overallRating: number | null;
+      overallRank: number | null;
+      isUnderContract: boolean;
+      capHit: number | null;
+      yearsRemaining: number | null;
+      expiryStatus: string | null;
+    }
+  | {
+      kind: "pick";
+      id: string;
+      label: string;
+      round: number;
+    };
+
+function toNullableNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function buildEnrichedSideAssets({
+  playerIds,
+  pickIds,
+  summaryLabels,
+  playersById,
+  picksById,
+  contractByPlayerId,
+  activeYear,
+}: {
+  playerIds: readonly Id<"players">[];
+  pickIds: readonly Id<"draftPicks">[];
+  summaryLabels: readonly string[];
+  playersById: ReadonlyMap<string, Doc<"players">>;
+  picksById: ReadonlyMap<string, Doc<"draftPicks">>;
+  contractByPlayerId: ReadonlyMap<string, Doc<"contracts">>;
+  activeYear: number | null;
+}): { assets: EnrichedProposalAsset[]; salaryTotal: number } {
+  const assets: EnrichedProposalAsset[] = [];
+  let salaryTotal = 0;
+
+  playerIds.forEach((playerId, index) => {
+    const id = String(playerId);
+    const player = playersById.get(id);
+    const contract = contractByPlayerId.get(id);
+    const expiry = utcTimestampToDateKey(
+      contract?.expiryDate ?? contract?.capHitEndDate,
+    );
+    const yearsRemaining =
+      expiry && activeYear
+        ? Math.max(1, Number(expiry.slice(0, 4)) - activeYear + 1)
+        : null;
+    const capHit = contract
+      ? toNullableNumber(contract.capHit ?? contract.contractSalary)
+      : null;
+    if (capHit != null && capHit > 0) {
+      salaryTotal += capHit;
+    }
+    assets.push({
+      kind: "player",
+      id,
+      fullName: player?.fullName ?? summaryLabels[index] ?? "Player",
+      posGroup: player?.posGroup ?? "F",
+      nhlPos: player?.nhlPos ?? [],
+      nhlTeam: player?.nhlTeam ?? [],
+      overallRating: toNullableNumber(player?.overallRating),
+      overallRank: toNullableNumber(player?.overallRk),
+      isUnderContract: Boolean(contract),
+      capHit,
+      yearsRemaining,
+      expiryStatus: contract?.expiryStatus ?? null,
+    });
+  });
+
+  pickIds.forEach((pickId, index) => {
+    const id = String(pickId);
+    const pick = picksById.get(id);
+    const summaryLabel = summaryLabels[playerIds.length + index];
+    assets.push({
+      kind: "pick",
+      id,
+      label:
+        summaryLabel ??
+        (pick
+          ? `Round ${pick.round}${pick.pick ? ` · Pick ${pick.pick}` : ""}`
+          : "Draft pick"),
+      round: Number(pick?.round ?? 0),
+    });
+  });
+
+  return { assets, salaryTotal };
+}
+
 function projectProposal(
   doc: Doc<"tradeProposals">,
   viewerOwnerId: Id<"owners">,
   now: number,
+  enrichment: {
+    playersById: ReadonlyMap<string, Doc<"players">>;
+    picksById: ReadonlyMap<string, Doc<"draftPicks">>;
+    contractByPlayerId: ReadonlyMap<string, Doc<"contracts">>;
+    activeYear: number | null;
+  },
 ) {
   const isExpiredPending = doc.status === "pending" && doc.expiresAt <= now;
+  const proposerSide = buildEnrichedSideAssets({
+    playerIds: doc.proposerPlayerIds,
+    pickIds: doc.proposerPickIds,
+    summaryLabels: doc.proposerAssetsSummary,
+    ...enrichment,
+  });
+  const recipientSide = buildEnrichedSideAssets({
+    playerIds: doc.recipientPlayerIds,
+    pickIds: doc.recipientPickIds,
+    summaryLabels: doc.recipientAssetsSummary,
+    ...enrichment,
+  });
+
   return {
     id: String(doc._id),
     seasonId: String(doc.seasonId),
@@ -138,6 +261,10 @@ function projectProposal(
     recipientPickIds: doc.recipientPickIds.map(String),
     proposerAssetsSummary: doc.proposerAssetsSummary,
     recipientAssetsSummary: doc.recipientAssetsSummary,
+    proposerAssets: proposerSide.assets,
+    recipientAssets: recipientSide.assets,
+    proposerSalaryTotal: proposerSide.salaryTotal,
+    recipientSalaryTotal: recipientSide.salaryTotal,
     note: doc.note,
     responseNote: doc.responseNote ?? null,
     status: isExpiredPending ? ("expired" as const) : doc.status,
@@ -208,15 +335,13 @@ export const list = query({
         .take(10),
     ]);
 
-    const incoming = incomingPending
+    const activeIncoming = incomingPending
       .filter((p) => p.expiresAt > now)
-      .sort((a, b) => b.createdAt - a.createdAt)
-      .map((p) => projectProposal(p, viewerOwnerId, now));
-    const outgoing = outgoingPending
+      .sort((a, b) => b.createdAt - a.createdAt);
+    const activeOutgoing = outgoingPending
       .filter((p) => p.expiresAt > now)
-      .sort((a, b) => b.createdAt - a.createdAt)
-      .map((p) => projectProposal(p, viewerOwnerId, now));
-    const recent = [
+      .sort((a, b) => b.createdAt - a.createdAt);
+    const activeRecent = [
       ...incomingAccepted,
       ...outgoingAccepted,
       ...incomingDeclined,
@@ -224,8 +349,86 @@ export const list = query({
     ]
       .filter((p) => p.updatedAt >= cutoff)
       .sort((a, b) => b.updatedAt - a.updatedAt)
-      .slice(0, 12)
-      .map((p) => projectProposal(p, viewerOwnerId, now));
+      .slice(0, 12);
+
+    const allDocs = [...activeIncoming, ...activeOutgoing, ...activeRecent];
+    const uniquePlayerIds = [
+      ...new Set(
+        allDocs.flatMap((doc) => [
+          ...doc.proposerPlayerIds,
+          ...doc.recipientPlayerIds,
+        ]),
+      ),
+    ];
+    const uniquePickIds = [
+      ...new Set(
+        allDocs.flatMap((doc) => [
+          ...doc.proposerPickIds,
+          ...doc.recipientPickIds,
+        ]),
+      ),
+    ];
+    const uniqueOwnerIds = [
+      ...new Set(
+        allDocs.flatMap((doc) => [doc.proposerOwnerId, doc.recipientOwnerId]),
+      ),
+    ];
+
+    const [seasons, playerDocs, pickDocs, ownerContracts] = await Promise.all([
+      ctx.db.query("seasons").take(201),
+      Promise.all(uniquePlayerIds.map((id) => ctx.db.get(id))),
+      Promise.all(uniquePickIds.map((id) => ctx.db.get(id))),
+      Promise.all(
+        uniqueOwnerIds.map((ownerId) =>
+          ctx.db
+            .query("contracts")
+            .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
+            .take(200),
+        ),
+      ),
+    ]);
+
+    const activeSeason = seasons.find((s) => s.isActive && !s.nhlOnly);
+    const activeYear = toNullableNumber(activeSeason?.year);
+    const today = getTorontoDate(new Date(now));
+
+    const playersById = new Map<string, Doc<"players">>();
+    for (const player of playerDocs) {
+      if (player) playersById.set(String(player._id), player);
+    }
+    const picksById = new Map<string, Doc<"draftPicks">>();
+    for (const pick of pickDocs) {
+      if (pick) picksById.set(String(pick._id), pick);
+    }
+    const contractByPlayerId = new Map<string, Doc<"contracts">>();
+    for (const contract of ownerContracts.flat()) {
+      if (!transferableContractKind(contract)) continue;
+      const expiry = utcTimestampToDateKey(
+        contract.expiryDate ?? contract.capHitEndDate,
+      );
+      if (expiry && expiry < today) continue;
+      const playerKey = String(contract.playerId);
+      if (!contractByPlayerId.has(playerKey)) {
+        contractByPlayerId.set(playerKey, contract);
+      }
+    }
+
+    const enrichment = {
+      playersById,
+      picksById,
+      contractByPlayerId,
+      activeYear,
+    };
+
+    const incoming = activeIncoming.map((p) =>
+      projectProposal(p, viewerOwnerId, now, enrichment),
+    );
+    const outgoing = activeOutgoing.map((p) =>
+      projectProposal(p, viewerOwnerId, now, enrichment),
+    );
+    const recent = activeRecent.map((p) =>
+      projectProposal(p, viewerOwnerId, now, enrichment),
+    );
 
     return { incoming, outgoing, recent };
   },

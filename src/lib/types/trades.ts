@@ -101,6 +101,32 @@ export type TradeProposalStatus =
   | "cancelled"
   | "expired";
 
+export interface TradeProposalPlayerAsset {
+  kind: "player";
+  id: string;
+  fullName: string;
+  posGroup: string;
+  nhlPos: string[];
+  nhlTeam: string[];
+  overallRating: number | null;
+  overallRank: number | null;
+  isUnderContract: boolean;
+  capHit: number | null;
+  yearsRemaining: number | null;
+  expiryStatus: string | null;
+}
+
+export interface TradeProposalPickAsset {
+  kind: "pick";
+  id: string;
+  label: string;
+  round: number;
+}
+
+export type TradeProposalAssetDetail =
+  | TradeProposalPlayerAsset
+  | TradeProposalPickAsset;
+
 export interface TradeProposalItem {
   id: string;
   seasonId: string;
@@ -117,6 +143,10 @@ export interface TradeProposalItem {
   recipientPickIds: string[];
   proposerAssetsSummary: string[];
   recipientAssetsSummary: string[];
+  proposerAssets: TradeProposalAssetDetail[];
+  recipientAssets: TradeProposalAssetDetail[];
+  proposerSalaryTotal: number;
+  recipientSalaryTotal: number;
   note: string;
   responseNote: string | null;
   status: TradeProposalStatus;

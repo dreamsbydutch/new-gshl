@@ -12,10 +12,19 @@ import {
   Send,
   X,
 } from "lucide-react";
-import { useAuthSession, useToast, useTradeProposals } from "@gshl-hooks";
+import {
+  useAuthSession,
+  useNHLTeams,
+  useToast,
+  useTradeProposals,
+} from "@gshl-hooks";
 import type { TradeProposalItem } from "@gshl-lib/types/trades";
 import { Button } from "@gshl-ui";
-import { TradeProposalsTray } from "./TradeProposalsTray";
+import {
+  TradeProposalAssetList,
+  TradeProposalsTray,
+  TradeScopeStrip,
+} from "./TradeProposalsTray";
 
 export function OpenMarketTradeOffers({
   variant = "full",
@@ -27,6 +36,7 @@ export function OpenMarketTradeOffers({
   const { session } = useAuthSession();
   const enabled = session?.user.status === "active";
   const proposalsQuery = useTradeProposals(enabled);
+  const { data: nhlTeams = [] } = useNHLTeams({ enabled });
   const { toast } = useToast();
   const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
   const [confirmAcceptId, setConfirmAcceptId] = useState<string | null>(null);
@@ -102,6 +112,7 @@ export function OpenMarketTradeOffers({
           incoming={incoming}
           outgoing={outgoing}
           recent={recent}
+          nhlTeams={nhlTeams}
           busyProposalId={busyProposalId}
           onAccept={handleAccept}
           onDecline={handleDecline}
@@ -118,7 +129,7 @@ export function OpenMarketTradeOffers({
   return (
     <div
       aria-label="Active trade offers"
-      className="mb-3 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2.5"
+      className="mb-3 space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-2.5"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
@@ -143,14 +154,14 @@ export function OpenMarketTradeOffers({
         </Link>
       </div>
 
-      <ul className="space-y-2">
+      <ul className="space-y-2.5">
         {incoming.map((proposal) => {
           const isBusy = busyProposalId === proposal.id;
           const isConfirming = confirmAcceptId === proposal.id;
           return (
             <li
               key={proposal.id}
-              className="rounded-lg border border-emerald-200/80 bg-white p-2.5 text-xs"
+              className="space-y-2 rounded-lg border border-emerald-200/80 bg-white p-2.5 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5">
@@ -173,13 +184,43 @@ export function OpenMarketTradeOffers({
                   </span>
                 </div>
               </div>
-              <p className="mt-1 text-[11px] leading-snug text-slate-600">
-                <span className="font-semibold text-emerald-800">Get:</span>{" "}
-                {proposal.proposerAssetsSummary.join(", ")} ·{" "}
-                <span className="font-semibold text-slate-800">Send:</span>{" "}
-                {proposal.recipientAssetsSummary.join(", ")}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-1.5">
+
+              <TradeScopeStrip
+                compact
+                receiveAssets={proposal.proposerAssets}
+                sendAssets={proposal.recipientAssets}
+                receiveSalary={proposal.proposerSalaryTotal}
+                sendSalary={proposal.recipientSalaryTotal}
+              />
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <TradeProposalAssetList
+                  compact
+                  heading="You receive"
+                  teamLogoUrl={proposal.proposerTeamLogoUrl}
+                  salaryTotal={proposal.proposerSalaryTotal}
+                  assets={proposal.proposerAssets}
+                  nhlTeams={nhlTeams}
+                  tone="receive"
+                />
+                <TradeProposalAssetList
+                  compact
+                  heading="You send"
+                  teamLogoUrl={proposal.recipientTeamLogoUrl}
+                  salaryTotal={proposal.recipientSalaryTotal}
+                  assets={proposal.recipientAssets}
+                  nhlTeams={nhlTeams}
+                  tone="send"
+                />
+              </div>
+
+              {proposal.note && (
+                <p className="rounded bg-slate-50 px-2 py-1 text-[11px] italic text-slate-600">
+                  &ldquo;{proposal.note}&rdquo;
+                </p>
+              )}
+
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                 {isConfirming ? (
                   <>
                     <Button
@@ -244,7 +285,7 @@ export function OpenMarketTradeOffers({
           return (
             <li
               key={proposal.id}
-              className="rounded-lg border border-slate-200 bg-white p-2.5 text-xs"
+              className="space-y-2 rounded-lg border border-slate-200 bg-white p-2.5 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex min-w-0 items-center gap-1.5">
@@ -253,6 +294,15 @@ export function OpenMarketTradeOffers({
                     className="shrink-0 text-slate-500"
                     aria-hidden="true"
                   />
+                  {proposal.recipientTeamLogoUrl && (
+                    <Image
+                      src={proposal.recipientTeamLogoUrl}
+                      alt=""
+                      width={16}
+                      height={16}
+                      className="size-4 shrink-0 object-contain"
+                    />
+                  )}
                   <span className="truncate font-semibold text-slate-900">
                     Sent to {proposal.recipientTeamName}
                   </span>
@@ -270,12 +320,35 @@ export function OpenMarketTradeOffers({
                   {isBusy ? "…" : "Cancel"}
                 </button>
               </div>
-              <p className="mt-1 text-[11px] leading-snug text-slate-600">
-                <span className="font-semibold text-slate-800">Send:</span>{" "}
-                {proposal.proposerAssetsSummary.join(", ")} ·{" "}
-                <span className="font-semibold text-emerald-800">Get:</span>{" "}
-                {proposal.recipientAssetsSummary.join(", ")}
-              </p>
+
+              <TradeScopeStrip
+                compact
+                receiveAssets={proposal.recipientAssets}
+                sendAssets={proposal.proposerAssets}
+                receiveSalary={proposal.recipientSalaryTotal}
+                sendSalary={proposal.proposerSalaryTotal}
+              />
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <TradeProposalAssetList
+                  compact
+                  heading="You send"
+                  teamLogoUrl={proposal.proposerTeamLogoUrl}
+                  salaryTotal={proposal.proposerSalaryTotal}
+                  assets={proposal.proposerAssets}
+                  nhlTeams={nhlTeams}
+                  tone="send"
+                />
+                <TradeProposalAssetList
+                  compact
+                  heading="You receive"
+                  teamLogoUrl={proposal.recipientTeamLogoUrl}
+                  salaryTotal={proposal.recipientSalaryTotal}
+                  assets={proposal.recipientAssets}
+                  nhlTeams={nhlTeams}
+                  tone="receive"
+                />
+              </div>
             </li>
           );
         })}
