@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  widthGroup,
   browserIssue,
   browserEvent,
   summarizeDiagnostics,
   trafficPage,
 } from "./traffic-diagnostics";
-import { readTrafficReport, trafficPeriod, trafficQuery } from "./web-traffic";
+import {
+  previousPeriod,
+  relativeChange,
+  trafficTotals,
+  readTrafficReport,
+  trafficPeriod,
+  trafficQuery,
+} from "./web-traffic";
 
 const now = new Date("2026-03-01T01:23:00Z");
 const id = "05c2343837c4af96";
@@ -111,8 +119,90 @@ void test("each metric has an independent P75 and screen counts ignore metric-on
   assert.equal(report.status, "ready");
   if (report.status !== "ready") return;
   assert.deepEqual(report.vitals, [
-    { name: "LCP", p75: 30, count: 4 },
-    { name: "CLS", p75: 0, count: 1 },
+    { name: "LCP", p50: 20, p95: 100, p75: 30, count: 4 },
+    { name: "CLS", p50: 0, p95: 0, p75: 0, count: 1 },
   ]);
   assert.deepEqual(report.screens, [{ label: "1440x900", count: 1 }]);
+});
+
+void test("the comparison window aligns elapsed UTC hours across month boundaries", () => {
+  for (const range of ["24h", "7d", "30d"] as const) {
+    const prior = previousPeriod(now, range),
+      period = trafficPeriod(now, range);
+    assert.equal(prior.end - prior.start, period.end - period.start);
+    assert.ok(prior.end <= period.start);
+    assert.equal(prior.dates.length, period.dates.length);
+  }
+  assert.equal(relativeChange(3, 2), 50);
+  assert.equal(relativeChange(3, 0), null);
+  assert.equal(relativeChange(0, 5), -100);
+  assert.equal(trafficTotals([]).depth, null);
+  assert.deepEqual(
+    trafficTotals([
+      { views: 10, visits: 2 },
+      { views: 6, visits: 2 },
+    ]),
+    { views: 16, visits: 4, depth: 4 },
+  );
+});
+void test("navigation batches remove identifiers and cap visible time", () => {
+  const event = browserEvent.parse({
+    stays: [
+      { page: "/matchup/secret", next: "/admin?token=private", seconds: 10 },
+      { page: "/matchup/other", seconds: 11 },
+    ],
+  });
+  assert.ok("stays" in event);
+  const result = summarizeDiagnostics({
+    samples: [event],
+    issues: [],
+    limited: false,
+  });
+  assert.equal(result.status, "ready");
+  if (result.status !== "ready") return;
+  assert.deepEqual(result.pages, [
+    { label: "/matchup", seconds: 21, views: 2 },
+  ]);
+  assert.deepEqual(result.transitions, [
+    { label: "/matchup to /admin", count: 1 },
+  ]);
+  assert.equal(
+    browserEvent.safeParse({ stays: [{ page: "/", seconds: 1801 }] }).success,
+    false,
+  );
+  assert.equal(
+    browserEvent.safeParse({ stays: Array(11).fill({ page: "/", seconds: 1 }) })
+      .success,
+    false,
+  );
+});
+void test("segmented P75 excludes missing values and includes genuine zeros", () => {
+  assert.deepEqual([639, 640, 1023, 1024].map(widthGroup), [
+    "Small",
+    "Medium",
+    "Medium",
+    "Large",
+  ]);
+  const dates = trafficPeriod(now, "24h").dates;
+  const at = now.getTime();
+  const data = summarizeDiagnostics({
+    dates,
+    issues: [],
+    limited: false,
+    samples: [
+      { at, page: "/stats", width: "Small", metrics: { CLS: 0 } },
+      { at, width: "Large", metrics: { CLS: 0.2 } },
+      { metrics: { LCP: 2000 } },
+    ],
+  });
+  if (data.status !== "ready") return assert.fail();
+  const series = data.segments.find((g) => g.label === "Small")?.vitals[0]
+    ?.history;
+  assert.equal(series?.at(-1)?.p75, 0);
+  assert.equal(series?.at(-2)?.p75, null);
+  assert.equal(
+    data.segments.find((g) => g.label === "/stats")?.vitals[0]?.count,
+    1,
+  );
+  assert.equal(data.vitals.find((v) => v.name === "LCP")?.count, 1);
 });

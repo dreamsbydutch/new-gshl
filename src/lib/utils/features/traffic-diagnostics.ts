@@ -4,6 +4,8 @@ import type {
   TrafficIssue,
   TrafficSample,
   VitalName,
+  ViewportGroup,
+  VitalSummary,
 } from "@gshl-types";
 
 const routes = new Set(
@@ -46,10 +48,33 @@ const operation = z
   .max(96)
   .regex(/^[\w/]+:\w+$/);
 const requestId = z.string().regex(/^[a-f0-9]{16,32}$/i);
+const safePage = z.string().max(40).transform(trafficPage);
+const width = z.enum(["Small", "Medium", "Large"]).optional();
+export function widthGroup(pixels: number): ViewportGroup {
+  return pixels < 640 ? "Small" : pixels < 1024 ? "Medium" : "Large";
+}
 export const browserEvent = z.union([
+  z
+    .object({
+      stays: z
+        .array(
+          z
+            .object({
+              page: safePage,
+              next: safePage.optional(),
+              seconds: z.number().int().min(0).max(1800),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(10),
+    })
+    .strict(),
   z.object({ screen: size, viewport: size }).strict(),
   z
     .object({
+      width,
+      page: safePage.optional(),
       metrics: z
         .object({
           Load: duration.optional(),
@@ -65,7 +90,8 @@ export const browserEvent = z.union([
     .strict(),
   z
     .object({
-      page: z.string().max(40).transform(trafficPage),
+      page: safePage,
+      width,
       category: z.enum([
         "TypeError",
         "RangeError",
@@ -131,12 +157,66 @@ export function browserIssue(
 export function rankedCounts(entries: Iterable<[string, number]>) {
   const counts = new Map<string, number>();
   for (const [key, n] of entries) counts.set(key, (counts.get(key) ?? 0) + n);
-  return Array.from(counts, ([label, count]) => ({ label, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 10);
+  return Array.from(counts, ([label, count]) => ({ label, count })).sort(
+    (a, b) => b.count - a.count,
+  );
+}
+function summarizeVitals(
+  samples: TrafficSample[],
+  dates?: string[],
+): VitalSummary[] {
+  const buckets = new Map<string, TrafficSample[]>();
+  if (dates) {
+    const hourly = dates[0]?.includes("T");
+    for (const sample of samples) {
+      if (sample.at === undefined || !sample.metrics) continue;
+      const time = new Date(sample.at).toISOString();
+      const key = hourly ? time.slice(0, 13) + ":00:00Z" : time.slice(0, 10);
+      const list = buckets.get(key) ?? [];
+      list.push(sample);
+      buckets.set(key, list);
+    }
+  }
+  return metricNames.flatMap((name: VitalName) => {
+    const values = samples
+      .flatMap((s) =>
+        s.metrics?.[name] === undefined ? [] : [s.metrics[name]],
+      )
+      .sort((a, b) => a - b);
+    return values.length
+      ? [
+          {
+            name,
+            ...(dates
+              ? {
+                  history: dates.map((date) => {
+                    const sorted = (buckets.get(date) ?? [])
+                      .flatMap((s) =>
+                        s.metrics?.[name] === undefined
+                          ? []
+                          : [s.metrics[name]],
+                      )
+                      .sort((a, b) => a - b);
+                    return {
+                      date,
+                      p75: sorted[Math.ceil(sorted.length * 0.75) - 1] ?? null,
+                      count: sorted.length,
+                    };
+                  }),
+                }
+              : {}),
+            p50: values[Math.ceil(values.length * 0.5) - 1]!,
+            p95: values[Math.ceil(values.length * 0.95) - 1]!,
+            p75: values[Math.ceil(values.length * 0.75) - 1]!,
+            count: values.length,
+          },
+        ]
+      : [];
+  });
 }
 export function summarizeDiagnostics(data: {
   samples: TrafficSample[];
+  dates?: string[];
   issues: TrafficIssue[];
   limited: boolean;
 }): Diagnostics {
@@ -146,22 +226,37 @@ export function summarizeDiagnostics(data: {
         s[key] ? [[s[key], 1] as [string, number]] : [],
       ),
     );
-  const vitals = metricNames.flatMap((name: VitalName) => {
-    const values = data.samples
-      .flatMap((s) =>
-        s.metrics?.[name] === undefined ? [] : [s.metrics[name]],
-      )
-      .sort((a, b) => a - b);
-    return values.length
-      ? [
-          {
-            name,
-            p75: values[Math.ceil(values.length * 0.75) - 1]!,
-            count: values.length,
-          },
-        ]
-      : [];
-  });
+  const vitals = summarizeVitals(data.samples, data.dates);
+  const groups = new Map<string, TrafficSample[]>();
+  const pages = new Map<
+    string,
+    { label: string; seconds: number; views: number }
+  >();
+  const paths: [string, number][] = [];
+  for (const sample of data.samples) {
+    for (const stay of sample.stays ?? []) {
+      const row = pages.get(stay.page) ?? {
+        label: stay.page,
+        seconds: 0,
+        views: 0,
+      };
+      row.seconds += stay.seconds;
+      row.views++;
+      pages.set(row.label, row);
+      if (stay.next) paths.push([stay.page + " to " + stay.next, 1]);
+    }
+    if (!sample.metrics) continue;
+    for (const key of [sample.width, sample.page]) {
+      if (!key) continue;
+      const rows = groups.get(key) ?? [];
+      rows.push(sample);
+      groups.set(key, rows);
+    }
+  }
+  const segments = Array.from(groups, ([label, samples]) => ({
+    label,
+    vitals: summarizeVitals(samples, data.dates),
+  })).sort((a, b) => a.label.localeCompare(b.label));
   const issues: TrafficIssue[] = [];
   const known = new Map<string, TrafficIssue>();
   for (const issue of data.issues) {
@@ -184,6 +279,10 @@ export function summarizeDiagnostics(data: {
     viewports: sizes("viewport"),
     issues,
     vitals,
+    segments,
+    loads: data.samples.filter((sample) => sample.screen).length,
+    pages: [...pages.values()].sort((a, b) => b.seconds - a.seconds),
+    transitions: rankedCounts(paths),
     limited: data.limited,
   };
 }

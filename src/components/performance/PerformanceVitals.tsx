@@ -11,7 +11,7 @@ export function PerformanceVitals() {
   const { pathname } = useAppPathname();
   const previousPathname = useRef(pathname);
 
-  useTrafficDiagnostics();
+  useTrafficDiagnostics(pathname);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "development") return;

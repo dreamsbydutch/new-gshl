@@ -18,6 +18,14 @@ The Next.js site currently sets no CSP. If adding an upstream policy, [allow the
 
 Check for one beacon script on production and none on preview. Navigate between pages and verify RUM requests. Compare **Admin > Web traffic** (`/admin?view=traffic`) with the same hostname and UTC dates in Cloudflare. The 24h view covers a rolling day with partial hours at the edges. The 7d and 30d views include today. Visits are not unique visitors.
 
+### Reviewing traffic
+
+The commissioner dashboard loads on demand. It compares Cloudflare views and visits with the same elapsed window 24 hours, 7 days or 30 days earlier. Prior-period data is optional. Use the chart controls to select a metric, expand the time table or download UTC counts as CSV. Rankings show shares and can be expanded. Cloudflare may sample results and returns up to 100 groups per dimension.
+
+PostHog measurements include a coarse window width and the allowlisted document route. Performance shows median, P75 and P95, with selectable P75 history by width or landing page. Older measurements without context contribute to the overall totals. Errors are searchable by route, request ID, function and stack location.
+
+Behavior records visible spans, capped at 30 minutes each, when the normalized route changes or the tab hides. The browser sends batches of up to ten spans when full or hidden. Aggregates use receipt time and exclude unfinished batches. A span includes idle time and is not a unique person or a session. Routes exclude parameters and dynamic identifiers. No additional Convex data or polling is involved.
+
 ### PostHog diagnostics
 
 Use a dedicated GSHL project in [PostHog Cloud](https://posthog.com/). Skip the SDK snippet and session replay. Under project settings copy the numeric project ID and project token. In personal settings create a [personal API key](https://posthog.com/docs/api/queries) restricted to this project with only Query Read. Set the following on the GSHL Vercel project in Production and redeploy.

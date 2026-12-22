@@ -1,118 +1,35 @@
 "use client";
 
 import { useState } from "react";
+import { RefreshCw, ArrowUpRight } from "lucide-react";
 import { useWebTraffic } from "@gshl-hooks/main/useWebTraffic";
-import { trafficHost } from "@gshl-utils/features/web-traffic";
-import { rankedCounts } from "@gshl-utils/features/traffic-diagnostics";
-import type { TrafficList, Diagnostics } from "@gshl-types";
+import { trafficHost, trafficTotals } from "@gshl-utils/features/web-traffic";
 import { TrafficTrend } from "./TrafficTrend";
+import { TrafficBreakdown } from "./TrafficBreakdown";
+import { TrafficPerformance, TrafficErrors } from "./TrafficDiagnostics";
 
-const tabs = ["Overview", "Audience", "Performance", "Errors"] as const;
-const labels = {
-  Load: "Page load",
-  TTFB: "First byte",
-  FCP: "First contentful paint",
-  LCP: "Largest contentful paint",
-  CLS: "Cumulative layout shift",
-  INP: "Interaction to next paint",
-};
-const format = new Intl.NumberFormat("en-CA");
-function Breakdown({
-  title,
-  rows,
-  unit = "Views",
-}: {
-  title: string;
-  rows: TrafficList | undefined;
-  unit?: string;
-}) {
-  const max = rows?.[0]?.count ?? 1;
-  return (
-    <section className="min-w-0">
-      <h3 className="flex justify-between border-b py-2 font-semibold">
-        {title}
-        <span className="text-xs font-normal text-muted-foreground">
-          {unit}
-        </span>
-      </h3>
-      {!rows?.length ? (
-        <p className="py-3 text-muted-foreground">
-          {rows ? "No data in this period." : "Breakdown unavailable."}
-        </p>
-      ) : (
-        <ol>
-          {rows.map(({ label, count }) => (
-            <li
-              key={label}
-              className="relative flex items-center justify-between gap-3 border-b py-2"
-            >
-              <progress
-                aria-hidden="true"
-                value={count}
-                max={max}
-                className="absolute inset-0 h-full w-full appearance-none opacity-10 [&::-moz-progress-bar]:bg-slate-500 [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-slate-500"
-              />
-              <span className="break-all">{label}</span>
-              <span>{format.format(count)}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  );
+const tabs = [
+  "Overview",
+  "Audience",
+  "Behavior",
+  "Performance",
+  "Errors",
+] as const;
+const updated = new Intl.DateTimeFormat("en-CA", {
+  month: "short",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+  timeZone: "UTC",
+});
+function duration(seconds: number) {
+  return seconds >= 3600
+    ? (seconds / 3600).toFixed(1) + " hr"
+    : seconds >= 60
+      ? Math.floor(seconds / 60) + "m " + (seconds % 60) + "s"
+      : seconds + "s";
 }
-function Errors({ data }: { data: Extract<Diagnostics, { status: "ready" }> }) {
-  const rows = rankedCounts(
-    data.issues.map((issue) => [
-      issue.category + (issue.operation ? " / " + issue.operation : ""),
-      1,
-    ]),
-  );
-  return (
-    <>
-      <p className="text-xs text-muted-foreground">
-        Browser reports only. Search Convex logs by request ID for server
-        details.
-      </p>
-      <Breakdown title="Errors by type" rows={rows} unit="Occurrences" />
-      {data.issues.length > 0 && (
-        <section>
-          <h3 className="border-b pb-2 font-semibold">
-            Recent errors ({data.issues.length})
-          </h3>
-          {data.issues.map((issue, index) => (
-            <details key={issue.at + "-" + index} className="border-b py-2">
-              <summary className="cursor-pointer break-words">
-                {issue.category} {issue.operation}{" "}
-                <span className="text-muted-foreground">{issue.page}</span>
-                <time className="block text-xs text-muted-foreground">
-                  {new Date(issue.at)
-                    .toISOString()
-                    .slice(0, 19)
-                    .replace("T", " ")}{" "}
-                  UTC
-                </time>
-              </summary>
-              {issue.requestId && (
-                <p className="mt-2 break-all">
-                  Request ID <code>{issue.requestId}</code>
-                </p>
-              )}
-              {issue.frames.length ? (
-                <pre className="mt-2 overflow-auto bg-muted p-2 text-xs">
-                  {issue.frames.join("\n")}
-                </pre>
-              ) : (
-                <p className="mt-2 text-xs">No stack locations reported.</p>
-              )}
-            </details>
-          ))}
-        </section>
-      )}
-    </>
-  );
-}
-
 export function WebTraffic() {
   const { report, refresh, range, selectRange } = useWebTraffic();
   const [tab, setTab] = useState<(typeof tabs)[number]>("Overview");
@@ -120,58 +37,86 @@ export function WebTraffic() {
   const data = report?.diagnostics;
   const groups = traffic?.status === "ready" ? traffic.breakdowns : undefined;
   const showTraffic = tab === "Overview" || tab === "Audience";
+  const totals =
+    traffic?.status === "ready" ? trafficTotals(traffic.days) : null;
+  const ready = data?.status === "ready" ? data : undefined;
+  const lcp = ready?.vitals.find((v) => v.name === "LCP");
+  const seconds = ready?.pages.reduce((n, p) => n + p.seconds, 0) ?? 0;
   return (
     <section
+      className="mx-auto min-w-0 max-w-6xl space-y-5 text-sm tabular-nums"
       aria-labelledby="traffic-title"
-      className="mx-auto max-w-3xl space-y-4 text-sm tabular-nums"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 id="traffic-title" className="text-lg font-semibold">
+          <h2
+            id="traffic-title"
+            className="text-xl font-semibold tracking-tight"
+          >
             Web traffic
           </h2>
-          <p className="text-xs text-muted-foreground">
-            {trafficHost} &middot; UTC
-          </p>
+          <div className="mt-1 flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+            <span>{trafficHost}</span>
+            {report?.updatedAt && (
+              <span>Updated {updated.format(report.updatedAt)} UTC</span>
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-1">
-          {(["24h", "7d", "30d"] as const).map((value) => (
-            <button
-              key={value}
-              aria-pressed={range === value}
-              onClick={() => selectRange(value)}
-              className="h-9 rounded-md px-3 aria-pressed:bg-slate-800 aria-pressed:text-white"
-            >
-              {value}
-            </button>
-          ))}
-          <button
-            className="h-9 rounded-md border px-3 disabled:opacity-50"
-            onClick={refresh}
-            disabled={!report}
+        <div className="flex items-center gap-2">
+          <div
+            className="flex rounded-md border p-0.5"
+            role="group"
+            aria-label="Reporting period"
           >
+            {(["24h", "7d", "30d"] as const).map((r) => (
+              <button
+                className="h-9 rounded px-3 font-medium aria-pressed:bg-slate-900 aria-pressed:text-white"
+                key={r}
+                aria-pressed={range === r}
+                onClick={() => selectRange(r)}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <button
+            className="flex h-10 items-center gap-2 rounded-md border px-3 hover:bg-muted disabled:opacity-50"
+            disabled={!report}
+            onClick={refresh}
+          >
+            <RefreshCw
+              size={14}
+              className={!report ? "motion-safe:animate-spin" : ""}
+            />
             Refresh
           </button>
         </div>
-      </div>
+      </header>
       <div
-        className="flex gap-4 overflow-x-auto border-b"
+        className="flex flex-wrap gap-x-4 border-b sm:gap-x-7"
+        aria-label="Report section"
         role="group"
-        aria-label="Traffic reports"
       >
-        {tabs.map((name) => (
+        {tabs.map((t) => (
           <button
-            key={name}
-            className="h-9 border-b-2 border-transparent text-muted-foreground aria-pressed:border-current aria-pressed:font-semibold aria-pressed:text-foreground"
-            aria-pressed={tab === name}
-            onClick={() => setTab(name)}
+            key={t}
+            className="h-10 border-b-2 border-transparent text-xs text-muted-foreground aria-pressed:border-slate-900 aria-pressed:font-semibold aria-pressed:text-foreground sm:text-sm"
+            onClick={() => setTab(t)}
+            aria-pressed={tab === t}
           >
-            {name}
+            {t}
           </button>
         ))}
       </div>
-      <div role="status" className="text-muted-foreground empty:hidden">
-        {!report && "Loading traffic..."}
+      <div
+        role="status"
+        className="space-y-2 text-xs text-muted-foreground empty:hidden"
+      >
+        {!report && (
+          <div className="flex h-44 items-center justify-center bg-slate-50">
+            Loading reports...
+          </div>
+        )}
         {showTraffic && traffic?.status === "error" && (
           <p>
             {traffic.reason === "access"
@@ -188,112 +133,197 @@ export function WebTraffic() {
         {showTraffic && traffic?.status === "unconfigured" && (
           <p>Cloudflare Web Analytics is not configured for GSHL.</p>
         )}
-        {tab !== "Overview" && data?.status === "error" && (
+        {data?.status === "error" && (
           <p>
             Could not load PostHog diagnostics. Check the project and Query Read
             permission.
           </p>
         )}
-        {tab !== "Overview" && data?.status === "unconfigured" && (
+        {data?.status === "unconfigured" && (
           <p>Set up PostHog to see browser diagnostics.</p>
         )}
-        {tab !== "Overview" && data?.status === "ready" && data.limited && (
+        {data?.status === "ready" && data.limited && (
           <p>
             Showing up to the latest 2,000 measurement reports and 500 errors.
           </p>
         )}
       </div>
-      {tab === "Overview" && traffic?.status === "ready" && (
+      {tab === "Overview" && (
         <>
-          <TrafficTrend days={traffic.days} hourly={range === "24h"} />
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Breakdown
-              title="Top pages"
-              rows={traffic.breakdowns.requestPath}
-            />
-            <Breakdown
-              title="Referring sites"
-              rows={traffic.breakdowns.refererHost}
-              unit="Visits"
-            />
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(15rem,1fr)]">
+            {traffic?.status === "ready" && (
+              <TrafficTrend
+                days={traffic.days}
+                previous={report?.previous}
+                hourly={range === "24h"}
+              />
+            )}
+            <aside className="min-w-0 lg:border-l lg:pl-6">
+              <h3 className="border-b pb-2 font-semibold">At a glance</h3>
+              {(
+                [
+                  ["Audience", "Top device", groups?.deviceType?.[0]?.label],
+                  ["Audience", "Top country", groups?.countryName?.[0]?.label],
+                  [
+                    "Behavior",
+                    "Visible time",
+                    seconds ? duration(seconds) : undefined,
+                  ],
+                  ["Performance", "Page loads", ready?.loads.toLocaleString()],
+                  [
+                    "Performance",
+                    "Largest paint (P75)",
+                    lcp ? (lcp.p75 / 1000).toFixed(2) + " s" : undefined,
+                  ],
+                  [
+                    "Errors",
+                    "Browser errors",
+                    ready?.issues.length.toLocaleString(),
+                  ],
+                ] as const
+              ).map(([target, title, value]) => (
+                <button
+                  key={title}
+                  onClick={() => setTab(target)}
+                  className="flex min-h-12 w-full items-center gap-2 border-b py-2 text-left hover:bg-muted"
+                >
+                  <span className="flex-1 text-xs text-muted-foreground">
+                    {title}
+                  </span>
+                  <strong className="max-w-[55%] break-words text-right font-semibold">
+                    {value ?? "-"}
+                  </strong>
+                  <ArrowUpRight size={14} aria-hidden="true" />
+                </button>
+              ))}
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                Cloudflare counts views and visits. PostHog measures document
+                loads, page use and browser health. A single visit may include
+                multiple views.
+              </p>
+            </aside>
           </div>
+          {groups && (
+            <div className="grid gap-6 md:grid-cols-2">
+              <TrafficBreakdown
+                title="Top pages"
+                rows={groups.requestPath}
+                total={totals?.views}
+              />
+              <TrafficBreakdown
+                title="Referring sites"
+                unit="Visits"
+                rows={groups.refererHost}
+                total={totals?.visits}
+              />
+            </div>
+          )}
         </>
       )}
-      {tab === "Audience" && (
+      {tab === "Audience" && report && (
         <>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
             {groups && (
               <>
-                <Breakdown title="Countries" rows={groups.countryName} />
-                <Breakdown title="Devices" rows={groups.deviceType} />
-                <Breakdown title="Browsers" rows={groups.userAgentBrowser} />
-                <Breakdown
+                <TrafficBreakdown
+                  title="Countries"
+                  rows={groups.countryName}
+                  total={totals?.views}
+                />
+                <TrafficBreakdown
+                  title="Devices"
+                  rows={groups.deviceType}
+                  total={totals?.views}
+                />
+                <TrafficBreakdown
+                  title="Browsers"
+                  rows={groups.userAgentBrowser}
+                  total={totals?.views}
+                />
+                <TrafficBreakdown
                   title="Operating systems"
                   rows={groups.userAgentOS}
+                  total={totals?.views}
                 />
               </>
             )}
-            {data?.status === "ready" && (
+            {ready && (
               <>
-                <Breakdown
+                <TrafficBreakdown
                   title="Screen resolution"
                   unit="Loads"
-                  rows={data.screens}
+                  rows={ready.screens}
                 />
-                <Breakdown
+                <TrafficBreakdown
                   title="Viewport"
-                  rows={data.viewports}
                   unit="Loads"
+                  rows={ready.viewports}
                 />
               </>
             )}
           </div>
           <p className="text-xs text-muted-foreground">
-            Top ten per category. Sizes are measured in CSS pixels on document
-            load. In-app navigation counts toward Cloudflare views.
+            Screen and window sizes use CSS pixels at load. Cloudflare lists
+            include up to 100 groups and may be sampled.
           </p>
         </>
       )}
-      {tab === "Performance" &&
-        data?.status === "ready" &&
-        (data.vitals.length ? (
-          <>
-            <table className="w-full text-right">
-              <thead>
-                <tr className="border-b">
-                  <th className="py-2 text-left">Metric</th>
-                  <th>75th percentile</th>
-                  <th>Samples</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.vitals.map(({ name, p75, count }) => (
-                  <tr key={name} className="border-b">
-                    <th scope="row" className="py-3 text-left font-normal">
-                      {labels[name]}{" "}
-                      <span className="text-xs text-muted-foreground">
-                        {name === "Load" ? "" : name}
-                      </span>
-                    </th>
-                    <td>
-                      {name === "CLS"
-                        ? p75.toFixed(3)
-                        : format.format(Math.round(p75)) + " ms"}
-                    </td>
-                    <td>{format.format(count)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="text-xs text-muted-foreground">
-              75% of measurements were at or below each value. Lower is better.
-              Browser support and interactions affect sample counts.
-            </p>
-          </>
-        ) : (
-          <p>No performance measurements in this period.</p>
-        ))}
-      {tab === "Errors" && data?.status === "ready" && <Errors data={data} />}
+      {tab === "Behavior" && ready && (
+        <>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section>
+              <h3 className="font-semibold">Visible time by page</h3>
+              {ready.pages.length ? (
+                <table className="mt-3 w-full text-right text-xs">
+                  <thead>
+                    <tr className="border-b text-muted-foreground">
+                      <th className="pb-2 text-left">Page</th>
+                      <th>Spans</th>
+                      <th>Total</th>
+                      <th>Average</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {ready.pages.map((p) => (
+                      <tr key={p.label} className="border-b">
+                        <th
+                          scope="row"
+                          className="max-w-28 break-words py-3 text-left font-medium"
+                        >
+                          {p.label}
+                        </th>
+                        <td>{p.views}</td>
+                        <td>{duration(p.seconds)}</td>
+                        <td>{duration(Math.round(p.seconds / p.views))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="mt-3 text-muted-foreground">
+                  No completed viewing spans yet.
+                </p>
+              )}
+            </section>
+            <TrafficBreakdown
+              title="Where visitors went next"
+              unit="Moves"
+              rows={ready.transitions}
+            />
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            A span ends when the page changes or the tab becomes hidden. Each
+            span counts up to 30 minutes of visible time, including idle time.
+            Transitions describe movement between sections within one document.
+            Only completed batches received during the selected period are
+            included.
+          </p>
+        </>
+      )}
+      {tab === "Performance" && ready && (
+        <TrafficPerformance key={range} data={ready} />
+      )}
+      {tab === "Errors" && ready && <TrafficErrors key={range} data={ready} />}
     </section>
   );
 }

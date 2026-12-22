@@ -86,6 +86,22 @@ export function trafficPeriod(now: Date, range: TrafficRange) {
   };
 }
 
+export function previousPeriod(now: Date, range: TrafficRange) {
+  const shift = range === "24h" ? 1 : range === "7d" ? 7 : 30;
+  return trafficPeriod(new Date(now.getTime() - shift * 86400000), range);
+}
+
+export function trafficTotals(days: { views: number; visits: number }[]) {
+  const views = days.reduce((n, d) => n + d.views, 0);
+  const visits = days.reduce((n, d) => n + d.visits, 0);
+  return { views, visits, depth: visits ? views / visits : null };
+}
+
+export function relativeChange(value: number | null, prior: number | null) {
+  if (value === null || prior === null || !prior) return null;
+  return Math.round((100 * (value - prior)) / prior);
+}
+
 function dimensionLabel(key: TrafficDimension, raw: string) {
   if (key === "requestPath") return trafficPage(raw);
   if (key === "refererHost") {

@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useReportWebVitals } from "next/web-vitals";
 import {
   browserIssue,
+  trafficPage,
+  widthGroup,
   metricNames,
 } from "@gshl-utils/features/traffic-diagnostics";
 import { trafficHost } from "@gshl-utils/features/web-traffic";
-import type { VitalName } from "@gshl-types";
+import type { VitalName, PageStay } from "@gshl-types";
 
 let errors = 0;
 const seen = new WeakSet<Error>();
@@ -39,13 +41,24 @@ export function reportBrowserError(reason: unknown, fallback = "JavaScript") {
     seen.add(reason);
   }
   errors++;
-  send(browserIssue(reason, window.location.pathname, fallback));
+  send({
+    ...browserIssue(reason, window.location.pathname, fallback),
+    width: widthGroup(window.innerWidth),
+  });
 }
 
 function flush() {
   clearTimeout(timer);
   if (!Object.keys(pending).length) return;
-  send({ metrics: pending });
+  send({
+    metrics: pending,
+    page: trafficPage(
+      new URL(
+        performance.getEntriesByType("navigation")[0]?.name ?? location.href,
+      ).pathname,
+    ),
+    width: widthGroup(window.innerWidth),
+  });
   for (const key of metricNames) delete pending[key];
 }
 
@@ -67,7 +80,50 @@ function metric({ name, value }: { name: string; value: number }) {
   else timer = setTimeout(flush, 1500);
 }
 
-export function useTrafficDiagnostics() {
+export function useTrafficDiagnostics(pathname: string) {
+  const path = useRef(trafficPage(pathname));
+  const started = useRef<number | null>(null);
+  const batch = useRef<PageStay[]>([]);
+  useEffect(() => {
+    if (!active()) return;
+    // Send only allowlisted route names. Hidden time is never counted.
+    function finish(next?: string) {
+      const now = performance.now();
+      if (started.current !== null) {
+        const seconds = Math.min(
+          1800,
+          Math.round((now - started.current) / 1000),
+        );
+        batch.current.push({ page: path.current, seconds, next });
+      }
+      started.current = null;
+      if (batch.current.length && (!next || batch.current.length >= 10)) {
+        send({ stays: batch.current });
+        batch.current = [];
+      }
+    }
+    function start() {
+      if (!document.hidden && started.current === null)
+        started.current = performance.now();
+    }
+    const hide = () => finish();
+    const visibility = () => (document.hidden ? hide() : start());
+    const next = trafficPage(pathname);
+    if (next !== path.current) {
+      finish(next);
+      path.current = next;
+    }
+    start();
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", start);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", start);
+    };
+  }, [pathname]);
+
   useReportWebVitals(metric);
   useEffect(() => {
     if (!active()) return;

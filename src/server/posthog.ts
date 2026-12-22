@@ -94,6 +94,7 @@ const reply = z.object({
 export async function diagnostics(
   start: number,
   end: number,
+  dates?: string[],
 ): Promise<Diagnostics> {
   const config = settings();
   if (!config) return { status: "unconfigured" };
@@ -134,9 +135,9 @@ export async function diagnostics(
     ]);
     const samples: TrafficSample[] = [];
     const issues: TrafficIssue[] = [];
-    for (const [, value] of measurements.slice(0, 2000)) {
+    for (const [time, value] of measurements.slice(0, 2000)) {
       const data = browserEvent.parse(JSON.parse(value));
-      if (!("category" in data)) samples.push(data);
+      if (!("category" in data)) samples.push({ ...data, at: time * 1000 });
     }
     for (const [time, value] of exceptions.slice(0, 500)) {
       const data = browserEvent.parse(JSON.parse(value));
@@ -144,6 +145,7 @@ export async function diagnostics(
     }
     return summarizeDiagnostics({
       samples,
+      dates,
       issues,
       limited: measurements.length > 2000 || exceptions.length > 500,
     });

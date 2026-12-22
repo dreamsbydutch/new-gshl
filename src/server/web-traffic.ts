@@ -11,12 +11,14 @@ import {
   readTrafficReport,
   trafficHost,
   trafficPeriod,
+  previousPeriod,
   trafficQuery,
 } from "@gshl-utils/features/web-traffic";
 
 async function cloudflare(
   period: ReturnType<typeof trafficPeriod>,
   range: TrafficRange,
+  compare = false,
 ): Promise<TrafficReport> {
   const account = env.GSHL_CLOUDFLARE_ACCOUNT_ID;
   const token = env.GSHL_CLOUDFLARE_ANALYTICS_API_TOKEN;
@@ -36,7 +38,7 @@ async function cloudflare(
   const signal = AbortSignal.timeout(12000);
   try {
     // Keep the trend available if an optional grouping is rejected.
-    for (const groups of [true, false]) {
+    for (const groups of compare ? [false] : [true, false]) {
       const response = await fetch(
         "https://api.cloudflare.com/client/v4/graphql",
         {
@@ -70,10 +72,17 @@ async function cloudflare(
 export async function loadTraffic(
   range: TrafficRange,
 ): Promise<TrafficDashboard> {
-  const period = trafficPeriod(new Date(), range);
-  const [traffic, collection] = await Promise.all([
+  const now = new Date();
+  const period = trafficPeriod(now, range);
+  const [traffic, collection, prior] = await Promise.all([
     cloudflare(period, range),
-    diagnostics(period.start, period.end),
+    diagnostics(period.start, period.end, period.dates),
+    cloudflare(previousPeriod(now, range), range, true),
   ]);
-  return { traffic, diagnostics: collection };
+  return {
+    traffic,
+    diagnostics: collection,
+    updatedAt: period.end,
+    previous: prior.status === "ready" ? prior.days : undefined,
+  };
 }
