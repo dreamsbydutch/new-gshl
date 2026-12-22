@@ -4,6 +4,20 @@ This page contains the non-obvious setup and production boundaries that are not
 better expressed by code or package scripts. Command names and flags live in
 [`scripts/README.md`](../scripts/README.md).
 
+## GSHL Web Analytics
+
+Register only `gshlapp.vercel.app` in [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/) using manual installation. Disable automatic injection and any tag-manager copy. The production Vercel root layout installs one beacon on that exact hostname. Cloudflare handles SPA navigation. Do not send additional route events.
+
+Set these variables in the GSHL Vercel project for Production only, then redeploy.
+
+- `GSHL_CLOUDFLARE_BEACON_TOKEN` is the public 32-character token from this site's snippet.
+- `GSHL_CLOUDFLARE_ACCOUNT_ID` identifies the account containing the site.
+- `GSHL_CLOUDFLARE_ANALYTICS_API_TOKEN` is a dedicated API token with Account Analytics Read scoped to that account. Keep it server-only. Never use a global key or a NEXT_PUBLIC prefix.
+
+The Next.js site currently sets no CSP. If adding an upstream policy, [allow the manual beacon](https://developers.cloudflare.com/web-analytics/faq/) at `https://static.cloudflareinsights.com/beacon.min.js` in script-src and `https://cloudflareinsights.com` in connect-src. The separate Convex HTTP policy does not serve app pages.
+
+Check for one beacon script on production and none on preview. Navigate between pages and verify RUM requests. After ingestion, compare **Admin > Web traffic** (`/admin?view=traffic`) with the same hostname and UTC dates in Cloudflare. Refresh requests the current partial UTC day and six preceding days. Visits are not unique people. Only active commissioners can read the uncached aggregate API. Missing settings, provider failures and days with no events are distinct. No visitor records are stored in Convex.
+
 ## Runtime configuration
 
 Common local names are listed in `.env.example`; the complete Next.js contract

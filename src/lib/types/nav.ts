@@ -74,6 +74,7 @@ export type AdminNavigationView =
   | "contracts"
   | "trades"
   | "users"
+  | "traffic"
   | "jobs"
   | "newsroom"
   | "images"

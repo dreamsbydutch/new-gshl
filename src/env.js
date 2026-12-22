@@ -23,6 +23,9 @@ export const env = createEnv({
     AUTH_GOOGLE_ID: z.string().optional(),
     AUTH_GOOGLE_SECRET: z.string().optional(),
     UPLOADTHING_TOKEN: z.string().optional(),
+    GSHL_CLOUDFLARE_BEACON_TOKEN: z.string().optional(),
+    GSHL_CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
+    GSHL_CLOUDFLARE_ANALYTICS_API_TOKEN: z.string().optional(),
     CRON_SECRET: z.string().optional(),
   },
 
@@ -54,6 +57,10 @@ export const env = createEnv({
     AUTH_GOOGLE_ID: process.env.AUTH_GOOGLE_ID,
     AUTH_GOOGLE_SECRET: process.env.AUTH_GOOGLE_SECRET,
     UPLOADTHING_TOKEN: process.env.UPLOADTHING_TOKEN,
+    GSHL_CLOUDFLARE_BEACON_TOKEN: process.env.GSHL_CLOUDFLARE_BEACON_TOKEN,
+    GSHL_CLOUDFLARE_ACCOUNT_ID: process.env.GSHL_CLOUDFLARE_ACCOUNT_ID,
+    GSHL_CLOUDFLARE_ANALYTICS_API_TOKEN:
+      process.env.GSHL_CLOUDFLARE_ANALYTICS_API_TOKEN,
     CRON_SECRET: process.env.CRON_SECRET,
     NEXT_PUBLIC_CONVEX_URL: process.env.NEXT_PUBLIC_CONVEX_URL,
   },

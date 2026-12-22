@@ -47,6 +47,17 @@ export function SignInContent({
           New accounts receive viewer access until a commissioner approves a
           different role.
         </p>
+        <p className="mt-3 text-xs text-muted-foreground">
+          GSHL uses{" "}
+          <a
+            className="underline"
+            href="https://www.cloudflare.com/web-analytics/"
+          >
+            Cloudflare Web Analytics
+          </a>{" "}
+          to measure page views, visits and page performance without analytics
+          cookies. Commissioners see daily totals.
+        </p>
       </section>
     </main>
   );
