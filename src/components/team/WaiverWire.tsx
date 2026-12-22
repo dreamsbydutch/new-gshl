@@ -335,15 +335,11 @@ export function WaiverWireTable({
             );
             const perfScore =
               metric?.value ?? (isSeasonPeriod ? player.seasonRating : null);
-            const perfTier = playerRatingTier(
-              metric?.rank ?? (isSeasonPeriod ? player.seasonRank : null),
-              metric?.group ??
-                (player.posGroup === "F" ||
-                player.posGroup === "D" ||
-                player.posGroup === "G"
-                  ? player.posGroup
-                  : "overall"),
-            );
+            const perfTier = metric
+              ? playerRatingTier(metric.rank, metric.group)
+              : isSeasonPeriod
+                ? playerRatingTier(player.seasonRank, "overall")
+                : undefined;
             const values = lookup?.(
               player.nhlApiId,
               player.fullName,

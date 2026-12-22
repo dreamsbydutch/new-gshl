@@ -397,15 +397,9 @@ export function TradeListingRows({
               : undefined;
             const seasonScore = metric?.value ?? player?.seasonRating ?? null;
             const seasonTier = player
-              ? playerRatingTier(
-                  metric?.rank ?? player.seasonRank,
-                  metric?.group ??
-                    (player.posGroup === "F" ||
-                    player.posGroup === "D" ||
-                    player.posGroup === "G"
-                      ? player.posGroup
-                      : "overall"),
-                )
+              ? metric
+                ? playerRatingTier(metric.rank, metric.group)
+                : playerRatingTier(player.seasonRank, "overall")
               : undefined;
             const salary = player ? describeTradePlayerSalary(player) : null;
             const values = player
