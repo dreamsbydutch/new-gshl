@@ -12,7 +12,7 @@ import { cn } from "@gshl-utils";
 
 const SECTIONS = [
   { key: "roster", label: "Roster", icon: Shirt },
-  { key: "tradeBlock", label: "Open Market", icon: ArrowLeftRight },
+  { key: "tradeBlock", label: "Market", icon: ArrowLeftRight },
   { key: "draft", label: "Draft", icon: ListOrdered },
   { key: "seasons", label: "History", icon: History },
 ] as const;
@@ -96,11 +96,11 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                     )}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{label}</span>
+                  <span className="whitespace-nowrap">{label}</span>
                   {key === "tradeBlock" && incomingTradeCount > 0 && (
                     <span
                       aria-label={`${incomingTradeCount} incoming trade offers`}
-                      className="rounded-full bg-emerald-600 px-1.5 py-0.25 text-[10px] font-bold leading-none text-white"
+                      className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.25 text-[10px] font-bold leading-none text-white"
                     >
                       {incomingTradeCount}
                     </span>
