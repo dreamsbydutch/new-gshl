@@ -1,15 +1,21 @@
 "use client";
 
+import { useMemo } from "react";
 import { ArrowDownWideNarrow, Plus, Search } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useNHLTeams, useToast } from "@gshl-hooks";
 import { useWaiverPool } from "@gshl-hooks/features/useWaiverPool";
 import type { GSHLTeam, NHLTeam } from "@gshl-types";
-import type { WaiverPlayer, WaiverSortKey } from "@gshl-lib/types/waivers";
+import type {
+  WaiverPlayer,
+  WaiverScheduleDay,
+  WaiverSortKey,
+} from "@gshl-lib/types/waivers";
 import type { TradeRatingLookup } from "@gshl-lib/types/trades";
 import { Button, Skeleton } from "@gshl-ui";
 import {
+  cn,
   findNhlTeamByAbbreviation,
   formatNumber,
   getPlayerNhlAbbreviation,
@@ -179,6 +185,8 @@ export function WaiverWire({
             nhlTeams={nhlTeams}
             lookup={vm.lookup}
             seasonRatings={vm.ratingLookup}
+            scheduleDays={vm.scheduleDays}
+            remainingByTeam={vm.remainingByTeam}
             periodLabel={categoryPeriods[vm.period]}
             isSeasonPeriod={vm.period === "season"}
             canAdd={vm.canAdd}
@@ -214,6 +222,8 @@ export function WaiverWireTable({
   nhlTeams,
   lookup,
   seasonRatings,
+  scheduleDays = [],
+  remainingByTeam,
   periodLabel = "Season",
   isSeasonPeriod = true,
   canAdd = false,
@@ -226,6 +236,8 @@ export function WaiverWireTable({
   nhlTeams: NHLTeam[];
   lookup?: ReturnType<typeof indexCategories>;
   seasonRatings?: TradeRatingLookup;
+  scheduleDays?: readonly WaiverScheduleDay[];
+  remainingByTeam?: ReadonlyMap<string, number>;
   periodLabel?: string;
   isSeasonPeriod?: boolean;
   canAdd?: boolean;
@@ -234,28 +246,66 @@ export function WaiverWireTable({
   busy?: boolean;
   onAdd?: (player: WaiverPlayer) => void;
 }) {
+  const nhlTeamByAbbr = useMemo(
+    () =>
+      new Map(
+        nhlTeams.map((team) => [team.abbr.trim().toUpperCase(), team] as const),
+      ),
+    [nhlTeams],
+  );
+  const showSchedule = scheduleDays.length > 0;
+
   return (
     <div className="overflow-x-auto rounded-xl border bg-white">
-      <table className="w-full min-w-[640px] border-collapse text-left text-xs">
+      <table className="w-full min-w-[780px] border-collapse text-left text-xs">
         <caption className="sr-only">
-          Available waiver players with talent, performance stats, and add
-          actions
+          Available waiver players with talent, performance stats, weekly
+          schedule, and add actions
         </caption>
         <thead className="bg-slate-100 text-[11px] uppercase tracking-wide text-slate-600">
           <tr>
-            <th scope="col" className="min-w-[180px] px-2.5 py-2">
+            <th scope="col" className="min-w-[205px] px-3 py-2.5">
               Player
             </th>
-            <th scope="col" className="w-[88px] px-2 py-2 text-center">
+            <th scope="col" className="w-[92px] px-2 py-2.5 text-center">
               Talent
             </th>
-            <th scope="col" className="min-w-[260px] px-2 py-2">
+            <th scope="col" className="min-w-[275px] px-2.5 py-2.5">
               Performance{" "}
               <span className="font-normal normal-case text-slate-500">
                 · {periodLabel}
               </span>
             </th>
-            <th scope="col" className="w-[92px] px-2 py-2 text-right">
+            {showSchedule && (
+              <th scope="col" className="min-w-[215px] px-2.5 py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="grid flex-1 grid-cols-7 gap-0.5 text-center tabular-nums">
+                    {scheduleDays.map((day) => (
+                      <span
+                        key={day.date}
+                        title={day.date}
+                        className={cn(
+                          "flex flex-col items-center rounded py-0.5 leading-tight",
+                          day.past && "opacity-40",
+                          day.today && "bg-sky-100 font-bold text-slate-950",
+                        )}
+                      >
+                        <span className="text-[9px] font-medium">
+                          {day.weekday}
+                        </span>
+                        <span className="text-[10px] font-semibold">
+                          {day.dayNumber}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                  <span className="w-11 shrink-0 text-right text-[10px] font-semibold normal-case text-slate-500">
+                    Left
+                  </span>
+                </div>
+              </th>
+            )}
+            <th scope="col" className="w-[92px] px-2.5 py-2.5 text-right">
               <span className="sr-only">Actions</span>
             </th>
           </tr>
@@ -263,6 +313,9 @@ export function WaiverWireTable({
         <tbody className="divide-y divide-slate-200">
           {players.map((player) => {
             const goalie = player.posGroup === "G";
+            const playerNhlAbbr = getPlayerNhlAbbreviation(
+              player.nhlTeam,
+            )?.toUpperCase();
             const talentTier = playerRatingTier(player.overallRank, "overall");
             const metric = seasonRatings?.(
               player.playerId,
@@ -283,37 +336,40 @@ export function WaiverWireTable({
             const values = lookup?.(
               player.nhlApiId,
               player.fullName,
-              getPlayerNhlAbbreviation(player.nhlTeam),
+              playerNhlAbbr,
               goalie,
             );
+            const gamesLeft = playerNhlAbbr
+              ? (remainingByTeam?.get(playerNhlAbbr) ?? 0)
+              : null;
             const isAddingThis = addingPlayerId === player.playerId;
 
             return (
               <tr key={player.playerId} className="hover:bg-slate-50">
-                <td className="px-2.5 py-2 align-middle">
+                <td className="px-3 py-2.5 align-middle">
                   <div className="min-w-0">
-                    <div className="font-semibold text-slate-900">
+                    <div className="text-sm font-semibold leading-5 text-slate-900">
                       <PlayerProfileTrigger
                         playerId={player.playerId}
                         name={player.fullName}
                       />
                     </div>
-                    <div className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] leading-4 text-slate-600">
+                    <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-xs leading-4 text-slate-600">
                       <NHLLogo
                         team={findNhlTeamByAbbreviation(
                           nhlTeams,
                           player.nhlTeam,
                         )}
-                        size={13}
+                        size={16}
                         className="mx-0"
                       />
-                      <span>
+                      <span className="font-medium">
                         {player.nhlPos.join("/") || player.posGroup}
                       </span>
                     </div>
                   </div>
                 </td>
-                <td className="border-l border-slate-100 px-2 py-2 text-center align-middle tabular-nums">
+                <td className="border-l border-slate-100 px-2 py-2.5 text-center align-middle tabular-nums">
                   <div className="inline-flex flex-col items-center gap-0.5">
                     <span
                       title={
@@ -321,37 +377,37 @@ export function WaiverWireTable({
                           ? `Overall talent · ${talentTier.range}`
                           : "Overall rating"
                       }
-                      className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-semibold ${talentTier?.class ?? "bg-slate-100 text-slate-800"}`}
+                      className={`inline-block rounded-md px-2 py-0.5 text-xs font-semibold ${talentTier?.class ?? "bg-slate-100 text-slate-800"}`}
                     >
                       {player.overallRating != null
                         ? formatNumber(player.overallRating, 2)
                         : "--"}
                     </span>
                     {player.overallRank != null && (
-                      <span className="text-[10px] text-slate-500">
+                      <span className="text-[11px] text-slate-500">
                         #{player.overallRank}
                       </span>
                     )}
                   </div>
                 </td>
-                <td className="border-l border-slate-100 px-2 py-2 align-middle">
-                  <div className="flex items-center gap-2.5">
+                <td className="border-l border-slate-100 px-2.5 py-2.5 align-middle">
+                  <div className="flex items-center gap-3">
                     <span
                       title="Performance rating"
-                      className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${perfTier?.class ?? "bg-slate-100 text-slate-800"}`}
+                      className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${perfTier?.class ?? "bg-slate-100 text-slate-800"}`}
                     >
                       {perfScore != null ? formatNumber(perfScore, 2) : "--"}
                     </span>
-                    <dl className="grid flex-1 grid-cols-7 gap-1 text-center tabular-nums leading-3">
+                    <dl className="grid flex-1 grid-cols-7 gap-1 text-center tabular-nums leading-tight">
                       {(goalie ? goalieCategories : categories).map(
                         (label, index) => {
                           const n = values?.[index];
                           return (
                             <div key={label}>
-                              <dt className="text-[9px] font-medium text-slate-500">
+                              <dt className="text-[10px] font-medium text-slate-500">
                                 {label}
                               </dt>
-                              <dd className="whitespace-nowrap text-[11px] font-semibold text-slate-800">
+                              <dd className="whitespace-nowrap text-xs font-semibold text-slate-800">
                                 {n == null
                                   ? "–"
                                   : label === "GAA"
@@ -369,7 +425,64 @@ export function WaiverWireTable({
                     </dl>
                   </div>
                 </td>
-                <td className="border-l border-slate-100 px-2 py-1.5 text-right align-middle">
+                {showSchedule && (
+                  <td className="border-l border-slate-100 px-2.5 py-2 align-middle">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="grid flex-1 grid-cols-7 gap-0.5">
+                        {scheduleDays.map((day) => {
+                          const opponent = playerNhlAbbr
+                            ? day.opponents.get(playerNhlAbbr)
+                            : undefined;
+                          const opponentTeam = opponent
+                            ? nhlTeamByAbbr.get(opponent)
+                            : undefined;
+                          const label = `${day.date} · ${opponent ?? "No game"}`;
+                          return (
+                            <span
+                              key={day.date}
+                              title={label}
+                              aria-label={label}
+                              aria-current={day.today ? "date" : undefined}
+                              className={cn(
+                                "flex h-6 items-center justify-center rounded",
+                                day.past && "opacity-30",
+                                day.today && "bg-sky-100",
+                              )}
+                            >
+                              {opponentTeam ? (
+                                <NHLLogo
+                                  team={opponentTeam}
+                                  size={16}
+                                  className="mx-0"
+                                />
+                              ) : opponent ? (
+                                <span className="text-[10px] font-semibold text-slate-700">
+                                  {opponent}
+                                </span>
+                              ) : (
+                                <span className="text-slate-300">·</span>
+                              )}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <span
+                        title="Games remaining this week"
+                        className={cn(
+                          "w-11 shrink-0 rounded-full px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums",
+                          gamesLeft != null && gamesLeft >= 3
+                            ? "bg-emerald-100 text-emerald-800"
+                            : gamesLeft != null && gamesLeft > 0
+                              ? "bg-slate-100 text-slate-700"
+                              : "text-slate-400",
+                        )}
+                      >
+                        {gamesLeft != null ? `${gamesLeft}g` : "–"}
+                      </span>
+                    </div>
+                  </td>
+                )}
+                <td className="border-l border-slate-100 px-2.5 py-2 text-right align-middle">
                   {canAdd && onAdd ? (
                     <Button
                       type="button"
@@ -382,9 +495,9 @@ export function WaiverWireTable({
                           : `Add ${player.fullName}`
                       }
                       onClick={() => onAdd(player)}
-                      className="h-8 gap-1 px-2 text-xs"
+                      className="h-8 gap-1 px-2.5 text-xs font-semibold"
                     >
-                      <Plus size={13} aria-hidden="true" />
+                      <Plus size={14} aria-hidden="true" />
                       {isAddingThis ? "Adding…" : "Add"}
                     </Button>
                   ) : null}

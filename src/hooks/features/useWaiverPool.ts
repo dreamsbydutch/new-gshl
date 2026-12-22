@@ -2,8 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { useWaivers } from "../main/useWaivers";
-import { useNHLResource } from "../main/useNHL";
+import { useNHLResource, useNHLSchedule } from "../main/useNHL";
 import { useSeasonNhlStats } from "../main/usePlayerStats";
+import { getTorontoDate } from "@gshl-utils/domain/contracts";
+import { toNHLSeasonId } from "@gshl-utils/features/nhl";
 import {
   type categoryPeriods,
   categoryReport,
@@ -11,8 +13,10 @@ import {
   indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
 import {
+  buildCurrentWeekDates,
   enrichWaiverPlayerTeams,
   filterWaiverPlayers,
+  indexWeeklySchedule,
   sortWaiverPlayers,
 } from "@gshl-utils/features/waivers";
 import type {
@@ -32,6 +36,23 @@ export function useWaiverPool(seasonId: string) {
 
   const waivers = useWaivers(seasonId, Boolean(seasonId));
   const { data } = waivers;
+  const today = useMemo(() => getTorontoDate(new Date()), []);
+  const week = useMemo(() => buildCurrentWeekDates(today), [today]);
+  const nhlSeasonId = useMemo(() => {
+    const now = new Date(`${today}T00:00:00Z`);
+    return toNHLSeasonId(
+      now.getUTCFullYear() + (now.getUTCMonth() >= 6 ? 1 : 0),
+    );
+  }, [today]);
+  const scheduleQuery = useNHLSchedule(
+    data?.players.length ? week.start : undefined,
+    data?.players.length ? week.end : undefined,
+    nhlSeasonId,
+  );
+  const { days: scheduleDays, remainingByTeam } = useMemo(
+    () => indexWeeklySchedule(scheduleQuery.data, week.dates, today),
+    [scheduleQuery.data, today, week.dates],
+  );
   const season = useSeasonNhlStats(
     data?.players.length ? seasonId : undefined,
   );
@@ -66,8 +87,16 @@ export function useWaiverPool(seasonId: string) {
       query: search,
       position,
     });
-    return sortWaiverPlayers(base, sort, ratingLookup, period);
-  }, [enrichedPlayers, period, position, ratingLookup, search, sort]);
+    return sortWaiverPlayers(base, sort, ratingLookup, period, remainingByTeam);
+  }, [
+    enrichedPlayers,
+    period,
+    position,
+    ratingLookup,
+    remainingByTeam,
+    search,
+    sort,
+  ]);
 
   const visiblePlayers = useMemo(
     () => filteredPlayers.slice(0, limit),
@@ -122,5 +151,9 @@ export function useWaiverPool(seasonId: string) {
     viewerTeamName: data?.viewerTeamName ?? null,
     addingPlayerId,
     setAddingPlayerId,
+    scheduleDays,
+    remainingByTeam,
+    scheduleUnavailable:
+      Boolean(scheduleQuery.error) || scheduleQuery.data?.published === false,
   };
 }

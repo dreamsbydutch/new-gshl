@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { WaiverPlayer } from "@gshl-lib/types/waivers";
+import type {
+  WaiverPlayer,
+  WaiverWeeklyScheduleInput,
+} from "@gshl-lib/types/waivers";
 import {
+  buildCurrentWeekDates,
   enrichWaiverPlayerTeams,
   filterWaiverPlayers,
   getWaiverSortOptions,
+  indexWeeklySchedule,
   sortWaiverPlayers,
 } from "./waivers";
 
@@ -88,4 +93,65 @@ void test("enrichWaiverPlayerTeams fills missing nhlTeam from season stats or ca
   );
   assert.deepEqual(enriched[0]?.nhlTeam, ["CAR"]);
   assert.deepEqual(enriched[1]?.nhlTeam, ["DET"]);
+});
+
+void test("weekly schedule helper builds Monday-Sunday dates, counts remaining games, and sorts by games left", () => {
+  const week = buildCurrentWeekDates("2026-12-23"); // Wednesday
+  assert.equal(week.start, "2026-12-21");
+  assert.equal(week.end, "2026-12-27");
+  assert.equal(week.dates.length, 7);
+
+  const schedule: WaiverWeeklyScheduleInput = {
+    published: true,
+    gameWeek: [
+      {
+        date: "2026-12-22",
+        games: [
+          {
+            gameScheduleState: "OK",
+            homeTeam: { abbrev: "EDM" },
+            awayTeam: { abbrev: "TOR" },
+          },
+        ],
+      },
+      {
+        date: "2026-12-23",
+        games: [
+          {
+            gameScheduleState: "OK",
+            homeTeam: { abbrev: "TOR" },
+            awayTeam: { abbrev: "MTL" },
+          },
+        ],
+      },
+      {
+        date: "2026-12-26",
+        games: [
+          {
+            gameScheduleState: "OK",
+            homeTeam: { abbrev: "TOR" },
+            awayTeam: { abbrev: "OTT" },
+          },
+        ],
+      },
+    ],
+  };
+
+  const { days, remainingByTeam } = indexWeeklySchedule(
+    schedule,
+    week.dates,
+    "2026-12-23",
+  );
+  assert.equal(days.length, 7);
+  assert.equal(days[2]?.today, true);
+  assert.equal(days[1]?.past, true);
+  assert.equal(remainingByTeam.get("TOR"), 2);
+  assert.equal(remainingByTeam.get("EDM"), undefined);
+
+  assert.deepEqual(
+    sortWaiverPlayers(sample, "games", undefined, "season", remainingByTeam).map(
+      (p) => p.playerId,
+    ),
+    ["p1", "p2"],
+  );
 });
