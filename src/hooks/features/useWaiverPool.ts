@@ -66,8 +66,8 @@ export function useWaiverPool(seasonId: string) {
       query: search,
       position,
     });
-    return sortWaiverPlayers(base, sort, ratingLookup);
-  }, [enrichedPlayers, position, ratingLookup, search, sort]);
+    return sortWaiverPlayers(base, sort, ratingLookup, period);
+  }, [enrichedPlayers, period, position, ratingLookup, search, sort]);
 
   const visiblePlayers = useMemo(
     () => filteredPlayers.slice(0, limit),

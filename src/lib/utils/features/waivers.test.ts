@@ -4,6 +4,7 @@ import type { WaiverPlayer } from "@gshl-lib/types/waivers";
 import {
   enrichWaiverPlayerTeams,
   filterWaiverPlayers,
+  getWaiverSortOptions,
   sortWaiverPlayers,
 } from "./waivers";
 
@@ -34,7 +35,7 @@ const sample: WaiverPlayer[] = [
   },
 ];
 
-void test("waiver helpers filter by position and query and sort by overall, season, or surname", () => {
+void test("waiver helpers filter by position and query and sort by overall or active period rating", () => {
   assert.deepEqual(
     filterWaiverPlayers(sample, { position: "D" }).map((p) => p.playerId),
     ["p2"],
@@ -51,10 +52,16 @@ void test("waiver helpers filter by position and query and sort by overall, seas
     sortWaiverPlayers(sample, "season").map((p) => p.playerId),
     ["p1", "p2"],
   );
+  const weekRatings = (id: string) =>
+    id === "p2" ? { value: 92, rank: 1, group: "D" as const } : undefined;
   assert.deepEqual(
-    sortWaiverPlayers(sample, "alpha").map((p) => p.playerId),
+    sortWaiverPlayers(sample, "season", weekRatings, "week").map(
+      (p) => p.playerId,
+    ),
     ["p2", "p1"],
   );
+  assert.equal(getWaiverSortOptions("fortnight").season, "Last 2 weeks rating");
+  assert.equal(getWaiverSortOptions("month").season, "Last month rating");
 });
 
 void test("enrichWaiverPlayerTeams fills missing nhlTeam from season stats or category report", () => {

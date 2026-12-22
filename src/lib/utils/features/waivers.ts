@@ -6,6 +6,7 @@ import type {
   WaiverSortKey,
 } from "@gshl-lib/types/waivers";
 import { getPlayerNhlAbbreviations } from "../domain/player";
+import { categoryPeriods } from "./roster-categories";
 
 export const waiverPositionFilters: ReadonlyArray<
   readonly [WaiverPositionFilter, string]
@@ -16,11 +17,14 @@ export const waiverPositionFilters: ReadonlyArray<
   ["G", "Goalies"],
 ] as const;
 
-export const waiverSortOptions: Record<WaiverSortKey, string> = {
-  overall: "Overall rating",
-  season: "Season rating",
-  alpha: "Last name A–Z",
-};
+export function getWaiverSortOptions(
+  period: keyof typeof categoryPeriods,
+): Record<WaiverSortKey, string> {
+  return {
+    overall: "Overall rating",
+    season: `${categoryPeriods[period]} rating`,
+  };
+}
 
 export function enrichWaiverPlayerTeams(
   players: readonly WaiverPlayer[],
@@ -79,23 +83,26 @@ export function sortWaiverPlayers(
   players: readonly WaiverPlayer[],
   sort: WaiverSortKey,
   ratings?: TradeRatingLookup,
+  period: keyof typeof categoryPeriods = "season",
 ): WaiverPlayer[] {
   const score = (player: WaiverPlayer) => {
     if (sort === "season") {
-      return (
-        ratings?.(player.playerId, player.nhlApiId, player.fullName)?.value ??
-        player.seasonRating ??
-        -Infinity
-      );
+      const live = ratings?.(
+        player.playerId,
+        player.nhlApiId,
+        player.fullName,
+      )?.value;
+      if (live != null) return live;
+      return period === "season"
+        ? (player.seasonRating ?? -Infinity)
+        : -Infinity;
     }
     return player.overallRating ?? -Infinity;
   };
   const surname = (name: string) => name.trim().replace(/^\S+\s+/, "");
   return [...players].sort((left, right) => {
-    if (sort !== "alpha") {
-      const diff = score(right) - score(left);
-      if (diff) return diff;
-    }
+    const diff = score(right) - score(left);
+    if (diff) return diff;
     return (
       surname(left.fullName).localeCompare(surname(right.fullName), "en", {
         sensitivity: "base",

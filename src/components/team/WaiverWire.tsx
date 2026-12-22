@@ -22,8 +22,8 @@ import {
   type indexCategories,
 } from "@gshl-utils/features/roster-categories";
 import {
+  getWaiverSortOptions,
   waiverPositionFilters,
-  waiverSortOptions,
 } from "@gshl-utils/features/waivers";
 
 export function WaiverWire({
@@ -128,11 +128,13 @@ export function WaiverWire({
             onChange={(event) => vm.setSort(event.target.value as WaiverSortKey)}
             className="h-10 bg-transparent"
           >
-            {Object.entries(waiverSortOptions).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
+            {Object.entries(getWaiverSortOptions(vm.period)).map(
+              ([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ),
+            )}
           </select>
         </label>
 
@@ -164,9 +166,11 @@ export function WaiverWire({
         </p>
       )}
 
-      {vm.sort === "season" && vm.ratingsLoading && vm.visiblePlayers.length > 0 ? (
+      {vm.sort === "season" &&
+      (vm.period === "season" ? vm.ratingsLoading : vm.stats.isLoading) &&
+      vm.visiblePlayers.length > 0 ? (
         <p role="status" className="text-xs text-slate-500">
-          Loading season ratings…
+          Loading {categoryPeriods[vm.period].toLowerCase()} ratings…
         </p>
       ) : vm.visiblePlayers.length > 0 ? (
         <>
@@ -176,6 +180,7 @@ export function WaiverWire({
             lookup={vm.lookup}
             seasonRatings={vm.ratingLookup}
             periodLabel={categoryPeriods[vm.period]}
+            isSeasonPeriod={vm.period === "season"}
             canAdd={vm.canAdd}
             viewerTeamName={vm.viewerTeamName}
             addingPlayerId={vm.addingPlayerId}
@@ -210,6 +215,7 @@ export function WaiverWireTable({
   lookup,
   seasonRatings,
   periodLabel = "Season",
+  isSeasonPeriod = true,
   canAdd = false,
   viewerTeamName,
   addingPlayerId = null,
@@ -221,6 +227,7 @@ export function WaiverWireTable({
   lookup?: ReturnType<typeof indexCategories>;
   seasonRatings?: TradeRatingLookup;
   periodLabel?: string;
+  isSeasonPeriod?: boolean;
   canAdd?: boolean;
   viewerTeamName?: string | null;
   addingPlayerId?: string | null;
@@ -262,9 +269,10 @@ export function WaiverWireTable({
               player.nhlApiId,
               player.fullName,
             );
-            const perfScore = metric?.value ?? player.seasonRating ?? null;
+            const perfScore =
+              metric?.value ?? (isSeasonPeriod ? player.seasonRating : null);
             const perfTier = playerRatingTier(
-              metric?.rank ?? player.seasonRank,
+              metric?.rank ?? (isSeasonPeriod ? player.seasonRank : null),
               metric?.group ??
                 (player.posGroup === "F" ||
                 player.posGroup === "D" ||
