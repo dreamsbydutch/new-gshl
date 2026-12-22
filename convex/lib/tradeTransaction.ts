@@ -311,14 +311,9 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
         throw Error(
           `${player.fullName}'s contract salary and term must be resolved first`,
         );
-      if (
-        !day(contract.startDate) ||
-        !day(contract.expiryDate) ||
-        Number(day(contract.expiryDate)!.slice(0, 4)) >
-          Math.max(...futureSeasons.map((s) => Number(s.year)))
-      )
+      if (!day(contract.startDate) || !day(contract.expiryDate))
         throw Error(
-          "Configure every remaining contract season before recording the trade",
+          `${player.fullName}'s contract dates must be resolved first`,
         );
       allContracts.set(contract._id, contract);
       contractOwners.set(contract._id, teamOwner(to));
@@ -332,17 +327,6 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
           day(right.startDate)! <= day(left.expiryDate)!
         )
           throw Error(`${player.fullName} has overlapping contracts`);
-      }
-    for (const contract of moving)
-      for (
-        let year = Number(source.season.year);
-        year <= Number(day(contract.expiryDate)!.slice(0, 4));
-        year++
-      ) {
-        if (!futureSeasons.some((season) => Number(season.year) === year))
-          throw Error(
-            "Configure every remaining contract season before recording the trade",
-          );
       }
     if (!moving.length && !player.ownerId)
       throw Error(`${player.fullName} has no team or transferable contract`);
@@ -509,15 +493,48 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
       }
     }
   }
+  const capCheckSeasons: Array<{
+    year: number;
+    name: string;
+    startDate: string;
+    endDate: string;
+  }> = futureSeasons.map((season) => ({
+    year: Number(season.year),
+    name: season.name,
+    startDate: day(season.startDate) ?? "",
+    endDate: day(season.endDate) ?? "",
+  }));
+  const maxContractYear = Math.max(
+    ...capCheckSeasons.map((s) => s.year),
+    ...[...allContracts.values()]
+      .map((c) => Number((day(c.capHitEndDate ?? c.expiryDate) ?? "").slice(0, 4)))
+      .filter((y) => Number.isFinite(y) && y > 0),
+  );
+  for (
+    let year = Number(source.season.year);
+    year <= maxContractYear;
+    year += 1
+  ) {
+    if (!capCheckSeasons.some((s) => s.year === year)) {
+      capCheckSeasons.push({
+        year,
+        name: `${year - 1}-${String(year).slice(-2)}`,
+        startDate: `${year - 1}-09-01`,
+        endDate: `${year}-06-30`,
+      });
+    }
+  }
+  capCheckSeasons.sort((a, b) => a.year - b.year);
+
   const caps: Array<{
     teamName: string;
     seasonName: string;
     committed: number;
   }> = [];
   for (const owner of [franchiseA.ownerId, franchiseB.ownerId]) {
-    for (const season of futureSeasons) {
-      const start = day(season.startDate),
-        end = day(season.endDate);
+    for (const season of capCheckSeasons) {
+      const start = season.startDate,
+        end = season.endDate;
       if (!start || !end)
         throw Error("Season dates are required for cap checks");
       let committed = 0;
