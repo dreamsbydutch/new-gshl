@@ -568,7 +568,11 @@ export function TradeListingRows({
                   )}
                 </td>
                 <td
-                  className={`${t.tdBorder} text-[11px] leading-[15px] text-slate-700 [overflow-wrap:anywhere] sm:text-xs sm:leading-4`}
+                  className={
+                    own && onSaveNote
+                      ? "border-l border-slate-200 p-1 align-middle sm:p-1.5"
+                      : `${t.tdBorder} text-[11px] leading-[15px] text-slate-700 [overflow-wrap:anywhere] sm:text-xs sm:leading-4`
+                  }
                 >
                   {own && onSaveNote ? (
                     <InlineListingNoteInput
@@ -668,37 +672,40 @@ function InlineListingNoteInput({
   }
 
   return (
-    <div className="flex items-center gap-1.5">
-      <input
-        type="text"
+    <div className="relative flex w-full items-center">
+      <textarea
+        rows={2}
         aria-label={`Listing note for ${assetName}`}
         placeholder="Open to offers"
         maxLength={TRADE_BLOCK_NOTE_LIMIT}
         value={value}
         disabled={status === "saving"}
         onChange={(event) => {
-          setValue(event.target.value);
+          setValue(event.target.value.replace(/\r?\n/g, " "));
           if (status === "saved") setStatus("idle");
         }}
         onBlur={() => void commit()}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
+            event.preventDefault();
             event.currentTarget.blur();
           } else if (event.key === "Escape") {
             setValue(initialNote);
             event.currentTarget.blur();
           }
         }}
-        className="min-h-8 w-full min-w-[140px] rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 placeholder:text-slate-400 hover:border-slate-300 focus:border-slate-500 focus:outline-none sm:text-xs"
+        className="block h-[38px] w-full min-w-[150px] resize-none overflow-hidden rounded border border-transparent bg-transparent px-1.5 py-1 pr-5 text-[11px] leading-[15px] text-slate-700 placeholder:text-slate-400 hover:border-slate-200/80 hover:bg-white/60 focus:border-slate-400 focus:bg-white focus:outline-none sm:h-[40px] sm:text-xs sm:leading-4"
       />
       {status === "saving" && (
-        <span className="shrink-0 text-[10px] text-slate-400">…</span>
+        <span className="pointer-events-none absolute right-1.5 top-1 text-[10px] text-slate-400">
+          …
+        </span>
       )}
       {status === "saved" && (
         <Check
-          size={13}
+          size={12}
           aria-label="Note saved"
-          className="shrink-0 text-emerald-700"
+          className="pointer-events-none absolute right-1.5 top-1.5 text-emerald-700"
         />
       )}
     </div>
