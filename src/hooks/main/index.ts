@@ -98,7 +98,7 @@ export {
   useTradeBlockMarket,
   useTradePartnerAssets,
 } from "./useTradeBlock";
-export { useTradeProposals } from "./useTradeProposals";
+export { useIncomingTradeCount, useProposeTrade, useTradeProposals } from "./useTradeProposals";
 export { useWaivers } from "./useWaivers";
 
 // Player hooks

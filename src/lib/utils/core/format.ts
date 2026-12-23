@@ -178,3 +178,16 @@ export function formatTime(value: Date | string | null | undefined): string {
     return "N/A";
   }
 }
+
+export function formatCompactMoney(amount: number): string {
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? "-" : "";
+  if (abs >= 1_000_000) {
+    const m = abs / 1_000_000;
+    return `${sign}$${m >= 10 ? m.toFixed(1) : m.toFixed(2)}M`;
+  }
+  if (abs >= 1_000) {
+    return `${sign}$${Math.round(abs / 1_000)}k`;
+  }
+  return `${sign}$${Math.round(abs)}`;
+}

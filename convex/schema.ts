@@ -568,6 +568,7 @@ export default defineSchema({
       "nhlApiId",
       "birthday",
       "fullName",
+      ["isActive", "ownerId"],
       ["isActive", "overallRk"],
       ["isActive", "overallRating"],
       ["isActive", "isSignable", "isResignable"],
@@ -755,9 +756,17 @@ export default defineSchema({
     updatedAt: v.number(),
     expiresAt: v.number(),
   })
-    .index("by_proposerOwnerId_status", ["proposerOwnerId", "status"])
-    .index("by_recipientOwnerId_status", ["recipientOwnerId", "status"])
-    .index("by_seasonId_status", ["seasonId", "status"]),
+    .index("by_proposerOwnerId_status_updatedAt", [
+      "proposerOwnerId",
+      "status",
+      "updatedAt",
+    ])
+    .index("by_recipientOwnerId_status_updatedAt", [
+      "recipientOwnerId",
+      "status",
+      "updatedAt",
+    ])
+    .index("by_seasonId_status_expiresAt", ["seasonId", "status", "expiresAt"]),
 
   ufaOfferGroups: defineTable({
     playerId: v.id("players"),

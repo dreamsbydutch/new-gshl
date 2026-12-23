@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useTradeBlockMarket, useTradePartnerAssets } from "../main/useTradeBlock";
+import { useTradeBlockMarket, useListedPlayerIds } from "../main/useTradeBlock";
 import { useNHLResource } from "../main/useNHL";
 import { useSeasonNhlStats } from "../main/usePlayerStats";
 import {
@@ -21,13 +21,16 @@ export function useTradeBlockPlayerIds({
   showMarket: boolean;
   includePicks: boolean;
 }) {
-  // Roster and salary views only need one owner. Market views share the board query.
-  const roster = useTradePartnerAssets(rosterOwnerId);
-  const market = useTradeBlockMarket(showMarket, includePicks);
-  const players = showMarket ? market.data?.listings : roster.data?.players;
+  // Reuse the board subscription on trade tabs. Other views only need badges.
+  const shareBoard = showMarket && includePicks;
+  const { data: ids } = useListedPlayerIds(
+    !shareBoard && (showMarket || Boolean(rosterOwnerId)),
+    rosterOwnerId,
+  );
+  const { data: board } = useTradeBlockMarket(shareBoard, true);
   return useMemo(
-    () => new Set(players?.filter((p) => p.listingId).map((p) => p.playerId)),
-    [players],
+    () => new Set(board?.listings.map((player) => player.playerId) ?? ids),
+    [board, ids],
   );
 }
 

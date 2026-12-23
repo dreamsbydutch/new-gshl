@@ -5,6 +5,36 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useDomainMutation } from "./useDomainMutation";
 
+export function useIncomingTradeCount(enabled: boolean) {
+  const { isAuthenticated } = useConvexAuth();
+  const count = useQuery(
+    api.tradeProposals.incomingCount,
+    enabled && isAuthenticated ? {} : "skip",
+  );
+  return { incomingTradeCount: count ?? 0 };
+}
+
+export function useProposeTrade() {
+  return useDomainMutation(
+    api.tradeProposals.propose,
+    (args: {
+      recipientOwnerId: string;
+      proposerPlayerIds: string[];
+      recipientPlayerIds: string[];
+      proposerPickIds: string[];
+      recipientPickIds: string[];
+      note?: string;
+    }) => ({
+      recipientOwnerId: args.recipientOwnerId as Id<"owners">,
+      proposerPlayerIds: args.proposerPlayerIds as Id<"players">[],
+      recipientPlayerIds: args.recipientPlayerIds as Id<"players">[],
+      proposerPickIds: args.proposerPickIds as Id<"draftPicks">[],
+      recipientPickIds: args.recipientPickIds as Id<"draftPicks">[],
+      note: args.note,
+    }),
+  );
+}
+
 export function useTradeProposals(enabled = true) {
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
   const canQuery = enabled && isAuthenticated;
@@ -14,24 +44,6 @@ export function useTradeProposals(enabled = true) {
     data,
     isLoading:
       enabled && (isAuthLoading || (isAuthenticated && data === undefined)),
-    propose: useDomainMutation(
-      api.tradeProposals.propose,
-      (args: {
-        recipientOwnerId: string;
-        proposerPlayerIds: string[];
-        recipientPlayerIds: string[];
-        proposerPickIds: string[];
-        recipientPickIds: string[];
-        note?: string;
-      }) => ({
-        recipientOwnerId: args.recipientOwnerId as Id<"owners">,
-        proposerPlayerIds: args.proposerPlayerIds as Id<"players">[],
-        recipientPlayerIds: args.recipientPlayerIds as Id<"players">[],
-        proposerPickIds: args.proposerPickIds as Id<"draftPicks">[],
-        recipientPickIds: args.recipientPickIds as Id<"draftPicks">[],
-        note: args.note,
-      }),
-    ),
     accept: useDomainMutation(
       api.tradeProposals.accept,
       (args: { proposalId: string }) => ({

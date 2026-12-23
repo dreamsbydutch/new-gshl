@@ -22,7 +22,7 @@ import {
   useNHLTeams,
   useToast,
   useTradePartnerAssets,
-  useTradeProposals,
+  useProposeTrade,
 } from "@gshl-hooks";
 import { useTeamMarketSnapshot } from "@gshl-hooks/features/useTeamMarketSnapshot";
 import {
@@ -48,7 +48,7 @@ import { Button, Skeleton } from "@gshl-ui";
 import {
   cn,
   findNhlTeamByAbbreviation,
-  formatMoney,
+  formatCompactMoney,
   formatNumber,
 } from "@gshl-utils";
 import { contractOutlook } from "@gshl-utils/features/contract-outlook";
@@ -58,44 +58,13 @@ import { projectTradeCapImpact } from "@gshl-utils/features/team-market-snapshot
 import {
   filterTradeAssets,
   formatContractTermLabel,
+  formatSideSummary,
   isTradePick,
   isTradePlayer,
   playerSortOptions,
   sortTradePlayers,
   tradeAssetId,
 } from "@gshl-utils/features/trade-block";
-
-function formatSideSummary(summary: TradeSideSummary): string {
-  if (!summary.totalCount) return "No assets selected";
-  const parts: string[] = [];
-  if (summary.playerCount) {
-    parts.push(
-      `${summary.playerCount} ${summary.playerCount === 1 ? "player" : "players"}`,
-    );
-  }
-  if (summary.pickCount) {
-    parts.push(
-      `${summary.pickCount} ${summary.pickCount === 1 ? "pick" : "picks"}`,
-    );
-  }
-  if (summary.totalSalary > 0) {
-    parts.push(formatMoney(summary.totalSalary));
-  }
-  return parts.join(" · ");
-}
-
-function formatCompactMoney(amount: number): string {
-  const abs = Math.abs(amount);
-  const sign = amount < 0 ? "-" : "";
-  if (abs >= 1_000_000) {
-    const m = abs / 1_000_000;
-    return `${sign}$${m >= 10 ? m.toFixed(1) : m.toFixed(2)}M`;
-  }
-  if (abs >= 1_000) {
-    return `${sign}$${Math.round(abs / 1_000)}k`;
-  }
-  return `${sign}$${Math.round(abs)}`;
-}
 
 function buildCapProjectionDisplay(
   capSeasons: readonly MarketCapSeasonProjection[] | undefined,
@@ -889,7 +858,7 @@ export function MakeTradeBuilder({
 }) {
   const { data: nhlTeams = [] } = useNHLTeams();
   const { toast } = useToast();
-  const proposalsQuery = useTradeProposals(true);
+  const propose = useProposeTrade();
   const handoff = useTradeDraftHandoff();
   const [seededTarget, setSeededTarget] = useState<TradeAsset | undefined>(() => {
     const initial = getTradeDraftHandoff();
@@ -1048,7 +1017,7 @@ export function MakeTradeBuilder({
     if (!vm.canReview || !partnerOwnerId || capViolations.length > 0) return;
     setSubmitError("");
     try {
-      await proposalsQuery.propose.mutateAsync({
+      await propose.mutateAsync({
         recipientOwnerId: partnerOwnerId,
         proposerPlayerIds: vm.viewerSelected
           .filter(isTradePlayer)
@@ -1196,13 +1165,13 @@ export function MakeTradeBuilder({
                   type="button"
                   size="sm"
                   disabled={
-                    proposalsQuery.propose.isPending || capViolations.length > 0
+                    propose.isPending || capViolations.length > 0
                   }
                   onClick={() => void handleSendProposal()}
                   className="gap-1.5 bg-emerald-700 text-white hover:bg-emerald-800"
                 >
                   <Send size={13} aria-hidden="true" />
-                  {proposalsQuery.propose.isPending
+                  {propose.isPending
                     ? "Sending…"
                     : `Send offer to ${vm.partnerTeamName}`}
                 </Button>

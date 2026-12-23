@@ -7,6 +7,19 @@ import type { FunctionArgs } from "convex/server";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { useDomainMutation } from "./useDomainMutation";
 
+export function useListedPlayerIds(enabled: boolean, ownerId?: string | null) {
+  const { isAuthenticated } = useConvexAuth();
+  const data = useQuery(
+    api.tradeBlock.listedPlayerIds,
+    enabled && isAuthenticated
+      ? ownerId
+        ? { ownerId: ownerId as Id<"owners"> }
+        : {}
+      : "skip",
+  );
+  return { data };
+}
+
 export function useTradeBlockMarket(enabled = true, includePicks = false) {
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
   const canQuery = enabled && isAuthenticated;

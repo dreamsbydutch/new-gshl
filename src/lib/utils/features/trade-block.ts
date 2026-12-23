@@ -5,6 +5,7 @@ import type {
   TradePickAsset,
   TradePlayerAsset,
   TradePlayerSalaryDisplay,
+  TradeProposalAssetDetail,
   TradeProposalInput,
   TradeRatingLookup,
   TradeSideSummary,
@@ -110,10 +111,7 @@ export function formatContractTermLabel(
 export function describeTradePlayerSalary(
   player: Pick<
     TradePlayerAsset,
-    | "isUnderContract"
-    | "contractSalary"
-    | "yearsRemaining"
-    | "expiryStatus"
+    "isUnderContract" | "contractSalary" | "yearsRemaining" | "expiryStatus"
   >,
 ): TradePlayerSalaryDisplay {
   if (player.isUnderContract) {
@@ -289,7 +287,61 @@ export function getTradeBlockPerspective<T extends { ownerId: string }>(
   return {
     teamListings: listings.filter((listing) => listing.ownerId === ownerId),
     leagueListings: listings.filter((listing) => listing.ownerId !== ownerId),
-    canManageTeam:
-      canManage && Boolean(ownerId) && ownerId === viewerOwnerId,
+    canManageTeam: canManage && Boolean(ownerId) && ownerId === viewerOwnerId,
+  };
+}
+
+export function formatSideSummary(summary: TradeSideSummary): string {
+  if (!summary.totalCount) return "No assets selected";
+  const parts: string[] = [];
+  if (summary.playerCount) {
+    parts.push(
+      `${summary.playerCount} ${summary.playerCount === 1 ? "player" : "players"}`,
+    );
+  }
+  if (summary.pickCount) {
+    parts.push(
+      `${summary.pickCount} ${summary.pickCount === 1 ? "pick" : "picks"}`,
+    );
+  }
+  if (summary.totalSalary > 0) {
+    parts.push(formatMoney(summary.totalSalary));
+  }
+  return parts.join(" · ");
+}
+
+export function summarizeTradeScope(
+  receiveAssets: readonly TradeProposalAssetDetail[],
+  sendAssets: readonly TradeProposalAssetDetail[],
+  receiveSalary: number,
+  sendSalary: number,
+) {
+  const countLabel = (assets: readonly TradeProposalAssetDetail[]) => {
+    const players = assets.filter((a) => a.kind === "player").length;
+    const picks = assets.filter((a) => a.kind === "pick").length;
+    const parts: string[] = [];
+    if (players)
+      parts.push(`${players} ${players === 1 ? "player" : "players"}`);
+    if (picks) parts.push(`${picks} ${picks === 1 ? "pick" : "picks"}`);
+    return parts.join(" + ") || "0 assets";
+  };
+
+  const avgTalent = (assets: readonly TradeProposalAssetDetail[]) => {
+    const ratings = assets
+      .filter((a) => a.kind === "player" && a.overallRating != null)
+      .map((a) => (a.kind === "player" ? (a.overallRating ?? 0) : 0));
+    if (!ratings.length) return null;
+    return ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
+  };
+
+  const receiveAvg = avgTalent(receiveAssets);
+  const sendAvg = avgTalent(sendAssets);
+  const netCapDelta = sendSalary - receiveSalary; // positive = viewer frees cap space
+
+  return {
+    structureLabel: `${countLabel(receiveAssets)} for ${countLabel(sendAssets)}`,
+    receiveAvg,
+    sendAvg,
+    netCapDelta,
   };
 }

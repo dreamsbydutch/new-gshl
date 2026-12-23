@@ -37,3 +37,13 @@ to an active owner and franchise. Opening any Market tab switches to that
 owner's team, even from a saved link to another team. The team heading stays
 locked. Owners can still choose a trade partner and browse other teams
 outside Market. Ineligible visitors land on the roster.
+
+Convex checks the active fantasy season and its Toronto start and end dates
+before returning waiver candidates or assigning a player. The offseason
+preview cannot change those dates or open a transaction window.
+
+Only the recipient can accept or decline a trade proposal. Acceptance
+rechecks both franchises, the sending rosters, draft picks and cap space.
+An accepted trade or a commissioner-recorded trade expires other open offers
+involving the transferred assets. The navigation badge reads an incoming
+count without loading player or contract details.

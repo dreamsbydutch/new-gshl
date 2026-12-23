@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { useWaivers } from "../main/useWaivers";
 import { useNHLResource, useNHLSchedule } from "../main/useNHL";
 import { useSeasonNhlStats } from "../main/usePlayerStats";
-import { getTorontoDate } from "@gshl-utils/domain/contracts";
-import { toNHLSeasonId } from "@gshl-utils/features/nhl";
+import { useLeagueToday } from "./useLeagueToday";
+import { nhlSeasonForDay } from "@gshl-utils/features/nhl";
 import {
   type categoryPeriods,
   categoryReport,
@@ -40,14 +40,9 @@ export function useWaiverPool(
 
   const waivers = useWaivers(seasonId, Boolean(seasonId));
   const { data } = waivers;
-  const today = useMemo(() => getTorontoDate(new Date()), []);
+  const today = useLeagueToday();
   const week = useMemo(() => buildCurrentWeekDates(today), [today]);
-  const nhlSeasonId = useMemo(() => {
-    const now = new Date(`${today}T00:00:00Z`);
-    return toNHLSeasonId(
-      now.getUTCFullYear() + (now.getUTCMonth() >= 6 ? 1 : 0),
-    );
-  }, [today]);
+  const nhlSeasonId = nhlSeasonForDay(new Date(today));
   const scheduleQuery = useNHLSchedule(
     data?.players.length ? week.start : undefined,
     data?.players.length ? week.end : undefined,

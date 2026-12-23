@@ -25,7 +25,9 @@ import {
   cn,
   findNhlTeamByAbbreviation,
   formatNumber,
+  formatCompactMoney,
 } from "@gshl-utils";
+import { summarizeTradeScope } from "@gshl-utils/features/trade-block";
 import { contractOutlook } from "@gshl-utils/features/contract-outlook";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { formatContractTermLabel } from "@gshl-utils/features/trade-block";
@@ -38,54 +40,6 @@ function formatRelativeTime(timestamp: number): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.round(hours / 24);
   return `${days}d ago`;
-}
-
-function formatCompactMoney(amount: number): string {
-  const abs = Math.abs(amount);
-  const sign = amount < 0 ? "-" : "";
-  if (abs >= 1_000_000) {
-    const m = abs / 1_000_000;
-    return `${sign}$${m >= 10 ? m.toFixed(1) : m.toFixed(2)}M`;
-  }
-  if (abs >= 1_000) {
-    return `${sign}$${Math.round(abs / 1_000)}k`;
-  }
-  return `${sign}$${Math.round(abs)}`;
-}
-
-export function summarizeTradeScope(
-  receiveAssets: readonly TradeProposalAssetDetail[],
-  sendAssets: readonly TradeProposalAssetDetail[],
-  receiveSalary: number,
-  sendSalary: number,
-) {
-  const countLabel = (assets: readonly TradeProposalAssetDetail[]) => {
-    const players = assets.filter((a) => a.kind === "player").length;
-    const picks = assets.filter((a) => a.kind === "pick").length;
-    const parts: string[] = [];
-    if (players) parts.push(`${players} ${players === 1 ? "player" : "players"}`);
-    if (picks) parts.push(`${picks} ${picks === 1 ? "pick" : "picks"}`);
-    return parts.join(" + ") || "0 assets";
-  };
-
-  const avgTalent = (assets: readonly TradeProposalAssetDetail[]) => {
-    const ratings = assets
-      .filter((a) => a.kind === "player" && a.overallRating != null)
-      .map((a) => (a.kind === "player" ? (a.overallRating ?? 0) : 0));
-    if (!ratings.length) return null;
-    return ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
-  };
-
-  const receiveAvg = avgTalent(receiveAssets);
-  const sendAvg = avgTalent(sendAssets);
-  const netCapDelta = sendSalary - receiveSalary; // positive = viewer frees cap space
-
-  return {
-    structureLabel: `${countLabel(receiveAssets)} for ${countLabel(sendAssets)}`,
-    receiveAvg,
-    sendAvg,
-    netCapDelta,
-  };
 }
 
 export function TradeProposalAssetList({

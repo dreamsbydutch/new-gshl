@@ -4,7 +4,13 @@ import {
   mutationFixture,
   invokeMutation,
 } from "../tools/testing/convexMutationFixture";
-import { market, partnerAssets, remove, saveBatch } from "./tradeBlock";
+import {
+  listedPlayerIds,
+  market,
+  partnerAssets,
+  remove,
+  saveBatch,
+} from "./tradeBlock";
 
 function setup() {
   const f = mutationFixture();
@@ -48,8 +54,7 @@ function setup() {
     }
   }
   f.signIn("usera");
-  const board = () =>
-    invokeMutation(market, f.ctx, { includePicks: true });
+  const board = () => invokeMutation(market, f.ctx, { includePicks: true });
   return { ...f, board };
 }
 
@@ -285,4 +290,21 @@ void test("commissioners cannot remove another owner's listing in Market", async
     /Forbidden/,
   );
   assert.equal(f.rows("tradeBlockEntries").length, 1);
+});
+
+void test("listing badges omit draft picks, stale owners and other rosters", async () => {
+  const f = setup();
+  await invokeMutation(saveBatch, f.ctx, {
+    items: [{ playerId: "pa" }, { pickId: "picks1a" }],
+  });
+  f.signIn("userb");
+  await invokeMutation(saveBatch, f.ctx, { items: [{ playerId: "pb" }] });
+  assert.deepEqual(
+    await invokeMutation(listedPlayerIds, f.ctx, { ownerId: "a" }),
+    ["pa"],
+  );
+  f.get("pa")!.ownerId = "b";
+  assert.deepEqual(await invokeMutation(listedPlayerIds, f.ctx, {}), ["pb"]);
+  f.signIn("commissioner");
+  await assert.rejects(invokeMutation(listedPlayerIds, f.ctx, {}), /Forbidden/);
 });

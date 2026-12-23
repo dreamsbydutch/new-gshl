@@ -48,3 +48,15 @@ export function sortBy<T>(
     return 0;
   });
 }
+
+/** Group rows in input order without modifying the source collection. */
+export function groupByKey<T, K>(rows: readonly T[], keyFor: (row: T) => K) {
+  const groups = new Map<K, T[]>();
+  for (const row of rows) {
+    const key = keyFor(row);
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key, [row]);
+  }
+  return groups;
+}

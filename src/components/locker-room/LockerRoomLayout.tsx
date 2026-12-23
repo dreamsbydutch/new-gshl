@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { ArrowLeftRight, History, ListOrdered, Shirt } from "lucide-react";
-import { useLockerRoomContextNavigation, useTradeProposals } from "@gshl-hooks";
+import {
+  useLockerRoomContextNavigation,
+  useIncomingTradeCount,
+} from "@gshl-hooks";
 import { PageContextNavigation } from "@gshl-nav";
 import { LockerRoomSkeleton } from "@gshl-skeletons";
 import { cn } from "@gshl-utils";
@@ -43,8 +46,9 @@ export function LockerRoomLayout({
   showPreviewLink: boolean;
 }) {
   const navigation = useLockerRoomContextNavigation();
-  const proposalsQuery = useTradeProposals(navigation.canAccessMarket);
-  const incomingTradeCount = proposalsQuery.data?.incoming.length ?? 0;
+  const { incomingTradeCount } = useIncomingTradeCount(
+    navigation.canAccessMarket,
+  );
   const normalizedView =
     navigation.selectedView === "overview" ? "roster" : navigation.selectedView;
   const isRoster = ROSTER_TABS.some(({ key }) => key === normalizedView);

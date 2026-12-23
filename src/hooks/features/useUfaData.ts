@@ -2,6 +2,7 @@
 
 import { useMemo, useEffect, useState } from "react";
 import { useSeasonNhlStats } from "../main/usePlayerStats";
+import { groupByKey, keyBy } from "@gshl-utils/core/array";
 import { ufaStatSeasons } from "@gshl-utils/features/ufa";
 import { useAuthSession } from "../main/useAuthSession";
 import { useUfaCatalog, useUfaOfferMutation } from "../main/useUfa";
@@ -78,6 +79,10 @@ export function useUfaOverview(
         franchises,
         teams,
       });
+    const openGroups = state.groups.filter((group) => group.status === "open");
+    const groupByPlayer = keyBy(openGroups, (group) => group.playerId);
+    const groupById = keyBy(state.groups, (group) => group._id);
+    const offersByGroup = groupByKey(state.offers, (offer) => offer.groupId);
     const rankedFreeAgents = buildUfaCatalogCandidates({
       players,
       signingSeason: activeSeason ?? null,
@@ -88,14 +93,9 @@ export function useUfaOverview(
       offers: state.offers,
     }).map(({ player, salary, affordableTerms, nextContractExpiryStatus }) => {
       const nhlTeam = findNhlTeamByAbbreviation(nhlTeams, player.nhlTeam);
-      const group = state.groups.find(
-        (candidate) =>
-          String(candidate.playerId) === String(player.id) &&
-          candidate.status === "open",
-      );
-      const mine = state.offers.find(
-        (offer) => offer.groupId === group?._id && offer.isMine,
-      );
+      const group = groupByPlayer.get(String(player.id));
+      const mine =
+        group && offersByGroup.get(group._id)?.find((offer) => offer.isMine);
       return {
         id: String(player.id),
         fullName: player.fullName,
@@ -141,41 +141,31 @@ export function useUfaOverview(
       mode === "home" && isSignedInOwner
         ? selectAffordableUfas(rankedFreeAgents)
         : rankedFreeAgents;
-    const playerById = new Map(
-      rankedFreeAgents.map((player) => [player.id, player]),
-    );
-    const franchiseById = new Map(
-      franchises.map((franchise) => [String(franchise.id), franchise]),
-    );
+    const playerById = keyBy(rankedFreeAgents, (player) => player.id);
+    const franchiseById = keyBy(franchises, (franchise) => String(franchise.id));
     const odds = state.oddsByGroup;
-    const offerGroups: UfaOfferGroupView[] = state.groups
-      .filter((group) => group.status === "open")
-      .map((group) => ({
-        id: String(group.id),
-        deadlineAt: group.deadlineAt,
-        player: playerById.get(String(group.playerId)),
-        offers: state.offers
-          .filter((offer) => offer.groupId === group._id)
-          .map((offer) => {
-            const franchise = franchiseById.get(String(offer.franchiseId));
-            return {
-              id: String(offer.id),
-              franchiseName: franchise?.name ?? "Unknown franchise",
-              franchiseLogoUrl: franchise?.logoUrl ?? null,
-              years: offer.contractLength,
-              salary: offer.salary,
-              probability:
-                odds[String(group.id)]?.find(
-                  (entry) => entry.offerId === String(offer.id),
-                )?.probability ?? 0,
-            };
-          }),
-      }));
+    const offerGroups: UfaOfferGroupView[] = openGroups.map((group) => ({
+      id: String(group.id),
+      deadlineAt: group.deadlineAt,
+      player: playerById.get(String(group.playerId)),
+      offers: (offersByGroup.get(group._id) ?? []).map((offer) => {
+        const franchise = franchiseById.get(String(offer.franchiseId));
+        return {
+          id: String(offer.id),
+          franchiseName: franchise?.name ?? "Unknown franchise",
+          franchiseLogoUrl: franchise?.logoUrl ?? null,
+          years: offer.contractLength,
+          salary: offer.salary,
+          probability:
+            odds[String(group.id)]?.find(
+              (entry) => entry.offerId === String(offer.id),
+            )?.probability ?? 0,
+        };
+      }),
+    }));
     const pendingOffers = state.offers.flatMap((offer) => {
       if (!offer.isMine || offer.status !== "pending") return [];
-      const group = state.groups.find(
-        (candidate) => candidate._id === offer.groupId,
-      );
+      const group = groupById.get(offer.groupId);
       const player = group ? playerById.get(String(group.playerId)) : undefined;
       return group && player
         ? [

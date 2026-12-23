@@ -3,7 +3,12 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
-import { activeMarketOwner, requireMarketOwner } from "./lib/auth";
+import { toNullableNumber } from "../src/lib/utils/core/data";
+import {
+  activeOwnerFranchise,
+  activeMarketOwner,
+  requireMarketOwner,
+} from "./lib/auth";
 import { scheduleAfter, scheduledFunctionsEnabled } from "./lib/scheduling";
 import { executePreparedTrade } from "./lib/tradeExecution";
 import {
@@ -23,36 +28,31 @@ const MAX_NOTE_LENGTH = 500;
 
 async function resolveActiveSeasonAndTeams(
   ctx: QueryCtx | MutationCtx,
-  ownerAId: Id<"owners">,
+  franchiseA: Doc<"franchises">,
   ownerBId: Id<"owners">,
 ) {
-  const seasons = await ctx.db.query("seasons").take(201);
+  const [seasons, franchiseB] = await Promise.all([
+    ctx.db.query("seasons").take(201),
+    activeOwnerFranchise(ctx, ownerBId),
+  ]);
   const season = seasons.find((s) => s.isActive && !s.nhlOnly);
   if (!season) throw new Error("No active GSHL season found.");
-
-  const [teams, franchises] = await Promise.all([
-    ctx.db
+  if (!franchiseB) throw new Error("Choose an active trade partner.");
+  const entry = async (franchise: Doc<"franchises">) => {
+    const team = await ctx.db
       .query("teams")
-      .withIndex("by_seasonId", (q) => q.eq("seasonId", season._id))
-      .take(65),
-    ctx.db.query("franchises").take(501),
+      .withIndex("by_seasonId_franchiseId", (q) =>
+        q.eq("seasonId", season._id).eq("franchiseId", franchise._id),
+      )
+      .unique();
+    if (!team)
+      throw new Error("Both owners must have an active team this season.");
+    return { team, franchise };
+  };
+  const [entryA, entryB] = await Promise.all([
+    entry(franchiseA),
+    entry(franchiseB),
   ]);
-  const franchiseById = new Map(franchises.map((f) => [f._id, f]));
-  const teamByOwner = new Map<
-    Id<"owners">,
-    { team: Doc<"teams">; franchise: Doc<"franchises"> }
-  >();
-  for (const team of teams) {
-    const franchise = franchiseById.get(team.franchiseId);
-    if (franchise?.ownerId) {
-      teamByOwner.set(franchise.ownerId, { team, franchise });
-    }
-  }
-  const entryA = teamByOwner.get(ownerAId);
-  const entryB = teamByOwner.get(ownerBId);
-  if (!entryA || !entryB) {
-    throw new Error("Both owners must have an active team this season.");
-  }
   return { season, entryA, entryB };
 }
 
@@ -138,12 +138,6 @@ type EnrichedProposalAsset =
       label: string;
       round: number;
     };
-
-function toNullableNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const num = Number(value);
-  return Number.isFinite(num) ? num : null;
-}
 
 function buildEnrichedSideAssets({
   playerIds,
@@ -275,6 +269,48 @@ function projectProposal(
   };
 }
 
+function proposalReader(
+  ctx: QueryCtx,
+  viewerOwnerId: Id<"owners">,
+  now: number,
+) {
+  const cutoff = now - RECENT_RESOLVED_MS;
+  // Pending offers keep their creation timestamp until a terminal transition.
+  return (incoming: boolean, status: "pending" | "accepted" | "declined") => {
+    const since = status === "pending" ? now - PROPOSAL_TTL_MS + 1 : cutoff;
+    const rows = ctx.db.query("tradeProposals");
+    const indexed = incoming
+      ? rows.withIndex("by_recipientOwnerId_status_updatedAt", (q) =>
+          q
+            .eq("recipientOwnerId", viewerOwnerId)
+            .eq("status", status)
+            .gte("updatedAt", since),
+        )
+      : rows.withIndex("by_proposerOwnerId_status_updatedAt", (q) =>
+          q
+            .eq("proposerOwnerId", viewerOwnerId)
+            .eq("status", status)
+            .gte("updatedAt", since),
+        );
+    return indexed.order("desc").take(status === "pending" ? 50 : 12);
+  };
+}
+
+export const incomingCount = query({
+  args: {},
+  handler: async (ctx) => {
+    const viewer = await activeMarketOwner(ctx);
+    if (!viewer) return 0;
+    const now = Date.now();
+    const pending = await proposalReader(
+      ctx,
+      viewer.ownerId,
+      now,
+    )(true, "pending");
+    return pending.filter((p) => p.expiresAt > now).length;
+  },
+});
+
 export const list = query({
   args: {},
   handler: async (ctx) => {
@@ -283,55 +319,14 @@ export const list = query({
       return { incoming: [], outgoing: [], recent: [] };
     }
     const now = Date.now();
-    const cutoff = now - RECENT_RESOLVED_MS;
-    const [
-      incomingPending,
-      outgoingPending,
-      incomingAccepted,
-      outgoingAccepted,
-      incomingDeclined,
-      outgoingDeclined,
-    ] = await Promise.all([
-      ctx.db
-        .query("tradeProposals")
-        .withIndex("by_recipientOwnerId_status", (q) =>
-          q.eq("recipientOwnerId", viewerOwnerId).eq("status", "pending"),
-        )
-        .take(50),
-      ctx.db
-        .query("tradeProposals")
-        .withIndex("by_proposerOwnerId_status", (q) =>
-          q.eq("proposerOwnerId", viewerOwnerId).eq("status", "pending"),
-        )
-        .take(50),
-      ctx.db
-        .query("tradeProposals")
-        .withIndex("by_recipientOwnerId_status", (q) =>
-          q.eq("recipientOwnerId", viewerOwnerId).eq("status", "accepted"),
-        )
-        .order("desc")
-        .take(10),
-      ctx.db
-        .query("tradeProposals")
-        .withIndex("by_proposerOwnerId_status", (q) =>
-          q.eq("proposerOwnerId", viewerOwnerId).eq("status", "accepted"),
-        )
-        .order("desc")
-        .take(10),
-      ctx.db
-        .query("tradeProposals")
-        .withIndex("by_recipientOwnerId_status", (q) =>
-          q.eq("recipientOwnerId", viewerOwnerId).eq("status", "declined"),
-        )
-        .order("desc")
-        .take(10),
-      ctx.db
-        .query("tradeProposals")
-        .withIndex("by_proposerOwnerId_status", (q) =>
-          q.eq("proposerOwnerId", viewerOwnerId).eq("status", "declined"),
-        )
-        .order("desc")
-        .take(10),
+    const proposals = proposalReader(ctx, viewerOwnerId, now);
+    const [incomingPending, outgoingPending, ...resolved] = await Promise.all([
+      proposals(true, "pending"),
+      proposals(false, "pending"),
+      proposals(true, "accepted"),
+      proposals(false, "accepted"),
+      proposals(true, "declined"),
+      proposals(false, "declined"),
     ]);
 
     const activeIncoming = incomingPending
@@ -340,17 +335,13 @@ export const list = query({
     const activeOutgoing = outgoingPending
       .filter((p) => p.expiresAt > now)
       .sort((a, b) => b.createdAt - a.createdAt);
-    const activeRecent = [
-      ...incomingAccepted,
-      ...outgoingAccepted,
-      ...incomingDeclined,
-      ...outgoingDeclined,
-    ]
-      .filter((p) => p.updatedAt >= cutoff)
+    const activeRecent = resolved
+      .flat()
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .slice(0, 12);
 
     const allDocs = [...activeIncoming, ...activeOutgoing, ...activeRecent];
+    if (!allDocs.length) return { incoming: [], outgoing: [], recent: [] };
     const uniquePlayerIds = [
       ...new Set(
         allDocs.flatMap((doc) => [
@@ -367,22 +358,17 @@ export const list = query({
         ]),
       ),
     ];
-    const uniqueOwnerIds = [
-      ...new Set(
-        allDocs.flatMap((doc) => [doc.proposerOwnerId, doc.recipientOwnerId]),
-      ),
-    ];
-
-    const [seasons, playerDocs, pickDocs, ownerContracts] = await Promise.all([
+    const [seasons, playerDocs, pickDocs, playerContracts] = await Promise.all([
       ctx.db.query("seasons").take(201),
       Promise.all(uniquePlayerIds.map((id) => ctx.db.get(id))),
       Promise.all(uniquePickIds.map((id) => ctx.db.get(id))),
       Promise.all(
-        uniqueOwnerIds.map((ownerId) =>
+        uniquePlayerIds.map((id) =>
           ctx.db
             .query("contracts")
-            .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
-            .take(200),
+            .withIndex("by_playerId", (q) => q.eq("playerId", id))
+            .order("desc")
+            .take(50),
         ),
       ),
     ]);
@@ -400,7 +386,7 @@ export const list = query({
       if (pick) picksById.set(String(pick._id), pick);
     }
     const contractByPlayerId = new Map<string, Doc<"contracts">>();
-    for (const contract of ownerContracts.flat()) {
+    for (const contract of playerContracts.flat()) {
       if (!transferableContractKind(contract)) continue;
       const expiry = utcTimestampToDateKey(
         contract.expiryDate ?? contract.capHitEndDate,
@@ -454,7 +440,7 @@ export const propose = mutation({
 
     const { season, entryA, entryB } = await resolveActiveSeasonAndTeams(
       ctx,
-      proposerOwnerId,
+      user.franchise,
       args.recipientOwnerId,
     );
 
@@ -471,24 +457,21 @@ export const propose = mutation({
     };
 
     // Enforces ownership, keeper-pick rules, and salary-cap compliance for BOTH teams.
-    const plan = await prepareTrade(ctx, request);
+    const plan = await prepareTrade(ctx, request, {
+      proposerFranchiseId: user.franchise._id,
+      recipientFranchiseId: entryB.franchise._id,
+    });
 
-    const proposerAssetsSummary = [
+    const summarizeSide = (teamId: Id<"teams">) => [
       ...plan.preview.players
-        .filter((p) => p.fromTeamId === entryA.team._id)
+        .filter((p) => p.fromTeamId === teamId)
         .map((p) => p.playerName),
       ...plan.preview.picks
-        .filter((p) => p.fromTeamId === entryA.team._id)
+        .filter((p) => p.fromTeamId === teamId)
         .map((p) => p.label),
     ];
-    const recipientAssetsSummary = [
-      ...plan.preview.players
-        .filter((p) => p.fromTeamId === entryB.team._id)
-        .map((p) => p.playerName),
-      ...plan.preview.picks
-        .filter((p) => p.fromTeamId === entryB.team._id)
-        .map((p) => p.label),
-    ];
+    const proposerAssetsSummary = summarizeSide(entryA.team._id);
+    const recipientAssetsSummary = summarizeSide(entryB.team._id);
 
     const proposalId = await ctx.db.insert("tradeProposals", {
       seasonId: season._id,
@@ -530,26 +513,41 @@ export const propose = mutation({
   },
 });
 
+async function pendingProposal(
+  ctx: MutationCtx,
+  id: Id<"tradeProposals">,
+  action: "accept" | "decline" | "cancel",
+) {
+  const user = await requireMarketOwner(ctx);
+  const proposal = await ctx.db.get(id);
+  const cancel = action === "cancel";
+  if (
+    !proposal ||
+    user.ownerId !==
+      (cancel ? proposal.proposerOwnerId : proposal.recipientOwnerId)
+  ) {
+    throw new Error(
+      `Only the ${cancel ? "proposing" : "receiving"} owner can ${action} this trade offer.`,
+    );
+  }
+  const now = Date.now();
+  if (proposal.status !== "pending")
+    throw new Error(`This trade offer is already ${proposal.status}.`);
+  if (proposal.expiresAt <= now)
+    throw new Error("This trade offer has expired.");
+  return { user, proposal, now };
+}
+
 export const accept = mutation({
   args: {
     proposalId: v.id("tradeProposals"),
   },
   handler: async (ctx, args) => {
-    const user = await requireMarketOwner(ctx);
-    const proposal = await ctx.db.get(args.proposalId);
-    if (!proposal) throw new Error("Trade proposal not found.");
-    if (!user.ownerId || user.ownerId !== proposal.recipientOwnerId) {
-      throw new Error("Only the receiving owner can accept this trade offer.");
-    }
-    const now = Date.now();
-    if (proposal.status !== "pending") {
-      throw new Error(`This trade offer is already ${proposal.status}.`);
-    }
-    if (proposal.expiresAt <= now) {
-      await ctx.db.patch(proposal._id, { status: "expired", updatedAt: now });
-      throw new Error("This trade offer has expired.");
-    }
-
+    const { user, proposal, now } = await pendingProposal(
+      ctx,
+      args.proposalId,
+      "accept",
+    );
     const effectiveDate = getTorontoDate(new Date(now));
     const request: TradeRequest = {
       seasonId: proposal.seasonId,
@@ -564,11 +562,18 @@ export const accept = mutation({
     };
 
     // Re-validates ownership, keeper-pick rules, and salary-cap compliance before executing.
-    const plan = await prepareTrade(ctx, request);
+    const proposer = await activeOwnerFranchise(ctx, proposal.proposerOwnerId);
+    if (!proposer)
+      throw new Error("Team ownership changed. Request a new offer.");
+    const plan = await prepareTrade(ctx, request, {
+      proposerFranchiseId: proposer._id,
+      recipientFranchiseId: user.franchise._id,
+    });
     const requestId = `proposal:${String(proposal._id)}`;
     const fingerprint = tradeFingerprint(request);
 
     const tradeId = await executePreparedTrade(ctx, {
+      acceptedProposalId: proposal._id,
       request,
       requestId,
       fingerprint,
@@ -583,41 +588,6 @@ export const accept = mutation({
       respondedBy: user._id,
       updatedAt: now,
     });
-
-    // Auto-expire any other pending proposals referencing any traded player or pick.
-    const movedPlayerIds = new Set<string>([
-      ...proposal.proposerPlayerIds.map(String),
-      ...proposal.recipientPlayerIds.map(String),
-    ]);
-    const movedPickIds = new Set<string>([
-      ...proposal.proposerPickIds.map(String),
-      ...proposal.recipientPickIds.map(String),
-    ]);
-    const otherPending = await ctx.db
-      .query("tradeProposals")
-      .withIndex("by_seasonId_status", (q) =>
-        q.eq("seasonId", proposal.seasonId).eq("status", "pending"),
-      )
-      .take(100);
-    for (const candidate of otherPending) {
-      if (candidate._id === proposal._id) continue;
-      const overlaps =
-        candidate.proposerPlayerIds.some((id) =>
-          movedPlayerIds.has(String(id)),
-        ) ||
-        candidate.recipientPlayerIds.some((id) =>
-          movedPlayerIds.has(String(id)),
-        ) ||
-        candidate.proposerPickIds.some((id) => movedPickIds.has(String(id))) ||
-        candidate.recipientPickIds.some((id) => movedPickIds.has(String(id)));
-      if (overlaps) {
-        await ctx.db.patch(candidate._id, {
-          status: "expired",
-          responseNote: "Expired because an included asset was traded.",
-          updatedAt: now,
-        });
-      }
-    }
 
     const dealBody = `${proposal.proposerTeamName} traded ${summarizePackage(proposal.proposerAssetsSummary)} to ${proposal.recipientTeamName} for ${summarizePackage(proposal.recipientAssetsSummary)}.`;
 
@@ -655,16 +625,11 @@ export const decline = mutation({
     responseNote: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await requireMarketOwner(ctx);
-    const proposal = await ctx.db.get(args.proposalId);
-    if (!proposal) throw new Error("Trade proposal not found.");
-    if (!user.ownerId || user.ownerId !== proposal.recipientOwnerId) {
-      throw new Error("Only the receiving owner can decline this trade offer.");
-    }
-    if (proposal.status !== "pending") {
-      throw new Error(`This trade offer is already ${proposal.status}.`);
-    }
-    const now = Date.now();
+    const { user, proposal, now } = await pendingProposal(
+      ctx,
+      args.proposalId,
+      "decline",
+    );
     const responseNote = (args.responseNote ?? "")
       .trim()
       .slice(0, MAX_NOTE_LENGTH);
@@ -696,18 +661,14 @@ export const cancel = mutation({
     proposalId: v.id("tradeProposals"),
   },
   handler: async (ctx, args) => {
-    const user = await requireMarketOwner(ctx);
-    const proposal = await ctx.db.get(args.proposalId);
-    if (!proposal) throw new Error("Trade proposal not found.");
-    if (!user.ownerId || user.ownerId !== proposal.proposerOwnerId) {
-      throw new Error("Only the proposing owner can cancel this trade offer.");
-    }
-    if (proposal.status !== "pending") {
-      throw new Error(`This trade offer is already ${proposal.status}.`);
-    }
+    const { proposal, now } = await pendingProposal(
+      ctx,
+      args.proposalId,
+      "cancel",
+    );
     await ctx.db.patch(proposal._id, {
       status: "cancelled",
-      updatedAt: Date.now(),
+      updatedAt: now,
     });
   },
 });

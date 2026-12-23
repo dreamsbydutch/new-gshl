@@ -1,48 +1,56 @@
 import { v } from "convex/values";
 
-import type { Doc } from "./_generated/dataModel";
-import { mutation, query } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireMarketOwner } from "./lib/auth";
 
-function toNullableNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const num = Number(value);
-  return Number.isFinite(num) ? num : null;
-}
+import { projectMarketPlayer } from "./lib/marketPlayer";
+import { getTorontoDate } from "../src/lib/utils/domain/contracts";
+import { normalizeDateOnlyValue } from "../src/lib/utils/core/date";
 
-function projectWaiverPlayer(player: Doc<"players">) {
-  return {
-    playerId: String(player._id),
-    nhlApiId: player.nhlApiId ?? null,
-    fullName: player.fullName,
-    posGroup: player.posGroup,
-    nhlPos: player.nhlPos ?? [],
-    nhlTeam: player.nhlTeam ?? [],
-    overallRating: toNullableNumber(player.overallRating),
-    overallRank: toNullableNumber(player.overallRk),
-    seasonRating: toNullableNumber(player.seasonRating),
-    seasonRank: toNullableNumber(player.seasonRk),
-  };
+async function waiverTeam(
+  ctx: QueryCtx,
+  seasonId: Id<"seasons">,
+  franchiseId: Id<"franchises">,
+) {
+  const season = await ctx.db.get(seasonId);
+  if (!season?.isActive || season.nhlOnly) return null;
+  const today = getTorontoDate();
+  const start = normalizeDateOnlyValue(season.startDate);
+  const end = normalizeDateOnlyValue(season.endDate);
+  if (!start || !end || today < start || today > end) return null;
+  return ctx.db
+    .query("teams")
+    .withIndex("by_seasonId_franchiseId", (q) =>
+      q.eq("seasonId", seasonId).eq("franchiseId", franchiseId),
+    )
+    .unique();
 }
 
 export const pool = query({
   args: { seasonId: v.id("seasons") },
   handler: async (ctx, args) => {
     const { ownerId: viewerOwnerId, franchise } = await requireMarketOwner(ctx);
-    const team = await ctx.db
-      .query("teams")
-      .withIndex("by_seasonId_franchiseId", (q) =>
-        q.eq("seasonId", args.seasonId).eq("franchiseId", franchise._id),
-      )
-      .first();
-    const activePlayers = await ctx.db
-      .query("players")
-      .withIndex("by_isActive", (q) => q.eq("isActive", true))
-      .collect();
+    const team = await waiverTeam(ctx, args.seasonId, franchise._id);
+    // Imported free agents can have an explicit null or an absent owner.
+    const activePlayers = team
+      ? (
+          await Promise.all(
+            [null, undefined].map((ownerId) =>
+              ctx.db
+                .query("players")
+                .withIndex("by_isActive_ownerId", (q) =>
+                  q.eq("isActive", true).eq("ownerId", ownerId),
+                )
+                .collect(),
+            ),
+          )
+        ).flat()
+      : [];
 
     const players = activePlayers
       .filter((player) => !player.ownerId && !player.gshlTeamId)
-      .map(projectWaiverPlayer)
+      .map(projectMarketPlayer)
       .sort(
         (left, right) =>
           (right.overallRating ?? -Infinity) -
@@ -68,15 +76,8 @@ export const addPlayer = mutation({
   handler: async (ctx, args) => {
     const { ownerId, franchise: activeFranchise } =
       await requireMarketOwner(ctx);
-    const team = await ctx.db
-      .query("teams")
-      .withIndex("by_seasonId_franchiseId", (q) =>
-        q.eq("seasonId", args.seasonId).eq("franchiseId", activeFranchise._id),
-      )
-      .first();
-    if (!team) {
-      throw new Error("No team found for the selected season.");
-    }
+    const team = await waiverTeam(ctx, args.seasonId, activeFranchise._id);
+    if (!team) throw new Error("Waivers are closed for this team and season.");
 
     const player = await ctx.db.get(args.playerId);
     if (!player?.isActive) {

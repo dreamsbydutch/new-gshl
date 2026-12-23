@@ -15,6 +15,7 @@ type PreparedTrade = Awaited<ReturnType<typeof prepareTrade>>;
 export async function executePreparedTrade(
   ctx: MutationCtx,
   {
+    acceptedProposalId,
     request,
     requestId,
     fingerprint,
@@ -22,6 +23,7 @@ export async function executePreparedTrade(
     actorUserId,
     now,
   }: {
+    acceptedProposalId?: Id<"tradeProposals">;
     request: TradeRequest;
     requestId: string;
     fingerprint: string;
@@ -39,6 +41,7 @@ export async function executePreparedTrade(
       before: JSON.stringify(contract),
     })),
   );
+  const originalPicks = new Map(plan.source.picks.map((p) => [p._id, p]));
   const id = await ctx.db.insert("trades", {
     seasonId: request.seasonId,
     effectiveDate: request.effectiveDate,
@@ -57,9 +60,7 @@ export async function executePreparedTrade(
     contractTransfers,
     pickChanges: plan.pickChanges.map((pick) => ({
       pickId: pick._id,
-      before: JSON.stringify(
-        plan.source.picks.find((source) => source._id === pick._id),
-      ),
+      before: JSON.stringify(originalPicks.get(pick._id)),
       after: JSON.stringify(pick),
     })),
     notes: request.notes.trim(),
@@ -75,7 +76,7 @@ export async function executePreparedTrade(
   }
 
   for (const pick of plan.pickChanges) {
-    const previous = plan.source.picks.find((p) => p._id === pick._id);
+    const previous = originalPicks.get(pick._id);
     if (
       previous?.gshlTeamId !== pick.gshlTeamId ||
       pick.playerId ||
@@ -143,5 +144,37 @@ export async function executePreparedTrade(
     }
   }
 
+  // Commissioner trades and owner trades invalidate the same outstanding offers.
+  const moved = new Set([
+    ...request.playerIdsA,
+    ...request.playerIdsB,
+    ...request.pickIdsA,
+    ...request.pickIdsB,
+  ]);
+  const pending = await ctx.db
+    .query("tradeProposals")
+    .withIndex("by_seasonId_status_expiresAt", (q) =>
+      q
+        .eq("seasonId", request.seasonId)
+        .eq("status", "pending")
+        .gte("expiresAt", now + 1),
+    )
+    .collect();
+  for (const offer of pending) {
+    if (offer._id === acceptedProposalId) continue;
+    const assets = [
+      ...offer.proposerPlayerIds,
+      ...offer.recipientPlayerIds,
+      ...offer.proposerPickIds,
+      ...offer.recipientPickIds,
+    ];
+    if (assets.some((asset) => moved.has(asset))) {
+      await ctx.db.patch(offer._id, {
+        status: "expired",
+        responseNote: "Expired because an included asset was traded.",
+        updatedAt: now,
+      });
+    }
+  }
   return id;
 }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { loadRosterCategories } from "@gshl-server/roster-categories";
 import { categoryPeriods } from "@gshl-utils/features/roster-categories";
 import { getTorontoDate } from "@gshl-utils/domain/contracts";
-import { toNHLSeasonId } from "@gshl-utils/features/nhl";
+import { nhlSeasonForDay } from "@gshl-utils/features/nhl";
 
 export async function GET(request: Request) {
   const period = z
@@ -14,13 +14,10 @@ export async function GET(request: Request) {
   if (!period.success)
     return NextResponse.json({ error: "Invalid period" }, { status: 400 });
   const end = getTorontoDate(new Date());
-  const now = new Date(end);
-  const season = toNHLSeasonId(
-    now.getUTCFullYear() + (now.getUTCMonth() >= 6 ? 1 : 0),
-  );
+  const season = nhlSeasonForDay(new Date(end));
   try {
     return NextResponse.json(
-      await loadRosterCategories(season!, end, period.data),
+      await loadRosterCategories(season, end, period.data),
       { headers: { "Cache-Control": "public, max-age=300, s-maxage=300" } },
     );
   } catch {

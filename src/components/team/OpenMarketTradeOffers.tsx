@@ -19,6 +19,7 @@ import {
   useTradeProposals,
 } from "@gshl-hooks";
 import { setTradeCounterHandoff } from "@gshl-hooks/features/useTradeDraftHandoff";
+import { canManageOwnTeam } from "@gshl-utils/domain/auth";
 import type { TradeProposalItem } from "@gshl-lib/types/trades";
 import { Button } from "@gshl-ui";
 import {
@@ -35,18 +36,23 @@ export function OpenMarketTradeOffers({
   onCounter?: (proposal: TradeProposalItem) => void;
 }) {
   const { session } = useAuthSession();
-  const enabled = session?.user.status === "active";
+  const enabled =
+    session?.user.status === "active" &&
+    Boolean(session.user.ownerId) &&
+    canManageOwnTeam(session.user.role);
   const proposalsQuery = useTradeProposals(enabled);
-  const { data: nhlTeams = [] } = useNHLTeams({ enabled });
+  const incoming = proposalsQuery.data?.incoming ?? [];
+  const outgoing = proposalsQuery.data?.outgoing ?? [];
+  const recent = proposalsQuery.data?.recent ?? [];
+
+  const { data: nhlTeams = [] } = useNHLTeams({
+    enabled: incoming.length + outgoing.length + recent.length > 0,
+  });
   const { toast } = useToast();
   const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
   const [confirmAcceptId, setConfirmAcceptId] = useState<string | null>(null);
 
   if (!enabled) return null;
-
-  const incoming = proposalsQuery.data?.incoming ?? [];
-  const outgoing = proposalsQuery.data?.outgoing ?? [];
-  const recent = proposalsQuery.data?.recent ?? [];
 
   async function handleAccept(proposal: TradeProposalItem) {
     setBusyProposalId(proposal.id);
@@ -141,7 +147,7 @@ export function OpenMarketTradeOffers({
           />
           <span>Active trade offers</span>
           {incoming.length > 0 && (
-            <span className="rounded-full bg-emerald-700 px-1.5 py-0.25 text-[10px] font-semibold text-white">
+            <span className="py-0.25 rounded-full bg-emerald-700 px-1.5 text-[10px] font-semibold text-white">
               {incoming.length} incoming
             </span>
           )}
@@ -308,7 +314,7 @@ export function OpenMarketTradeOffers({
                   <span className="truncate font-semibold text-slate-900">
                     Sent to {proposal.recipientTeamName}
                   </span>
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.25 text-[10px] font-semibold text-amber-800">
+                  <span className="py-0.25 inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">
                     <Clock size={9} aria-hidden="true" />
                     Pending
                   </span>

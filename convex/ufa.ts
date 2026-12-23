@@ -1,3 +1,4 @@
+import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
 import { scheduleAfter, scheduleAt } from "./lib/scheduling";
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/prefer-optional-chain */
 import { v } from "convex/values";
@@ -581,8 +582,8 @@ export const submitOffer = mutation({
     ]);
     if (!player || !player.isActive)
       throw new Error("This player is no longer an eligible UFA.");
-    const orderedSeasons = [...seasons].sort(
-      (a: any, b: any) => num(a.year) - num(b.year),
+    const orderedSeasons = selectSeasonScope<Doc<"seasons">>(seasons).sort(
+      (a, b) => num(a.year) - num(b.year),
     );
     const signingSeason = resolveUfaSigningSeason(seasons as Doc<"seasons">[]);
     if (!signingSeason) throw new Error("There is no active signing season.");
@@ -854,9 +855,9 @@ export const finalizeGroup = internalMutation({
         String(offer._id) === winningId && offer.status === "pending",
     );
     const player = await db.get(group.playerId);
-    const seasons = (await db.query("seasons").collect()).sort(
-      (a: any, b: any) => num(a.year) - num(b.year),
-    );
+    const seasons = selectSeasonScope<Doc<"seasons">>(
+      await db.query("seasons").collect(),
+    ).sort((a, b) => num(a.year) - num(b.year));
     const signingIndex = seasons.findIndex(
       (season: any) => season._id === group.seasonId,
     );

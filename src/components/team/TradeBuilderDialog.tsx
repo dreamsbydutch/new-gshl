@@ -12,7 +12,6 @@ import type {
   TradeAsset,
   TradePartner,
   TradePartnerAssets,
-  TradeSideSummary,
 } from "@gshl-lib/types/trades";
 import type { NHLTeam } from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
@@ -28,6 +27,7 @@ import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import type { indexRosterRatings } from "@gshl-utils/features/roster-categories";
 import {
   formatContractTermLabel,
+  formatSideSummary,
   isTradePick,
   isTradePlayer,
   playerSortOptions,
@@ -36,25 +36,6 @@ import {
   tradePositionIndex,
 } from "@gshl-utils/features/trade-block";
 import { projectTradeCapImpact } from "@gshl-utils/features/team-market-snapshot";
-
-function formatSideSummary(summary: TradeSideSummary): string {
-  if (!summary.totalCount) return "No assets selected";
-  const parts: string[] = [];
-  if (summary.playerCount) {
-    parts.push(
-      `${summary.playerCount} ${summary.playerCount === 1 ? "player" : "players"}`,
-    );
-  }
-  if (summary.pickCount) {
-    parts.push(
-      `${summary.pickCount} ${summary.pickCount === 1 ? "pick" : "picks"}`,
-    );
-  }
-  if (summary.totalSalary > 0) {
-    parts.push(formatMoney(summary.totalSalary));
-  }
-  return parts.join(" · ");
-}
 
 export function TradeBuilderDialog({
   partners,

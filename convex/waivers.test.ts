@@ -24,6 +24,8 @@ function setup() {
     name: "2026-27",
     isActive: true,
     nhlOnly: false,
+    startDate: "2000-01-01",
+    endDate: "2099-12-31",
   });
   f.put("teams", "ta", {
     seasonId: "s1",
@@ -65,11 +67,7 @@ function setup() {
 
 void test("waiver pool returns only active unrostered players and addPlayer assigns to viewer team", async () => {
   const f = setup();
-  const initial = (await invokeMutation(pool, f.ctx, { seasonId: "s1" })) as {
-    canAdd: boolean;
-    viewerTeamName: string | null;
-    players: Array<{ playerId: string; fullName: string }>;
-  };
+  const initial = await invokeMutation(pool, f.ctx, { seasonId: "s1" });
   assert.equal(initial.canAdd, true);
   assert.equal(initial.viewerTeamName, "Team A");
   assert.deepEqual(
@@ -77,10 +75,10 @@ void test("waiver pool returns only active unrostered players and addPlayer assi
     ["free1"],
   );
 
-  const added = (await invokeMutation(addPlayer, f.ctx, {
+  const added = await invokeMutation(addPlayer, f.ctx, {
     seasonId: "s1",
     playerId: "free1",
-  })) as { playerId: string; fullName: string; teamName: string };
+  });
   assert.deepEqual(added, {
     playerId: "free1",
     fullName: "Free Agent One",
@@ -92,9 +90,7 @@ void test("waiver pool returns only active unrostered players and addPlayer assi
   assert.equal(updatedPlayer?.gshlTeamId, "ta");
   assert.equal(updatedPlayer?.lineupPos, "BN");
 
-  const after = (await invokeMutation(pool, f.ctx, { seasonId: "s1" })) as {
-    players: Array<{ playerId: string }>;
-  };
+  const after = await invokeMutation(pool, f.ctx, { seasonId: "s1" });
   assert.equal(after.players.length, 0);
 
   await assert.rejects(
@@ -118,4 +114,24 @@ void test("inactive franchises cannot browse or claim waiver players", async () 
     invokeMutation(addPlayer, f.ctx, { seasonId: "s1", playerId: "free1" }),
     /Forbidden/,
   );
+});
+
+void test("waivers reject inactive, NHL-only and out-of-window seasons even with a team", async () => {
+  for (const change of [
+    { isActive: false },
+    { nhlOnly: true },
+    { startDate: "2100-01-01" },
+    { endDate: "2001-01-01" },
+  ]) {
+    const f = setup();
+    Object.assign(f.get("s1")!, change);
+    const result = await invokeMutation(pool, f.ctx, { seasonId: "s1" });
+    assert.equal(result.canAdd, false);
+    assert.deepEqual(result.players, []);
+    await assert.rejects(
+      invokeMutation(addPlayer, f.ctx, { seasonId: "s1", playerId: "free1" }),
+      /closed/,
+    );
+    assert.equal(f.get("free1")?.ownerId, null);
+  }
 });

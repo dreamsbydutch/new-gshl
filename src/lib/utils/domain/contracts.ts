@@ -209,11 +209,23 @@ export function checkContractCapSpace(options: {
   salaryCap?: number;
   reservedCapBySeasonId?: ReservedCapBySeason;
 }): ContractCapCheck {
+  const limit = contractCapLimit(options);
+  return {
+    ...limit,
+    requiredSalary: options.contractSalary,
+    affordable:
+      limit.coveredSeasonIds.length === options.contractLength &&
+      options.contractSalary <= limit.availableCapSpace,
+  };
+}
+
+export function contractCapLimit(
+  options: Omit<Parameters<typeof checkContractCapSpace>[0], "contractSalary">,
+) {
   const {
     ownerId,
     signingSeasonId,
     contractLength,
-    contractSalary,
     contracts,
     seasons,
     salaryCap = SALARY_CAP,
@@ -251,13 +263,9 @@ export function checkContractCapSpace(options: {
   }
 
   return {
-    affordable:
-      coveredSeasonIds.length === contractLength &&
-      contractSalary <= availableCapSpace,
     coveredSeasonIds,
     limitingSeasonId,
     availableCapSpace,
-    requiredSalary: contractSalary,
   };
 }
 

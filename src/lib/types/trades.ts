@@ -94,73 +94,9 @@ export interface LeagueTradeSummary {
 }
 export type AdminAssetFilterScope = "receiving" | "all";
 
-export type TradeProposalStatus =
-  | "pending"
-  | "accepted"
-  | "declined"
-  | "cancelled"
-  | "expired";
-
-export interface TradeProposalPlayerAsset {
-  kind: "player";
-  id: string;
-  fullName: string;
-  posGroup: string;
-  nhlPos: string[];
-  nhlTeam: string[];
-  overallRating: number | null;
-  overallRank: number | null;
-  isUnderContract: boolean;
-  capHit: number | null;
-  yearsRemaining: number | null;
-  expiryStatus: string | null;
-}
-
-export interface TradeProposalPickAsset {
-  kind: "pick";
-  id: string;
-  label: string;
-  round: number;
-}
-
-export type TradeProposalAssetDetail =
-  | TradeProposalPlayerAsset
-  | TradeProposalPickAsset;
-
-export interface TradeProposalItem {
-  id: string;
-  seasonId: string;
-  direction: "incoming" | "outgoing";
-  proposerOwnerId: string;
-  recipientOwnerId: string;
-  proposerTeamName: string;
-  recipientTeamName: string;
-  proposerTeamLogoUrl: string | null;
-  recipientTeamLogoUrl: string | null;
-  proposerPlayerIds: string[];
-  recipientPlayerIds: string[];
-  proposerPickIds: string[];
-  recipientPickIds: string[];
-  proposerAssetsSummary: string[];
-  recipientAssetsSummary: string[];
-  proposerAssets: TradeProposalAssetDetail[];
-  recipientAssets: TradeProposalAssetDetail[];
-  proposerSalaryTotal: number;
-  recipientSalaryTotal: number;
-  note: string;
-  responseNote: string | null;
-  status: TradeProposalStatus;
-  tradeId: string | null;
-  createdAt: number;
-  updatedAt: number;
-  expiresAt: number;
-}
-
-export interface TradeProposalsResponse {
-  incoming: TradeProposalItem[];
-  outgoing: TradeProposalItem[];
-  recent: TradeProposalItem[];
-}
+export type TradeProposalsResponse = FunctionReturnType<typeof api.tradeProposals.list>;
+export type TradeProposalItem = TradeProposalsResponse["incoming"][number];
+export type TradeProposalAssetDetail = TradeProposalItem["proposerAssets"][number];
 
 export type TradeDraftHandoff =
   | { kind: "target"; asset: TradeAsset; nonce: number }

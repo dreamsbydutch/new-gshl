@@ -1,3 +1,4 @@
+import { canManageOwnTeam } from "../../src/lib/utils/domain/auth";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
@@ -15,7 +16,7 @@ export async function requireActiveUser(ctx: AuthCtx) {
 
 export async function requireOwnerOrCommissioner(ctx: AuthCtx) {
   const user = await requireActiveUser(ctx);
-  if (user.role !== "owner" && user.role !== "commissioner") {
+  if (!canManageOwnTeam(user.role)) {
     throw new Error("Forbidden");
   }
   return user;
@@ -57,16 +58,22 @@ export function requireServerSecret(
 export async function activeMarketOwner(ctx: AuthCtx) {
   const user = await requireActiveUser(ctx);
   const ownerId = user.ownerId;
-  if (!ownerId || (user.role !== "owner" && user.role !== "commissioner"))
-    return null;
+  if (!ownerId || !canManageOwnTeam(user.role)) return null;
+  const franchise = await activeOwnerFranchise(ctx, ownerId);
+  return franchise ? { ...user, ownerId, franchise } : null;
+}
+
+export async function activeOwnerFranchise(
+  ctx: AuthCtx,
+  ownerId: Id<"owners">,
+) {
   const owner = await ctx.db.get(ownerId);
   if (!owner?.isActive) return null;
   const franchises = await ctx.db
     .query("franchises")
     .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
     .collect();
-  const franchise = franchises.find((f) => f.isActive);
-  return franchise ? { ...user, ownerId, franchise } : null;
+  return franchises.find((f) => f.isActive) ?? null;
 }
 
 export async function requireMarketOwner(ctx: AuthCtx) {

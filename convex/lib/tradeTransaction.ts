@@ -194,7 +194,16 @@ export async function tradeSources(
 }
 
 /** All ownership, cap, and keeper-pick checks finish before the caller writes. */
-export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
+export async function prepareTrade(
+  ctx: Ctx,
+  request: TradeRequest,
+  // Commissioner records can describe transfers already reflected on a roster.
+  // Owner offers must match both original franchises and the sending roster.
+  offer?: {
+    proposerFranchiseId: Id<"franchises">;
+    recipientFranchiseId: Id<"franchises">;
+  },
+) {
   const ids = [...request.playerIdsA, ...request.playerIdsB];
   const pickIds = [...request.pickIdsA, ...request.pickIdsB];
   if (!ids.length && !pickIds.length)
@@ -236,6 +245,13 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
     futureSeasons,
     ownerByFranchise,
   } = source;
+  if (
+    offer &&
+    (franchiseA._id !== offer.proposerFranchiseId ||
+      franchiseB._id !== offer.recipientFranchiseId)
+  ) {
+    throw new Error("Team ownership changed. Request a new offer.");
+  }
   const teamOwner = (team: Doc<"teams">) =>
     ownerByFranchise.get(team.franchiseId)!;
   const receivingTeam = (seasonId: Id<"seasons">, ownerId: Id<"owners">) => {
@@ -270,6 +286,13 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
       throw Error(`${player.fullName} belongs to a third team`);
     if (player.gshlTeamId && ![from._id, to._id].includes(player.gshlTeamId))
       throw Error(`${player.fullName} is assigned to a third team`);
+    if (
+      offer &&
+      ((player.ownerId && player.ownerId !== teamOwner(from)) ||
+        (player.gshlTeamId && player.gshlTeamId !== from._id))
+    ) {
+      throw new Error("A player no longer belongs to the sending team.");
+    }
     const playerContracts = bounded(
       await ctx.db
         .query("contracts")
@@ -507,7 +530,9 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
   const maxContractYear = Math.max(
     ...capCheckSeasons.map((s) => s.year),
     ...[...allContracts.values()]
-      .map((c) => Number((day(c.capHitEndDate ?? c.expiryDate) ?? "").slice(0, 4)))
+      .map((c) =>
+        Number((day(c.capHitEndDate ?? c.expiryDate) ?? "").slice(0, 4)),
+      )
       .filter((y) => Number.isFinite(y) && y > 0),
   );
   for (

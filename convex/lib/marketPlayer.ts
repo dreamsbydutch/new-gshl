@@ -1,0 +1,17 @@
+import type { Doc } from "../_generated/dataModel";
+import { toNullableNumber } from "../../src/lib/utils/core/data";
+
+export function projectMarketPlayer(player: Doc<"players">) {
+  return {
+    playerId: String(player._id),
+    nhlApiId: player.nhlApiId ?? null,
+    fullName: player.fullName,
+    posGroup: player.posGroup,
+    nhlPos: player.nhlPos ?? [],
+    nhlTeam: player.nhlTeam ?? [],
+    overallRating: toNullableNumber(player.overallRating),
+    overallRank: toNullableNumber(player.overallRk),
+    seasonRating: toNullableNumber(player.seasonRating),
+    seasonRank: toNullableNumber(player.seasonRk),
+  };
+}

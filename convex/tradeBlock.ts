@@ -1,3 +1,5 @@
+import { projectMarketPlayer } from "./lib/marketPlayer";
+import { toNullableNumber } from "../src/lib/utils/core/data";
 import { v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel";
@@ -116,42 +118,8 @@ function projectCandidate(options: {
   return {
     listingId: listing ? String(listing._id) : null,
     ownerId: String(ownerId),
-    playerId: String(player._id),
-    nhlApiId: player.nhlApiId ?? null,
-    fullName: player.fullName,
-    posGroup: player.posGroup,
-    nhlPos: player.nhlPos ?? [],
-    nhlTeam: player.nhlTeam ?? [],
-    overallRating:
-      player.overallRating === null ||
-      player.overallRating === undefined ||
-      player.overallRating === ""
-        ? null
-        : Number(player.overallRating),
-    overallRank:
-      player.overallRk === null ||
-      player.overallRk === undefined ||
-      player.overallRk === ""
-        ? null
-        : Number(player.overallRk),
-    seasonRating:
-      player.seasonRating === null ||
-      player.seasonRating === undefined ||
-      player.seasonRating === ""
-        ? null
-        : Number(player.seasonRating),
-    seasonRank:
-      player.seasonRk === null ||
-      player.seasonRk === undefined ||
-      player.seasonRk === ""
-        ? null
-        : Number(player.seasonRk),
-    baseSalary:
-      player.salary === null ||
-      player.salary === undefined ||
-      player.salary === ""
-        ? null
-        : Number(player.salary),
+    ...projectMarketPlayer(player),
+    baseSalary: toNullableNumber(player.salary),
     isSignable: Boolean(player.isSignable),
     isUnderContract: Boolean(contract),
     expiryStatus: contract?.expiryStatus ?? null,
@@ -393,6 +361,28 @@ async function pickMarket(
         a.fullName.localeCompare(b.fullName),
     );
 }
+
+/** Badges need current listing IDs, without loading contracts, picks or team rosters. */
+export const listedPlayerIds = query({
+  args: { ownerId: v.optional(v.id("owners")) },
+  handler: async (ctx, { ownerId }) => {
+    await requireMarketOwner(ctx);
+    const entries = ctx.db.query("tradeBlockEntries");
+    const rows = ownerId
+      ? await entries
+          .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
+          .collect()
+      : await entries.collect();
+    const ids = await Promise.all(
+      rows.map(async ({ playerId, ownerId }) => {
+        if (!playerId) return null;
+        const player = await ctx.db.get(playerId);
+        return player?.ownerId === ownerId ? String(playerId) : null;
+      }),
+    );
+    return ids.filter((id) => id !== null);
+  },
+});
 
 export const market = query({
   args: { includePicks: v.optional(v.boolean()) },
