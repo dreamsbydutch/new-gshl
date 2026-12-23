@@ -18,7 +18,7 @@ function fixture() {
     .slice(0, 10);
   const tables: Record<string, Row[]> = {};
   function put(table: string, id: string, fields: Record<string, unknown>) {
-    const row = { _id: id, ...fields };
+    const row: Row = { _id: id, ...fields };
     (tables[table] ??= []).push(row);
     return row;
   }
