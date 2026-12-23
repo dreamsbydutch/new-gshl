@@ -12,8 +12,9 @@ NHL stats default to the latest season with data. Choosing an earlier year
 changes only the stat columns. A dash means no recorded value for that season.
 Owners see players with at least one affordable term by default. Clear **Fits
 my cap** to include players over budget. Use the roster tiles to filter by
-position, or the compact buttons when there are no tiles. Review a
-one-, two-, or three-year binding offer at 125% of salary before confirming.
+position, or the compact buttons when there are no tiles. Select **Offer** to
+replace that player's stats with the term picker and offer review. Choose one,
+two, or three years at 125% of salary. **Close** restores the stats.
 The first offer starts a shared seven-day matching period. Expand active
 negotiations to see deadlines, competing offers, and odds.
 

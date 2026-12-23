@@ -1,7 +1,7 @@
 "use client";
 
 import { useUfaMarketStats } from "@gshl-hooks/features/useUfaData";
-import { Fragment, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Search } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
@@ -47,7 +47,23 @@ export function UfaMarket({
   const [search, setSearch] = useState("");
   const [affordable, setAffordable] = useState(true);
   const [limit, setLimit] = useState(50);
+  const viewport = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const offerCell = useRef<HTMLTableCellElement>(null);
+  useLayoutEffect(() => {
+    const scroller = viewport.current;
+    const cell = offerCell.current;
+    const player = cell?.parentElement?.firstElementChild;
+    if (
+      !scroller ||
+      !cell ||
+      !player ||
+      scroller.scrollWidth <= scroller.clientWidth
+    )
+      return;
+    scroller.scrollLeft +=
+      cell.getBoundingClientRect().left - player.getBoundingClientRect().right;
+  }, [expanded]);
   const goalies = positions.includes("G");
   const stats = ufaMarketStats(goalies);
   const [requested, setSort] = useState<UfaMarketSort>({
@@ -164,7 +180,10 @@ export function UfaMarket({
           No UFAs match these filters.
         </p>
       ) : (
-        <div className={t.wrapper}>
+        <div
+          ref={viewport}
+          className={cn(t.wrapper, "[container-type:inline-size]")}
+        >
           <table
             aria-label="Available unrestricted free agents"
             className="w-full whitespace-nowrap text-center text-xs tabular-nums"
@@ -225,111 +244,108 @@ export function UfaMarket({
             </thead>
             <tbody>
               {rows.slice(0, limit).map((player) => {
-                const open = expanded === player.id;
+                const open = owner && expanded === player.id;
                 return (
-                  <Fragment key={player.id}>
-                    <tr className="group border-t hover:bg-slate-50">
-                      <th
-                        scope="row"
+                  <tr
+                    key={player.id}
+                    className="group border-t hover:bg-slate-50"
+                  >
+                    <th
+                      scope="row"
+                      className={cn(
+                        t.td,
+                        "sticky left-0 z-10 bg-white text-left group-hover:bg-slate-50",
+                      )}
+                    >
+                      <div
                         className={cn(
-                          t.td,
-                          "sticky left-0 bg-white text-left group-hover:bg-slate-50",
+                          t.playerName,
+                          "w-28 whitespace-normal sm:w-44",
                         )}
                       >
-                        <div
-                          className={cn(
-                            t.playerName,
-                            "w-28 whitespace-normal sm:w-44",
-                          )}
-                        >
-                          <PlayerProfileTrigger
-                            playerId={player.id}
-                            name={player.fullName}
+                        <PlayerProfileTrigger
+                          playerId={player.id}
+                          name={player.fullName}
+                        />
+                      </div>
+                      <div className={t.playerMeta}>
+                        <NHLLogo
+                          team={
+                            player.nhlTeamLogoUrl
+                              ? {
+                                  name: player.nhlTeam,
+                                  logoUrl: player.nhlTeamLogoUrl,
+                                }
+                              : undefined
+                          }
+                          size={t.nhlLogoSize}
+                          className="mx-0"
+                        />
+                        {player.nhlTeam}{" "}
+                        {player.positions.join("/") || player.positionGroup}
+                      </div>
+                    </th>
+                    <td className={cn(t.tdBorder, "font-semibold")}>
+                      {formatMoney(player.salary)}
+                    </td>
+                    <td className={t.tdBorder}>
+                      <span
+                        className={cn(
+                          t.ratingBadge,
+                          playerRatingTier(player.overallRank)?.subtle,
+                        )}
+                      >
+                        {player.overallRating
+                          ? formatNumber(player.overallRating, 2)
+                          : "\u2014"}
+                      </span>
+                    </td>
+                    {open ? (
+                      <td
+                        ref={offerCell}
+                        colSpan={stats.length}
+                        className="whitespace-normal border-l border-slate-200 bg-slate-50 py-1.5 text-left"
+                      >
+                        <div className="sticky left-32 mx-2 w-[clamp(7rem,calc(100cqw-14rem),32rem)] max-w-full sm:left-52 sm:w-[clamp(7rem,calc(100cqw-19rem),32rem)]">
+                          <UfaOfferForm
+                            player={player}
+                            preview={preview}
+                            variant="inline"
                           />
                         </div>
-                        <div className={t.playerMeta}>
-                          <NHLLogo
-                            team={
-                              player.nhlTeamLogoUrl
-                                ? {
-                                    name: player.nhlTeam,
-                                    logoUrl: player.nhlTeamLogoUrl,
-                                  }
-                                : undefined
-                            }
-                            size={t.nhlLogoSize}
-                            className="mx-0"
-                          />
-                          {player.nhlTeam}{" "}
-                          {player.positions.join("/") || player.positionGroup}
-                        </div>
-                      </th>
-                      <td className={cn(t.tdBorder, "font-semibold")}>
-                        {formatMoney(player.salary)}
                       </td>
-                      <td className={t.tdBorder}>
-                        <span
-                          className={cn(
-                            t.ratingBadge,
-                            playerRatingTier(player.overallRank)?.subtle,
-                          )}
-                        >
-                          {player.overallRating
-                            ? formatNumber(player.overallRating, 2)
-                            : "\u2014"}
-                        </span>
-                      </td>
-                      {stats.map((key) => (
+                    ) : (
+                      stats.map((key) => (
                         <td key={key} className={cn(t.tdBorder, t.statValue)}>
                           {formatUfaStat(player.stats, key)}
                         </td>
-                      ))}
-                      {owner && (
-                        <td className={t.stickyTd}>
-                          <button
-                            type="button"
-                            aria-expanded={open}
-                            aria-label={
-                              (open ? "Close offer for " : "View offer for ") +
-                              player.fullName
-                            }
-                            className="min-h-11 rounded-md border px-2 text-xs font-semibold enabled:hover:bg-slate-100"
-                            onClick={() => setExpanded(open ? null : player.id)}
-                          >
-                            {open
-                              ? "Close"
-                              : player.existingOffer
-                                ? "Submitted"
-                                : player.canOffer
-                                  ? "Offer"
-                                  : player.affordableTerms.length
-                                    ? "Pending"
-                                    : "Over cap"}
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                    {owner && open && (
-                      <tr>
-                        <td
-                          colSpan={columns.length + 1}
-                          className="border-t bg-slate-50"
-                        >
-                          <div className="sticky left-0 w-[min(85vw,24rem)] whitespace-normal p-3 text-left">
-                            <p className="mb-2 font-semibold">
-                              {player.fullName} &middot;{" "}
-                              {formatMoney(player.salary)} per year
-                            </p>
-                            <UfaOfferForm
-                              preview={preview}
-                              player={player}
-                              variant="card"
-                            />
-                          </div>
-                        </td>
-                      </tr>
+                      ))
                     )}
-                  </Fragment>
+                    {owner && (
+                      <td className={t.stickyTd}>
+                        <button
+                          type="button"
+                          aria-expanded={open}
+                          aria-label={
+                            (open ? "Close offer for " : "View offer for ") +
+                            player.fullName
+                          }
+                          className="min-h-11 rounded-md border px-2 text-xs font-semibold enabled:hover:bg-slate-100"
+                          onClick={() => setExpanded(open ? null : player.id)}
+                        >
+                          {open
+                            ? "Close"
+                            : player.existingOffer
+                              ? "Submitted"
+                              : player.canOffer
+                                ? "Offer"
+                                : player.affordableTerms.length
+                                  ? "Pending"
+                                  : "Over cap"}
+                        </button>
+                      </td>
+                    )}
+                  </tr>
                 );
               })}
             </tbody>

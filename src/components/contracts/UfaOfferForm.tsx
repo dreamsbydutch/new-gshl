@@ -16,21 +16,26 @@ export function UfaOfferForm({
 }: {
   player: UfaFreeAgentView;
   preview?: boolean;
-  variant?: "card" | "table";
+  variant?: "inline" | "table";
 }) {
   const firstAffordableTerm = player.affordableTerms[0] ?? 1;
   const [years, setYears] = useState<number>(firstAffordableTerm);
   const [message, setMessage] = useState<string | null>(null);
   const [isReviewing, setIsReviewing] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const termRef = useRef<HTMLSelectElement>(null);
   const reviewButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const wasReviewingRef = useRef(false);
   const fieldId = useId();
   const helperId = useId();
   const confirmationId = useId();
-  const isCard = variant === "card";
+  const inline = variant === "inline";
+  useEffect(() => {
+    if (inline) termRef.current?.focus({ preventScroll: true });
+  }, [inline]);
   const mutation = useSubmitUfaOffer({
     onSuccess: () => {
       setIsReviewing(false);
@@ -57,12 +62,13 @@ export function UfaOfferForm({
     if (isSubmitted) {
       statusRef.current?.focus();
     } else if (isReviewing) {
-      confirmButtonRef.current?.focus();
+      if (preview) cancelButtonRef.current?.focus();
+      else confirmButtonRef.current?.focus();
     } else if (wasReviewingRef.current && !isSubmitted) {
       reviewButtonRef.current?.focus();
     }
     wasReviewingRef.current = isReviewing;
-  }, [isReviewing, isSubmitted]);
+  }, [isReviewing, isSubmitted, preview]);
   const helperText =
     message ??
     player.disabledReason ??
@@ -78,7 +84,7 @@ export function UfaOfferForm({
         role="status"
         className={cn(
           "rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-left text-xs text-emerald-900",
-          isCard ? "w-full" : "min-w-[12rem]",
+          inline ? "w-full" : "min-w-[12rem]",
         )}
       >
         <p className="flex items-center gap-2 font-bold">
@@ -98,15 +104,23 @@ export function UfaOfferForm({
     <div
       className={cn(
         "text-left",
-        isCard ? "w-full" : "w-max min-w-[12rem] max-w-[16rem]",
+        inline ? "w-full" : "w-max min-w-[12rem] max-w-[16rem]",
       )}
       aria-busy={mutation.isPending || undefined}
     >
       {isReviewing ? (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+        <div
+          className={cn(
+            "rounded-lg border border-amber-300 bg-amber-50",
+            inline ? "flex flex-wrap items-center gap-2 p-2" : "p-3",
+          )}
+        >
           <p
             id={confirmationId}
-            className="text-xs leading-snug text-amber-950"
+            className={cn(
+              "text-xs leading-snug text-amber-950",
+              inline && "min-w-0 flex-[1_1_14rem]",
+            )}
           >
             Submit a binding {years}-year offer to{" "}
             <span className="font-bold">
@@ -118,9 +132,15 @@ export function UfaOfferForm({
             at <span className="font-bold">{formatMoney(player.salary)}</span>{" "}
             per season? This salary is reserved while the offer is pending.
           </p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div
+            className={cn(
+              "gap-2",
+              inline ? "flex flex-wrap" : "mt-3 grid grid-cols-2",
+            )}
+          >
             <Button
               type="button"
+              ref={cancelButtonRef}
               variant="outline"
               className="min-h-11 px-2"
               disabled={mutation.isPending}
@@ -165,19 +185,16 @@ export function UfaOfferForm({
         <div
           className={cn(
             "gap-2",
-            isCard ? "grid sm:grid-cols-2" : "flex items-center",
+            inline ? "flex flex-wrap items-center" : "flex items-center",
           )}
         >
-          <label htmlFor={fieldId} className="min-w-0">
-            <span
-              className={cn(
-                "mb-1 block text-xs font-semibold text-muted-foreground",
-                !isCard && "sr-only",
-              )}
-            >
-              Contract term
-            </span>
+          <label
+            htmlFor={fieldId}
+            className={cn("min-w-0", inline && "flex-[0_1_7rem]")}
+          >
+            <span className="sr-only">Contract term</span>
             <select
+              ref={termRef}
               id={fieldId}
               aria-describedby={helperId}
               value={years}
@@ -189,7 +206,7 @@ export function UfaOfferForm({
               }}
               className={cn(
                 "min-h-10 rounded-md border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-                isCard ? "w-full" : "w-24",
+                inline ? "w-full" : "w-24",
               )}
             >
               {[1, 2, 3].map((term) => (
@@ -219,7 +236,9 @@ export function UfaOfferForm({
             }}
             className={cn(
               "min-h-10 px-3 text-sm font-bold leading-tight",
-              isCard ? "whitespace-normal" : "whitespace-nowrap",
+              inline
+                ? "flex-[1_1_7rem] whitespace-normal"
+                : "whitespace-nowrap",
             )}
             aria-describedby={helperId}
             aria-label={`Review binding offer for ${player.fullName}`}
@@ -236,7 +255,8 @@ export function UfaOfferForm({
         aria-live="polite"
         role={message ? (isSubmitted ? "status" : "alert") : undefined}
         className={cn(
-          "mt-2 text-xs leading-snug",
+          "text-xs leading-snug",
+          inline ? "mt-0.5" : "mt-2",
           isSubmitted
             ? "text-emerald-700"
             : message
