@@ -29,6 +29,7 @@ import {
   setTradeTargetHandoff,
 } from "@gshl-hooks/features/useTradeDraftHandoff";
 import { recordBookAwardPlayerIds } from "@gshl-utils/features/team-record-book";
+import { toggleWaiverPosition } from "@gshl-utils/features/waivers";
 import { getOwnerTeamIds, resolveSalaryCapSeason } from "@gshl-utils";
 import { isRosterSigningWindowOpen } from "@gshl-utils/features/roster-signing-window";
 import { resolveUfaSigningSeason } from "@gshl-utils/features/ufa-deadline";
@@ -152,13 +153,16 @@ const TeamSeasonsHistory = dynamic(
 
 export function LockerRoomContent() {
   const { session } = useAuthSession();
-  const [selectedMarketPositions, setSelectedMarketPositions] = useState<
-    MarketPositionSlot[]
-  >([]);
+  const blockPositions = useState<MarketPositionSlot[]>([]);
+  const waiverPositions = useState<MarketPositionSlot[]>([]);
+  const { selectedLockerRoomType: storedView, selectedOwnerId } = useNav();
+  const [selectedMarketPositions, setSelectedMarketPositions] =
+    storedView === "waivers" ? waiverPositions : blockPositions;
   const lockerRoomNav = useLockerRoomContextNavigation(false);
 
   function toggleMarketPosition(slot: MarketPositionSlot) {
     setSelectedMarketPositions((current) => {
+      if (storedView === "waivers") return toggleWaiverPosition(current, slot);
       const next = current.includes(slot)
         ? current.filter((item) => item !== slot)
         : [...current, slot];
@@ -171,7 +175,6 @@ export function LockerRoomContent() {
   const showRosterSalaries = isRosterSigningWindowOpen(
     resolveUfaSigningSeason(seasons),
   );
-  const { selectedLockerRoomType: storedView, selectedOwnerId } = useNav();
   const selectedLockerRoomType =
     storedView === "overview" ? "roster" : storedView;
   const isOpenMarketView =

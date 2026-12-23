@@ -10,6 +10,7 @@ import {
   enrichWaiverPlayerTeams,
   filterWaiverPlayers,
   nextWaiverSort,
+  toggleWaiverPosition,
   waiverColumns,
   indexWeeklySchedule,
   sortWaiverPlayers,
@@ -44,7 +45,7 @@ const sample: WaiverPlayer[] = [
 
 void test("waiver helpers filter by position and query and sort by overall or active period rating", () => {
   assert.deepEqual(
-    filterWaiverPlayers(sample, { position: "D" }).map((p) => p.playerId),
+    filterWaiverPlayers(sample, { positions: ["D"] }).map((p) => p.playerId),
     ["p2"],
   );
   assert.deepEqual(
@@ -159,6 +160,42 @@ void test("weekly schedule helper builds Monday-Sunday dates, counts remaining g
   );
 });
 
+void test("Waivers defaults to skaters and switches exclusively between skaters and goalies", () => {
+  const goalie: WaiverPlayer = {
+    ...sample[0]!,
+    playerId: "p3",
+    fullName: "A Goalie",
+    posGroup: "G",
+    nhlPos: ["G"],
+  };
+  const players = [...sample, goalie];
+  assert.deepEqual(filterWaiverPlayers(players), sample);
+  assert.deepEqual(filterWaiverPlayers(players, { query: "goalie" }), []);
+  const skaters = toggleWaiverPosition(["LW"], "D");
+  assert.deepEqual(skaters, ["LW", "D"]);
+  assert.deepEqual(
+    filterWaiverPlayers(players, { positions: skaters }),
+    sample,
+  );
+  const goalies = toggleWaiverPosition(skaters, "G");
+  assert.deepEqual(goalies, ["G"]);
+  assert.deepEqual(filterWaiverPlayers(players, { positions: goalies }), [
+    goalie,
+  ]);
+  assert.deepEqual(filterWaiverPlayers(players, { positions: ["G", "D"] }), [
+    goalie,
+  ]);
+  assert.deepEqual(toggleWaiverPosition(goalies, "G"), []);
+  for (const slot of ["C", "LW", "RW", "D"] as const) {
+    assert.deepEqual(toggleWaiverPosition(goalies, slot), [slot]);
+  }
+  assert.deepEqual(toggleWaiverPosition(skaters, "LW"), ["D"]);
+  assert.equal(waiverColumns().includes("SV%"), false);
+  assert.equal(waiverColumns(skaters).includes("HIT"), true);
+  assert.equal(waiverColumns(goalies).includes("HIT"), false);
+  assert.equal(waiverColumns(goalies).includes("SV%"), true);
+});
+
 void test("waiver columns sort independently, with missing and inapplicable stats last", () => {
   const goalie: WaiverPlayer = {
     ...sample[0]!,
@@ -189,7 +226,4 @@ void test("waiver columns sort independently, with missing and inapplicable stat
   assert.equal(ids(nextWaiverSort("SV%"))[0], "p3");
   assert.equal(nextWaiverSort("GAA").direction, "ascending");
   assert.deepEqual(ids(nextWaiverSort("name")), ["p2", "p3", "p1"]);
-  assert.equal(waiverColumns(players).length, 14);
-  assert.equal(waiverColumns([goalie]).includes("HIT"), false);
-  assert.equal(waiverColumns(sample).includes("SV%"), false);
 });

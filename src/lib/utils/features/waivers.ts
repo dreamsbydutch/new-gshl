@@ -3,7 +3,6 @@ import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import type { TradeRatingLookup } from "@gshl-lib/types/trades";
 import type {
   WaiverPlayer,
-  WaiverPositionFilter,
   WaiverScheduleDay,
   WaiverSortKey,
   WaiverSort,
@@ -21,13 +20,21 @@ import {
 } from "./roster-categories";
 import { matchesMarketPositions } from "./team-market-snapshot";
 
+export function toggleWaiverPosition(
+  current: readonly MarketPositionSlot[],
+  slot: MarketPositionSlot,
+): MarketPositionSlot[] {
+  if (slot === "G") return current.includes("G") ? [] : ["G"];
+  if (current.includes("G")) return [slot];
+  return current.includes(slot)
+    ? current.filter((position) => position !== slot)
+    : [...current, slot];
+}
+
 export function waiverColumns(
-  players: readonly WaiverPlayer[],
+  positions: readonly MarketPositionSlot[] = [],
 ): readonly WaiverStat[] {
-  if (!players.some((player) => player.posGroup === "G")) return categories;
-  return players.some((player) => player.posGroup !== "G")
-    ? [...categories, ...goalieCategories]
-    : goalieCategories;
+  return positions.includes("G") ? goalieCategories : categories;
 }
 
 export function nextWaiverSort(
@@ -152,19 +159,15 @@ export function filterWaiverPlayers(
   players: readonly WaiverPlayer[],
   options: {
     query?: string;
-    position?: WaiverPositionFilter;
     positions?: readonly MarketPositionSlot[];
   } = {},
 ): WaiverPlayer[] {
   const query = options.query?.trim().toLowerCase() ?? "";
-  const position = options.position ?? "all";
-  const positions = options.positions;
+  const positions = options.positions ?? [];
+  const goaliesOnly = positions.includes("G");
   return players.filter((player) => {
-    if (positions?.length) {
-      if (!matchesMarketPositions(player, positions)) return false;
-    } else if (position !== "all" && player.posGroup !== position) {
-      return false;
-    }
+    if ((player.posGroup === "G") !== goaliesOnly) return false;
+    if (!goaliesOnly && !matchesMarketPositions(player, positions)) return false;
     if (!query) return true;
     const haystack = [
       player.fullName,

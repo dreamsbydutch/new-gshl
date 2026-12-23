@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Plus, Search } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
@@ -265,9 +265,26 @@ export function WaiverWireTable({
   );
   const sorting = { sort, onSort };
   const showSchedule = scheduleDays.length > 0;
+  const scrollArea = useRef<HTMLDivElement>(null);
+  const [compactNames, setCompactNames] = useState(false);
+
+  useEffect(() => {
+    const root = scrollArea.current;
+    // The header keeps scrolling even when the player cells become sticky.
+    const header = root?.querySelector("thead th");
+    if (!root || !header || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry) setCompactNames(!entry.isIntersecting);
+      },
+      { root },
+    );
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <div className={t.wrapper}>
+    <div ref={scrollArea} className={t.wrapper}>
       <table className="w-full min-w-[740px] border-collapse text-left text-xs">
         <caption className="sr-only">
           Available waiver players with talent, performance stats, weekly
@@ -325,7 +342,7 @@ export function WaiverWireTable({
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200">
+        <tbody className="divide-y divide-slate-200 max-sm:[&_td:not(:first-child)]:pt-3.5">
           {players.map((player) => {
             const playerNhlAbbr = getPlayerNhlAbbreviation(
               player.nhlTeam,
@@ -351,7 +368,9 @@ export function WaiverWireTable({
                 <td
                   className={cn(
                     t.td,
-                    "bg-white group-hover:bg-slate-50 sm:sticky sm:left-0 sm:z-10 sm:shadow-[2px_0_3px_-2px_#94a3b8]",
+                    "sm:sticky sm:left-0 sm:z-10 sm:bg-white sm:shadow-[2px_0_3px_-2px_#94a3b8] sm:group-hover:bg-slate-50",
+                    compactNames &&
+                      "max-sm:pointer-events-none max-sm:sticky max-sm:left-0 max-sm:z-[1] max-sm:bg-transparent",
                   )}
                 >
                   <div className="min-w-0">
@@ -359,9 +378,25 @@ export function WaiverWireTable({
                       <PlayerProfileTrigger
                         playerId={player.playerId}
                         name={player.fullName}
-                      />
+                      >
+                        <span
+                          className={compactNames ? "max-sm:invisible" : undefined}
+                        >
+                          {player.fullName}
+                        </span>
+                        {compactNames && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-auto absolute left-1 top-0.5 max-w-[calc(100%-0.5rem)] truncate text-[9px] font-semibold leading-[11px] text-slate-600 sm:hidden"
+                          >
+                            {player.fullName}
+                          </span>
+                        )}
+                      </PlayerProfileTrigger>
                     </div>
-                    <div className={t.playerMeta}>
+                    <div
+                      className={cn(t.playerMeta, compactNames && "max-sm:invisible")}
+                    >
                       <NHLLogo
                         team={findNhlTeamByAbbreviation(
                           nhlTeams,

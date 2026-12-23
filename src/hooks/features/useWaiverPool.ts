@@ -90,7 +90,7 @@ export function useWaiverPool(
       }),
     [enrichedPlayers, search, selectedPositions],
   );
-  const columns = useMemo(() => waiverColumns(base), [base]);
+  const columns = waiverColumns(selectedPositions);
   const sort = useMemo(() => {
     const key = requestedSort.key;
     if (
