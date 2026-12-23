@@ -4,6 +4,7 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import { CircleDollarSign } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerInjuryBadge } from "@gshl-components/player/PlayerInjuryBadge";
+import { PlayerTradeBlockBadge } from "@gshl-components/player/PlayerTradeBlockBadge";
 import type { Contract, NHLTeam, Player } from "@gshl-types";
 import {
   cn,
@@ -48,7 +49,7 @@ export function RosterPlayerCard({
 
   return (
     <div className={cn("grid grid-cols-2 px-2 text-center", className)}>
-      <div className="col-span-3 text-sm">
+      <div className="col-span-3 flex min-w-0 items-center justify-center gap-1 text-sm">
         <PlayerProfileTrigger
           playerId={player.id}
           name={player.fullName}
@@ -56,13 +57,14 @@ export function RosterPlayerCard({
         />
         {isUnderContract && (
           <span
-            className="ml-1 inline-block align-middle text-emerald-700"
+            className="inline-block shrink-0 align-middle text-emerald-700"
             title="Under contract"
           >
             <CircleDollarSign className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="sr-only">Under contract</span>
           </span>
         )}
+        <PlayerTradeBlockBadge playerId={player.id} />
         <PlayerInjuryBadge name={player.fullName} teams={player.nhlTeam} />
       </div>
       <div className="text-2xs">{player.nhlPos?.toString() ?? ""}</div>

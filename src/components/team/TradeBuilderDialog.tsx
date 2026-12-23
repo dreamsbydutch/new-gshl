@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, Check, Search, X } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
+import { TradeBlockIcon } from "@gshl-components/player/PlayerTradeBlockBadge";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import { useTradePartnerAssets } from "@gshl-hooks";
 import { useTradeBuilder } from "@gshl-hooks/features/useTradeBuilder";
@@ -431,8 +432,9 @@ export function TradeBuilderView({
                           key={tradeAssetId(asset)}
                           className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
                         >
-                          <div className="font-medium text-slate-900">
+                          <div className="flex items-center gap-1 font-medium text-slate-900">
                             {asset.fullName}
+                            {isTradePlayer(asset) && asset.listingId && <TradeBlockIcon />}
                           </div>
                           {isTradePlayer(asset) && asset.isUnderContract && (
                             <div className="text-xs text-slate-600">
@@ -559,7 +561,8 @@ export function TradeBuilderView({
                     <span className="min-w-0 flex-1 font-medium">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span>{row.fullName}</span>
-                        {row.listingId && (
+                        {player?.listingId && <TradeBlockIcon />}
+                        {!player && row.listingId && (
                           <span className="rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-semibold text-blue-800">
                             On block
                           </span>

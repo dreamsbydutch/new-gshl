@@ -2,9 +2,13 @@
 import { test } from "node:test";
 import { createRequire } from "node:module";
 import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { Player } from "@gshl-types";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 import type * as TradeBlockModule from "../src/components/team/TradeBlock";
+import type * as TradeBadgeModule from "../src/components/player/PlayerTradeBlockBadge";
+import type * as RosterCardModule from "../src/components/team/roster/RosterPlayerCard";
 import type * as WaiverModule from "../src/components/team/WaiverWire";
 import { indexRosterRatings } from "../src/lib/utils/features/roster-categories";
 import { sortWaiverPlayers } from "../src/lib/utils/features/waivers";
@@ -34,6 +38,34 @@ const { imageConfigDefault } = loadComponent(
 const { TradeListingRows } = loadComponent(
   "../src/components/team/TradeBlock.tsx",
 ) as typeof TradeBlockModule;
+
+void test("roster trade icons follow the listed player ID independently of contracts", () => {
+  const { TradeBlockPlayerIds } = loadComponent(
+    "../src/components/player/PlayerTradeBlockBadge.tsx",
+  ) as typeof TradeBadgeModule;
+  const { RosterPlayerCard } = loadComponent(
+    "../src/components/team/roster/RosterPlayerCard.tsx",
+  ) as typeof RosterCardModule;
+  const render = (id: string, signed: boolean, listed: string[]) =>
+    renderToStaticMarkup(
+      React.createElement(
+        TradeBlockPlayerIds.Provider,
+        { value: new Set(listed) },
+        React.createElement(RosterPlayerCard, {
+          player: { id, fullName: "Alex Smith", nhlTeam: [] } as Player,
+          isUnderContract: signed,
+          showSalaries: false,
+          nhlTeamByAbbr: new Map(),
+        }),
+      ),
+    );
+  const both = render("one", true, ["one"]);
+  assert.match(both, /title="Under contract"/);
+  assert.match(both, /title="On the trade block"/);
+  assert.match(render("one", false, ["one"]), /On the trade block/);
+  assert.doesNotMatch(render("two", true, ["one"]), /On the trade block/);
+  assert.doesNotMatch(render("one", true, []), /On the trade block/);
+});
 
 void test("waiver stat headers expose the active sort and select individual stats", () => {
   const { WaiverWireTable } = loadComponent(
@@ -677,6 +709,10 @@ void test("trade builder lets owners pick players and picks from both teams befo
     assert.match(allText, /Auston Matthews/);
     assert.match(allText, /2027-28 · Round 2 · TOR/);
     assert.match(allText, /Cale Makar/);
+    assert.equal(
+      renderer.root.findAllByProps({ title: "On the trade block" }).length,
+      1,
+    );
     assert.match(allText, /2027-28 · Round 1 · COL/);
   } finally {
     act(() => renderer?.unmount());

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import { TradeBlockIcon } from "@gshl-components/player/PlayerTradeBlockBadge";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import {
   useNHLTeams,
@@ -510,11 +511,7 @@ function PlayerPickRow({
             <span className="truncate text-xs font-semibold text-slate-900 sm:text-sm">
               {player.fullName}
             </span>
-            {player.listingId && (
-              <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.25 text-[10px] font-semibold text-amber-800">
-                Block
-              </span>
-            )}
+            {player.listingId && <TradeBlockIcon />}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
             <span>{player.nhlPos.join("/") || player.posGroup}</span>
@@ -738,11 +735,12 @@ function TradePackagePanel({
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold leading-snug text-slate-900">
+                        <div className="flex min-w-0 items-center gap-1 text-sm font-semibold leading-snug text-slate-900">
                           <PlayerProfileTrigger
                             playerId={asset.playerId}
                             name={asset.fullName}
                           />
+                          {asset.listingId && <TradeBlockIcon />}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
                           <span className="font-medium">

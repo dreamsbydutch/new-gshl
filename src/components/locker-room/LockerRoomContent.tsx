@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { LockerRoomHeader } from "@gshl-components/team/LockerRoomHeader";
+import { TradeBlockPlayerIds } from "@gshl-components/player/PlayerTradeBlockBadge";
+import { useTradeBlockPlayerIds } from "@gshl-hooks/features/useTradeBlockBoard";
 import { OpenMarketTradeOffers } from "@gshl-components/team/OpenMarketTradeOffers";
 import { TeamMarketSnapshot } from "@gshl-components/team/TeamMarketSnapshot";
 import {
@@ -208,6 +210,19 @@ export function LockerRoomContent() {
     (team) => team.seasonId === (currentTeam?.seasonId ?? contextSeason?.id),
   );
   const isInactiveOwner = Boolean(currentTeam && !currentTeam.ownerIsActive);
+  const canSeeListings = session?.user.status === "active";
+  const listedPlayerIds = useTradeBlockPlayerIds({
+    rosterOwnerId:
+      canSeeListings && !isInactiveOwner &&
+      (selectedLockerRoomType === "roster" || selectedLockerRoomType === "salary")
+        ? currentTeam?.ownerId
+        : undefined,
+    showMarket: canSeeListings && isOpenMarketView,
+    includePicks:
+      selectedLockerRoomType === "tradeBlock" ||
+      selectedLockerRoomType === "myBlock" ||
+      selectedLockerRoomType === "makeTrade",
+  });
   const lastTeamSeason = seasons.find(
     (season) => season.id === currentTeam?.seasonId,
   );
@@ -371,7 +386,7 @@ export function LockerRoomContent() {
     );
   }
   return (
-    <>
+    <TradeBlockPlayerIds.Provider value={listedPlayerIds}>
       <LockerRoomHeader
         selectable
         currentTeam={currentTeam}
@@ -565,6 +580,6 @@ export function LockerRoomContent() {
           seasons={seasons}
         />
       )}
-    </>
+    </TradeBlockPlayerIds.Provider>
   );
 }

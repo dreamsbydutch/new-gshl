@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useTradeBlockMarket } from "../main/useTradeBlock";
+import { useTradeBlockMarket, useTradePartnerAssets } from "../main/useTradeBlock";
 import { useNHLResource } from "../main/useNHL";
 import { useSeasonNhlStats } from "../main/usePlayerStats";
 import {
@@ -11,6 +11,25 @@ import {
 } from "@gshl-utils/features/roster-categories";
 
 import type { TradeAsset } from "@gshl-lib/types/trades";
+
+export function useTradeBlockPlayerIds({
+  rosterOwnerId,
+  showMarket,
+  includePicks,
+}: {
+  rosterOwnerId?: string | null;
+  showMarket: boolean;
+  includePicks: boolean;
+}) {
+  // Roster and salary views only need one owner. Market views share the board query.
+  const roster = useTradePartnerAssets(rosterOwnerId);
+  const market = useTradeBlockMarket(showMarket, includePicks);
+  const players = showMarket ? market.data?.listings : roster.data?.players;
+  return useMemo(
+    () => new Set(players?.filter((p) => p.listingId).map((p) => p.playerId)),
+    [players],
+  );
+}
 
 export function useTradeBlockBoard(seasonId: string, loadRatings: boolean) {
   const market = useTradeBlockMarket(true, true);

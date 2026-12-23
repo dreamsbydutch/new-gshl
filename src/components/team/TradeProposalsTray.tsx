@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import { PlayerTradeBlockBadge } from "@gshl-components/player/PlayerTradeBlockBadge";
 import type {
   TradeProposalAssetDetail,
   TradeProposalItem,
@@ -168,7 +169,7 @@ export function TradeProposalAssetList({
                   <div className="min-w-0 flex-1">
                     <div
                       className={cn(
-                        "truncate font-semibold leading-snug text-slate-900",
+                        "flex min-w-0 items-center gap-1 font-semibold leading-snug text-slate-900",
                         compact ? "text-xs" : "text-[13px]",
                       )}
                     >
@@ -176,6 +177,7 @@ export function TradeProposalAssetList({
                         playerId={asset.id}
                         name={asset.fullName}
                       />
+                      <PlayerTradeBlockBadge playerId={asset.id} />
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-slate-600">
                       <span className="font-medium">

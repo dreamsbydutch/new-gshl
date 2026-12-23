@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import { PlayerTradeBlockBadge } from "@gshl-components/player/PlayerTradeBlockBadge";
 import type {
   MarketPositionGroup,
   MarketPositionSlot,
@@ -354,6 +355,7 @@ export function TeamMarketSnapshot({
                               $
                             </span>
                           )}
+                          <PlayerTradeBlockBadge playerId={player.id} />
                         </span>
                       );
                     })
