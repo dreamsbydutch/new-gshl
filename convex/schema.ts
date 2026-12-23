@@ -503,21 +503,24 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_ownerId", ["ownerId"]),
 
-  seasons: table({
-    nhlOnly: v.optional(v.boolean()),
-    year: stringValue,
-    name: stringValue,
-    categories: stringArray,
-    rosterSpots: stringArray,
-    startDate: dateOnlyValue,
-    endDate: dateOnlyValue,
-    isActive: boolValue,
-    usesLegacyTies: boolValue,
-    signingEndDate: dateOnlyValue,
-    draftStartAt: timestampValue,
-    createdAt: timestampValue,
-    updatedAt: timestampValue,
-  }).index("by_draftStartAt", ["draftStartAt"]),
+  seasons: table(
+    {
+      nhlOnly: v.optional(v.boolean()),
+      year: stringValue,
+      name: stringValue,
+      categories: stringArray,
+      rosterSpots: stringArray,
+      startDate: dateOnlyValue,
+      endDate: dateOnlyValue,
+      isActive: boolValue,
+      usesLegacyTies: boolValue,
+      signingEndDate: dateOnlyValue,
+      draftStartAt: timestampValue,
+      createdAt: timestampValue,
+      updatedAt: timestampValue,
+    },
+    ["year"],
+  ).index("by_draftStartAt", ["draftStartAt"]),
 
   conferences: table({
     name: stringValue,

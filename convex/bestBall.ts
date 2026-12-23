@@ -15,7 +15,11 @@ import { calculateOddsForGroup } from "./ufa";
 import { loadUfaOddsData } from "./ufaOdds";
 import { getPlayerNhlAbbreviation } from "../src/lib/utils/domain/player";
 import { selectUfaOffer } from "../src/lib/utils/features/ufa";
-import { utcTimestampToDateKey } from "./lib/timestamps";
+import {
+  buyoutTerms,
+  transferableContractKind,
+} from "../src/lib/utils/domain/contracts";
+import { toUtcTimestamp, utcTimestampToDateKey } from "./lib/timestamps";
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import { MatchupType } from "../src/lib/utils/domain/constants";
 import type { PlayerPositionGroup, RosterPosition } from "../src/lib/types";
@@ -121,6 +125,7 @@ async function load(ctx: QueryCtx, teamId: TeamId, day: string) {
   const adds = entries.filter((e) => e.change.kind === "waiver").length;
   return {
     team,
+    seasonYear: Number(season.year),
     teamId,
     ownerId: franchise.ownerId,
     owned,
@@ -452,8 +457,80 @@ export const waiverCards = query({
   },
 });
 
-async function release(ctx: MutationCtx, state: State, id: PlayerId) {
+// A conditional drop is validated at submission and again before the draw.
+async function planBuyout(ctx: QueryCtx, state: State, id?: PlayerId) {
+  if (!id) return null;
+  const contracts = await ctx.db
+    .query("contracts")
+    .withIndex("by_playerId", (q) => q.eq("playerId", id))
+    .collect();
+  const today = leagueDay();
+  const playing = contracts.filter((c) => {
+    if (!transferableContractKind(c)) return false;
+    const signed = utcTimestampToDateKey(c.signingDate ?? c.startDate);
+    const expiry = utcTimestampToDateKey(c.expiryDate);
+    return (!signed || signed <= today) && (!expiry || expiry >= today);
+  });
+  const contract = playing[0];
+  if (!contract) return null;
+  const expiry = utcTimestampToDateKey(contract.expiryDate);
+  if (
+    playing.length !== 1 ||
+    contract.ownerId !== state.ownerId ||
+    !expiry ||
+    !utcTimestampToDateKey(contract.signingDate ?? contract.startDate)
+  )
+    return false as const;
+  const following =
+    Number(expiry.slice(0, 4)) <= state.seasonYear
+      ? await ctx.db
+          .query("seasons")
+          .withIndex("by_year", (q) =>
+            q.eq("year", String(state.seasonYear + 1)),
+          )
+          .take(3)
+      : [];
+  const seasons = following.filter((season) => !season.nhlOnly);
+  if (seasons.length > 1) return false as const;
+  const terms = buyoutTerms(
+    contract.contractSalary,
+    expiry,
+    utcTimestampToDateKey(contract.capHitEndDate ?? contract.expiryDate),
+    state.seasonYear,
+    utcTimestampToDateKey(seasons[0]?.endDate),
+    today,
+  );
+  if (!terms) return false as const;
+  return {
+    id: contract._id,
+    patch: {
+      ...terms,
+      expiryDate: toUtcTimestamp(terms.expiryDate),
+      capHitEndDate: toUtcTimestamp(terms.capHitEndDate),
+    },
+  };
+}
+
+type Buyout = Exclude<Awaited<ReturnType<typeof planBuyout>>, false>;
+
+async function checkedBuyout(ctx: QueryCtx, state: State, id?: PlayerId) {
+  const plan = await planBuyout(ctx, state, id);
+  if (plan === false)
+    throw new ConvexError(
+      "The commissioner must verify this contract and its cap dates before the drop.",
+    );
+  return plan;
+}
+
+async function release(
+  ctx: MutationCtx,
+  state: State,
+  id: PlayerId,
+  buyout: Buyout,
+) {
   const now = Date.now();
+  if (buyout)
+    await ctx.db.patch(buyout.id, { ...buyout.patch, updatedAt: now });
   const deadline = now + 48 * 60 * 60 * 1000;
   await ctx.db.patch(id, {
     ownerId: null,
@@ -482,7 +559,7 @@ export const drop = mutation({
       throw new ConvexError("Only your own players can be dropped.");
     if (state.pending.some((b) => b.dropId === id))
       throw new ConvexError("This player is committed to a pending bid.");
-    await release(ctx, state, id);
+    await release(ctx, state, id, await checkedBuyout(ctx, state, id));
     await commit(
       ctx,
       state,
@@ -527,9 +604,10 @@ async function award(
   next: State,
   choice: Choice,
   actorId: Id<"authUsers">,
+  buyout: Buyout,
 ) {
   const { playerId, dropId, tier } = choice;
-  if (dropId) await release(ctx, state, dropId);
+  if (dropId) await release(ctx, state, dropId, buyout);
   await ctx.db.patch(playerId, {
     ownerId: state.ownerId,
     gshlTeamId: state.teamId,
@@ -613,7 +691,8 @@ export const claim = mutation({
       throw new ConvexError(
         "Choose an available player and a legal opening or replacement in that tier.",
       );
-    if (!window) return award(ctx, state, next, args, user._id);
+    const buyout = await checkedBuyout(ctx, state, args.dropId);
+    if (!window) return award(ctx, state, next, args, user._id, buyout);
     if (window.droppedBy === state.teamId)
       throw new ConvexError("You cannot bid on your own drop.");
     const { teamId, playerId, tier, dropId } = args;
@@ -648,8 +727,10 @@ export const resolve = internalMutation({
     for (const bid of bids) {
       const state = await load(ctx, bid.teamId, awardDay);
       const next = player?.isActive && applyChoice(state, player, bid);
+      const buyout = await planBuyout(ctx, state, bid.dropId);
       if (
         !next ||
+        buyout === false ||
         state.week?._id !== bid.weekId ||
         state.ownerId !== bid.ownerId ||
         state.adds >= waiverLimit ||
@@ -661,7 +742,7 @@ export const resolve = internalMutation({
         await ctx.db.patch(bid._id, { status: "invalid" });
         continue;
       }
-      valid.push({ state, next, bid });
+      valid.push({ state, next, bid, buyout });
     }
     const odds =
       valid.length === bids.length
@@ -684,6 +765,7 @@ export const resolve = internalMutation({
         winner.next,
         winner.bid,
         winner.bid.actorId,
+        winner.buyout,
       );
     for (const entry of valid)
       await ctx.db.patch(entry.bid._id, {

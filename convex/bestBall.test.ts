@@ -120,7 +120,23 @@ function fixture() {
       },
     };
   }
-  return { get, call, read, tables, scheduled, tomorrow };
+  const year = Number(day.slice(0, 4)) + 1;
+  function sign(playerId: string, years = 1) {
+    get("s")!.year = String(year);
+    const expiry = Date.UTC(year + years - 1, 4, 1);
+    return put("contracts", "contract-" + playerId, {
+      playerId,
+      ownerId: get(playerId)!.ownerId,
+      contractType: "STANDARD",
+      signingDate: Date.parse(day),
+      expiryDate: expiry,
+      expiryStatus: "RFA",
+      contractSalary: 3750000,
+      capHit: 3750000,
+      capHitEndDate: expiry,
+    });
+  }
+  return { get, call, read, tables, scheduled, tomorrow, put, sign, year };
 }
 
 void test("initial starters use live overall talent and saved tiers survive later rating changes", async () => {
@@ -244,7 +260,9 @@ void test("free agents join immediately and a third pickup cannot spend a third 
 });
 
 void test("a release holds for 48 hours, then competing UFA bids yield exactly one winner and one conditional drop", async () => {
-  const { read, call, get, scheduled, tables, tomorrow } = fixture();
+  const { read, call, get, scheduled, tables, tomorrow, sign } = fixture();
+  sign("b4", 2);
+  sign("c4", 2);
   await call(drop, { ...(await read()).expected, playerId: "a0" });
   const window = tables.waiverWindows![0]!;
   assert.equal(scheduled[0]! - Number(window.openedAt), 48 * 3600000);
@@ -271,6 +289,8 @@ void test("a release holds for 48 hours, then competing UFA bids yield exactly o
       /committed/,
     );
   }
+  assert.equal(get("contract-b4")!.expiryStatus, "RFA");
+  assert.equal(get("contract-c4")!.expiryStatus, "RFA");
   const settle = () => call(resolve, { windowId: window._id });
   await settle();
   assert.equal(get("a0")?.ownerId, null);
@@ -285,6 +305,8 @@ void test("a release holds for 48 hours, then competing UFA bids yield exactly o
   assert.equal(get("a0")?.ownerId, "owner" + winner);
   assert.equal(get(winner + "4")?.ownerId, null);
   assert.equal(get(loser + "4")?.ownerId, "owner" + loser);
+  assert.equal(get("contract-" + winner + "4")!.capHit, 1875000);
+  assert.equal(get("contract-" + loser + "4")!.expiryStatus, "RFA");
   assert.equal((await read(winner)).adds, 1);
   assert.equal(tables.bestBallTransactions!.at(-1)?.weekId, "next");
   assert.equal((await read(loser)).adds, 0);
@@ -407,4 +429,74 @@ void test("pending bid details and reserved counts stay private to the owner", a
   assert.equal(other.canEdit, false);
   assert.equal(other.reserved, 0);
   assert.deepEqual(other.bids, []);
+});
+
+void test("final-year drops require a configured following season and preserve the original salary", async () => {
+  const { sign, year, put, read, call, get, tables } = fixture();
+  const contract = sign("a4");
+  const args = { ...(await read()).expected, playerId: "a4" };
+  await assert.rejects(call(drop, args), /commissioner/);
+  assert.equal(get("a4")!.ownerId, "ownera");
+  assert.equal(tables.waiverWindows, undefined);
+  assert.equal(contract.expiryStatus, "RFA");
+  const end = Date.UTC(year + 1, 3, 19);
+  put("seasons", "following", { year: String(year + 1), endDate: end });
+  await call(drop, args);
+  assert.equal(contract.expiryStatus, "Buyout");
+  assert.equal(contract.expiryDate, Date.parse(leagueDay()));
+  assert.equal(contract.capHitEndDate, end);
+  assert.equal(contract.ownerId, "ownera");
+  assert.equal(contract.contractSalary, 3750000);
+  assert.equal(contract.capHit, 1875000);
+});
+
+void test("immediate replacements retain multi-year cap dates and leave earlier buyouts alone", async () => {
+  const { sign, put, read, call } = fixture();
+  const contract = sign("a4", 3);
+  const end = contract.capHitEndDate;
+  const old = put("contracts", "old", {
+    ...contract,
+    _id: "old",
+    expiryStatus: "Buyout",
+    ownerId: "ownerb",
+    capHit: 500000,
+  });
+  await call(claim, {
+    ...(await read()).expected,
+    playerId: "free0",
+    dropId: "a4",
+    tier: "reserve",
+    windowId: null,
+  });
+  assert.equal(contract.capHitEndDate, end);
+  assert.equal(contract.capHit, 1875000);
+  assert.equal(old.capHit, 500000);
+});
+
+void test("a conditional drop that becomes unsafe invalidates the bid without stranding the draw", async () => {
+  const { sign, read, call, get, tables } = fixture();
+  const contract = sign("b4", 2);
+  await call(drop, { ...(await read()).expected, playerId: "a4" });
+  const window = tables.waiverWindows![0]!;
+  await call(
+    claim,
+    {
+      ...(await read("b")).expected,
+      playerId: "a4",
+      tier: "reserve",
+      dropId: "b4",
+      windowId: window._id,
+    },
+    "b",
+  );
+  contract.contractSalary = null;
+  window.deadline = Date.now() - 1;
+  get("w")!.endDate = "2000-01-01";
+  get("next")!.startDate = leagueDay();
+  await call(resolve, { windowId: window._id });
+  assert.equal(tables.waiverBids![0]!.status, "invalid");
+  assert.equal(window.open, false);
+  assert.equal(contract.expiryStatus, "RFA");
+  assert.equal(get("b4")!.ownerId, "ownerb");
+  assert.equal(get("a4")!.ownerId, null);
 });

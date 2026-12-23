@@ -246,7 +246,8 @@ export function WaiverConfirmation({
         )}
         {bid && incoming.deadline && (
           <p>
-            Binding bid until {new Date(incoming.deadline).toLocaleString()}
+            Binding bid in a weighted draw. Deadline{" "}
+            {new Date(incoming.deadline).toLocaleString()}
           </p>
         )}
       </div>
@@ -255,8 +256,8 @@ export function WaiverConfirmation({
           <strong>Buyout warning.</strong>{" "}
           {bid ? "If you win, dropping" : "Dropping"} {drop.fullName} carries a
           50% cap charge for the remaining contract years. A final-year buyout
-          runs through next season. The commissioner must record the buyout
-          separately.
+          runs through next season. The app records the buyout when the drop
+          takes effect.
         </p>
       )}
       {(problem || actions.error) && (
