@@ -8,6 +8,8 @@ current UFA offer.
 
 The market opens on skaters. Select G for goalies. Search by name or NHL
 abbreviation and sort by annual salary, overall rating, or NHL stats.
+NHL stats default to the latest season with data. Choosing an earlier year
+changes only the stat columns. A dash means no recorded value for that season.
 Owners see players with at least one affordable term by default. Clear **Fits
 my cap** to include players over budget. Use the roster tiles to filter by
 position, or the compact buttons when there are no tiles. Review a

@@ -299,7 +299,7 @@ export function formatUfaStat(
   if (!Number.isFinite(gamesPlayed) || gamesPlayed <= 0) return "—";
 
   const value = stats?.[key];
-  return value === undefined || value === "" ? "—" : String(value);
+  return value == null || value === "" ? "—" : String(value);
 }
 
 export function getAffordableUfaTerms(options: {
@@ -389,4 +389,18 @@ export function indexLatestUfaNhlStats<
       .filter(({ year }) => year === latestYear)
       .map(({ row }) => [String(row.playerId), row]),
   );
+}
+
+export function ufaStatSeasons(
+  seasons: readonly Pick<Season, "id" | "year">[],
+  latestId: string | undefined,
+) {
+  const latestYear = Number(seasons.find((s) => s.id === latestId)?.year);
+  return seasons
+    .filter((s) => Number(s.year) <= latestYear)
+    .sort((a, b) => Number(b.year) - Number(a.year))
+    .map(({ id, year }) => ({
+      id,
+      label: String(Number(year) - 1) + "-" + String(year).slice(-2),
+    }));
 }

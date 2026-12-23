@@ -12,6 +12,7 @@ import {
   getAffordableUfaTerms,
   getUfaWindow,
   indexLatestUfaNhlStats,
+  ufaStatSeasons,
   isEligibleUfaRank,
   rankUfas,
   resolveUfaViewerContext,
@@ -459,4 +460,17 @@ void test("fit scoring rewards term and changes roster preference with player pe
   assert.ok(Math.abs(developing.rosterFit - 0.65) < 1e-12);
   assert.ok(Math.abs(elite.rosterFit - 0.65) < 1e-12);
   assert.ok(elite.score > developing.score);
+});
+
+void test("UFA season selector starts with the latest populated season and excludes future drafts", () => {
+  const seasons = [
+    { id: "old", year: 2025 },
+    { id: "future", year: 2030 },
+    { id: "current", year: 2027 },
+  ];
+  assert.deepEqual(ufaStatSeasons(seasons, "current"), [
+    { id: "current", label: "2026-27" },
+    { id: "old", label: "2024-25" },
+  ]);
+  assert.deepEqual(ufaStatSeasons(seasons, undefined), []);
 });

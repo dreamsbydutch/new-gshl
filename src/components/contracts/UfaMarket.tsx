@@ -1,5 +1,6 @@
 "use client";
 
+import { useUfaMarketStats } from "@gshl-hooks/features/useUfaData";
 import { Fragment, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Search } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
@@ -7,6 +8,7 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import type {
   UfaFreeAgentView,
+  UfaOverviewData,
   UfaMarketColumn,
   UfaMarketSort,
 } from "@gshl-lib/types/ufa";
@@ -23,15 +25,23 @@ import { UfaOfferForm } from "./UfaOfferForm";
 
 export function UfaMarket({
   preview,
-  players,
+  statSeasons,
+  players: candidates,
   owner,
   selectedPositions,
 }: {
   players: UfaFreeAgentView[];
+  statSeasons: UfaOverviewData["statSeasons"];
   owner: boolean;
   preview: boolean;
   selectedPositions?: readonly MarketPositionSlot[];
 }) {
+  const {
+    rows: players,
+    seasonId,
+    selectSeason,
+    isLoading,
+  } = useUfaMarketStats(candidates, statSeasons);
   const [local, setLocal] = useState<MarketPositionSlot[]>([]);
   const positions = selectedPositions ?? local;
   const [search, setSearch] = useState("");
@@ -95,6 +105,27 @@ export function UfaMarket({
         </div>
       </header>
       <div className="flex flex-wrap items-center gap-1">
+        {statSeasons.length > 0 && (
+          <label className="flex items-center gap-1 text-xs font-medium text-slate-600">
+            NHL stats
+            <select
+              className="h-9 rounded-md border bg-white px-2 text-slate-900"
+              value={seasonId}
+              onChange={(e) => selectSeason(e.target.value)}
+            >
+              {statSeasons.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {isLoading && (
+          <span role="status" className="text-xs text-slate-500">
+            Loading stats...
+          </span>
+        )}
         {selectedPositions === undefined && (
           <div
             className="flex flex-wrap items-center gap-1"

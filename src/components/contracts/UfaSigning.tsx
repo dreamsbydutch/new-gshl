@@ -641,6 +641,7 @@ export function UfaLeagueOffice({
       {window.isOpen || preview ? (
         <UfaMarket
           preview={preview}
+          statSeasons={query.data.statSeasons}
           players={freeAgents}
           owner={viewer.isSignedInOwner}
           selectedPositions={selectedPositions}

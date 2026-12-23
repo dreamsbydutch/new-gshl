@@ -97,6 +97,7 @@ export interface UfaPublicState {
 }
 
 export interface UfaOverviewData {
+  statSeasons: { id: string; label: string }[];
   window: {
     isOpen: boolean;
     signingEndDate: string | null;

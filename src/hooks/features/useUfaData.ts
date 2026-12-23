@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useEffect, useState } from "react";
+import { useSeasonNhlStats } from "../main/usePlayerStats";
+import { ufaStatSeasons } from "@gshl-utils/features/ufa";
 import { useAuthSession } from "../main/useAuthSession";
 import { useUfaCatalog, useUfaOfferMutation } from "../main/useUfa";
 import type {
@@ -191,6 +193,10 @@ export function useUfaOverview(
         : [];
     });
     return {
+      statSeasons: ufaStatSeasons(
+        seasons,
+        latestNhlStatsByPlayer.values().next().value?.seasonId,
+      ),
       window: {
         isOpen: window.isOpen,
         signingEndDate: activeSeason?.signingEndDate ?? null,
@@ -228,5 +234,30 @@ export function useSubmitUfaOffer(options?: {
         onSuccess: options?.onSuccess,
         onError: (error) => options?.onError?.(error.message),
       }),
+  };
+}
+
+export function useUfaMarketStats(
+  players: UfaFreeAgentView[],
+  seasons: readonly { id: string }[],
+) {
+  const [selection, setSelection] = useState("");
+  const latest = seasons[0]?.id;
+  const seasonId = seasons.find((s) => s.id === selection)?.id ?? latest;
+  const historicalId = seasonId === latest ? undefined : seasonId;
+  const { data, isLoading } = useSeasonNhlStats(historicalId);
+  const rows = useMemo(() => {
+    if (!historicalId) return players;
+    const byPlayer = new Map(data.map((row) => [String(row.playerId), row]));
+    return players.map((player) => ({
+      ...player,
+      stats: byPlayer.get(player.id) ?? null,
+    }));
+  }, [data, historicalId, players]);
+  return {
+    rows,
+    isLoading,
+    seasonId,
+    selectSeason: (id: string) => setSelection(id === latest ? "" : id),
   };
 }
