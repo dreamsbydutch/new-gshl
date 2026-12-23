@@ -2,9 +2,13 @@
 import { useState } from "react";
 import type { GSHLTeam } from "@gshl-types";
 import {
+  careerDraftProfile,
+  draftNeighbors,
   draftStandings,
   matchesDraftPick,
 } from "@gshl-utils/features/draft-comparison";
+import { useDraftPicksByTeams } from "../main/useDraftPick";
+import { usePlayersByIds } from "../main/usePlayer";
 import { useOwnerDraftHistory } from "../main/useOwnerDraftHistory";
 
 export function useOwnerDraftReport(
@@ -30,14 +34,25 @@ export function useOwnerDraftReport(
   const graded = selections.filter((pick) => pick.surplus !== null);
   const hits = graded.filter((pick) => pick.surplus! > 0);
   const leaderboard = draftStandings(data?.seasons ?? [], teams);
-  const positions = [...new Set(selections.map((pick) => pick.position))].map(
-    (position) => ({
-      position,
-      count: selections.filter((pick) => pick.position === position).length,
-    }),
+  const history = useDraftPicksByTeams(
+    teams
+      .filter((team) => ownerId && team.ownerId === ownerId)
+      .map((team) => team.id),
   );
-  const retained = selections.filter((pick) => pick.days !== null);
-  const ranked = [...graded].sort((a, b) => b.surplus! - a.surplus!);
+  const players = usePlayersByIds(
+    history.data.flatMap((pick) =>
+      !pick.isSigning && pick.playerId ? [pick.playerId] : [],
+    ),
+    !history.isLoading,
+  );
+  const career =
+    history.isLoading || players.isLoading
+      ? null
+      : careerDraftProfile(history.data, players.data);
+  const neighbors = draftNeighbors(
+    data?.seasons ?? [],
+    data?.selectedSeasonId ?? "",
+  );
   return {
     ...query,
     leaderboard,
@@ -59,19 +74,12 @@ export function useOwnerDraftReport(
     graded,
     hits,
     misses: graded.filter((pick) => pick.surplus! < 0),
-    fullSeasonPicks: selections.filter(
-      (pick) => pick.outcome.label === "Full season",
-    ),
+    career,
+    ...neighbors,
     averageSurplus: graded.length
       ? graded.reduce((sum, pick) => sum + pick.surplus!, 0) / graded.length
       : null,
-    positions,
     season: data?.seasons.find((season) => season.id === data.selectedSeasonId),
-    averageDays: retained.length
-      ? retained.reduce((sum, pick) => sum + pick.days!, 0) / retained.length
-      : null,
-    best: ranked.find((pick) => pick.surplus! > 0),
-    worst: [...ranked].reverse().find((pick) => pick.surplus! < 0),
     visiblePicks: selections.filter(
       (pick) =>
         matchesDraftPick(pick, search) &&

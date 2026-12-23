@@ -1,4 +1,5 @@
-﻿import type { useOwnerDraftReport } from "@gshl-hooks/features/useOwnerDraftReport";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import type { useOwnerDraftReport } from "@gshl-hooks/features/useOwnerDraftReport";
 
 export function DraftComparison({
   report,
@@ -82,51 +83,130 @@ export function DraftComparison({
   );
 }
 
-export function DraftPositions({
+export function DraftCareer({
   report,
 }: {
   report: ReturnType<typeof useOwnerDraftReport>;
 }) {
-  if (!report.selections.length) return null;
+  const { career, data, owner } = report;
+  if (!career)
+    return (
+      <p role="status" className="py-3 text-sm text-slate-500">
+        Loading career picks…
+      </p>
+    );
+  if (!career.total || !data) return null;
   const colors: Record<string, string> = {
     F: "bg-sky-600",
     D: "bg-teal-600",
     G: "bg-amber-500",
   };
   return (
-    <section className="space-y-2 rounded-xl border border-slate-200 p-4">
+    <section className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-sm font-semibold">Picks by position</h3>
-        <span className="text-xs text-slate-600">
-          {report.season?.complete && report.fullSeasonPicks.length > 0
-            ? `${report.fullSeasonPicks.length} held all season · `
-            : ""}
-          {report.averageDays === null
-            ? "Roster days unavailable"
-            : report.averageDays.toFixed(1) + " avg. roster days"}
+        <h2 className="text-xl font-bold tracking-tight">Draft career</h2>
+        <span className="text-xs font-semibold text-slate-500">
+          All seasons · {career.drafts} drafts
         </span>
       </div>
-      <div aria-hidden className="flex h-3 overflow-hidden rounded-full">
-        {report.positions.map(({ position, count }) => (
-          <div
-            key={position}
-            className={colors[position] ?? "bg-slate-400"}
-            style={{ flex: count }}
-          />
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-slate-200 sm:grid-cols-4">
+        {[
+          ["Picks", career.total],
+          ["Different players", career.unique],
+          ["Calder wins", data.seasons.filter((entry) => entry.winner).length],
+          ["Top 3 finishes", owner?.podiums ?? "—"],
+        ].map(([label, value]) => (
+          <div className="bg-slate-50 px-3 py-2" key={label}>
+            <dt className="text-xs text-slate-600">{label}</dt>
+            <dd className="text-xl font-bold tabular-nums">{value}</dd>
+          </div>
         ))}
+      </dl>
+      <div className="grid gap-3 md:grid-cols-2">
+        <section className="space-y-3 rounded-xl border p-3">
+          <h3 className="text-sm font-semibold">Position mix</h3>
+          {(["count", "first"] as const).map((key) => {
+            const total = key === "count" ? career.total : career.openings;
+            if (!total) return null;
+            return (
+              <div key={key} className="space-y-1.5">
+                <p className="text-xs font-medium">
+                  {key === "count"
+                    ? "All selections"
+                    : "First selection each draft"}{" "}
+                  · {total}
+                </p>
+                <div
+                  aria-hidden
+                  className="flex h-2.5 overflow-hidden rounded-full"
+                >
+                  {career.positions.map((row) => (
+                    <span
+                      key={row.position}
+                      className={colors[row.position] ?? "bg-slate-400"}
+                      style={{ flex: row[key] }}
+                    />
+                  ))}
+                </div>
+                <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
+                  {career.positions.map((row) => (
+                    <li key={row.position} className="flex items-center gap-1">
+                      <span
+                        aria-hidden
+                        className={`h-2 w-2 rounded-full ${colors[row.position] ?? "bg-slate-400"}`}
+                      />
+                      {row.position} {row[key]} (
+                      {Math.round((100 * row[key]) / total)}%)
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+          <p className="text-[11px] text-slate-500">
+            Current player positions. First selections use the earliest numbered
+            pick in each draft.
+          </p>
+        </section>
+        <section className="rounded-xl border p-3">
+          <h3 className="text-sm font-semibold">
+            Repeat selections · {career.repeat.length} players
+          </h3>
+          {career.repeat.length ? (
+            <ol className="mt-2 divide-y divide-slate-100 text-xs">
+              {career.repeat.slice(0, 5).map((player) => (
+                <li
+                  key={player.id}
+                  className="flex items-center justify-between gap-2 py-1.5"
+                >
+                  <PlayerProfileTrigger
+                    playerId={player.id}
+                    name={player.name}
+                  />
+                  <span className="flex shrink-0 items-center gap-2 tabular-nums">
+                    <span
+                      aria-hidden
+                      className="h-1.5 w-16 rounded-full bg-slate-100"
+                    >
+                      <span
+                        className="block h-full rounded-full bg-teal-600"
+                        style={{
+                          width: (100 * player.drafts) / career.drafts + "%",
+                        }}
+                      />
+                    </span>
+                    {player.drafts} drafts
+                  </span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-2 text-xs text-slate-500">
+              No player selected in multiple drafts.
+            </p>
+          )}
+        </section>
       </div>
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs">
-        {report.positions.map(({ position, count }) => (
-          <li className="flex items-center gap-1.5" key={position}>
-            <span
-              aria-hidden
-              className={`h-2 w-2 rounded-full ${colors[position] ?? "bg-slate-400"}`}
-            />
-            {position} <strong>{count}</strong> ·{" "}
-            {Math.round((100 * count) / report.selections.length)}%
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

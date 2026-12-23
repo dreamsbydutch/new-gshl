@@ -2,7 +2,7 @@
   DraftHistoryPick,
   DraftHistorySeason,
 } from "../../types/draft-history";
-import type { GSHLTeam } from "../../types/database";
+import type { DraftPick, GSHLTeam } from "../../types/database";
 
 export function matchesDraftPick(
   pick: Pick<DraftHistoryPick, "name" | "pick" | "round">,
@@ -75,4 +75,70 @@ export function draftStandings(
     ...row,
     rank: rows.findIndex((entry) => entry.score === row.score) + 1,
   }));
+}
+
+export function careerDraftProfile(
+  picks: Pick<DraftPick, "seasonId" | "playerId" | "pick" | "isSigning">[],
+  players: { id: string; posGroup: string; fullName: string }[],
+) {
+  const byId = new Map(players.map((player) => [player.id, player]));
+  const opening = new Map<string, { slot: number; position: string }>();
+  const drafted = new Map<string, Set<string>>();
+  const counts = new Map<string, number>();
+  const years = new Set<string>();
+  let total = 0;
+  for (const pick of picks) {
+    if (!pick.playerId || pick.isSigning) continue;
+    total++;
+    years.add(pick.seasonId);
+    const position = byId.get(pick.playerId)?.posGroup ?? "Unknown";
+    counts.set(position, (counts.get(position) ?? 0) + 1);
+    const seasons = drafted.get(pick.playerId) ?? new Set<string>();
+    seasons.add(pick.seasonId);
+    drafted.set(pick.playerId, seasons);
+    const slot = Number(pick.pick);
+    if (
+      Number.isInteger(slot) &&
+      slot > 0 &&
+      slot < (opening.get(pick.seasonId)?.slot ?? Infinity)
+    )
+      opening.set(pick.seasonId, { slot, position });
+  }
+  const repeat = [...drafted]
+    .filter(([, seasons]) => seasons.size > 1)
+    .map(([id, seasons]) => ({
+      id,
+      name: byId.get(id)?.fullName ?? "Unknown player",
+      drafts: seasons.size,
+    }))
+    .sort((a, b) => b.drafts - a.drafts || a.name.localeCompare(b.name));
+  return {
+    total,
+    drafts: years.size,
+    unique: drafted.size,
+    repeat,
+    openings: opening.size,
+    positions: [...counts]
+      .map(([position, count]) => ({
+        position,
+        count,
+        first: [...opening.values()].filter(
+          (pick) => pick.position === position,
+        ).length,
+      }))
+      .sort(
+        (a, b) => b.count - a.count || a.position.localeCompare(b.position),
+      ),
+  };
+}
+
+export function draftNeighbors<T extends { id: string }>(
+  newestFirst: T[],
+  id: string,
+) {
+  const index = newestFirst.findIndex((entry) => entry.id === id);
+  return {
+    older: index < 0 ? undefined : newestFirst[index + 1],
+    newer: index > 0 ? newestFirst[index - 1] : undefined,
+  };
 }

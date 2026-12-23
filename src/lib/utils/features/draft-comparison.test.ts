@@ -1,6 +1,53 @@
 ﻿import assert from "node:assert/strict";
 import test from "node:test";
-import { draftStandings, matchesDraftPick } from "./draft-comparison";
+import {
+  careerDraftProfile,
+  draftNeighbors,
+  draftStandings,
+  matchesDraftPick,
+} from "./draft-comparison";
+
+void test("career counts every selection, excluding signings and unfilled slots, in draft order", () => {
+  const picks = [
+    { seasonId: "old", playerId: "a", pick: "12", isSigning: false },
+    { seasonId: "old", playerId: "b", pick: "3", isSigning: false },
+    { seasonId: "old", playerId: "c", pick: "1", isSigning: true },
+    { seasonId: "new", playerId: "a", pick: "8", isSigning: false },
+    { seasonId: "new", playerId: "missing", pick: "0", isSigning: false },
+    { seasonId: "future", playerId: null, pick: "1", isSigning: false },
+  ];
+  const profile = careerDraftProfile(picks, [
+    { id: "a", fullName: "Alex", posGroup: "F" },
+    { id: "b", fullName: "Blair", posGroup: "G" },
+  ]);
+  assert.deepEqual(profile, {
+    drafts: 2,
+    total: 4,
+    unique: 3,
+    openings: 2,
+    repeat: [{ id: "a", name: "Alex", drafts: 2 }],
+    positions: [
+      { position: "F", count: 2, first: 1 },
+      { position: "G", count: 1, first: 1 },
+      { position: "Unknown", count: 1, first: 0 },
+    ],
+  });
+  assert.equal(picks[0]?.pick, "12");
+});
+
+void test("season controls skip gaps and stop at the ends", () => {
+  const years = [{ id: "2026" }, { id: "2024" }, { id: "2023" }];
+  assert.deepEqual(draftNeighbors(years, "2024"), {
+    older: years[2],
+    newer: years[0],
+  });
+  assert.equal(draftNeighbors(years, "2026").newer, undefined);
+  assert.equal(draftNeighbors(years, "2023").older, undefined);
+  assert.deepEqual(draftNeighbors(years.slice(0, 1), "2026"), {
+    older: undefined,
+    newer: undefined,
+  });
+});
 
 void test("search distinguishes overall pick numbers from rounds and player names", () => {
   const pick = { name: "Jack Hughes", round: "2", pick: 21 };

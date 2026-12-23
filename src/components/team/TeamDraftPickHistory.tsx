@@ -1,6 +1,8 @@
 "use client";
 
-import { DraftComparison, DraftPositions } from "./DraftComparison";
+import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { DraftComparison, DraftCareer } from "./DraftComparison";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type { TeamDraftPickHistoryProps } from "@gshl-types";
 import { useOwnerDraftReport } from "../../hooks/features/useOwnerDraftReport";
@@ -58,6 +60,7 @@ export function TeamDraftPickHistory({
   teams,
   seasons,
 }: TeamDraftPickHistoryProps) {
+  const [expanded, setExpanded] = useState(false);
   const currentSeasonId =
     findCurrentSeason(seasons)?.id ?? currentTeam.seasonId;
   const report = useOwnerDraftReport(
@@ -79,26 +82,28 @@ export function TeamDraftPickHistory({
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
+      <DraftCareer report={report} />
       <DraftComparison report={report} />
-      <header className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-xl font-semibold">
-              {season.name} draft review
-            </h2>
-            <p className="text-sm text-slate-600">
-              {report.selections.length} players drafted
-              {season.complete ? "" : " · Season in progress"}
-              {season.winner
-                ? " · Calder winner"
-                : season.calderRank
-                  ? ` · Calder rank #${season.calderRank}`
-                  : ""}
-            </p>
-          </div>
-          <label className="flex items-center gap-2 text-sm">
-            Draft season
+      <section
+        aria-label="Season review"
+        className="space-y-3 rounded-xl border border-slate-200 p-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold">Season review</h2>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              aria-label="Previous season"
+              disabled={!report.older || report.isLoading}
+              onClick={() =>
+                report.older && report.selectSeason(report.older.id)
+              }
+              className="rounded-md border p-2 hover:bg-slate-100 disabled:opacity-30"
+            >
+              <ChevronLeft size={18} />
+            </button>
             <select
+              aria-label="Draft season"
               className={selectClassName}
               value={report.pendingSeasonId ?? season.id}
               onChange={(event) => report.selectSeason(event.target.value)}
@@ -109,52 +114,42 @@ export function TeamDraftPickHistory({
                 </option>
               ))}
             </select>
-          </label>
-        </div>
-        {report.isLoading && (
-          <p role="status" className="text-sm text-slate-600">
-            Loading selected draft…
-          </p>
-        )}
-        <DraftPositions report={report} />
-        {report.graded.length > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-lg border border-slate-200 p-3">
-              <h3 className="text-sm font-semibold">Biggest gain over slot</h3>
-              <p className="mt-1 text-sm">
-                {report.best
-                  ? `${report.best.name} · #${report.best.pick} overall · ${signed(report.best.surplus)} rating points above expected`
-                  : "No graded pick finished above its slot expectation."}
-              </p>
-            </div>
-            <div className="rounded-lg border border-slate-200 p-3">
-              <h3 className="text-sm font-semibold">Biggest shortfall</h3>
-              <p className="mt-1 text-sm">
-                {report.worst
-                  ? `${report.worst.name} · #${report.worst.pick} overall · ${number(Math.abs(report.worst.surplus!))} rating points below expected`
-                  : "No graded pick fell below its slot expectation."}
-              </p>
-            </div>
+            <button
+              type="button"
+              aria-label="Next season"
+              disabled={!report.newer || report.isLoading}
+              onClick={() =>
+                report.newer && report.selectSeason(report.newer.id)
+              }
+              className="rounded-md border p-2 hover:bg-slate-100 disabled:opacity-30"
+            >
+              <ChevronRight size={18} />
+            </button>
           </div>
-        )}
-        {report.graded.length > 0 && (
-          <p className="text-sm text-slate-600">
-            {report.hits.length} above slot and {report.misses.length} below
-            across {report.graded.length} graded selections. Average difference:{" "}
-            {signed(report.averageSurplus)} rating points.
-          </p>
-        )}
-        {contributionRatings && (
-          <p className="text-xs text-slate-500">
-            These picks use the 0–100 performance scale. Slot and salary grades
-            are unavailable on this scale.
-          </p>
-        )}
-      </header>
-
-      <div>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold">{season.name} selections</h3>
+        </div>
+        <p role="status" className="text-xs text-slate-600">
+          {report.isLoading ? (
+            "Loading selected draft…"
+          ) : (
+            <>
+              {season.name} · {report.selections.length} picks
+              {season.winner
+                ? " · Calder winner"
+                : season.calderRank
+                  ? " · Calder #" + season.calderRank
+                  : ""}
+              {!season.complete && " · Provisional"}
+              {report.graded.length > 0 && (
+                <>
+                  {" "}
+                  · {report.hits.length}/{report.graded.length} above slot ·{" "}
+                  {signed(report.averageSurplus)} avg.
+                </>
+              )}
+            </>
+          )}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="search"
             className={selectClassName + " min-w-0 flex-1 sm:max-w-xs"}
@@ -163,135 +158,179 @@ export function TeamDraftPickHistory({
             value={report.search}
             onChange={(event) => report.setSearch(event.target.value)}
           />
-          <label>
-            <span className="sr-only">Filter draft picks</span>
-            <select
-              className={selectClassName}
-              value={report.filter}
-              onChange={(event) => report.setFilter(event.target.value)}
-            >
-              <option value="all">All picks</option>
-              {report.graded.length > 0 && (
-                <option value="hits">Above slot</option>
-              )}
-              {report.graded.length > 0 && (
-                <option value="misses">Below slot</option>
-              )}
-            </select>
-          </label>
+          {report.graded.length > 0 && (
+            <label>
+              <span className="sr-only">Filter draft picks</span>
+              <select
+                className={selectClassName}
+                value={report.filter}
+                onChange={(event) => report.setFilter(event.target.value)}
+              >
+                <option value="all">All picks</option>
+                {report.graded.length > 0 && (
+                  <option value="hits">Above slot</option>
+                )}
+                {report.graded.length > 0 && (
+                  <option value="misses">Below slot</option>
+                )}
+              </select>
+            </label>
+          )}
+          <button
+            type="button"
+            aria-pressed={expanded}
+            onClick={() => setExpanded(!expanded)}
+            className="rounded-md border px-3 py-2 text-xs font-semibold hover:bg-slate-50"
+          >
+            {expanded ? "Compact view" : "Full stats"}
+          </button>
         </div>
-        <TableViewport
-          ariaLabel="Draft pick results"
-          viewportClassName="rounded-none border-0"
-          scrollHint="Scroll for complete draft results"
-        >
-          <table className="w-full whitespace-nowrap text-right text-xs">
-            <caption className="sr-only">
-              Draft outcomes for {season?.name}; ratings cover the regular
-              season. Team usage covers regular-season roster days. League usage
-              and roster status include the playoffs.
-            </caption>
-            <thead className="[&_th]:align-bottom">
-              <tr className="bg-gray-800 text-gray-200">
-                <th
-                  scope="col"
-                  className="sticky left-0 z-30 bg-gray-800 px-2 py-1 text-left font-normal"
-                >
-                  Player / pick
-                </th>
-                {(
-                  [
-                    ["Slot value"],
-                    [
-                      contributionRatings ? "Rating / 100" : "Overall",
-                      "rating",
-                    ],
-                    ["Team usage", "usage"],
-                    ["League usage", "usage"],
-                    ["Over slot"],
-                  ] as const
-                ).map(([label, group]) => (
-                  <th
-                    data-stat-group={group}
-                    key={label}
-                    scope="col"
-                    className="px-2 py-1 font-normal"
-                  >
-                    <ColumnLabel label={label} />
-                  </th>
-                ))}
-                <th scope="col" className="px-2 py-1 text-left font-normal">
-                  Roster status
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.visiblePicks.map((pick, index) => {
-                const rowBg = index % 2 === 0 ? "bg-white" : "bg-gray-100";
-                return (
-                  <tr key={pick.id} className={rowBg}>
+        {!expanded ? (
+          <ul
+            aria-label="Draft selections"
+            className="grid gap-x-5 text-xs sm:grid-cols-2"
+          >
+            {report.visiblePicks.map((pick) => (
+              <li
+                key={pick.id}
+                className="flex min-w-0 items-center gap-2 border-t border-slate-100 py-1.5"
+              >
+                <span className="w-20 shrink-0 tabular-nums text-slate-500">
+                  R{pick.round} ·{" "}
+                  <strong className="text-slate-800">
+                    #{pick.pick ?? "—"}
+                  </strong>
+                </span>
+                <PlayerProfileTrigger
+                  playerId={pick.playerId}
+                  name={pick.name}
+                />
+                <span className="ml-auto text-slate-500">{pick.position}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            {contributionRatings && (
+              <p className="text-xs text-slate-500">
+                Ratings use the 0–100 performance scale. Slot and salary grades
+                are unavailable on this scale.
+              </p>
+            )}
+            <TableViewport
+              ariaLabel="Draft pick results"
+              viewportClassName="rounded-none border-0"
+              scrollHint="Scroll for complete draft results"
+            >
+              <table className="w-full whitespace-nowrap text-right text-xs">
+                <caption className="sr-only">
+                  Draft outcomes for {season?.name}; ratings cover the regular
+                  season. Team usage covers regular-season roster days. League
+                  usage and roster status include the playoffs.
+                </caption>
+                <thead className="[&_th]:align-bottom">
+                  <tr className="bg-gray-800 text-gray-200">
                     <th
-                      scope="row"
-                      className={`sticky left-0 z-20 px-2 py-1 text-left font-normal ${rowBg}`}
+                      scope="col"
+                      className="sticky left-0 z-30 bg-gray-800 px-2 py-1 text-left font-normal"
                     >
-                      <PlayerProfileTrigger
-                        playerId={pick.playerId}
-                        name={pick.name}
-                      />
-                      <span className="text-[11px] text-slate-500">
-                        {`R${pick.round} / #${pick.pick ?? "-"}`} /{" "}
-                        {pick.position}
-                      </span>
+                      Player / pick
                     </th>
-                    <td className="px-2 py-1 tabular-nums">
-                      {number(pick.expectedRating)}
-                    </td>
-                    <td
-                      data-stat-group="rating"
-                      className="px-2 py-1 tabular-nums"
-                    >
-                      {number(
-                        isCategoryImpactRating(pick.ratingVersion)
-                          ? compactGshlPerformanceRating(
-                              pick.overallRating,
-                              pick.ratingVersion,
-                              "playerTotalStatLines",
-                            )
-                          : pick.overallRating,
-                      )}
-                    </td>
-                    <td
-                      data-stat-group="usage"
-                      className="px-2 py-1 tabular-nums"
-                    >
-                      <RosterDays
-                        days={pick.days}
-                        percent={pick.teamDaysPercent}
-                      />
-                    </td>
-                    <td
-                      data-stat-group="usage"
-                      className="px-2 py-1 tabular-nums"
-                    >
-                      <RosterDays
-                        days={pick.usageDays}
-                        percent={pick.usagePercent}
-                      />
-                    </td>
-                    <td
-                      className={`px-2 py-1 tabular-nums ${(pick.surplus ?? 0) > 0 ? "text-emerald-700" : (pick.surplus ?? 0) < 0 ? "text-rose-700" : "text-slate-500"}`}
-                    >
-                      {signed(pick.surplus)}
-                    </td>
-                    <td className="whitespace-nowrap px-2 py-1 text-left text-[11px] text-slate-500">
-                      {rosterStatus(pick.outcome.label, pick.outcome.date)}
-                    </td>
+                    {(
+                      [
+                        ["Slot value"],
+                        [
+                          contributionRatings ? "Rating / 100" : "Overall",
+                          "rating",
+                        ],
+                        ["Team usage", "usage"],
+                        ["League usage", "usage"],
+                        ["Over slot"],
+                      ] as const
+                    ).map(([label, group]) => (
+                      <th
+                        data-stat-group={group}
+                        key={label}
+                        scope="col"
+                        className="px-2 py-1 font-normal"
+                      >
+                        <ColumnLabel label={label} />
+                      </th>
+                    ))}
+                    <th scope="col" className="px-2 py-1 text-left font-normal">
+                      Roster status
+                    </th>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </TableViewport>
+                </thead>
+                <tbody>
+                  {report.visiblePicks.map((pick, index) => {
+                    const rowBg = index % 2 === 0 ? "bg-white" : "bg-gray-100";
+                    return (
+                      <tr key={pick.id} className={rowBg}>
+                        <th
+                          scope="row"
+                          className={`sticky left-0 z-20 px-2 py-1 text-left font-normal ${rowBg}`}
+                        >
+                          <PlayerProfileTrigger
+                            playerId={pick.playerId}
+                            name={pick.name}
+                          />
+                          <span className="text-[11px] text-slate-500">
+                            {`R${pick.round} / #${pick.pick ?? "-"}`} /{" "}
+                            {pick.position}
+                          </span>
+                        </th>
+                        <td className="px-2 py-1 tabular-nums">
+                          {number(pick.expectedRating)}
+                        </td>
+                        <td
+                          data-stat-group="rating"
+                          className="px-2 py-1 tabular-nums"
+                        >
+                          {number(
+                            isCategoryImpactRating(pick.ratingVersion)
+                              ? compactGshlPerformanceRating(
+                                  pick.overallRating,
+                                  pick.ratingVersion,
+                                  "playerTotalStatLines",
+                                )
+                              : pick.overallRating,
+                          )}
+                        </td>
+                        <td
+                          data-stat-group="usage"
+                          className="px-2 py-1 tabular-nums"
+                        >
+                          <RosterDays
+                            days={pick.days}
+                            percent={pick.teamDaysPercent}
+                          />
+                        </td>
+                        <td
+                          data-stat-group="usage"
+                          className="px-2 py-1 tabular-nums"
+                        >
+                          <RosterDays
+                            days={pick.usageDays}
+                            percent={pick.usagePercent}
+                          />
+                        </td>
+                        <td
+                          className={`px-2 py-1 tabular-nums ${(pick.surplus ?? 0) > 0 ? "text-emerald-700" : (pick.surplus ?? 0) < 0 ? "text-rose-700" : "text-slate-500"}`}
+                        >
+                          {signed(pick.surplus)}
+                        </td>
+                        <td className="whitespace-nowrap px-2 py-1 text-left text-[11px] text-slate-500">
+                          {rosterStatus(pick.outcome.label, pick.outcome.date)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </TableViewport>
+          </>
+        )}
         {!report.visiblePicks.length && (
           <p className="py-4 text-center text-sm text-muted-foreground">
             {report.selections.length
@@ -299,12 +338,11 @@ export function TeamDraftPickHistory({
               : "No players selected in this draft."}
           </p>
         )}
-      </div>
-
-      <section>
-        <h3 className="mb-2 text-base font-semibold">
-          Draft results by season
-        </h3>
+      </section>
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold">
+          All season results
+        </summary>
         <table className="w-full text-right text-xs tabular-nums sm:text-sm">
           <caption className="sr-only">
             Team performance and Calder draft results by season
@@ -355,9 +393,11 @@ export function TeamDraftPickHistory({
             ))}
           </tbody>
         </table>
-      </section>
-      <div>
-        <h3 className="mb-2 text-sm font-semibold">Signings</h3>
+      </details>
+      <details>
+        <summary className="cursor-pointer text-sm font-semibold">
+          {season.name} signings · {report.signings.length}
+        </summary>
         <p className="mb-2 text-[11px] text-slate-500">
           Salary value is for display only and does not affect Calder.
         </p>
@@ -488,7 +528,7 @@ export function TeamDraftPickHistory({
             No signings recorded for this season.
           </p>
         )}
-      </div>
+      </details>
 
       <details className="border-t border-slate-200 pt-3 text-xs text-slate-500">
         <summary className="cursor-pointer font-medium text-slate-700">
