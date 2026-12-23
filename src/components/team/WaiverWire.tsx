@@ -279,7 +279,7 @@ export function WaiverWireTable({
               {...sorting}
               column="name"
               label="Player"
-              className="sticky left-0 z-10 min-w-[124px] border-l-0 bg-slate-100 sm:min-w-[170px]"
+              className="min-w-[124px] border-l-0 bg-slate-100 sm:sticky sm:left-0 sm:z-10 sm:min-w-[170px]"
             />
             <SortHeader {...sorting} column="overall" label="Talent" />
             <SortHeader {...sorting} column="season" label="Performance" />
@@ -351,7 +351,7 @@ export function WaiverWireTable({
                 <td
                   className={cn(
                     t.td,
-                    "sticky left-0 z-10 bg-white shadow-[2px_0_3px_-2px_#94a3b8] group-hover:bg-slate-50",
+                    "bg-white group-hover:bg-slate-50 sm:sticky sm:left-0 sm:z-10 sm:shadow-[2px_0_3px_-2px_#94a3b8]",
                   )}
                 >
                   <div className="min-w-0">
