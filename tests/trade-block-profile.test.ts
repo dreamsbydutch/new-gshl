@@ -213,22 +213,6 @@ void test("a player and pick selected across tabs submit together with independe
     click("B Player");
     click("Draft picks");
     click("Round 1");
-    click("Add notes");
-    const inputs = renderer.root.findAllByType("textarea");
-    assert.equal(inputs.length, 4);
-    function setNote(index: number, value: string) {
-      const change = inputs[index]!.props.onChange as (event: {
-        target: { value: string };
-      }) => void;
-      act(() => change({ target: { value } }));
-    }
-    setNote(0, "Looking for picks");
-    assert.equal(inputs[1]!.props.value, "Looking for picks");
-    assert.equal(inputs[2]!.props.value, "Looking for picks");
-    assert.equal(inputs[3]!.props.value, "");
-    setNote(1, "Need D");
-    setNote(0, "Need forwards");
-    setNote(3, "Future picks");
     assert.equal(writes.length, 0);
     const submit = renderer.root
       .findAllByType("button")
@@ -239,9 +223,9 @@ void test("a player and pick selected across tabs submit together with independe
     });
     assert.deepEqual(writes, [
       [
-        { playerId: "skater", note: "Need D" },
-        { playerId: "star", note: "Need forwards" },
-        { pickId: "pick", note: "Future picks" },
+        { playerId: "skater", note: "" },
+        { playerId: "star", note: "" },
+        { pickId: "pick", note: "" },
       ],
     ]);
   } finally {

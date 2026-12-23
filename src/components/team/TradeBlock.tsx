@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import {
   ArrowDownWideNarrow,
   ArrowLeftRight,
+  Check,
   Pencil,
   Plus,
   Search,
@@ -35,6 +36,7 @@ import {
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
 import {
+  TRADE_BLOCK_NOTE_LIMIT,
   describeTradePlayerSalary,
   filterTradeAssets,
   getTradeBlockPerspective,
@@ -112,6 +114,25 @@ export function TradeBlock({
   });
   const target = listings.find((row) => row.listingId === dialog?.listingId);
   const viewerTeamName = viewerTeam?.name ?? currentTeam.name ?? "Your team";
+  async function saveInlineNote(row: TradeAsset, note: string) {
+    try {
+      await market.saveBatch.mutateAsync([
+        {
+          ...(isTradePick(row)
+            ? { pickId: row.pickId }
+            : { playerId: row.playerId }),
+          note,
+        },
+      ]);
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Could not save note",
+        description: "Refresh the trade block and try again.",
+      });
+      throw new Error("Could not save note");
+    }
+  }
   async function remove(row: TradeAsset) {
     if (!row.listingId) return;
     try {
@@ -216,6 +237,9 @@ export function TradeBlock({
           seasonSort={seasonSort}
           viewer={viewer}
           busy={market.remove.isPending}
+          onSaveNote={
+            canManage ? (row, note) => saveInlineNote(row, note) : undefined
+          }
           onEdit={
             canManage
               ? (row) => setDialog({ mode: "edit", listingId: row.listingId })
@@ -306,6 +330,7 @@ export function TradeListingRows({
   busy,
   moderate,
   onEdit,
+  onSaveNote,
   onRemove,
   onTrade,
 }: {
@@ -318,6 +343,7 @@ export function TradeListingRows({
   busy?: boolean;
   moderate?: string | null;
   onEdit?: (row: TradeAsset) => void;
+  onSaveNote?: (row: TradeAsset, note: string) => Promise<void>;
   onRemove?: (row: TradeAsset) => void;
   onTrade?: (row: TradeAsset) => void;
 }) {
@@ -544,7 +570,13 @@ export function TradeListingRows({
                 <td
                   className={`${t.tdBorder} text-[11px] leading-[15px] text-slate-700 [overflow-wrap:anywhere] sm:text-xs sm:leading-4`}
                 >
-                  {row.note ? (
+                  {own && onSaveNote ? (
+                    <InlineListingNoteInput
+                      assetName={row.fullName}
+                      initialNote={row.note ?? ""}
+                      onSave={(nextNote) => onSaveNote(row, nextNote)}
+                    />
+                  ) : row.note ? (
                     <ListingNote note={row.note} />
                   ) : (
                     <span className="text-slate-400">Open to offers</span>
@@ -558,7 +590,7 @@ export function TradeListingRows({
                   }
                 >
                   <div className="flex items-center justify-center gap-0.5">
-                    {own && onEdit && (
+                    {own && onEdit && !onSaveNote && (
                       <button
                         type="button"
                         className="grid size-8 place-items-center rounded text-slate-700 hover:bg-slate-100"
@@ -598,6 +630,77 @@ export function TradeListingRows({
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+function InlineListingNoteInput({
+  assetName,
+  initialNote,
+  onSave,
+}: {
+  assetName: string;
+  initialNote: string;
+  onSave: (note: string) => Promise<void>;
+}) {
+  const [value, setValue] = useState(initialNote);
+  const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
+
+  useEffect(() => {
+    setValue(initialNote);
+  }, [initialNote]);
+
+  async function commit() {
+    const trimmed = value.trim();
+    if (trimmed === initialNote.trim()) {
+      if (value !== initialNote) setValue(initialNote);
+      return;
+    }
+    setStatus("saving");
+    try {
+      await onSave(trimmed);
+      setStatus("saved");
+      setTimeout(() => setStatus("idle"), 1500);
+    } catch {
+      setValue(initialNote);
+      setStatus("idle");
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-1.5">
+      <input
+        type="text"
+        aria-label={`Listing note for ${assetName}`}
+        placeholder="Open to offers"
+        maxLength={TRADE_BLOCK_NOTE_LIMIT}
+        value={value}
+        disabled={status === "saving"}
+        onChange={(event) => {
+          setValue(event.target.value);
+          if (status === "saved") setStatus("idle");
+        }}
+        onBlur={() => void commit()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.currentTarget.blur();
+          } else if (event.key === "Escape") {
+            setValue(initialNote);
+            event.currentTarget.blur();
+          }
+        }}
+        className="min-h-8 w-full min-w-[140px] rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 placeholder:text-slate-400 hover:border-slate-300 focus:border-slate-500 focus:outline-none sm:text-xs"
+      />
+      {status === "saving" && (
+        <span className="shrink-0 text-[10px] text-slate-400">…</span>
+      )}
+      {status === "saved" && (
+        <Check
+          size={13}
+          aria-label="Note saved"
+          className="shrink-0 text-emerald-700"
+        />
+      )}
     </div>
   );
 }

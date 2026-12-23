@@ -51,7 +51,7 @@ export function TradeAssetDialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const edit = mode === "edit";
-  const [review, setReview] = useState(edit);
+  const review = edit;
   const [tab, setTab] = useState("players");
   const [sort, setSort] = useState<keyof typeof playerSortOptions>("overall");
   const [selected, setSelected] = useState<string[]>(
@@ -363,44 +363,22 @@ export function TradeAssetDialog({
             </p>
           )}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            {review && !edit ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={pending}
-                onClick={() => {
-                  setReview(false);
-                  setError("");
-                }}
-              >
-                Back
-              </Button>
-            ) : (
-              <span className="text-xs font-semibold">
-                {selected.length} selected
-              </span>
-            )}
-            {!review ? (
-              <Button
-                size="sm"
-                disabled={changed || !selected.length}
-                onClick={() => setReview(true)}
-              >
-                Add notes
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                disabled={pending || changed || !chosen.length}
-                onClick={() => void save()}
-              >
-                {pending
-                  ? "Saving…"
-                  : edit
-                    ? "Save note"
-                    : "Add to block (" + chosen.length + ")"}
-              </Button>
-            )}
+            <span className="text-xs font-semibold">
+              {selected.length} selected
+            </span>
+            <Button
+              size="sm"
+              disabled={pending || changed || !chosen.length}
+              onClick={() => void save()}
+            >
+              {pending
+                ? "Saving…"
+                : edit
+                  ? "Save note"
+                  : chosen.length > 0
+                    ? "Add to block (" + chosen.length + ")"
+                    : "Add to block"}
+            </Button>
           </div>
         </footer>
       </div>
