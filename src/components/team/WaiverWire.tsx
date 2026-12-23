@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { ArrowDownWideNarrow, Plus, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronsUpDown, Plus, Search } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useNHLTeams, useToast } from "@gshl-hooks";
@@ -12,6 +12,8 @@ import type {
   WaiverPlayer,
   WaiverScheduleDay,
   WaiverSortKey,
+  WaiverSortProps,
+  WaiverStat,
 } from "@gshl-lib/types/waivers";
 import type { TradeRatingLookup } from "@gshl-lib/types/trades";
 import { Button, Skeleton } from "@gshl-ui";
@@ -24,12 +26,10 @@ import {
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
 import {
-  categories,
   categoryPeriods,
-  goalieCategories,
   type indexCategories,
 } from "@gshl-utils/features/roster-categories";
-import { getWaiverSortOptions } from "@gshl-utils/features/waivers";
+import { waiverStats } from "@gshl-utils/features/waivers";
 
 export function WaiverWire({
   currentTeam,
@@ -83,68 +83,49 @@ export function WaiverWire({
       aria-labelledby="waivers-heading"
       className="w-full min-w-0 space-y-3"
     >
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="waivers-heading" className="text-lg font-semibold">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        <h2 id="waivers-heading" className="text-sm font-semibold">
           Waivers{" "}
-          <span className="text-sm font-normal text-slate-500">
+          <span className="font-normal tabular-nums text-slate-500">
             {vm.filteredCount}
           </span>
         </h2>
         {vm.viewerTeamName && vm.canAdd && (
-          <span className="text-xs text-slate-500">
-            Adding to <strong className="text-slate-700">{vm.viewerTeamName}</strong>
+          <span className="ml-auto text-xs text-slate-500">
+            Adding to {vm.viewerTeamName}
           </span>
         )}
-      </header>
+        <div className="flex min-w-0 basis-full items-center divide-x rounded-lg border bg-white focus-within:border-slate-400 sm:ml-auto sm:max-w-md sm:flex-1 sm:basis-auto">
+          <label className="flex min-w-0 flex-1 items-center gap-2 px-3 text-slate-500">
+            <Search size={16} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label="Search available players"
+              placeholder="Player or team"
+              className="min-w-0 flex-1 bg-transparent py-2 text-sm text-slate-900"
+              value={vm.search}
+              onChange={(event) => vm.setSearch(event.target.value)}
+            />
+          </label>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border bg-white px-3 text-slate-500">
-          <Search size={16} aria-hidden="true" />
-          <input
-            type="search"
-            aria-label="Search available players"
-            placeholder="Search available players"
-            className="min-w-0 flex-1 bg-transparent py-2 text-sm text-slate-900"
-            value={vm.search}
-            onChange={(event) => vm.setSearch(event.target.value)}
-          />
-        </label>
-
-        <label className="flex min-h-10 items-center gap-1 rounded-lg border bg-white px-2 text-xs font-medium text-slate-700">
-          <select
-            aria-label="Stats time window"
-            value={vm.period}
-            onChange={(event) =>
-              vm.setPeriod(event.target.value as keyof typeof categoryPeriods)
-            }
-            className="h-10 bg-transparent"
-          >
-            {Object.entries(categoryPeriods).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex min-h-10 items-center gap-1 rounded-lg border bg-white px-2 text-xs font-medium text-slate-700">
-          <ArrowDownWideNarrow size={15} aria-hidden="true" />
-          <select
-            aria-label="Sort available players"
-            value={vm.sort}
-            onChange={(event) => vm.setSort(event.target.value as WaiverSortKey)}
-            className="h-10 bg-transparent"
-          >
-            {Object.entries(getWaiverSortOptions(vm.period)).map(
-              ([key, label]) => (
+          <label className="flex items-center px-2 text-xs font-medium text-slate-700">
+            <select
+              aria-label="Stats time window"
+              value={vm.period}
+              onChange={(event) =>
+                vm.setPeriod(event.target.value as keyof typeof categoryPeriods)
+              }
+              className="h-10 bg-transparent"
+            >
+              {Object.entries(categoryPeriods).map(([key, label]) => (
                 <option key={key} value={key}>
                   {label}
                 </option>
-              ),
-            )}
-          </select>
-        </label>
-      </div>
+              ))}
+            </select>
+          </label>
+        </div>
+      </header>
 
       {vm.stats.error && (
         <p role="status" className="text-xs text-slate-600">
@@ -155,7 +136,7 @@ export function WaiverWire({
         </p>
       )}
 
-      {vm.sort === "season" &&
+      {vm.sort.key === "season" &&
       (vm.period === "season" ? vm.ratingsLoading : vm.stats.isLoading) &&
       vm.visiblePlayers.length > 0 ? (
         <p role="status" className="text-xs text-slate-500">
@@ -165,6 +146,9 @@ export function WaiverWire({
         <>
           <WaiverWireTable
             players={vm.visiblePlayers}
+            sort={vm.sort}
+            onSort={vm.setSort}
+            columns={vm.columns}
             nhlTeams={nhlTeams}
             lookup={vm.lookup}
             seasonRatings={vm.ratingLookup}
@@ -200,7 +184,52 @@ export function WaiverWire({
   );
 }
 
+function SortHeader({
+  sort,
+  onSort,
+  column,
+  label,
+  className,
+}: WaiverSortProps & { column: WaiverSortKey; label: string; className?: string }) {
+  const active = sort.key === column;
+  const Icon = !active
+    ? ChevronsUpDown
+    : sort.direction === "ascending"
+      ? ArrowUp
+      : ArrowDown;
+  return (
+    <th
+      scope="col"
+      aria-sort={active ? sort.direction : undefined}
+      className={cn(
+        "border-l border-slate-200",
+        className,
+        active && "bg-sky-100 text-sky-900",
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className={cn(
+          "flex min-h-11 w-full items-center justify-center gap-0.5 whitespace-nowrap px-1.5 uppercase hover:bg-slate-200 focus-visible:outline-offset-[-2px]",
+          column === "name" && "justify-start pl-2",
+        )}
+      >
+        {label}
+        <Icon
+          size={12}
+          aria-hidden="true"
+          className={active ? "" : "text-slate-400"}
+        />
+      </button>
+    </th>
+  );
+}
+
 export function WaiverWireTable({
+  sort,
+  onSort,
+  columns,
   players,
   nhlTeams,
   lookup,
@@ -215,6 +244,7 @@ export function WaiverWireTable({
   busy = false,
   onAdd,
 }: {
+  columns: readonly WaiverStat[];
   players: readonly WaiverPlayer[];
   nhlTeams: NHLTeam[];
   lookup?: ReturnType<typeof indexCategories>;
@@ -228,7 +258,7 @@ export function WaiverWireTable({
   addingPlayerId?: string | null;
   busy?: boolean;
   onAdd?: (player: WaiverPlayer) => void;
-}) {
+} & WaiverSortProps) {
   const nhlTeamByAbbr = useMemo(
     () =>
       new Map(
@@ -236,6 +266,7 @@ export function WaiverWireTable({
       ),
     [nhlTeams],
   );
+  const sorting = { sort, onSort };
   const showSchedule = scheduleDays.length > 0;
 
   return (
@@ -247,18 +278,25 @@ export function WaiverWireTable({
         </caption>
         <thead className={t.thead}>
           <tr>
-            <th scope="col" className={`min-w-[185px] ${t.th}`}>
-              Player
-            </th>
-            <th scope="col" className={`w-[86px] text-center ${t.thBorder}`}>
-              Talent
-            </th>
-            <th scope="col" className={`min-w-[265px] ${t.thBorder}`}>
-              Performance{" "}
-              <span className="font-normal normal-case text-slate-500">
-                · {periodLabel}
-              </span>
-            </th>
+            <SortHeader
+              {...sorting}
+              column="name"
+              label="Player"
+              className="sticky left-0 z-10 min-w-[124px] border-l-0 bg-slate-100 sm:min-w-[170px]"
+            />
+            <SortHeader {...sorting} column="overall" label="Talent" />
+            <SortHeader {...sorting} column="season" label="Performance" />
+            {columns.map((column) => (
+              <SortHeader
+                key={column}
+                {...sorting}
+                column={column}
+                label={column}
+              />
+            ))}
+            {showSchedule && (
+              <SortHeader {...sorting} column="games" label="Games left" />
+            )}
             {showSchedule && (
               <th scope="col" className={`min-w-[215px] ${t.thBorder}`}>
                 <div className="flex items-center justify-between gap-2">
@@ -282,9 +320,6 @@ export function WaiverWireTable({
                       </span>
                     ))}
                   </div>
-                  <span className="min-w-[46px] shrink-0 text-right text-[10px] font-semibold normal-case text-slate-500">
-                    Left
-                  </span>
                 </div>
               </th>
             )}
@@ -295,7 +330,6 @@ export function WaiverWireTable({
         </thead>
         <tbody className="divide-y divide-slate-200">
           {players.map((player) => {
-            const goalie = player.posGroup === "G";
             const playerNhlAbbr = getPlayerNhlAbbreviation(
               player.nhlTeam,
             )?.toUpperCase();
@@ -312,12 +346,7 @@ export function WaiverWireTable({
               : isSeasonPeriod
                 ? playerRatingTier(player.seasonRank, "overall")
                 : undefined;
-            const values = lookup?.(
-              player.nhlApiId,
-              player.fullName,
-              playerNhlAbbr,
-              goalie,
-            );
+            const stat = waiverStats(player, lookup);
             const gamesLeft = playerNhlAbbr
               ? (remainingByTeam?.get(playerNhlAbbr) ?? 0)
               : null;
@@ -325,7 +354,12 @@ export function WaiverWireTable({
 
             return (
               <tr key={player.playerId} className="group hover:bg-slate-50">
-                <td className={t.td}>
+                <td
+                  className={cn(
+                    t.td,
+                    "sticky left-0 z-10 bg-white shadow-[2px_0_3px_-2px_#94a3b8] group-hover:bg-slate-50",
+                  )}
+                >
                   <div className="min-w-0">
                     <div className={t.playerName}>
                       <PlayerProfileTrigger
@@ -368,38 +402,71 @@ export function WaiverWireTable({
                   </div>
                 </td>
                 <td className={t.tdBorder}>
-                  <div className="flex items-center gap-2 sm:gap-2.5">
+                  <div className="flex justify-center">
                     <span
-                      title="Performance rating"
-                      className={`${t.ratingBadge} ${perfTier?.class ?? "bg-slate-100 text-slate-800"}`}
+                      title={
+                        perfTier?.range
+                          ? `${periodLabel} performance · ${perfTier.range}`
+                          : `${periodLabel} performance rating`
+                      }
+                      className={`${t.perfBlock} ${perfTier ? `${perfTier.accent} ${perfTier.subtle}` : "border-slate-300 bg-slate-50"}`}
                     >
-                      {perfScore != null ? formatNumber(perfScore, 2) : "--"}
+                      <span className="text-[8px] font-bold uppercase tracking-wider text-slate-500">
+                        {periodLabel === "Season"
+                          ? "SEA"
+                          : periodLabel === "Last month"
+                            ? "1M"
+                            : periodLabel === "Last 2 weeks"
+                              ? "2W"
+                              : "1W"}
+                      </span>
+                      <span className="text-[11px] font-bold text-slate-900 sm:text-xs">
+                        {perfScore != null ? formatNumber(perfScore, 2) : "--"}
+                      </span>
                     </span>
-                    <dl className="grid flex-1 grid-cols-7 gap-1 border-l border-slate-200 pl-2 text-center tabular-nums leading-tight sm:pl-2.5">
-                      {(goalie ? goalieCategories : categories).map(
-                        (label, index) => {
-                          const n = values?.[index];
-                          return (
-                            <div key={label}>
-                              <dt className={t.statLabel}>{label}</dt>
-                              <dd className={t.statValue}>
-                                {n == null
-                                  ? "–"
-                                  : label === "GAA"
-                                    ? n.toFixed(2)
-                                    : label === "SV%"
-                                      ? n.toFixed(3).replace(/^0/, "")
-                                      : label === "TOI"
-                                        ? Math.round(n / 60)
-                                        : n}
-                              </dd>
-                            </div>
-                          );
-                        },
-                      )}
-                    </dl>
                   </div>
                 </td>
+                {columns.map((column) => {
+                  const n = stat(column);
+                  return (
+                    <td
+                      key={column}
+                      className={cn(
+                        "border-l border-slate-100 px-1.5 text-center tabular-nums",
+                        t.statValue,
+                        sort.key === column && "bg-sky-50",
+                        n == null && "text-slate-300",
+                      )}
+                    >
+                      {n == null
+                        ? "\u2013"
+                        : column === "GAA"
+                          ? n.toFixed(2)
+                          : column === "SV%"
+                            ? n.toFixed(3).replace(/^0/, "")
+                            : column === "TOI"
+                              ? Math.round(n / 60)
+                              : n}
+                    </td>
+                  );
+                })}
+                {showSchedule && (
+                  <td className={t.tdBorder}>
+                    <span
+                      title="Games remaining this week"
+                      className={cn(
+                        "min-w-[46px] shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums",
+                        gamesLeft != null && gamesLeft >= 3
+                          ? "bg-emerald-100 text-emerald-800"
+                          : gamesLeft != null && gamesLeft > 0
+                            ? "bg-slate-100 text-slate-700"
+                            : "text-slate-400",
+                      )}
+                    >
+                      {gamesLeft != null ? `${gamesLeft} gp` : "–"}
+                    </span>
+                  </td>
+                )}
                 {showSchedule && (
                   <td className={t.tdBorder}>
                     <div className="flex items-center justify-between gap-2">
@@ -441,19 +508,6 @@ export function WaiverWireTable({
                           );
                         })}
                       </div>
-                      <span
-                        title="Games remaining this week"
-                        className={cn(
-                          "min-w-[46px] shrink-0 whitespace-nowrap rounded-full px-1.5 py-0.5 text-center text-[11px] font-semibold tabular-nums",
-                          gamesLeft != null && gamesLeft >= 3
-                            ? "bg-emerald-100 text-emerald-800"
-                            : gamesLeft != null && gamesLeft > 0
-                              ? "bg-slate-100 text-slate-700"
-                              : "text-slate-400",
-                        )}
-                      >
-                        {gamesLeft != null ? `${gamesLeft} gp` : "–"}
-                      </span>
                     </div>
                   </td>
                 )}

@@ -1,3 +1,4 @@
+import { indexCategories } from "./roster-categories";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type {
@@ -8,7 +9,8 @@ import {
   buildCurrentWeekDates,
   enrichWaiverPlayerTeams,
   filterWaiverPlayers,
-  getWaiverSortOptions,
+  nextWaiverSort,
+  waiverColumns,
   indexWeeklySchedule,
   sortWaiverPlayers,
 } from "./waivers";
@@ -60,13 +62,12 @@ void test("waiver helpers filter by position and query and sort by overall or ac
   const weekRatings = (id: string) =>
     id === "p2" ? { value: 92, rank: 1, group: "D" as const } : undefined;
   assert.deepEqual(
-    sortWaiverPlayers(sample, "season", weekRatings, "week").map(
-      (p) => p.playerId,
-    ),
+    sortWaiverPlayers(sample, "season", {
+      ratings: weekRatings,
+      period: "week",
+    }).map((p) => p.playerId),
     ["p2", "p1"],
   );
-  assert.equal(getWaiverSortOptions("fortnight").season, "Last 2 weeks rating");
-  assert.equal(getWaiverSortOptions("month").season, "Last month rating");
 });
 
 void test("enrichWaiverPlayerTeams fills missing nhlTeam from season stats or category report", () => {
@@ -149,9 +150,44 @@ void test("weekly schedule helper builds Monday-Sunday dates, counts remaining g
   assert.equal(remainingByTeam.get("EDM"), undefined);
 
   assert.deepEqual(
-    sortWaiverPlayers(sample, "games", undefined, "season", remainingByTeam).map(
+    sortWaiverPlayers(sample, "games", { remainingByTeam }).map(
       (p) => p.playerId,
     ),
     ["p1", "p2"],
   );
+});
+
+void test("waiver columns sort independently, with missing and inapplicable stats last", () => {
+  const goalie: WaiverPlayer = {
+    ...sample[0]!,
+    playerId: "p3",
+    fullName: "A Goalie",
+    posGroup: "G",
+    nhlPos: ["G"],
+  };
+  const players = Object.freeze([...sample, goalie]);
+  const lookup = indexCategories(
+    players.map((player, i) => ({
+      name: player.fullName,
+      id: i,
+      teams: "TOR",
+      goalie: i === 2,
+      values: [0, 0, 0, 0, 0, [10, 0, 99][i]!, [2, 12, 999][i]!],
+    })),
+  );
+  const ids = (sort: ReturnType<typeof nextWaiverSort>) =>
+    sortWaiverPlayers(players, sort.key, {
+      lookup,
+      direction: sort.direction,
+    }).map((p) => p.playerId);
+  const hits = nextWaiverSort("HIT");
+  assert.deepEqual(ids(hits), ["p1", "p2", "p3"]);
+  assert.deepEqual(ids(nextWaiverSort("HIT", hits)), ["p2", "p1", "p3"]);
+  assert.deepEqual(ids(nextWaiverSort("BLK")), ["p2", "p1", "p3"]);
+  assert.equal(ids(nextWaiverSort("SV%"))[0], "p3");
+  assert.equal(nextWaiverSort("GAA").direction, "ascending");
+  assert.deepEqual(ids(nextWaiverSort("name")), ["p2", "p3", "p1"]);
+  assert.equal(waiverColumns(players).length, 14);
+  assert.equal(waiverColumns([goalie]).includes("HIT"), false);
+  assert.equal(waiverColumns(sample).includes("SV%"), false);
 });

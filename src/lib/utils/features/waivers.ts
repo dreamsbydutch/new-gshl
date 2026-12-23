@@ -6,32 +6,55 @@ import type {
   WaiverPositionFilter,
   WaiverScheduleDay,
   WaiverSortKey,
+  WaiverSort,
+  WaiverStat,
   WaiverWeeklyScheduleInput,
 } from "@gshl-lib/types/waivers";
 import {
   getPlayerNhlAbbreviation,
   getPlayerNhlAbbreviations,
 } from "../domain/player";
-import { categoryPeriods } from "./roster-categories";
+import {
+  categories,
+  goalieCategories,
+  type categoryPeriods,
+  type indexCategories,
+} from "./roster-categories";
 import { matchesMarketPositions } from "./team-market-snapshot";
 
-export const waiverPositionFilters: ReadonlyArray<
-  readonly [WaiverPositionFilter, string]
-> = [
-  ["all", "All"],
-  ["F", "Forwards"],
-  ["D", "Defense"],
-  ["G", "Goalies"],
-] as const;
+export function waiverColumns(
+  players: readonly WaiverPlayer[],
+): readonly WaiverStat[] {
+  if (!players.some((player) => player.posGroup === "G")) return categories;
+  return players.some((player) => player.posGroup !== "G")
+    ? [...categories, ...goalieCategories]
+    : goalieCategories;
+}
 
-export function getWaiverSortOptions(
-  period: keyof typeof categoryPeriods,
-): Record<WaiverSortKey, string> {
-  return {
-    overall: "Overall rating",
-    season: `${categoryPeriods[period]} rating`,
-    games: "Games left",
-  };
+export function nextWaiverSort(
+  key: WaiverSortKey,
+  previous?: WaiverSort,
+): WaiverSort {
+  const ascending =
+    previous?.key === key
+      ? previous.direction === "descending"
+      : key === "name" || key === "GA" || key === "GAA";
+  return { key, direction: ascending ? "ascending" : "descending" };
+}
+
+export function waiverStats(
+  player: WaiverPlayer,
+  lookup?: ReturnType<typeof indexCategories>,
+) {
+  const goalie = player.posGroup === "G";
+  const values = lookup?.(
+    player.nhlApiId,
+    player.fullName,
+    getPlayerNhlAbbreviation(player.nhlTeam)?.toUpperCase(),
+    goalie,
+  );
+  const labels: readonly WaiverStat[] = goalie ? goalieCategories : categories;
+  return (stat: WaiverStat) => values?.[labels.indexOf(stat)];
 }
 
 const WEEKDAY_SHORT = ["S", "M", "T", "W", "T", "F", "S"] as const;
@@ -160,41 +183,58 @@ export function filterWaiverPlayers(
 export function sortWaiverPlayers(
   players: readonly WaiverPlayer[],
   sort: WaiverSortKey,
-  ratings?: TradeRatingLookup,
-  period: keyof typeof categoryPeriods = "season",
-  remainingByTeam?: ReadonlyMap<string, number>,
+  {
+    ratings,
+    period = "season",
+    remainingByTeam,
+    lookup,
+    direction = nextWaiverSort(sort).direction,
+  }: {
+    ratings?: TradeRatingLookup;
+    period?: keyof typeof categoryPeriods;
+    remainingByTeam?: ReadonlyMap<string, number>;
+    lookup?: ReturnType<typeof indexCategories>;
+    direction?: WaiverSort["direction"];
+  } = {},
 ): WaiverPlayer[] {
   const score = (player: WaiverPlayer) => {
+    if (sort === "name") return null;
+    if (sort === "overall") return player.overallRating;
     if (sort === "games") {
       const abbr = getPlayerNhlAbbreviation(player.nhlTeam)?.toUpperCase();
-      return abbr ? (remainingByTeam?.get(abbr) ?? 0) : -1;
+      return abbr ? (remainingByTeam?.get(abbr) ?? 0) : null;
     }
     if (sort === "season") {
-      const live = ratings?.(
-        player.playerId,
-        player.nhlApiId,
-        player.fullName,
-      )?.value;
-      if (live != null) return live;
-      return period === "season"
-        ? (player.seasonRating ?? -Infinity)
-        : -Infinity;
+      return (
+        ratings?.(player.playerId, player.nhlApiId, player.fullName)?.value ??
+        (period === "season" ? player.seasonRating : null)
+      );
     }
-    return player.overallRating ?? -Infinity;
+    return waiverStats(player, lookup)(sort);
   };
-  const surname = (name: string) => name.trim().replace(/^\S+\s+/, "");
-  return [...players].sort((left, right) => {
-    const diff = score(right) - score(left);
-    if (diff) return diff;
-    if (sort === "games") {
-      const talentDiff =
-        (right.overallRating ?? -Infinity) - (left.overallRating ?? -Infinity);
-      if (talentDiff) return talentDiff;
-    }
-    return (
-      surname(left.fullName).localeCompare(surname(right.fullName), "en", {
-        sensitivity: "base",
-      }) || left.fullName.localeCompare(right.fullName)
-    );
-  });
+  const sign = direction === "ascending" ? 1 : -1;
+  const collator = new Intl.Collator("en", { sensitivity: "base" });
+  return players
+    .map((player) => ({
+      player,
+      value: score(player),
+      surname: player.fullName.trim().replace(/^\S+\s+/, ""),
+    }))
+    .sort((a, b) => {
+      if (a.value == null && b.value != null) return 1;
+      if (b.value == null && a.value != null) return -1;
+      if (a.value != null && b.value != null && a.value !== b.value)
+        return sign * (a.value - b.value);
+      if (sort === "games") {
+        const talent =
+          (b.player.overallRating ?? -Infinity) -
+          (a.player.overallRating ?? -Infinity);
+        if (talent) return talent;
+      }
+      const name =
+        collator.compare(a.surname, b.surname) ||
+        collator.compare(a.player.fullName, b.player.fullName);
+      return sort === "name" ? sign * name : name;
+    })
+    .map((row) => row.player);
 }

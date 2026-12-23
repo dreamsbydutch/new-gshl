@@ -5,6 +5,7 @@ import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 import type * as TradeBlockModule from "../src/components/team/TradeBlock";
+import type * as WaiverModule from "../src/components/team/WaiverWire";
 import type * as DialogModule from "../src/components/team/TradeAssetDialog";
 import type * as BuilderModule from "../src/components/team/TradeBuilderDialog";
 import type {
@@ -30,6 +31,39 @@ const { imageConfigDefault } = loadComponent(
 const { TradeListingRows } = loadComponent(
   "../src/components/team/TradeBlock.tsx",
 ) as typeof TradeBlockModule;
+
+void test("waiver stat headers expose the active sort and select individual stats", () => {
+  const { WaiverWireTable } = loadComponent(
+    "../src/components/team/WaiverWire.tsx",
+  ) as typeof WaiverModule;
+  const selected: string[] = [];
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(
+      React.createElement(WaiverWireTable, {
+        players: [],
+        nhlTeams: [],
+        columns: ["HIT", "BLK"],
+        sort: { key: "HIT", direction: "descending" },
+        onSort: (key) => selected.push(key),
+      }),
+    );
+  });
+  try {
+    const headers = renderer.root.findAllByType("th");
+    assert.equal(headers[3]?.props["aria-sort"], "descending");
+    assert.equal(headers[4]?.props["aria-sort"], undefined);
+    for (const header of headers.slice(3, 5)) {
+      const button = header.findByType("button");
+      act(() => {
+        (button.props.onClick as () => void)();
+      });
+    }
+    assert.deepEqual(selected, ["HIT", "BLK"]);
+  } finally {
+    act(() => renderer.unmount());
+  }
+});
 
 const { TradeAssetDialog } = loadComponent(
   "../src/components/team/TradeAssetDialog.tsx",
@@ -352,10 +386,10 @@ void test("trade listings link same-name players by player ID beside the listing
     );
     const badges = body.findAllByProps({ title: "Season rating" });
     assert.deepEqual(
-      badges.map((badge) => badge.children[0]),
+      badges.map((badge) => badge.findAllByType("span").at(-1)?.children[0]),
       ["45", "85"],
     );
-    assert.match(String(badges[1]!.props.className), /bg-emerald-400/);
+    assert.match(String(badges[1]!.props.className), /bg-emerald-400\/25/);
     act(() => {
       renderer.update(
         React.createElement(TradeListingRows, {
@@ -412,7 +446,7 @@ void test("trade listings link same-name players by player ID beside the listing
     assert.deepEqual(
       body
         .findAllByProps({ title: "Season rating" })
-        .map((badge) => badge.children[0]),
+        .map((badge) => badge.findAllByType("span").at(-1)?.children[0]),
       ["85", "45", "--"],
     );
   } finally {

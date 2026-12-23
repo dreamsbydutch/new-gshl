@@ -18,12 +18,11 @@ import {
   filterWaiverPlayers,
   indexWeeklySchedule,
   sortWaiverPlayers,
+  waiverColumns,
+  nextWaiverSort,
 } from "@gshl-utils/features/waivers";
 import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
-import type {
-  WaiverPositionFilter,
-  WaiverSortKey,
-} from "@gshl-lib/types/waivers";
+import type { WaiverSort, WaiverSortKey } from "@gshl-lib/types/waivers";
 
 const PAGE_SIZE = 50;
 
@@ -32,8 +31,9 @@ export function useWaiverPool(
   selectedPositions?: readonly MarketPositionSlot[],
 ) {
   const [search, setSearch] = useState("");
-  const [position, setPosition] = useState<WaiverPositionFilter>("all");
-  const [sort, setSort] = useState<WaiverSortKey>("overall");
+  const [requestedSort, setSort] = useState<WaiverSort>(() =>
+    nextWaiverSort("overall"),
+  );
   const [period, setPeriod] = useState<keyof typeof categoryPeriods>("season");
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [addingPlayerId, setAddingPlayerId] = useState<string | null>(null);
@@ -57,13 +57,9 @@ export function useWaiverPool(
     () => indexWeeklySchedule(scheduleQuery.data, week.dates, today),
     [scheduleQuery.data, today, week.dates],
   );
-  const season = useSeasonNhlStats(
-    data?.players.length ? seasonId : undefined,
-  );
+  const season = useSeasonNhlStats(data?.players.length ? seasonId : undefined);
   const stats = useNHLResource(
-    data?.players.length
-      ? `/api/nhl/roster-categories?period=${period}`
-      : null,
+    data?.players.length ? `/api/nhl/roster-categories?period=${period}` : null,
     categoryReport,
     300,
   );
@@ -86,23 +82,37 @@ export function useWaiverPool(
     [data?.players, season.data, stats.data],
   );
 
-  const filteredPlayers = useMemo(() => {
-    const base = filterWaiverPlayers(enrichedPlayers, {
-      query: search,
-      position,
-      positions: selectedPositions,
-    });
-    return sortWaiverPlayers(base, sort, ratingLookup, period, remainingByTeam);
-  }, [
-    enrichedPlayers,
-    period,
-    position,
-    ratingLookup,
-    remainingByTeam,
-    search,
-    selectedPositions,
-    sort,
-  ]);
+  const base = useMemo(
+    () =>
+      filterWaiverPlayers(enrichedPlayers, {
+        query: search,
+        positions: selectedPositions,
+      }),
+    [enrichedPlayers, search, selectedPositions],
+  );
+  const columns = useMemo(() => waiverColumns(base), [base]);
+  const sort = useMemo(() => {
+    const key = requestedSort.key;
+    if (
+      key === "overall" ||
+      key === "season" ||
+      key === "name" ||
+      (key === "games" ? scheduleDays.length > 0 : columns.includes(key))
+    )
+      return requestedSort;
+    return nextWaiverSort("overall");
+  }, [requestedSort, columns, scheduleDays.length]);
+  const filteredPlayers = useMemo(
+    () =>
+      sortWaiverPlayers(base, sort.key, {
+        direction: sort.direction,
+        ratings: ratingLookup,
+        period,
+        remainingByTeam,
+        lookup,
+      }),
+    [base, sort, ratingLookup, period, remainingByTeam, lookup],
+  );
 
   const visiblePlayers = useMemo(
     () => filteredPlayers.slice(0, limit),
@@ -114,18 +124,14 @@ export function useWaiverPool(
     setLimit(PAGE_SIZE);
   }
 
-  function updatePosition(value: WaiverPositionFilter) {
-    setPosition(value);
-    setLimit(PAGE_SIZE);
-  }
-
   function updateSort(value: WaiverSortKey) {
-    setSort(value);
+    setSort(nextWaiverSort(value, sort));
     setLimit(PAGE_SIZE);
   }
 
   function updatePeriod(value: keyof typeof categoryPeriods) {
     setPeriod(value);
+    setLimit(PAGE_SIZE);
   }
 
   function loadMore() {
@@ -142,8 +148,7 @@ export function useWaiverPool(
     ratingLookup,
     search,
     setSearch: updateSearch,
-    position,
-    setPosition: updatePosition,
+    columns,
     sort,
     setSort: updateSort,
     period,

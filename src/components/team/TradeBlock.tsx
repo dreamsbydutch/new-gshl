@@ -505,13 +505,18 @@ export function TradeListingRows({
                     <div className="flex items-center gap-2 sm:gap-2.5">
                       <span
                         title="Season rating"
-                        className={`${t.ratingBadge} ${seasonTier?.class ?? "bg-slate-100 text-slate-800"}`}
+                        className={`${t.perfBlock} ${seasonTier ? `${seasonTier.accent} ${seasonTier.subtle}` : "border-slate-300 bg-slate-50"}`}
                       >
-                        {seasonScore != null
-                          ? formatNumber(seasonScore, 2)
-                          : "--"}
+                        <span className="text-[8px] font-bold uppercase tracking-wider text-slate-500">
+                          SEA
+                        </span>
+                        <span className="text-[11px] font-bold text-slate-900 sm:text-xs">
+                          {seasonScore != null
+                            ? formatNumber(seasonScore, 2)
+                            : "--"}
+                        </span>
                       </span>
-                      <dl className="grid flex-1 grid-cols-7 gap-1 text-center tabular-nums leading-tight">
+                      <dl className="grid flex-1 grid-cols-7 gap-1 border-l border-slate-200 pl-2 text-center tabular-nums leading-tight sm:pl-2.5">
                         {(goalie ? goalieCategories : categories).map(
                           (label, index) => {
                             const n = values?.[index];
@@ -620,11 +625,13 @@ export function TradeListingRows({
                     {!own && onTrade && (
                       <button
                         type="button"
-                        className="min-h-8 rounded px-2 text-xs font-semibold text-blue-800 hover:bg-blue-50 hover:underline"
+                        title={"Start trade for " + row.fullName}
                         aria-label={"Start trade for " + row.fullName}
                         onClick={() => onTrade(row)}
+                        className="inline-flex size-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 shadow-xs transition-colors hover:border-slate-900 hover:bg-slate-900 hover:text-white sm:h-8 sm:w-auto sm:px-2.5"
                       >
-                        Trade
+                        <ArrowLeftRight size={14} aria-hidden="true" />
+                        <span className="hidden sm:inline">Trade</span>
                       </button>
                     )}
                   </div>

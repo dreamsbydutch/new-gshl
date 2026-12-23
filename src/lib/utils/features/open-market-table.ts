@@ -21,6 +21,8 @@ export const openMarketTable = {
     "mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] leading-4 text-slate-600 sm:gap-1.5 sm:text-xs",
   ratingBadge:
     "inline-block shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums sm:px-2 sm:text-xs",
+  perfBlock:
+    "inline-flex min-w-[50px] shrink-0 flex-col items-center justify-center rounded-r border-l-[3px] px-1.5 py-0.5 tabular-nums leading-tight sm:min-w-[56px] sm:px-2",
   rankLabel: "text-[10px] text-slate-500 sm:text-[11px]",
   statLabel: "text-[9px] font-medium text-slate-500 sm:text-[10px]",
   statValue:
