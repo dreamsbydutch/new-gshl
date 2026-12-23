@@ -155,7 +155,6 @@ export function WaiverWire({
             scheduleDays={vm.scheduleDays}
             remainingByTeam={vm.remainingByTeam}
             periodLabel={categoryPeriods[vm.period]}
-            isSeasonPeriod={vm.period === "season"}
             canAdd={vm.canAdd}
             viewerTeamName={vm.viewerTeamName}
             addingPlayerId={vm.addingPlayerId}
@@ -237,7 +236,6 @@ export function WaiverWireTable({
   scheduleDays = [],
   remainingByTeam,
   periodLabel = "Season",
-  isSeasonPeriod = true,
   canAdd = false,
   viewerTeamName,
   addingPlayerId = null,
@@ -252,7 +250,6 @@ export function WaiverWireTable({
   scheduleDays?: readonly WaiverScheduleDay[];
   remainingByTeam?: ReadonlyMap<string, number>;
   periodLabel?: string;
-  isSeasonPeriod?: boolean;
   canAdd?: boolean;
   viewerTeamName?: string | null;
   addingPlayerId?: string | null;
@@ -339,13 +336,10 @@ export function WaiverWireTable({
               player.nhlApiId,
               player.fullName,
             );
-            const perfScore =
-              metric?.value ?? (isSeasonPeriod ? player.seasonRating : null);
+            const perfScore = metric?.value;
             const perfTier = metric
               ? playerRatingTier(metric.rank, metric.group)
-              : isSeasonPeriod
-                ? playerRatingTier(player.seasonRank, "overall")
-                : undefined;
+              : undefined;
             const stat = waiverStats(player, lookup);
             const gamesLeft = playerNhlAbbr
               ? (remainingByTeam?.get(playerNhlAbbr) ?? 0)
@@ -411,15 +405,6 @@ export function WaiverWireTable({
                       }
                       className={`${t.perfBlock} ${perfTier ? `${perfTier.accent} ${perfTier.subtle}` : "border-slate-300 bg-slate-50"}`}
                     >
-                      <span className="text-[8px] font-bold uppercase tracking-wider text-slate-500">
-                        {periodLabel === "Season"
-                          ? "SEA"
-                          : periodLabel === "Last month"
-                            ? "1M"
-                            : periodLabel === "Last 2 weeks"
-                              ? "2W"
-                              : "1W"}
-                      </span>
                       <span className="text-[11px] font-bold text-slate-900 sm:text-xs">
                         {perfScore != null ? formatNumber(perfScore, 2) : "--"}
                       </span>

@@ -350,7 +350,7 @@ export function TradeListingRows({
   const rows = listings.map((row) => {
     if ("pickId" in row) return { row, sortRating: null, metric: undefined };
     const metric = seasonRatings?.(row.playerId, row.nhlApiId, row.fullName);
-    const seasonValue = metric?.value ?? row.seasonRating;
+    const seasonValue = metric?.value;
     return {
       row,
       metric,
@@ -406,11 +406,9 @@ export function TradeListingRows({
             const talentTier = player
               ? playerRatingTier(player.overallRank, "overall")
               : undefined;
-            const seasonScore = metric?.value ?? player?.seasonRating ?? null;
-            const seasonTier = player
-              ? metric
-                ? playerRatingTier(metric.rank, metric.group)
-                : playerRatingTier(player.seasonRank, "overall")
+            const seasonScore = metric?.value;
+            const seasonTier = metric
+              ? playerRatingTier(metric.rank, metric.group)
               : undefined;
             const salary = player ? describeTradePlayerSalary(player) : null;
             const values = player
@@ -507,9 +505,6 @@ export function TradeListingRows({
                         title="Season rating"
                         className={`${t.perfBlock} ${seasonTier ? `${seasonTier.accent} ${seasonTier.subtle}` : "border-slate-300 bg-slate-50"}`}
                       >
-                        <span className="text-[8px] font-bold uppercase tracking-wider text-slate-500">
-                          SEA
-                        </span>
                         <span className="text-[11px] font-bold text-slate-900 sm:text-xs">
                           {seasonScore != null
                             ? formatNumber(seasonScore, 2)

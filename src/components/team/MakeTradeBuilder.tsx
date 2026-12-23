@@ -467,10 +467,10 @@ function PlayerPickRow({
     player.nhlApiId,
     player.fullName,
   );
-  const seasonRating = seasonRatingEntry?.value ?? player.seasonRating ?? null;
+  const seasonRating = seasonRatingEntry?.value;
   const seasonTier = seasonRatingEntry
     ? playerRatingTier(seasonRatingEntry.rank, seasonRatingEntry.group)
-    : playerRatingTier(player.seasonRank, "overall");
+    : undefined;
   const outlook = player.isUnderContract
     ? contractOutlook(player.yearsRemaining, player.expiryStatus)
     : undefined;
@@ -712,14 +712,13 @@ function TradePackagePanel({
                   asset.nhlApiId,
                   asset.fullName,
                 );
-                const seasonRating =
-                  seasonRatingEntry?.value ?? asset.seasonRating ?? null;
+                const seasonRating = seasonRatingEntry?.value;
                 const seasonTier = seasonRatingEntry
                   ? playerRatingTier(
                       seasonRatingEntry.rank,
                       seasonRatingEntry.group,
                     )
-                  : playerRatingTier(asset.seasonRank, "overall");
+                  : undefined;
                 const outlook = asset.isUnderContract
                   ? contractOutlook(asset.yearsRemaining, asset.expiryStatus)
                   : undefined;

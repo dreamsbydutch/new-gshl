@@ -107,11 +107,10 @@ export function useWaiverPool(
       sortWaiverPlayers(base, sort.key, {
         direction: sort.direction,
         ratings: ratingLookup,
-        period,
         remainingByTeam,
         lookup,
       }),
-    [base, sort, ratingLookup, period, remainingByTeam, lookup],
+    [base, sort, ratingLookup, remainingByTeam, lookup],
   );
 
   const visiblePlayers = useMemo(

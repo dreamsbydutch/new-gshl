@@ -6,6 +6,9 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 
 import type * as TradeBlockModule from "../src/components/team/TradeBlock";
 import type * as WaiverModule from "../src/components/team/WaiverWire";
+import { indexRosterRatings } from "../src/lib/utils/features/roster-categories";
+import { sortWaiverPlayers } from "../src/lib/utils/features/waivers";
+import type { WaiverPlayer } from "../src/lib/types/waivers";
 import type * as DialogModule from "../src/components/team/TradeAssetDialog";
 import type * as BuilderModule from "../src/components/team/TradeBuilderDialog";
 import type {
@@ -60,6 +63,67 @@ void test("waiver stat headers expose the active sort and select individual stat
       });
     }
     assert.deepEqual(selected, ["HIT", "BLK"]);
+  } finally {
+    act(() => renderer.unmount());
+  }
+});
+
+void test("Waivers ignores a stored rating when a defenseman has no games this season", () => {
+  const { WaiverWireTable } = loadComponent(
+    "../src/components/team/WaiverWire.tsx",
+  ) as typeof WaiverModule;
+  const inactive: WaiverPlayer = {
+    playerId: "inactive",
+    fullName: "John Klingberg",
+    nhlApiId: null,
+    nhlTeam: [],
+    nhlPos: ["D"],
+    posGroup: "D",
+    overallRating: 50.87,
+    overallRank: 499,
+    seasonRating: 53.46,
+    seasonRank: 180,
+  };
+  const active = { ...inactive, playerId: "active", fullName: "Justin Faulk" };
+  const ratings = indexRosterRatings(
+    "season",
+    [
+      { playerId: "inactive", GP: "0", seasonRating: "53.46", posGroup: "D" },
+      { playerId: "active", GP: "25", seasonRating: "53.24", posGroup: "D" },
+    ],
+    [],
+  );
+  const players = sortWaiverPlayers([inactive, active], "season", { ratings });
+  let renderer!: ReactTestRenderer;
+  act(() => {
+    renderer = create(
+      React.createElement(WaiverWireTable, {
+        players,
+        nhlTeams: [],
+        columns: ["HIT"],
+        seasonRatings: ratings,
+        sort: { key: "season", direction: "descending" },
+        onSort: () => undefined,
+      }),
+    );
+  });
+  try {
+    const rows = renderer.root.findByType("tbody").findAllByType("tr");
+    assert.deepEqual(
+      rows.map((row, i) => [
+        players[i]!.fullName,
+        row.findAllByType("td")[2]!.findAllByType("span").at(-1)?.children[0],
+      ]),
+      [
+        ["Justin Faulk", "53.24"],
+        ["John Klingberg", "--"],
+      ],
+    );
+    const badge = rows[1]!.findByProps({ title: "Season performance rating" });
+    assert.match(String(badge.props.className), /border-slate-300/);
+    assert.ok(
+      rows[1]!.findAllByType("span").some((n) => n.children.includes("50.87")),
+    );
   } finally {
     act(() => renderer.unmount());
   }
@@ -426,6 +490,7 @@ void test("trade listings link same-name players by player ID beside the listing
       ...listings[0]!,
       listingId: "unknown",
       playerId: "unknown",
+      seasonRating: 99,
       overallRating: 99,
     };
     act(() => {

@@ -17,7 +17,6 @@ import {
 import {
   categories,
   goalieCategories,
-  type categoryPeriods,
   type indexCategories,
 } from "./roster-categories";
 import { matchesMarketPositions } from "./team-market-snapshot";
@@ -185,13 +184,11 @@ export function sortWaiverPlayers(
   sort: WaiverSortKey,
   {
     ratings,
-    period = "season",
     remainingByTeam,
     lookup,
     direction = nextWaiverSort(sort).direction,
   }: {
     ratings?: TradeRatingLookup;
-    period?: keyof typeof categoryPeriods;
     remainingByTeam?: ReadonlyMap<string, number>;
     lookup?: ReturnType<typeof indexCategories>;
     direction?: WaiverSort["direction"];
@@ -205,10 +202,9 @@ export function sortWaiverPlayers(
       return abbr ? (remainingByTeam?.get(abbr) ?? 0) : null;
     }
     if (sort === "season") {
-      return (
-        ratings?.(player.playerId, player.nhlApiId, player.fullName)?.value ??
-        (period === "season" ? player.seasonRating : null)
-      );
+      // Only the period lookup verifies participation and supplies a positional rank.
+      return ratings?.(player.playerId, player.nhlApiId, player.fullName)
+        ?.value;
     }
     return waiverStats(player, lookup)(sort);
   };

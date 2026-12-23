@@ -56,7 +56,10 @@ void test("waiver helpers filter by position and query and sort by overall or ac
     ["p2", "p1"],
   );
   assert.deepEqual(
-    sortWaiverPlayers(sample, "season").map((p) => p.playerId),
+    sortWaiverPlayers(sample, "season", {
+      ratings: (id) =>
+        id === "p1" ? { value: 78.2, rank: 1, group: "F" } : undefined,
+    }).map((p) => p.playerId),
     ["p1", "p2"],
   );
   const weekRatings = (id: string) =>
@@ -64,7 +67,6 @@ void test("waiver helpers filter by position and query and sort by overall or ac
   assert.deepEqual(
     sortWaiverPlayers(sample, "season", {
       ratings: weekRatings,
-      period: "week",
     }).map((p) => p.playerId),
     ["p2", "p1"],
   );
