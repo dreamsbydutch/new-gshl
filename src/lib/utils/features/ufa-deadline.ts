@@ -1,3 +1,4 @@
+import { leagueDay } from "../core/league-day";
 import { coerceDate, normalizeDateOnlyValue } from "../core/date";
 import { selectSeasonScope } from "../domain/season-scope";
 
@@ -33,12 +34,7 @@ export function isUfaOfferWindowOpen(
 ): boolean {
   const signingEnd = normalizeDateOnlyValue(signingEndDate);
   const draftStart = coerceDate({ value: draftStartAt });
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Toronto",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(now));
+  const today = leagueDay(now);
   return Boolean(
     signingEnd &&
       draftStart &&

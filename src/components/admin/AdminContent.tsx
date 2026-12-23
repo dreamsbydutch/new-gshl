@@ -31,6 +31,10 @@ const TradeManagement = dynamic(
   () => import("./TradeManagement").then((module) => module.TradeManagement),
   { loading: () => <AdminPanelSkeleton /> },
 );
+const WebTraffic = dynamic(
+  () => import("./WebTraffic").then((module) => module.WebTraffic),
+  { loading: () => <AdminPanelSkeleton /> },
+);
 const JobManagement = dynamic(
   () => import("./JobManagement").then((module) => module.JobManagement),
   { loading: () => <AdminPanelSkeleton /> },
@@ -80,6 +84,7 @@ export function AdminContent() {
       {selectedView === "nhlRosters" ? <NormalizedNhlRosters /> : null}
       {selectedView === "draftPicks" ? <DraftPickManagement /> : null}
       {selectedView === "users" ? <UserManagement /> : null}
+      {selectedView === "traffic" ? <WebTraffic /> : null}
       {selectedView === "jobs" ? <JobManagement /> : null}
       {selectedView === "newsroom" ? <Newsroom /> : null}
       {selectedView === "images" ? <ImageUpload /> : null}

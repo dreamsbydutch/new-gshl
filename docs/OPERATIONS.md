@@ -4,6 +4,47 @@ This page contains the non-obvious setup and production boundaries that are not
 better expressed by code or package scripts. Command names and flags live in
 [`scripts/README.md`](../scripts/README.md).
 
+## GSHL Web Analytics
+
+Register only `gshlapp.vercel.app` in [Cloudflare Web Analytics](https://developers.cloudflare.com/web-analytics/get-started/) using manual installation. Disable automatic injection and any tag-manager copy. The production Vercel root layout installs one beacon on that exact hostname. Cloudflare handles SPA navigation. Do not send additional route events.
+
+Set these variables in the GSHL Vercel project for Production only, then redeploy.
+
+- `GSHL_CLOUDFLARE_BEACON_TOKEN` is the public 32-character token from this site's snippet.
+- `GSHL_CLOUDFLARE_ACCOUNT_ID` identifies the account containing the site.
+- `GSHL_CLOUDFLARE_ANALYTICS_API_TOKEN` is a dedicated API token with Account Analytics Read scoped to that account. Keep it server-only. Never use a global key or a NEXT_PUBLIC prefix.
+
+The Next.js site currently sets no CSP. If adding an upstream policy, [allow the manual beacon](https://developers.cloudflare.com/web-analytics/faq/) at `https://static.cloudflareinsights.com/beacon.min.js` in script-src and `https://cloudflareinsights.com` in connect-src. The separate Convex HTTP policy does not serve app pages.
+
+Check for one beacon script on production and none on preview. Navigate between pages and verify RUM requests. Compare **Admin > Web traffic** (`/admin?view=traffic`) with the same hostname and UTC dates in Cloudflare. The 24h view covers a rolling day with partial hours at the edges. The 7d and 30d views include today. Visits are not unique visitors.
+
+### Reviewing traffic
+
+The commissioner dashboard loads on demand. It compares Cloudflare views and visits with the same elapsed window 24 hours, 7 days or 30 days earlier. Prior-period data is optional. Use the chart controls to select a metric, expand the time table or download UTC counts as CSV. Rankings show shares and can be expanded. Cloudflare may sample results and returns up to 100 groups per dimension.
+
+Audience charts show the share within each returned Cloudflare breakdown. Expand the counts for shares against all views. Behavior groups PostHog document loads by UTC weekday and window width. Select a block for hourly totals or a page to inspect incoming and outgoing moves. The error timeline filters search results by UTC hour or day. Performance rates P75 against [Core Web Vitals thresholds](https://web.dev/articles/defining-core-web-vitals-thresholds). These controls reuse the current report locally. No persistent browser IDs, retention estimates or additional events are required. Range changes and refreshes still authenticate and query the providers. Check provider usage and billing limits separately.
+
+PostHog measurements include a coarse window width and the allowlisted document route. Performance shows median, P75 and P95, with selectable P75 history by width or landing page. Older measurements without context contribute to the overall totals. Errors are searchable by route, request ID, function and stack location.
+
+Behavior records visible spans, capped at 30 minutes each, when the normalized route changes or the tab hides. The browser sends batches of up to ten spans when full or hidden. Aggregates use receipt time and exclude unfinished batches. A span includes idle time and is not a unique person or a session. Routes exclude parameters and dynamic identifiers. No additional Convex data or polling is involved.
+
+### PostHog diagnostics
+
+Use a dedicated GSHL project in [PostHog Cloud](https://posthog.com/). Skip the SDK snippet and session replay. Under project settings copy the numeric project ID and project token. In personal settings create a [personal API key](https://posthog.com/docs/api/queries) restricted to this project with only Query Read. Set the following on the GSHL Vercel project in Production and redeploy.
+
+- `GSHL_POSTHOG_REGION` is `us` or `eu`, matching the PostHog project URL.
+- `GSHL_POSTHOG_PROJECT_ID` is the numeric ID.
+- `GSHL_POSTHOG_PROJECT_TOKEN` is the project token for capture.
+- `GSHL_POSTHOG_READ_KEY` is the private Query Read key. Keep all four settings server-side.
+
+Stay on the free plan without enabling paid usage. If billing is enabled, set [billing limits](https://posthog.com/docs/billing/limits-alerts) for Product Analytics and Error Tracking before enabling collection. Check query usage too. GSHL does not configure billing automatically.
+
+The Next.js production endpoint forwards only validated measurements and sanitized errors. It uses ephemeral random identifiers, disables person processing and GeoIP, and sends no raw messages, account fields, URL parameters or session recordings. No analytics SDK, automatic page views, log stream or Convex diagnostics storage is needed. The browser limits errors to ten per document. A best-effort server limit accepts 120 events per minute per instance. Without all settings the endpoint discards reports and the dashboard shows a setup notice.
+
+Verify `gshl_measurement` in PostHog after loading the production site and `$exception` when a browser failure occurs. The commissioner report uses two bounded [queries](https://posthog.com/docs/api/queries) per refresh. It shows screen and viewport sizes in CSS pixels, 75th percentile load and Web Vitals, and browser errors with stack locations and available Convex request IDs. It flags truncation after 2,000 measurement batches or 500 errors. Search Convex logs manually for server details. Normal GSHL authentication still checks the user account.
+
+Publish Next.js before retiring the old Convex traffic functions and cron. Removing the schema definition does not purge existing documents. Review legacy data separately before any deletion. Do not deploy a backend that drops the live trade block features missing from main.
+
 ## Runtime configuration
 
 Common local names are listed in `.env.example`; the complete Next.js contract

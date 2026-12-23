@@ -32,8 +32,8 @@ void test("badges start on Saturday in Toronto for a Sunday-ending week", () => 
   const check = (date: string) =>
     recordWindow("2026-09-28", "2026-10-04", Date.parse(date));
   assert.equal(check("2026-09-28T18:00:00Z"), false);
-  assert.equal(check("2026-10-03T03:59:59Z"), false);
-  assert.equal(check("2026-10-03T04:00:00Z"), true);
+  assert.equal(check("2026-10-03T06:59:59Z"), false);
+  assert.equal(check("2026-10-03T07:00:00Z"), true);
   assert.equal(check("2026-10-06T12:00:00Z"), true);
   assert.equal(recordWindow(null, "2026-10-04", Date.now()), false);
   assert.equal(recordWindow("2026-10-04", "2026-09-28", Date.now()), false);

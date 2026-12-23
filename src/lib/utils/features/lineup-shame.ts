@@ -1,3 +1,4 @@
+import { leagueDay } from "../core/league-day";
 import type {
   LineupShameData,
   LineupShameDay,
@@ -13,12 +14,7 @@ function count(value: string | number | null | undefined): number {
 
 /** The calendar date stays in Toronto even when the reader is in another zone. */
 export function lastNightDate(now: Date): string {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Toronto",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
+  const today = leagueDay(now);
   const date = new Date(`${today}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() - 1);
   return date.toISOString().slice(0, 10);

@@ -32,7 +32,7 @@ export function useMatchupPlayerTable(input: {
   categories?: readonly string[];
   currentRoster?: PlayerStatRow[];
 }) {
-  const schedule = useNHLHomeSchedule(3);
+  const schedule = useNHLHomeSchedule();
   const isActive = isMatchupInPlay(
     input.matchup,
     input.week,

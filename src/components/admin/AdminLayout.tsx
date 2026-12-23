@@ -21,6 +21,7 @@ const ADMIN_TABS: ReadonlyArray<{
   { key: "draftPicks", label: "Draft Picks" },
   { key: "scheduleBuilder", label: "Schedule Builder" },
   { key: "users", label: "Users" },
+  { key: "traffic", label: "Web traffic" },
   { key: "jobs", label: "Jobs" },
   { key: "newsroom", label: "Newsroom" },
   { key: "images", label: "Images" },

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useNHLSchedule } from "../main/useNHL";
 import { getNHLHomeScheduleDays } from "@gshl-utils/features/nhl";
 
-export function useNHLHomeSchedule(rolloverHour = 0) {
+export function useNHLHomeSchedule() {
   const [days, setDays] = useState<ReturnType<typeof getNHLHomeScheduleDays>>(
     [],
   );
@@ -12,7 +12,7 @@ export function useNHLHomeSchedule(rolloverHour = 0) {
 
   useEffect(() => {
     const refresh = () => {
-      const next = getNHLHomeScheduleDays(new Date(), rolloverHour);
+      const next = getNHLHomeScheduleDays(new Date());
       setDays((previous) =>
         previous[1]?.date === next[1]?.date ? previous : next,
       );
@@ -24,7 +24,7 @@ export function useNHLHomeSchedule(rolloverHour = 0) {
       clearInterval(timer);
       window.removeEventListener("focus", refresh);
     };
-  }, [rolloverHour]);
+  }, []);
 
   const selectedDay = days[selectedIndex];
   const schedule = useNHLSchedule(

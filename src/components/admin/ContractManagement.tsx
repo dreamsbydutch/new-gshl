@@ -47,7 +47,6 @@ export function ContractManagement() {
     seasonId: signingSeason?.id,
     enabled: Boolean(signingSeason),
   });
-  const playersQuery = usePlayers();
   const nhlTeamsQuery = useNHLTeams();
   const contractsQuery = useContracts();
   const createContract = useCreateContract();
@@ -64,6 +63,11 @@ export function ContractManagement() {
     [teamsQuery.data],
   );
   const selectedTeam = teams.find((team) => String(team.id) === teamId);
+  const playersQuery = usePlayers({
+    enabled: Boolean(selectedTeam?.ownerId),
+    ownerId: freeAgencyOpen ? undefined : selectedTeam?.ownerId,
+    isActive: true,
+  });
   const nhlTeams = nhlTeamsQuery.data;
   const playerHasSigningSeasonContract = useMemo(
     () =>

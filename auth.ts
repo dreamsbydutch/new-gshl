@@ -46,7 +46,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (typeof googleSubject !== "string") return token;
 
       const appUser = await getAuthUserByGoogleSubject(googleSubject);
-      if (!appUser) return token;
+      if (!appUser) return null;
 
       token.googleSubject = googleSubject;
       token.appUserId = appUser.id;
