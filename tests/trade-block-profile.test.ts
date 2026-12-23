@@ -52,7 +52,7 @@ void test("roster trade icons follow the listed player ID independently of contr
         TradeBlockPlayerIds.Provider,
         { value: new Set(listed) },
         React.createElement(RosterPlayerCard, {
-          player: { id, fullName: "Alex Smith", nhlTeam: [] } as Player,
+          player: { id, fullName: "Alex Smith", nhlTeam: "" } as Player,
           isUnderContract: signed,
           showSalaries: false,
           nhlTeamByAbbr: new Map(),

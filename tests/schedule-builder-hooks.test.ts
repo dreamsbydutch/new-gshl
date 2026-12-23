@@ -180,7 +180,7 @@ void test("calendar previews preserve date edits and clear when season or week c
 void test("opening schedule builder and editing inputs settles without a render loop", (t) => {
   const h = mountBuilder(t, useScheduleBuilderView);
   assert.equal(h.current.seasonId, "");
-  assert.equal(h.current.context, undefined);
+  assert.equal(typeof h.current.context, "undefined");
   h.publish("schedule:builderSeasons", {}, [{ id: "season", name: "Season" }]);
   h.rerender();
   act(() => h.current.setWeeks(23));
@@ -207,7 +207,7 @@ void test("history subscriptions settle, combine updates, and clear when season 
     history: [{ a: "a", b: "b", games: 3, aHome: 2 }],
     excluded: 0,
   });
-  assert.equal(h.current.context, undefined, "Wait for every history batch");
+  assert.equal(typeof h.current.context, "undefined", "Wait for every history batch");
   h.publish("schedule:builderSeasonHistory", second, {
     history: [{ a: "a", b: "b", games: 2, aHome: 1 }],
     excluded: 1,
@@ -223,7 +223,7 @@ void test("history subscriptions settle, combine updates, and clear when season 
   );
   assert.equal(h.current.context?.hasSchedule, true);
   act(() => h.current.setSeasonId("next"));
-  assert.equal(h.current.context, undefined);
+  assert.equal(typeof h.current.context, "undefined");
   assert.equal(h.subscribed("schedule:builderSeasonHistory", first), false);
   assert.equal(h.subscribed("schedule:builderSeasonHistory", second), false);
   h.publish(
@@ -255,7 +255,7 @@ void test("history errors stay visible and recover without repeated renders", (t
     new Error("History unavailable"),
   );
   assert.equal(h.current.loadError, "History unavailable");
-  assert.equal(h.current.context, undefined);
+  assert.equal(typeof h.current.context, "undefined");
   h.rerender();
   h.publish("schedule:builderSeasonHistory", args, {
     history: [],
@@ -269,7 +269,7 @@ void test("history errors stay visible and recover without repeated renders", (t
 void test("the query hook alone settles with no selected season", (t) => {
   const h = mountBuilder(t, () => useScheduleBuilder(""));
   h.rerender();
-  assert.equal(h.current.context, undefined);
+  assert.equal(typeof h.current.context, "undefined");
   assert.equal(h.current.loadError, null);
   assert.ok(h.renders < 10);
 });

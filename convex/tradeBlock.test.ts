@@ -49,21 +49,7 @@ function setup() {
   }
   f.signIn("usera");
   const board = () =>
-    invokeMutation(market, f.ctx, { includePicks: true }) as Promise<{
-      picks: {
-        pickId: string;
-        listingId: string | null;
-        fullName: string;
-        note: string | null;
-      }[];
-      listings: {
-        playerId: string;
-        note: string;
-        contractSalary: number | null;
-        yearsRemaining: number | null;
-        expiryStatus: string | null;
-      }[];
-    }>;
+    invokeMutation(market, f.ctx, { includePicks: true });
   return { ...f, board };
 }
 
@@ -100,15 +86,7 @@ void test("trade listings use salary and remaining playing years even when cap t
     capHitEndDate: Date.UTC(year + 2, 5, 30),
   });
   await invokeMutation(saveBatch, f.ctx, { items: [{ playerId: "pa" }] });
-  const [listing] = (await f.board()).listings as Array<{
-    contractSalary: number | null;
-    yearsRemaining: number | null;
-    expiryStatus: string | null;
-    baseSalary: number | null;
-    isSignable: boolean;
-    seasonRating: number | null;
-    seasonRank: number | null;
-  }>;
+  const [listing] = (await f.board()).listings;
   assert.equal(listing?.contractSalary, 4250000);
   assert.equal(listing?.yearsRemaining, 2);
   assert.equal(listing?.expiryStatus, "UFA");

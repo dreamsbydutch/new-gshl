@@ -32,18 +32,18 @@ const player = {
   fullName: "Test Player",
   firstName: "Test",
   lastName: "Player",
-  nhlPos: ["C"],
+  nhlPos: ["C" as const],
   posGroup: "F" as const,
-  nhlTeam: ["TOR"],
+  nhlTeam: "TOR",
   gshlTeamId: "previous-season-team",
-  lineupPos: "C",
+  lineupPos: "C" as const,
 };
 const day = {
   playerId: player.id,
   gshlTeamId: team.id,
   date: game.gameDate,
-  dailyPos: "BN",
-  nhlTeam: ["MTL"],
+  dailyPos: "BN" as const,
+  nhlTeam: "MTL",
 };
 const now = Date.parse("2026-09-26T12:00:00Z");
 function reader(overrides: Partial<NHLMatchupReader> = {}): NHLMatchupReader {
@@ -96,7 +96,7 @@ void test("past matchup paginates only its indexed date and hydrates only matchi
         cursors.push(cursor);
         return cursor === null
           ? {
-              items: [{ ...day, playerId: "irrelevant", nhlTeam: ["EDM"] }],
+              items: [{ ...day, playerId: "irrelevant", nhlTeam: "EDM" }],
               nextCursor: "next",
               hasMore: true,
             }
@@ -130,10 +130,10 @@ void test("upcoming matchup includes current owned players despite old or missin
             id: "p2",
             nhlApiId: "2",
             gshlTeamId: null,
-            nhlTeam: ["MTL"],
+            nhlTeam: "MTL",
             lineupPos: "BN",
           },
-          { ...player, id: "other-nhl", nhlTeam: ["EDM"] },
+          { ...player, id: "other-nhl", nhlTeam: "EDM" },
           { ...player, id: "free", ownerId: null },
         ];
       },

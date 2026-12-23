@@ -77,6 +77,7 @@ void test("builds one detailed summary for pending contract offers", () => {
           positions: ["C"],
           positionGroup: "F",
           salary: 7_500_000,
+          nextContractExpiryStatus: "UFA",
           seasonRating: 0,
           overallRating: 0,
           stats: null,

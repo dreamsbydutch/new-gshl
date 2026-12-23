@@ -152,7 +152,7 @@ export function buildNHLMatchupPlayers({
   allowCurrentRoster,
 }: {
   game: NHLGame;
-  players: Pick<
+  players: (Pick<
     Player,
     | "id"
     | "nhlApiId"
@@ -163,12 +163,11 @@ export function buildNHLMatchupPlayers({
     | "posGroup"
     | "nhlTeam"
     | "gshlTeamId"
-    | "lineupPos"
-  >[];
-  days: Pick<
-    PlayerDayStatLine,
-    "playerId" | "gshlTeamId" | "date" | "dailyPos" | "nhlTeam"
-  >[];
+  > & { lineupPos?: Player["lineupPos"] | "IR+" | "NA" })[];
+  days: (Pick<PlayerDayStatLine, "playerId" | "date" | "nhlTeam"> & {
+    gshlTeamId: string | null;
+    dailyPos: PlayerDayStatLine["dailyPos"] | null;
+  })[];
   teams: Pick<GSHLTeam, "id" | "name" | "abbr" | "logoUrl">[];
   allowCurrentRoster: boolean;
 }): NHLMatchupPlayerRow[] {

@@ -42,7 +42,7 @@ void test("automatic finalization protects edited and hidden editions at publica
       publishAiEdition(f.ctx, {
         ...request,
         existingEditionId: edition._id,
-        expectedUpdatedAt: edition.updatedAt,
+        expectedUpdatedAt: Number(edition.updatedAt),
         sourceHash: hashWeeklyEditionSource(request.facts),
         raw,
         automatic: true,
@@ -340,9 +340,29 @@ void test("weekly historical and scheduled callers refresh facts but protect edi
 
 void test("milestone scheduled snapshots stay fixed while historical refresh is explicit", async () => {
   const f = fixture();
+  f.put("seasons", "next", {
+    name: "Next season",
+    year: 2021,
+    startDate: "2021-01-01",
+    endDate: "2021-01-31",
+    categories: [],
+    rosterSpots: [],
+  });
+  f.put("weeks", "next-week", {
+    seasonId: "next",
+    weekNum: 1,
+    startDate: "2021-01-01",
+    endDate: "2021-01-07",
+    weekType: "RS",
+  });
+  f.put("teams", "next-team", {
+    seasonId: "next",
+    franchiseId: "franchise",
+    confId: "conference",
+  });
   const args = {
-    seasonId: "season",
-    weekId: "week",
+    seasonId: "next",
+    weekId: "next-week",
     issueType: "resigning_outlook",
   };
   assert.equal(
