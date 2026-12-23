@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { Player } from "@gshl-types";
+import type { LineupTier, Player } from "@gshl-types";
 import type { useBestBall, useWaivers } from "../main/useBestBall";
 import {
   reserveLimit,
@@ -79,7 +79,7 @@ export function useWaiverSelection(
     actions.clearError();
     setDropId(dropId === id ? "" : id);
   }
-  async function addTo(destination: "main" | "reserve") {
+  async function addTo(destination: LineupTier) {
     if (
       blocked ||
       problem ||

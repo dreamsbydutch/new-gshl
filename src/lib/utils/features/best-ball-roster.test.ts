@@ -234,3 +234,19 @@ void test("only open waiver cards default to stats when both details are off", (
     }
   }
 });
+
+void test("pending bids cannot share a starter opening or a conditional drop", () => {
+  const bid = { tier: "main", positions: ["G"], playerId: "pending" } as const;
+  assert.equal(
+    waiverFitsLineup(full, ids.slice(0, -1), ["G"], undefined, [bid]),
+    false,
+  );
+  assert.equal(
+    waiverFitsLineup(full, ids, ["G"], "G1", [{ ...bid, dropId: "G1" }]),
+    false,
+  );
+  assert.equal(
+    waiverFitsLineup(full, ids, ["G"], "G1", [{ ...bid, dropId: "G0" }]),
+    true,
+  );
+});

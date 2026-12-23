@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type {
   Contract,
   NHLTeam,
+  Player,
   TeamRosterProps,
   UseTeamRosterDataOptions,
 } from "@gshl-types";
@@ -12,7 +13,13 @@ import {
   getSignedRosterContracts,
   normalizeRosterPlayer,
 } from "@gshl-utils/features/team-roster";
-import { compareRosterTalent } from "@gshl-utils/features/best-ball-roster";
+import {
+  compareRosterTalent,
+  arrangeRoster,
+  moveLimit,
+  planMove,
+  reserveLimit,
+} from "@gshl-utils/features/best-ball-roster";
 import { useLeagueToday } from "./useLeagueToday";
 import { toIsoDateOnly } from "@gshl-utils/core/date";
 import { leagueDay } from "@gshl-utils/core/league-day";
@@ -98,4 +105,31 @@ function useRosterCardData(
     contractedPlayerIds,
     isLoading: nhlTeamsLoading,
   };
+}
+
+export function useLineupExchange(
+  players: readonly Player[],
+  ids: readonly string[],
+  picked: readonly string[],
+  used: number,
+) {
+  const remaining = moveLimit - used;
+  const { main } = useMemo(
+    () => arrangeRoster(players.filter((p) => ids.includes(p.id))),
+    [players, ids],
+  );
+  const reserves = players.filter((p) => !ids.includes(p.id));
+  const down = players.filter(
+    (p) => ids.includes(p.id) && picked.includes(p.id),
+  );
+  const up = reserves.filter((p) => picked.includes(p.id));
+  const next = planMove(
+    players,
+    ids,
+    used,
+    up.map((p) => p.id),
+    down.map((p) => p.id),
+  );
+  const blocked = reserves.length > reserveLimit;
+  return { remaining, main, reserves, up, down, next, blocked };
 }

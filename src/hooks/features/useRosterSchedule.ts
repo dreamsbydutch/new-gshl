@@ -9,7 +9,7 @@ import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import {
   remainingWeeklyGames,
   rosterCalendar,
-  toNHLSeasonId,
+  nhlSeasonForDay,
 } from "@gshl-utils/features/nhl";
 
 export function useRosterSchedule(weekId: string | null, enabled = true) {
@@ -33,14 +33,11 @@ export function useRosterSchedule(weekId: string | null, enabled = true) {
   const week = weeks.data.find((item) => item.id === weekId);
   const start = week && normalizeDateOnlyValue(week.startDate);
   const end = week && normalizeDateOnlyValue(week.endDate);
-  const now = new Date(today);
   const { dates, header } = useMemo(
     () => rosterCalendar(today, start, end),
     [today, start, end],
   );
-  const season = toNHLSeasonId(
-    now.getUTCFullYear() + (now.getUTCMonth() >= 6 ? 1 : 0),
-  );
+  const season = nhlSeasonForDay(new Date(today));
   const { data, error, isLoading } = useNHLSchedule(
     !enabled || weeks.isLoading ? undefined : dates[0],
     dates.at(-1),
@@ -67,11 +64,14 @@ export function useRosterSchedule(weekId: string | null, enabled = true) {
       }),
     [data, dates, header, today],
   );
+  const remaining = useMemo(
+    () =>
+      data?.published ? remainingWeeklyGames(data, today, clock) : undefined,
+    [data, today, clock],
+  );
   return {
     days: data?.published ? days : [],
-    remaining: data?.published
-      ? remainingWeeklyGames(data, today, clock)
-      : undefined,
+    remaining,
     isLoading,
     unavailable: Boolean(error) || data?.published === false,
   };

@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState, type ComponentProps } from "react";
-import type { GSHLTeam, NHLTeam, Player } from "@gshl-types";
+import type {
+  GSHLTeam,
+  NHLTeam,
+  Player,
+  PlayerPositionGroup,
+} from "@gshl-types";
 import { useWaivers, useBestBall } from "@gshl-hooks/main/useBestBall";
 import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
 import { leagueDay } from "@gshl-utils/core/league-day";
@@ -41,7 +46,10 @@ export function WaiversPage({
   const actions = useBestBall(team.id, day);
   const { data } = actions;
   const categories = useRosterCategories(Boolean(data?.canEdit));
-  const schedule = useRosterSchedule(data?.weekId ?? null);
+  const schedule = useRosterSchedule(
+    data?.weekId ?? null,
+    Boolean(data?.canEdit),
+  );
   const nhlTeamByAbbr = useMemo(
     () => new Map(nhlTeams.map((t) => [t.abbr.trim().toUpperCase(), t])),
     [nhlTeams],
@@ -247,7 +255,8 @@ export function WaiverConfirmation({
           <strong>Buyout warning.</strong>{" "}
           {bid ? "If you win, dropping" : "Dropping"} {drop.fullName} carries a
           50% cap charge for the remaining contract years. A final-year buyout
-          runs through next season.
+          runs through next season. The commissioner must record the buyout
+          separately.
         </p>
       )}
       {(problem || actions.error) && (
@@ -300,13 +309,9 @@ export function WaiverConfirmation({
               ? "Saving..."
               : bid
                 ? "Confirm bid"
-                : buyout
-                  ? incoming
-                    ? "Confirm buyout & add"
-                    : "Confirm buyout"
-                  : incoming
-                    ? "Confirm add"
-                    : "Confirm drop"}
+                : incoming
+                  ? "Confirm drop & add"
+                  : "Confirm drop"}
           </button>
         )}
       </div>
@@ -374,6 +379,7 @@ export function WaiverWire({
             <input
               className={control}
               type="search"
+              maxLength={100}
               placeholder="Player name"
               aria-label="Player name"
               value={text}
@@ -455,7 +461,7 @@ function WaiverList({
   | "categoryRanks"
   | "ratingLookup"
 > & {
-  group?: "F" | "D" | "G";
+  group?: PlayerPositionGroup;
   remaining?: Record<string, number>;
   search: string;
   selectedId?: string;
@@ -482,6 +488,7 @@ function WaiverList({
               player={{
                 id: p.id,
                 fullName: p.name,
+                nhlApiId: p.nhlApiId,
                 nhlPos: p.positions,
                 nhlTeam: p.team,
                 overallRating: p.overallRating,

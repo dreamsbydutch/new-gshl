@@ -13,6 +13,9 @@ export type ResignableStatus = "DRAFT" | "RFA" | "UFA";
 
 export type PositionGroup = "F" | "D" | "G" | "TEAM";
 
+export type PlayerPositionGroup = Exclude<PositionGroup, "TEAM">;
+export type LineupTier = "main" | "reserve";
+
 export type SeasonType = "RS" | "PO" | "LT";
 
 export type MatchupType = "CC" | "NC" | "QF" | "SF" | "F" | "LT";

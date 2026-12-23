@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PlayerNHLStatLine } from "@gshl-types";
+import type { PlayerNHLStatLine, PlayerPositionGroup } from "@gshl-types";
 import { periodRatings, rankRatings } from "./nhl-period-ranks";
 
 export const categoryPeriods = {
@@ -49,16 +49,20 @@ function nameKey(name: string) {
     .replace(/[^a-z]/g, "");
 }
 
+function categoryGroup(
+  row: z.infer<typeof categoryReport>[number],
+): PlayerPositionGroup {
+  return row.goalie ? "G" : row.defense ? "D" : "F";
+}
+
 // Rank the full NHL report once per position group, before roster/waiver filtering.
 function rankCategories(rows: z.infer<typeof categoryReport>) {
   const ranked = rows.map((row) => ({
     ...row,
     values: [...row.values] as typeof row.values,
   }));
-  const group = (row: (typeof rows)[number]) =>
-    row.goalie ? "G" : row.defense ? "D" : "F";
   for (const position of ["F", "D", "G"]) {
-    const peers = ranked.filter((row) => group(row) === position);
+    const peers = ranked.filter((row) => categoryGroup(row) === position);
     const labels = position === "G" ? goalieCategories : categories;
     labels.forEach((label, i) => {
       const direction = label === "GA" || label === "GAA" ? 1 : -1;
@@ -88,7 +92,7 @@ export function indexCategories(
 
 function indexRows(rows: z.infer<typeof categoryReport>) {
   const byId = new Map(rows.map((row) => [row.id, row]));
-  // Waiver cards only carry a name and team. Never guess between namesakes.
+  // Fall back to name and team only when the NHL ID is missing.
   const byName = new Map<string, typeof rows>();
   for (const row of rows) {
     const key = nameKey(row.name);
@@ -129,7 +133,7 @@ export function indexRosterRatings(
 ) {
   const ratings = new Map<
     string | number,
-    { value: number; rank: number; group: "F" | "D" | "G" }
+    { value: number; rank: number; group: PlayerPositionGroup }
   >();
   const find = period === "season" ? null : indexRows(report);
   for (const group of ["F", "D", "G"] as const) {
@@ -149,7 +153,7 @@ export function indexRosterRatings(
         ratings.set(id, { ...metric, group });
     } else {
       const peers = report
-        .filter((row) => (row.goalie ? "G" : row.defense ? "D" : "F") === group)
+        .filter((row) => categoryGroup(row) === group)
         .map((row) => {
           const stats: Record<string, number | null> = {};
           const labels = row.goalie ? goalieCategories : categories;

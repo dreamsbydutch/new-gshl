@@ -1,11 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { buildLockerRoomNavigationHref } from "@gshl-utils/features/contextual-navigation";
 import { TeamRosterSkeleton } from "@gshl-skeletons";
 import type { Player, TeamRosterProps } from "@gshl-types";
-import { useBestBallRosterView } from "@gshl-hooks/features/useTeamRosterView";
+import {
+  useBestBallRosterView,
+  useLineupExchange,
+} from "@gshl-hooks/features/useTeamRosterView";
 import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
 import { leagueDay } from "@gshl-utils/core/league-day";
 import { useRosterSchedule } from "@gshl-hooks/features/useRosterSchedule";
@@ -19,9 +22,7 @@ import { RatingLegend } from "@gshl-components/team/roster/RatingLegend";
 import { contractStyles } from "@gshl-utils/features/contract-outlook";
 import { rosterContractOutlook } from "@gshl-utils/features/team-roster";
 import {
-  arrangeRoster,
   moveLimit,
-  planMove,
   reserveLimit,
   waiverLimit,
 } from "@gshl-utils/features/best-ball-roster";
@@ -53,7 +54,9 @@ function AllowanceSummary({
   );
 }
 
-export function BestBallPlanner(props: TeamRosterProps & { seasonYear?: number }) {
+export function BestBallPlanner(
+  props: TeamRosterProps & { seasonYear?: number },
+) {
   const view = useBestBallRosterView(props);
   const day = useLeagueToday(leagueDay);
   const actions = useBestBall(props.currentTeam.id, day);
@@ -115,24 +118,8 @@ function RosterBoard(
     ratingLookup: categories.ratingLookup,
   };
   const [picked, setPicked] = useState<string[]>([]);
-  const remaining = moveLimit - used;
-  const { main } = useMemo(
-    () => arrangeRoster(players.filter((p) => ids.includes(p.id))),
-    [players, ids],
-  );
-  const reserves = players.filter((p) => !ids.includes(p.id));
-  const down = players.filter(
-    (p) => ids.includes(p.id) && picked.includes(p.id),
-  );
-  const up = reserves.filter((p) => picked.includes(p.id));
-  const next = planMove(
-    players,
-    ids,
-    used,
-    up.map((p) => p.id),
-    down.map((p) => p.id),
-  );
-  const blocked = reserves.length > reserveLimit;
+  const { remaining, main, reserves, up, down, next, blocked } =
+    useLineupExchange(players, ids, picked, used);
   const lines = main.filter(
     (slot) => slot.position !== "D" && slot.position !== "G",
   );
@@ -222,7 +209,9 @@ function RosterBoard(
         </p>
       )}
       {replacing ? null : blocked ? (
-        <p role="alert">More than eight reserves. Swaps are unavailable.</p>
+        <p role="alert">
+          Drop excess reserves before swapping or adding players.
+        </p>
       ) : !reserves.length || !ids.length ? (
         <p>A swap requires players on both sides.</p>
       ) : null}

@@ -628,10 +628,13 @@ export default defineSchema({
       "fullName",
       ["isActive", "overallRk"],
       ["isActive", "overallRating"],
-      ["posGroup", "overallRating"],
+      ["posGroup", "isActive", "overallRating"],
       ["isActive", "isSignable", "isResignable"],
     ],
-  ).searchIndex("waiver_names", { searchField: "fullName" }),
+  ).searchIndex("waiver_names", {
+    searchField: "fullName",
+    filterFields: ["isActive", "posGroup"],
+  }),
 
   playerNhlSalaries: table(
     {

@@ -6,6 +6,7 @@ import {
   useQueries,
   useQuery,
 } from "convex/react";
+import type { LineupTier, PlayerPositionGroup } from "@gshl-types";
 import type { FunctionReturnType } from "convex/server";
 import { ConvexError } from "convex/values";
 import { api } from "../../../convex/_generated/api";
@@ -66,7 +67,7 @@ export function useBestBall(id: string, day: string) {
     claim: (
       playerId: string,
       windowId: string | null,
-      tier: "main" | "reserve",
+      tier: LineupTier,
       dropId: string,
     ) =>
       submit((args) =>
@@ -83,7 +84,7 @@ export function useBestBall(id: string, day: string) {
 
 export function useWaivers(
   search: string,
-  group: "F" | "D" | "G" | undefined,
+  group: PlayerPositionGroup | undefined,
   remaining?: Record<string, number>,
 ) {
   const [limit, setLimit] = useState(15);

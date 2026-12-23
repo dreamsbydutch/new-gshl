@@ -1,4 +1,4 @@
-import type { Player, PlayerPosition } from "@gshl-types";
+import type { LineupTier, Player, PlayerPosition } from "@gshl-types";
 
 type Candidate = Pick<Player, "id" | "nhlPos" | "overallRating" | "handedness">;
 const slots: PlayerPosition[] = [
@@ -22,11 +22,11 @@ export const reserveLimit = 8;
 export const moveLimit = 4;
 export const waiverLimit = 2;
 
-export { leagueDay as managementDate } from "../core/league-day";
+export const rosterLimit = slots.length + reserveLimit;
 
 // Keep earlier players in the main group, moving them between eligible
 // positions when that opens a slot for another player.
-function matchRoster<T extends { nhlPos: readonly string[] }>(
+export function matchRoster<T extends { nhlPos: readonly string[] }>(
   players: readonly T[],
 ) {
   const main = slots.map((position) => ({
@@ -67,13 +67,31 @@ export function sameStarterGroup(
   );
 }
 
+// Every combination of wins must fit, even if a conditional drop never occurs.
+export function commitmentsFit<T, B>(
+  initial: T,
+  bids: readonly B[],
+  apply: (current: T, bid: B) => T | null,
+) {
+  const outcomes = [initial];
+  for (const bid of bids) {
+    const count = outcomes.length;
+    for (let i = 0; i < count; i++) {
+      const next = apply(outcomes[i]!, bid);
+      if (!next) return false;
+      outcomes.push(next);
+    }
+  }
+  return true;
+}
+
 export function waiverFitsLineup(
   players: readonly Pick<Player, "id" | "nhlPos">[],
   main: readonly string[],
   positions: readonly string[],
   dropId?: string,
   bids: readonly {
-    tier: string;
+    tier: LineupTier;
     positions: readonly string[];
     dropId?: string;
     playerId: string;
@@ -90,20 +108,22 @@ export function waiverFitsLineup(
   const retained = players.filter(
     (p) => main.includes(p.id) && p.id !== dropId,
   );
-  // Every subset of pending wins must fit, including when a conditional drop never happens.
-  const outcomes: { id: string; nhlPos: readonly string[] }[][] = [
-    [...retained, { id: "incoming", nhlPos: positions }],
-  ];
-  for (const bid of bids) {
-    if (bid.tier !== "main") continue;
-    for (const roster of [...outcomes]) {
-      outcomes.push([
-        ...roster.filter((p) => p.id !== bid.dropId),
-        { id: bid.playerId, nhlPos: bid.positions },
-      ]);
-    }
-  }
-  return outcomes.every((roster) => matchRoster(roster).reserves.length === 0);
+  const initial = [...retained, { id: "incoming", nhlPos: positions }];
+  return (
+    !matchRoster(initial).reserves.length &&
+    commitmentsFit(
+      initial,
+      bids.filter((b) => b.tier === "main"),
+      (roster, bid) => {
+        if (bid.dropId && !roster.some((p) => p.id === bid.dropId)) return null;
+        const next = [
+          ...roster.filter((p) => p.id !== bid.dropId),
+          { id: bid.playerId, nhlPos: bid.positions },
+        ];
+        return matchRoster(next).reserves.length ? null : next;
+      },
+    )
+  );
 }
 
 function rating(player: Candidate) {
@@ -152,10 +172,12 @@ function forwardLines<T extends Candidate>(forwards: T[]) {
   return best;
 }
 
+export function seedRoster<T extends Candidate>(players: readonly T[]) {
+  return matchRoster([...players].sort(compareRosterTalent));
+}
+
 export function arrangeRoster<T extends Candidate>(players: readonly T[]) {
-  const { main, reserves } = matchRoster(
-    [...players].sort(compareRosterTalent),
-  );
+  const { main, reserves } = seedRoster(players);
   const ranked = (start: number, end: number) =>
     main
       .slice(start, end)

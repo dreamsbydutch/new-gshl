@@ -8,11 +8,11 @@ import {
   resolve,
   roster,
 } from "./bestBall";
-import { managementDate } from "../src/lib/utils/features/best-ball-roster";
+import { leagueDay } from "../src/lib/utils/core/league-day";
 
 type Row = { _id: string; [key: string]: unknown };
 function fixture() {
-  const day = managementDate(new Date());
+  const day = leagueDay(new Date());
   const tomorrow = new Date(Date.parse(day) + 86400000)
     .toISOString()
     .slice(0, 10);
@@ -276,7 +276,7 @@ void test("a release holds for 48 hours, then competing UFA bids yield exactly o
   assert.equal(get("a0")?.ownerId, null);
   window.deadline = Date.now() - 1;
   get("w")!.endDate = "2000-01-01";
-  get("next")!.startDate = managementDate(new Date());
+  get("next")!.startDate = leagueDay(new Date());
   await settle();
   await settle();
   const winner = String(window.winner);
@@ -313,12 +313,15 @@ void test("reserve drops accept a single binding bid, reserve both future adds a
     else await bid();
   }
   assert.equal((await read("b", tomorrow)).reserved, 2);
+  get("next")!.startDate = "2000-01-01";
   const [first, , third] = tables.waiverWindows!;
   for (const w of [first!, third!]) {
-    w.deadline = Date.now() - 1;
+    w.deadline = Date.now() - 86400000;
     await call(resolve, { windowId: w._id });
   }
   assert.equal(get("a4")?.ownerId, "ownerb");
+  assert.equal((await read("b")).adds, 0);
+  assert.equal((await read("b", tomorrow)).adds, 1);
   assert.equal(get("a6")?.ownerId, null);
   await call(
     claim,
@@ -338,10 +341,70 @@ void test("the management day changes at 3am Toronto time in both DST seasons", 
     ["2026-12-21T07:59Z", "2026-12-21T08:00Z"],
     ["2026-04-06T06:59Z", "2026-04-06T07:00Z"],
   ] as const) {
-    assert.notEqual(
-      managementDate(new Date(before)),
-      managementDate(new Date(after)),
-    );
-    assert.equal(managementDate(new Date(after)), after.slice(0, 10));
+    assert.notEqual(leagueDay(new Date(before)), leagueDay(new Date(after)));
+    assert.equal(leagueDay(new Date(after)), after.slice(0, 10));
   }
+});
+
+void test("placement games cannot authorize moves or reserve future adds", async () => {
+  const { read, call, get, tables } = fixture();
+  const { expected } = await read();
+  get("wa")!.gameType = "LT";
+  assert.equal((await read()).weekId, null);
+  await assert.rejects(call(drop, { ...expected, playerId: "a4" }), /changed/);
+  await call(drop, { ...(await read("b")).expected, playerId: "b4" }, "b");
+  get("nextc")!.gameType = "LT";
+  await assert.rejects(
+    call(
+      claim,
+      {
+        ...(await read("c")).expected,
+        playerId: "b4",
+        tier: "reserve",
+        windowId: tables.waiverWindows![0]!._id,
+      },
+      "c",
+    ),
+    /No scheduled matchup/,
+  );
+});
+
+void test("only the owner may make a corrective drop with excess reserves", async () => {
+  const { read, call, tables } = fixture();
+  for (let i = 0; i < 5; i++)
+    tables.players!.push({
+      _id: "extra" + i,
+      ownerId: "ownera",
+      nhlPos: ["D"],
+    });
+  const before = await read();
+  assert.equal(before.reserves.length, 9);
+  const args = { ...before.expected, playerId: "extra4" };
+  await assert.rejects(call(drop, args, "b"), /owner/);
+  await call(drop, args);
+  assert.equal((await read()).reserves.length, 8);
+});
+
+void test("pending bid details and reserved counts stay private to the owner", async () => {
+  const { call, read, tables, tomorrow } = fixture();
+  await call(drop, { ...(await read()).expected, playerId: "a4" });
+  await call(
+    claim,
+    {
+      ...(await read("b")).expected,
+      playerId: "a4",
+      windowId: tables.waiverWindows![0]!._id,
+      tier: "reserve",
+    },
+    "b",
+  );
+  assert.equal((await read("b", tomorrow)).reserved, 1);
+  const other = (await call(roster, { teamId: "b", day: tomorrow }, "c")) as {
+    reserved: number;
+    bids: unknown[];
+    canEdit: boolean;
+  };
+  assert.equal(other.canEdit, false);
+  assert.equal(other.reserved, 0);
+  assert.deepEqual(other.bids, []);
 });

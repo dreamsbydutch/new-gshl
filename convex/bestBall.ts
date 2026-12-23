@@ -16,10 +16,14 @@ import { loadUfaOddsData } from "./ufaOdds";
 import { getPlayerNhlAbbreviation } from "../src/lib/utils/domain/player";
 import { selectUfaOffer } from "../src/lib/utils/features/ufa";
 import { utcTimestampToDateKey } from "./lib/timestamps";
-import type { RosterPosition } from "../src/lib/types";
+import { leagueDay } from "../src/lib/utils/core/league-day";
+import { MatchupType } from "../src/lib/utils/domain/constants";
+import type { PlayerPositionGroup, RosterPosition } from "../src/lib/types";
 import {
-  arrangeRoster,
-  managementDate,
+  seedRoster,
+  matchRoster,
+  commitmentsFit,
+  rosterLimit,
   planMove,
   reserveLimit,
   sameStarterGroup,
@@ -53,7 +57,9 @@ async function period(ctx: QueryCtx, team: Doc<"teams">, day: string) {
     )
     .take(32);
   return matchups.some(
-    (m) => m.homeTeamId === team._id || m.awayTeamId === team._id,
+    (m) =>
+      m.gameType !== MatchupType.LOSERS_TOURNAMENT &&
+      (m.homeTeamId === team._id || m.awayTeamId === team._id),
   )
     ? week
     : null;
@@ -64,7 +70,7 @@ function initialMain(owned: Doc<"players">[]) {
     ...candidate(player),
     overallRating: Number(player.overallRating) || 0,
   }));
-  return arrangeRoster(ranked).main.flatMap((slot) =>
+  return seedRoster(ranked).main.flatMap((slot) =>
     slot.player ? [slot.player.id] : [],
   );
 }
@@ -88,7 +94,7 @@ async function load(ctx: QueryCtx, teamId: TeamId, day: string) {
   const owned = await ctx.db
     .query("players")
     .withIndex("by_ownerId", (q) => q.eq("ownerId", franchise.ownerId))
-    .take(24);
+    .take(rosterLimit + 1);
   const entries = week
     ? await ctx.db
         .query("bestBallTransactions")
@@ -172,7 +178,9 @@ export const roster = query({
       revision,
       canEdit,
       bids,
-      reserved: pending.filter((b) => b.weekId === week?._id).length,
+      reserved: canEdit
+        ? pending.filter((b) => b.weekId === week?._id).length
+        : 0,
     };
   },
 });
@@ -191,8 +199,12 @@ async function checked(
     revision: number;
     main: PlayerId[];
   },
+  ownerId: Id<"owners"> | null | undefined,
+  action: "exchange" | "drop" | "claim",
 ) {
-  const state = await load(ctx, args.teamId, managementDate(new Date()));
+  const state = await load(ctx, args.teamId, leagueDay());
+  if (!ownerId || ownerId !== state.ownerId)
+    throw new ConvexError("Only the team owner can manage this roster.");
   if (
     state.week?._id !== args.weekId ||
     state.revision !== args.revision ||
@@ -202,34 +214,45 @@ async function checked(
     throw new ConvexError(
       "The roster or matchup changed. Review the current lineup.",
     );
-  if (state.owned.length > 23 || state.reserves.length > reserveLimit)
+  if (
+    action !== "drop" &&
+    (state.owned.length > rosterLimit || state.reserves.length > reserveLimit)
+  )
     throw new ConvexError("Resolve roster capacity before making moves.");
   return state;
 }
 
-async function commit(
+async function saveRoster(
   ctx: MutationCtx,
-  state: Awaited<ReturnType<typeof checked>>,
-  actorId: Id<"authUsers">,
+  state: State,
   main: PlayerId[],
   reserves: PlayerId[],
-  change: Doc<"bestBallTransactions">["change"],
 ) {
-  const now = Date.now();
   const values = {
     teamId: state.teamId,
     main,
     reserves,
     revision: state.revision + 1,
-    updatedAt: now,
+    updatedAt: Date.now(),
   };
   if (state.saved) await ctx.db.patch(state.saved._id, values);
   else await ctx.db.insert("bestBallRosters", values);
+}
+
+async function commit(
+  ctx: MutationCtx,
+  state: State,
+  actorId: Id<"authUsers">,
+  main: PlayerId[],
+  reserves: PlayerId[],
+  change: Doc<"bestBallTransactions">["change"],
+) {
+  await saveRoster(ctx, state, main, reserves);
   await ctx.db.insert("bestBallTransactions", {
     teamId: state.teamId,
     weekId: state.week!._id,
     actorId,
-    createdAt: now,
+    createdAt: Date.now(),
     change,
   });
 }
@@ -242,9 +265,7 @@ export const exchange = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireOwnerOrCommissioner(ctx);
-    const state = await checked(ctx, args);
-    if (user.ownerId !== state.ownerId)
-      throw new ConvexError("Only the team owner can exchange players.");
+    const state = await checked(ctx, args, user.ownerId, "exchange");
     const { promote, demote } = args;
     const next = planMove(
       state.owned.map(candidate),
@@ -263,7 +284,7 @@ export const exchange = mutation({
     const reserves = state.owned
       .filter((p) => !next.includes(p._id))
       .map((p) => p._id);
-    if (!(await commitmentsFit(ctx, { ...state, main, reserves })))
+    if (!(await pendingBidsFit(ctx, { ...state, main, reserves })))
       throw new ConvexError(
         "This exchange conflicts with a pending waiver bid.",
       );
@@ -296,27 +317,24 @@ function applyChoice(state: State, player: Doc<"players">, choice: Choice) {
   const owned = [...state.owned.filter((p) => p._id !== dropId), player];
   if (
     reserves.length > reserveLimit ||
-    owned.length > 23 ||
-    arrangeRoster(owned.filter((p) => main.includes(p._id)).map(candidate))
+    owned.length > rosterLimit ||
+    matchRoster(owned.filter((p) => main.includes(p._id)).map(candidate))
       .reserves.length
   )
     return null;
   return { ...state, owned, main, reserves };
 }
 
-// Every combination of pending wins must fit, even if another bid loses.
-async function commitmentsFit(ctx: QueryCtx, state: State) {
-  const outcomes = [state];
-  for (const bid of state.pending) {
-    const player = await ctx.db.get(bid.playerId);
-    if (!player) return false;
-    for (const current of [...outcomes]) {
-      const next = applyChoice(current, player, bid);
-      if (!next) return false;
-      outcomes.push(next);
-    }
-  }
-  return true;
+async function pendingBidsFit(ctx: QueryCtx, state: State) {
+  const bids = await Promise.all(
+    state.pending.map(async (bid) => ({
+      bid,
+      player: await ctx.db.get(bid.playerId),
+    })),
+  );
+  return commitmentsFit(state, bids, (current, { bid, player }) =>
+    player ? applyChoice(current, player, bid) : null,
+  );
 }
 
 function openWindow(ctx: QueryCtx, playerId: PlayerId) {
@@ -335,30 +353,27 @@ const waiverFilters = {
 
 function waiverPool(
   ctx: QueryCtx,
-  { search: raw, group }: { search: string; group?: "F" | "D" | "G" },
+  { search: raw, group }: { search: string; group?: PlayerPositionGroup },
 ) {
   const search = raw.trim();
+  if (search.length > 100) throw new ConvexError("Search is too long.");
   const players = ctx.db.query("players");
 
   const source = search
-    ? players.withSearchIndex("waiver_names", (q) =>
-        q.search("fullName", search),
-      )
+    ? players.withSearchIndex("waiver_names", (q) => {
+        const active = q.search("fullName", search).eq("isActive", true);
+        return group ? active.eq("posGroup", group) : active;
+      })
     : group
       ? players
-          .withIndex("by_posGroup_overallRating", (q) =>
-            q.eq("posGroup", group),
+          .withIndex("by_posGroup_isActive_overallRating", (q) =>
+            q.eq("posGroup", group).eq("isActive", true),
           )
           .order("desc")
       : players
           .withIndex("by_isActive_overallRating", (q) => q.eq("isActive", true))
           .order("desc");
-  const matching =
-    group && search
-      ? source.filter((q) => q.eq(q.field("posGroup"), group))
-      : source;
-  return matching
-    .filter((q) => q.eq(q.field("isActive"), true))
+  return source
     .filter((q) =>
       q.or(q.eq(q.field("ownerId"), null), q.eq(q.field("ownerId"), undefined)),
     )
@@ -375,6 +390,7 @@ async function waiverCard(ctx: QueryCtx, p: Doc<"players">) {
   return {
     id: p._id,
     name: p.fullName,
+    nhlApiId: p.nhlApiId,
     positions: p.nhlPos ?? [],
     team: p.nhlTeam ?? [],
     overallRating: typeof p.overallRating === "number" ? p.overallRating : null,
@@ -460,12 +476,9 @@ export const drop = mutation({
   args: { ...expected, playerId: v.id("players") },
   handler: async (ctx, args) => {
     const user = await requireOwnerOrCommissioner(ctx);
-    const state = await checked(ctx, args);
+    const state = await checked(ctx, args, user.ownerId, "drop");
     const id = args.playerId;
-    if (
-      user.ownerId !== state.ownerId ||
-      !state.owned.some((p) => p._id === id)
-    )
+    if (!state.owned.some((p) => p._id === id))
       throw new ConvexError("Only your own players can be dropped.");
     if (state.pending.some((b) => b.dropId === id))
       throw new ConvexError("This player is committed to a pending bid.");
@@ -575,9 +588,7 @@ export const claim = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireOwnerOrCommissioner(ctx);
-    const state = await checked(ctx, args);
-    if (user.ownerId !== state.ownerId)
-      throw new ConvexError("Only the team owner can claim players.");
+    const state = await checked(ctx, args, user.ownerId, "claim");
     const player = await ctx.db.get(args.playerId);
     if (!player?.isActive)
       throw new ConvexError("This player is no longer active in the NHL.");
@@ -588,7 +599,7 @@ export const claim = mutation({
     )
       throw new ConvexError("Availability changed. Refresh the waiver list.");
     const week = window
-      ? await period(ctx, state.team, managementDate(new Date(window.deadline)))
+      ? await period(ctx, state.team, leagueDay(window.deadline))
       : state.week;
     if (!week) throw new ConvexError("No scheduled matchup for this award.");
     const reserved = state.pending.filter((b) => b.weekId === week._id).length;
@@ -598,7 +609,7 @@ export const claim = mutation({
     if (state.pending.some((b) => b.playerId === args.playerId))
       throw new ConvexError("You already bid for this player.");
     const next = applyChoice(state, player, args);
-    if (!next || !(await commitmentsFit(ctx, next)))
+    if (!next || !(await pendingBidsFit(ctx, next)))
       throw new ConvexError(
         "Choose an available player and a legal opening or replacement in that tier.",
       );
@@ -621,19 +632,7 @@ export const claim = mutation({
     const bids = await bidsFor(ctx, window._id);
     await ctx.db.patch(window._id, { odds: await oddsFor(ctx, window, bids) });
     // Freeze the opening tiers as soon as a bid commits a slot.
-    if (!state.saved)
-      await ctx.db.insert("bestBallRosters", {
-        teamId,
-        main: state.main,
-        reserves: state.reserves,
-        revision: 1,
-        updatedAt: Date.now(),
-      });
-    else
-      await ctx.db.patch(state.saved._id, {
-        revision: state.revision + 1,
-        updatedAt: Date.now(),
-      });
+    await saveRoster(ctx, state, state.main, state.reserves);
   },
 });
 
@@ -644,16 +643,17 @@ export const resolve = internalMutation({
     if (!window?.open || Date.now() < window.deadline) return;
     const player = await ctx.db.get(window.playerId);
     const bids = await bidsFor(ctx, windowId);
+    const awardDay = leagueDay(window.deadline);
     const valid = [];
     for (const bid of bids) {
-      const state = await load(ctx, bid.teamId, managementDate(new Date()));
+      const state = await load(ctx, bid.teamId, awardDay);
       const next = player?.isActive && applyChoice(state, player, bid);
       if (
         !next ||
-        !state.week ||
+        state.week?._id !== bid.weekId ||
         state.ownerId !== bid.ownerId ||
         state.adds >= waiverLimit ||
-        !(await commitmentsFit(ctx, {
+        !(await pendingBidsFit(ctx, {
           ...next,
           pending: state.pending.filter((b) => b._id !== bid._id),
         }))

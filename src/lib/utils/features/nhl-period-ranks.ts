@@ -1,4 +1,5 @@
 ﻿import { z } from "zod";
+import type { PlayerPositionGroup } from "@gshl-types";
 const DAY = 86_400_000;
 
 export function seasonRatingWeeks(start: string, end: string, through: string) {
@@ -41,7 +42,7 @@ export const rollingRanksSchema = z.object({
 export function periodRating(
   peers: readonly { id: number; stats: Record<string, number | null> }[],
   playerId: number,
-  group: "F" | "D" | "G",
+  group: PlayerPositionGroup,
 ) {
   return periodRatings(peers, group).get(playerId) ?? null;
 }
@@ -60,7 +61,7 @@ export function rankRatings<T>(scores: ReadonlyMap<T, number>) {
 
 export function periodRatings(
   peers: readonly { id: number; stats: Record<string, number | null> }[],
-  group: "F" | "D" | "G",
+  group: PlayerPositionGroup,
 ) {
   const fields =
     group === "G" ? ["W", "SV", "SVP", "GAA"] : ["P", "SOG", "HIT", "BLK"];
