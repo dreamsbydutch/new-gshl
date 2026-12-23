@@ -1,3 +1,4 @@
+import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import type {
   TradeAsset,
   TradeBlockFilterGroup,
@@ -10,6 +11,7 @@ import type {
 } from "@gshl-lib/types/trades";
 import { formatMoney } from "../core/format";
 import { contractOutlook } from "./contract-outlook";
+import { matchesMarketPositions } from "./team-market-snapshot";
 
 export const playerSortOptions = {
   overall: "Overall rating",
@@ -63,13 +65,23 @@ export function tradeAssetGroup(
 
 export function filterTradeAssets<T extends TradeAsset>(
   assets: readonly T[],
-  options: { query?: string; group?: TradeBlockFilterGroup } = {},
+  options: {
+    query?: string;
+    group?: TradeBlockFilterGroup;
+    positions?: readonly MarketPositionSlot[];
+  } = {},
 ): T[] {
   const query = options.query?.trim().toLowerCase() ?? "";
   const group = options.group ?? "all";
+  const positions = options.positions;
   return assets.filter((row) => {
-    const assetGroup = isTradePick(row) ? "pick" : row.posGroup;
-    if (group !== "all" && assetGroup !== group) return false;
+    if (positions?.length) {
+      if (isTradePick(row)) return false;
+      if (!matchesMarketPositions(row, positions)) return false;
+    } else {
+      const assetGroup = isTradePick(row) ? "pick" : row.posGroup;
+      if (group !== "all" && assetGroup !== group) return false;
+    }
     if (!query) return true;
     const fields = [
       row.fullName,

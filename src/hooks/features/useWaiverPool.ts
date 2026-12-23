@@ -19,6 +19,7 @@ import {
   indexWeeklySchedule,
   sortWaiverPlayers,
 } from "@gshl-utils/features/waivers";
+import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import type {
   WaiverPositionFilter,
   WaiverSortKey,
@@ -26,7 +27,10 @@ import type {
 
 const PAGE_SIZE = 50;
 
-export function useWaiverPool(seasonId: string) {
+export function useWaiverPool(
+  seasonId: string,
+  selectedPositions?: readonly MarketPositionSlot[],
+) {
   const [search, setSearch] = useState("");
   const [position, setPosition] = useState<WaiverPositionFilter>("all");
   const [sort, setSort] = useState<WaiverSortKey>("overall");
@@ -86,6 +90,7 @@ export function useWaiverPool(seasonId: string) {
     const base = filterWaiverPlayers(enrichedPlayers, {
       query: search,
       position,
+      positions: selectedPositions,
     });
     return sortWaiverPlayers(base, sort, ratingLookup, period, remainingByTeam);
   }, [
@@ -95,6 +100,7 @@ export function useWaiverPool(seasonId: string) {
     ratingLookup,
     remainingByTeam,
     search,
+    selectedPositions,
     sort,
   ]);
 

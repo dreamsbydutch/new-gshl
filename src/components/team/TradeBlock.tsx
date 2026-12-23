@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import {
   ArrowDownWideNarrow,
@@ -14,11 +14,11 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { useNHLTeams, useToast } from "@gshl-hooks";
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
-import type { MarketCapSeasonProjection } from "@gshl-lib/types/market-snapshot";
 import type {
-  TradeAsset,
-  TradeBlockFilterGroup,
-} from "@gshl-lib/types/trades";
+  MarketCapSeasonProjection,
+  MarketPositionSlot,
+} from "@gshl-lib/types/market-snapshot";
+import type { TradeAsset } from "@gshl-lib/types/trades";
 import type { GSHLTeam, NHLTeam } from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
 import {
@@ -40,7 +40,6 @@ import {
   getTradeBlockPerspective,
   isTradePick,
   isTradePlayer,
-  tradeBlockFilterOptions,
 } from "@gshl-utils/features/trade-block";
 import { TradeAssetDialog } from "./TradeAssetDialog";
 import { TradeBuilderDialog } from "./TradeBuilderDialog";
@@ -48,27 +47,20 @@ import { TradeBuilderDialog } from "./TradeBuilderDialog";
 export function TradeBlock({
   currentTeam,
   mode = "all",
-  externalPositionFilter,
-  onPositionFilterChange,
+  selectedPositions,
   capSeasons,
   onStartTrade,
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
   mode?: "all" | "league" | "myBlock";
-  externalPositionFilter?: "all" | "F" | "D" | "G";
-  onPositionFilterChange?: (group: "all" | "F" | "D" | "G") => void;
+  selectedPositions?: readonly MarketPositionSlot[];
   capSeasons?: readonly MarketCapSeasonProjection[];
   onStartTrade?: (asset?: TradeAsset) => void;
 }) {
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
-  const [position, setPosition] = useState<TradeBlockFilterGroup>(
-    externalPositionFilter ?? "all",
-  );
-  useEffect(() => {
-    if (externalPositionFilter) setPosition(externalPositionFilter);
-  }, [externalPositionFilter]);
+  const [picksOnly, setPicksOnly] = useState(false);
   const [seasonSort, setSeasonSort] = useState(false);
   const [dialog, setDialog] = useState<{
     mode: "add" | "edit" | "trade";
@@ -111,9 +103,12 @@ export function TradeBlock({
       : mode === "league"
         ? perspective.leagueListings
         : listings;
+  const hasPicks = scopedListings.some(isTradePick);
+  const activePositions = picksOnly ? undefined : selectedPositions;
   const rows = filterTradeAssets(scopedListings, {
     query: search,
-    group: position,
+    group: picksOnly ? "pick" : "all",
+    positions: activePositions,
   });
   const target = listings.find((row) => row.listingId === dialog?.listingId);
   const viewerTeamName = viewerTeam?.name ?? currentTeam.name ?? "Your team";
@@ -189,26 +184,16 @@ export function TradeBlock({
             <option value="season">Season rating</option>
           </select>
         </label>
-        <div
-          role="group"
-          aria-label="Filter trade block"
-          className="flex w-full rounded-lg border bg-white p-0.5 sm:w-auto"
-        >
-          {tradeBlockFilterOptions.map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={position === key}
-              onClick={() => {
-                setPosition(key);
-                if (key !== "pick") onPositionFilterChange?.(key);
-              }}
-              className="min-h-10 flex-1 rounded-md px-1 text-xs font-medium aria-pressed:bg-slate-900 aria-pressed:text-white sm:px-3"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        {hasPicks && (
+          <button
+            type="button"
+            aria-pressed={picksOnly}
+            onClick={() => setPicksOnly((current) => !current)}
+            className="min-h-10 rounded-lg border bg-white px-3 text-xs font-medium text-slate-700 aria-pressed:border-slate-900 aria-pressed:bg-slate-900 aria-pressed:text-white"
+          >
+            Picks only
+          </button>
+        )}
       </div>
       {stats.error && (
         <p role="status" className="text-xs">
@@ -292,7 +277,7 @@ export function TradeBlock({
           onSave={async (items) => {
             await market.saveBatch.mutateAsync(items);
             setDialog(null);
-            setPosition("all");
+            setPicksOnly(false);
             setSearch("");
             toast({
               title:

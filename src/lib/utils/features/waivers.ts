@@ -1,4 +1,5 @@
 import type { PlayerNHLStatLine } from "@gshl-types";
+import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import type { TradeRatingLookup } from "@gshl-lib/types/trades";
 import type {
   WaiverPlayer,
@@ -12,6 +13,7 @@ import {
   getPlayerNhlAbbreviations,
 } from "../domain/player";
 import { categoryPeriods } from "./roster-categories";
+import { matchesMarketPositions } from "./team-market-snapshot";
 
 export const waiverPositionFilters: ReadonlyArray<
   readonly [WaiverPositionFilter, string]
@@ -126,12 +128,21 @@ export function enrichWaiverPlayerTeams(
 
 export function filterWaiverPlayers(
   players: readonly WaiverPlayer[],
-  options: { query?: string; position?: WaiverPositionFilter } = {},
+  options: {
+    query?: string;
+    position?: WaiverPositionFilter;
+    positions?: readonly MarketPositionSlot[];
+  } = {},
 ): WaiverPlayer[] {
   const query = options.query?.trim().toLowerCase() ?? "";
   const position = options.position ?? "all";
+  const positions = options.positions;
   return players.filter((player) => {
-    if (position !== "all" && player.posGroup !== position) return false;
+    if (positions?.length) {
+      if (!matchesMarketPositions(player, positions)) return false;
+    } else if (position !== "all" && player.posGroup !== position) {
+      return false;
+    }
     if (!query) return true;
     const haystack = [
       player.fullName,

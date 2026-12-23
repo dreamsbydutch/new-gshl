@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type {
   MarketPositionGroup,
+  MarketPositionSlot,
   TeamMarketSnapshotData,
 } from "@gshl-lib/types/market-snapshot";
 import { Skeleton } from "@gshl-ui";
@@ -54,14 +55,16 @@ export function TeamMarketSnapshot({
   snapshot,
   isLoading,
   teamName,
-  activeFilterGroup,
-  onSelectFilterGroup,
+  selectedPositions,
+  onTogglePosition,
+  onClearPositions,
 }: {
   snapshot: TeamMarketSnapshotData | null;
   isLoading?: boolean;
   teamName?: string | null;
-  activeFilterGroup?: "all" | "F" | "D" | "G";
-  onSelectFilterGroup?: (group: "all" | "F" | "D" | "G") => void;
+  selectedPositions?: readonly MarketPositionSlot[];
+  onTogglePosition?: (slot: MarketPositionSlot) => void;
+  onClearPositions?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
 
@@ -69,6 +72,8 @@ export function TeamMarketSnapshot({
     return <Skeleton className="mb-3 h-20 w-full rounded-xl" />;
   }
   if (!snapshot) return null;
+
+  const hasPositionFilter = Boolean(selectedPositions?.length);
 
   return (
     <section
@@ -80,10 +85,27 @@ export function TeamMarketSnapshot({
       className="mb-3 overflow-hidden rounded-xl border border-slate-200 bg-white text-xs shadow-xs"
     >
       {/* Header strip */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
-          Cap space &amp; positional strength
-        </span>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+            Cap space &amp; positional strength
+          </span>
+          {hasPositionFilter && selectedPositions && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-white">
+              <span>{selectedPositions.join(", ")}</span>
+              {onClearPositions && (
+                <button
+                  type="button"
+                  onClick={onClearPositions}
+                  aria-label="Clear position filters"
+                  className="ml-0.5 text-white/80 hover:text-white"
+                >
+                  ×
+                </button>
+              )}
+            </span>
+          )}
+        </div>
         <button
           type="button"
           aria-expanded={expanded}
@@ -150,14 +172,14 @@ export function TeamMarketSnapshot({
         {/* Equal-width 5-Column Positional Strength Bar */}
         <div
           role="group"
-          aria-label="Roster positional strength"
+          aria-label="Filter market by position"
           className="grid grid-cols-5 divide-x divide-slate-100"
         >
           {snapshot.positions.map((pos) => {
             const style = POSITION_STATUS_STYLES[pos.status];
-            const isSelected = activeFilterGroup === pos.filterGroup;
-            const interactive = Boolean(onSelectFilterGroup);
-            const title = `${pos.label}: ${style.label} · ${pos.playerCount} rostered (target ${pos.targetStarters})${pos.starterAvgRating != null ? ` · starter avg ${formatNumber(pos.starterAvgRating, 1)}` : ""}${interactive ? " · Click to filter" : ""}`;
+            const isSelected = Boolean(selectedPositions?.includes(pos.slot));
+            const interactive = Boolean(onTogglePosition);
+            const title = `${pos.label}: ${style.label} · ${pos.playerCount} rostered (target ${pos.targetStarters})${pos.starterAvgRating != null ? ` · starter avg ${formatNumber(pos.starterAvgRating, 1)}` : ""}${interactive ? " · Click to toggle filter" : ""}`;
 
             const inner = (
               <>
@@ -187,9 +209,7 @@ export function TeamMarketSnapshot({
                     )}
                   >
                     {pos.playerCount}{" "}
-                    <span className="hidden sm:inline">
-                      {pos.playerCount === 1 ? "ply" : "ply"}
-                    </span>
+                    <span className="hidden sm:inline">ply</span>
                   </span>
                 </div>
                 <div
@@ -209,12 +229,15 @@ export function TeamMarketSnapshot({
                   type="button"
                   aria-pressed={isSelected}
                   title={title}
-                  onClick={() =>
-                    onSelectFilterGroup?.(isSelected ? "all" : pos.filterGroup)
-                  }
+                  onClick={() => onTogglePosition?.(pos.slot)}
                   className={cn(
-                    "flex flex-col justify-between text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900",
-                    isSelected ? "bg-slate-900 text-white" : style.bg,
+                    "flex flex-col justify-between text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-900",
+                    isSelected
+                      ? "bg-slate-900 text-white"
+                      : cn(
+                          style.bg,
+                          hasPositionFilter && "opacity-55 hover:opacity-100",
+                        ),
                   )}
                 >
                   {inner}

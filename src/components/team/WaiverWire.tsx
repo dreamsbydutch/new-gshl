@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { ArrowDownWideNarrow, Plus, Search } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useNHLTeams, useToast } from "@gshl-hooks";
 import { useWaiverPool } from "@gshl-hooks/features/useWaiverPool";
 import type { GSHLTeam, NHLTeam } from "@gshl-types";
+import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import type {
   WaiverPlayer,
   WaiverScheduleDay,
@@ -28,26 +29,18 @@ import {
   goalieCategories,
   type indexCategories,
 } from "@gshl-utils/features/roster-categories";
-import {
-  getWaiverSortOptions,
-  waiverPositionFilters,
-} from "@gshl-utils/features/waivers";
+import { getWaiverSortOptions } from "@gshl-utils/features/waivers";
 
 export function WaiverWire({
   currentTeam,
-  externalPositionFilter,
-  onPositionFilterChange,
+  selectedPositions,
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
-  externalPositionFilter?: "all" | "F" | "D" | "G";
-  onPositionFilterChange?: (group: "all" | "F" | "D" | "G") => void;
+  selectedPositions?: readonly MarketPositionSlot[];
 }) {
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
-  const vm = useWaiverPool(currentTeam.seasonId);
-  useEffect(() => {
-    if (externalPositionFilter) vm.setPosition(externalPositionFilter);
-  }, [externalPositionFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const vm = useWaiverPool(currentTeam.seasonId, selectedPositions);
 
   if (vm.isLoading || !vm.data) {
     return (
@@ -151,27 +144,6 @@ export function WaiverWire({
             )}
           </select>
         </label>
-
-        <div
-          role="group"
-          aria-label="Filter available players by position"
-          className="flex w-full rounded-lg border bg-white p-0.5 sm:w-auto"
-        >
-          {waiverPositionFilters.map(([key, label]) => (
-            <button
-              type="button"
-              key={key}
-              aria-pressed={vm.position === key}
-              onClick={() => {
-                vm.setPosition(key);
-                onPositionFilterChange?.(key);
-              }}
-              className="min-h-10 flex-1 rounded-md px-1.5 text-xs font-medium aria-pressed:bg-slate-900 aria-pressed:text-white sm:px-3"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
       </div>
 
       {vm.stats.error && (

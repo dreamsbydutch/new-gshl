@@ -251,6 +251,22 @@ export function buildTeamMarketSnapshot({
   };
 }
 
+export function matchesMarketPositions(
+  player: { nhlPos?: readonly string[]; posGroup?: string | null },
+  selectedPositions?: readonly MarketPositionSlot[],
+): boolean {
+  if (!selectedPositions?.length) return true;
+  const positions = (player.nhlPos ?? []).map((p) => p.trim().toUpperCase());
+  if (positions.length > 0) {
+    return selectedPositions.some((slot) => positions.includes(slot));
+  }
+  return selectedPositions.some((slot) => {
+    if (slot === "D") return player.posGroup === "D";
+    if (slot === "G") return player.posGroup === "G";
+    return player.posGroup === "F";
+  });
+}
+
 export function projectTradeCapImpact({
   capSeasons,
   outgoingAssets,

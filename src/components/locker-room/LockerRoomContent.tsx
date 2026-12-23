@@ -23,6 +23,7 @@ import {
   useTeamAwards,
 } from "@gshl-hooks";
 import { useTeamMarketSnapshot } from "@gshl-hooks/features/useTeamMarketSnapshot";
+import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import {
   setTradeCounterHandoff,
   setTradeTargetHandoff,
@@ -151,10 +152,19 @@ const TeamSeasonsHistory = dynamic(
 
 export function LockerRoomContent() {
   const { session } = useAuthSession();
-  const [marketPositionFilter, setMarketPositionFilter] = useState<
-    "all" | "F" | "D" | "G"
-  >("all");
+  const [selectedMarketPositions, setSelectedMarketPositions] = useState<
+    MarketPositionSlot[]
+  >([]);
   const lockerRoomNav = useLockerRoomContextNavigation(false);
+
+  function toggleMarketPosition(slot: MarketPositionSlot) {
+    setSelectedMarketPositions((current) => {
+      const next = current.includes(slot)
+        ? current.filter((item) => item !== slot)
+        : [...current, slot];
+      return next.length === 5 ? [] : next;
+    });
+  }
   const { selectedSeason, currentSeason, defaultSeason, seasons } =
     useSeasonState();
   const contextSeason = selectedSeason ?? currentSeason ?? defaultSeason;
@@ -415,11 +425,16 @@ export function LockerRoomContent() {
             snapshot={marketSnapshot}
             isLoading={marketSnapshotLoading}
             teamName={currentTeam.name}
-            activeFilterGroup={
-              canFilterMarketByPosition ? marketPositionFilter : undefined
+            selectedPositions={
+              canFilterMarketByPosition ? selectedMarketPositions : undefined
             }
-            onSelectFilterGroup={
-              canFilterMarketByPosition ? setMarketPositionFilter : undefined
+            onTogglePosition={
+              canFilterMarketByPosition ? toggleMarketPosition : undefined
+            }
+            onClearPositions={
+              canFilterMarketByPosition
+                ? () => setSelectedMarketPositions([])
+                : undefined
             }
           />
         </>
@@ -431,8 +446,7 @@ export function LockerRoomContent() {
             key={`${currentTeam.ownerId}-${selectedLockerRoomType}`}
             currentTeam={currentTeam}
             mode={selectedLockerRoomType === "myBlock" ? "myBlock" : "league"}
-            externalPositionFilter={marketPositionFilter}
-            onPositionFilterChange={setMarketPositionFilter}
+            selectedPositions={selectedMarketPositions}
             capSeasons={marketSnapshot?.capSeasons}
             onStartTrade={(asset) => {
               setTradeTargetHandoff(asset ?? null);
@@ -455,8 +469,7 @@ export function LockerRoomContent() {
           <WaiverWire
             key={currentTeam.seasonId}
             currentTeam={currentTeam}
-            externalPositionFilter={marketPositionFilter}
-            onPositionFilterChange={setMarketPositionFilter}
+            selectedPositions={selectedMarketPositions}
           />
         ) : (
           <p className="py-6 text-sm text-slate-500">
