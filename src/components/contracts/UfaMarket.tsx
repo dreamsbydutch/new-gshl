@@ -14,6 +14,7 @@ import { cn, formatNumber, formatMoney, formatUfaStat } from "@gshl-utils";
 import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import {
+  projectUfaPreview,
   selectUfaMarket,
   ufaMarketStats,
 } from "@gshl-utils/features/ufa-market";
@@ -21,6 +22,7 @@ import { toggleWaiverPosition } from "@gshl-utils/features/waivers";
 import { UfaOfferForm } from "./UfaOfferForm";
 
 export function UfaMarket({
+  preview,
   players,
   owner,
   selectedPositions,
@@ -29,6 +31,7 @@ export function UfaMarket({
 }: {
   players: UfaFreeAgentView[];
   owner: boolean;
+  preview: boolean;
   selectedPositions?: readonly MarketPositionSlot[];
   onTogglePosition?: (slot: MarketPositionSlot) => void;
   onClearPositions?: () => void;
@@ -50,7 +53,7 @@ export function UfaMarket({
     ? requested
     : { key: "salary", ascending: false };
   const rows = selectUfaMarket(
-    players,
+    preview && owner ? players.map(projectUfaPreview) : players,
     positions,
     search,
     owner && affordable,
@@ -288,7 +291,11 @@ export function UfaMarket({
                               {player.fullName} &middot;{" "}
                               {formatMoney(player.salary)} per year
                             </p>
-                            <UfaOfferForm player={player} variant="card" />
+                            <UfaOfferForm
+                              preview={preview}
+                              player={player}
+                              variant="card"
+                            />
                           </div>
                         </td>
                       </tr>

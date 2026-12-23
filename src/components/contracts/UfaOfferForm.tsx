@@ -12,8 +12,10 @@ import type { UfaFreeAgentView } from "@gshl-types";
 export function UfaOfferForm({
   player,
   variant = "table",
+  preview = false,
 }: {
   player: UfaFreeAgentView;
+  preview?: boolean;
   variant?: "card" | "table";
 }) {
   const firstAffordableTerm = player.affordableTerms[0] ?? 1;
@@ -64,9 +66,11 @@ export function UfaOfferForm({
   const helperText =
     message ??
     player.disabledReason ??
-    (player.existingOffer
-      ? "Binding offer submitted."
-      : "Salary is reserved while the offer is pending.");
+    (preview
+      ? "Preview only. No salary will be reserved."
+      : player.existingOffer
+        ? "Binding offer submitted."
+        : "Salary is reserved while the offer is pending.");
 
   if (player.existingOffer) {
     return (
@@ -129,19 +133,31 @@ export function UfaOfferForm({
               ref={confirmButtonRef}
               className="min-h-11 whitespace-normal px-2 leading-tight"
               disabled={
-                !player.canOffer || !selectedAffordable || mutation.isPending
+                preview ||
+                !player.canOffer ||
+                !selectedAffordable ||
+                mutation.isPending
               }
               onClick={() => {
                 setMessage(null);
+                if (preview) return;
                 mutation.mutate({
                   playerId: player.id,
                   contractLength: years as 1 | 2 | 3,
                 });
               }}
-              aria-label={`Confirm binding ${years}-year offer for ${player.fullName} at ${formatMoney(player.salary)} per season`}
+              aria-label={
+                preview
+                  ? "Submission disabled in preview"
+                  : `Confirm binding ${years}-year offer for ${player.fullName} at ${formatMoney(player.salary)} per season`
+              }
               aria-describedby={`${confirmationId} ${helperId}`}
             >
-              {mutation.isPending ? "Submitting…" : "Confirm offer"}
+              {preview
+                ? "Preview only"
+                : mutation.isPending
+                  ? "Submitting…"
+                  : "Confirm offer"}
             </Button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowLeftRight, History, ListOrdered, Shirt } from "lucide-react";
 import {
   useAuthSession,
@@ -26,9 +27,9 @@ const ROSTER_TABS = [
 const OPEN_MARKET_TABS = [
   { key: "tradeBlock", label: "Trade Block" },
   { key: "waivers", label: "Waivers" },
+  { key: "freeAgency", label: "Free Agency" },
   { key: "myBlock", label: "My Block" },
   { key: "makeTrade", label: "Make Trade" },
-  { key: "freeAgency", label: "Free Agency" },
 ] as const;
 
 const HISTORY_TABS = [
@@ -38,7 +39,13 @@ const HISTORY_TABS = [
   { key: "recordbook", label: "Records" },
 ] as const;
 
-export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
+export function LockerRoomLayout({
+  children,
+  showPreviewLink,
+}: {
+  children: React.ReactNode;
+  showPreviewLink: boolean;
+}) {
   const { session } = useAuthSession();
   const navigation = useLockerRoomContextNavigation();
   const proposalsQuery = useTradeProposals(session?.user.status === "active");
@@ -53,7 +60,11 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
   const subTabs = isRoster
     ? ROSTER_TABS
     : isOpenMarket
-      ? OPEN_MARKET_TABS
+      ? OPEN_MARKET_TABS.filter(
+          ({ key }) =>
+            (key !== "waivers" && key !== "freeAgency") ||
+            key === navigation.marketView,
+        )
       : isHistory
         ? HISTORY_TABS
         : null;
@@ -83,9 +94,9 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                   aria-pressed={active}
                   onClick={() => navigation.selectView(key)}
                   className={cn(
-                    "flex min-h-8 items-center justify-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 sm:px-2 motion-reduce:transition-none",
+                    "flex min-h-8 items-center justify-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none sm:px-2",
                     active
-                      ? "bg-slate-900 text-white shadow-xs"
+                      ? "shadow-xs bg-slate-900 text-white"
                       : "text-slate-600 hover:bg-white/70 hover:text-slate-950",
                   )}
                 >
@@ -100,7 +111,7 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                   {key === "tradeBlock" && incomingTradeCount > 0 && (
                     <span
                       aria-label={`${incomingTradeCount} incoming trade offers`}
-                      className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.25 text-[10px] font-bold leading-none text-white"
+                      className="py-0.25 shrink-0 rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold leading-none text-white"
                     >
                       {incomingTradeCount}
                     </span>
@@ -132,7 +143,7 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                     aria-pressed={active}
                     onClick={() => navigation.selectView(key)}
                     className={cn(
-                      "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 sm:px-3.5 motion-reduce:transition-none",
+                      "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 motion-reduce:transition-none sm:px-3.5",
                       active
                         ? "border-slate-900 font-semibold text-slate-950"
                         : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
@@ -142,7 +153,7 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                     {key === "makeTrade" && incomingTradeCount > 0 && (
                       <span
                         aria-label={`${incomingTradeCount} incoming trade offers`}
-                        className="ml-1 rounded-full bg-emerald-600 px-1.5 py-0.25 text-[10px] font-bold leading-none text-white"
+                        className="py-0.25 ml-1 rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold leading-none text-white"
                       >
                         {incomingTradeCount}
                       </span>
@@ -158,6 +169,32 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
         <h1 id="locker-room-page-heading" className="sr-only">
           Team
         </h1>
+        {navigation.isReady &&
+          session?.user.status === "active" &&
+          (normalizedView === "waivers" || normalizedView === "freeAgency") &&
+          (navigation.previewOffseason ? (
+            <div className="mb-2 flex items-center justify-between gap-2 border-b py-2 text-xs">
+              <span>
+                <strong>Offseason preview</strong> &middot; Projected UFAs.
+                Offers cannot be submitted.
+              </span>
+              <Link
+                className="shrink-0 underline"
+                href="/lockerroom?view=waivers"
+              >
+                Exit preview
+              </Link>
+            </div>
+          ) : (
+            showPreviewLink && (
+              <Link
+                className="inline-block py-2 text-xs underline"
+                href="/lockerroom?view=freeAgency&preview=offseason"
+              >
+                Preview offseason
+              </Link>
+            )
+          ))}
         {navigation.isReady ? children : <LockerRoomSkeleton />}
       </main>
     </div>

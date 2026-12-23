@@ -1,5 +1,6 @@
 "use client";
 
+import { seasonalMarketView } from "@gshl-utils/features/contextual-navigation";
 import { useLeagueToday } from "./useLeagueToday";
 import { areMidseasonStandingsViewsOpen } from "@gshl-utils/features/season-awards";
 import { buildDraftTeamOptions } from "@gshl-utils/features/draft-hub";
@@ -550,12 +551,24 @@ export function useLockerRoomContextNavigation(synchronizeRoute = true) {
     persistedOwnerId,
     validOwnerIds,
   );
-  const view = resolveContextualSelection({
+  const today = useLeagueToday();
+  const previewOffseason =
+    new URLSearchParams(navigation.search).get("preview") === "offseason";
+  const marketView = seasonalMarketView(
+    teamCatalog.seasons,
+    today,
+    previewOffseason,
+  );
+  const requestedView = resolveContextualSelection({
     explicitValue: query.view,
     persistedValue: persistedView,
     validValues: LOCKER_ROOM_NAVIGATION_VIEWS,
     fallbackValue: "roster",
   }).value;
+  const view =
+    requestedView === "waivers" || requestedView === "freeAgency"
+      ? marketView
+      : requestedView;
   const routeDataReady =
     hasHydrated &&
     isSeasonDataReady &&
@@ -624,6 +637,8 @@ export function useLockerRoomContextNavigation(synchronizeRoute = true) {
 
   return {
     isReady: routeDataReady && storeMatches,
+    marketView,
+    previewOffseason,
     teamOptions: teamCatalog.teamOptions,
     activeTeams: teamCatalog.activeTeams,
     inactiveTeams: teamCatalog.inactiveTeams,

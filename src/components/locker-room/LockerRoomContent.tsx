@@ -439,13 +439,18 @@ export function LockerRoomContent() {
       )}
       {isOpenMarketView && session?.user.status === "active" && (
         <>
-          <OpenMarketTradeOffers
-            variant="full"
-            onCounter={(proposal) => {
-              setTradeCounterHandoff(proposal);
-              lockerRoomNav.selectView("makeTrade");
-            }}
-          />
+          {!(
+            lockerRoomNav.previewOffseason &&
+            selectedLockerRoomType === "freeAgency"
+          ) && (
+            <OpenMarketTradeOffers
+              variant="full"
+              onCounter={(proposal) => {
+                setTradeCounterHandoff(proposal);
+                lockerRoomNav.selectView("makeTrade");
+              }}
+            />
+          )}
           <TeamMarketSnapshot
             snapshot={marketSnapshot}
             isLoading={marketSnapshotLoading}
@@ -530,6 +535,8 @@ export function LockerRoomContent() {
       {selectedLockerRoomType === "freeAgency" &&
         (session?.user.status === "active" ? (
           <UfaLeagueOffice
+            key={lockerRoomNav.previewOffseason ? "preview" : "live"}
+            preview={lockerRoomNav.previewOffseason}
             selectedPositions={selectedMarketPositions}
             onTogglePosition={toggleMarketPosition}
             onClearPositions={() => setSelectedMarketPositions([])}

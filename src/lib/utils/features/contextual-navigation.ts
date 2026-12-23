@@ -1,3 +1,5 @@
+import { normalizeDateOnlyValue } from "../core/date";
+import { selectSeasonScope } from "../domain/season-scope";
 import type {
   AdminNavigationContext,
   AdminNavigationView,
@@ -392,4 +394,23 @@ export function resolveLockerRoomOwnerId(
   return persistedOwnerId && validOwnerIds.includes(persistedOwnerId)
     ? persistedOwnerId
     : fallback;
+}
+
+export function seasonalMarketView(
+  seasons: readonly {
+    startDate?: string | number | null;
+    endDate?: string | number | null;
+  }[],
+  today: string,
+  preview: boolean,
+) {
+  if (preview) return "freeAgency";
+  const latest = selectSeasonScope(seasons)
+    .map((season) => ({
+      start: normalizeDateOnlyValue(season.startDate),
+      end: normalizeDateOnlyValue(season.endDate),
+    }))
+    .filter(({ start }) => start && start <= today)
+    .sort((a, b) => (b.start ?? "").localeCompare(a.start ?? ""))[0];
+  return latest?.end && today > latest.end ? "freeAgency" : "waivers";
 }

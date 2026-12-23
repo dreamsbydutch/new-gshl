@@ -613,10 +613,12 @@ export function UfaHomeCard() {
 }
 
 export function UfaLeagueOffice({
+  preview = false,
   selectedPositions,
   onTogglePosition,
   onClearPositions,
 }: {
+  preview?: boolean;
   selectedPositions?: readonly MarketPositionSlot[];
   onTogglePosition?: (slot: MarketPositionSlot) => void;
   onClearPositions?: () => void;
@@ -629,7 +631,7 @@ export function UfaLeagueOffice({
   const { window, freeAgents, offerGroups, viewer } = query.data;
   return (
     <div className="w-full min-w-0 space-y-3">
-      {offerGroups.length > 0 && (
+      {!preview && offerGroups.length > 0 && (
         <details className="border-b pb-2">
           <summary className="cursor-pointer py-2 text-sm font-semibold">
             Active UFA negotiations ({offerGroups.length})
@@ -640,8 +642,9 @@ export function UfaLeagueOffice({
           />
         </details>
       )}
-      {window.isOpen ? (
+      {window.isOpen || preview ? (
         <UfaMarket
+          preview={preview}
           players={freeAgents}
           owner={viewer.isSignedInOwner}
           selectedPositions={selectedPositions}

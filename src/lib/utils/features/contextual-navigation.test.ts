@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  seasonalMarketView,
   buildAdminNavigationHref,
   buildContextualNavigationHref,
   buildDraftTeamsNavigationHref,
@@ -302,5 +303,20 @@ void test("My Team defaults to the signed-in owner rather than the stored or fir
   assert.equal(
     resolveLockerRoomOwnerId(null, "my-owner", "old-owner", []),
     null,
+  );
+});
+
+void test("the market switches after the final day and returns to waivers on opening day", () => {
+  const seasons = [
+    { startDate: "2026-10-01", endDate: "2027-04-30" },
+    { startDate: "2025-10-01", endDate: "2026-04-30" },
+  ];
+  assert.equal(seasonalMarketView(seasons, "2026-04-30", false), "waivers");
+  assert.equal(seasonalMarketView(seasons, "2026-05-01", false), "freeAgency");
+  assert.equal(seasonalMarketView(seasons, "2026-10-01", false), "waivers");
+  assert.equal(seasonalMarketView(seasons, "2026-12-01", true), "freeAgency");
+  assert.match(
+    buildLockerRoomNavigationHref("preview=offseason", { view: "freeAgency" }),
+    /preview=offseason/,
   );
 });

@@ -7,7 +7,11 @@ export default function LockerRoomRouteLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <Suspense fallback={<LockerRoomRouteSkeleton />}>
-      <LockerRoomLayout>{children}</LockerRoomLayout>
+      <LockerRoomLayout
+        showPreviewLink={process.env.VERCEL_ENV !== "production"}
+      >
+        {children}
+      </LockerRoomLayout>
     </Suspense>
   );
 }

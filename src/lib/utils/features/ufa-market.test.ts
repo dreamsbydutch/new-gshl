@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { UfaFreeAgentView } from "@gshl-lib/types/ufa";
-import { selectUfaMarket, ufaMarketStats } from "./ufa-market";
+import {
+  projectUfaPreview,
+  selectUfaMarket,
+  ufaMarketStats,
+} from "./ufa-market";
 
 const forward: UfaFreeAgentView = {
   id: "a",
@@ -85,4 +89,14 @@ void test("numeric stats keep zeros and sort missing lines last in either direct
     players.map((p) => p.id),
     ["a", "b", "c", "d"],
   );
+});
+
+void test("preview allows affordable term review without changing live eligibility", () => {
+  const closed = { ...forward, canOffer: false, disabledReason: "Closed" };
+  assert.equal(projectUfaPreview(closed).canOffer, true);
+  assert.equal(
+    projectUfaPreview({ ...closed, affordableTerms: [] }).canOffer,
+    false,
+  );
+  assert.equal(closed.canOffer, false);
 });

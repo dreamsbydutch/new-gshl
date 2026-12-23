@@ -56,3 +56,15 @@ export function selectUfaMarket(
     );
   });
 }
+
+export function projectUfaPreview(player: UfaFreeAgentView): UfaFreeAgentView {
+  const fits = player.affordableTerms.length > 0;
+  return {
+    ...player,
+    existingOffer: null,
+    canOffer: fits,
+    disabledReason: fits
+      ? null
+      : "Your franchise does not have enough available cap space.",
+  };
+}

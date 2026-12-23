@@ -12,3 +12,15 @@ Owners can filter to players with at least one affordable term. Review a
 one-, two-, or three-year binding offer at 125% of salary before confirming.
 The first offer starts a shared seven-day matching period. Expand active
 negotiations to see deadlines, competing offers, and odds.
+
+## Market calendar and preview
+
+The Locker Room shows Waivers through the season's last Toronto calendar day.
+Free Agency takes its place the next day, with offers closed during re-signing.
+Waivers returns on the next season's start date. Saved tabs follow the calendar.
+
+On a preview deployment, choose **Preview offseason** from Waivers, or open
+`/lockerroom?view=freeAgency&preview=offseason` while signed in. The preview
+uses projected unsigned players and current cap data. Owners can choose terms
+and review an offer. Submission is disabled. **Exit preview** restores the
+live calendar without changing league dates.
