@@ -4,7 +4,7 @@ import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import { useAuthSession, useUfaOverview } from "@gshl-hooks";
@@ -20,6 +20,9 @@ import {
 import { buildUfaOffersWhatsAppShareMessage } from "@gshl-utils/features/whatsapp-messages";
 import { canShareOwnerContent } from "@gshl-utils/features/whatsapp-share";
 import type { UfaFreeAgentView, UfaOfferGroupView } from "@gshl-types";
+import { ufaMarketStats } from "@gshl-utils/features/ufa-market";
+import { UfaMarket } from "./UfaMarket";
+import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import { UfaOfferForm } from "./UfaOfferForm";
 
 function GshlTeamLogo({ src, alt }: { src: string | null; alt: string }) {
@@ -62,11 +65,6 @@ function Countdown({ deadlineAt }: { deadlineAt: number }) {
     </span>
   );
 }
-
-const ufaColumns = (goalie: boolean) =>
-  goalie
-    ? ["GP", "W", "GAA", "SVP", "GA", "SV", "SA", "SO", "QS", "RBS"]
-    : ["GP", "G", "A", "P", "PPP", "SOG", "HIT", "BLK", "PM", "PIM"];
 
 function PlayerRows({
   players,
@@ -126,7 +124,7 @@ function PlayerRows({
               {formatMoney(player.salary)}
             </td>
             {showStats
-              ? ufaColumns(goalie).map((key) => (
+              ? ufaMarketStats(goalie).map((key) => (
                   <td
                     data-stat-group={statGroup(key)}
                     key={key}
@@ -183,7 +181,7 @@ function PlayerTable({
       </div>
     );
   }
-  const statHeaders = ufaColumns(hasGoalies);
+  const statHeaders = ufaMarketStats(hasGoalies);
   const mobileCellPadding = showStats ? "px-1 py-1" : "px-0.5 py-0.5";
   return (
     <TableViewport
@@ -614,88 +612,55 @@ export function UfaHomeCard() {
   );
 }
 
-export function UfaLeagueOffice() {
-  const [filter, setFilter] = useState("ALL");
-  const [visibleCount, setVisibleCount] = useState(50);
+export function UfaLeagueOffice({
+  selectedPositions,
+  onTogglePosition,
+  onClearPositions,
+}: {
+  selectedPositions?: readonly MarketPositionSlot[];
+  onTogglePosition?: (slot: MarketPositionSlot) => void;
+  onClearPositions?: () => void;
+}) {
   const { session } = useAuthSession();
   const query = useUfaOverview();
-  const players = useMemo(
-    () =>
-      query.data?.freeAgents.filter(
-        (player) =>
-          filter === "ALL" ||
-          (filter === "F"
-            ? player.positionGroup === "F"
-            : filter === "D" || filter === "G"
-              ? player.positionGroup === filter
-              : player.positions.some(
-                  (position) => position.toUpperCase() === filter,
-                )),
-      ) ?? [],
-    [filter, query.data?.freeAgents],
-  );
-  const visiblePlayers = players.slice(0, visibleCount);
   if (query.isLoading) return <FreeAgencySkeleton />;
   if (!query.data)
     return <p className="text-destructive">Unable to load free agents.</p>;
+  const { window, freeAgents, offerGroups, viewer } = query.data;
   return (
-    <div className="w-full min-w-0 max-w-full space-y-2 overflow-hidden">
-      <div>
-        <h2 className="gshl-section-title">Free Agents</h2>
-        {query.data.window.signingEndDate ? (
-          <p className="text-xs text-muted-foreground sm:text-sm">
-            UFA offers open after the late signing deadline on{" "}
-            {formatUfaSigningDate(query.data.window.signingEndDate)}.
-          </p>
-        ) : null}
-      </div>
-      <div
-        className="flex flex-wrap gap-1.5 sm:gap-2"
-        aria-label="Filter free agents by position"
-        role="group"
-      >
-        {["ALL", "F", "LW", "RW", "C", "D", "G"].map((value) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => {
-              setFilter(value);
-              setVisibleCount(50);
-            }}
-            aria-pressed={filter === value}
-            className={`min-h-11 min-w-11 rounded-full border px-3 py-2 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${filter === value ? "bg-primary text-primary-foreground" : "hover:bg-muted"} sm:px-4 sm:text-sm`}
-          >
-            {value === "ALL" ? "All" : value}
-          </button>
-        ))}
-      </div>
-      <ActiveOffers
-        groups={query.data.offerGroups}
-        canShare={canShareOwnerContent(session?.user.role)}
-      />
-      {visiblePlayers.length > 0 ? (
-        <PlayerTable
-          players={visiblePlayers}
-          showStats
-          showOffers={query.data.window.isOpen}
+    <div className="w-full min-w-0 space-y-3">
+      {offerGroups.length > 0 && (
+        <details className="border-b pb-2">
+          <summary className="cursor-pointer py-2 text-sm font-semibold">
+            Active UFA negotiations ({offerGroups.length})
+          </summary>
+          <ActiveOffers
+            groups={offerGroups}
+            canShare={canShareOwnerContent(session?.user.role)}
+          />
+        </details>
+      )}
+      {window.isOpen ? (
+        <UfaMarket
+          players={freeAgents}
+          owner={viewer.isSignedInOwner}
+          selectedPositions={selectedPositions}
+          onTogglePosition={onTogglePosition}
+          onClearPositions={onClearPositions}
         />
       ) : (
-        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          No potential free agents match the{" "}
-          {filter === "ALL" ? "current" : filter} filter.
-        </p>
+        <section className="space-y-1 border-y py-3 text-sm">
+          <h2 className="font-semibold">Offseason free agency is closed</h2>
+          <p className="text-slate-600">
+            Teams re-sign their RFAs first. Eligible unsigned players become
+            UFAs after re-signing ends
+            {window.signingEndDate
+              ? " on " + formatUfaSigningDate(window.signingEndDate)
+              : ""}
+            . Offers close when the draft starts.
+          </p>
+        </section>
       )}
-      {visibleCount < players.length ? (
-        <div className="flex justify-center">
-          <button
-            type="button"
-            className="min-h-11 rounded-md border bg-white px-5 py-2 text-sm font-semibold shadow-sm"
-            onClick={() => setVisibleCount((count) => count + 50)}
-          >
-            Load more free agents
-          </button>
-        </div>
-      ) : null}
     </div>
   );
 }

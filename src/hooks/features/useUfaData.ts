@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useEffect, useState } from "react";
 import { useAuthSession } from "../main/useAuthSession";
 import { useUfaCatalog, useUfaOfferMutation } from "../main/useUfa";
 import type {
@@ -27,6 +27,18 @@ export function useUfaOverview(
 ): UseUfaOverviewResult {
   const { session } = useAuthSession();
   const { state: rawState, catalog: rawCatalog } = useUfaCatalog(mode, enabled);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!enabled) return;
+    const refresh = () => setNow(Date.now());
+    refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, [enabled]);
   const state = useMemo(() => normalizeUfaPublicState(rawState), [rawState]);
   const data = useMemo(() => {
     if (rawState === undefined || rawCatalog === undefined) {
@@ -41,7 +53,7 @@ export function useUfaOverview(
       seasons,
       contracts,
     } = rawCatalog;
-    const activeSeason = resolveUfaSigningSeason(seasons);
+    const activeSeason = resolveUfaSigningSeason(seasons, now);
     const latestNhlStatsByPlayer = indexLatestUfaNhlStats(
       nhlStats,
       seasons,
@@ -53,7 +65,7 @@ export function useUfaOverview(
     );
     const window = getUfaWindow(
       activeSeason ?? null,
-      new Date(),
+      new Date(now),
       signingIndex >= 0 ? (orderedSeasons[signingIndex + 1] ?? null) : null,
     );
     const ownerId = session?.user?.ownerId;
@@ -94,6 +106,7 @@ export function useUfaOverview(
         salary,
         nextContractExpiryStatus,
         seasonRating: Number(player.seasonRating ?? 0),
+        overallRank: Number(player.overallRk),
         overallRating: Number(player.overallRating ?? 0),
         stats: latestNhlStatsByPlayer.get(String(player.id)) ?? null,
         affordableTerms,
@@ -104,19 +117,22 @@ export function useUfaOverview(
           window.isOpen &&
             isSignedInOwner &&
             !mine &&
+            (!group || group.deadlineAt > now) &&
             affordableTerms.length > 0,
         ),
         disabledReason: !window.isOpen
           ? "Summer Free Agency is closed."
           : mine
             ? "Binding offer submitted."
-            : !ownerId
-              ? "Sign in with a linked owner account."
-              : !ownerFranchise || !ownerTeam
-                ? "Your account is not linked to an active franchise."
-                : affordableTerms.length === 0
-                  ? "Your franchise does not have enough available cap space."
-                  : null,
+            : group && group.deadlineAt <= now
+              ? "Offer resolution pending."
+              : !ownerId
+                ? "Sign in with a linked owner account."
+                : !ownerFranchise || !ownerTeam
+                  ? "Your account is not linked to an active franchise."
+                  : affordableTerms.length === 0
+                    ? "Your franchise does not have enough available cap space."
+                    : null,
       };
     });
     const freeAgents: UfaFreeAgentView[] =
@@ -192,7 +208,7 @@ export function useUfaOverview(
         isSignedInOwner,
       },
     };
-  }, [mode, rawCatalog, rawState, session?.user?.ownerId, state]);
+  }, [mode, now, rawCatalog, rawState, session?.user?.ownerId, state]);
 
   return {
     data,

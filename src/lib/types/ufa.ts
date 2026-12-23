@@ -31,6 +31,7 @@ export interface UfaFreeAgentView {
   nextContractExpiryStatus: "RFA" | "UFA";
   seasonRating: number;
   overallRating: number;
+  overallRank?: number;
   stats: UfaStatView | null;
   affordableTerms: Array<1 | 2 | 3>;
   existingOffer: { years: number; status: string } | null;
@@ -137,3 +138,10 @@ export interface UfaCatalog {
   seasons: Season[];
   contracts: Contract[];
 }
+
+export type UfaMarketColumn =
+  | "player"
+  | "salary"
+  | "overall"
+  | keyof UfaStatView;
+export type UfaMarketSort = { key: UfaMarketColumn; ascending: boolean };

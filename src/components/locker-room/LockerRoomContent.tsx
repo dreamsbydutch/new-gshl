@@ -156,15 +156,21 @@ const TeamSeasonsHistory = dynamic(
 export function LockerRoomContent() {
   const { session } = useAuthSession();
   const blockPositions = useState<MarketPositionSlot[]>([]);
+  const ufaPositions = useState<MarketPositionSlot[]>([]);
   const waiverPositions = useState<MarketPositionSlot[]>([]);
   const { selectedLockerRoomType: storedView, selectedOwnerId } = useNav();
   const [selectedMarketPositions, setSelectedMarketPositions] =
-    storedView === "waivers" ? waiverPositions : blockPositions;
+    storedView === "freeAgency"
+      ? ufaPositions
+      : storedView === "waivers"
+        ? waiverPositions
+        : blockPositions;
   const lockerRoomNav = useLockerRoomContextNavigation(false);
 
   function toggleMarketPosition(slot: MarketPositionSlot) {
     setSelectedMarketPositions((current) => {
-      if (storedView === "waivers") return toggleWaiverPosition(current, slot);
+      if (storedView === "waivers" || storedView === "freeAgency")
+        return toggleWaiverPosition(current, slot);
       const next = current.includes(slot)
         ? current.filter((item) => item !== slot)
         : [...current, slot];
@@ -188,7 +194,8 @@ export function LockerRoomContent() {
   const canFilterMarketByPosition =
     selectedLockerRoomType === "tradeBlock" ||
     selectedLockerRoomType === "myBlock" ||
-    selectedLockerRoomType === "waivers";
+    selectedLockerRoomType === "waivers" ||
+    selectedLockerRoomType === "freeAgency";
   const salaryCapSeason = useMemo(
     () => resolveSalaryCapSeason(seasons, contextSeason, defaultSeason),
     [contextSeason, defaultSeason, seasons],
@@ -213,8 +220,10 @@ export function LockerRoomContent() {
   const canSeeListings = session?.user.status === "active";
   const listedPlayerIds = useTradeBlockPlayerIds({
     rosterOwnerId:
-      canSeeListings && !isInactiveOwner &&
-      (selectedLockerRoomType === "roster" || selectedLockerRoomType === "salary")
+      canSeeListings &&
+      !isInactiveOwner &&
+      (selectedLockerRoomType === "roster" ||
+        selectedLockerRoomType === "salary")
         ? currentTeam?.ownerId
         : undefined,
     showMarket: canSeeListings && isOpenMarketView,
@@ -299,15 +308,13 @@ export function LockerRoomContent() {
     [players, recordBookPlayersQuery.data],
   );
 
-  const {
-    snapshot: marketSnapshot,
-    isLoading: marketSnapshotLoading,
-  } = useTeamMarketSnapshot({
-    ownerId: currentTeam?.ownerId,
-    seasons,
-    baseSeason: salaryCapSeason,
-    enabled: isOpenMarketView && session?.user.status === "active",
-  });
+  const { snapshot: marketSnapshot, isLoading: marketSnapshotLoading } =
+    useTeamMarketSnapshot({
+      ownerId: currentTeam?.ownerId,
+      seasons,
+      baseSeason: salaryCapSeason,
+      enabled: isOpenMarketView && session?.user.status === "active",
+    });
 
   const {
     table: teamContractTableData,
@@ -522,7 +529,11 @@ export function LockerRoomContent() {
         ))}
       {selectedLockerRoomType === "freeAgency" &&
         (session?.user.status === "active" ? (
-          <UfaLeagueOffice />
+          <UfaLeagueOffice
+            selectedPositions={selectedMarketPositions}
+            onTogglePosition={toggleMarketPosition}
+            onClearPositions={() => setSelectedMarketPositions([])}
+          />
         ) : (
           <p className="py-6 text-sm text-slate-500">
             Sign in to view free agency.{" "}
