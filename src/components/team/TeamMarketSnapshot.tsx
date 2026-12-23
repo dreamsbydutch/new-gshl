@@ -342,11 +342,6 @@ export function TeamMarketSnapshot({
                             playerId={player.id}
                             name={player.fullName}
                           />
-                          <span className="font-semibold tabular-nums text-slate-700">
-                            {player.overallRating != null
-                              ? Math.round(player.overallRating)
-                              : "–"}
-                          </span>
                           {player.isUnderContract && (
                             <span
                               title={
