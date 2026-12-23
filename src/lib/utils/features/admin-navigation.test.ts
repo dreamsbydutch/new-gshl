@@ -18,6 +18,7 @@ void test("admin navigation accepts every dedicated admin view", () => {
     "nhlContracts",
     "nhlRosters",
     "users",
+    "traffic",
     "jobs",
     "newsroom",
     "images",

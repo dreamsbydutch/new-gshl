@@ -1,5 +1,6 @@
 "use client";
 
+import { reportBrowserError } from "@gshl-hooks/main/useTrafficDiagnostics";
 import { Component } from "react";
 import type { ErrorBoundaryProps, ErrorBoundaryState } from "@gshl-types";
 
@@ -18,6 +19,10 @@ export class ErrorBoundary extends Component<
               typeof error === "string" ? error : "Unexpected rendering error",
             ),
     };
+  }
+
+  componentDidCatch(error: Error) {
+    reportBrowserError(error, "React");
   }
 
   private reset = () => {

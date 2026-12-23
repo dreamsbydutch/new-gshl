@@ -1,3 +1,4 @@
+import { leagueDay } from "../../src/lib/utils/core/league-day";
 import { selectSeasonScope } from "../../src/lib/utils/domain/season-scope";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
@@ -128,7 +129,7 @@ export async function refreshActiveRoster(
   ctx: MutationCtx,
   request: { apply: boolean; seasonId?: string; now: number },
 ) {
-  const today = utcTimestampToDateKey(request.now)!;
+  const today = leagueDay(request.now);
   const seasons = selectSeasonScope(
     bounded(await ctx.db.query("seasons").take(MAX_ROWS + 1)),
   );

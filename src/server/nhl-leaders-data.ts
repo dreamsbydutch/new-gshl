@@ -57,6 +57,7 @@ export async function readReport<T>(
       isGame: dates ? "true" : "false",
       start: String(start),
       limit: "100",
+      // NHL accepts one ordered range per report, with an inclusive end of day.
       cayenneExp: dates
         ? `gameDate<="${dates.end} 23:59:59" and gameDate>="${dates.start}" and gameTypeId=2`
         : `gameTypeId=2 and seasonId<=${seasonId} and seasonId>=${seasonId}`,

@@ -1,3 +1,4 @@
+import { leagueDay } from "../core/league-day";
 import type { CalendarWeek } from "../../types/season-calendar";
 
 const DAY = 86_400_000;
@@ -161,11 +162,12 @@ export function validateCalendarDates(
   weeks: CalendarWeek[],
   now = -Infinity,
 ): void {
+  const today = Number.isFinite(now) ? Date.parse(leagueDay(now)) : now;
   let previousEnd = -Infinity;
   weeks.forEach((week) => {
     const start = dateValue(week.startDate);
     const end = dateValue(week.endDate);
-    if (start <= now)
+    if (start <= today)
       throw new Error("Every calendar week must start in the future.");
     if (end < start || start <= previousEnd)
       throw new Error("Week dates must be in order and must not overlap.");

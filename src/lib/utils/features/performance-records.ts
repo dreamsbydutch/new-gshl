@@ -1,3 +1,4 @@
+import { leagueDay } from "../core/league-day";
 import type {
   PerformanceRecordBadge,
   RecordObservation,
@@ -12,14 +13,7 @@ export function recordWindow(
   if (!start || !end) return false;
   const first = Date.parse(start);
   const last = Date.parse(end);
-  const today = Date.parse(
-    new Intl.DateTimeFormat("en-CA", {
-      timeZone: "America/Toronto",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(now),
-  );
+  const today = Date.parse(leagueDay(now));
   return (
     Number.isFinite(first) &&
     Number.isFinite(last) &&

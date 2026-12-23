@@ -6,9 +6,11 @@ import "@gshl-styles";
 
 import { auth } from "@gshl-auth";
 import { env } from "@gshl-env";
+import { canTrack, trafficHost } from "@gshl-utils/features/web-traffic";
 import { cn } from "@gshl-utils";
 import { AppShell } from "@gshl-nav";
 import { AuthProvider } from "@gshl-components/auth";
+import { TrafficBeacon } from "@gshl-components/performance/TrafficBeacon";
 import { PerformanceVitals } from "@gshl-components/performance/PerformanceVitals";
 import { ConvexClientProvider } from "@gshl-components/auth/ConvexClientProvider";
 import { Toaster } from "@gshl-ui";
@@ -32,6 +34,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const beaconToken = env.GSHL_CLOUDFLARE_BEACON_TOKEN ?? "";
   const session = env.AUTH_SECRET ? await auth() : null;
 
   return (
@@ -59,6 +62,10 @@ export default async function RootLayout({
             <AppShell>{children}</AppShell>
             <Toaster />
             <PerformanceVitals />
+            {process.env.VERCEL_ENV === "production" &&
+            canTrack(trafficHost, beaconToken) ? (
+              <TrafficBeacon token={beaconToken} />
+            ) : null}
           </ConvexClientProvider>
         </AuthProvider>
       </body>

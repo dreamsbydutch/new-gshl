@@ -88,6 +88,7 @@ export * from "./season-leaders";
 export * from "./team";
 export * from "./team-history";
 export * from "./team-schedule";
+export * from "./web-traffic";
 export * from "./weekly-edition";
 export * from "./weekly-schedule";
 

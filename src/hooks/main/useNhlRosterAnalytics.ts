@@ -1,11 +1,12 @@
 "use client";
+import { leagueDay } from "@gshl-utils/core/league-day";
 import { useEffect } from "react";
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 
 export function useNhlRosterAnalytics(seasonStartYear: number) {
-  const currentYear =
-    new Date().getUTCFullYear() - (new Date().getUTCMonth() < 6 ? 1 : 0);
+  const now = new Date(leagueDay());
+  const currentYear = now.getUTCFullYear() - (now.getUTCMonth() < 6 ? 1 : 0);
   const seasons = useQuery(api.nhlContractAnalytics.rosterSeasons, {});
   const historical = seasonStartYear < currentYear;
   const season = seasons?.find(

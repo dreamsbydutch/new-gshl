@@ -1,6 +1,6 @@
+import { leagueDay } from "../src/lib/utils/core/league-day";
 import { v } from "convex/values";
 import { query } from "./_generated/server";
-import { torontoDateKey } from "./lib/timestamps";
 import { preseasonPower } from "./lib/preseasonPower";
 import {
   projectStandingsPowerHistory,
@@ -124,7 +124,7 @@ export const teamDetail = query({
         ),
       ),
     ]);
-    const today = args.today ?? torontoDateKey();
+    const today = args.today ?? leagueDay();
     const weeks = weekRows.filter(present);
     const seasonPlayerTotals = playerTotalPages
       .flat()

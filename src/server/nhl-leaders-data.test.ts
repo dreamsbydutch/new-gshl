@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { loadNHLLeaders } from "./nhl-leaders-data";
+import { loadPeriodRanks } from "./nhl-period-ranks";
 import {
   formatNHLLeaderStat,
   selectNHLLeaders,
@@ -30,6 +31,23 @@ const goalie = (playerId: number) => ({
   shotsAgainst: 300,
   savePct: 0.93333,
   timeOnIce: 36001,
+});
+
+void test("weekly goalie reports use inclusive game dates and allow a missing player", async (t) => {
+  t.mock.method(globalThis, "fetch", async (input: string) => {
+    const params = new URL(input).searchParams;
+    assert.equal(params.get("isGame"), "true");
+    assert.equal(params.get("isAggregate"), "true");
+    assert.equal(
+      params.get("cayenneExp"),
+      'gameDate<="2026-12-19 23:59:59" and gameDate>="2026-12-13" and gameTypeId=2',
+    );
+    return Response.json({ total: 1, data: [{ ...goalie(21), shutouts: 1 }] });
+  });
+  const absent = await loadPeriodRanks(8475789, 20262027, "2026-12-19", 7, "G");
+  assert.deepEqual(absent, { played: false, metrics: {} });
+  const active = await loadPeriodRanks(21, 20262027, "2026-12-19", 7, "G");
+  assert.equal(active.metrics.GP?.value, 10);
 });
 
 void test("season reports paginate, merge by player ID, and reselect leaders from the entire pool", async () => {

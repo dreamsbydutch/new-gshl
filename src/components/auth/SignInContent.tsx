@@ -47,6 +47,21 @@ export function SignInContent({
           New accounts receive viewer access until a commissioner approves a
           different role.
         </p>
+        <p className="mt-3 text-xs text-muted-foreground">
+          GSHL uses{" "}
+          <a
+            className="underline"
+            href="https://www.cloudflare.com/web-analytics/"
+          >
+            Cloudflare Web Analytics
+          </a>{" "}
+          to measure page views, visits and page performance without analytics
+          cookies. GSHL uses PostHog for screen and window sizes, visible time,
+          page transitions, loading times and browser errors. Reports include
+          page names, code locations and error request IDs. We omit account
+          details, URL parameters and raw error messages. We do not record
+          sessions.
+        </p>
       </section>
     </main>
   );
