@@ -370,7 +370,7 @@ function TeamTradeColumn({
             </button>
 
             {playersOpen && (
-              <div className="max-h-[420px] divide-y divide-slate-100 overflow-y-auto overscroll-contain">
+              <div className="max-h-[420px] divide-y divide-slate-100 overflow-y-auto">
                 {visiblePlayers.length === 0 ? (
                   <p className="px-3 py-4 text-center text-xs text-slate-400">
                     {search.trim()
@@ -421,7 +421,7 @@ function TeamTradeColumn({
             </button>
 
             {picksOpen && (
-              <div className="max-h-[260px] divide-y divide-slate-100 overflow-y-auto overscroll-contain">
+              <div className="max-h-[260px] divide-y divide-slate-100 overflow-y-auto">
                 {visiblePicks.length === 0 ? (
                   <p className="px-3 py-4 text-center text-xs text-slate-400">
                     {search.trim()
