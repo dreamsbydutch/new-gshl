@@ -56,6 +56,7 @@ const selectClassName =
   "h-9 rounded-md border border-slate-300 bg-white px-2.5 pr-7 text-xs font-semibold text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1";
 
 export function TeamDraftPickHistory({
+  view,
   currentTeam,
   teams,
   seasons,
@@ -67,6 +68,7 @@ export function TeamDraftPickHistory({
     currentTeam.ownerId,
     currentSeasonId,
     teams,
+    view === "draft",
   );
   if (report.isLoading && !report.data) return <DraftPickListSkeleton />;
   const { data, season } = report;
@@ -76,14 +78,24 @@ export function TeamDraftPickHistory({
         No draft history is available for this team.
       </p>
     );
+  if (view !== "draftSeasons") {
+    return (
+      <section className="mx-auto w-full max-w-5xl space-y-6">
+        {view === "draft" ? (
+          <DraftCareer report={report} />
+        ) : (
+          <DraftComparison report={report} />
+        )}
+        <DraftMethodology />
+      </section>
+    );
+  }
   const contributionRatings = data.picks.some((pick) =>
     isCategoryImpactRating(pick.ratingVersion),
   );
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
-      <DraftCareer report={report} />
-      <DraftComparison report={report} />
       <section
         aria-label="Season review"
         className="space-y-3 rounded-xl border border-slate-200 p-3"
@@ -530,59 +542,64 @@ export function TeamDraftPickHistory({
         )}
       </details>
 
-      <details className="border-t border-slate-200 pt-3 text-xs text-slate-500">
-        <summary className="cursor-pointer font-medium text-slate-700">
-          How draft results are measured
-        </summary>
-        <div className="mt-2 space-y-2 leading-relaxed">
-          <p>
-            Calder is the official best-draft measure. It combines value above
-            slot expectation, NHL performance, overall GSHL performance, and
-            production for the drafting team. Winners reflect recorded awards.
-          </p>
-          <p>
-            Over slot is a separate retrospective benchmark: overall
-            regular-season rating minus the expectation for the pick. The
-            expectation comes from 1,590 rated selections across eight
-            historical drafts, adjusted for draft length: about 87 at the first
-            slot, declining to about 42 at the last. Calder uses the same
-            over-slot measure as one component of its team score.
-          </p>
-          <p>
-            Team usage shows days on this team as a percentage of scheduled
-            regular-season days. League usage shows days across all teams as a
-            percentage of the full season, including playoffs.
-          </p>
-          <p>
-            A drop is the first absent day after consecutive roster days from
-            season opening, even if the player later returns. Dated contract
-            endings identify buyouts and trades. Roster status covers the
-            regular season and playoffs. Buyouts show the recorded transaction
-            date only when they occur between season opening and playoff end.
-            Later buyouts do not change full-season status. Ratings cover the
-            regular season. Incomplete daily history displays a dash rather than
-            assuming a drop.
-          </p>
-          <p>
-            Signings are excluded from Calder and draft-slot grading. Their
-            separate salary expectation uses 258 historical signing results:
-            34.48 + 17.76 × the square root of salary in millions. Salary is the
-            contract price at season opening. Above expected is the overall
-            regular-season rating minus that expectation. The team signing score
-            averages its graded players, and ranks teams in the selected season;
-            equal scores at one decimal share a rank. Results remain provisional
-            while the season is in progress.
-          </p>
-          <p>
-            Salary expectations cover the observed $1M–$12.5M range. Missing or
-            ambiguous salaries and missing ratings are ungraded and excluded
-            from the team average; coverage is shown beside the rank. Missing
-            ratings or roster records display a dash, never an assumed zero.
-            Historical position groups are used when available. Owner history
-            follows the franchise-to-owner links stored by the league.
-          </p>
-        </div>
-      </details>
+      <DraftMethodology />
     </section>
+  );
+}
+
+function DraftMethodology() {
+  return (
+    <details className="border-t border-slate-200 pt-3 text-xs text-slate-500">
+      <summary className="cursor-pointer font-medium text-slate-700">
+        How draft results are measured
+      </summary>
+      <div className="mt-2 space-y-2 leading-relaxed">
+        <p>
+          Calder is the official best-draft measure. It combines value above
+          slot expectation, NHL performance, overall GSHL performance, and
+          production for the drafting team. Winners reflect recorded awards.
+        </p>
+        <p>
+          Over slot is a separate retrospective benchmark: overall
+          regular-season rating minus the expectation for the pick. The
+          expectation comes from 1,590 rated selections across eight historical
+          drafts, adjusted for draft length: about 87 at the first slot,
+          declining to about 42 at the last. Calder uses the same over-slot
+          measure as one component of its team score.
+        </p>
+        <p>
+          Team usage shows days on this team as a percentage of scheduled
+          regular-season days. League usage shows days across all teams as a
+          percentage of the full season, including playoffs.
+        </p>
+        <p>
+          A drop is the first absent day after consecutive roster days from
+          season opening, even if the player later returns. Dated contract
+          endings identify buyouts and trades. Roster status covers the regular
+          season and playoffs. Buyouts show the recorded transaction date only
+          when they occur between season opening and playoff end. Later buyouts
+          do not change full-season status. Ratings cover the regular season.
+          Incomplete daily history displays a dash rather than assuming a drop.
+        </p>
+        <p>
+          Signings are excluded from Calder and draft-slot grading. Their
+          separate salary expectation uses 258 historical signing results: 34.48
+          + 17.76 × the square root of salary in millions. Salary is the
+          contract price at season opening. Above expected is the overall
+          regular-season rating minus that expectation. The team signing score
+          averages its graded players, and ranks teams in the selected season;
+          equal scores at one decimal share a rank. Results remain provisional
+          while the season is in progress.
+        </p>
+        <p>
+          Salary expectations cover the observed $1M–$12.5M range. Missing or
+          ambiguous salaries and missing ratings are ungraded and excluded from
+          the team average; coverage is shown beside the rank. Missing ratings
+          or roster records display a dash, never an assumed zero. Historical
+          position groups are used when available. Owner history follows the
+          franchise-to-owner links stored by the league.
+        </p>
+      </div>
+    </details>
   );
 }

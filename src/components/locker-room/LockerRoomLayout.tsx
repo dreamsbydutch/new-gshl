@@ -5,6 +5,10 @@ import { useLockerRoomContextNavigation } from "@gshl-hooks";
 import { PageContextNavigation } from "@gshl-nav";
 import { LockerRoomSkeleton } from "@gshl-skeletons";
 import { cn } from "@gshl-utils";
+import {
+  isTeamDraftView,
+  TEAM_DRAFT_TABS,
+} from "@gshl-utils/features/contextual-navigation";
 
 const SECTIONS = [
   { key: "roster", label: "Roster", icon: Shirt },
@@ -43,13 +47,16 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
     ({ key }) => key === normalizedView,
   );
   const isHistory = HISTORY_TABS.some(({ key }) => key === normalizedView);
+  const isDraft = isTeamDraftView(normalizedView);
   const subTabs = isRoster
     ? ROSTER_TABS
     : isOpenMarket
       ? OPEN_MARKET_TABS
       : isHistory
         ? HISTORY_TABS
-        : null;
+        : isDraft
+          ? TEAM_DRAFT_TABS
+          : null;
 
   return (
     <div className="font-varela">
@@ -68,7 +75,7 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                     ? isOpenMarket
                     : key === "seasons"
                       ? isHistory
-                      : normalizedView === key;
+                      : isDraft;
               return (
                 <button
                   key={key}
@@ -76,9 +83,9 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                   aria-pressed={active}
                   onClick={() => navigation.selectView(key)}
                   className={cn(
-                    "flex min-h-8 items-center justify-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 sm:px-2 motion-reduce:transition-none",
+                    "flex min-h-8 items-center justify-center gap-1 rounded-md px-1.5 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none sm:px-2",
                     active
-                      ? "bg-slate-900 text-white shadow-xs"
+                      ? "shadow-xs bg-slate-900 text-white"
                       : "text-slate-600 hover:bg-white/70 hover:text-slate-950",
                   )}
                 >
@@ -103,7 +110,9 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                 ? "Roster views"
                 : isOpenMarket
                   ? "Market views"
-                  : "Team history views"
+                  : isDraft
+                    ? "Draft views"
+                    : "Team history views"
             }
             className="border-t border-slate-100 bg-slate-50/60"
           >
@@ -117,7 +126,7 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                     aria-pressed={active}
                     onClick={() => navigation.selectView(key)}
                     className={cn(
-                      "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 sm:px-3.5 motion-reduce:transition-none",
+                      "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 motion-reduce:transition-none sm:px-3.5",
                       active
                         ? "border-slate-900 font-semibold text-slate-950"
                         : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",

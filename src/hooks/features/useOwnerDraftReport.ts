@@ -15,6 +15,7 @@ export function useOwnerDraftReport(
   ownerId: string | null | undefined,
   defaultSeasonId: string,
   teams: GSHLTeam[],
+  includeCareer: boolean,
 ) {
   const [search, setSearch] = useState("");
   const [seasonId, selectSeason] = useState<string | null>(null);
@@ -38,15 +39,16 @@ export function useOwnerDraftReport(
     teams
       .filter((team) => ownerId && team.ownerId === ownerId)
       .map((team) => team.id),
+    includeCareer,
   );
   const players = usePlayersByIds(
     history.data.flatMap((pick) =>
       !pick.isSigning && pick.playerId ? [pick.playerId] : [],
     ),
-    !history.isLoading,
+    includeCareer && !history.isLoading,
   );
   const career =
-    history.isLoading || players.isLoading
+    !includeCareer || history.isLoading || players.isLoading
       ? null
       : careerDraftProfile(history.data, players.data);
   const neighbors = draftNeighbors(

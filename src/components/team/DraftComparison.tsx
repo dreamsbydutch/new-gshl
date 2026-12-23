@@ -7,10 +7,15 @@ export function DraftComparison({
   report: ReturnType<typeof useOwnerDraftReport>;
 }) {
   const { owner, leaderboard } = report;
-  if (!leaderboard.length) return null;
+  if (!leaderboard.length)
+    return (
+      <p className="py-6 text-sm text-slate-500">
+        No completed drafts with ranked opponents are available yet.
+      </p>
+    );
   return (
-    <details className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <summary className="cursor-pointer bg-slate-900 px-4 py-3 text-sm font-semibold text-white">
+    <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <h2 className="bg-slate-900 px-4 py-3 text-sm font-semibold text-white">
         Owner standings
         {owner && (
           <span className="ml-2 text-teal-200">
@@ -22,7 +27,7 @@ export function DraftComparison({
             ? `${owner.name} · ${owner.score.toFixed(1)}% of opponents beaten · ${owner.podiums} top-three finishes in ${owner.drafts} ranked drafts`
             : "No completed ranked drafts for this owner"}
         </span>
-      </summary>
+      </h2>
       <div className="space-y-3 p-4">
         <p className="text-xs leading-5 text-slate-600">
           Each completed season in this owner’s history counts equally. A higher
@@ -79,7 +84,7 @@ export function DraftComparison({
           </tbody>
         </table>
       </div>
-    </details>
+    </section>
   );
 }
 
@@ -95,7 +100,12 @@ export function DraftCareer({
         Loading career picks…
       </p>
     );
-  if (!career.total || !data) return null;
+  if (!career.total || !data)
+    return (
+      <p className="py-6 text-sm text-slate-500">
+        No draft selections recorded for this owner yet.
+      </p>
+    );
   const colors: Record<string, string> = {
     F: "bg-sky-600",
     D: "bg-teal-600",
@@ -109,6 +119,16 @@ export function DraftCareer({
           All seasons · {career.drafts} drafts
         </span>
       </div>
+      {owner && (
+        <p className="text-sm text-slate-600">
+          Ranked{" "}
+          <strong>
+            #{owner.rank} of {report.leaderboard.length}
+          </strong>{" "}
+          · {owner.score.toFixed(1)}% of opponents beaten across {owner.drafts}{" "}
+          ranked drafts
+        </p>
+      )}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-slate-200 sm:grid-cols-4">
         {[
           ["Picks", career.total],

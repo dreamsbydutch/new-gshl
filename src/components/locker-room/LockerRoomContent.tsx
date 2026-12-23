@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo } from "react";
+import { isTeamDraftView } from "@gshl-utils/features/contextual-navigation";
 import { LockerRoomHeader } from "@gshl-components/team/LockerRoomHeader";
 import {
   useAuthSession,
@@ -285,7 +286,7 @@ export function LockerRoomContent() {
         </>
       );
     }
-    if (selectedLockerRoomType === "draft") {
+    if (isTeamDraftView(selectedLockerRoomType)) {
       return (
         <>
           <LockerRoomHeaderSkeleton />
@@ -413,8 +414,9 @@ export function LockerRoomContent() {
           }}
         />
       )}
-      {selectedLockerRoomType === "draft" && (
+      {isTeamDraftView(selectedLockerRoomType) && (
         <TeamPicks
+          view={selectedLockerRoomType}
           key={currentTeam.ownerId}
           team={currentTeam}
           teams={allTeams}

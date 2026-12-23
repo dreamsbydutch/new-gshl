@@ -14,12 +14,35 @@ import {
   getLeagueOfficeNavigationViews,
   isGlobalSeasonUrlPath,
   isLockerRoomNavigationView,
+  isTeamDraftView,
+  TEAM_DRAFT_TABS,
   resolveContextualSelection,
   resolveLockerRoomOwnerId,
   resolveMatchupBackHref,
   resolveMatchupNavigationSide,
   toPersistedNavigationId,
 } from "./contextual-navigation";
+
+void test("My Team draft subpages keep the selected owner and season in the URL", () => {
+  assert.deepEqual(
+    TEAM_DRAFT_TABS.map((tab) => tab.key),
+    ["draft", "draftSeasons", "draftOwners", "draftInventory"],
+  );
+  for (const { key } of TEAM_DRAFT_TABS) {
+    assert.ok(isTeamDraftView(key));
+    assert.ok(isLockerRoomNavigationView(key));
+    assert.equal(
+      buildLockerRoomNavigationHref("?view=roster", {
+        view: key,
+        owner: "owner-1",
+        season: "12",
+      }),
+      `/lockerroom?view=${key}&season=12&owner=owner-1`,
+    );
+  }
+  assert.equal(isTeamDraftView("seasons"), false);
+  assert.equal(isTeamDraftView("draftPicks"), false);
+});
 
 void test("explicit context wins before persisted context", () => {
   assert.deepEqual(

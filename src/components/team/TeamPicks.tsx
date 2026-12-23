@@ -1,8 +1,7 @@
 "use client";
 
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import { useState } from "react";
-import type { GSHLTeam, Season } from "@gshl-types";
+import type { GSHLTeam, Season, TeamDraftView } from "@gshl-types";
 import { useTeamPicks } from "@gshl-hooks/features/useTeamPicks";
 import { DraftPickListSkeleton } from "@gshl-skeletons";
 import { TeamDraftPickHistory } from "./TeamDraftPickHistory";
@@ -116,7 +115,7 @@ function PickInventory({
       <section className="space-y-5" aria-labelledby="team-picks-heading">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="team-picks-heading" className="text-xl font-semibold">
-            Draft picks
+            Pick inventory and trades
           </h2>
           <label className="flex items-center gap-2 text-sm">
             Draft season
@@ -202,27 +201,18 @@ function PickInventory({
 }
 
 export function TeamPicks(props: {
+  view: TeamDraftView;
   team: GSHLTeam;
   teams: GSHLTeam[];
   seasons: Season[];
 }) {
-  const [inventoryOpen, setInventoryOpen] = useState(false);
+  if (props.view === "draftInventory") return <PickInventory {...props} />;
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <TeamDraftPickHistory
-        currentTeam={props.team}
-        teams={props.teams}
-        seasons={props.seasons}
-      />
-      <details
-        className="border-t border-slate-200"
-        onToggle={(event) => setInventoryOpen(event.currentTarget.open)}
-      >
-        <summary className="cursor-pointer py-4 text-base font-semibold">
-          Pick inventory and trades
-        </summary>
-        {inventoryOpen && <PickInventory {...props} />}
-      </details>
-    </div>
+    <TeamDraftPickHistory
+      view={props.view}
+      currentTeam={props.team}
+      teams={props.teams}
+      seasons={props.seasons}
+    />
   );
 }
