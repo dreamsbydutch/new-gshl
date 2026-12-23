@@ -209,7 +209,11 @@ export function TeamPicks(props: {
   const [inventoryOpen, setInventoryOpen] = useState(false);
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <TeamDraftPickHistory currentTeam={props.team} seasons={props.seasons} />
+      <TeamDraftPickHistory
+        currentTeam={props.team}
+        teams={props.teams}
+        seasons={props.seasons}
+      />
       <details
         className="border-t border-slate-200"
         onToggle={(event) => setInventoryOpen(event.currentTarget.open)}

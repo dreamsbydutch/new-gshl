@@ -73,6 +73,7 @@ export interface DraftHistorySeason {
   teamRating: number | null;
   calderRating: number | null;
   calderRank: number | null;
+  standings?: { teamId: string; rank: number }[];
   winner: boolean;
 }
 

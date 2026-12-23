@@ -1,5 +1,7 @@
 "use client";
 
+import { DraftComparison, DraftPositions } from "./DraftComparison";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type { TeamDraftPickHistoryProps } from "@gshl-types";
 import { useOwnerDraftReport } from "../../hooks/features/useOwnerDraftReport";
 import { DraftPickListSkeleton } from "@gshl-skeletons";
@@ -53,11 +55,16 @@ const selectClassName =
 
 export function TeamDraftPickHistory({
   currentTeam,
+  teams,
   seasons,
 }: TeamDraftPickHistoryProps) {
   const currentSeasonId =
     findCurrentSeason(seasons)?.id ?? currentTeam.seasonId;
-  const report = useOwnerDraftReport(currentTeam.ownerId, currentSeasonId);
+  const report = useOwnerDraftReport(
+    currentTeam.ownerId,
+    currentSeasonId,
+    teams,
+  );
   if (report.isLoading && !report.data) return <DraftPickListSkeleton />;
   const { data, season } = report;
   if (!data?.seasons.length || !season)
@@ -72,6 +79,7 @@ export function TeamDraftPickHistory({
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
+      <DraftComparison report={report} />
       <header className="space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
@@ -108,6 +116,7 @@ export function TeamDraftPickHistory({
             Loading selected draft…
           </p>
         )}
+        <DraftPositions report={report} />
         {report.graded.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-lg border border-slate-200 p-3">
@@ -143,64 +152,17 @@ export function TeamDraftPickHistory({
         )}
       </header>
 
-      <section>
-        <h3 className="mb-2 text-base font-semibold">
-          Draft results by season
-        </h3>
-        <table className="w-full text-right text-xs tabular-nums sm:text-sm">
-          <caption className="sr-only">
-            Team performance and Calder draft results by season
-          </caption>
-          <thead className="border-y bg-slate-50 text-slate-600">
-            <tr>
-              <th scope="col" className="px-2 py-2 text-left">
-                Season
-              </th>
-              <th data-stat-group="rating" scope="col" className="px-2">
-                Team rating
-              </th>
-              <th scope="col" className="px-2">
-                Calder rating
-              </th>
-              <th scope="col" className="px-2">
-                Calder rank
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {data.seasons.map((entry) => (
-              <tr
-                key={entry.id}
-                className={entry.id === season.id ? "bg-slate-100" : ""}
-              >
-                <th scope="row" className="px-2 py-1 text-left">
-                  <button
-                    className="min-h-8 underline underline-offset-2"
-                    aria-pressed={entry.id === season.id}
-                    onClick={() => report.selectSeason(entry.id)}
-                  >
-                    {entry.name}
-                  </button>
-                </th>
-                <td data-stat-group="rating" className="px-2">
-                  {number(entry.teamRating)}
-                </td>
-                <td className="px-2">{number(entry.calderRating)}</td>
-                <td className="px-2">
-                  {entry.winner
-                    ? "Winner"
-                    : entry.calderRank
-                      ? `#${entry.calderRank}`
-                      : "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
       <div>
-        <div className="mb-2 flex items-center justify-between gap-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-semibold">{season.name} selections</h3>
+          <input
+            type="search"
+            className={selectClassName + " min-w-0 flex-1 sm:max-w-xs"}
+            aria-label="Find a player, overall pick or round"
+            placeholder="Player, #21 or R2"
+            value={report.search}
+            onChange={(event) => report.setSearch(event.target.value)}
+          />
           <label>
             <span className="sr-only">Filter draft picks</span>
             <select
@@ -272,7 +234,10 @@ export function TeamDraftPickHistory({
                       scope="row"
                       className={`sticky left-0 z-20 px-2 py-1 text-left font-normal ${rowBg}`}
                     >
-                      <span className="block">{pick.name}</span>
+                      <PlayerProfileTrigger
+                        playerId={pick.playerId}
+                        name={pick.name}
+                      />
                       <span className="text-[11px] text-slate-500">
                         {`R${pick.round} / #${pick.pick ?? "-"}`} /{" "}
                         {pick.position}
@@ -329,11 +294,68 @@ export function TeamDraftPickHistory({
         </TableViewport>
         {!report.visiblePicks.length && (
           <p className="py-4 text-center text-sm text-muted-foreground">
-            No picks match this view.
+            {report.selections.length
+              ? "No picks match this view."
+              : "No players selected in this draft."}
           </p>
         )}
       </div>
 
+      <section>
+        <h3 className="mb-2 text-base font-semibold">
+          Draft results by season
+        </h3>
+        <table className="w-full text-right text-xs tabular-nums sm:text-sm">
+          <caption className="sr-only">
+            Team performance and Calder draft results by season
+          </caption>
+          <thead className="border-y bg-slate-50 text-slate-600">
+            <tr>
+              <th scope="col" className="px-2 py-2 text-left">
+                Season
+              </th>
+              <th data-stat-group="rating" scope="col" className="px-2">
+                Team rating
+              </th>
+              <th scope="col" className="px-2">
+                Calder rating
+              </th>
+              <th scope="col" className="px-2">
+                Calder rank
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {data.seasons.map((entry) => (
+              <tr
+                key={entry.id}
+                className={entry.id === season.id ? "bg-slate-100" : ""}
+              >
+                <th scope="row" className="px-2 py-1 text-left">
+                  <button
+                    className="min-h-8 underline underline-offset-2"
+                    aria-pressed={entry.id === season.id}
+                    onClick={() => report.selectSeason(entry.id)}
+                  >
+                    {entry.name}
+                  </button>
+                </th>
+                <td data-stat-group="rating" className="px-2">
+                  {number(entry.teamRating)}
+                </td>
+                <td className="px-2">{number(entry.calderRating)}</td>
+                <td className="px-2">
+                  {entry.winner
+                    ? "Winner"
+                    : entry.calderRank
+                      ? `#${entry.calderRank}`
+                      : "—"}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
       <div>
         <h3 className="mb-2 text-sm font-semibold">Signings</h3>
         <p className="mb-2 text-[11px] text-slate-500">

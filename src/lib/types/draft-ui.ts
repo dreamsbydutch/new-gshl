@@ -38,6 +38,7 @@ export interface TeamDraftPickListProps {
 
 export interface TeamDraftPickHistoryProps {
   currentTeam: GSHLTeam;
+  teams: GSHLTeam[];
   seasons: Season[];
 }
 
