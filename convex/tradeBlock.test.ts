@@ -9,6 +9,7 @@ import { market, partnerAssets, remove, saveBatch } from "./tradeBlock";
 function setup() {
   const f = mutationFixture();
   for (const owner of ["a", "b"]) {
+    f.put("owners", owner, { isActive: true });
     f.put("authUsers", "user" + owner, {
       role: "owner",
       ownerId: owner,
@@ -247,7 +248,11 @@ void test("market lists active trade partners and partnerAssets returns partner 
   })) as {
     ownerId: string;
     team: { name: string; abbr: string };
-    players: { playerId: string; listingId: string | null; note: string | null }[];
+    players: {
+      playerId: string;
+      listingId: string | null;
+      note: string | null;
+    }[];
     picks: { pickId: string; listingId: string | null; note: string | null }[];
   };
   assert.equal(partner.ownerId, "b");
@@ -263,4 +268,43 @@ void test("market lists active trade partners and partnerAssets returns partner 
   assert.ok(partner.picks[0]?.listingId);
   assert.equal(partner.picks[0]?.note, "First rounder");
   assert.equal(partner.picks[1]?.listingId, null);
+});
+
+void test("market excludes viewers, unlinked commissioners and inactive owners or franchises", async () => {
+  const f = setup();
+  f.signIn("commissioner");
+  await assert.rejects(f.board(), /Forbidden/);
+  f.put("authUsers", "viewer", {
+    role: "viewer",
+    ownerId: "a",
+    status: "active",
+  });
+  f.signIn("viewer");
+  await assert.rejects(f.board(), /Forbidden/);
+  f.signIn("usera");
+  f.put("owners", "a", { isActive: false });
+  await assert.rejects(f.board(), /Forbidden/);
+  await assert.rejects(
+    invokeMutation(saveBatch, f.ctx, { items: [{ playerId: "pa" }] }),
+    /Forbidden/,
+  );
+  f.put("owners", "a", { isActive: true });
+  f.put("franchises", "fa", { ownerId: "a", isActive: false });
+  await assert.rejects(f.board(), /Forbidden/);
+});
+void test("commissioners cannot remove another owner's listing in Market", async () => {
+  const f = setup();
+  await invokeMutation(saveBatch, f.ctx, { items: [{ playerId: "pa" }] });
+  f.put("authUsers", "commissioner", {
+    role: "commissioner",
+    status: "active",
+    ownerId: "b",
+  });
+  f.signIn("commissioner");
+  const listingId = f.rows("tradeBlockEntries")[0]!._id;
+  await assert.rejects(
+    invokeMutation(remove, f.ctx, { listingId }),
+    /Forbidden/,
+  );
+  assert.equal(f.rows("tradeBlockEntries").length, 1);
 });

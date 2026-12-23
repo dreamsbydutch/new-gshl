@@ -2,7 +2,7 @@ import { v } from "convex/values";
 
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query } from "./_generated/server";
-import { requireActiveUser, requireOwnerAccess } from "./lib/auth";
+import { requireMarketOwner } from "./lib/auth";
 
 function toNullableNumber(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
@@ -28,35 +28,13 @@ function projectWaiverPlayer(player: Doc<"players">) {
 export const pool = query({
   args: { seasonId: v.id("seasons") },
   handler: async (ctx, args) => {
-    const user = await requireActiveUser(ctx);
-    const viewerOwnerId = user.ownerId ?? null;
-
-    let viewerTeamId: string | null = null;
-    let viewerTeamName: string | null = null;
-
-    if (viewerOwnerId) {
-      const franchises = await ctx.db
-        .query("franchises")
-        .withIndex("by_ownerId", (q) => q.eq("ownerId", viewerOwnerId))
-        .take(10);
-      const activeFranchise =
-        franchises.find((franchise) => franchise.isActive) ??
-        franchises[0] ??
-        null;
-      if (activeFranchise) {
-        viewerTeamName = activeFranchise.name;
-        const team = await ctx.db
-          .query("teams")
-          .withIndex("by_seasonId_franchiseId", (q) =>
-            q
-              .eq("seasonId", args.seasonId)
-              .eq("franchiseId", activeFranchise._id),
-          )
-          .first();
-        if (team) viewerTeamId = String(team._id);
-      }
-    }
-
+    const { ownerId: viewerOwnerId, franchise } = await requireMarketOwner(ctx);
+    const team = await ctx.db
+      .query("teams")
+      .withIndex("by_seasonId_franchiseId", (q) =>
+        q.eq("seasonId", args.seasonId).eq("franchiseId", franchise._id),
+      )
+      .first();
     const activePlayers = await ctx.db
       .query("players")
       .withIndex("by_isActive", (q) => q.eq("isActive", true))
@@ -73,12 +51,10 @@ export const pool = query({
       );
 
     return {
-      viewerOwnerId: viewerOwnerId ? String(viewerOwnerId) : null,
-      viewerTeamId,
-      viewerTeamName,
-      canAdd:
-        (user.role === "owner" || user.role === "commissioner") &&
-        Boolean(viewerOwnerId && viewerTeamId),
+      viewerOwnerId: String(viewerOwnerId),
+      viewerTeamId: team ? String(team._id) : null,
+      viewerTeamName: franchise.name,
+      canAdd: Boolean(team),
       players,
     };
   },
@@ -90,25 +66,8 @@ export const addPlayer = mutation({
     playerId: v.id("players"),
   },
   handler: async (ctx, args) => {
-    const user = await requireActiveUser(ctx);
-    const ownerId = user.ownerId;
-    if (!ownerId) {
-      throw new Error("Link an owner profile before adding waiver players.");
-    }
-    await requireOwnerAccess(ctx, ownerId);
-
-    const franchises = await ctx.db
-      .query("franchises")
-      .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
-      .take(10);
-    const activeFranchise =
-      franchises.find((franchise) => franchise.isActive) ??
-      franchises[0] ??
-      null;
-    if (!activeFranchise) {
-      throw new Error("No active franchise found for your account.");
-    }
-
+    const { ownerId, franchise: activeFranchise } =
+      await requireMarketOwner(ctx);
     const team = await ctx.db
       .query("teams")
       .withIndex("by_seasonId_franchiseId", (q) =>

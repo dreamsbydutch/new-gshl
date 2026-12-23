@@ -414,3 +414,45 @@ export function seasonalMarketView(
     .sort((a, b) => (b.start ?? "").localeCompare(a.start ?? ""))[0];
   return latest?.end && today > latest.end ? "freeAgency" : "waivers";
 }
+
+export function isMarketView(view: LockerRoomNavigationView) {
+  return (
+    view === "tradeBlock" ||
+    view === "myBlock" ||
+    view === "makeTrade" ||
+    view === "waivers" ||
+    view === "freeAgency"
+  );
+}
+
+export function lockerRoomMarketOwner(
+  user: { role?: string; status?: string; ownerId?: string | null } | undefined,
+  teams: readonly {
+    ownerId?: string | null;
+    ownerIsActive?: boolean | null;
+    isActive?: boolean | null;
+  }[],
+) {
+  if (
+    user?.status !== "active" ||
+    (user.role !== "owner" && user.role !== "commissioner") ||
+    !user.ownerId
+  )
+    return null;
+  return teams.some(
+    (t) => t.ownerId === user.ownerId && t.ownerIsActive && t.isActive,
+  )
+    ? user.ownerId
+    : null;
+}
+
+export function resolveMarketAccess(
+  view: LockerRoomNavigationView,
+  selectedOwner: string | null,
+  marketOwner: string | null,
+) {
+  if (!isMarketView(view)) return { view, ownerId: selectedOwner };
+  return marketOwner
+    ? { view, ownerId: marketOwner }
+    : { view: "roster" as const, ownerId: selectedOwner };
+}

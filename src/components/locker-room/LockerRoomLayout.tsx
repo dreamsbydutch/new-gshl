@@ -2,11 +2,7 @@
 
 import Link from "next/link";
 import { ArrowLeftRight, History, ListOrdered, Shirt } from "lucide-react";
-import {
-  useAuthSession,
-  useLockerRoomContextNavigation,
-  useTradeProposals,
-} from "@gshl-hooks";
+import { useLockerRoomContextNavigation, useTradeProposals } from "@gshl-hooks";
 import { PageContextNavigation } from "@gshl-nav";
 import { LockerRoomSkeleton } from "@gshl-skeletons";
 import { cn } from "@gshl-utils";
@@ -46,9 +42,8 @@ export function LockerRoomLayout({
   children: React.ReactNode;
   showPreviewLink: boolean;
 }) {
-  const { session } = useAuthSession();
   const navigation = useLockerRoomContextNavigation();
-  const proposalsQuery = useTradeProposals(session?.user.status === "active");
+  const proposalsQuery = useTradeProposals(navigation.canAccessMarket);
   const incomingTradeCount = proposalsQuery.data?.incoming.length ?? 0;
   const normalizedView =
     navigation.selectedView === "overview" ? "roster" : navigation.selectedView;
@@ -77,8 +72,15 @@ export function LockerRoomLayout({
         className="border-b border-slate-200/90 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur"
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1 sm:px-3">
-          <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 rounded-lg bg-slate-100/90 p-0.5 lg:max-w-lg">
+          <div
+            className={cn(
+              "grid min-w-0 flex-1 gap-0.5 rounded-lg bg-slate-100/90 p-0.5 lg:max-w-lg",
+              navigation.canAccessMarket ? "grid-cols-4" : "grid-cols-3",
+            )}
+          >
             {SECTIONS.map(({ key, label, icon: Icon }) => {
+              if (key === "tradeBlock" && !navigation.canAccessMarket)
+                return null;
               const active =
                 key === "roster"
                   ? isRoster
@@ -170,7 +172,7 @@ export function LockerRoomLayout({
           Team
         </h1>
         {navigation.isReady &&
-          session?.user.status === "active" &&
+          navigation.canAccessMarket &&
           (normalizedView === "waivers" || normalizedView === "freeAgency") &&
           (navigation.previewOffseason ? (
             <div className="mb-2 flex items-center justify-between gap-2 border-b py-2 text-xs">

@@ -29,3 +29,11 @@ On a preview deployment, choose **Preview offseason** from Waivers, or open
 uses projected unsigned players and current cap data. Owners can choose terms
 and review an offer. Submission is disabled. **Exit preview** restores the
 live calendar without changing league dates.
+
+## Locker Room access
+
+Market requires an active account with the owner or commissioner role linked
+to an active owner and franchise. Opening any Market tab switches to that
+owner's team, even from a saved link to another team. The team heading stays
+locked. Owners can still choose a trade partner and browse other teams
+outside Market. Ineligible visitors land on the roster.

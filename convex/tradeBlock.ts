@@ -7,7 +7,7 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "./_generated/server";
-import { requireActiveUser, requireOwnerAccess } from "./lib/auth";
+import { requireMarketOwner } from "./lib/auth";
 import { scheduledFunctionsEnabled } from "./lib/scheduling";
 import { getTorontoDate } from "../src/lib/utils/domain/contracts";
 import { emitNotification } from "./lib/notificationEvents";
@@ -397,7 +397,7 @@ async function pickMarket(
 export const market = query({
   args: { includePicks: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
-    const user = await requireActiveUser(ctx);
+    const user = await requireMarketOwner(ctx);
     const entries = await ctx.db.query("tradeBlockEntries").collect();
     const listings = entries.filter(
       (l): l is typeof l & { playerId: Id<"players"> } => !!l.playerId,
@@ -517,7 +517,7 @@ export const market = query({
     ].sort((left, right) => left.team.name.localeCompare(right.team.name));
 
     const viewerFranchise = viewerOwnerId
-      ? ownerResources.get(String(viewerOwnerId))?.franchise ?? null
+      ? (ownerResources.get(String(viewerOwnerId))?.franchise ?? null)
       : null;
 
     return {
@@ -546,7 +546,7 @@ export const market = query({
 export const partnerAssets = query({
   args: { partnerOwnerId: v.id("owners") },
   handler: async (ctx, args) => {
-    await requireActiveUser(ctx);
+    await requireMarketOwner(ctx);
     const [ownerResources, seasons, ownerEntries] = await Promise.all([
       loadOwnerResources(ctx, [args.partnerOwnerId]),
       ctx.db.query("seasons").take(201),
@@ -610,10 +610,7 @@ async function publish(
     }
   >,
 ) {
-  const user = await requireActiveUser(ctx);
-  const ownerId = user.ownerId;
-  if (!ownerId) throw Error("Link an owner profile to manage a trade block.");
-  await requireOwnerAccess(ctx, ownerId);
+  const { ownerId } = await requireMarketOwner(ctx);
   if (!items.length || items.length > 100)
     throw Error("Select between 1 and 100 assets.");
   const drafts = items.some((item) => "pickId" in item)
@@ -710,9 +707,10 @@ export const saveBatch = mutation({
 export const remove = mutation({
   args: { listingId: v.id("tradeBlockEntries") },
   handler: async (ctx, args) => {
+    const { ownerId } = await requireMarketOwner(ctx);
     const listing = await ctx.db.get(args.listingId);
     if (!listing) return null;
-    await requireOwnerAccess(ctx, listing.ownerId);
+    if (listing.ownerId !== ownerId) throw new Error("Forbidden");
     await ctx.db.delete(listing._id);
     return listing._id;
   },

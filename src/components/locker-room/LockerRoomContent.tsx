@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { isMarketView } from "@gshl-utils/features/contextual-navigation";
 import { useMemo, useState } from "react";
 import { LockerRoomHeader } from "@gshl-components/team/LockerRoomHeader";
 import { TradeBlockPlayerIds } from "@gshl-components/player/PlayerTradeBlockBadge";
@@ -20,7 +20,6 @@ import {
   useLockerRoomContextNavigation,
   useLockerRoomTeamOptions,
   useNHLTeams,
-  useNav,
   useContractData,
   useTeamAwards,
 } from "@gshl-hooks";
@@ -158,15 +157,18 @@ export function LockerRoomContent() {
   const blockPositions = useState<MarketPositionSlot[]>([]);
   const ufaPositions = useState<MarketPositionSlot[]>([]);
   const waiverPositions = useState<MarketPositionSlot[]>([]);
-  const { selectedLockerRoomType: storedView, selectedOwnerId } = useNav();
+  const lockerRoomNav = useLockerRoomContextNavigation(false);
+  const {
+    selectedView: storedView,
+    selectedOwnerId,
+    canAccessMarket,
+  } = lockerRoomNav;
   const [selectedMarketPositions, setSelectedMarketPositions] =
     storedView === "freeAgency"
       ? ufaPositions
       : storedView === "waivers"
         ? waiverPositions
         : blockPositions;
-  const lockerRoomNav = useLockerRoomContextNavigation(false);
-
   function toggleMarketPosition(slot: MarketPositionSlot) {
     setSelectedMarketPositions((current) => {
       if (storedView === "waivers" || storedView === "freeAgency")
@@ -185,12 +187,7 @@ export function LockerRoomContent() {
   );
   const selectedLockerRoomType =
     storedView === "overview" ? "roster" : storedView;
-  const isOpenMarketView =
-    selectedLockerRoomType === "tradeBlock" ||
-    selectedLockerRoomType === "waivers" ||
-    selectedLockerRoomType === "myBlock" ||
-    selectedLockerRoomType === "makeTrade" ||
-    selectedLockerRoomType === "freeAgency";
+  const isOpenMarketView = isMarketView(storedView);
   const canFilterMarketByPosition =
     selectedLockerRoomType === "tradeBlock" ||
     selectedLockerRoomType === "myBlock" ||
@@ -217,7 +214,7 @@ export function LockerRoomContent() {
     (team) => team.seasonId === (currentTeam?.seasonId ?? contextSeason?.id),
   );
   const isInactiveOwner = Boolean(currentTeam && !currentTeam.ownerIsActive);
-  const canSeeListings = session?.user.status === "active";
+  const canSeeListings = canAccessMarket;
   const listedPlayerIds = useTradeBlockPlayerIds({
     rosterOwnerId:
       canSeeListings &&
@@ -313,7 +310,7 @@ export function LockerRoomContent() {
       ownerId: currentTeam?.ownerId,
       seasons,
       baseSeason: salaryCapSeason,
-      enabled: isOpenMarketView && session?.user.status === "active",
+      enabled: isOpenMarketView && canAccessMarket,
     });
 
   const {
@@ -395,7 +392,7 @@ export function LockerRoomContent() {
   return (
     <TradeBlockPlayerIds.Provider value={listedPlayerIds}>
       <LockerRoomHeader
-        selectable
+        selectable={!isOpenMarketView}
         currentTeam={currentTeam}
         headingLevel={2}
         yahooTeamId={yahooTeamId}
@@ -437,7 +434,7 @@ export function LockerRoomContent() {
       {selectedLockerRoomType === "capHistory" && (
         <FranchiseContractHistory {...teamContractHistory} />
       )}
-      {isOpenMarketView && session?.user.status === "active" && (
+      {isOpenMarketView && canAccessMarket && (
         <>
           {!(
             lockerRoomNav.previewOffseason &&
@@ -471,7 +468,7 @@ export function LockerRoomContent() {
       )}
       {(selectedLockerRoomType === "tradeBlock" ||
         selectedLockerRoomType === "myBlock") &&
-        (session?.user.status === "active" ? (
+        canAccessMarket && (
           <TradeBlock
             key={`${currentTeam.ownerId}-${selectedLockerRoomType}`}
             currentTeam={currentTeam}
@@ -483,77 +480,34 @@ export function LockerRoomContent() {
               lockerRoomNav.selectView("makeTrade");
             }}
           />
-        ) : (
-          <p className="py-6 text-sm text-slate-500">
-            Sign in to explore the trade market.{" "}
-            <Link
-              className="underline"
-              href={`/signin?callbackUrl=${encodeURIComponent(`/lockerroom?view=${selectedLockerRoomType}`)}`}
-            >
-              Sign in
-            </Link>
-          </p>
-        ))}
-      {selectedLockerRoomType === "waivers" &&
-        (session?.user.status === "active" ? (
-          <WaiverWire
-            key={currentTeam.seasonId}
-            currentTeam={currentTeam}
-            selectedPositions={selectedMarketPositions}
-          />
-        ) : (
-          <p className="py-6 text-sm text-slate-500">
-            Sign in to browse waivers.{" "}
-            <Link
-              className="underline"
-              href="/signin?callbackUrl=%2Flockerroom%3Fview%3Dwaivers"
-            >
-              Sign in
-            </Link>
-          </p>
-        ))}
-      {selectedLockerRoomType === "makeTrade" &&
-        (session?.user.status === "active" ? (
-          <MakeTradeBuilder
-            key={`${currentTeam.ownerId}-${currentTeam.seasonId}`}
-            currentTeam={currentTeam}
-            seasons={seasons}
-            baseSeason={salaryCapSeason}
-            viewerCapSeasons={marketSnapshot?.capSeasons}
-          />
-        ) : (
-          <p className="py-6 text-sm text-slate-500">
-            Sign in to build and share trade proposals.{" "}
-            <Link
-              className="underline"
-              href="/signin?callbackUrl=%2Flockerroom%3Fview%3DmakeTrade"
-            >
-              Sign in
-            </Link>
-          </p>
-        ))}
-      {selectedLockerRoomType === "freeAgency" &&
-        (session?.user.status === "active" ? (
-          <UfaLeagueOffice
-            key={lockerRoomNav.previewOffseason ? "preview" : "live"}
-            preview={lockerRoomNav.previewOffseason}
-            selectedPositions={
-              marketSnapshot?.positions.length || marketSnapshotLoading
-                ? selectedMarketPositions
-                : undefined
-            }
-          />
-        ) : (
-          <p className="py-6 text-sm text-slate-500">
-            Sign in to view free agency.{" "}
-            <Link
-              className="underline"
-              href="/signin?callbackUrl=%2Flockerroom%3Fview%3DfreeAgency"
-            >
-              Sign in
-            </Link>
-          </p>
-        ))}
+        )}
+      {selectedLockerRoomType === "waivers" && canAccessMarket && (
+        <WaiverWire
+          key={currentTeam.seasonId}
+          currentTeam={currentTeam}
+          selectedPositions={selectedMarketPositions}
+        />
+      )}
+      {selectedLockerRoomType === "makeTrade" && canAccessMarket && (
+        <MakeTradeBuilder
+          key={`${currentTeam.ownerId}-${currentTeam.seasonId}`}
+          currentTeam={currentTeam}
+          seasons={seasons}
+          baseSeason={salaryCapSeason}
+          viewerCapSeasons={marketSnapshot?.capSeasons}
+        />
+      )}
+      {selectedLockerRoomType === "freeAgency" && canAccessMarket && (
+        <UfaLeagueOffice
+          key={lockerRoomNav.previewOffseason ? "preview" : "live"}
+          preview={lockerRoomNav.previewOffseason}
+          selectedPositions={
+            marketSnapshot?.positions.length || marketSnapshotLoading
+              ? selectedMarketPositions
+              : undefined
+          }
+        />
+      )}
       {selectedLockerRoomType === "seasons" && (
         <TeamSeasonsHistory
           key={currentTeam.ownerId}

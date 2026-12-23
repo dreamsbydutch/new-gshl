@@ -284,7 +284,6 @@ export function getTradeBlockPerspective<T extends { ownerId: string }>(
   selectedOwnerId: string | null | undefined,
   viewerOwnerId: string | null | undefined,
   canManage: boolean,
-  isCommissioner = false,
 ) {
   const ownerId = selectedOwnerId ?? "";
   return {
@@ -292,9 +291,5 @@ export function getTradeBlockPerspective<T extends { ownerId: string }>(
     leagueListings: listings.filter((listing) => listing.ownerId !== ownerId),
     canManageTeam:
       canManage && Boolean(ownerId) && ownerId === viewerOwnerId,
-    canRemoveTeamListings:
-      canManage &&
-      Boolean(ownerId) &&
-      (ownerId === viewerOwnerId || isCommissioner),
   };
 }

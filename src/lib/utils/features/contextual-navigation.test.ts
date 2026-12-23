@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  lockerRoomMarketOwner,
+  resolveMarketAccess,
   seasonalMarketView,
   buildAdminNavigationHref,
   buildContextualNavigationHref,
@@ -318,5 +320,49 @@ void test("the market switches after the final day and returns to waivers on ope
   assert.match(
     buildLockerRoomNavigationHref("preview=offseason", { view: "freeAgency" }),
     /preview=offseason/,
+  );
+});
+
+void test("Market always uses the signed-in team's owner, while other tabs allow browsing", () => {
+  const teams = [{ ownerId: "mine", ownerIsActive: true, isActive: true }];
+  const user = { ownerId: "mine", status: "active", role: "owner" };
+  for (const role of ["owner", "commissioner"]) {
+    const owner = lockerRoomMarketOwner({ ...user, role }, teams);
+    for (const view of [
+      "tradeBlock",
+      "myBlock",
+      "waivers",
+      "freeAgency",
+      "makeTrade",
+    ] as const) {
+      assert.deepEqual(resolveMarketAccess(view, "other", owner), {
+        view,
+        ownerId: "mine",
+      });
+      assert.deepEqual(resolveMarketAccess(view, "other", null), {
+        view: "roster",
+        ownerId: "other",
+      });
+    }
+    assert.equal(
+      resolveMarketAccess("salary", "other", owner).ownerId,
+      "other",
+    );
+  }
+  for (const account of [
+    undefined,
+    { ...user, status: "disabled" },
+    { ...user, role: "viewer" },
+    { ...user, ownerId: null },
+  ]) {
+    assert.equal(lockerRoomMarketOwner(account, teams), null);
+  }
+  assert.equal(
+    lockerRoomMarketOwner(user, [{ ...teams[0], ownerIsActive: false }]),
+    null,
+  );
+  assert.equal(
+    lockerRoomMarketOwner(user, [{ ...teams[0], isActive: false }]),
+    null,
   );
 });

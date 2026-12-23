@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
-import { requireActiveUser } from "./lib/auth";
+import { activeMarketOwner, requireMarketOwner } from "./lib/auth";
 import { scheduleAfter, scheduledFunctionsEnabled } from "./lib/scheduling";
 import { executePreparedTrade } from "./lib/tradeExecution";
 import {
@@ -278,8 +278,7 @@ function projectProposal(
 export const list = query({
   args: {},
   handler: async (ctx) => {
-    const user = await requireActiveUser(ctx);
-    const viewerOwnerId = user.ownerId;
+    const viewerOwnerId = (await activeMarketOwner(ctx))?.ownerId;
     if (!viewerOwnerId) {
       return { incoming: [], outgoing: [], recent: [] };
     }
@@ -444,13 +443,7 @@ export const propose = mutation({
     note: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await requireActiveUser(ctx);
-    if (
-      !user.ownerId ||
-      (user.role !== "owner" && user.role !== "commissioner")
-    ) {
-      throw new Error("Only active team owners can propose trades.");
-    }
+    const user = await requireMarketOwner(ctx);
     const proposerOwnerId = user.ownerId;
     if (proposerOwnerId === args.recipientOwnerId) {
       throw new Error("Choose another team as your trade partner.");
@@ -542,7 +535,7 @@ export const accept = mutation({
     proposalId: v.id("tradeProposals"),
   },
   handler: async (ctx, args) => {
-    const user = await requireActiveUser(ctx);
+    const user = await requireMarketOwner(ctx);
     const proposal = await ctx.db.get(args.proposalId);
     if (!proposal) throw new Error("Trade proposal not found.");
     if (!user.ownerId || user.ownerId !== proposal.recipientOwnerId) {
@@ -609,8 +602,12 @@ export const accept = mutation({
     for (const candidate of otherPending) {
       if (candidate._id === proposal._id) continue;
       const overlaps =
-        candidate.proposerPlayerIds.some((id) => movedPlayerIds.has(String(id))) ||
-        candidate.recipientPlayerIds.some((id) => movedPlayerIds.has(String(id))) ||
+        candidate.proposerPlayerIds.some((id) =>
+          movedPlayerIds.has(String(id)),
+        ) ||
+        candidate.recipientPlayerIds.some((id) =>
+          movedPlayerIds.has(String(id)),
+        ) ||
         candidate.proposerPickIds.some((id) => movedPickIds.has(String(id))) ||
         candidate.recipientPickIds.some((id) => movedPickIds.has(String(id)));
       if (overlaps) {
@@ -658,7 +655,7 @@ export const decline = mutation({
     responseNote: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    const user = await requireActiveUser(ctx);
+    const user = await requireMarketOwner(ctx);
     const proposal = await ctx.db.get(args.proposalId);
     if (!proposal) throw new Error("Trade proposal not found.");
     if (!user.ownerId || user.ownerId !== proposal.recipientOwnerId) {
@@ -668,7 +665,9 @@ export const decline = mutation({
       throw new Error(`This trade offer is already ${proposal.status}.`);
     }
     const now = Date.now();
-    const responseNote = (args.responseNote ?? "").trim().slice(0, MAX_NOTE_LENGTH);
+    const responseNote = (args.responseNote ?? "")
+      .trim()
+      .slice(0, MAX_NOTE_LENGTH);
     await ctx.db.patch(proposal._id, {
       status: "declined",
       responseNote: responseNote || undefined,
@@ -697,7 +696,7 @@ export const cancel = mutation({
     proposalId: v.id("tradeProposals"),
   },
   handler: async (ctx, args) => {
-    const user = await requireActiveUser(ctx);
+    const user = await requireMarketOwner(ctx);
     const proposal = await ctx.db.get(args.proposalId);
     if (!proposal) throw new Error("Trade proposal not found.");
     if (!user.ownerId || user.ownerId !== proposal.proposerOwnerId) {

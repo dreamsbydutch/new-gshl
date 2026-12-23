@@ -97,7 +97,6 @@ export function TradeBlock({
     currentTeam.ownerId,
     viewer,
     canManage,
-    market.data.isCommissioner,
   );
   const scopedListings =
     mode === "myBlock"
@@ -245,16 +244,7 @@ export function TradeBlock({
               ? (row) => setDialog({ mode: "edit", listingId: row.listingId })
               : undefined
           }
-          onRemove={
-            canManage || market.data.isCommissioner
-              ? (row) => void remove(row)
-              : undefined
-          }
-          moderate={
-            market.data.isCommissioner && currentTeam.ownerId !== viewer
-              ? currentTeam.ownerId
-              : undefined
-          }
+          onRemove={canManage ? (row) => void remove(row) : undefined}
           onTrade={
             canManage
               ? (row) =>
@@ -328,7 +318,6 @@ export function TradeListingRows({
   seasonSort = false,
   viewer,
   busy,
-  moderate,
   onEdit,
   onSaveNote,
   onRemove,
@@ -341,7 +330,6 @@ export function TradeListingRows({
   seasonSort?: boolean;
   viewer?: string | null;
   busy?: boolean;
-  moderate?: string | null;
   onEdit?: (row: TradeAsset) => void;
   onSaveNote?: (row: TradeAsset, note: string) => Promise<void>;
   onRemove?: (row: TradeAsset) => void;
@@ -428,7 +416,9 @@ export function TradeListingRows({
               >
                 <td className={t.td}>
                   <div className="min-w-0">
-                    <div className={`flex items-center gap-1.5 ${t.playerName}`}>
+                    <div
+                      className={`flex items-center gap-1.5 ${t.playerName}`}
+                    >
                       {row.team.logoUrl && (
                         <Image
                           alt={row.team.name}
@@ -605,7 +595,7 @@ export function TradeListingRows({
                         <Pencil size={15} aria-hidden="true" />
                       </button>
                     )}
-                    {(own || moderate === row.ownerId) && onRemove && (
+                    {own && onRemove && (
                       <button
                         type="button"
                         className="grid size-8 place-items-center rounded text-red-700 hover:bg-red-50"
@@ -623,7 +613,7 @@ export function TradeListingRows({
                         title={"Start trade for " + row.fullName}
                         aria-label={"Start trade for " + row.fullName}
                         onClick={() => onTrade(row)}
-                        className="inline-flex size-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 shadow-xs transition-colors hover:border-slate-900 hover:bg-slate-900 hover:text-white sm:h-8 sm:w-auto sm:px-2.5"
+                        className="shadow-xs inline-flex size-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 transition-colors hover:border-slate-900 hover:bg-slate-900 hover:text-white sm:h-8 sm:w-auto sm:px-2.5"
                       >
                         <ArrowLeftRight size={14} aria-hidden="true" />
                         <span className="hidden sm:inline">Trade</span>

@@ -8,6 +8,7 @@ import { addPlayer, pool } from "./waivers";
 
 function setup() {
   const f = mutationFixture();
+  f.put("owners", "a", { isActive: true });
   f.put("authUsers", "usera", {
     role: "owner",
     ownerId: "a",
@@ -103,5 +104,18 @@ void test("waiver pool returns only active unrostered players and addPlayer assi
   await assert.rejects(
     invokeMutation(addPlayer, f.ctx, { seasonId: "s1", playerId: "inactive" }),
     /not active/,
+  );
+});
+
+void test("inactive franchises cannot browse or claim waiver players", async () => {
+  const f = setup();
+  f.put("franchises", "fa", { ownerId: "a", isActive: false });
+  await assert.rejects(
+    invokeMutation(pool, f.ctx, { seasonId: "s1" }),
+    /Forbidden/,
+  );
+  await assert.rejects(
+    invokeMutation(addPlayer, f.ctx, { seasonId: "s1", playerId: "free1" }),
+    /Forbidden/,
   );
 });

@@ -16,7 +16,7 @@ import {
   resolveUfaSigningSeason,
 } from "../src/lib/utils/features/ufa-deadline";
 import {
-  requireOwnerOrCommissioner,
+  requireMarketOwner,
   requireServerSecret as requireSharedServerSecret,
 } from "./lib/auth";
 import { utcTimestampToDateKey } from "./lib/timestamps";
@@ -563,7 +563,7 @@ export const submitOffer = mutation({
     if (args.serverSecret) {
       requireServerSecret(args.serverSecret);
     } else {
-      const user = await requireOwnerOrCommissioner(ctx);
+      const user = await requireMarketOwner(ctx);
       ownerId = user.ownerId;
     }
     if (!ownerId) throw new Error("No owner is linked to this account.");

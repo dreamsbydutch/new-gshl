@@ -2,9 +2,7 @@ import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 type AuthCtx = QueryCtx | MutationCtx;
-type CurrentUser = NonNullable<
-  Awaited<ReturnType<AuthCtx["db"]["get"]>>
->;
+type CurrentUser = NonNullable<Awaited<ReturnType<AuthCtx["db"]["get"]>>>;
 
 export async function requireActiveUser(ctx: AuthCtx) {
   const identity = await ctx.auth.getUserIdentity();
@@ -29,10 +27,7 @@ export async function requireCommissioner(ctx: AuthCtx) {
   return user;
 }
 
-export async function requireOwnerAccess(
-  ctx: AuthCtx,
-  ownerId: Id<"owners">,
-) {
+export async function requireOwnerAccess(ctx: AuthCtx, ownerId: Id<"owners">) {
   const user = await requireOwnerOrCommissioner(ctx);
   if (user.role !== "commissioner" && user.ownerId !== ownerId) {
     throw new Error("Forbidden");
@@ -56,4 +51,26 @@ export function requireServerSecret(
   if (!hasValidServerSecret(serverSecret)) {
     throw new Error(message);
   }
+}
+
+/** Market actions always belong to the signed-in owner, including commissioners. */
+export async function activeMarketOwner(ctx: AuthCtx) {
+  const user = await requireActiveUser(ctx);
+  const ownerId = user.ownerId;
+  if (!ownerId || (user.role !== "owner" && user.role !== "commissioner"))
+    return null;
+  const owner = await ctx.db.get(ownerId);
+  if (!owner?.isActive) return null;
+  const franchises = await ctx.db
+    .query("franchises")
+    .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
+    .collect();
+  const franchise = franchises.find((f) => f.isActive);
+  return franchise ? { ...user, ownerId, franchise } : null;
+}
+
+export async function requireMarketOwner(ctx: AuthCtx) {
+  const user = await activeMarketOwner(ctx);
+  if (!user) throw new Error("Forbidden: an active team owner is required.");
+  return user;
 }

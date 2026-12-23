@@ -1,6 +1,11 @@
 "use client";
 
-import { seasonalMarketView } from "@gshl-utils/features/contextual-navigation";
+import {
+  seasonalMarketView,
+  isMarketView,
+  lockerRoomMarketOwner,
+  resolveMarketAccess,
+} from "@gshl-utils/features/contextual-navigation";
 import { useLeagueToday } from "./useLeagueToday";
 import { areMidseasonStandingsViewsOpen } from "@gshl-utils/features/season-awards";
 import { buildDraftTeamOptions } from "@gshl-utils/features/draft-hub";
@@ -545,7 +550,7 @@ export function useLockerRoomContextNavigation(synchronizeRoute = true) {
   const ownOwnerId = session?.user.ownerId
     ? String(session.user.ownerId)
     : null;
-  const ownerId = resolveLockerRoomOwnerId(
+  const browsedOwner = resolveLockerRoomOwnerId(
     query.owner,
     ownOwnerId,
     persistedOwnerId,
@@ -565,10 +570,17 @@ export function useLockerRoomContextNavigation(synchronizeRoute = true) {
     validValues: LOCKER_ROOM_NAVIGATION_VIEWS,
     fallbackValue: "roster",
   }).value;
-  const view =
+  const marketOwner = lockerRoomMarketOwner(
+    session?.user,
+    teamCatalog.teamOptions,
+  );
+  const { view, ownerId } = resolveMarketAccess(
     requestedView === "waivers" || requestedView === "freeAgency"
       ? marketView
-      : requestedView;
+      : requestedView,
+    browsedOwner,
+    marketOwner,
+  );
   const routeDataReady =
     hasHydrated &&
     isSeasonDataReady &&
@@ -611,17 +623,19 @@ export function useLockerRoomContextNavigation(synchronizeRoute = true) {
   const selectView = useCallback(
     (nextView: LockerRoomNavigationView) => {
       if (!isLockerRoomNavigationView(nextView)) return;
+      if (isMarketView(nextView) && !marketOwner) return;
       const href = buildLockerRoomNavigationHref(navigation.search, {
         view: nextView,
         season: effectiveSeasonId,
-        owner: ownerId,
+        owner: isMarketView(nextView) ? marketOwner : ownerId,
       });
       navigation.push(href, () => setView(nextView));
     },
-    [effectiveSeasonId, navigation, ownerId, setView],
+    [effectiveSeasonId, navigation, ownerId, marketOwner, setView],
   );
   const selectOwner = useCallback(
     (nextOwnerId: string) => {
+      if (isMarketView(view)) return;
       const href = buildLockerRoomNavigationHref(navigation.search, {
         view,
         season: effectiveSeasonId,
@@ -637,6 +651,7 @@ export function useLockerRoomContextNavigation(synchronizeRoute = true) {
 
   return {
     isReady: routeDataReady && storeMatches,
+    canAccessMarket: Boolean(marketOwner),
     marketView,
     previewOffseason,
     teamOptions: teamCatalog.teamOptions,
