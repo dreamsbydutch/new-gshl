@@ -537,9 +537,11 @@ export function LockerRoomContent() {
           <UfaLeagueOffice
             key={lockerRoomNav.previewOffseason ? "preview" : "live"}
             preview={lockerRoomNav.previewOffseason}
-            selectedPositions={selectedMarketPositions}
-            onTogglePosition={toggleMarketPosition}
-            onClearPositions={() => setSelectedMarketPositions([])}
+            selectedPositions={
+              marketSnapshot?.positions.length || marketSnapshotLoading
+                ? selectedMarketPositions
+                : undefined
+            }
           />
         ) : (
           <p className="py-6 text-sm text-slate-500">

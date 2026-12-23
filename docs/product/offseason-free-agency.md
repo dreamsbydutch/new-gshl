@@ -8,7 +8,9 @@ current UFA offer.
 
 The market opens on skaters. Select G for goalies. Search by name or NHL
 abbreviation and sort by annual salary, overall rating, or NHL stats.
-Owners can filter to players with at least one affordable term. Review a
+Owners see players with at least one affordable term by default. Clear **Fits
+my cap** to include players over budget. Use the roster tiles to filter by
+position, or the compact buttons when there are no tiles. Review a
 one-, two-, or three-year binding offer at 125% of salary before confirming.
 The first offer starts a shared seven-day matching period. Expand active
 negotiations to see deadlines, competing offers, and odds.

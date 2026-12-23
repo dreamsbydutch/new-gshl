@@ -615,13 +615,9 @@ export function UfaHomeCard() {
 export function UfaLeagueOffice({
   preview = false,
   selectedPositions,
-  onTogglePosition,
-  onClearPositions,
 }: {
   preview?: boolean;
   selectedPositions?: readonly MarketPositionSlot[];
-  onTogglePosition?: (slot: MarketPositionSlot) => void;
-  onClearPositions?: () => void;
 }) {
   const { session } = useAuthSession();
   const query = useUfaOverview();
@@ -648,8 +644,6 @@ export function UfaLeagueOffice({
           players={freeAgents}
           owner={viewer.isSignedInOwner}
           selectedPositions={selectedPositions}
-          onTogglePosition={onTogglePosition}
-          onClearPositions={onClearPositions}
         />
       ) : (
         <section className="space-y-1 border-y py-3 text-sm">

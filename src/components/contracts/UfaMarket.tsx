@@ -26,20 +26,16 @@ export function UfaMarket({
   players,
   owner,
   selectedPositions,
-  onTogglePosition,
-  onClearPositions,
 }: {
   players: UfaFreeAgentView[];
   owner: boolean;
   preview: boolean;
   selectedPositions?: readonly MarketPositionSlot[];
-  onTogglePosition?: (slot: MarketPositionSlot) => void;
-  onClearPositions?: () => void;
 }) {
   const [local, setLocal] = useState<MarketPositionSlot[]>([]);
   const positions = selectedPositions ?? local;
   const [search, setSearch] = useState("");
-  const [affordable, setAffordable] = useState(false);
+  const [affordable, setAffordable] = useState(true);
   const [limit, setLimit] = useState(50);
   const [expanded, setExpanded] = useState<string | null>(null);
   const goalies = positions.includes("G");
@@ -98,33 +94,35 @@ export function UfaMarket({
           )}
         </div>
       </header>
-      <div
-        className="flex flex-wrap items-center gap-1"
-        role="group"
-        aria-label="Filter UFAs by position"
-      >
-        {(["Skaters", "C", "LW", "RW", "D", "G"] as const).map((slot) => (
-          <button
-            key={slot}
-            type="button"
-            aria-pressed={
-              slot === "Skaters"
-                ? positions.length === 0
-                : positions.includes(slot)
-            }
-            className="h-9 min-w-9 rounded-md border px-2 text-xs font-medium hover:bg-slate-100 aria-pressed:bg-slate-900 aria-pressed:text-white"
-            onClick={() => {
-              setLimit(50);
-              if (slot === "Skaters") {
-                if (onClearPositions) onClearPositions();
-                else setLocal([]);
-              } else if (onTogglePosition) onTogglePosition(slot);
-              else setLocal(toggleWaiverPosition(local, slot));
-            }}
+      <div className="flex flex-wrap items-center gap-1">
+        {selectedPositions === undefined && (
+          <div
+            className="flex flex-wrap items-center gap-1"
+            role="group"
+            aria-label="Filter UFAs by position"
           >
-            {slot}
-          </button>
-        ))}
+            {(["Skaters", "C", "LW", "RW", "D", "G"] as const).map((slot) => (
+              <button
+                key={slot}
+                type="button"
+                aria-pressed={
+                  slot === "Skaters"
+                    ? positions.length === 0
+                    : positions.includes(slot)
+                }
+                className="h-9 min-w-9 rounded-md border px-2 text-xs font-medium hover:bg-slate-100 aria-pressed:bg-slate-900 aria-pressed:text-white"
+                onClick={() => {
+                  setLimit(50);
+                  setLocal(
+                    slot === "Skaters" ? [] : toggleWaiverPosition(local, slot),
+                  );
+                }}
+              >
+                {slot}
+              </button>
+            ))}
+          </div>
+        )}
         <p className="text-xs text-slate-600 sm:ml-auto">
           Annual salary includes the 25% UFA premium. Teams have seven days to
           match the first offer.
