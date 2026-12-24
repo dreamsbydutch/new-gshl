@@ -41,7 +41,7 @@ function CalderFinish({
         title="Calder Trophy winner"
         width={40}
         height={40}
-        className="ml-auto h-10 w-10 object-contain"
+        className="mx-auto h-10 w-10 object-contain"
         onError={() => setFailed(true)}
       />
     ) : (
@@ -456,16 +456,11 @@ export function TeamDraftPickHistory({
                 Picks
               </th>
               <th scope="col" className="px-1">
-                Team
-                <br />
-                rating
-              </th>
-              <th scope="col" className="px-1">
                 Calder
                 <br />
                 rating
               </th>
-              <th scope="col" className="pr-3">
+              <th scope="col" className="w-16 text-center">
                 Finish
               </th>
             </tr>
@@ -473,7 +468,7 @@ export function TeamDraftPickHistory({
           <tbody className="divide-y divide-slate-100">
             {!report.results.length && (
               <tr>
-                <td colSpan={5} className="py-5 text-center text-slate-500">
+                <td colSpan={4} className="py-5 text-center text-slate-500">
                   No past drafts to show yet.
                 </td>
               </tr>
@@ -525,9 +520,8 @@ export function TeamDraftPickHistory({
                       <span className="w-5">{entry.pickCount}</span>
                     </div>
                   </td>
-                  <td className="px-1">{number(entry.teamRating)}</td>
                   <td className="px-1">{number(entry.calderRating)}</td>
-                  <td className="pr-3">
+                  <td className="text-center">
                     <CalderFinish
                       winner={entry.winner}
                       rank={entry.calderRank}
