@@ -79,7 +79,7 @@ function RosterDays({
 }) {
   return (
     <>
-      {days ?? "-"}
+      {days == null ? "-" : `${days} ${days === 1 ? "day" : "days"}`}
       {percent != null && (
         <span className="ml-1 text-[10px] text-slate-500">
           ({Math.round(percent)}%)
@@ -126,9 +126,6 @@ export function TeamDraftPickHistory({
       </section>
     );
   }
-  const contributionRatings = report.selections.some((pick) =>
-    isCategoryImpactRating(pick.ratingVersion),
-  );
 
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
@@ -209,7 +206,7 @@ export function TeamDraftPickHistory({
                   Roster status
                 </th>
                 <th scope="col" data-stat-group="rating" className="px-2 py-2">
-                  {contributionRatings ? "Rating / 100" : "Rating"}
+                  Rating
                 </th>
                 <th scope="col" data-stat-group="usage" className="px-2 py-2">
                   Team usage
