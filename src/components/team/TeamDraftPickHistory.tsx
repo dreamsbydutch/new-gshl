@@ -1,7 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Image from "next/image";
 import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
+import { AWARD_CATALOG_BY_KEY } from "@gshl-lib/config/awards";
+import { AwardsList } from "@gshl-utils/domain/constants";
 import { DraftComparison, DraftCareer } from "./DraftComparison";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type { TeamDraftPickHistoryProps } from "@gshl-types";
@@ -20,6 +23,47 @@ const rosterStatus = (label: string, date: string | null) =>
   label === "Roster history incomplete"
     ? "-"
     : `${label}${date && label !== "Full season" ? ` · ${date}` : ""}`;
+
+function CalderFinish({
+  winner,
+  rank,
+}: {
+  winner: boolean;
+  rank: number | null;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (winner) {
+    const trophy = AWARD_CATALOG_BY_KEY.get(AwardsList.CALDER)?.imageUrl;
+    return trophy && !failed ? (
+      <Image
+        src={trophy}
+        alt="Calder Trophy winner"
+        title="Calder Trophy winner"
+        width={32}
+        height={32}
+        className="ml-auto h-8 w-8 object-contain"
+        onError={() => setFailed(true)}
+      />
+    ) : (
+      <span className="font-semibold text-amber-900">Winner</span>
+    );
+  }
+  if (rank === 2 || rank === 3) {
+    const label =
+      rank === 2 ? "2nd place, silver medal" : "3rd place, bronze medal";
+    return (
+      <span
+        role="img"
+        aria-label={label}
+        title={label}
+        className="inline-block w-8 text-center text-2xl"
+      >
+        {rank === 2 ? "🥈" : "🥉"}
+      </span>
+    );
+  }
+  return rank ? "#" + rank : "—";
+}
 
 function ColumnLabel({ label }: { label: string }) {
   return label === "Team usage" || label === "League usage" ? (
@@ -477,16 +521,10 @@ export function TeamDraftPickHistory({
                   <td className="px-1">{number(entry.teamRating)}</td>
                   <td className="px-1">{number(entry.calderRating)}</td>
                   <td className="pr-3">
-                    {entry.winner ? (
-                      <span className="inline-flex items-center gap-1 rounded bg-amber-100 px-1.5 py-1 font-semibold text-amber-900">
-                        <Trophy aria-hidden size={12} />
-                        Winner
-                      </span>
-                    ) : entry.calderRank ? (
-                      "#" + entry.calderRank
-                    ) : (
-                      "—"
-                    )}
+                    <CalderFinish
+                      winner={entry.winner}
+                      rank={entry.calderRank}
+                    />
                   </td>
                 </tr>
               );
