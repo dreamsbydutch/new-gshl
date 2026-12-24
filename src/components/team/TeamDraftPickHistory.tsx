@@ -98,7 +98,6 @@ export function TeamDraftPickHistory({
   seasons,
 }: TeamDraftPickHistoryProps) {
   const review = useRef<HTMLElement>(null);
-  const [expanded, setExpanded] = useState(false);
   const currentSeasonId = findCurrentSeason(seasons)?.id;
   const report = useOwnerDraftReport(
     currentTeam.ownerId,
@@ -107,7 +106,6 @@ export function TeamDraftPickHistory({
     view,
     seasons,
     currentSeasonId,
-    expanded,
   );
   if (report.isLoading && !report.data) return <DraftPickListSkeleton />;
   const { data, season } = report;
@@ -140,50 +138,36 @@ export function TeamDraftPickHistory({
         aria-label="Season review"
         className="scroll-mt-36 space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4"
       >
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-1">
-            <button
-              type="button"
-              aria-label="Previous season"
-              disabled={!report.older || report.isLoading}
-              onClick={() =>
-                report.older && report.selectSeason(report.older.id)
-              }
-              className="rounded-md border p-2 hover:bg-slate-100 disabled:opacity-30"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <select
-              aria-label="Draft season"
-              className={selectClassName}
-              value={report.pendingSeasonId ?? season.id}
-              onChange={(event) => report.selectSeason(event.target.value)}
-            >
-              {report.reviewSeasons.map((entry) => (
-                <option key={entry.id} value={entry.id}>
-                  {entry.name}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              aria-label="Next season"
-              disabled={!report.newer || report.isLoading}
-              onClick={() =>
-                report.newer && report.selectSeason(report.newer.id)
-              }
-              className="rounded-md border p-2 hover:bg-slate-100 disabled:opacity-30"
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
+        <div className="flex min-w-0 items-center justify-center gap-1">
           <button
             type="button"
-            aria-pressed={expanded}
-            onClick={() => setExpanded(!expanded)}
-            className="h-9 shrink-0 rounded-md border px-2 text-xs font-semibold hover:bg-slate-50 sm:px-3"
+            aria-label="Previous season"
+            disabled={!report.older || report.isLoading}
+            onClick={() => report.older && report.selectSeason(report.older.id)}
+            className="rounded-md border p-2 hover:bg-slate-100 disabled:opacity-30"
           >
-            {expanded ? "Compact view" : "Full stats"}
+            <ChevronLeft size={18} />
+          </button>
+          <select
+            aria-label="Draft season"
+            className={selectClassName}
+            value={report.pendingSeasonId ?? season.id}
+            onChange={(event) => report.selectSeason(event.target.value)}
+          >
+            {report.reviewSeasons.map((entry) => (
+              <option key={entry.id} value={entry.id}>
+                {entry.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            aria-label="Next season"
+            disabled={!report.newer || report.isLoading}
+            onClick={() => report.newer && report.selectSeason(report.newer.id)}
+            className="rounded-md border p-2 hover:bg-slate-100 disabled:opacity-30"
+          >
+            <ChevronRight size={18} />
           </button>
         </div>
         <div
@@ -220,37 +204,26 @@ export function TeamDraftPickHistory({
                 <th scope="col" className="w-12 px-2 py-2 text-center">
                   Pos
                 </th>
-                {expanded && (
-                  <>
-                    <th scope="col" className="px-2 py-2 text-left">
-                      Roster status
-                    </th>
-                    <th
-                      scope="col"
-                      data-stat-group="rating"
-                      className="px-2 py-2"
-                    >
-                      {contributionRatings ? "Rating / 100" : "Rating"}
-                    </th>
-                    <th
-                      scope="col"
-                      data-stat-group="usage"
-                      className="px-2 py-2"
-                    >
-                      Team usage
-                    </th>
-                    {report.stats.columns.map((column) => (
-                      <th
-                        scope="col"
-                        key={column.field}
-                        data-stat-group={statGroup(column.field)}
-                        className="px-2 py-2"
-                      >
-                        {column.label}
-                      </th>
-                    ))}
-                  </>
-                )}
+
+                <th scope="col" className="px-2 py-2 text-left">
+                  Roster status
+                </th>
+                <th scope="col" data-stat-group="rating" className="px-2 py-2">
+                  {contributionRatings ? "Rating / 100" : "Rating"}
+                </th>
+                <th scope="col" data-stat-group="usage" className="px-2 py-2">
+                  Team usage
+                </th>
+                {report.stats.columns.map((column) => (
+                  <th
+                    scope="col"
+                    key={column.field}
+                    data-stat-group={statGroup(column.field)}
+                    className="px-2 py-2"
+                  >
+                    {column.label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -280,51 +253,46 @@ export function TeamDraftPickHistory({
                         {pick.position}
                       </span>
                     </td>
-                    {expanded && (
-                      <>
-                        <td className="px-2 py-1.5 text-left text-slate-600">
-                          {rosterStatus(pick.outcome.label, pick.outcome.date)}
-                        </td>
-                        <td
-                          data-stat-group="rating"
-                          className="px-2 py-1.5 font-semibold"
-                        >
-                          {number(
-                            isCategoryImpactRating(pick.ratingVersion)
-                              ? compactGshlPerformanceRating(
-                                  pick.overallRating,
-                                  pick.ratingVersion,
-                                  "playerTotalStatLines",
-                                )
-                              : pick.overallRating,
-                          )}
-                        </td>
-                        <td data-stat-group="usage" className="px-2 py-1.5">
-                          <RosterDays
-                            days={pick.days}
-                            percent={pick.teamDaysPercent}
-                          />
-                        </td>
-                        {report.stats.columns.map((column, index) => (
-                          <td
-                            key={column.field}
-                            data-stat-group={statGroup(column.field)}
-                            className="px-2 py-1.5"
-                          >
-                            {report.statsLoading
-                              ? "…"
-                              : (values?.[index] ?? "—")}
-                          </td>
-                        ))}
-                      </>
-                    )}
+
+                    <td className="px-2 py-1.5 text-left text-slate-600">
+                      {rosterStatus(pick.outcome.label, pick.outcome.date)}
+                    </td>
+                    <td
+                      data-stat-group="rating"
+                      className="px-2 py-1.5 font-semibold"
+                    >
+                      {number(
+                        isCategoryImpactRating(pick.ratingVersion)
+                          ? compactGshlPerformanceRating(
+                              pick.overallRating,
+                              pick.ratingVersion,
+                              "playerTotalStatLines",
+                            )
+                          : pick.overallRating,
+                      )}
+                    </td>
+                    <td data-stat-group="usage" className="px-2 py-1.5">
+                      <RosterDays
+                        days={pick.days}
+                        percent={pick.teamDaysPercent}
+                      />
+                    </td>
+                    {report.stats.columns.map((column, index) => (
+                      <td
+                        key={column.field}
+                        data-stat-group={statGroup(column.field)}
+                        className="px-2 py-1.5"
+                      >
+                        {report.statsLoading ? "…" : (values?.[index] ?? "—")}
+                      </td>
+                    ))}
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </TableViewport>
-        {expanded && report.statsLoading && (
+        {report.statsLoading && (
           <p role="status" className="text-xs text-slate-500">
             Loading season stats…
           </p>
@@ -383,22 +351,18 @@ export function TeamDraftPickHistory({
               return (
                 <tr
                   key={entry.id}
-                  className={
-                    active
-                      ? "bg-teal-50 font-semibold text-teal-950"
-                      : "hover:bg-slate-50"
-                  }
+                  className={`cursor-pointer ${active ? "bg-teal-50 font-semibold text-teal-950" : "hover:bg-slate-50"}`}
+                  onClick={() => {
+                    report.selectSeason(entry.id);
+                    review.current?.focus({ preventScroll: true });
+                    review.current?.scrollIntoView({ block: "start" });
+                  }}
                 >
                   <th scope="row" className="text-left">
                     <button
                       type="button"
                       aria-pressed={active}
                       className={`min-h-11 w-full border-l-4 py-1 pl-2 text-left underline underline-offset-2 ${active ? "border-teal-600" : "border-transparent"}`}
-                      onClick={() => {
-                        report.selectSeason(entry.id);
-                        review.current?.focus({ preventScroll: true });
-                        review.current?.scrollIntoView({ block: "start" });
-                      }}
                     >
                       {entry.name}
                       {!entry.complete && (

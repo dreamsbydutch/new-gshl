@@ -28,7 +28,6 @@ export function useOwnerDraftReport(
   view: TeamDraftView,
   seasons: Season[],
   currentSeasonId: string | undefined,
-  expanded: boolean,
 ) {
   const [seasonId, selectSeason] = useState<string | null>(null);
   const includeCareer = view === "draft";
@@ -65,8 +64,7 @@ export function useOwnerDraftReport(
   const selectedSeason = seasons.find(
     (entry) => entry.id === data?.selectedSeasonId,
   );
-  const categories =
-    bySeason && expanded ? (selectedSeason?.categories ?? []) : [];
+  const categories = bySeason ? (selectedSeason?.categories ?? []) : [];
   const totals = usePlayerTotalsByPlayers(
     selections.flatMap((pick) => (pick.playerId ? [pick.playerId] : [])),
     categories.length > 0,
