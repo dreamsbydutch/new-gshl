@@ -1,3 +1,13 @@
+import {
+  CartesianGrid,
+  Line,
+  LineChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { draftFinish } from "@gshl-utils/features/draft-comparison";
 import type { useOwnerDraftReport } from "@gshl-hooks/features/useOwnerDraftReport";
@@ -118,6 +128,11 @@ export function DraftCareer({
     G: "Goalies",
   };
   const shift = career.openingShift;
+  const trend = career.timeline
+    .flatMap((row) =>
+      row.score === null ? [] : [{ year: row.year, score: row.score }],
+    )
+    .reverse();
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -126,62 +141,100 @@ export function DraftCareer({
           All seasons · {career.drafts} drafts
         </span>
       </div>
-      {owner && (
-        <section className="rounded-xl bg-slate-900 p-4 text-white">
-          <dl className="flex flex-wrap justify-between gap-4 tabular-nums">
-            <div>
-              <dt className="text-xs text-slate-300">Owner rank</dt>
-              <dd className="text-2xl font-bold">
-                {draftFinish(owner.rank)}{" "}
-                <span className="text-sm font-normal text-slate-300">
-                  of {report.leaderboard.length}
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-300">Opponents beaten</dt>
-              <dd className="text-2xl font-bold text-teal-200">
-                {owner.score.toFixed(1)}%
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-slate-300">Above league average</dt>
-              <dd className="text-2xl font-bold">
-                {career.aboveAverage}{" "}
-                <span className="text-sm font-normal text-slate-300">
-                  of {career.ranked} ranked drafts
-                </span>
-              </dd>
-            </div>
-          </dl>
+      <dl className="grid grid-cols-3 divide-x divide-slate-700 rounded-xl bg-slate-900 py-4 text-center tabular-nums text-white">
+        <div>
+          <dt className="text-xs text-slate-300">Owner rank</dt>
+          <dd className="mt-1 text-xl font-bold sm:text-2xl">
+            {draftFinish(owner?.rank ?? null)}
+            {owner && (
+              <span className="ml-1 text-xs font-normal text-slate-300">
+                of {report.leaderboard.length}
+              </span>
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-slate-300">Calder wins</dt>
+          <dd className="mt-1 text-xl font-bold text-teal-200 sm:text-2xl">
+            {data.seasons.filter((entry) => entry.winner).length}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-slate-300">Top 3 finishes</dt>
+          <dd className="mt-1 text-xl font-bold sm:text-2xl">
+            {owner?.podiums ?? "—"}
+          </dd>
+        </div>
+      </dl>
+      {owner && trend.length > 0 && (
+        <figure className="rounded-xl border bg-white p-3 sm:p-4">
+          <figcaption className="flex flex-wrap items-baseline justify-between gap-1">
+            <h3 className="font-semibold">Opponents beaten by season</h3>
+            <span className="text-sm font-semibold text-teal-800">
+              {owner.score.toFixed(1)}% career average
+            </span>
+          </figcaption>
+          <p className="mt-1 text-xs text-slate-600">
+            Above the 50% league average in {career.aboveAverage} of{" "}
+            {career.ranked} ranked {career.ranked === 1 ? "draft" : "drafts"}.
+          </p>
+          <div className="mt-3 h-44 sm:h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart
+                data={trend}
+                accessibilityLayer
+                margin={{ top: 10, right: 18, bottom: 0, left: 0 }}
+              >
+                <CartesianGrid vertical={false} stroke="#e2e8f0" />
+                <XAxis
+                  dataKey="year"
+                  tick={{ fontSize: 11 }}
+                  tickLine={false}
+                  axisLine={false}
+                  interval="preserveStartEnd"
+                  minTickGap={12}
+                />
+                <YAxis
+                  width={38}
+                  tick={{ fontSize: 11 }}
+                  tickLine={false}
+                  axisLine={false}
+                  domain={[0, 100]}
+                  ticks={[0, 25, 50, 75, 100]}
+                  unit="%"
+                />
+                <ReferenceLine y={50} stroke="#64748b" strokeDasharray="5 4" />
+                <Tooltip
+                  formatter={(value) => Number(value).toFixed(1) + "%"}
+                />
+                <Line
+                  dataKey="score"
+                  name="Opponents beaten"
+                  type="linear"
+                  stroke="#0f766e"
+                  strokeWidth={2.5}
+                  dot={{ r: 3.5, fill: "#fff", strokeWidth: 2 }}
+                  activeDot={{ r: 5 }}
+                  isAnimationActive={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+          <p className="sr-only">
+            {trend
+              .map((point) => point.year + " · " + point.score.toFixed(1) + "%")
+              .join(", ")}
+          </p>
           {career.form && (
-            <p className="mt-3 border-t border-slate-700 pt-3 text-sm text-slate-200">
-              This owner beat{" "}
-              <strong className="text-white">
-                {career.form.recent.toFixed(1)}%
-              </strong>{" "}
-              of opponents in their last three ranked drafts, compared with{" "}
-              <strong className="text-white">
-                {career.form.earlier.toFixed(1)}%
-              </strong>{" "}
-              across the previous {career.form.earlierCount}.
+            <p className="mt-2 text-xs leading-5 text-slate-600">
+              Last three ranked drafts averaged{" "}
+              <strong>{career.form.recent.toFixed(1)}%</strong>, compared with{" "}
+              <strong>{career.form.earlier.toFixed(1)}%</strong> across the
+              previous {career.form.earlierCount}.
             </p>
           )}
-        </section>
+        </figure>
       )}
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-slate-200 sm:grid-cols-4">
-        {[
-          ["Picks", career.total],
-          ["Different players", career.unique],
-          ["Calder wins", data.seasons.filter((entry) => entry.winner).length],
-          ["Top 3 finishes", owner?.podiums ?? "—"],
-        ].map(([label, value]) => (
-          <div className="bg-slate-50 px-3 py-2" key={label}>
-            <dt className="text-xs text-slate-600">{label}</dt>
-            <dd className="text-xl font-bold tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
       <section className="rounded-xl border bg-white p-3 sm:p-4">
         <h3 className="font-semibold">Opening picks and results</h3>
         {shift && shift.change > 0 && (
@@ -373,7 +426,8 @@ export function DraftCareer({
             Repeat selections · {career.repeat.length} players
           </h3>
           <p className="mt-2 text-xs leading-5 text-slate-600">
-            {career.redrafts} of {career.total} picks (
+            {career.unique} different players across {career.total} picks.{" "}
+            {career.redrafts} picks (
             {Math.round((100 * career.redrafts) / career.total)}%) went to
             players this owner had drafted before.
           </p>
