@@ -2,10 +2,37 @@
 import test from "node:test";
 import {
   careerDraftProfile,
+  draftedSeasons,
   draftNeighbors,
   draftStandings,
   matchesDraftPick,
 } from "./draft-comparison";
+
+void test("season review opens the newest draft with a selection and skips empty, signing-only and future years", () => {
+  const years = [2022, 2023, 2024, 2025, 2026].map((year) => ({
+    year,
+    id: String(year),
+    calderRank: null,
+  }));
+  const picks = [
+    { seasonId: "2022", playerId: "a", isSigning: false },
+    { seasonId: "2023", playerId: "b", isSigning: true },
+    { seasonId: "2025", playerId: "c", isSigning: false },
+    { seasonId: "2025", playerId: "d", isSigning: false },
+    { seasonId: "2026", playerId: null, isSigning: false },
+  ];
+  const results = draftedSeasons(years, picks);
+  assert.deepEqual(
+    results.map((row) => [row.year, row.pickCount]),
+    [
+      [2025, 2],
+      [2022, 1],
+    ],
+  );
+  assert.equal(draftNeighbors(results, "2025").older?.year, 2022);
+  assert.deepEqual(draftedSeasons(years, []), []);
+  assert.equal(years[0]?.year, 2022);
+});
 
 void test("career counts every selection, excluding signings and unfilled slots, in draft order", () => {
   const picks = [

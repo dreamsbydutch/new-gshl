@@ -4,6 +4,23 @@
 } from "../../types/draft-history";
 import type { DraftPick, GSHLTeam } from "../../types/database";
 
+export function draftedSeasons<T extends { id: string; year: number }>(
+  seasons: readonly T[],
+  picks: readonly Pick<DraftPick, "seasonId" | "playerId" | "isSigning">[],
+) {
+  const counts = new Map<string, number>();
+  for (const pick of picks) {
+    if (!pick.playerId || pick.isSigning) continue;
+    counts.set(pick.seasonId, (counts.get(pick.seasonId) ?? 0) + 1);
+  }
+  return seasons
+    .flatMap((season) => {
+      const pickCount = counts.get(season.id);
+      return pickCount ? [{ ...season, pickCount }] : [];
+    })
+    .sort((a, b) => b.year - a.year);
+}
+
 export function matchesDraftPick(
   pick: Pick<DraftHistoryPick, "name" | "pick" | "round">,
   search: string,
