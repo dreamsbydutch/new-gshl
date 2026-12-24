@@ -161,8 +161,8 @@ void test("career counts every selection, excluding signings and unfilled slots,
     timeline: [],
     openingShift: null,
     form: null,
-    ranked: 0,
-    aboveAverage: 0,
+    trend: [],
+    averageRating: null,
     redrafts: 1,
     drafts: 2,
     total: 4,
@@ -191,6 +191,7 @@ void test("career compares completed drafts across teams, preserving unranked op
     id: String(year),
     name: String(year),
     complete: year !== 6,
+    calderRating: [0, -10, 20, 30, 40, 110, 999][year]!,
     standings: [
       { teamId: year < 3 ? "old" : "new", rank: year < 3 ? 2 : 1 },
       { teamId: "other", rank: year <= 3 ? 1 : 2 },
@@ -221,11 +222,14 @@ void test("career compares completed drafts across teams, preserving unranked op
     profile.timeline[0]?.firstThree.map((pick) => pick.slot),
     [8, 15, 30],
   );
-  assert.equal(profile.aboveAverage, 2);
-  assert.equal(profile.ranked, 5);
+  assert.deepEqual(
+    profile.trend.map((point) => point.calderRating),
+    [-10, 20, 30, 40, 110],
+  );
+  assert.equal(profile.averageRating, 38);
   assert.deepEqual(profile.form, {
-    recent: 250 / 3,
-    earlier: 0,
+    recent: 60,
+    earlier: 5,
     earlierCount: 2,
   });
   assert.equal(
@@ -242,6 +246,7 @@ void test("opening trends compare three known picks per draft, skipping partial 
     id: String(year),
     name: String(year),
     complete: true,
+    calderRating: year === 1 ? 0 : null,
   }));
   const picks = seasons.flatMap(({ year, id }) =>
     (year === 6 ? ["G"] : year <= 2 ? ["F", "F", "F"] : ["D", "G", "F"]).map(
@@ -259,6 +264,8 @@ void test("opening trends compare three known picks per draft, skipping partial 
     seasons,
     new Set(),
   );
+  assert.deepEqual(profile.trend, [{ year: 1, calderRating: 0 }]);
+  assert.equal(profile.averageRating, 0);
   assert.deepEqual(profile.openingShift, {
     position: "F",
     earlier: 100,

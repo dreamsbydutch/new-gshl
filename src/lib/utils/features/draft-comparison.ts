@@ -184,7 +184,7 @@ export function careerDraftProfile(
   players: { id: string; posGroup: string; fullName: string }[],
   history: Pick<
     DraftHistorySeason,
-    "id" | "year" | "name" | "complete" | "standings"
+    "id" | "year" | "name" | "complete" | "standings" | "calderRating"
   >[],
   ownerTeams: ReadonlySet<string>,
 ) {
@@ -238,9 +238,12 @@ export function careerDraftProfile(
       };
     })
     .filter((row) => years.has(row.id) || row.score !== null);
-  const scores = timeline.flatMap((row) =>
-    row.score === null ? [] : [row.score],
-  );
+  const trend = history
+    .flatMap(({ year, complete, calderRating }) =>
+      complete && calderRating != null ? [{ year, calderRating }] : [],
+    )
+    .sort((a, b) => a.year - b.year);
+  const ratings = trend.map((point) => point.calderRating);
   const average = (values: number[]) =>
     values.reduce((sum, n) => sum + n, 0) / values.length;
   const openings = timeline
@@ -274,11 +277,11 @@ export function careerDraftProfile(
           })
           .sort((a, b) => b.change - a.change)[0];
   const form =
-    scores.length >= 5
+    ratings.length >= 5
       ? {
-          recent: average(scores.slice(0, 3)),
-          earlier: average(scores.slice(3)),
-          earlierCount: scores.length - 3,
+          recent: average(ratings.slice(-3)),
+          earlier: average(ratings.slice(0, -3)),
+          earlierCount: ratings.length - 3,
         }
       : null;
   const sequences = [...ordered.values()];
@@ -298,8 +301,8 @@ export function careerDraftProfile(
     timeline,
     openingShift,
     form,
-    ranked: scores.length,
-    aboveAverage: scores.filter((score) => score > 50).length,
+    trend,
+    averageRating: ratings.length ? average(ratings) : null,
     redrafts: [...drafted.values()].reduce(
       (sum, seasons) => sum + seasons.size - 1,
       0,

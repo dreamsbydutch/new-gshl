@@ -128,11 +128,7 @@ export function DraftCareer({
     G: "Goalies",
   };
   const shift = career.openingShift;
-  const trend = career.timeline
-    .flatMap((row) =>
-      row.score === null ? [] : [{ year: row.year, score: row.score }],
-    )
-    .reverse();
+  const { trend, averageRating } = career;
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -166,17 +162,17 @@ export function DraftCareer({
           </dd>
         </div>
       </dl>
-      {owner && trend.length > 0 && (
+      {averageRating !== null && (
         <figure className="rounded-xl border bg-white p-3 sm:p-4">
           <figcaption className="flex flex-wrap items-baseline justify-between gap-1">
-            <h3 className="font-semibold">Opponents beaten by season</h3>
+            <h3 className="font-semibold">Calder rating by season</h3>
             <span className="text-sm font-semibold text-teal-800">
-              {owner.score.toFixed(1)}% career average
+              {averageRating.toFixed(1)} career average
             </span>
           </figcaption>
           <p className="mt-1 text-xs text-slate-600">
-            Above the 50% league average in {career.aboveAverage} of{" "}
-            {career.ranked} ranked {career.ranked === 1 ? "draft" : "drafts"}.
+            The dashed line shows the average across completed seasons with a
+            Calder rating.
           </p>
           <div className="mt-3 h-44 sm:h-56">
             <ResponsiveContainer width="100%" height="100%">
@@ -195,21 +191,21 @@ export function DraftCareer({
                   minTickGap={12}
                 />
                 <YAxis
-                  width={38}
+                  width={46}
                   tick={{ fontSize: 11 }}
                   tickLine={false}
                   axisLine={false}
-                  domain={[0, 100]}
-                  ticks={[0, 25, 50, 75, 100]}
-                  unit="%"
+                  domain={["auto", "auto"]}
                 />
-                <ReferenceLine y={50} stroke="#64748b" strokeDasharray="5 4" />
-                <Tooltip
-                  formatter={(value) => Number(value).toFixed(1) + "%"}
+                <ReferenceLine
+                  y={averageRating}
+                  stroke="#64748b"
+                  strokeDasharray="5 4"
                 />
+                <Tooltip formatter={(value) => Number(value).toFixed(1)} />
                 <Line
-                  dataKey="score"
-                  name="Opponents beaten"
+                  dataKey="calderRating"
+                  name="Calder rating"
                   type="linear"
                   stroke="#0f766e"
                   strokeWidth={2.5}
@@ -222,14 +218,16 @@ export function DraftCareer({
           </div>
           <p className="sr-only">
             {trend
-              .map((point) => point.year + " · " + point.score.toFixed(1) + "%")
+              .map(
+                (point) => point.year + " · " + point.calderRating.toFixed(1),
+              )
               .join(", ")}
           </p>
           {career.form && (
             <p className="mt-2 text-xs leading-5 text-slate-600">
-              Last three ranked drafts averaged{" "}
-              <strong>{career.form.recent.toFixed(1)}%</strong>, compared with{" "}
-              <strong>{career.form.earlier.toFixed(1)}%</strong> across the
+              Last three Calder ratings averaged{" "}
+              <strong>{career.form.recent.toFixed(1)}</strong>, compared with{" "}
+              <strong>{career.form.earlier.toFixed(1)}</strong> across the
               previous {career.form.earlierCount}.
             </p>
           )}
