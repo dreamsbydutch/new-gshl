@@ -7,7 +7,7 @@ import {
   draftReviewOptions,
   draftNeighbors,
   draftStandings,
-  matchesDraftPick,
+  withCalderBars,
 } from "@gshl-utils/features/draft-comparison";
 import { useDraftPicksByTeams } from "../main/useDraftPick";
 import { usePlayersByIds } from "../main/usePlayer";
@@ -21,9 +21,7 @@ export function useOwnerDraftReport(
   seasons: Season[],
   currentSeasonId?: string,
 ) {
-  const [search, setSearch] = useState("");
   const [seasonId, selectSeason] = useState<string | null>(null);
-  const [filter, setFilter] = useState("all");
   const includeCareer = view === "draft";
   const bySeason = view === "draftSeasons";
   const history = useDraftPicksByTeams(
@@ -55,8 +53,6 @@ export function useOwnerDraftReport(
       : undefined);
   const picks = data?.picks ?? [];
   const selections = picks.filter((pick) => pick.playerId && !pick.signing);
-  const graded = selections.filter((pick) => pick.surplus !== null);
-  const hits = graded.filter((pick) => pick.surplus! > 0);
   const leaderboard = draftStandings(data?.seasons ?? [], teams);
   const players = usePlayersByIds(
     history.data.flatMap((pick) =>
@@ -76,45 +72,20 @@ export function useOwnerDraftReport(
   return {
     ...query,
     isLoading: waiting || query.isLoading,
-    results,
+    results: withCalderBars(results),
     reviewSeasons: drafts,
     maxPicks: Math.max(1, ...results.map((entry) => entry.pickCount)),
     leaderboard,
     owner: leaderboard.find((entry) => entry.id === ownerId),
-    search,
-    setSearch,
     data,
     pendingSeasonId: query.isLoading ? requestedId : null,
     selectSeason: (id: string) => {
       if (query.data) setPrevious({ ownerId, data: query.data });
       selectSeason(id);
-      setFilter("all");
-      setSearch("");
     },
-    filter,
-    setFilter,
     selections,
-    graded,
-    hits,
-    positions: [...new Set(selections.map((pick) => pick.position))].map(
-      (position) => ({
-        position,
-        count: selections.filter((pick) => pick.position === position).length,
-      }),
-    ),
     career,
     ...neighbors,
-    averageSurplus: graded.length
-      ? graded.reduce((sum, pick) => sum + pick.surplus!, 0) / graded.length
-      : null,
     season: data?.seasons.find((season) => season.id === data.selectedSeasonId),
-    visiblePicks: selections.filter(
-      (pick) =>
-        matchesDraftPick(pick, search) &&
-        (filter === "all" ||
-          (filter === "hits"
-            ? (pick.surplus ?? 0) > 0
-            : (pick.surplus ?? 0) < 0)),
-    ),
   };
 }

@@ -1,8 +1,36 @@
-﻿import type {
-  DraftHistoryPick,
-  DraftHistorySeason,
-} from "../../types/draft-history";
+﻿import type { DraftHistorySeason } from "../../types/draft-history";
 import type { DraftPick, GSHLTeam } from "../../types/database";
+
+const ordinal = new Intl.PluralRules("en", { type: "ordinal" });
+
+export function draftFinish(rank: number | null) {
+  if (!rank || rank < 1) return "—";
+  const suffixes: Record<string, string> = { one: "st", two: "nd", few: "rd" };
+  return rank + (suffixes[ordinal.select(rank)] ?? "th");
+}
+
+export function withCalderBars<T extends { calderRating: number | null }>(
+  rows: readonly T[],
+) {
+  const ratings = rows.map((row) => row.calderRating ?? 0);
+  const min = Math.min(0, ...ratings);
+  const max = Math.max(0, ...ratings);
+  const span = max - min || 1;
+  return rows.map((row) => {
+    const rating = row.calderRating;
+    return {
+      ...row,
+      bar:
+        rating === null
+          ? null
+          : {
+              left: ((Math.min(0, rating) - min) / span) * 100,
+              width: (Math.abs(rating) / span) * 100,
+              zero: (-min / span) * 100,
+            },
+    };
+  });
+}
 
 export function draftedSeasons<T extends { id: string; year: number }>(
   seasons: readonly T[],
@@ -33,17 +61,6 @@ export function draftReviewOptions<T extends { id: string }>(
       drafts[0]?.id,
     pastDrafts: drafts.filter((entry) => entry.id !== currentId),
   };
-}
-
-export function matchesDraftPick(
-  pick: Pick<DraftHistoryPick, "name" | "pick" | "round">,
-  search: string,
-) {
-  const term = search.trim().toLowerCase();
-  if (/^#?\d+$/.test(term)) return pick.pick === Number(term.replace("#", ""));
-  const round = /^(?:r|round)\s*(\d+)$/.exec(term);
-  if (round) return Number(pick.round) === Number(round[1]);
-  return pick.name.toLowerCase().includes(term);
 }
 
 type OwnerTeam = Pick<

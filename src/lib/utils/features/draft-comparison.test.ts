@@ -3,11 +3,45 @@ import test from "node:test";
 import {
   careerDraftProfile,
   draftedSeasons,
+  draftFinish,
   draftReviewOptions,
   draftNeighbors,
   draftStandings,
-  matchesDraftPick,
+  withCalderBars,
 } from "./draft-comparison";
+
+void test("draft finishes use ordinal labels including the teens", () => {
+  assert.deepEqual([1, 2, 3, 7, 11, 12, 13, 21, null].map(draftFinish), [
+    "1st",
+    "2nd",
+    "3rd",
+    "7th",
+    "11th",
+    "12th",
+    "13th",
+    "21st",
+    "—",
+  ]);
+});
+
+void test("Calder bars share a zero baseline and distinguish zero from missing ratings", () => {
+  const bars = (...ratings: (number | null)[]) =>
+    withCalderBars(ratings.map((calderRating) => ({ calderRating }))).map(
+      (row) => row.bar,
+    );
+  assert.deepEqual(
+    bars(20, 40).map((bar) => bar?.width),
+    [50, 100],
+  );
+  assert.deepEqual(bars(-10, 0, 30, null), [
+    { left: 0, width: 25, zero: 25 },
+    { left: 25, width: 0, zero: 25 },
+    { left: 25, width: 75, zero: 25 },
+    null,
+  ]);
+  assert.equal(bars(0)[0]?.width, 0);
+  assert.deepEqual(bars(null), [null]);
+});
 
 void test("review prefers the current draft but history always excludes it", () => {
   const drafts = [{ id: "next" }, { id: "current" }, { id: "old" }];
@@ -91,14 +125,6 @@ void test("season controls skip gaps and stop at the ends", () => {
     older: undefined,
     newer: undefined,
   });
-});
-
-void test("search distinguishes overall pick numbers from rounds and player names", () => {
-  const pick = { name: "Jack Hughes", round: "2", pick: 21 };
-  for (const term of ["#21", "21", "R2", "round 2", " HUGH "])
-    assert.ok(matchesDraftPick(pick, term));
-  for (const term of ["2", "#1", "R21", "smith"])
-    assert.equal(matchesDraftPick(pick, term), false);
 });
 
 void test("weights finished drafts equally across league sizes, follows owners and shares ties", () => {

@@ -2,9 +2,10 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Trophy } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AWARD_CATALOG_BY_KEY } from "@gshl-lib/config/awards";
 import { AwardsList } from "@gshl-utils/domain/constants";
+import { draftFinish } from "@gshl-utils/features/draft-comparison";
 import { DraftComparison, DraftCareer } from "./DraftComparison";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type { TeamDraftPickHistoryProps } from "@gshl-types";
@@ -34,35 +35,40 @@ function CalderFinish({
   const [failed, setFailed] = useState(false);
   if (winner) {
     const trophy = AWARD_CATALOG_BY_KEY.get(AwardsList.CALDER)?.imageUrl;
-    return trophy && !failed ? (
-      <Image
-        src={trophy}
-        alt="Calder Trophy winner"
-        title="Calder Trophy winner"
-        width={40}
-        height={40}
-        className="mx-auto h-10 w-10 object-contain"
-        onError={() => setFailed(true)}
-      />
-    ) : (
-      <span className="font-semibold text-amber-900">Winner</span>
-    );
-  }
-  if (rank === 2 || rank === 3) {
-    const label =
-      rank === 2 ? "2nd place, silver medal" : "3rd place, bronze medal";
     return (
-      <span
-        role="img"
-        aria-label={label}
-        title={label}
-        className="inline-block w-10 text-center text-base leading-none"
-      >
-        {rank === 2 ? "🥈" : "🥉"}
+      <span className="inline-flex flex-col items-center py-1 font-semibold">
+        {trophy && !failed && (
+          <Image
+            src={trophy}
+            alt="Calder Trophy winner"
+            title="Calder Trophy winner"
+            width={40}
+            height={40}
+            className="mx-auto h-10 w-10 object-contain"
+            onError={() => setFailed(true)}
+          />
+        )}
+        1st
       </span>
     );
   }
-  return rank ? "#" + rank : "—";
+  if (rank === 2 || rank === 3) {
+    const label = rank === 2 ? "Silver medal" : "Bronze medal";
+    return (
+      <span className="inline-flex flex-col items-center gap-0.5 py-1">
+        <span
+          role="img"
+          aria-label={label}
+          title={label}
+          className="text-base leading-none"
+        >
+          {rank === 2 ? "🥈" : "🥉"}
+        </span>
+        {draftFinish(rank)}
+      </span>
+    );
+  }
+  return draftFinish(rank);
 }
 
 function ColumnLabel({ label }: { label: string }) {
@@ -96,7 +102,7 @@ function RosterDays({
   );
 }
 const selectClassName =
-  "h-9 rounded-md border border-slate-300 bg-white px-2.5 pr-7 text-xs font-semibold text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1";
+  "h-9 min-w-0 rounded-md border border-slate-300 bg-white px-2 text-xs font-semibold text-slate-800 outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1";
 
 export function TeamDraftPickHistory({
   view,
@@ -146,14 +152,8 @@ export function TeamDraftPickHistory({
         aria-label="Season review"
         className="scroll-mt-36 space-y-3 rounded-xl border border-slate-200 bg-white p-3 sm:p-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight">Season review</h2>
-            {!season.complete && (
-              <span className="text-xs text-slate-500">Season in progress</span>
-            )}
-          </div>
-          <div className="flex items-center gap-1">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1">
             <button
               type="button"
               aria-label="Previous season"
@@ -189,97 +189,29 @@ export function TeamDraftPickHistory({
               <ChevronRight size={18} />
             </button>
           </div>
-        </div>
-
-        <div role="status" className="sr-only">
-          {report.isLoading ? "Loading selected draft" : season.name + " draft"}
-        </div>
-        <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-slate-200 sm:grid-cols-4">
-          <div className="bg-slate-900 px-3 py-2 text-white">
-            <dt className="text-xs text-slate-300">Calder finish</dt>
-            <dd className="flex items-center gap-1 text-lg font-bold">
-              {season.winner ? (
-                <>
-                  <Trophy size={16} className="text-amber-300" aria-hidden />
-                  Winner
-                </>
-              ) : season.calderRank ? (
-                "#" + season.calderRank
-              ) : (
-                "Unranked"
-              )}
-            </dd>
-          </div>
-          {[
-            ["Selections", report.selections.length],
-            ["Calder rating", number(season.calderRating)],
-            ["Team rating", number(season.teamRating)],
-          ].map(([label, value]) => (
-            <div key={label} className="bg-slate-50 px-3 py-2">
-              <dt className="text-xs text-slate-600">{label}</dt>
-              <dd className="text-lg font-bold tabular-nums">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          {report.positions.map(({ position, count }) => (
-            <span
-              key={position}
-              className="rounded bg-slate-100 px-2 py-1 font-semibold"
-            >
-              {position} {count}
-            </span>
-          ))}
-          {report.graded.length > 0 && (
-            <span className="text-slate-600">
-              {report.hits.length}/{report.graded.length} above slot &middot;{" "}
-              {signed(report.averageSurplus)} avg.
-            </span>
-          )}
-          {report.isLoading && <span>Loading draft...</span>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="search"
-            className={selectClassName + " min-w-0 flex-1 sm:max-w-xs"}
-            aria-label="Find a player, overall pick or round"
-            placeholder="Player, #21 or R2"
-            value={report.search}
-            onChange={(event) => report.setSearch(event.target.value)}
-          />
-          {report.graded.length > 0 && (
-            <label>
-              <span className="sr-only">Filter draft picks</span>
-              <select
-                className={selectClassName}
-                value={report.filter}
-                onChange={(event) => report.setFilter(event.target.value)}
-              >
-                <option value="all">All picks</option>
-                {report.graded.length > 0 && (
-                  <option value="hits">Above slot</option>
-                )}
-                {report.graded.length > 0 && (
-                  <option value="misses">Below slot</option>
-                )}
-              </select>
-            </label>
-          )}
           <button
             type="button"
             aria-pressed={expanded}
             onClick={() => setExpanded(!expanded)}
-            className="rounded-md border px-3 py-2 text-xs font-semibold hover:bg-slate-50"
+            className="h-9 shrink-0 rounded-md border px-2 text-xs font-semibold hover:bg-slate-50 sm:px-3"
           >
             {expanded ? "Compact view" : "Full stats"}
           </button>
+        </div>
+        <div
+          role="status"
+          className={report.isLoading ? "text-xs text-slate-500" : "sr-only"}
+        >
+          {report.isLoading
+            ? "Loading selected draft..."
+            : season.name + " draft"}
         </div>
         {!expanded ? (
           <ul
             aria-label="Draft selections"
             className="grid gap-x-5 text-xs sm:grid-cols-2"
           >
-            {report.visiblePicks.map((pick) => (
+            {report.selections.map((pick) => (
               <li
                 key={pick.id}
                 className="flex min-w-0 items-center gap-2 border-t border-slate-100 py-1.5"
@@ -353,7 +285,7 @@ export function TeamDraftPickHistory({
                   </tr>
                 </thead>
                 <tbody>
-                  {report.visiblePicks.map((pick, index) => {
+                  {report.selections.map((pick, index) => {
                     const rowBg = index % 2 === 0 ? "bg-white" : "bg-gray-100";
                     return (
                       <tr key={pick.id} className={rowBg}>
@@ -421,11 +353,9 @@ export function TeamDraftPickHistory({
             </TableViewport>
           </>
         )}
-        {!report.visiblePicks.length && (
+        {!report.selections.length && (
           <p className="py-4 text-center text-sm text-muted-foreground">
-            {report.selections.length
-              ? "No picks match this view."
-              : "No players selected in this draft."}
+            No players selected in this draft.
           </p>
         )}
       </section>
@@ -452,16 +382,14 @@ export function TeamDraftPickHistory({
               <th scope="col" className="py-2 pl-3 text-left">
                 Season
               </th>
-              <th scope="col" className="px-1">
-                Picks
-              </th>
-              <th scope="col" className="px-1">
-                Calder
-                <br />
-                rating
-              </th>
               <th scope="col" className="w-16 text-center">
                 Finish
+              </th>
+              <th scope="col" className="w-2/5 px-2">
+                Calder rating
+              </th>
+              <th scope="col" className="pl-1 pr-3">
+                Picks
               </th>
             </tr>
           </thead>
@@ -503,7 +431,40 @@ export function TeamDraftPickHistory({
                       )}
                     </button>
                   </th>
-                  <td className="px-1">
+                  <td className="text-center">
+                    <CalderFinish
+                      winner={entry.winner}
+                      rank={entry.calderRank}
+                    />
+                  </td>
+                  <td className="px-2">
+                    <div className="flex items-center justify-end gap-1.5 sm:gap-3">
+                      {entry.bar && (
+                        <span
+                          aria-hidden
+                          className="relative h-2 flex-1 overflow-hidden rounded-full bg-slate-200"
+                        >
+                          <span
+                            className={`absolute inset-y-0 rounded-full ${(entry.calderRating ?? 0) < 0 ? "bg-rose-500" : "bg-sky-600"}`}
+                            style={{
+                              left: entry.bar.left + "%",
+                              width: entry.bar.width + "%",
+                            }}
+                          />
+                          {entry.bar.zero > 0 && entry.bar.zero < 100 && (
+                            <span
+                              className="absolute inset-y-0 w-px bg-slate-600"
+                              style={{ left: entry.bar.zero + "%" }}
+                            />
+                          )}
+                        </span>
+                      )}
+                      <span className="w-11 shrink-0">
+                        {number(entry.calderRating)}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="pl-1 pr-3">
                     <div className="flex items-center justify-end gap-2">
                       <span
                         aria-hidden
@@ -519,13 +480,6 @@ export function TeamDraftPickHistory({
                       </span>
                       <span className="w-5">{entry.pickCount}</span>
                     </div>
-                  </td>
-                  <td className="px-1">{number(entry.calderRating)}</td>
-                  <td className="text-center">
-                    <CalderFinish
-                      winner={entry.winner}
-                      rank={entry.calderRank}
-                    />
                   </td>
                 </tr>
               );
