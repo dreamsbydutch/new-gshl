@@ -6,12 +6,20 @@ import {
   draftedSeasons,
   draftReviewOptions,
   draftNeighbors,
+  draftSeasonStats,
   draftStandings,
-  withCalderBars,
+  calderScale,
+  calderBarWidth,
 } from "@gshl-utils/features/draft-comparison";
 import { useDraftPicksByTeams } from "../main/useDraftPick";
 import { usePlayersByIds } from "../main/usePlayer";
-import { useOwnerDraftHistory } from "../main/useOwnerDraftHistory";
+import {
+  useLeagueDraftRatings,
+  useOwnerDraftHistory,
+} from "../main/useOwnerDraftHistory";
+import { leagueDay } from "@gshl-utils/core/league-day";
+import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
+import { usePlayerTotalsByPlayers } from "../main/usePlayerStats";
 
 export function useOwnerDraftReport(
   ownerId: string | null | undefined,
@@ -19,7 +27,8 @@ export function useOwnerDraftReport(
   teams: GSHLTeam[],
   view: TeamDraftView,
   seasons: Season[],
-  currentSeasonId?: string,
+  currentSeasonId: string | undefined,
+  expanded: boolean,
 ) {
   const [seasonId, selectSeason] = useState<string | null>(null);
   const includeCareer = view === "draft";
@@ -53,6 +62,20 @@ export function useOwnerDraftReport(
       : undefined);
   const picks = data?.picks ?? [];
   const selections = picks.filter((pick) => pick.playerId && !pick.signing);
+  const selectedSeason = seasons.find(
+    (entry) => entry.id === data?.selectedSeasonId,
+  );
+  const categories =
+    bySeason && expanded ? (selectedSeason?.categories ?? []) : [];
+  const totals = usePlayerTotalsByPlayers(
+    selections.flatMap((pick) => (pick.playerId ? [pick.playerId] : [])),
+    categories.length > 0,
+  );
+  const stats = draftSeasonStats(
+    data?.selectedSeasonId ?? null,
+    categories,
+    totals.data,
+  );
   const leaderboard = draftStandings(data?.seasons ?? [], teams);
   const players = usePlayersByIds(
     history.data.flatMap((pick) =>
@@ -69,10 +92,26 @@ export function useOwnerDraftReport(
     return entry ? [{ ...entry, pickCount }] : [];
   });
   const neighbors = draftNeighbors(drafts, data?.selectedSeasonId ?? "");
+  const today = leagueDay();
+  const leagueRatings = useLeagueDraftRatings(
+    bySeason && results.length
+      ? seasons
+          .filter((entry) => {
+            const start = normalizeDateOnlyValue(entry.startDate);
+            return !entry.nhlOnly && start && start <= today;
+          })
+          .map((entry) => entry.id)
+      : [],
+  );
+  const scale = calderScale(leagueRatings);
   return {
     ...query,
     isLoading: waiting || query.isLoading,
-    results: withCalderBars(results),
+    scale,
+    results: results.map((entry) => ({
+      ...entry,
+      barWidth: calderBarWidth(entry.calderRating, scale),
+    })),
     reviewSeasons: drafts,
     maxPicks: Math.max(1, ...results.map((entry) => entry.pickCount)),
     leaderboard,
@@ -84,6 +123,8 @@ export function useOwnerDraftReport(
       selectSeason(id);
     },
     selections,
+    stats,
+    statsLoading: totals.isLoading,
     career,
     ...neighbors,
     season: data?.seasons.find((season) => season.id === data.selectedSeasonId),

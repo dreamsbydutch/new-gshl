@@ -1,5 +1,44 @@
 ﻿import type { DraftHistorySeason } from "../../types/draft-history";
-import type { DraftPick, GSHLTeam } from "../../types/database";
+import type {
+  TeamSeasonStatLine,
+  DraftPick,
+  GSHLTeam,
+  PlayerTotalStatLine,
+} from "../../types/database";
+import type { PlayerStatCategoryKey } from "../../types/matchup";
+import { draftNumber } from "./draft-history";
+import { playerSeasonColumns } from "./player-game-log";
+import { formatPlayerProfileStat } from "./player-profile";
+
+export function draftSeasonStats(
+  seasonId: string | null,
+  categories: readonly string[],
+  totals: readonly (Pick<
+    PlayerTotalStatLine,
+    "playerId" | "seasonId" | "seasonType" | "posGroup"
+  > &
+    Partial<Pick<PlayerTotalStatLine, PlayerStatCategoryKey>>)[],
+) {
+  const columns = [false, true].flatMap((goalie) =>
+    playerSeasonColumns(categories, goalie).map((column) => ({
+      ...column,
+      goalie,
+    })),
+  );
+  const byPlayer = new Map<string, string[]>();
+  for (const row of totals) {
+    if (row.seasonId !== seasonId || row.seasonType !== "RS") continue;
+    byPlayer.set(
+      row.playerId,
+      columns.map((column) =>
+        column.goalie === (row.posGroup === "G")
+          ? formatPlayerProfileStat(row[column.field], column.precision)
+          : "—",
+      ),
+    );
+  }
+  return { columns, byPlayer };
+}
 
 const ordinal = new Intl.PluralRules("en", { type: "ordinal" });
 
@@ -9,27 +48,34 @@ export function draftFinish(rank: number | null) {
   return rank + (suffixes[ordinal.select(rank)] ?? "th");
 }
 
-export function withCalderBars<T extends { calderRating: number | null }>(
-  rows: readonly T[],
+export function calderScale(
+  rows: readonly Pick<TeamSeasonStatLine, "seasonId" | "calderRating">[],
 ) {
-  const ratings = rows.map((row) => row.calderRating ?? 0);
-  const min = Math.min(0, ...ratings);
-  const max = Math.max(0, ...ratings);
-  const span = max - min || 1;
-  return rows.map((row) => {
-    const rating = row.calderRating;
-    return {
-      ...row,
-      bar:
-        rating === null
-          ? null
-          : {
-              left: ((Math.min(0, rating) - min) / span) * 100,
-              width: (Math.abs(rating) / span) * 100,
-              zero: (-min / span) * 100,
-            },
-    };
+  // As in ownerDraftHistory, an all-zero season has no ratings yet.
+  const ratedSeasons = new Set(
+    rows
+      .filter((row) => (draftNumber(row.calderRating) ?? 0) !== 0)
+      .map((row) => row.seasonId),
+  );
+  const ratings = rows.flatMap((row) => {
+    const rating = draftNumber(row.calderRating);
+    return rating !== null && ratedSeasons.has(row.seasonId) ? [rating] : [];
   });
+  return ratings.length
+    ? { min: Math.min(...ratings), max: Math.max(...ratings) }
+    : null;
+}
+
+export function calderBarWidth(
+  rating: number | null,
+  scale: ReturnType<typeof calderScale>,
+) {
+  if (rating === null || !scale) return null;
+  if (scale.min === scale.max) return 50;
+  return Math.max(
+    0,
+    Math.min(100, (100 * (rating - scale.min)) / (scale.max - scale.min)),
+  );
 }
 
 export function draftedSeasons<T extends { id: string; year: number }>(

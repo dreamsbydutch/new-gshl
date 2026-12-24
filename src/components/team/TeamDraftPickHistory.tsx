@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AWARD_CATALOG_BY_KEY } from "@gshl-lib/config/awards";
 import { AwardsList } from "@gshl-utils/domain/constants";
+import { statGroup } from "@gshl-utils/features/stat-sections";
 import { draftFinish } from "@gshl-utils/features/draft-comparison";
 import { DraftComparison, DraftCareer } from "./DraftComparison";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
@@ -18,8 +19,6 @@ import { compactGshlPerformanceRating } from "../../lib/utils/domain/gshl-perfor
 
 const number = (value: number | null | undefined) =>
   value == null ? "-" : value.toFixed(1);
-const signed = (value: number | null) =>
-  value === null ? "-" : `${value > 0 ? "+" : ""}${value.toFixed(1)}`;
 const rosterStatus = (label: string, date: string | null) =>
   label === "Roster history incomplete"
     ? "-"
@@ -71,18 +70,6 @@ function CalderFinish({
   return draftFinish(rank);
 }
 
-function ColumnLabel({ label }: { label: string }) {
-  return label === "Team usage" || label === "League usage" ? (
-    <>
-      {label.split(" ")[0]}
-      <br />
-      usage
-    </>
-  ) : (
-    label
-  );
-}
-
 function RosterDays({
   days,
   percent,
@@ -120,6 +107,7 @@ export function TeamDraftPickHistory({
     view,
     seasons,
     currentSeasonId,
+    expanded,
   );
   if (report.isLoading && !report.data) return <DraftPickListSkeleton />;
   const { data, season } = report;
@@ -206,108 +194,100 @@ export function TeamDraftPickHistory({
             ? "Loading selected draft..."
             : season.name + " draft"}
         </div>
-        {!expanded ? (
-          <ul
-            aria-label="Draft selections"
-            className="grid gap-x-5 text-xs sm:grid-cols-2"
-          >
-            {report.selections.map((pick) => (
-              <li
-                key={pick.id}
-                className="flex min-w-0 items-center gap-2 border-t border-slate-100 py-1.5"
-              >
-                <span className="w-20 shrink-0 tabular-nums text-slate-500">
-                  R{pick.round} ·{" "}
-                  <strong className="text-slate-800">
-                    #{pick.pick ?? "—"}
-                  </strong>
-                </span>
-                <PlayerProfileTrigger
-                  playerId={pick.playerId}
-                  name={pick.name}
-                />
-                <span className="ml-auto rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">
-                  {pick.position}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <>
-            {contributionRatings && (
-              <p className="text-xs text-slate-500">
-                Slot grades are unavailable on the 0–100 performance scale.
-              </p>
-            )}
-            <TableViewport
-              ariaLabel="Draft pick results"
-              viewportClassName="rounded-none border-0"
-              scrollHint="Scroll for complete draft results"
-            >
-              <table className="w-full whitespace-nowrap text-right text-xs">
-                <caption className="sr-only">
-                  Draft outcomes for {season?.name}; ratings cover the regular
-                  season. Team usage covers regular-season roster days. League
-                  usage and roster status include the playoffs.
-                </caption>
-                <thead className="[&_th]:align-bottom">
-                  <tr className="bg-gray-800 text-gray-200">
-                    <th
-                      scope="col"
-                      className="sticky left-0 z-30 bg-gray-800 px-2 py-1 text-left font-normal"
-                    >
-                      Player / pick
-                    </th>
-                    {(
-                      [
-                        ["Slot value"],
-                        [
-                          contributionRatings ? "Rating / 100" : "Overall",
-                          "rating",
-                        ],
-                        ["Team usage", "usage"],
-                        ["League usage", "usage"],
-                        ["Over slot"],
-                      ] as const
-                    ).map(([label, group]) => (
-                      <th
-                        data-stat-group={group}
-                        key={label}
-                        scope="col"
-                        className="px-2 py-1 font-normal"
-                      >
-                        <ColumnLabel label={label} />
-                      </th>
-                    ))}
-                    <th scope="col" className="px-2 py-1 text-left font-normal">
+        <TableViewport
+          ariaLabel="Draft selections"
+          className="w-full [&_table]:!min-w-full"
+          viewportClassName="rounded-none border-0"
+          scrollHint="Scroll for all draft stats"
+        >
+          <table className="whitespace-nowrap text-right text-xs tabular-nums">
+            <caption className="sr-only">
+              {season.name} draft selections. Ratings and category totals cover
+              the regular season. Team usage shows days on the drafting team and
+              the percentage of the regular season.
+            </caption>
+            <thead className="border-y border-slate-200 bg-slate-50 text-slate-600">
+              <tr>
+                <th scope="col" className="w-20 px-2 py-2 text-left">
+                  Pick
+                </th>
+                <th
+                  scope="col"
+                  className="sticky left-0 z-10 bg-slate-50 px-2 py-2 text-left"
+                >
+                  Player
+                </th>
+                <th scope="col" className="w-12 px-2 py-2 text-center">
+                  Pos
+                </th>
+                {expanded && (
+                  <>
+                    <th scope="col" className="px-2 py-2 text-left">
                       Roster status
                     </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {report.selections.map((pick, index) => {
-                    const rowBg = index % 2 === 0 ? "bg-white" : "bg-gray-100";
-                    return (
-                      <tr key={pick.id} className={rowBg}>
-                        <th
-                          scope="row"
-                          className={`sticky left-0 z-20 px-2 py-1 text-left font-normal ${rowBg}`}
-                        >
-                          <PlayerProfileTrigger
-                            playerId={pick.playerId}
-                            name={pick.name}
-                          />
-                          <span className="text-[11px] text-slate-500">
-                            {`R${pick.round} / #${pick.pick ?? "-"}`} /{" "}
-                            {pick.position}
-                          </span>
-                        </th>
-                        <td className="px-2 py-1 tabular-nums">
-                          {number(pick.expectedRating)}
+                    <th
+                      scope="col"
+                      data-stat-group="rating"
+                      className="px-2 py-2"
+                    >
+                      {contributionRatings ? "Rating / 100" : "Rating"}
+                    </th>
+                    <th
+                      scope="col"
+                      data-stat-group="usage"
+                      className="px-2 py-2"
+                    >
+                      Team usage
+                    </th>
+                    {report.stats.columns.map((column) => (
+                      <th
+                        scope="col"
+                        key={column.field}
+                        data-stat-group={statGroup(column.field)}
+                        className="px-2 py-2"
+                      >
+                        {column.label}
+                      </th>
+                    ))}
+                  </>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {report.selections.map((pick) => {
+                const values = pick.playerId
+                  ? report.stats.byPlayer.get(pick.playerId)
+                  : undefined;
+                return (
+                  <tr key={pick.id} className="group hover:bg-slate-50">
+                    <td className="px-2 py-1.5 text-left text-slate-500">
+                      R{pick.round} ·{" "}
+                      <strong className="text-slate-800">
+                        #{pick.pick ?? "—"}
+                      </strong>
+                    </td>
+                    <th
+                      scope="row"
+                      className="sticky left-0 z-10 bg-white px-2 py-1.5 text-left font-normal group-hover:bg-slate-50"
+                    >
+                      <PlayerProfileTrigger
+                        playerId={pick.playerId}
+                        name={pick.name}
+                      />
+                    </th>
+                    <td className="px-2 py-1.5 text-center">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">
+                        {pick.position}
+                      </span>
+                    </td>
+                    {expanded && (
+                      <>
+                        <td className="px-2 py-1.5 text-left text-slate-600">
+                          {rosterStatus(pick.outcome.label, pick.outcome.date)}
                         </td>
                         <td
                           data-stat-group="rating"
-                          className="px-2 py-1 tabular-nums"
+                          className="px-2 py-1.5 font-semibold"
                         >
                           {number(
                             isCategoryImpactRating(pick.ratingVersion)
@@ -319,39 +299,35 @@ export function TeamDraftPickHistory({
                               : pick.overallRating,
                           )}
                         </td>
-                        <td
-                          data-stat-group="usage"
-                          className="px-2 py-1 tabular-nums"
-                        >
+                        <td data-stat-group="usage" className="px-2 py-1.5">
                           <RosterDays
                             days={pick.days}
                             percent={pick.teamDaysPercent}
                           />
                         </td>
-                        <td
-                          data-stat-group="usage"
-                          className="px-2 py-1 tabular-nums"
-                        >
-                          <RosterDays
-                            days={pick.usageDays}
-                            percent={pick.usagePercent}
-                          />
-                        </td>
-                        <td
-                          className={`px-2 py-1 tabular-nums ${(pick.surplus ?? 0) > 0 ? "text-emerald-700" : (pick.surplus ?? 0) < 0 ? "text-rose-700" : "text-slate-500"}`}
-                        >
-                          {signed(pick.surplus)}
-                        </td>
-                        <td className="whitespace-nowrap px-2 py-1 text-left text-[11px] text-slate-500">
-                          {rosterStatus(pick.outcome.label, pick.outcome.date)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </TableViewport>
-          </>
+                        {report.stats.columns.map((column, index) => (
+                          <td
+                            key={column.field}
+                            data-stat-group={statGroup(column.field)}
+                            className="px-2 py-1.5"
+                          >
+                            {report.statsLoading
+                              ? "…"
+                              : (values?.[index] ?? "—")}
+                          </td>
+                        ))}
+                      </>
+                    )}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </TableViewport>
+        {expanded && report.statsLoading && (
+          <p role="status" className="text-xs text-slate-500">
+            Loading season stats…
+          </p>
         )}
         {!report.selections.length && (
           <p className="py-4 text-center text-sm text-muted-foreground">
@@ -375,7 +351,8 @@ export function TeamDraftPickHistory({
         <table className="w-full text-right text-xs tabular-nums sm:text-sm">
           <caption className="sr-only">
             Select a season to review its picks. Ratings and Calder finishes are
-            provisional for seasons in progress.
+            provisional for seasons in progress. Bars span the all-time league
+            low to high.
           </caption>
           <thead className="border-y bg-slate-50 text-slate-600">
             <tr>
@@ -439,24 +416,23 @@ export function TeamDraftPickHistory({
                   </td>
                   <td className="px-2">
                     <div className="flex items-center justify-end gap-1.5 sm:gap-3">
-                      {entry.bar && (
+                      {entry.barWidth !== null && (
                         <span
                           aria-hidden
-                          className="relative h-2 flex-1 overflow-hidden rounded-full bg-slate-200"
+                          className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200"
+                          title={
+                            report.scale
+                              ? "All-time league range: " +
+                                number(report.scale.min) +
+                                " to " +
+                                number(report.scale.max)
+                              : undefined
+                          }
                         >
                           <span
-                            className={`absolute inset-y-0 rounded-full ${(entry.calderRating ?? 0) < 0 ? "bg-rose-500" : "bg-sky-600"}`}
-                            style={{
-                              left: entry.bar.left + "%",
-                              width: entry.bar.width + "%",
-                            }}
+                            className="block h-full rounded-full bg-sky-600"
+                            style={{ width: entry.barWidth + "%" }}
                           />
-                          {entry.bar.zero > 0 && entry.bar.zero < 100 && (
-                            <span
-                              className="absolute inset-y-0 w-px bg-slate-600"
-                              style={{ left: entry.bar.zero + "%" }}
-                            />
-                          )}
                         </span>
                       )}
                       <span className="w-11 shrink-0">

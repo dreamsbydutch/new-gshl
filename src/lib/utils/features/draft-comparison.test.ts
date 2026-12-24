@@ -6,9 +6,59 @@ import {
   draftFinish,
   draftReviewOptions,
   draftNeighbors,
+  draftSeasonStats,
   draftStandings,
-  withCalderBars,
+  calderScale,
+  calderBarWidth,
 } from "./draft-comparison";
+
+void test("draft stats use only the selected regular season and its skater and goalie categories", () => {
+  const skater = {
+    playerId: "a",
+    posGroup: "F",
+    seasonId: "old",
+    seasonType: "RS",
+    G: "0",
+    PM: "-4",
+    P: "17",
+    W: "0",
+  } as const;
+  const stats = draftSeasonStats(
+    "old",
+    ["G", "+/-", "PIM", "W", "GAA", "SV%"],
+    [
+      skater,
+      { ...skater, seasonType: "PO", G: "2" },
+      { ...skater, seasonId: "new", G: "8" },
+      {
+        ...skater,
+        playerId: "b",
+        posGroup: "G",
+        W: "12",
+        GAA: "2.5",
+        SVP: "0.91",
+      },
+    ],
+  );
+  assert.deepEqual(
+    stats.columns.map((column) => column.label),
+    ["G", "+/-", "PIM", "W", "GAA", "SV%"],
+  );
+  assert.deepEqual(stats.byPlayer.get("a"), ["0", "-4", "—", "—", "—", "—"]);
+  assert.deepEqual(stats.byPlayer.get("b"), [
+    "—",
+    "—",
+    "—",
+    "12",
+    "2.50",
+    "0.910",
+  ]);
+  assert.equal(stats.byPlayer.has("missing"), false);
+  assert.deepEqual(
+    draftSeasonStats("new", ["P"], []).columns.map((column) => column.field),
+    ["P"],
+  );
+});
 
 void test("draft finishes use ordinal labels including the teens", () => {
   assert.deepEqual([1, 2, 3, 7, 11, 12, 13, 21, null].map(draftFinish), [
@@ -24,23 +74,27 @@ void test("draft finishes use ordinal labels including the teens", () => {
   ]);
 });
 
-void test("Calder bars share a zero baseline and distinguish zero from missing ratings", () => {
-  const bars = (...ratings: (number | null)[]) =>
-    withCalderBars(ratings.map((calderRating) => ({ calderRating }))).map(
-      (row) => row.bar,
-    );
-  assert.deepEqual(
-    bars(20, 40).map((bar) => bar?.width),
-    [50, 100],
-  );
-  assert.deepEqual(bars(-10, 0, 30, null), [
-    { left: 0, width: 25, zero: 25 },
-    { left: 25, width: 0, zero: 25 },
-    { left: 25, width: 75, zero: 25 },
-    null,
+void test("Calder bars use league records across years and ignore unrated seasons", () => {
+  const scale = calderScale([
+    { seasonId: "early", calderRating: 20 },
+    { seasonId: "late", calderRating: 100 },
+    { seasonId: "late", calderRating: null },
+    { seasonId: "empty", calderRating: 0 },
   ]);
-  assert.equal(bars(0)[0]?.width, 0);
-  assert.deepEqual(bars(null), [null]);
+  assert.deepEqual(scale, { min: 20, max: 100 });
+  assert.deepEqual(
+    [20, 40, 100, null].map((value) => calderBarWidth(value, scale)),
+    [0, 25, 100, null],
+  );
+  assert.equal(calderBarWidth(0, { min: -10, max: 30 }), 25);
+  assert.equal(calderBarWidth(10, { min: 10, max: 10 }), 50);
+  assert.equal(calderScale([]), null);
+  assert.deepEqual(
+    calderScale(
+      [0, 10].map((calderRating) => ({ seasonId: "rated", calderRating })),
+    ),
+    { min: 0, max: 10 },
+  );
 });
 
 void test("review prefers the current draft but history always excludes it", () => {
