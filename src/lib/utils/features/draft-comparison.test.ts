@@ -148,23 +148,124 @@ void test("career counts every selection, excluding signings and unfilled slots,
     { seasonId: "new", playerId: "missing", pick: "0", isSigning: false },
     { seasonId: "future", playerId: null, pick: "1", isSigning: false },
   ];
-  const profile = careerDraftProfile(picks, [
-    { id: "a", fullName: "Alex", posGroup: "F" },
-    { id: "b", fullName: "Blair", posGroup: "G" },
-  ]);
+  const profile = careerDraftProfile(
+    picks,
+    [
+      { id: "a", fullName: "Alex", posGroup: "F" },
+      { id: "b", fullName: "Blair", posGroup: "G" },
+    ],
+    [],
+    new Set(),
+  );
   assert.deepEqual(profile, {
+    timeline: [],
+    openingShift: null,
+    form: null,
+    ranked: 0,
+    aboveAverage: 0,
+    redrafts: 1,
     drafts: 2,
     total: 4,
     unique: 3,
     openings: 2,
     repeat: [{ id: "a", name: "Alex", drafts: 2 }],
     positions: [
-      { position: "F", count: 2, first: 1 },
-      { position: "G", count: 1, first: 1 },
-      { position: "Unknown", count: 1, first: 0 },
+      { position: "F", count: 2, first: 1, early: 2, drafts: 2, median: 1.5 },
+      { position: "G", count: 1, first: 1, early: 1, drafts: 1, median: 1 },
+      {
+        position: "Unknown",
+        count: 1,
+        first: 0,
+        early: 0,
+        drafts: 0,
+        median: null,
+      },
     ],
   });
   assert.equal(picks[0]?.pick, "12");
+});
+
+void test("career compares completed drafts across teams, preserving unranked openings and half credit for ties", () => {
+  const seasons = [1, 2, 3, 4, 5, 6].map((year) => ({
+    year,
+    id: String(year),
+    name: String(year),
+    complete: year !== 6,
+    standings: [
+      { teamId: year < 3 ? "old" : "new", rank: year < 3 ? 2 : 1 },
+      { teamId: "other", rank: year <= 3 ? 1 : 2 },
+    ],
+  }));
+  const picks = ["30", "8", "42", "15"].map((pick, index) => ({
+    seasonId: "6",
+    pick,
+    playerId: String(index),
+    isSigning: false,
+  }));
+  const players = picks.map((pick, index) => ({
+    id: pick.playerId,
+    fullName: pick.playerId,
+    posGroup: index === 2 ? "G" : "F",
+  }));
+  const profile = careerDraftProfile(
+    picks,
+    players,
+    seasons,
+    new Set(["old", "new"]),
+  );
+  assert.deepEqual(
+    profile.timeline.map((row) => row.score),
+    [null, 100, 100, 50, 0, 0],
+  );
+  assert.deepEqual(
+    profile.timeline[0]?.firstThree.map((pick) => pick.slot),
+    [8, 15, 30],
+  );
+  assert.equal(profile.aboveAverage, 2);
+  assert.equal(profile.ranked, 5);
+  assert.deepEqual(profile.form, {
+    recent: 250 / 3,
+    earlier: 0,
+    earlierCount: 2,
+  });
+  assert.equal(
+    profile.positions.find((row) => row.position === "G")?.median,
+    4,
+  );
+  assert.equal(profile.positions.find((row) => row.position === "G")?.early, 0);
+  assert.equal(seasons[0]?.year, 1);
+});
+
+void test("opening trends compare three known picks per draft, skipping partial drafts", () => {
+  const seasons = [1, 2, 3, 4, 5, 6].map((year) => ({
+    year,
+    id: String(year),
+    name: String(year),
+    complete: true,
+  }));
+  const picks = seasons.flatMap(({ year, id }) =>
+    (year === 6 ? ["G"] : year <= 2 ? ["F", "F", "F"] : ["D", "G", "F"]).map(
+      (playerId, i) => ({
+        seasonId: id,
+        pick: String(i + 1),
+        playerId,
+        isSigning: false,
+      }),
+    ),
+  );
+  const profile = careerDraftProfile(
+    picks,
+    ["F", "G", "D"].map((id) => ({ id, fullName: id, posGroup: id })),
+    seasons,
+    new Set(),
+  );
+  assert.deepEqual(profile.openingShift, {
+    position: "F",
+    earlier: 100,
+    recent: 33,
+    earlierCount: 2,
+    change: 67,
+  });
 });
 
 void test("season controls skip gaps and stop at the ends", () => {

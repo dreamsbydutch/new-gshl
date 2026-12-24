@@ -114,6 +114,26 @@ type OwnerTeam = Pick<
   "id" | "ownerId" | "ownerFirstName" | "ownerLastName" | "name"
 >;
 
+function opponentsBeaten(
+  standings: NonNullable<DraftHistorySeason["standings"]>,
+  teamId: string,
+  rank: number,
+) {
+  const points = standings.reduce(
+    (sum, other) =>
+      sum +
+      (other.teamId === teamId
+        ? 0
+        : other.rank > rank
+          ? 1
+          : other.rank === rank
+            ? 0.5
+            : 0),
+    0,
+  );
+  return points / (standings.length - 1);
+}
+
 export function draftStandings(
   seasons: Pick<DraftHistorySeason, "complete" | "standings">[],
   teams: OwnerTeam[],
@@ -135,19 +155,7 @@ export function draftStandings(
         scores: [] as number[],
         podiums: 0,
       };
-      const points = standings.reduce(
-        (sum, other) =>
-          sum +
-          (other.teamId === teamId
-            ? 0
-            : other.rank > rank
-              ? 1
-              : other.rank === rank
-                ? 0.5
-                : 0),
-        0,
-      );
-      owner.scores.push(points / (standings.length - 1));
+      owner.scores.push(opponentsBeaten(standings, teamId, rank));
       if (rank <= 3) owner.podiums++;
       owners.set(team.ownerId, owner);
     }
@@ -174,9 +182,17 @@ export function draftStandings(
 export function careerDraftProfile(
   picks: Pick<DraftPick, "seasonId" | "playerId" | "pick" | "isSigning">[],
   players: { id: string; posGroup: string; fullName: string }[],
+  history: Pick<
+    DraftHistorySeason,
+    "id" | "year" | "name" | "complete" | "standings"
+  >[],
+  ownerTeams: ReadonlySet<string>,
 ) {
   const byId = new Map(players.map((player) => [player.id, player]));
-  const opening = new Map<string, { slot: number; position: string }>();
+  const ordered = new Map<
+    string,
+    { slot: number; position: string; name: string }[]
+  >();
   const drafted = new Map<string, Set<string>>();
   const counts = new Map<string, number>();
   const years = new Set<string>();
@@ -191,13 +207,81 @@ export function careerDraftProfile(
     seasons.add(pick.seasonId);
     drafted.set(pick.playerId, seasons);
     const slot = Number(pick.pick);
-    if (
-      Number.isInteger(slot) &&
-      slot > 0 &&
-      slot < (opening.get(pick.seasonId)?.slot ?? Infinity)
-    )
-      opening.set(pick.seasonId, { slot, position });
+    if (Number.isInteger(slot) && slot > 0) {
+      const selections = ordered.get(pick.seasonId) ?? [];
+      selections.push({
+        slot,
+        position,
+        name: byId.get(pick.playerId)?.fullName ?? "Unknown player",
+      });
+      ordered.set(pick.seasonId, selections);
+    }
   }
+  for (const selections of ordered.values())
+    selections.sort((a, b) => a.slot - b.slot);
+  const timeline = [...history]
+    .sort((a, b) => b.year - a.year)
+    .map((season) => {
+      const standings = season.standings ?? [];
+      const team = standings.find((row) => ownerTeams.has(row.teamId));
+      const ranked =
+        season.complete && team && standings.length > 1 ? team : null;
+      return {
+        id: season.id,
+        name: season.name,
+        year: season.year,
+        firstThree: ordered.get(season.id)?.slice(0, 3) ?? [],
+        finish: ranked?.rank ?? null,
+        score: ranked
+          ? 100 * opponentsBeaten(standings, ranked.teamId, ranked.rank)
+          : null,
+      };
+    })
+    .filter((row) => years.has(row.id) || row.score !== null);
+  const scores = timeline.flatMap((row) =>
+    row.score === null ? [] : [row.score],
+  );
+  const average = (values: number[]) =>
+    values.reduce((sum, n) => sum + n, 0) / values.length;
+  const openings = timeline
+    .map((row) => row.firstThree)
+    .filter(
+      (picks) =>
+        picks.length === 3 &&
+        picks.every((pick) => pick.position !== "Unknown"),
+    );
+  const openingShift =
+    openings.length < 5
+      ? null
+      : ["F", "D", "G"]
+          .map((position) => {
+            const share = (drafts: typeof openings) =>
+              Math.round(
+                (100 *
+                  drafts.flat().filter((pick) => pick.position === position)
+                    .length) /
+                  (3 * drafts.length),
+              );
+            const recent = share(openings.slice(0, 3));
+            const earlier = share(openings.slice(3));
+            return {
+              position,
+              recent,
+              earlier,
+              earlierCount: openings.length - 3,
+              change: Math.abs(recent - earlier),
+            };
+          })
+          .sort((a, b) => b.change - a.change)[0];
+  const form =
+    scores.length >= 5
+      ? {
+          recent: average(scores.slice(0, 3)),
+          earlier: average(scores.slice(3)),
+          earlierCount: scores.length - 3,
+        }
+      : null;
+  const sequences = [...ordered.values()];
   const repeat = [...drafted]
     .filter(([, seasons]) => seasons.size > 1)
     .map(([id, seasons]) => ({
@@ -211,15 +295,37 @@ export function careerDraftProfile(
     drafts: years.size,
     unique: drafted.size,
     repeat,
-    openings: opening.size,
+    timeline,
+    openingShift,
+    form,
+    ranked: scores.length,
+    aboveAverage: scores.filter((score) => score > 50).length,
+    redrafts: [...drafted.values()].reduce(
+      (sum, seasons) => sum + seasons.size - 1,
+      0,
+    ),
+    openings: ordered.size,
     positions: [...counts]
-      .map(([position, count]) => ({
-        position,
-        count,
-        first: [...opening.values()].filter(
-          (pick) => pick.position === position,
-        ).length,
-      }))
+      .map(([position, count]) => {
+        const firsts = sequences
+          .map(
+            (picks) =>
+              picks.findIndex((pick) => pick.position === position) + 1,
+          )
+          .filter((index) => index > 0)
+          .sort((a, b) => a - b);
+        const mid = Math.floor(firsts.length / 2);
+        return {
+          position,
+          count,
+          first: firsts.filter((n) => n === 1).length,
+          early: firsts.filter((n) => n <= 3).length,
+          drafts: firsts.length,
+          median: firsts.length
+            ? (firsts[mid]! + firsts[Math.floor((firsts.length - 1) / 2)]!) / 2
+            : null,
+        };
+      })
       .sort(
         (a, b) => b.count - a.count || a.position.localeCompare(b.position),
       ),

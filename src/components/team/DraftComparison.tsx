@@ -1,4 +1,5 @@
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import { draftFinish } from "@gshl-utils/features/draft-comparison";
 import type { useOwnerDraftReport } from "@gshl-hooks/features/useOwnerDraftReport";
 
 export function DraftComparison({
@@ -111,6 +112,12 @@ export function DraftCareer({
     D: "bg-teal-600",
     G: "bg-amber-500",
   };
+  const positions: Record<string, string> = {
+    F: "Forwards",
+    D: "Defencemen",
+    G: "Goalies",
+  };
+  const shift = career.openingShift;
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -120,14 +127,47 @@ export function DraftCareer({
         </span>
       </div>
       {owner && (
-        <p className="text-sm text-slate-600">
-          Ranked{" "}
-          <strong>
-            #{owner.rank} of {report.leaderboard.length}
-          </strong>{" "}
-          · {owner.score.toFixed(1)}% of opponents beaten across {owner.drafts}{" "}
-          ranked drafts
-        </p>
+        <section className="rounded-xl bg-slate-900 p-4 text-white">
+          <dl className="flex flex-wrap justify-between gap-4 tabular-nums">
+            <div>
+              <dt className="text-xs text-slate-300">Owner rank</dt>
+              <dd className="text-2xl font-bold">
+                {draftFinish(owner.rank)}{" "}
+                <span className="text-sm font-normal text-slate-300">
+                  of {report.leaderboard.length}
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-300">Opponents beaten</dt>
+              <dd className="text-2xl font-bold text-teal-200">
+                {owner.score.toFixed(1)}%
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-300">Above league average</dt>
+              <dd className="text-2xl font-bold">
+                {career.aboveAverage}{" "}
+                <span className="text-sm font-normal text-slate-300">
+                  of {career.ranked} ranked drafts
+                </span>
+              </dd>
+            </div>
+          </dl>
+          {career.form && (
+            <p className="mt-3 border-t border-slate-700 pt-3 text-sm text-slate-200">
+              This owner beat{" "}
+              <strong className="text-white">
+                {career.form.recent.toFixed(1)}%
+              </strong>{" "}
+              of opponents in their last three ranked drafts, compared with{" "}
+              <strong className="text-white">
+                {career.form.earlier.toFixed(1)}%
+              </strong>{" "}
+              across the previous {career.form.earlierCount}.
+            </p>
+          )}
+        </section>
       )}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-slate-200 sm:grid-cols-4">
         {[
@@ -142,6 +182,146 @@ export function DraftCareer({
           </div>
         ))}
       </dl>
+      <section className="rounded-xl border bg-white p-3 sm:p-4">
+        <h3 className="font-semibold">Opening picks and results</h3>
+        {shift && shift.change > 0 && (
+          <p className="my-2 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-950">
+            <strong>{positions[shift.position]}</strong> accounted for{" "}
+            <strong>{shift.recent}%</strong> of this owner’s first three picks
+            in the last three drafts with complete opening data, compared with{" "}
+            <strong>{shift.earlier}%</strong> in the previous{" "}
+            {shift.earlierCount}.
+          </p>
+        )}
+        <p className="mt-1 text-xs leading-5 text-slate-600">
+          Expand a season to see the first three players taken. The marker shows
+          the league average of 50%. Ties count half. Only completed drafts with
+          ranked opponents have results.
+        </p>
+        <div className="mt-3 grid grid-cols-[4fr_5fr_3fr_7fr] items-center gap-x-1 text-center text-[11px] font-semibold text-slate-500 sm:text-xs">
+          <span className="text-left">Year</span>
+          <span>First 3</span>
+          <span>Finish</span>
+          <span className="text-right">Opponents beaten</span>
+        </div>
+        <div className="mt-1 divide-y divide-slate-100 text-xs tabular-nums sm:text-sm">
+          {career.timeline.map((row) => (
+            <details key={row.id} className="group">
+              <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[4fr_5fr_3fr_7fr] items-center gap-x-1 rounded text-center hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+                <span className="text-left font-medium">
+                  <span
+                    aria-hidden
+                    className="mr-1 inline-block text-slate-500 group-open:rotate-90"
+                  >
+                    ▸
+                  </span>
+                  {row.year}
+                </span>
+                <span className="flex justify-center gap-0.5 sm:gap-1">
+                  {row.firstThree.map((pick) => (
+                    <span
+                      key={pick.slot}
+                      className={`grid size-5 place-items-center rounded text-[11px] font-bold ${colors[pick.position] ?? "bg-slate-500"} ${pick.position === "G" ? "text-slate-950" : "text-white"}`}
+                    >
+                      {pick.position === "Unknown" ? "?" : pick.position}
+                    </span>
+                  ))}
+                </span>
+                <span
+                  className={
+                    row.finish && row.finish <= 3
+                      ? "font-bold text-teal-800"
+                      : ""
+                  }
+                >
+                  {draftFinish(row.finish)}
+                </span>
+                {row.score === null ? (
+                  <span className="text-right text-slate-400">—</span>
+                ) : (
+                  <span className="flex items-center gap-1">
+                    <span
+                      aria-hidden
+                      className="relative h-2 flex-1 rounded-full bg-slate-100"
+                    >
+                      <span
+                        className={`block h-full rounded-full ${row.score > 50 ? "bg-teal-600" : "bg-slate-400"}`}
+                        style={{ width: row.score + "%" }}
+                      />
+                      <span className="absolute -inset-y-0.5 left-1/2 w-px bg-slate-700" />
+                    </span>
+                    <span className="w-9 text-right sm:w-12">
+                      {Math.round(row.score)}%
+                    </span>
+                  </span>
+                )}
+              </summary>
+              <div className="rounded-lg bg-slate-50 p-3">
+                <p className="font-semibold">{row.name} · Opening selections</p>
+                {row.firstThree.length ? (
+                  <ol className="mt-1 space-y-1">
+                    {row.firstThree.map((pick) => (
+                      <li key={pick.slot}>
+                        <span className="inline-block w-12 text-slate-500">
+                          #{pick.slot}
+                        </span>
+                        {pick.name} · {pick.position}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p>Pick order unavailable.</p>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+      {career.openings > 0 && (
+        <section className="rounded-xl border bg-white p-3 sm:p-4">
+          <h3 className="font-semibold">Position timing</h3>
+          <p className="mt-1 text-xs leading-5 text-slate-600">
+            Pick numbers here count only this owner’s selections. The median
+            uses drafts where the owner took that position.
+          </p>
+          <table className="mt-2 w-full text-right text-xs tabular-nums sm:text-sm">
+            <thead className="text-slate-500">
+              <tr>
+                <th className="text-left">Position</th>
+                <th>Median first pick</th>
+                <th>In first 3</th>
+                <th>Drafted</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {career.positions
+                .filter((row) => row.drafts && row.position !== "Unknown")
+                .map((row) => (
+                  <tr key={row.position}>
+                    <th scope="row" className="py-2 text-left">
+                      <span
+                        aria-hidden
+                        className={`mr-2 inline-block size-2 rounded-full ${colors[row.position]}`}
+                      />
+                      {row.position === "F"
+                        ? "Forward"
+                        : row.position === "D"
+                          ? "Defence"
+                          : "Goalie"}
+                    </th>
+                    <td className="font-semibold">#{row.median}</td>
+                    <td>
+                      {row.early} of {career.openings}
+                    </td>
+                    <td>
+                      {row.drafts} of {career.openings}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        </section>
+      )}
       <div className="grid gap-3 md:grid-cols-2">
         <section className="space-y-3 rounded-xl border p-3">
           <h3 className="text-sm font-semibold">Position mix</h3>
@@ -192,6 +372,11 @@ export function DraftCareer({
           <h3 className="text-sm font-semibold">
             Repeat selections · {career.repeat.length} players
           </h3>
+          <p className="mt-2 text-xs leading-5 text-slate-600">
+            {career.redrafts} of {career.total} picks (
+            {Math.round((100 * career.redrafts) / career.total)}%) went to
+            players this owner had drafted before.
+          </p>
           {career.repeat.length ? (
             <ol className="mt-2 divide-y divide-slate-100 text-xs">
               {career.repeat.slice(0, 5).map((player) => (

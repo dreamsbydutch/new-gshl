@@ -32,12 +32,10 @@ export function useOwnerDraftReport(
   const [seasonId, selectSeason] = useState<string | null>(null);
   const includeCareer = view === "draft";
   const bySeason = view === "draftSeasons";
-  const history = useDraftPicksByTeams(
-    teams
-      .filter((team) => ownerId && team.ownerId === ownerId)
-      .map((team) => team.id),
-    includeCareer || bySeason,
-  );
+  const ownerTeamIds = teams
+    .filter((team) => ownerId && team.ownerId === ownerId)
+    .map((team) => team.id);
+  const history = useDraftPicksByTeams(ownerTeamIds, includeCareer || bySeason);
   const drafts = bySeason ? draftedSeasons(seasons, history.data) : [];
   const { reviewId, pastDrafts } = draftReviewOptions(
     drafts,
@@ -84,7 +82,12 @@ export function useOwnerDraftReport(
   const career =
     !includeCareer || history.isLoading || players.isLoading
       ? null
-      : careerDraftProfile(history.data, players.data);
+      : careerDraftProfile(
+          history.data,
+          players.data,
+          data?.seasons ?? [],
+          new Set(ownerTeamIds),
+        );
   const results = pastDrafts.flatMap(({ id, pickCount }) => {
     const entry = data?.seasons.find((season) => season.id === id);
     return entry ? [{ ...entry, pickCount }] : [];
