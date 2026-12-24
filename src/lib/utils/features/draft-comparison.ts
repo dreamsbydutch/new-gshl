@@ -21,6 +21,20 @@ export function draftedSeasons<T extends { id: string; year: number }>(
     .sort((a, b) => b.year - a.year);
 }
 
+export function draftReviewOptions<T extends { id: string }>(
+  drafts: readonly T[],
+  currentId: string | undefined,
+  selectedId: string | null,
+) {
+  return {
+    reviewId:
+      drafts.find((entry) => entry.id === selectedId)?.id ??
+      drafts.find((entry) => entry.id === currentId)?.id ??
+      drafts[0]?.id,
+    pastDrafts: drafts.filter((entry) => entry.id !== currentId),
+  };
+}
+
 export function matchesDraftPick(
   pick: Pick<DraftHistoryPick, "name" | "pick" | "round">,
   search: string,

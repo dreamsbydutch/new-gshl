@@ -4,6 +4,7 @@ import type { GSHLTeam, Season, TeamDraftView } from "@gshl-types";
 import {
   careerDraftProfile,
   draftedSeasons,
+  draftReviewOptions,
   draftNeighbors,
   draftStandings,
   matchesDraftPick,
@@ -18,6 +19,7 @@ export function useOwnerDraftReport(
   teams: GSHLTeam[],
   view: TeamDraftView,
   seasons: Season[],
+  currentSeasonId?: string,
 ) {
   const [search, setSearch] = useState("");
   const [seasonId, selectSeason] = useState<string | null>(null);
@@ -31,9 +33,12 @@ export function useOwnerDraftReport(
     includeCareer || bySeason,
   );
   const drafts = bySeason ? draftedSeasons(seasons, history.data) : [];
-  const requestedId = bySeason
-    ? (drafts.find((entry) => entry.id === seasonId)?.id ?? drafts[0]?.id)
-    : (seasonId ?? defaultSeasonId);
+  const { reviewId, pastDrafts } = draftReviewOptions(
+    drafts,
+    currentSeasonId,
+    seasonId,
+  );
+  const requestedId = bySeason ? reviewId : (seasonId ?? defaultSeasonId);
   const waiting = bySeason && history.isLoading;
   const query = useOwnerDraftHistory(
     waiting || !requestedId ? null : ownerId,
@@ -63,15 +68,16 @@ export function useOwnerDraftReport(
     !includeCareer || history.isLoading || players.isLoading
       ? null
       : careerDraftProfile(history.data, players.data);
-  const results = drafts.flatMap(({ id, pickCount }) => {
+  const results = pastDrafts.flatMap(({ id, pickCount }) => {
     const entry = data?.seasons.find((season) => season.id === id);
     return entry ? [{ ...entry, pickCount }] : [];
   });
-  const neighbors = draftNeighbors(results, data?.selectedSeasonId ?? "");
+  const neighbors = draftNeighbors(drafts, data?.selectedSeasonId ?? "");
   return {
     ...query,
     isLoading: waiting || query.isLoading,
     results,
+    reviewSeasons: drafts,
     maxPicks: Math.max(1, ...results.map((entry) => entry.pickCount)),
     leaderboard,
     owner: leaderboard.find((entry) => entry.id === ownerId),

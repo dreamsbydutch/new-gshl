@@ -39,9 +39,9 @@ function CalderFinish({
         src={trophy}
         alt="Calder Trophy winner"
         title="Calder Trophy winner"
-        width={32}
-        height={32}
-        className="ml-auto h-8 w-8 object-contain"
+        width={40}
+        height={40}
+        className="ml-auto h-10 w-10 object-contain"
         onError={() => setFailed(true)}
       />
     ) : (
@@ -56,7 +56,7 @@ function CalderFinish({
         role="img"
         aria-label={label}
         title={label}
-        className="inline-block w-8 text-center text-2xl"
+        className="inline-block w-10 text-center text-base leading-none"
       >
         {rank === 2 ? "🥈" : "🥉"}
       </span>
@@ -106,14 +106,14 @@ export function TeamDraftPickHistory({
 }: TeamDraftPickHistoryProps) {
   const review = useRef<HTMLElement>(null);
   const [expanded, setExpanded] = useState(false);
-  const currentSeasonId =
-    findCurrentSeason(seasons)?.id ?? currentTeam.seasonId;
+  const currentSeasonId = findCurrentSeason(seasons)?.id;
   const report = useOwnerDraftReport(
     currentTeam.ownerId,
-    currentSeasonId,
+    currentSeasonId ?? currentTeam.seasonId,
     teams,
     view,
     seasons,
+    currentSeasonId,
   );
   if (report.isLoading && !report.data) return <DraftPickListSkeleton />;
   const { data, season } = report;
@@ -171,7 +171,7 @@ export function TeamDraftPickHistory({
               value={report.pendingSeasonId ?? season.id}
               onChange={(event) => report.selectSeason(event.target.value)}
             >
-              {report.results.map((entry) => (
+              {report.reviewSeasons.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.name}
                 </option>
@@ -471,6 +471,13 @@ export function TeamDraftPickHistory({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
+            {!report.results.length && (
+              <tr>
+                <td colSpan={5} className="py-5 text-center text-slate-500">
+                  No past drafts to show yet.
+                </td>
+              </tr>
+            )}
             {report.results.map((entry) => {
               const active = entry.id === season.id;
               return (

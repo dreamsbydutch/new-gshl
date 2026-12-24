@@ -3,10 +3,27 @@ import test from "node:test";
 import {
   careerDraftProfile,
   draftedSeasons,
+  draftReviewOptions,
   draftNeighbors,
   draftStandings,
   matchesDraftPick,
 } from "./draft-comparison";
+
+void test("review prefers the current draft but history always excludes it", () => {
+  const drafts = [{ id: "next" }, { id: "current" }, { id: "old" }];
+  const initial = draftReviewOptions(drafts, "current", null);
+  assert.equal(initial.reviewId, "current");
+  assert.deepEqual(initial.pastDrafts, [drafts[0], drafts[2]]);
+  const previous = draftReviewOptions(drafts, "current", "old");
+  assert.equal(previous.reviewId, "old");
+  assert.deepEqual(previous.pastDrafts, initial.pastDrafts);
+  assert.equal(draftNeighbors(drafts, "old").newer?.id, "current");
+  assert.deepEqual(
+    draftReviewOptions(drafts, undefined, null).pastDrafts,
+    drafts,
+  );
+  assert.equal(draftReviewOptions(drafts, "undrafted", null).reviewId, "next");
+});
 
 void test("season review opens the newest draft with a selection and skips empty, signing-only and future years", () => {
   const years = [2022, 2023, 2024, 2025, 2026].map((year) => ({
