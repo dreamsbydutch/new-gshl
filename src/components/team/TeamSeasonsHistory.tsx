@@ -7,6 +7,33 @@ import type { GSHLTeam, Season } from "@gshl-types";
 import { formatRank, formatOwnerName } from "@gshl-utils";
 import { TableViewport } from "@gshl-ui";
 
+const honors = {
+  cup: {
+    label: "Cup winner",
+    code: "W",
+    row: "bg-amber-100",
+    badge: "bg-amber-300 text-amber-950",
+  },
+  final: {
+    label: "Cup finalist",
+    code: "F",
+    row: "bg-sky-100",
+    badge: "bg-sky-200 text-sky-950",
+  },
+  president: {
+    label: "Presidents\u2019 Trophy",
+    code: "P",
+    row: "bg-violet-100",
+    badge: "bg-violet-200 text-violet-950",
+  },
+  conference: {
+    label: "Conference winner",
+    code: "C",
+    row: "bg-emerald-100",
+    badge: "bg-emerald-200 text-emerald-950",
+  },
+};
+
 export function TeamSeasonsHistory({
   currentTeam,
   allTeams,
@@ -49,6 +76,22 @@ export function TeamSeasonsHistory({
               </div>
             ))}
           </dl>
+          <ul
+            aria-label="Season milestones"
+            className="mb-2 flex flex-wrap gap-2 text-[11px]"
+          >
+            {Object.values(honors).map((h) => (
+              <li
+                key={h.code}
+                className={`flex items-center gap-1 rounded px-1.5 py-1 ${h.row}`}
+              >
+                <strong className={`w-4 rounded text-center ${h.badge}`}>
+                  {h.code}
+                </strong>
+                {h.label}
+              </li>
+            ))}
+          </ul>
           <TableViewport
             ariaLabel="Season standings and postseason results"
             scrollHint="Scroll for playoff results"
@@ -88,18 +131,29 @@ export function TeamSeasonsHistory({
               </thead>
               <tbody className="divide-y">
                 {rows.map(
-                  ({ team, season, stats, gp, w, l, t, points, playoffs }) => (
+                  ({
+                    team,
+                    season,
+                    stats,
+                    gp,
+                    w,
+                    l,
+                    t,
+                    points,
+                    playoffs,
+                    milestones,
+                  }) => (
                     <tr
                       key={team.id}
                       className={
-                        playoffs?.champion
-                          ? "bg-amber-50"
-                          : "even:bg-slate-50 hover:bg-slate-100"
+                        milestones[0]
+                          ? honors[milestones[0]].row
+                          : "bg-white even:bg-slate-50 hover:bg-slate-100"
                       }
                     >
                       <th
                         scope="row"
-                        className="sticky left-0 border-r bg-white"
+                        className="sticky left-0 border-r bg-inherit"
                       >
                         <Link
                           className="underline underline-offset-2"
@@ -107,6 +161,24 @@ export function TeamSeasonsHistory({
                         >
                           {season.name}
                         </Link>
+                        {milestones.length > 0 && (
+                          <div className="mt-1 flex justify-center gap-1">
+                            {milestones.map((key) => (
+                              <span
+                                key={key}
+                                title={honors[key].label}
+                                className={`w-4 rounded text-[10px] leading-4 ${honors[key].badge}`}
+                              >
+                                <span aria-hidden="true">
+                                  {honors[key].code}
+                                </span>
+                                <span className="sr-only">
+                                  {honors[key].label}
+                                </span>
+                              </span>
+                            ))}
+                          </div>
+                        )}
                       </th>
                       <td>
                         <div className="flex items-center gap-2 py-2">
@@ -142,16 +214,60 @@ export function TeamSeasonsHistory({
                         {gp && stats?.powerRk ? formatRank(stats.powerRk) : "-"}
                       </td>
                       <td className="border-l py-1 text-left">
-                        <strong>{playoffs?.label ?? "-"}</strong>
-                        {playoffs?.rounds.map((round) => (
-                          <div key={round.id} className="text-slate-600">
-                            {round.name} &middot;{" "}
-                            <span className="font-semibold">
-                              {round.result} {round.scoreText}
-                            </span>
-                            {round.opponent && " vs " + round.opponent}
-                          </div>
-                        ))}
+                        {playoffs?.rounds.length ? (
+                          <ul
+                            className="space-y-0.5"
+                            aria-label={playoffs.label}
+                          >
+                            {playoffs.rounds.map((round) => (
+                              <li
+                                key={round.id}
+                                className="flex items-center gap-2"
+                                title={[
+                                  round.name,
+                                  round.opponent,
+                                  round.result,
+                                ]
+                                  .filter(Boolean)
+                                  .join(" - ")}
+                              >
+                                <abbr
+                                  className="w-5 text-[11px] font-medium text-slate-500 no-underline"
+                                  title={round.name}
+                                >
+                                  {round.code}
+                                </abbr>
+                                {round.logoUrl ? (
+                                  <Image
+                                    src={round.logoUrl}
+                                    alt={round.opponent ?? "Opponent"}
+                                    width={20}
+                                    height={20}
+                                    className="size-5 shrink-0 object-contain"
+                                  />
+                                ) : (
+                                  <span className="text-xs">
+                                    {round.opponent ?? "TBD"}
+                                  </span>
+                                )}
+                                <span
+                                  className={
+                                    round.result === "Win"
+                                      ? "font-bold"
+                                      : "font-medium"
+                                  }
+                                >
+                                  <span className="sr-only">
+                                    {round.result}{" "}
+                                  </span>
+                                  {round.scoreText || "-"}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <strong>{playoffs?.label ?? "-"}</strong>
+                        )}
                       </td>
                     </tr>
                   ),

@@ -1,4 +1,5 @@
 import type {
+  AwardsList as AwardKey,
   TeamSeasonStatLine,
   GSHLTeam,
   Matchup,
@@ -7,7 +8,7 @@ import type {
   TeamHistoryTeamSummary,
   Week,
 } from "@gshl-types";
-import { MatchupType } from "../domain/constants";
+import { AwardsList, MatchupType } from "../domain/constants";
 import { getMatchupOutcomeClass } from "../domain/schedule";
 import type {
   TeamHistoryGameType,
@@ -331,6 +332,8 @@ export function postseason(
           : "";
       return {
         id: g.id,
+        code: g.gameType,
+        logoUrl: opponent?.logoUrl,
         name,
         result,
         scoreText,
@@ -398,4 +401,22 @@ export function seasonLeaders(
         .join(", "),
     };
   });
+}
+
+/** The first honor sets the row color. Keep every other honor visible too. */
+export function seasonMilestones(
+  awards: ReadonlyArray<AwardKey>,
+  playoffs?: ReturnType<typeof postseason>,
+) {
+  const honors: ("cup" | "final" | "president" | "conference")[] = [];
+  if (playoffs?.champion || awards.includes(AwardsList.GSHL_CUP))
+    honors.push("cup");
+  else if (playoffs?.rounds.some((round) => round.final)) honors.push("final");
+  if (awards.includes(AwardsList.PRESIDENT)) honors.push("president");
+  if (
+    awards.includes(AwardsList.SUNVIEW) ||
+    awards.includes(AwardsList.HICKORY)
+  )
+    honors.push("conference");
+  return honors;
 }

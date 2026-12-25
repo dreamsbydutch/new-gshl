@@ -7,6 +7,7 @@ import type {
   TeamHistoryTeamSummary,
 } from "@gshl-types";
 import {
+  seasonMilestones,
   seasonHasStarted,
   seasonLeaders,
   postseason,
@@ -149,7 +150,7 @@ void test("local year selection combines records across selected seasons without
   assert.deepEqual(games, original);
 });
 
-void test("postseason follows the deepest round for the season team from either side", () => {
+void test("playoff rows show only Cup rounds in order with opponent logos and owner-first scores", () => {
   const game: TeamHistoryMatchupSummary = {
     id: "1",
     seasonId: "s",
@@ -162,24 +163,60 @@ void test("postseason follows the deepest round for the season team from either 
     homeScore: 3,
     awayScore: 6,
   };
-  const games = [game, { ...game, gameType: "QF" as const }];
+  const games: TeamHistoryMatchupSummary[] = [
+    game,
+    { ...game, id: "regular", gameType: "CC" },
+    {
+      ...game,
+      id: "semi",
+      gameType: "SF",
+      homeTeamId: "b",
+      awayTeamId: "c",
+      homeWin: true,
+      awayWin: false,
+      homeScore: 7,
+      awayScore: 3,
+    },
+    { ...game, id: "quarter", gameType: "QF", homeTeamId: "d" },
+    { ...game, id: "lt", gameType: "LT" },
+  ];
+  const teams = ["a", "b", "c", "d"].map((id) => ({
+    id,
+    name: id,
+    logoUrl: id + ".png",
+    confAbbr: null,
+    ownerId: id,
+    ownerFirstName: null,
+    ownerLastName: null,
+  }));
   const result = (id: string, ms: TeamHistoryMatchupSummary[]) =>
     postseason(
       id,
       ms,
-      [],
+      teams,
       { year: 2026, endDate: "2026-04-19" },
       "2026-12-25",
       false,
     );
   assert.equal(result("b", games).champion, true);
   assert.deepEqual(
-    result("b", games).rounds.map((r) => [r.name, r.scoreText]),
+    seasonMilestones(["sunview", "president"], result("b", games)),
+    ["cup", "president", "conference"],
+  );
+  assert.deepEqual(seasonMilestones(["hickory"], result("a", games)), [
+    "final",
+    "conference",
+  ]);
+  assert.deepEqual(seasonMilestones([], result("c", games)), []);
+  assert.deepEqual(
+    result("b", games).rounds.map((r) => [r.code, r.logoUrl, r.scoreText]),
     [
-      ["Conference semifinal", "6-3"],
-      ["Cup final", "6-3"],
+      ["QF", "d.png", "6-3"],
+      ["SF", "c.png", "7-3"],
+      ["F", "a.png", "6-3"],
     ],
   );
+  assert.equal(result("a", games).rounds[0]?.scoreText, "3-6");
   assert.equal(result("a", games).label, "Eliminated");
   assert.equal(result("other", games).qualified, false);
   assert.equal(result("a", [{ ...game, gameType: "LT" }]).qualified, false);
@@ -237,4 +274,14 @@ void test("season records include shared leaders and legacy ties but exclude idl
     ],
   );
   assert.deepEqual(seasonLeaders(rows.slice(2)), []);
+});
+
+void test("historical awards retain all milestones without any bracket games", () => {
+  assert.deepEqual(seasonMilestones(["president", "gshlCup", "hickory"]), [
+    "cup",
+    "president",
+    "conference",
+  ]);
+  assert.deepEqual(seasonMilestones(["sunview"]), ["conference"]);
+  assert.deepEqual(seasonMilestones(["hart"]), []);
 });

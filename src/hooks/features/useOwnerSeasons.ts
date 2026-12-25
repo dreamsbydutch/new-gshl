@@ -14,6 +14,7 @@ import {
 } from "@gshl-utils";
 import { usesLegacyTieRules } from "@gshl-utils/domain/season";
 import {
+  seasonMilestones,
   seasonHasStarted,
   postseason,
 } from "@gshl-utils/features/team-history";
@@ -44,15 +45,9 @@ export function useOwnerSeasons(
         .filter((s) => seasonHasStarted(s.startDate, today))
         .map((season) => [season.id, season]),
     );
-    const cups = new Set(
-      awards
-        .filter(
-          (a) =>
-            a.award === AwardsList.GSHL_CUP &&
-            (a.ownerId === currentTeam.ownerId ||
-              ownerTeamIds.has(a.teamId ?? "")),
-        )
-        .map((a) => a.seasonId),
+    const ownerAwards = awards.filter(
+      (a) =>
+        a.ownerId === currentTeam.ownerId || ownerTeamIds.has(a.teamId ?? ""),
     );
     const statsByTeamId = new Map(
       seasonStats.map((row) => [String(row.gshlTeamId), row]),
@@ -67,6 +62,21 @@ export function useOwnerSeasons(
           l = Number(stats?.teamL ?? 0),
           t = usesLegacyTieRules(season) ? Number(stats?.teamT ?? 0) : 0;
         const gp = w + l + t;
+        const keys = ownerAwards
+          .filter((a) => a.seasonId === team.seasonId)
+          .map((a) => a.award);
+        const playoffs =
+          season && includePlayoffs
+            ? postseason(
+                team.id,
+                data.matchups,
+                data.teams,
+                season,
+                today,
+                keys.includes(AwardsList.GSHL_CUP),
+                gp ? stats : undefined,
+              )
+            : undefined;
         return {
           team,
           season,
@@ -76,18 +86,8 @@ export function useOwnerSeasons(
           t,
           gp,
           points: calculateStandingsPoints(stats, season),
-          playoffs:
-            season && includePlayoffs
-              ? postseason(
-                  team.id,
-                  data.matchups,
-                  data.teams,
-                  season,
-                  today,
-                  cups.has(season.id),
-                  gp ? stats : undefined,
-                )
-              : undefined,
+          playoffs,
+          milestones: seasonMilestones(keys, playoffs),
         };
       })
       .filter((entry): entry is typeof entry & { season: Season } =>
