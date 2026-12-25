@@ -1,5 +1,8 @@
 import type {
   AwardsList as AwardKey,
+  HistoryFilters,
+  HistoryFilterGroup,
+  TeamHistorySeasonSummary,
   TeamSeasonStatLine,
   GSHLTeam,
   Matchup,
@@ -421,4 +424,123 @@ export function seasonMilestones(
     if (awards.includes(trophy)) honors.push(trophy);
   }
   return honors;
+}
+
+export const emptyHistoryFilters: HistoryFilters = {
+  season: [],
+  opponent: [],
+  type: [],
+  venue: [],
+  result: [],
+};
+
+/** Count each option with the other groups applied, so adding a second option stays discoverable. */
+export function filterOwnerMatchups<T extends TeamHistoryMatchupSummary>(
+  games: T[],
+  teams: TeamHistoryTeamSummary[],
+  seasons: TeamHistorySeasonSummary[],
+  ownerId: string,
+  filters: HistoryFilters,
+) {
+  const byId = new Map(teams.map((t) => [t.id, t]));
+  const opponents = new Map<string, string>();
+  const indexed = games.flatMap((game) => {
+    const home = byId.get(game.homeTeamId)?.ownerId === ownerId;
+    if (!home && byId.get(game.awayTeamId)?.ownerId !== ownerId) return [];
+    const other = byId.get(home ? game.awayTeamId : game.homeTeamId);
+    const opponent = other?.ownerId ?? other?.id ?? "";
+    if (other && opponent)
+      opponents.set(
+        opponent,
+        [other.ownerFirstName, other.ownerLastName].filter(Boolean).join(" ") ||
+          (other.name ?? "Unknown opponent"),
+      );
+    return [
+      {
+        game,
+        season: game.seasonId,
+        opponent,
+        type: game.gameType,
+        venue: home ? "Home" : "Away",
+        result: historyResult(game, home),
+      },
+    ];
+  });
+  const keys = Object.keys(emptyHistoryFilters) as (keyof HistoryFilters)[];
+  const matched = indexed.map((row) => ({
+    row,
+    failed: keys.filter(
+      (k) => filters[k].length && !filters[k].includes(row[k]),
+    ),
+  }));
+  const groups: HistoryFilterGroup[] = [];
+  const headToHead: Array<{
+    name: string;
+    value: string;
+    record: string;
+    played: number;
+  }> = [];
+  function group(
+    key: keyof HistoryFilters,
+    label: string,
+    options: [string, string][],
+  ) {
+    const buckets = new Map<string, T[]>();
+    for (const { row, failed } of matched) {
+      if (failed.length && !(failed.length === 1 && failed[0] === key))
+        continue;
+      const value = row[key];
+      const list = buckets.get(value) ?? [];
+      list.push(row.game);
+      buckets.set(value, list);
+    }
+    groups.push({
+      key,
+      label,
+      options: options.map(([value, name]) => {
+        const entries = buckets.get(value) ?? [];
+        if (key === "opponent" && entries.length) {
+          const record = calculateWinLossRecord(entries, ownerId, teams);
+          const played = record[0] + record[1] + record[2];
+          if (played)
+            headToHead.push({ name, value, record: record.join("-"), played });
+        }
+        return { value, label: name, count: entries.length };
+      }),
+    });
+  }
+  group(
+    "season",
+    "Season",
+    [...seasons]
+      .sort((a, b) => Number(b.year) - Number(a.year))
+      .map((s) => [s.id, s.name]),
+  );
+  group(
+    "opponent",
+    "Opponent",
+    [...opponents].sort((a, b) => a[1].localeCompare(b[1])),
+  );
+  group("type", "Game type", [
+    ["CC", "Conference"],
+    ["NC", "Non-conference"],
+    ["QF", "Quarterfinals"],
+    ["SF", "Semifinals"],
+    ["F", "Cup final"],
+    ["LT", "Losers tournament"],
+  ]);
+  group("venue", "Venue", [
+    ["Home", "Home"],
+    ["Away", "Away"],
+  ]);
+  group(
+    "result",
+    "Result",
+    ["Win", "Loss", "Tie", "Pending"].map((v) => [v, v]),
+  );
+  return {
+    groups,
+    schedule: matched.filter((m) => !m.failed.length).map((m) => m.row.game),
+    opponents: headToHead.sort((a, b) => b.played - a.played),
+  };
 }

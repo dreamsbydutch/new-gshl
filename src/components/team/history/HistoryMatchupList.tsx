@@ -30,10 +30,10 @@ export function HistoryMatchupList({
     <div className="mx-auto mb-4 w-full max-w-5xl">
       {rows.length === 0 && (
         <p className="py-6 text-sm text-slate-500">
-          No matchups match these filters.
+          No games found. Remove a filter or reset to see all matchups.
         </p>
       )}
-      <TeamScheduleHeader />
+      {rows.length > 0 && <TeamScheduleHeader />}
       <div>
         {rows.map(({ matchup, showSeasonDivider }, index) => {
           const historicalTeam =

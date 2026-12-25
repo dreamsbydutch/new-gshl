@@ -15,6 +15,7 @@ import type { UseTeamSeasonStatsOptions } from "./hook-core";
 import type { ReadQueryResult } from "./hook-query";
 import type { PowerRankingsViewModel, StandingsGroup } from "./standings";
 import type {
+  TeamHistoryFilterDropdownsProps,
   TeamHistoryMatchupSummary,
   TeamHistorySeasonSummary,
   TeamHistoryTeamSummary,
@@ -196,25 +197,13 @@ export interface UseWeeklyScheduleDataResult {
 }
 
 export interface UseTeamHistoryDataResult {
-  venue: string;
-  setVenue: (value: string) => void;
-  outcome: string;
-  setOutcome: (value: string) => void;
+  controls: TeamHistoryFilterDropdownsProps;
   opponents: Array<{
     name: string;
     value: string;
     record: string;
     played: number;
   }>;
-  seasonOptions: TeamHistorySeasonSummary[];
-  selectedSeasonIds: string[];
-  setSelectedSeasonIds: (ids: string[]) => void;
-  gameTypeValue: string;
-  setGameTypeValue: (value: string) => void;
-  ownerValue: string;
-  setOwnerValue: (value: string) => void;
-  gameTypeOptions: string[][];
-  ownerOptions: string[][];
   schedule: UseScheduleDataEnhancedMatchup[];
   teams: TeamHistoryTeamSummary[];
   fullSchedule: TeamHistoryMatchupSummary[];

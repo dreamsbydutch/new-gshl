@@ -106,6 +106,8 @@ selected team's score first. Future seasons are hidden.
 Row colors prioritize Cup wins, finals, the Presidents' Trophy and conference
 titles in that order. Trophies under the year show each award won. A silver medal marks the Cup runner-up. Cup wins include archived awards. When game results are missing, final standings determine whether a team
 qualified (Qualified\*) or missed the playoffs (DNP). Trophies lists awards by season.
-Matchups starts with all years selected. Choose a head-to-head record to
-see those games. Records includes active seasons and counts ties as half a
+Matchups starts with all games. Select multiple options within each filter.
+Games can match any choice in a group and must match every active group.
+Counts reflect the other filters. Select head-to-head records to add or
+remove opponents while keeping the other filters. Records includes active seasons and counts ties as half a
 win for winning percentage.

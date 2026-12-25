@@ -7,6 +7,8 @@ import type {
   TeamHistoryTeamSummary,
 } from "@gshl-types";
 import {
+  filterOwnerMatchups,
+  emptyHistoryFilters,
   seasonMilestones,
   seasonHasStarted,
   seasonLeaders,
@@ -301,4 +303,87 @@ void test("DNP distinguishes a missed berth from an unfinished or undocumented s
     postseason("a", [], [], season, "2025-04-19", false).label,
     "No result recorded",
   );
+});
+
+void test("compound filters union choices within groups and intersect groups, including historical owner IDs", () => {
+  const teams: TeamHistoryTeamSummary[] = ["a", "b", "c", "old"].map((id) => ({
+    id,
+    name: id,
+    ownerId: id === "old" ? "a" : id,
+    ownerFirstName: id,
+    ownerLastName: null,
+    logoUrl: null,
+    confAbbr: null,
+  }));
+  const seasons = ["1", "2"].map((id) => ({
+    id,
+    name: id,
+    year: id,
+    categories: [],
+  }));
+  const game: TeamHistoryMatchupSummary = {
+    id: "q",
+    seasonId: "1",
+    weekId: "1",
+    homeTeamId: "b",
+    awayTeamId: "old",
+    gameType: "QF",
+    awayWin: true,
+  };
+  const games: TeamHistoryMatchupSummary[] = [
+    game,
+    {
+      ...game,
+      id: "s",
+      seasonId: "2",
+      homeTeamId: "c",
+      awayTeamId: "a",
+      gameType: "SF",
+    },
+    { ...game, id: "regular", gameType: "CC" },
+    { ...game, id: "home", homeTeamId: "a", awayTeamId: "b" },
+    { ...game, id: "pending", awayWin: null },
+  ];
+  const filters = {
+    season: ["1", "2"],
+    type: ["QF", "SF"],
+    opponent: ["b", "c"],
+    venue: ["Away"],
+    result: ["Win"],
+  };
+  const apply = (overrides: Partial<typeof filters>) =>
+    filterOwnerMatchups(games, teams, seasons, "a", {
+      ...filters,
+      ...overrides,
+    });
+  assert.deepEqual(
+    apply({}).schedule.map((g) => g.id),
+    ["q", "s"],
+  );
+  const single = apply({ opponent: ["b"] });
+  assert.deepEqual(single.schedule, [game]);
+  assert.deepEqual(
+    single.opponents.map((o) => o.record),
+    ["1-0-0", "1-0-0"],
+  );
+  assert.equal(
+    single.groups
+      .find((g) => g.key === "opponent")
+      ?.options.find((o) => o.value === "c")?.count,
+    1,
+  );
+  assert.equal(
+    single.groups
+      .find((g) => g.key === "type")
+      ?.options.find((o) => o.value === "CC")?.count,
+    1,
+  );
+  assert.equal(apply({ season: ["2"], opponent: ["b"] }).schedule.length, 0);
+  assert.equal(apply({ result: ["Pending"] }).opponents.length, 0);
+  assert.deepEqual(
+    apply({ result: ["Pending"] }).schedule.map((g) => g.id),
+    ["pending"],
+  );
+  assert.equal(apply({ result: ["Win", "Pending"] }).schedule.length, 3);
+  assert.deepEqual(apply(emptyHistoryFilters).schedule, games);
 });

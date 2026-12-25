@@ -38,14 +38,22 @@ export interface UseTeamHistorySummaryOptions {
   enabled?: boolean;
 }
 
+export type HistoryFilterKey =
+  | "season"
+  | "opponent"
+  | "type"
+  | "venue"
+  | "result";
+export type HistoryFilters = Record<HistoryFilterKey, string[]>;
+export interface HistoryFilterGroup {
+  key: HistoryFilterKey;
+  label: string;
+  options: { value: string; label: string; count: number }[];
+}
 export interface TeamHistoryFilterDropdownsProps {
-  seasonOptions: TeamHistorySeasonSummary[];
-  selectedSeasonIds: string[];
-  setSelectedSeasonIds: (ids: string[]) => void;
-  gameTypeValue: string;
-  setGameTypeValue: (value: string) => void;
-  ownerValue: string;
-  setOwnerValue: (value: string) => void;
-  gameTypeOptions: string[][];
-  ownerOptions: string[][];
+  groups: HistoryFilterGroup[];
+  filters: HistoryFilters;
+  select: (key: HistoryFilterKey, values: string[]) => void;
+  toggle: (key: HistoryFilterKey, value: string) => void;
+  reset: () => void;
 }

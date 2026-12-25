@@ -1,113 +1,194 @@
 "use client";
-
-import type { TeamHistoryFilterDropdownsProps } from "@gshl-types";
+import { useId, useState } from "react";
+import { ChevronDown, X } from "lucide-react";
+import type {
+  HistoryFilterKey,
+  TeamHistoryFilterDropdownsProps,
+} from "@gshl-types";
 
 export function FilterDropdowns({
-  seasonOptions,
-  selectedSeasonIds,
-  setSelectedSeasonIds,
-  gameTypeValue,
-  setGameTypeValue,
-  ownerValue,
-  setOwnerValue,
-  gameTypeOptions,
-  ownerOptions,
+  groups,
+  filters,
+  select,
+  toggle,
+  reset,
 }: TeamHistoryFilterDropdownsProps) {
-  const selectClassName =
-    "h-9 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500";
-
+  const [open, setOpen] = useState<HistoryFilterKey | null>(null);
+  const panel = useId();
+  const current = groups.find((g) => g.key === open);
+  const latest = groups.find((g) => g.key === "season")?.options[0];
+  const active = groups.flatMap((g) =>
+    g.options
+      .filter((o) => filters[g.key].includes(o.value))
+      .map((o) => ({ ...o, key: g.key, group: g.label })),
+  );
+  const shortcuts: {
+    key: HistoryFilterKey;
+    label: string;
+    values: string[];
+  }[] = [
+    ...(latest
+      ? [
+          {
+            key: "season" as const,
+            label: latest.label,
+            values: [latest.value],
+          },
+        ]
+      : []),
+    { key: "type", label: "Regular season", values: ["CC", "NC"] },
+    { key: "type", label: "Playoffs", values: ["QF", "SF", "F"] },
+  ];
   return (
-    <div className="grid w-full grid-cols-2 gap-2">
-      <details className="col-span-2 rounded-md border border-slate-300">
-        <summary className="min-h-9 cursor-pointer px-3 py-2 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500">
-          Years:{" "}
-          {selectedSeasonIds.length === seasonOptions.length &&
-          seasonOptions.length > 0
-            ? "All years"
-            : selectedSeasonIds.length === 0
-              ? "None selected"
-              : seasonOptions
-                  .filter((season) => selectedSeasonIds.includes(season.id))
-                  .map((season) => season.name)
-                  .join(", ")}
-        </summary>
-        <fieldset className="border-t border-slate-100 px-3 pb-2">
-          <legend className="sr-only">
-            Years to include in matchup history
-          </legend>
-          <div className="flex gap-4">
+    <div
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          document.getElementById(panel + open)?.focus();
+          setOpen(null);
+        }
+      }}
+    >
+      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 className="mr-auto font-semibold">Matchups</h2>
+        <button
+          type="button"
+          className="min-h-9 text-xs underline underline-offset-2 disabled:text-slate-400 disabled:no-underline"
+          disabled={!active.length}
+          onClick={() => {
+            reset();
+            setOpen(null);
+          }}
+        >
+          Reset filters
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+        {groups.map((g) => {
+          const selected = g.options.filter((o) =>
+            filters[g.key].includes(o.value),
+          );
+          return (
             <button
               type="button"
-              className="min-h-9 text-xs font-medium underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
-              onClick={() =>
-                setSelectedSeasonIds(seasonOptions.map((season) => season.id))
-              }
+              key={g.key}
+              id={panel + g.key}
+              aria-expanded={open === g.key}
+              aria-controls={panel}
+              className="flex min-h-11 min-w-0 items-center justify-between gap-1 rounded-md border border-slate-200 px-2 py-1 text-left last:col-span-2 hover:bg-slate-50 aria-expanded:border-slate-600 aria-expanded:bg-slate-50 sm:last:col-span-1"
+              onClick={() => setOpen(open === g.key ? null : g.key)}
             >
-              All years
+              <span className="min-w-0">
+                <span className="block text-[11px] text-slate-500">
+                  {g.label}
+                </span>
+                <span className="block truncate text-xs font-semibold">
+                  {selected.length === 0
+                    ? "All"
+                    : selected.length === 1
+                      ? selected[0]?.label
+                      : selected.length + " selected"}
+                </span>
+              </span>
+              <ChevronDown
+                aria-hidden="true"
+                className={
+                  open === g.key
+                    ? "size-3.5 shrink-0 rotate-180"
+                    : "size-3.5 shrink-0"
+                }
+              />
             </button>
-            <button
-              type="button"
-              className="min-h-9 text-xs font-medium underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
-              onClick={() =>
-                setSelectedSeasonIds(
-                  seasonOptions[0] ? [seasonOptions[0].id] : [],
-                )
-              }
-            >
-              Latest year
-            </button>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4">
-            {seasonOptions.map((season) => (
-              <label
-                key={season.id}
-                className="flex min-h-9 cursor-pointer items-center gap-2 text-sm"
+          );
+        })}
+      </div>
+      <div id={panel} hidden={!current}>
+        {current && (
+          <fieldset className="mt-2 border-y bg-slate-50 px-2 pb-2 text-xs">
+            <legend className="sr-only">{current.label}</legend>
+            <div className="flex items-center gap-3">
+              <span className="mr-auto text-slate-600">Choose one or more</span>
+              <button
+                className="min-h-9 underline"
+                type="button"
+                onClick={() => select(current.key, [])}
               >
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-slate-950 focus-visible:ring-2 focus-visible:ring-slate-500"
-                  checked={selectedSeasonIds.includes(season.id)}
-                  onChange={(event) =>
-                    setSelectedSeasonIds(
-                      event.target.checked
-                        ? [...selectedSeasonIds, season.id]
-                        : selectedSeasonIds.filter((id) => id !== season.id),
-                    )
-                  }
-                />
-                {season.name}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-      </details>
-      <select
-        aria-label="Filter history by game type"
-        className={selectClassName}
-        value={gameTypeValue}
-        onChange={(event) => setGameTypeValue(event.target.value)}
-      >
-        <option value="">All game types</option>
-        {gameTypeOptions.slice(1).map((option) => (
-          <option key={option.join("-")} value={option.join(",")}>
-            {option[0]}
-          </option>
-        ))}
-      </select>
-
-      <select
-        aria-label="Filter history by owner"
-        className={selectClassName}
-        value={ownerValue}
-        onChange={(event) => setOwnerValue(event.target.value)}
-      >
-        <option value="">All opponents</option>
-        {ownerOptions.slice(1).map((option) => (
-          <option key={option.join("-")} value={option.join(",")}>
-            {option[0]}
-          </option>
-        ))}
-      </select>
+                Show all
+              </button>
+              <button
+                className="min-h-9 font-semibold"
+                type="button"
+                onClick={() => {
+                  setOpen(null);
+                  document.getElementById(panel + current.key)?.focus();
+                }}
+              >
+                Done
+              </button>
+            </div>
+            <p className="pb-1 text-[11px] text-slate-500">
+              Counts reflect the other filters.
+            </p>
+            <div className="grid max-h-60 grid-cols-2 gap-x-4 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4">
+              {current.options.map((o) => (
+                <label
+                  key={o.value}
+                  className="flex min-h-9 cursor-pointer items-center gap-2 border-t border-slate-200"
+                >
+                  <input
+                    type="checkbox"
+                    className="accent-slate-800"
+                    checked={filters[current.key].includes(o.value)}
+                    onChange={() => toggle(current.key, o.value)}
+                  />
+                  <span className="break-words">{o.label}</span>
+                  <span className="ml-auto tabular-nums text-slate-500">
+                    {o.count}
+                    <span className="sr-only"> games</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 py-2 text-xs">
+        {shortcuts.map((s) => {
+          const pressed =
+            filters[s.key].length === s.values.length &&
+            s.values.every((v) => filters[s.key].includes(v));
+          return (
+            <button
+              key={s.label}
+              type="button"
+              aria-pressed={pressed}
+              className="min-h-9 rounded-md border border-slate-200 px-2 font-medium text-slate-600 hover:bg-slate-50 aria-pressed:bg-slate-800 aria-pressed:text-white"
+              onClick={() => select(s.key, pressed ? [] : s.values)}
+            >
+              {s.label}
+            </button>
+          );
+        })}
+      </div>
+      {active.length ? (
+        <div className="flex flex-wrap gap-1 pb-2">
+          {active.map((o) => (
+            <button
+              type="button"
+              key={o.key + o.value}
+              aria-label={`Remove ${o.group} filter ${o.label}`}
+              className="inline-flex min-h-8 items-center gap-1 rounded-md bg-slate-100 px-2 text-xs hover:bg-slate-200"
+              onClick={() => toggle(o.key, o.value)}
+            >
+              {o.label}
+              <X className="size-3" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <p className="pb-2 text-xs text-slate-500">
+          Try Playoffs, Away and Win together, then choose an opponent.
+        </p>
+      )}
     </div>
   );
 }
