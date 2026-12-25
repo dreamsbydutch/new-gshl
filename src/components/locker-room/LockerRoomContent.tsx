@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo } from "react";
+import { isTeamDraftView } from "@gshl-utils/features/contextual-navigation";
 import { LockerRoomHeader } from "@gshl-components/team/LockerRoomHeader";
 import {
   useAuthSession,
@@ -42,10 +43,10 @@ const TeamRecordBook = dynamic(
     ),
   { loading: () => <TeamRecordBookSkeleton /> },
 );
-const TeamPicks = dynamic(
+const TeamDraftPickHistory = dynamic(
   () =>
-    import("@gshl-components/team/TeamPicks").then(
-      (module) => module.TeamPicks,
+    import("@gshl-components/team/TeamDraftPickHistory").then(
+      (module) => module.TeamDraftPickHistory,
     ),
   { loading: () => <DraftPickListSkeleton /> },
 );
@@ -285,7 +286,7 @@ export function LockerRoomContent() {
         </>
       );
     }
-    if (selectedLockerRoomType === "draft") {
+    if (isTeamDraftView(selectedLockerRoomType)) {
       return (
         <>
           <LockerRoomHeaderSkeleton />
@@ -413,10 +414,11 @@ export function LockerRoomContent() {
           }}
         />
       )}
-      {selectedLockerRoomType === "draft" && (
-        <TeamPicks
+      {isTeamDraftView(selectedLockerRoomType) && (
+        <TeamDraftPickHistory
+          view={selectedLockerRoomType}
           key={currentTeam.ownerId}
-          team={currentTeam}
+          currentTeam={currentTeam}
           teams={allTeams}
           seasons={seasons}
         />

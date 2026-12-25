@@ -551,7 +551,7 @@ export function useLockerRoomContextNavigation(synchronizeRoute = true) {
     validOwnerIds,
   );
   const view = resolveContextualSelection({
-    explicitValue: query.view,
+    explicitValue: query.view === "draftInventory" ? "draftSeasons" : query.view,
     persistedValue: persistedView,
     validValues: LOCKER_ROOM_NAVIGATION_VIEWS,
     fallbackValue: "roster",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useQueryRows } from "./useQueryRows";
 import { combineQueryStates } from "@gshl-utils/core/query";
 import { useQueries, useQuery } from "convex/react";
 import type { RequestForQueries } from "convex/react";
@@ -180,14 +181,7 @@ export function usePlayerTotalsByPlayers(playerIds: string[], enabled = true) {
     }
     return requests;
   }, [playerKey]);
-  const pages = Object.values(useQueries(queries));
-  const error = pages.find((page): page is Error => page instanceof Error);
-  if (error) throw error;
-  const isLoading = pages.some((page) => page === undefined);
-  return {
-    data: isLoading ? EMPTY_TOTALS : (pages.flat() as PlayerTotalStatLine[]),
-    isLoading,
-  };
+  return useQueryRows<PlayerTotalStatLine>(queries);
 }
 
 export function usePlayerNhlStatsByPlayers(
