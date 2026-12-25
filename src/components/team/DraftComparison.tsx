@@ -236,24 +236,24 @@ export function DraftCareer({
       <section className="rounded-xl border bg-white p-3 sm:p-4">
         <h3 className="font-semibold">Opening picks and results</h3>
         {shift && shift.change > 0 && (
-          <p className="my-2 rounded-lg bg-teal-50 px-3 py-2 text-sm text-teal-950">
-            <strong>{positions[shift.position]}</strong> accounted for{" "}
-            <strong>{shift.recent}%</strong> of this owner’s first three picks
-            in the last three drafts with complete opening data, compared with{" "}
-            <strong>{shift.earlier}%</strong> in the previous{" "}
-            {shift.earlierCount}.
+          <p className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-lg bg-teal-50 px-3 py-2 text-xs text-teal-950">
+            <strong>{positions[shift.position]} in the first 3</strong>
+            <span className="tabular-nums">
+              Last 3 drafts <strong>{shift.recent}%</strong> · Previous{" "}
+              {shift.earlierCount} <strong>{shift.earlier}%</strong>
+            </span>
           </p>
         )}
-        <p className="mt-1 text-xs leading-5 text-slate-600">
-          Expand a season to see the first three players taken. The marker shows
-          the league average of 50%. Ties count half. Only completed drafts with
-          ranked opponents have results.
-        </p>
         <div className="mt-3 grid grid-cols-[4fr_5fr_3fr_7fr] items-center gap-x-1 text-center text-[11px] font-semibold text-slate-500 sm:text-xs">
           <span className="text-left">Year</span>
           <span>First 3</span>
           <span>Finish</span>
-          <span className="text-right">Opponents beaten</span>
+          <span
+            className="text-right"
+            title="The marker shows 50%. Ties count half. Only completed drafts with ranked opponents count."
+          >
+            Opponents beaten
+          </span>
         </div>
         <div className="mt-1 divide-y divide-slate-100 text-xs tabular-nums sm:text-sm">
           {career.timeline.map((row) => (
@@ -308,9 +308,11 @@ export function DraftCareer({
                 )}
               </summary>
               <div className="rounded-lg bg-slate-50 p-3">
-                <p className="font-semibold">{row.name} · Opening selections</p>
                 {row.firstThree.length ? (
-                  <ol className="mt-1 space-y-1">
+                  <ol
+                    aria-label={row.name + " opening picks"}
+                    className="space-y-1"
+                  >
                     {row.firstThree.map((pick) => (
                       <li key={pick.slot}>
                         <span className="inline-block w-12 text-slate-500">
