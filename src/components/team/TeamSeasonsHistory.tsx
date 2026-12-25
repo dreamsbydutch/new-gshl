@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useOwnerSeasons } from "@gshl-hooks/features/useOwnerSeasons";
 import type { GSHLTeam, Season } from "@gshl-types";
-import { formatRank, formatOwnerName } from "@gshl-utils";
+import { formatRank } from "@gshl-utils";
 import { TableViewport } from "@gshl-ui";
 
 const honors = {
@@ -54,28 +54,12 @@ export function TeamSeasonsHistory({
 
   return (
     <section className="mx-auto w-full max-w-5xl">
-      <h2 className="mb-3 text-base font-semibold">
-        {formatOwnerName(currentTeam)} &middot; Season history
-      </h2>
       {rows.length === 0 ? (
         <p className="py-4 text-sm text-slate-500">
           No recorded seasons found for this owner.
         </p>
       ) : (
         <>
-          <dl className="mb-4 grid grid-cols-2 gap-y-3 border-y py-3 sm:grid-cols-4">
-            {[
-              ["Seasons", rows.length],
-              ["Regular season", [totals.w, totals.l, totals.t].join("-")],
-              ["Playoff berths", totals.runs],
-              ["GSHL Cups", totals.cups],
-            ].map(([label, value]) => (
-              <div key={label} className="border-l px-2 first:border-0">
-                <dt className="text-xs text-slate-500">{label}</dt>
-                <dd className="text-lg font-semibold tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
           <TableViewport
             ariaLabel="Season standings and postseason results"
             scrollHint="Scroll for playoff results"

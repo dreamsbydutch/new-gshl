@@ -113,9 +113,8 @@ export function useOwnerSeasons(
       t: sum.t + r.t,
       points: sum.points + r.points,
       cups: sum.cups + Number(!!r.playoffs?.champion),
-      runs: sum.runs + Number(!!r.playoffs?.qualified),
     }),
-    { gp: 0, w: 0, l: 0, t: 0, points: 0, cups: 0, runs: 0 },
+    { gp: 0, w: 0, l: 0, t: 0, points: 0, cups: 0 },
   );
   return {
     rows,
