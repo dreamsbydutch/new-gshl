@@ -10,7 +10,6 @@ import { RecordDisplay } from "./history/RecordDisplay";
 export function TeamHistoryContainer({ teamInfo }: TeamHistoryProps) {
   const {
     controls,
-    opponents,
     schedule,
     fullSchedule,
     teams,
@@ -23,34 +22,16 @@ export function TeamHistoryContainer({ teamInfo }: TeamHistoryProps) {
     return <TeamHistorySkeleton />;
   }
 
+  const selectedOpponents =
+    controls.groups
+      .find((g) => g.key === "opponent")
+      ?.options.filter((o) => controls.filters.opponent.includes(o.value)) ??
+    [];
+  const noMeetings =
+    selectedOpponents.length > 0 && selectedOpponents.every((o) => !o.hasGames);
   return (
     <section className="mx-auto w-full max-w-5xl">
       <FilterDropdowns {...controls} />
-      {opponents.length > 0 && (
-        <details className="mt-2 border-t text-xs">
-          <summary className="cursor-pointer py-2.5 font-semibold">
-            Head-to-head records ({opponents.length})
-          </summary>
-          <p className="mb-1 text-slate-500">
-            Select opponents to combine their games. Records reflect the other
-            filters.
-          </p>
-          <div className="mb-2 grid sm:grid-cols-2 sm:gap-x-6">
-            {opponents.map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                aria-pressed={controls.filters.opponent.includes(o.value)}
-                className="flex min-h-9 items-center justify-between border-t border-slate-100 px-2 hover:bg-slate-50 aria-pressed:bg-slate-100"
-                onClick={() => controls.toggle("opponent", o.value)}
-              >
-                <span>{o.name}</span>
-                <strong className="tabular-nums">{o.record}</strong>
-              </button>
-            ))}
-          </div>
-        </details>
-      )}
       <div
         aria-live="polite"
         className="flex flex-wrap items-center justify-between gap-x-3 border-t py-2 text-xs"
@@ -63,7 +44,24 @@ export function TeamHistoryContainer({ teamInfo }: TeamHistoryProps) {
         )}
       </div>
 
-      <HistoryMatchupList rows={rows} teams={teams} teamInfo={teamInfo} />
+      {!fullSchedule.length ? (
+        <p className="py-6 text-sm text-slate-500">
+          No matchups are recorded for this owner.
+        </p>
+      ) : noMeetings ? (
+        <p className="py-6 text-sm text-slate-500">
+          No head-to-head games are recorded for this selection.{" "}
+          <button
+            type="button"
+            className="min-h-9 underline"
+            onClick={() => controls.select("opponent", [])}
+          >
+            Show all opponents
+          </button>
+        </p>
+      ) : (
+        <HistoryMatchupList rows={rows} teams={teams} teamInfo={teamInfo} />
+      )}
     </section>
   );
 }

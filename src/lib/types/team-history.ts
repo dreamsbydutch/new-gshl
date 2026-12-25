@@ -48,7 +48,16 @@ export type HistoryFilters = Record<HistoryFilterKey, string[]>;
 export interface HistoryFilterGroup {
   key: HistoryFilterKey;
   label: string;
-  options: { value: string; label: string; count: number }[];
+  options: {
+    value: string;
+    label: string;
+    count: number;
+    active?: boolean;
+    team?: string | null;
+    logoUrl?: string | null;
+    record?: string;
+    hasGames?: boolean;
+  }[];
 }
 export interface TeamHistoryFilterDropdownsProps {
   groups: HistoryFilterGroup[];

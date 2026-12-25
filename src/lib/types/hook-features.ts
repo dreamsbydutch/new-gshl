@@ -198,12 +198,6 @@ export interface UseWeeklyScheduleDataResult {
 
 export interface UseTeamHistoryDataResult {
   controls: TeamHistoryFilterDropdownsProps;
-  opponents: Array<{
-    name: string;
-    value: string;
-    record: string;
-    played: number;
-  }>;
   schedule: UseScheduleDataEnhancedMatchup[];
   teams: TeamHistoryTeamSummary[];
   fullSchedule: TeamHistoryMatchupSummary[];

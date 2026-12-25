@@ -441,15 +441,39 @@ export function filterOwnerMatchups<T extends TeamHistoryMatchupSummary>(
   seasons: TeamHistorySeasonSummary[],
   ownerId: string,
   filters: HistoryFilters,
+  directory: ReadonlyArray<
+    Pick<
+      GSHLTeam,
+      | "ownerId"
+      | "ownerFirstName"
+      | "ownerLastName"
+      | "name"
+      | "ownerIsActive"
+      | "logoUrl"
+    >
+  > = [],
 ) {
   const byId = new Map(teams.map((t) => [t.id, t]));
   const opponents = new Map<string, string>();
+  const catalog = new Map(
+    directory
+      .filter((t) => t.ownerId && t.ownerId !== ownerId)
+      .map((t) => [t.ownerId, t]),
+  );
+  for (const [id, team] of catalog) {
+    if (id)
+      opponents.set(
+        id,
+        [team.ownerFirstName, team.ownerLastName].filter(Boolean).join(" ") ||
+          (team.name ?? "Unknown opponent"),
+      );
+  }
   const indexed = games.flatMap((game) => {
     const home = byId.get(game.homeTeamId)?.ownerId === ownerId;
     if (!home && byId.get(game.awayTeamId)?.ownerId !== ownerId) return [];
     const other = byId.get(home ? game.awayTeamId : game.homeTeamId);
     const opponent = other?.ownerId ?? other?.id ?? "";
-    if (other && opponent)
+    if (other && opponent && !opponents.has(opponent))
       opponents.set(
         opponent,
         [other.ownerFirstName, other.ownerLastName].filter(Boolean).join(" ") ||
@@ -474,12 +498,6 @@ export function filterOwnerMatchups<T extends TeamHistoryMatchupSummary>(
     ),
   }));
   const groups: HistoryFilterGroup[] = [];
-  const headToHead: Array<{
-    name: string;
-    value: string;
-    record: string;
-    played: number;
-  }> = [];
   function group(
     key: keyof HistoryFilters,
     label: string,
@@ -499,11 +517,19 @@ export function filterOwnerMatchups<T extends TeamHistoryMatchupSummary>(
       label,
       options: options.map(([value, name]) => {
         const entries = buckets.get(value) ?? [];
-        if (key === "opponent" && entries.length) {
+        if (key === "opponent") {
+          const team = catalog.get(value);
           const record = calculateWinLossRecord(entries, ownerId, teams);
-          const played = record[0] + record[1] + record[2];
-          if (played)
-            headToHead.push({ name, value, record: record.join("-"), played });
+          return {
+            value,
+            label: name,
+            count: entries.length,
+            team: team?.name,
+            logoUrl: team?.logoUrl,
+            active: team?.ownerIsActive,
+            record: record.some(Boolean) ? record.join("-") : undefined,
+            hasGames: indexed.some((row) => row.opponent === value),
+          };
         }
         return { value, label: name, count: entries.length };
       }),
@@ -541,6 +567,5 @@ export function filterOwnerMatchups<T extends TeamHistoryMatchupSummary>(
   return {
     groups,
     schedule: matched.filter((m) => !m.failed.length).map((m) => m.row.game),
-    opponents: headToHead.sort((a, b) => b.played - a.played),
   };
 }

@@ -1,10 +1,18 @@
 "use client";
+
+import Image from "next/image";
 import { useId, useState } from "react";
-import { ChevronDown, X } from "lucide-react";
-import type {
-  HistoryFilterKey,
-  TeamHistoryFilterDropdownsProps,
-} from "@gshl-types";
+import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
+import type { TeamHistoryFilterDropdownsProps } from "@gshl-types";
+
+const stages = [
+  { label: "All games", values: [] },
+  { label: "Regular season", values: ["CC", "NC"] },
+  { label: "Playoffs", values: ["QF", "SF", "F"] },
+  { label: "Losers tourney", values: ["LT"] },
+];
+const choice =
+  "min-h-9 px-2 text-xs rounded-md text-slate-600 hover:bg-slate-100 aria-pressed:bg-slate-800 aria-pressed:text-white";
 
 export function FilterDropdowns({
   groups,
@@ -13,181 +21,255 @@ export function FilterDropdowns({
   toggle,
   reset,
 }: TeamHistoryFilterDropdownsProps) {
-  const [open, setOpen] = useState<HistoryFilterKey | null>(null);
-  const panel = useId();
-  const current = groups.find((g) => g.key === open);
-  const latest = groups.find((g) => g.key === "season")?.options[0];
-  const active = groups.flatMap((g) =>
-    g.options
-      .filter((o) => filters[g.key].includes(o.value))
-      .map((o) => ({ ...o, key: g.key, group: g.label })),
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [more, setMore] = useState(false);
+  const opponents = groups.find((g) => g.key === "opponent")?.options ?? [];
+  const query = search.trim().toLowerCase();
+  const found = opponents.filter((o) =>
+    [o.label, o.team].some((name) => name?.toLowerCase().includes(query)),
   );
-  const shortcuts: {
-    key: HistoryFilterKey;
-    label: string;
-    values: string[];
-  }[] = [
-    ...(latest
-      ? [
-          {
-            key: "season" as const,
-            label: latest.label,
-            values: [latest.value],
-          },
-        ]
-      : []),
-    { key: "type", label: "Regular season", values: ["CC", "NC"] },
-    { key: "type", label: "Playoffs", values: ["QF", "SF", "F"] },
-  ];
+  const stage = stages.find(
+    (s) =>
+      s.values.length === filters.type.length &&
+      s.values.every((v) => filters.type.includes(v)),
+  );
+  const selected = groups.flatMap((group) =>
+    group.options
+      .filter((o) => filters[group.key].includes(o.value))
+      .map((o) => ({ ...o, key: group.key })),
+  );
+  const chips = selected.filter((o) => o.key !== "type" || !stage);
+  function close() {
+    setSearch("");
+    setOpen(false);
+    document.getElementById(id + "-toggle")?.focus();
+  }
   return (
-    <div
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && open) {
-          document.getElementById(panel + open)?.focus();
-          setOpen(null);
-        }
-      }}
-    >
-      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h2 className="mr-auto font-semibold">Matchups</h2>
+    <div className="space-y-2 pb-2 text-xs">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold">Matchups</h2>
         <button
           type="button"
-          className="min-h-9 text-xs underline underline-offset-2 disabled:text-slate-400 disabled:no-underline"
-          disabled={!active.length}
+          className="min-h-9 underline underline-offset-2 disabled:text-slate-400 disabled:no-underline"
+          disabled={!selected.length && !search}
           onClick={() => {
             reset();
-            setOpen(null);
+            setSearch("");
+            setOpen(false);
+            setMore(false);
           }}
         >
-          Reset filters
+          Reset all
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
-        {groups.map((g) => {
-          const selected = g.options.filter((o) =>
-            filters[g.key].includes(o.value),
-          );
-          return (
+      <div
+        onKeyDown={(e) => {
+          if (open && e.key === "Escape") close();
+        }}
+      >
+        <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2 rounded-md border bg-white px-2 focus-within:ring-1 focus-within:ring-slate-500">
+            <Search
+              className="size-4 shrink-0 text-slate-500"
+              aria-hidden="true"
+            />
+            <input
+              className="h-9 min-w-0 flex-1 bg-transparent outline-none"
+              type="search"
+              aria-label="Find opponent by owner or team"
+              aria-controls={id}
+              placeholder="Search opponents"
+              value={search}
+              onFocus={() => setOpen(true)}
+              onClick={() => setOpen(true)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setOpen(true);
+              }}
+            />
             <button
               type="button"
-              key={g.key}
-              id={panel + g.key}
-              aria-expanded={open === g.key}
-              aria-controls={panel}
-              className="flex min-h-11 min-w-0 items-center justify-between gap-1 rounded-md border border-slate-200 px-2 py-1 text-left last:col-span-2 hover:bg-slate-50 aria-expanded:border-slate-600 aria-expanded:bg-slate-50 sm:last:col-span-1"
-              onClick={() => setOpen(open === g.key ? null : g.key)}
+              id={id + "-toggle"}
+              aria-controls={id}
+              aria-expanded={open}
+              aria-label={
+                open ? "Done choosing opponents" : "Browse all opponents"
+              }
+              className="flex min-h-9 items-center gap-1 text-slate-500"
+              onClick={() => (open ? close() : setOpen(true))}
             >
-              <span className="min-w-0">
-                <span className="block text-[11px] text-slate-500">
-                  {g.label}
-                </span>
-                <span className="block truncate text-xs font-semibold">
-                  {selected.length === 0
-                    ? "All"
-                    : selected.length === 1
-                      ? selected[0]?.label
-                      : selected.length + " selected"}
-                </span>
-              </span>
-              <ChevronDown
-                aria-hidden="true"
-                className={
-                  open === g.key
-                    ? "size-3.5 shrink-0 rotate-180"
-                    : "size-3.5 shrink-0"
-                }
-              />
+              {open ? (
+                "Done"
+              ) : (
+                <>
+                  <span className="hidden sm:inline">Browse owners</span>
+                  <ChevronDown className="size-4" aria-hidden="true" />
+                </>
+              )}
             </button>
-          );
-        })}
+          </div>
+          <button
+            type="button"
+            aria-expanded={more}
+            aria-controls={id + "-more"}
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md border px-2 aria-expanded:bg-slate-100"
+            onClick={() => {
+              setMore(!more);
+              setOpen(false);
+              setSearch("");
+            }}
+          >
+            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+            More filters
+          </button>
+        </div>
+        <div id={id} hidden={!open} className="mt-1 rounded-md border bg-white">
+          <div className="flex items-center justify-between border-b px-3">
+            <span className="font-semibold">Head-to-head · W–L–T</span>
+            <button
+              type="button"
+              disabled={!filters.opponent.length}
+              className="min-h-9 underline disabled:text-slate-400 disabled:no-underline"
+              onClick={() => select("opponent", [])}
+            >
+              Clear opponents
+            </button>
+          </div>
+          <div className="grid max-h-72 overflow-y-auto sm:grid-cols-2 sm:divide-x">
+            {!found.length && (
+              <p className="p-3 text-slate-500">No matching owner or team.</p>
+            )}
+            {[true, false].map((active) => {
+              const owners = found.filter((o) => Boolean(o.active) === active);
+              return owners.length ? (
+                <fieldset key={String(active)} className="min-w-0 px-2 pb-1">
+                  <legend className="px-1 py-2 font-medium text-slate-500">
+                    {active ? "Active" : "Former"} owners ({owners.length})
+                  </legend>
+                  {owners.map((o) => (
+                    <label
+                      key={o.value}
+                      className="flex min-h-11 cursor-pointer items-center gap-2 border-t border-slate-100 px-1 hover:bg-slate-50 has-[:checked]:bg-slate-100"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={filters.opponent.includes(o.value)}
+                        onChange={() => toggle("opponent", o.value)}
+                        className="accent-slate-800"
+                      />
+                      {o.logoUrl && (
+                        <Image
+                          src={o.logoUrl}
+                          width={24}
+                          height={24}
+                          className="size-6 shrink-0 object-contain"
+                          alt=""
+                        />
+                      )}
+                      <span className="min-w-0">
+                        <span className="block truncate font-medium">
+                          {o.label}
+                        </span>
+                        <span className="block truncate text-[11px] text-slate-500">
+                          {o.team}
+                        </span>
+                      </span>
+                      <span className="ml-auto shrink-0 text-[11px] tabular-nums text-slate-500">
+                        {o.record ??
+                          (!o.hasGames
+                            ? "No games"
+                            : o.count
+                              ? "Pending"
+                              : "No matches")}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              ) : null;
+            })}
+          </div>
+          <div className="flex items-center justify-between gap-2 border-t px-3 text-[11px] text-slate-500">
+            <span>
+              Select one or more opponents. Records follow your filters.
+            </span>
+            <button
+              type="button"
+              className="min-h-9 text-xs font-semibold text-slate-900"
+              onClick={close}
+            >
+              Done
+            </button>
+          </div>
+        </div>
       </div>
-      <div id={panel} hidden={!current}>
-        {current && (
-          <fieldset className="mt-2 border-y bg-slate-50 px-2 pb-2 text-xs">
-            <legend className="sr-only">{current.label}</legend>
-            <div className="flex items-center gap-3">
-              <span className="mr-auto text-slate-600">Choose one or more</span>
+      <div
+        role="group"
+        aria-label="Competition"
+        className="flex flex-wrap items-center gap-1"
+      >
+        {stages.map((s) => (
+          <button
+            type="button"
+            key={s.label}
+            className={choice}
+            aria-pressed={stage === s}
+            onClick={() => select("type", s.values)}
+          >
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <div id={id + "-more"} hidden={!more} className="divide-y border-y">
+        {groups
+          .filter((g) => g.key !== "opponent")
+          .map((g) => (
+            <div
+              key={g.key}
+              role="group"
+              aria-label={g.label}
+              className="flex flex-wrap items-center gap-1 py-1"
+            >
+              <span className="w-20 font-medium">{g.label}</span>
               <button
-                className="min-h-9 underline"
                 type="button"
-                onClick={() => select(current.key, [])}
+                className={choice}
+                aria-pressed={!filters[g.key].length}
+                onClick={() => select(g.key, [])}
               >
-                Show all
+                All
               </button>
-              <button
-                className="min-h-9 font-semibold"
-                type="button"
-                onClick={() => {
-                  setOpen(null);
-                  document.getElementById(panel + current.key)?.focus();
-                }}
-              >
-                Done
-              </button>
-            </div>
-            <p className="pb-1 text-[11px] text-slate-500">
-              Counts reflect the other filters.
-            </p>
-            <div className="grid max-h-60 grid-cols-2 gap-x-4 overflow-y-auto sm:grid-cols-3 lg:grid-cols-4">
-              {current.options.map((o) => (
-                <label
+              {g.options.map((o) => (
+                <button
+                  type="button"
                   key={o.value}
-                  className="flex min-h-9 cursor-pointer items-center gap-2 border-t border-slate-200"
+                  className={choice}
+                  aria-pressed={filters[g.key].includes(o.value)}
+                  onClick={() => toggle(g.key, o.value)}
                 >
-                  <input
-                    type="checkbox"
-                    className="accent-slate-800"
-                    checked={filters[current.key].includes(o.value)}
-                    onChange={() => toggle(current.key, o.value)}
-                  />
-                  <span className="break-words">{o.label}</span>
-                  <span className="ml-auto tabular-nums text-slate-500">
-                    {o.count}
-                    <span className="sr-only"> games</span>
-                  </span>
-                </label>
+                  {o.label}{" "}
+                  <span className="tabular-nums opacity-75">{o.count}</span>
+                </button>
               ))}
             </div>
-          </fieldset>
-        )}
+          ))}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5 py-2 text-xs">
-        {shortcuts.map((s) => {
-          const pressed =
-            filters[s.key].length === s.values.length &&
-            s.values.every((v) => filters[s.key].includes(v));
-          return (
+      {!!chips.length && (
+        <div className="flex flex-wrap gap-1">
+          {chips.map((o) => (
             <button
-              key={s.label}
-              type="button"
-              aria-pressed={pressed}
-              className="min-h-9 rounded-md border border-slate-200 px-2 font-medium text-slate-600 hover:bg-slate-50 aria-pressed:bg-slate-800 aria-pressed:text-white"
-              onClick={() => select(s.key, pressed ? [] : s.values)}
-            >
-              {s.label}
-            </button>
-          );
-        })}
-      </div>
-      {active.length ? (
-        <div className="flex flex-wrap gap-1 pb-2">
-          {active.map((o) => (
-            <button
-              type="button"
               key={o.key + o.value}
-              aria-label={`Remove ${o.group} filter ${o.label}`}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md bg-slate-100 px-2 text-xs hover:bg-slate-200"
+              type="button"
+              aria-label={`Remove ${o.label}`}
+              className="inline-flex min-h-8 items-center gap-1 rounded bg-slate-100 px-2"
               onClick={() => toggle(o.key, o.value)}
             >
               {o.label}
-              <X className="size-3" aria-hidden="true" />
+              <X aria-hidden="true" className="size-3" />
             </button>
           ))}
         </div>
-      ) : (
-        <p className="pb-2 text-xs text-slate-500">
-          Try Playoffs, Away and Win together, then choose an opponent.
-        </p>
       )}
     </div>
   );

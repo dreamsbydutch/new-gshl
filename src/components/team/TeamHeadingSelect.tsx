@@ -44,6 +44,61 @@ export function TeamHeadingSelect({ name }: { name: string }) {
           {[navigation.activeTeams, navigation.inactiveTeams].map(
             (teams, index) => {
               if (!teams.length) return null;
+              if (
+                ["seasons", "history", "trophy", "recordbook"].includes(
+                  navigation.selectedView,
+                )
+              ) {
+                return (
+                  <DropdownMenuGroup key={index}>
+                    <DropdownMenuLabel className="border-b text-xs text-slate-500">
+                      {index === 0 ? "Active owners" : "Former owners"} (
+                      {teams.length})
+                    </DropdownMenuLabel>
+                    {[...teams]
+                      .sort(
+                        (a, b) =>
+                          (a.ownerFirstName ?? "").localeCompare(
+                            b.ownerFirstName ?? "",
+                          ) ||
+                          (a.ownerLastName ?? "").localeCompare(
+                            b.ownerLastName ?? "",
+                          ),
+                      )
+                      .map((team) => {
+                        const owner = [team.ownerFirstName, team.ownerLastName]
+                          .filter(Boolean)
+                          .join(" ");
+                        return (
+                          <DropdownMenuRadioItem
+                            key={team.id}
+                            value={team.ownerId ?? ""}
+                            textValue={owner}
+                            className="min-h-10 cursor-pointer gap-2 data-[state=checked]:bg-slate-100"
+                          >
+                            {team.logoUrl && (
+                              <Image
+                                src={team.logoUrl}
+                                width={24}
+                                height={24}
+                                alt=""
+                                className="size-6 shrink-0 object-contain"
+                              />
+                            )}
+                            <span className="min-w-0">
+                              <span className="block truncate text-xs font-medium">
+                                {owner}
+                              </span>
+                              <span className="block truncate text-[11px] text-slate-500">
+                                {team.name}
+                              </span>
+                            </span>
+                          </DropdownMenuRadioItem>
+                        );
+                      })}
+                  </DropdownMenuGroup>
+                );
+              }
               const conferences = [
                 ...new Set(teams.map((team) => team.confName ?? "Other teams")),
               ].sort();

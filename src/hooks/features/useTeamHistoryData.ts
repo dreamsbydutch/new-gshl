@@ -10,6 +10,7 @@ import type {
   UseTeamHistoryDataResult,
 } from "@gshl-types";
 import { useTeamHistorySummary } from "@gshl-hooks";
+import { useLockerRoomTeamOptions } from "./useLockerRoomTeamOptions";
 import { useScheduleData } from "./useScheduleData";
 
 export function useTeamHistoryData({
@@ -17,6 +18,7 @@ export function useTeamHistoryData({
 }: UseTeamHistoryDataOptions): UseTeamHistoryDataResult {
   const [filters, setFilters] = useState(emptyHistoryFilters);
   const ownerId = teamInfo.ownerId ?? "";
+  const { teamOptions, isLoading: catalogLoading } = useLockerRoomTeamOptions();
   const history = useTeamHistorySummary({ ownerId });
   const { matchups: fullSchedule, seasons, teams, weeks } = history.data;
   const { data: games } = useScheduleData({
@@ -26,9 +28,10 @@ export function useTeamHistoryData({
     weeks,
     seasons,
   });
-  const { groups, schedule, opponents } = useMemo(
-    () => filterOwnerMatchups(games, teams, seasons, ownerId, filters),
-    [games, teams, seasons, ownerId, filters],
+  const { groups, schedule } = useMemo(
+    () =>
+      filterOwnerMatchups(games, teams, seasons, ownerId, filters, teamOptions),
+    [games, teams, seasons, ownerId, filters, teamOptions],
   );
   const winLossRecord = useMemo(
     () => calculateWinLossRecord(schedule, ownerId, teams),
@@ -52,14 +55,13 @@ export function useTeamHistoryData({
         }),
       reset: () => setFilters(emptyHistoryFilters),
     },
-    opponents,
     schedule,
     teams,
     fullSchedule,
     winLossRecord,
-    isDataReady: history.ready,
-    isLoading: history.isLoading,
+    isDataReady: history.ready && !catalogLoading,
+    isLoading: history.isLoading || catalogLoading,
     error: null,
-    ready: history.ready,
+    ready: history.ready && !catalogLoading,
   };
 }

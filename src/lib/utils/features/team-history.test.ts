@@ -363,7 +363,9 @@ void test("compound filters union choices within groups and intersect groups, in
   const single = apply({ opponent: ["b"] });
   assert.deepEqual(single.schedule, [game]);
   assert.deepEqual(
-    single.opponents.map((o) => o.record),
+    single.groups
+      .find((g) => g.key === "opponent")
+      ?.options.map((o) => o.record),
     ["1-0-0", "1-0-0"],
   );
   assert.equal(
@@ -379,11 +381,42 @@ void test("compound filters union choices within groups and intersect groups, in
     1,
   );
   assert.equal(apply({ season: ["2"], opponent: ["b"] }).schedule.length, 0);
-  assert.equal(apply({ result: ["Pending"] }).opponents.length, 0);
+  assert.equal(
+    apply({ result: ["Pending"] })
+      .groups.find((g) => g.key === "opponent")
+      ?.options.some((o) => o.record),
+    false,
+  );
   assert.deepEqual(
     apply({ result: ["Pending"] }).schedule.map((g) => g.id),
     ["pending"],
   );
   assert.equal(apply({ result: ["Win", "Pending"] }).schedule.length, 3);
   assert.deepEqual(apply(emptyHistoryFilters).schedule, games);
+});
+
+void test("opponent directory includes former owners without games and excludes the selected owner", () => {
+  const directory = ["current", "active", "former"].map((ownerId) => ({
+    ownerId,
+    ownerFirstName: ownerId,
+    ownerLastName: "Owner",
+    ownerIsActive: ownerId !== "former",
+    name: "Club",
+    logoUrl: null,
+  }));
+  const options = filterOwnerMatchups(
+    [],
+    [],
+    [],
+    "current",
+    emptyHistoryFilters,
+    directory,
+  ).groups.find((g) => g.key === "opponent")?.options;
+  assert.deepEqual(
+    options?.map((o) => [o.value, o.active, o.hasGames, o.record]),
+    [
+      ["active", true, false, undefined],
+      ["former", false, false, undefined],
+    ],
+  );
 });
