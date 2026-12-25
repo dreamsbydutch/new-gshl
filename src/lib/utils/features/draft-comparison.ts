@@ -236,12 +236,9 @@ export function careerDraftProfile(
         year: season.year,
         firstThree: ordered.get(season.id)?.slice(0, 3) ?? [],
         finish: ranked?.rank ?? null,
-        score: ranked
-          ? 100 * opponentsBeaten(standings, ranked.teamId, ranked.rank)
-          : null,
       };
     })
-    .filter((row) => years.has(row.id) || row.score !== null);
+    .filter((row) => years.has(row.id) || row.finish !== null);
   const trend = history
     .flatMap(({ year, complete, calderRating }) =>
       complete && calderRating != null ? [{ year, calderRating }] : [],
@@ -289,12 +286,16 @@ export function careerDraftProfile(
         }
       : null;
   const sequences = [...ordered.values()];
+  const yearById = new Map(history.map((season) => [season.id, season.year]));
   const repeat = [...drafted]
     .filter(([, seasons]) => seasons.size > 1)
     .map(([id, seasons]) => ({
       id,
       name: byId.get(id)?.fullName ?? "Unknown player",
       drafts: seasons.size,
+      years: [...seasons]
+        .map((id) => yearById.get(id) ?? null)
+        .sort((a, b) => (a ?? Infinity) - (b ?? Infinity)),
     }))
     .sort((a, b) => b.drafts - a.drafts || a.name.localeCompare(b.name));
   return {

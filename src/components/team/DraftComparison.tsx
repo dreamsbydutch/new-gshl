@@ -137,26 +137,26 @@ export function DraftCareer({
           All seasons · {career.drafts} drafts
         </span>
       </div>
-      <dl className="grid grid-cols-3 divide-x divide-slate-700 rounded-xl bg-slate-900 py-4 text-center tabular-nums text-white">
+      <dl className="grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-white py-4 text-center tabular-nums text-slate-900">
         <div>
-          <dt className="text-xs text-slate-300">Owner rank</dt>
+          <dt className="text-xs text-slate-600">Owner rank</dt>
           <dd className="mt-1 text-xl font-bold sm:text-2xl">
             {draftFinish(owner?.rank ?? null)}
             {owner && (
-              <span className="ml-1 text-xs font-normal text-slate-300">
+              <span className="ml-1 text-xs font-normal text-slate-600">
                 of {report.leaderboard.length}
               </span>
             )}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-300">Calder wins</dt>
-          <dd className="mt-1 text-xl font-bold text-teal-200 sm:text-2xl">
+          <dt className="text-xs text-slate-600">Calder wins</dt>
+          <dd className="mt-1 text-xl font-bold text-teal-700 sm:text-2xl">
             {data.seasons.filter((entry) => entry.winner).length}
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-slate-300">Top 3 finishes</dt>
+          <dt className="text-xs text-slate-600">Top 3 finishes</dt>
           <dd className="mt-1 text-xl font-bold sm:text-2xl">
             {owner?.podiums ?? "—"}
           </dd>
@@ -244,21 +244,15 @@ export function DraftCareer({
             </span>
           </p>
         )}
-        <div className="mt-3 grid grid-cols-[4fr_5fr_3fr_7fr] items-center gap-x-1 text-center text-[11px] font-semibold text-slate-500 sm:text-xs">
+        <div className="mt-3 grid grid-cols-3 items-center gap-x-1 text-center text-[11px] font-semibold text-slate-500 sm:text-xs">
           <span className="text-left">Year</span>
-          <span>First 3</span>
-          <span>Finish</span>
-          <span
-            className="text-right"
-            title="The marker shows 50%. Ties count half. Only completed drafts with ranked opponents count."
-          >
-            Opponents beaten
-          </span>
+          <span>First 3 picks</span>
+          <span className="text-right">Calder finish</span>
         </div>
         <div className="mt-1 divide-y divide-slate-100 text-xs tabular-nums sm:text-sm">
           {career.timeline.map((row) => (
             <details key={row.id} className="group">
-              <summary className="grid min-h-11 cursor-pointer list-none grid-cols-[4fr_5fr_3fr_7fr] items-center gap-x-1 rounded text-center hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
+              <summary className="grid min-h-11 cursor-pointer list-none grid-cols-3 items-center gap-x-1 rounded text-center hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
                 <span className="text-left font-medium">
                   <span
                     aria-hidden
@@ -281,31 +275,12 @@ export function DraftCareer({
                 <span
                   className={
                     row.finish && row.finish <= 3
-                      ? "font-bold text-teal-800"
-                      : ""
+                      ? "text-right font-bold text-teal-800"
+                      : "text-right"
                   }
                 >
                   {draftFinish(row.finish)}
                 </span>
-                {row.score === null ? (
-                  <span className="text-right text-slate-400">—</span>
-                ) : (
-                  <span className="flex items-center gap-1">
-                    <span
-                      aria-hidden
-                      className="relative h-2 flex-1 rounded-full bg-slate-100"
-                    >
-                      <span
-                        className={`block h-full rounded-full ${row.score > 50 ? "bg-teal-600" : "bg-slate-400"}`}
-                        style={{ width: row.score + "%" }}
-                      />
-                      <span className="absolute -inset-y-0.5 left-1/2 w-px bg-slate-700" />
-                    </span>
-                    <span className="w-9 text-right sm:w-12">
-                      {Math.round(row.score)}%
-                    </span>
-                  </span>
-                )}
               </summary>
               <div className="rounded-lg bg-slate-50 p-3">
                 {row.firstThree.length ? (
@@ -416,36 +391,35 @@ export function DraftCareer({
           position.
         </p>
       </section>
-      <section className="rounded-xl border p-3">
-        <h3 className="text-sm font-semibold">
-          Repeat selections · {career.repeat.length} players
+      <section className="rounded-xl border bg-white p-3 sm:p-4">
+        <h3 className="font-semibold">
+          Repeat selections · {career.repeat.length}{" "}
+          {career.repeat.length === 1 ? "player" : "players"}
         </h3>
-        <p className="mt-2 text-xs leading-5 text-slate-600">
-          {career.unique} different players across {career.total} picks.{" "}
-          {career.redrafts} picks (
-          {Math.round((100 * career.redrafts) / career.total)}%) went to players
-          this owner had drafted before.
+        <p className="mt-1 text-xs text-slate-600">
+          {career.unique} different players · {career.total} picks ·{" "}
+          {Math.round((100 * career.redrafts) / career.total)}% repeat picks
         </p>
         {career.repeat.length ? (
-          <ol className="mt-2 divide-y divide-slate-100 text-xs">
-            {career.repeat.slice(0, 5).map((player) => (
+          <ol className="mt-2 divide-y divide-slate-100 text-sm">
+            {career.repeat.map((player) => (
               <li
                 key={player.id}
-                className="flex items-center justify-between gap-2 py-1.5"
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]"
               >
-                <PlayerProfileTrigger playerId={player.id} name={player.name} />
-                <span className="flex shrink-0 items-center gap-2 tabular-nums">
-                  <span
-                    aria-hidden
-                    className="h-1.5 w-16 rounded-full bg-slate-100"
-                  >
-                    <span
-                      className="block h-full rounded-full bg-teal-600"
-                      style={{
-                        width: (100 * player.drafts) / career.drafts + "%",
-                      }}
-                    />
-                  </span>
+                <div className="min-w-0">
+                  <PlayerProfileTrigger
+                    playerId={player.id}
+                    name={player.name}
+                  />
+                </div>
+                <span className="col-start-1 row-start-2 text-xs tabular-nums text-slate-600 sm:col-start-2 sm:row-start-1">
+                  <span className="sr-only">Draft years </span>
+                  {player.years
+                    .map((year) => year ?? "Unknown year")
+                    .join(", ")}
+                </span>
+                <span className="col-start-2 row-span-2 row-start-1 rounded-md bg-teal-50 px-2 py-1 text-xs font-semibold tabular-nums text-teal-800 sm:col-start-3 sm:row-span-1">
                   {player.drafts} drafts
                 </span>
               </li>

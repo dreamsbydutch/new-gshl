@@ -186,7 +186,7 @@ void test("career counts every selection, excluding signings and unfilled slots,
     total: 4,
     unique: 3,
     openings: 2,
-    repeat: [{ id: "a", name: "Alex", drafts: 2 }],
+    repeat: [{ id: "a", name: "Alex", drafts: 2, years: [null, null] }],
     positions: [
       { position: "F", count: 2, first: 1, early: 2, medianRound: 3.5 },
       { position: "G", count: 1, first: 1, early: 1, medianRound: 1 },
@@ -202,7 +202,7 @@ void test("career counts every selection, excluding signings and unfilled slots,
   assert.equal(picks[0]?.pick, "12");
 });
 
-void test("career compares completed drafts across teams, preserving unranked openings and half credit for ties", () => {
+void test("career compares completed drafts across teams, preserving unranked openings and Calder finishes", () => {
   const seasons = [1, 2, 3, 4, 5, 6].map((year) => ({
     year,
     id: String(year),
@@ -233,8 +233,8 @@ void test("career compares completed drafts across teams, preserving unranked op
     new Set(["old", "new"]),
   );
   assert.deepEqual(
-    profile.timeline.map((row) => row.score),
-    [null, 100, 100, 50, 0, 0],
+    profile.timeline.map((row) => row.finish),
+    [null, 1, 1, 1, 2, 2],
   );
   assert.deepEqual(
     profile.timeline[0]?.firstThree.map((pick) => pick.slot),
@@ -286,6 +286,10 @@ void test("opening trends compare three known picks per draft, skipping partial 
   assert.ok(profile.positions.every((row) => row.medianRound === null));
   assert.deepEqual(profile.trend, [{ year: 1, calderRating: 0 }]);
   assert.equal(profile.averageRating, 0);
+  assert.deepEqual(
+    profile.repeat.find((player) => player.id === "F")?.years,
+    [1, 2, 3, 4, 5],
+  );
   assert.deepEqual(profile.openingShift, {
     position: "F",
     earlier: 100,
