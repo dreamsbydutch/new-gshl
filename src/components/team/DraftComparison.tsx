@@ -1,5 +1,3 @@
-import { Fragment, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import {
   CartesianGrid,
   Line,
@@ -13,7 +11,6 @@ import {
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import {
   draftFinish,
-  draftScoreFactors,
   priorDrafts,
   minimumRankedDrafts,
 } from "@gshl-utils/features/draft-comparison";
@@ -25,7 +22,6 @@ export function DraftComparison({
   report: ReturnType<typeof useOwnerDraftReport>;
 }) {
   const { owner, leaderboard } = report;
-  const [expanded, setExpanded] = useState<string | null>(null);
   if (!leaderboard.length)
     return (
       <p className="py-6 text-sm text-slate-500">
@@ -83,151 +79,59 @@ export function DraftComparison({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {rows.map((row) => (
-                    <Fragment key={row.id}>
-                      <tr
-                        onClick={() =>
-                          setExpanded(expanded === row.id ? null : row.id)
-                        }
-                        className={
-                          row.id === owner?.id
-                            ? "cursor-pointer bg-teal-50 font-semibold text-teal-950"
-                            : "cursor-pointer hover:bg-slate-50"
-                        }
+                    <tr
+                      key={row.id}
+                      className={
+                        row.id === owner?.id
+                          ? "bg-teal-50 font-semibold text-teal-950"
+                          : "hover:bg-slate-50"
+                      }
+                    >
+                      <th
+                        scope="row"
+                        className="py-2 pr-1 text-left font-medium"
                       >
-                        <th
-                          scope="row"
-                          className="py-2 pr-1 text-left font-medium"
+                        <div className="flex items-center gap-2">
+                          {row.rank && (
+                            <span className="w-5 shrink-0 text-center text-slate-500">
+                              {row.rank}
+                            </span>
+                          )}
+                          <span>{row.name}</span>
+                        </div>
+                      </th>
+                      <td>{row.drafts}</td>
+                      <td>{row.podiums}</td>
+                      <td>{row.topHalf}</td>
+                      <td className="py-2 pl-3 font-bold">
+                        {row.score.toFixed(1)}
+                        <div
+                          aria-hidden
+                          className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"
                         >
-                          <button
-                            type="button"
-                            aria-expanded={expanded === row.id}
-                            className="flex min-h-8 items-center gap-1 text-left"
-                          >
-                            <ChevronDown
-                              aria-hidden
-                              size={13}
-                              className={
-                                expanded === row.id
-                                  ? "shrink-0 rotate-180"
-                                  : "shrink-0"
-                              }
-                            />
-                            {row.rank && (
-                              <span className="w-5 shrink-0 text-center text-slate-500">
-                                {row.rank}
-                              </span>
-                            )}
-                            <span>{row.name}</span>
-                          </button>
-                        </th>
-                        <td>{row.drafts}</td>
-                        <td>{row.podiums}</td>
-                        <td>{row.topHalf}</td>
-                        <td className="py-2 pl-3 font-bold">
-                          {row.score.toFixed(1)}
                           <div
-                            aria-hidden
-                            className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"
-                          >
-                            <div
-                              className={
-                                row.id === owner?.id
-                                  ? "h-full bg-teal-600"
-                                  : "h-full bg-sky-600"
-                              }
-                              style={{ width: row.score + "%" }}
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                      {expanded === row.id && (
-                        <tr>
-                          <td colSpan={5} className="bg-slate-50 p-3 text-left">
-                            <dl className="space-y-2">
-                              {draftScoreFactors.map(
-                                ({ key, label, weight }) => (
-                                  <div
-                                    key={key}
-                                    className="flex items-center gap-2"
-                                  >
-                                    <dt className="flex-1">
-                                      {label}{" "}
-                                      <span className="text-slate-500">
-                                        · {weight}%
-                                      </span>
-                                    </dt>
-                                    <dd className="flex w-1/3 items-center gap-2">
-                                      <span
-                                        aria-hidden
-                                        className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200"
-                                      >
-                                        <span
-                                          className="block h-full bg-teal-600"
-                                          style={{
-                                            width: row.components[key] + "%",
-                                          }}
-                                        />
-                                      </span>
-                                      <span className="w-9 text-right">
-                                        {row.components[key].toFixed(1)}
-                                      </span>
-                                    </dd>
-                                  </div>
-                                ),
-                              )}
-                            </dl>
-                            <div className="mt-3 flex flex-wrap justify-between gap-1 border-t pt-2 text-xs">
-                              <span>
-                                {row.strong} strong · {row.poor} poor
-                              </span>
-                              <span>
-                                Raw {row.rawScore.toFixed(1)} ·{" "}
-                                <strong>Adjusted {row.score.toFixed(1)}</strong>
-                              </span>
-                            </div>
-                          </td>
-                        </tr>
-                      )}
-                    </Fragment>
+                            className={
+                              row.id === owner?.id
+                                ? "h-full bg-teal-600"
+                                : "h-full bg-sky-600"
+                            }
+                            style={{ width: row.score + "%" }}
+                          />
+                        </div>
+                      </td>
+                    </tr>
                   ))}
                 </tbody>
               </table>
             </section>
           );
         })}
-        <details className="border-t pt-3 text-xs leading-5 text-slate-600">
-          <summary className="cursor-pointer font-semibold">
-            How draft scores work
-          </summary>
-          <p className="mt-2">
-            Expand an owner to see the four scores. Each completed draft counts
-            equally.
-          </p>
-          <ul className="mt-2 list-disc space-y-1 pl-4">
-            <li>40% opponents beaten by Calder finish. Ties count half.</li>
-            <li>
-              30% Calder margin. Each draft’s average is worth 50 points. Each
-              standard deviation above or below it adds or subtracts 25, capped
-              at 0 and 100.
-            </li>
-            <li>20% top-half finishes. An exact midpoint earns half credit.</li>
-            <li>
-              10% strong vs. poor finishes. Beating at least 75% of opponents
-              earns 100 points, 25% or fewer earns 0, and the rest earn 50.
-            </li>
-          </ul>
-          <p className="mt-1">
-            Everyone starts with {priorDrafts} league-average drafts worth 50
-            points each. Their weight fades as results accumulate. Owners
-            qualify after {minimumRankedDrafts} actual drafts.
-          </p>
-          {owner && (
-            <p className="mt-1">
-              {owner.name} averaged {owner.beaten.toFixed(1)}% of opponents
-              beaten before adjustment.
-            </p>
-          )}
-        </details>
+        <p className="border-t pt-3 text-xs leading-5 text-slate-600">
+          Scores weigh the share of owners ranked lower in each Calder race
+          (40%), Calder rating relative to the league (30%), top-half finishes
+          (20%) and strong vs. poor finishes (10%). Each owner starts with{" "}
+          {priorDrafts} league-average drafts.
+        </p>
       </div>
     </section>
   );
