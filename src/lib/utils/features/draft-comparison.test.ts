@@ -51,16 +51,11 @@ void test("draft labels use the event year while stats retain their season IDs",
     })),
     [],
     history,
-    new Set(),
   );
   assert.deepEqual(profile.trend, [
     { year: 2023, calderRating: 24 },
     { year: 2026, calderRating: 27 },
   ]);
-  assert.deepEqual(
-    profile.timeline.map((row) => row.year),
-    [2026, 2023],
-  );
   assert.deepEqual(profile.repeat[0]?.years, [2023, 2026]);
   assert.equal(seasons[0]?.year, 2027);
 });
@@ -226,11 +221,8 @@ void test("career counts every selection, excluding signings and unfilled slots,
       { id: "b", fullName: "Blair", posGroup: "G" },
     ],
     [],
-    new Set(),
   );
   assert.deepEqual(profile, {
-    timeline: [],
-    openingShift: null,
     form: null,
     trend: [],
     averageRating: null,
@@ -246,28 +238,28 @@ void test("career counts every selection, excluding signings and unfilled slots,
         allPicks: 50,
         firstRound: 0,
         firstThreeRounds: 34,
-        medianRound: 3.5,
+        middleRounds: 100,
       },
       {
         position: "G",
         allPicks: 25,
         firstRound: 50,
         firstThreeRounds: 33,
-        medianRound: 1,
+        middleRounds: 0,
       },
       {
         position: "Unknown",
         allPicks: 25,
         firstRound: 50,
         firstThreeRounds: 33,
-        medianRound: 1,
+        middleRounds: 0,
       },
     ],
   });
   assert.equal(picks[0]?.pick, "12");
 });
 
-void test("career compares completed drafts across teams, preserving unranked openings and Calder finishes", () => {
+void test("career averages completed Calder ratings and counts round three in both ranges", () => {
   const seasons = [1, 2, 3, 4, 5, 6].map((year) => ({
     year,
     id: String(year),
@@ -291,20 +283,7 @@ void test("career compares completed drafts across teams, preserving unranked op
     fullName: pick.playerId,
     posGroup: index === 2 ? "G" : "F",
   }));
-  const profile = careerDraftProfile(
-    picks,
-    players,
-    seasons,
-    new Set(["old", "new"]),
-  );
-  assert.deepEqual(
-    profile.timeline.map((row) => row.finish),
-    [null, 1, 1, 1, 2, 2],
-  );
-  assert.deepEqual(
-    profile.timeline[0]?.firstThree.map((pick) => pick.slot),
-    [8, 15, 30],
-  );
+  const profile = careerDraftProfile(picks, players, seasons);
   assert.deepEqual(
     profile.trend.map((point) => point.calderRating),
     [-10, 20, 30, 40, 110],
@@ -316,8 +295,8 @@ void test("career compares completed drafts across teams, preserving unranked op
     earlierCount: 2,
   });
   assert.equal(
-    profile.positions.find((row) => row.position === "G")?.medianRound,
-    3,
+    profile.positions.find((row) => row.position === "G")?.middleRounds,
+    100,
   );
   assert.equal(
     profile.positions.find((row) => row.position === "G")?.firstThreeRounds,
@@ -332,7 +311,8 @@ void test("each position column distributes 100 percent across picks including m
     ["a", "1", "F"],
     ["a", "1", "D"],
     ["a", "3", "G"],
-    ["b", "4", "F"],
+    ["b", "7", "F"],
+    ["b", "8", "D"],
   ].map(([seasonId, round, playerId], i) => ({
     seasonId: seasonId!,
     round: round!,
@@ -344,7 +324,6 @@ void test("each position column distributes 100 percent across picks including m
     picks,
     ["F", "D", "G"].map((id) => ({ id, fullName: id, posGroup: id })),
     [],
-    new Set(),
   );
   assert.equal(profile.draftsWithRounds, 2);
   assert.deepEqual(
@@ -353,16 +332,17 @@ void test("each position column distributes 100 percent across picks including m
       row.allPicks,
       row.firstRound,
       row.firstThreeRounds,
+      row.middleRounds,
     ]),
     [
-      ["F", 60, 67, 50],
-      ["D", 20, 33, 25],
-      ["G", 20, 0, 25],
+      ["F", 50, 67, 50, 50],
+      ["D", 33, 33, 25, 0],
+      ["G", 17, 0, 25, 50],
     ],
   );
 });
 
-void test("opening trends compare three known picks per draft, skipping partial drafts", () => {
+void test("missing rounds preserve repeat selections without manufacturing round shares", () => {
   const seasons = [1, 2, 3, 4, 5, 6].map((year) => ({
     year,
     id: String(year),
@@ -385,7 +365,6 @@ void test("opening trends compare three known picks per draft, skipping partial 
     picks,
     ["F", "G", "D"].map((id) => ({ id, fullName: id, posGroup: id })),
     seasons,
-    new Set(),
   );
   assert.equal(profile.draftsWithRounds, 0);
   assert.ok(
@@ -393,20 +372,13 @@ void test("opening trends compare three known picks per draft, skipping partial 
       (row) => row.firstRound === null && row.firstThreeRounds === null,
     ),
   );
-  assert.ok(profile.positions.every((row) => row.medianRound === null));
+  assert.ok(profile.positions.every((row) => row.middleRounds === null));
   assert.deepEqual(profile.trend, [{ year: 1, calderRating: 0 }]);
   assert.equal(profile.averageRating, 0);
   assert.deepEqual(
     profile.repeat.find((player) => player.id === "F")?.years,
     [1, 2, 3, 4, 5],
   );
-  assert.deepEqual(profile.openingShift, {
-    position: "F",
-    earlier: 100,
-    recent: 33,
-    earlierCount: 2,
-    change: 67,
-  });
 });
 
 void test("season controls skip gaps and stop at the ends", () => {

@@ -84,12 +84,7 @@ export function useOwnerDraftReport(
   const career =
     !includeCareer || history.isLoading || players.isLoading
       ? null
-      : careerDraftProfile(
-          history.data,
-          players.data,
-          draftHistory,
-          new Set(ownerTeamIds),
-        );
+      : careerDraftProfile(history.data, players.data, draftHistory);
   const results = pastDrafts.flatMap(({ id, pickCount }) => {
     const entry = draftHistory.find((season) => season.id === id);
     return entry ? [{ ...entry, pickCount }] : [];
