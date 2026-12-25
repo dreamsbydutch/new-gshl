@@ -367,7 +367,7 @@ export function postseason(
   return {
     ...unknown,
     qualified,
-    label: qualified ? "Qualified*" : "Missed playoffs*",
+    label: qualified ? "Qualified*" : "DNP",
   };
 }
 

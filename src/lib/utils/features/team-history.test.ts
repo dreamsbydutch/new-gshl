@@ -285,3 +285,20 @@ void test("historical awards retain all milestones without any bracket games", (
   assert.deepEqual(seasonMilestones(["sunview"]), ["conference"]);
   assert.deepEqual(seasonMilestones(["hart"]), []);
 });
+
+void test("DNP distinguishes a missed berth from an unfinished or undocumented season", () => {
+  const season = { year: 2025, endDate: "2025-04-18" };
+  const ranks = { overallRk: 10, conferenceRk: 5, wildcardRk: 4 };
+  assert.equal(
+    postseason("a", [], [], season, "2025-04-19", false, ranks).label,
+    "DNP",
+  );
+  assert.equal(
+    postseason("a", [], [], season, "2025-04-01", false, ranks).label,
+    "Pending",
+  );
+  assert.equal(
+    postseason("a", [], [], season, "2025-04-19", false).label,
+    "No result recorded",
+  );
+});

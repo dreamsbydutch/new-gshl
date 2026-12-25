@@ -11,26 +11,26 @@ const honors = {
   cup: {
     label: "Cup winner",
     code: "W",
-    row: "bg-amber-100",
-    badge: "bg-amber-300 text-amber-950",
+    row: "bg-[#fbf7eb]",
+    border: "border-[#c6a45b]",
   },
   final: {
     label: "Cup finalist",
     code: "F",
-    row: "bg-sky-100",
-    badge: "bg-sky-200 text-sky-950",
+    row: "bg-[#eff5f9]",
+    border: "border-[#82a9c3]",
   },
   president: {
     label: "Presidents\u2019 Trophy",
     code: "P",
-    row: "bg-violet-100",
-    badge: "bg-violet-200 text-violet-950",
+    row: "bg-[#f5f2fa]",
+    border: "border-[#a796c6]",
   },
   conference: {
     label: "Conference winner",
     code: "C",
-    row: "bg-emerald-100",
-    badge: "bg-emerald-200 text-emerald-950",
+    row: "bg-[#eff7f3]",
+    border: "border-[#7aaf99]",
   },
 };
 
@@ -76,22 +76,6 @@ export function TeamSeasonsHistory({
               </div>
             ))}
           </dl>
-          <ul
-            aria-label="Season milestones"
-            className="mb-2 flex flex-wrap gap-2 text-[11px]"
-          >
-            {Object.values(honors).map((h) => (
-              <li
-                key={h.code}
-                className={`flex items-center gap-1 rounded px-1.5 py-1 ${h.row}`}
-              >
-                <strong className={`w-4 rounded text-center ${h.badge}`}>
-                  {h.code}
-                </strong>
-                {h.label}
-              </li>
-            ))}
-          </ul>
           <TableViewport
             ariaLabel="Season standings and postseason results"
             scrollHint="Scroll for playoff results"
@@ -167,7 +151,7 @@ export function TeamSeasonsHistory({
                               <span
                                 key={key}
                                 title={honors[key].label}
-                                className={`w-4 rounded text-[10px] leading-4 ${honors[key].badge}`}
+                                className={`w-4 rounded-[4px] border text-[10px] font-medium leading-[14px] text-slate-600 ${honors[key].border} ${honors[key].row}`}
                               >
                                 <span aria-hidden="true">
                                   {honors[key].code}
@@ -265,6 +249,13 @@ export function TeamSeasonsHistory({
                               </li>
                             ))}
                           </ul>
+                        ) : playoffs?.label === "DNP" ? (
+                          <abbr
+                            title="Did not qualify for the playoffs"
+                            className="block text-center text-[10px] font-normal tracking-wider text-slate-400 no-underline"
+                          >
+                            DNP
+                          </abbr>
                         ) : (
                           <strong>{playoffs?.label ?? "-"}</strong>
                         )}
@@ -287,9 +278,23 @@ export function TeamSeasonsHistory({
               </tfoot>
             </table>
           </TableViewport>
+          <ul
+            aria-label="Season milestones"
+            className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-gray-100 bg-gray-50/60 px-3 py-2.5 text-[11px] text-gray-600"
+          >
+            {Object.values(honors).map((h) => (
+              <li key={h.code} className="inline-flex items-center gap-1.5">
+                <span
+                  aria-hidden="true"
+                  className={`size-3 rounded-[4px] border-2 ${h.border} ${h.row}`}
+                />
+                {h.label}
+              </li>
+            ))}
+          </ul>
           <p className="mt-2 text-xs text-slate-500">
             Select a season for standings. Points follow each season&apos;s
-            rules. * Estimated from final standings where playoff games are
+            rules. Qualified* and DNP use final standings when playoff games are
             unavailable. Cup wins include historical awards.
           </p>
         </>

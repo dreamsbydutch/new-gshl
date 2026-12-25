@@ -104,8 +104,8 @@ History follows the selected owner across teams. Seasons links to league
 standings and stacks playoff games by round with the opponent logo and the
 selected team's score first. Future seasons are hidden.
 Row colors prioritize Cup wins, finals, the Presidents' Trophy and conference
-titles in that order. Year badges show every honor. Cup wins include archived awards. An asterisk marks qualification inferred
-from final standings when game results are missing. Trophies lists awards by season.
+titles in that order. Year badges show every honor. Cup wins include archived awards. When game results are missing, final standings determine whether a team
+qualified (Qualified\*) or missed the playoffs (DNP). Trophies lists awards by season.
 Matchups starts with all years selected. Choose a head-to-head record to
 see those games. Records includes active seasons and counts ties as half a
 win for winning percentage.
