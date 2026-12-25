@@ -306,11 +306,6 @@ export function TeamSeasonsHistory({
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-slate-500">
-            Select a season for standings. Points follow each season&apos;s
-            rules. Qualified* and DNP use final standings when playoff games are
-            unavailable. Cup wins include historical awards.
-          </p>
         </>
       )}
     </section>
