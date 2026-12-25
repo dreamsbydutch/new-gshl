@@ -238,17 +238,29 @@ void test("career counts every selection, excluding signings and unfilled slots,
     drafts: 2,
     total: 4,
     unique: 3,
-    openings: 2,
+    draftsWithRounds: 2,
     repeat: [{ id: "a", name: "Alex", drafts: 2, years: [null, null] }],
     positions: [
-      { position: "F", count: 2, first: 1, early: 2, medianRound: 3.5 },
-      { position: "G", count: 1, first: 1, early: 1, medianRound: 1 },
+      {
+        position: "F",
+        count: 2,
+        firstRound: 0,
+        firstThreeRounds: 1,
+        medianRound: 3.5,
+      },
+      {
+        position: "G",
+        count: 1,
+        firstRound: 1,
+        firstThreeRounds: 1,
+        medianRound: 1,
+      },
       {
         position: "Unknown",
         count: 1,
-        first: 0,
-        early: 0,
-        medianRound: null,
+        firstRound: 1,
+        firstThreeRounds: 1,
+        medianRound: 1,
       },
     ],
   });
@@ -307,8 +319,46 @@ void test("career compares completed drafts across teams, preserving unranked op
     profile.positions.find((row) => row.position === "G")?.medianRound,
     3,
   );
-  assert.equal(profile.positions.find((row) => row.position === "G")?.early, 0);
+  assert.equal(
+    profile.positions.find((row) => row.position === "G")?.firstThreeRounds,
+    1,
+  );
   assert.equal(seasons[0]?.year, 1);
+});
+
+void test("position percentages count each draft once per position using actual rounds", () => {
+  const picks = [
+    ["a", "1", "F"],
+    ["a", "1", "F"],
+    ["a", "1", "D"],
+    ["a", "3", "G"],
+    ["b", "4", "F"],
+  ].map(([seasonId, round, playerId], i) => ({
+    seasonId: seasonId!,
+    round: round!,
+    playerId: playerId!,
+    pick: String(i + 1),
+    isSigning: false,
+  }));
+  const profile = careerDraftProfile(
+    picks,
+    ["F", "D", "G"].map((id) => ({ id, fullName: id, posGroup: id })),
+    [],
+    new Set(),
+  );
+  assert.equal(profile.draftsWithRounds, 2);
+  assert.deepEqual(
+    profile.positions.map((row) => [
+      row.position,
+      row.firstRound,
+      row.firstThreeRounds,
+    ]),
+    [
+      ["F", 1, 1],
+      ["D", 1, 1],
+      ["G", 0, 1],
+    ],
+  );
 });
 
 void test("opening trends compare three known picks per draft, skipping partial drafts", () => {
@@ -336,6 +386,7 @@ void test("opening trends compare three known picks per draft, skipping partial 
     seasons,
     new Set(),
   );
+  assert.equal(profile.draftsWithRounds, 0);
   assert.ok(profile.positions.every((row) => row.medianRound === null));
   assert.deepEqual(profile.trend, [{ year: 1, calderRating: 0 }]);
   assert.equal(profile.averageRating, 0);

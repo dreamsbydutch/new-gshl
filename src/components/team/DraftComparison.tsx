@@ -310,7 +310,7 @@ export function DraftCareer({
         <table className="mt-3 w-full table-fixed text-center text-[11px] tabular-nums sm:text-sm">
           <caption className="sr-only">
             Position mix and timing across {career.total} picks and{" "}
-            {career.openings} drafts with recorded pick order
+            {career.draftsWithRounds} drafts with recorded rounds
           </caption>
           <thead className="text-slate-500">
             <tr>
@@ -319,10 +319,10 @@ export function DraftCareer({
                 <span className="hidden sm:inline">Position</span>
               </th>
               <th scope="col">All picks</th>
-              {career.openings > 0 && (
+              {career.draftsWithRounds > 0 && (
                 <>
-                  <th scope="col">First pick</th>
-                  <th scope="col">First 3 picks</th>
+                  <th scope="col">First round</th>
+                  <th scope="col">First 3 rounds</th>
                   <th scope="col">Median round</th>
                 </>
               )}
@@ -344,34 +344,38 @@ export function DraftCareer({
                     </span>
                     <span className="hidden sm:inline">{label}</span>
                   </th>
-                  {(["count", "first", "early"] as const).map((key) => {
-                    const total =
-                      key === "count" ? career.total : career.openings;
-                    if (!total) return null;
-                    const share = (100 * row[key]) / total;
-                    return (
-                      <td key={key} className="px-1 py-2 sm:px-3">
-                        <span className="font-semibold">
-                          {Math.round(share)}%
-                        </span>{" "}
-                        {key !== "early" && (
-                          <span className="block text-slate-500 sm:inline">
-                            ({row[key]})
-                          </span>
-                        )}
-                        <span
-                          aria-hidden
-                          className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100"
-                        >
+                  {(["count", "firstRound", "firstThreeRounds"] as const).map(
+                    (key) => {
+                      const total =
+                        key === "count"
+                          ? career.total
+                          : career.draftsWithRounds;
+                      if (!total) return null;
+                      const share = (100 * row[key]) / total;
+                      return (
+                        <td key={key} className="px-1 py-2 sm:px-3">
+                          <span className="font-semibold">
+                            {Math.round(share)}%
+                          </span>{" "}
+                          {key !== "firstThreeRounds" && (
+                            <span className="block text-slate-500 sm:inline">
+                              ({row[key]})
+                            </span>
+                          )}
                           <span
-                            className={`block h-full rounded-full ${color}`}
-                            style={{ width: share + "%" }}
-                          />
-                        </span>
-                      </td>
-                    );
-                  })}
-                  {career.openings > 0 && (
+                            aria-hidden
+                            className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100"
+                          >
+                            <span
+                              className={`block h-full rounded-full ${color}`}
+                              style={{ width: share + "%" }}
+                            />
+                          </span>
+                        </td>
+                      );
+                    },
+                  )}
+                  {career.draftsWithRounds > 0 && (
                     <td className="font-semibold">
                       {row.medianRound === null
                         ? "—"
@@ -386,9 +390,8 @@ export function DraftCareer({
           </tbody>
         </table>
         <p className="mt-2 text-xs text-slate-500">
-          First 3 shows the share of drafts where the owner took that position
-          in their first three picks. Median round uses their first pick at that
-          position.
+          Round percentages count each draft once per position. Median round
+          uses the first selection at that position.
         </p>
       </section>
       <section className="rounded-xl border bg-white p-3 sm:p-4">

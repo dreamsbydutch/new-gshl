@@ -212,8 +212,9 @@ export function careerDraftProfile(
   const byId = new Map(players.map((player) => [player.id, player]));
   const ordered = new Map<
     string,
-    { slot: number; round: number; position: string; name: string }[]
+    { slot: number; position: string; name: string }[]
   >();
+  const firstRounds = new Map<string, Map<string, number>>();
   const drafted = new Map<string, Set<string>>();
   const counts = new Map<string, number>();
   const years = new Set<string>();
@@ -227,12 +228,21 @@ export function careerDraftProfile(
     const seasons = drafted.get(pick.playerId) ?? new Set<string>();
     seasons.add(pick.seasonId);
     drafted.set(pick.playerId, seasons);
+    const round = Number(pick.round);
+    if (Number.isInteger(round) && round > 0) {
+      const byPosition =
+        firstRounds.get(pick.seasonId) ?? new Map<string, number>();
+      byPosition.set(
+        position,
+        Math.min(round, byPosition.get(position) ?? Infinity),
+      );
+      firstRounds.set(pick.seasonId, byPosition);
+    }
     const slot = Number(pick.pick);
     if (Number.isInteger(slot) && slot > 0) {
       const selections = ordered.get(pick.seasonId) ?? [];
       selections.push({
         slot,
-        round: Number(pick.round),
         position,
         name: byId.get(pick.playerId)?.fullName ?? "Unknown player",
       });
@@ -303,7 +313,6 @@ export function careerDraftProfile(
           earlierCount: ratings.length - 3,
         }
       : null;
-  const sequences = [...ordered.values()];
   const yearById = new Map(history.map((season) => [season.id, season.year]));
   const repeat = [...drafted]
     .filter(([, seasons]) => seasons.size > 1)
@@ -330,23 +339,18 @@ export function careerDraftProfile(
       (sum, seasons) => sum + seasons.size - 1,
       0,
     ),
-    openings: ordered.size,
+    draftsWithRounds: firstRounds.size,
     positions: [...counts]
       .map(([position, count]) => {
-        const firsts = sequences.flatMap((picks) => {
-          const index = picks.findIndex((pick) => pick.position === position);
-          return index < 0 ? [] : [{ index, round: picks[index]!.round }];
-        });
-        const rounds = firsts
-          .map((pick) => pick.round)
-          .filter((round) => Number.isInteger(round) && round > 0)
+        const rounds = [...firstRounds.values()]
+          .flatMap((byPosition) => byPosition.get(position) ?? [])
           .sort((a, b) => a - b);
         const mid = Math.floor(rounds.length / 2);
         return {
           position,
           count,
-          first: firsts.filter((pick) => pick.index === 0).length,
-          early: firsts.filter((pick) => pick.index < 3).length,
+          firstRound: rounds.filter((round) => round === 1).length,
+          firstThreeRounds: rounds.filter((round) => round <= 3).length,
           medianRound: rounds.length
             ? (rounds[mid]! + rounds[Math.floor((rounds.length - 1) / 2)]!) / 2
             : null,
