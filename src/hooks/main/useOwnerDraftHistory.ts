@@ -1,6 +1,7 @@
 "use client";
 import { useMemo } from "react";
-import { useQueries, useQuery, type RequestForQueries } from "convex/react";
+import { useQueryRows } from "./useQueryRows";
+import { useQuery, type RequestForQueries } from "convex/react";
 import type { TeamSeasonStatLine } from "@gshl-types";
 import { SeasonType } from "@gshl-utils/domain/constants";
 import { api } from "../../../convex/_generated/api";
@@ -25,12 +26,7 @@ export function useLeagueDraftRatings(seasonIds: readonly string[]) {
         : {},
     [seasonKey],
   );
-  const pages = Object.values(useQueries(requests));
-  for (const page of pages) if (page instanceof Error) throw page;
-  // Wait for every season so the scale never depends on response order.
-  return pages.some((page) => page === undefined)
-    ? undefined
-    : (pages.flat() as TeamSeasonStatLine[]);
+  return useQueryRows<TeamSeasonStatLine>(requests);
 }
 
 export function useOwnerDraftHistory(

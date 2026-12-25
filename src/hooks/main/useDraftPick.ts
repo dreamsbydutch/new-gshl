@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useQueryRows } from "./useQueryRows";
 import { useQueries, usePaginatedQuery, useQuery } from "convex/react";
 import type { RequestForQueries } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -89,13 +90,5 @@ export function useDraftPicksByTeams(teamIds: string[], enabled = true) {
       ),
     [enabled, teamKey],
   );
-  const results = Object.values(useQueries(queries));
-  const error = results.find((value): value is Error => value instanceof Error);
-  if (error) throw error;
-  return {
-    data: results.flatMap((value) =>
-      Array.isArray(value) ? (value as DraftPick[]) : [],
-    ),
-    isLoading: results.some((value) => value === undefined),
-  };
+  return useQueryRows<DraftPick>(queries, true);
 }

@@ -76,8 +76,11 @@ export function useOwnerDraftReport(
       : undefined);
 
   const selections = useMemo(
-    () => (data?.picks ?? []).filter((pick) => pick.playerId && !pick.signing),
-    [data?.picks],
+    () =>
+      bySeason
+        ? (data?.picks ?? []).filter((pick) => pick.playerId && !pick.signing)
+        : [],
+    [bySeason, data?.picks],
   );
   const selectedSeason = useMemo(
     () => seasons.find((entry) => entry.id === data?.selectedSeasonId),
@@ -153,13 +156,14 @@ export function useOwnerDraftReport(
       .map((entry) => entry.id);
   }, [bySeason, pastResults.length, seasons, today]);
 
-  const leagueRatings = useLeagueDraftRatings(ratingSeasonIds);
+  const { data: leagueRatings, isLoading: ratingsLoading } =
+    useLeagueDraftRatings(ratingSeasonIds);
   const scale = useMemo(
-    () => (bySeason ? calderScale(leagueRatings ?? []) : null),
+    () => (bySeason ? calderScale(leagueRatings) : null),
     [bySeason, leagueRatings],
   );
   const leaderboard = useMemo(
-    () => (bySeason ? [] : leagueDraftStandings(leagueRatings ?? [], teams)),
+    () => (bySeason ? [] : leagueDraftStandings(leagueRatings, teams)),
     [bySeason, leagueRatings, teams],
   );
   const results = useMemo(
@@ -177,7 +181,7 @@ export function useOwnerDraftReport(
 
   return {
     data,
-    isLoading: waiting || query.isLoading || (!bySeason && !leagueRatings),
+    isLoading: waiting || query.isLoading || (!bySeason && ratingsLoading),
     rankedOwners: leaderboard.filter((row) => row.qualified).length,
     scale,
     results,

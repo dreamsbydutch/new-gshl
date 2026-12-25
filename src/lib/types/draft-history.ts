@@ -1,3 +1,7 @@
+import type { Season } from "./database";
+import type { PlayerStatCategoryKey } from "./matchup";
+import type { MatchupCategoryConfig } from "./team";
+
 export interface DraftResultInput {
   id: string;
   playerId?: string | null;
@@ -117,12 +121,10 @@ export interface DraftStandingEntry {
   rank: number | null;
 }
 
-export interface DraftSeasonStatColumn {
-  field: string;
-  label: string;
-  precision?: number;
+export type DraftSeasonStatColumn = MatchupCategoryConfig & {
+  field: PlayerStatCategoryKey;
   goalie: boolean;
-}
+};
 
 export interface DraftSeasonStats {
   columns: DraftSeasonStatColumn[];
@@ -168,7 +170,9 @@ export interface OwnerDraftReport {
   rankedOwners: number;
   scale: CalderScale | null;
   results: DraftHistoryResultEntry[];
-  reviewSeasons: { id: string; year: number; draftStartAt?: string | null; pickCount: number }[];
+  reviewSeasons: (Pick<Season, "id" | "year" | "draftStartAt"> & {
+    pickCount: number;
+  })[];
   maxPicks: number;
   leaderboard: DraftStandingEntry[];
   owner: DraftStandingEntry | undefined;

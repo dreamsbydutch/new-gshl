@@ -7,6 +7,7 @@
   DraftStandingEntry,
   DraftStandingInput,
   GSHLTeam,
+  Player,
   PlayerStatCategoryKey,
   PlayerTotalStatLine,
   Season,
@@ -202,7 +203,7 @@ export function leagueDraftStandings(
     if (!rated.has(row.seasonId)) continue;
     const rank = draftNumber(row.calderRk);
     const rating = draftNumber(row.calderRating);
-    if (!rank || rank < 1 || rating === null) continue;
+    if (rank === null || rating === null) continue;
     const standings = seasons.get(row.seasonId) ?? [];
     standings.push({ teamId: row.gshlTeamId, rank, rating });
     seasons.set(row.seasonId, standings);
@@ -225,7 +226,7 @@ export function draftStandings(
   for (const { complete, standings } of seasons) {
     if (!complete || !standings) continue;
     const valid = standings.filter(
-      (entry) => Number.isFinite(entry.rank) && entry.rank >= 1,
+      (entry) => Number.isInteger(entry.rank) && entry.rank >= 1,
     );
     if (valid.length < 2) continue;
     const distribution = ratingDistribution(valid);
@@ -343,7 +344,7 @@ export function careerDraftProfile(
     DraftPick,
     "seasonId" | "playerId" | "round" | "isSigning"
   >[],
-  players: readonly { id: string; posGroup: string; fullName: string }[],
+  players: readonly Pick<Player, "id" | "posGroup" | "fullName">[],
   history: readonly Pick<
     DraftHistorySeason,
     "id" | "year" | "complete" | "calderRating"

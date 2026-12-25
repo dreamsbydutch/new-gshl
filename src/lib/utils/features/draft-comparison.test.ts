@@ -279,11 +279,14 @@ void test("career averages completed Calder ratings and counts round three in bo
     playerId: String(index),
     isSigning: false,
   }));
-  const players = picks.map((pick, index) => ({
-    id: pick.playerId,
-    fullName: pick.playerId,
-    posGroup: index === 2 ? "G" : "F",
-  }));
+  const players = picks.map(
+    (pick, index) =>
+      ({
+        id: pick.playerId,
+        fullName: pick.playerId,
+        posGroup: index === 2 ? "G" : "F",
+      }) as const,
+  );
   const profile = careerDraftProfile(picks, players, seasons);
   assert.deepEqual(
     profile.trend.map((point) => point.calderRating),
@@ -323,7 +326,11 @@ void test("each position column distributes 100 percent across picks including m
   }));
   const profile = careerDraftProfile(
     picks,
-    ["F", "D", "G"].map((id) => ({ id, fullName: id, posGroup: id })),
+    (["F", "D", "G"] as const).map((id) => ({
+      id,
+      fullName: id,
+      posGroup: id,
+    })),
     [],
   );
   assert.equal(profile.draftsWithRounds, 2);
@@ -364,7 +371,11 @@ void test("missing rounds preserve repeat selections without manufacturing round
   );
   const profile = careerDraftProfile(
     picks,
-    ["F", "G", "D"].map((id) => ({ id, fullName: id, posGroup: id })),
+    (["F", "G", "D"] as const).map((id) => ({
+      id,
+      fullName: id,
+      posGroup: id,
+    })),
     seasons,
   );
   assert.equal(profile.draftsWithRounds, 0);
@@ -552,18 +563,11 @@ void test("edge cases reject non-finite ratings, invalid ranks, and empty season
     ["—", "—", "—", "—", "—"],
   );
   assert.equal(calderBarWidth(Number.NaN, { min: 0, max: 10 }), null);
-  assert.equal(
-    draftSeasonStats(null, ["G"], [
-      { playerId: "a", posGroup: "F", seasonId: "s", seasonType: "RS", G: "3" },
-    ]).byPlayer.size,
-    0,
-  );
-  assert.equal(
-    draftSeasonStats("s", [], [
-      { playerId: "a", posGroup: "F", seasonId: "s", seasonType: "RS", G: "3" },
-    ]).byPlayer.size,
-    0,
-  );
+  const totals = [
+    { playerId: "a", posGroup: "F", seasonId: "s", seasonType: "RS", G: "3" },
+  ] as const;
+  assert.equal(draftSeasonStats(null, ["G"], totals).byPlayer.size, 0);
+  assert.equal(draftSeasonStats("s", [], totals).byPlayer.size, 0);
   const profile = careerDraftProfile(
     [],
     [],
@@ -583,22 +587,13 @@ void test("edge cases reject non-finite ratings, invalid ranks, and empty season
   }));
   assert.deepEqual(
     draftStandings(
-      [
-        {
-          complete: true,
-          standings: [
-            { teamId: "a", rank: 0 },
-            { teamId: "b", rank: 1 },
-          ],
-        },
-        {
-          complete: true,
-          standings: [
-            { teamId: "a", rank: Number.NaN },
-            { teamId: "b", rank: 1 },
-          ],
-        },
-      ],
+      [0, 1.5, Number.NaN, Infinity].map((rank) => ({
+        complete: true,
+        standings: [
+          { teamId: "a", rank },
+          { teamId: "b", rank: 1 },
+        ],
+      })),
       teams,
     ),
     [],

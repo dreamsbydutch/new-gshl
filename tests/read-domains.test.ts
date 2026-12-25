@@ -268,6 +268,9 @@ void test("team draft picks never fall back to an unscoped read", (t) => {
   assert.deepEqual(args, { where: { teamId: "team" } });
   h.publish("frontend:draftPicks", [{ id: "pick" }]);
   assert.equal(h.current.data.length, 1);
+  const picks = h.current.data;
+  h.rerender();
+  assert.equal(h.current.data, picks);
 });
 
 void test("activity preview requests six per type and expands only on demand", (t) => {
