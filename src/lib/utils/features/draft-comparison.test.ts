@@ -10,6 +10,7 @@ import {
   draftNeighbors,
   draftSeasonStats,
   draftStandings,
+  leagueDraftStandings,
   calderScale,
   calderBarWidth,
 } from "./draft-comparison";
@@ -433,7 +434,7 @@ void test("weights finished drafts equally across league sizes, follows owners a
     teams,
   );
   assert.deepEqual(
-    rows.map(({ id, score, drafts }) => [id, score, drafts]),
+    rows.map(({ id, beaten, drafts }) => [id, beaten, drafts]),
     [
       ["b", 62.5, 2],
       ["a", 50, 2],
@@ -442,16 +443,75 @@ void test("weights finished drafts equally across league sizes, follows owners a
   );
   assert.deepEqual(
     draftStandings(
-      [
-        {
-          complete: true,
-          standings: teams
-            .slice(0, 3)
-            .map(({ id }) => ({ teamId: id, rank: 1 })),
-        },
-      ],
+      Array.from({ length: 3 }, () => ({
+        complete: true,
+        standings: teams.slice(0, 3).map(({ id }) => ({ teamId: id, rank: 1 })),
+      })),
       teams,
     ).map((row) => row.rank),
     [1, 1, 1],
+  );
+});
+
+void test("short records stay provisional and sustained top-half results break equal raw averages", () => {
+  const teams = ["steady", "swing", "short", "other", "bottom"].map((id) => ({
+    id,
+    ownerId: id,
+    ownerFirstName: id,
+    ownerLastName: null,
+    name: null,
+  }));
+  const seasons = [1, 2, 3, 4].map((n) => ({
+    complete: true,
+    standings: [
+      { teamId: "steady", rank: 2 },
+      { teamId: "swing", rank: n % 2 ? 1 : 3 },
+      { teamId: "other", rank: n % 2 ? 3 : 1 },
+      { teamId: "bottom", rank: 4 },
+    ],
+  }));
+  const short = {
+    complete: true,
+    standings: [
+      { teamId: "short", rank: 1 },
+      { teamId: "bottom", rank: 2 },
+    ],
+  };
+  const rows = draftStandings([...seasons, short, short], teams);
+  const steady = rows.find((row) => row.id === "steady")!;
+  const swing = rows.find((row) => row.id === "swing")!;
+  assert.equal(steady.beaten, swing.beaten);
+  assert.ok(steady.score > swing.score);
+  assert.equal(steady.rank, 1);
+  assert.equal(steady.topHalf, 4);
+  assert.equal(rows.at(-1)?.id, "short");
+  assert.equal(rows.at(-1)?.score, 70);
+  assert.equal(rows.at(-1)?.rank, null);
+  assert.equal(draftStandings([short, short, short], teams)[0]?.rank, 1);
+});
+
+void test("league standings ignore empty ratings and preserve a real zero", () => {
+  const teams = ["a", "b"].map((id) => ({
+    id,
+    ownerId: id,
+    ownerFirstName: id,
+    ownerLastName: null,
+    name: null,
+  }));
+  const stats = ["old", "new", "empty"].flatMap((seasonId) =>
+    teams.map(({ id }, i) => ({
+      seasonId,
+      gshlTeamId: id,
+      calderRk: i + 1,
+      calderRating: seasonId === "empty" ? 0 : 10 - 10 * i,
+    })),
+  );
+  const rows = leagueDraftStandings(stats, teams);
+  assert.deepEqual(
+    rows.map((row) => [row.id, row.drafts, row.score]),
+    [
+      ["a", 2, 70],
+      ["b", 2, 30],
+    ],
   );
 });

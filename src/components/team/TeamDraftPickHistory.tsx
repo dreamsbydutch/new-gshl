@@ -107,7 +107,14 @@ export function TeamDraftPickHistory({
     seasons,
     currentSeasonId,
   );
-  if (report.isLoading && !report.data) return <DraftPickListSkeleton />;
+  if (report.isLoading && (!report.data || view !== "draftSeasons"))
+    return <DraftPickListSkeleton />;
+  if (view === "draftOwners")
+    return (
+      <section className="mx-auto w-full max-w-5xl">
+        <DraftComparison report={report} />
+      </section>
+    );
   const { data, season } = report;
   if (!data?.seasons.length || !season)
     return (
@@ -118,11 +125,7 @@ export function TeamDraftPickHistory({
   if (view !== "draftSeasons") {
     return (
       <section className="mx-auto w-full max-w-5xl space-y-6">
-        {view === "draft" ? (
-          <DraftCareer report={report} />
-        ) : (
-          <DraftComparison report={report} />
-        )}
+        <DraftCareer report={report} />
       </section>
     );
   }

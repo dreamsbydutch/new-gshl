@@ -152,6 +152,33 @@ function opponentsBeaten(
   return points / (standings.length - 1);
 }
 
+export const minimumRankedDrafts = 3;
+const priorDrafts = 3;
+
+export function leagueDraftStandings(
+  rows: readonly Pick<
+    TeamSeasonStatLine,
+    "seasonId" | "gshlTeamId" | "calderRk" | "calderRating"
+  >[],
+  teams: OwnerTeam[],
+) {
+  const seasons = new Map<string, { teamId: string; rank: number }[]>();
+  const rated = new Set<string>();
+  for (const row of rows) {
+    const rank = draftNumber(row.calderRk);
+    const rating = draftNumber(row.calderRating);
+    if (!rank || rank < 1 || rating === null) continue;
+    if (rating !== 0) rated.add(row.seasonId);
+    const standings = seasons.get(row.seasonId) ?? [];
+    standings.push({ teamId: row.gshlTeamId, rank });
+    seasons.set(row.seasonId, standings);
+  }
+  return draftStandings(
+    [...rated].map((id) => ({ complete: true, standings: seasons.get(id)! })),
+    teams,
+  );
+}
+
 export function draftStandings(
   seasons: Pick<DraftHistorySeason, "complete" | "standings">[],
   teams: OwnerTeam[],
@@ -178,22 +205,37 @@ export function draftStandings(
       owners.set(team.ownerId, owner);
     }
   }
-  const rows = Array.from(owners, ([id, { name, scores, podiums }]) => ({
-    id,
-    name,
-    podiums,
-    drafts: scores.length,
-    score:
-      Math.round(
-        (1000 * scores.reduce((sum, value) => sum + value, 0)) / scores.length,
-      ) / 10,
-  })).sort(
+  const rows = Array.from(owners, ([id, { name, scores, podiums }]) => {
+    const drafts = scores.length;
+    const beaten = scores.reduce((sum, value) => sum + value, 0);
+    const topHalf = scores.filter((value) => value > 0.5).length;
+    const midpoint = scores.filter((value) => value === 0.5).length;
+    const points = 0.8 * beaten + 0.2 * (topHalf + midpoint / 2);
+    return {
+      id,
+      name,
+      podiums,
+      drafts,
+      topHalf,
+      qualified: drafts >= minimumRankedDrafts,
+      beaten: Math.round((1000 * beaten) / drafts) / 10,
+      score:
+        Math.round(
+          (1000 * (points + priorDrafts * 0.5)) / (drafts + priorDrafts),
+        ) / 10,
+    };
+  }).sort(
     (a, b) =>
-      b.score - a.score || b.drafts - a.drafts || a.name.localeCompare(b.name),
+      Number(b.qualified) - Number(a.qualified) ||
+      b.score - a.score ||
+      b.drafts - a.drafts ||
+      a.name.localeCompare(b.name),
   );
   return rows.map((row) => ({
     ...row,
-    rank: rows.findIndex((entry) => entry.score === row.score) + 1,
+    rank: row.qualified
+      ? rows.findIndex((entry) => entry.score === row.score) + 1
+      : null,
   }));
 }
 

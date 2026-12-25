@@ -9,7 +9,10 @@ import {
   YAxis,
 } from "recharts";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import { draftFinish } from "@gshl-utils/features/draft-comparison";
+import {
+  draftFinish,
+  minimumRankedDrafts,
+} from "@gshl-utils/features/draft-comparison";
 import type { useOwnerDraftReport } from "@gshl-hooks/features/useOwnerDraftReport";
 
 export function DraftComparison({
@@ -26,74 +29,123 @@ export function DraftComparison({
     );
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <h2 className="bg-slate-900 px-4 py-3 text-sm font-semibold text-white">
-        Owner standings
+      <header className="flex items-center justify-between gap-3 border-b border-slate-200 p-4">
+        <div>
+          <h2 className="text-lg font-bold">Owner standings</h2>
+          <p className="text-xs text-slate-600">
+            All completed drafts · {report.rankedOwners} ranked owners
+          </p>
+        </div>
         {owner && (
-          <span className="ml-2 text-teal-200">
-            #{owner.rank} of {leaderboard.length}
-          </span>
+          <div className="text-right">
+            <p className="text-sm font-semibold">{owner.name}</p>
+            <p className="text-sm font-bold text-teal-800">
+              {owner.rank
+                ? draftFinish(owner.rank) + " of " + report.rankedOwners
+                : "Provisional"}
+            </p>
+          </div>
         )}
-        <span className="mt-1 block text-xs font-normal text-slate-200">
-          {owner
-            ? `${owner.name} · ${owner.score.toFixed(1)}% of opponents beaten · ${owner.podiums} top-three finishes in ${owner.drafts} ranked drafts`
-            : "No completed ranked drafts for this owner"}
-        </span>
-      </h2>
-      <div className="space-y-3 p-4">
-        <p className="text-xs leading-5 text-slate-600">
-          Each completed season in this owner’s history counts equally. A higher
-          Calder finish beats an opponent, and ties count half. Only ranked
-          teams count. Owners with fewer drafts may have more variable results.
-        </p>
-        <table className="w-full text-right text-xs tabular-nums sm:text-sm">
-          <caption className="sr-only">
-            Average share of opponents beaten by Calder finish
-          </caption>
-          <thead className="text-slate-500">
-            <tr>
-              <th className="text-left">Owner</th>
-              <th>Drafts</th>
-              <th>Top 3</th>
-              <th className="w-1/3">Beaten</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {leaderboard.map((row) => (
-              <tr
-                key={row.id}
-                className={
-                  row.id === owner?.id
-                    ? "bg-teal-50 font-bold text-teal-900"
-                    : ""
-                }
-              >
-                <th scope="row" className="py-2 text-left font-medium">
-                  #{row.rank} {row.name}
-                </th>
-                <td>{row.drafts}</td>
-                <td>{row.podiums}</td>
-                <td className="pl-3">
-                  <div className="flex items-center gap-2">
-                    <div
-                      aria-hidden
-                      className="h-2 flex-1 overflow-hidden rounded-full bg-slate-100"
+      </header>
+      <div className="space-y-4 p-3 sm:p-4">
+        {([true, false] as const).map((qualified) => {
+          const rows = leaderboard.filter((row) => row.qualified === qualified);
+          if (!rows.length) return null;
+          return (
+            <section key={String(qualified)}>
+              {!qualified && (
+                <h3 className="mb-2 border-t pt-3 text-sm font-semibold">
+                  Provisional · fewer than {minimumRankedDrafts} drafts
+                </h3>
+              )}
+              <table className="w-full text-right text-xs tabular-nums sm:text-sm">
+                <caption className="sr-only">
+                  {qualified ? "Ranked" : "Provisional"} owners by adjusted
+                  draft score
+                </caption>
+                <thead className="text-slate-500">
+                  <tr>
+                    <th scope="col" className="w-[32%] text-left">
+                      Owner
+                    </th>
+                    <th scope="col">Drafts</th>
+                    <th scope="col">Top 3</th>
+                    <th scope="col">Top half</th>
+                    <th scope="col" className="w-[23%]">
+                      Score
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map((row) => (
+                    <tr
+                      key={row.id}
+                      className={
+                        row.id === owner?.id
+                          ? "bg-teal-50 font-semibold text-teal-950"
+                          : ""
+                      }
                     >
-                      <div
-                        className={
-                          row.id === owner?.id
-                            ? "h-full bg-teal-600"
-                            : "h-full bg-slate-400"
-                        }
-                        style={{ width: row.score + "%" }}
-                      />
-                    </div>
-                    <span className="w-12">{row.score.toFixed(1)}%</span>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                      <th
+                        scope="row"
+                        className="py-2 pr-1 text-left font-medium"
+                      >
+                        <div className="flex items-center gap-1">
+                          {row.rank && (
+                            <span className="w-5 shrink-0 text-center text-slate-500">
+                              {row.rank}
+                            </span>
+                          )}
+                          <span>{row.name}</span>
+                        </div>
+                      </th>
+                      <td>{row.drafts}</td>
+                      <td>{row.podiums}</td>
+                      <td>{row.topHalf}</td>
+                      <td className="py-2 pl-3 font-bold">
+                        {row.score.toFixed(1)}
+                        <div
+                          aria-hidden
+                          className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100"
+                        >
+                          <div
+                            className={
+                              row.id === owner?.id
+                                ? "h-full bg-teal-600"
+                                : "h-full bg-sky-600"
+                            }
+                            style={{ width: row.score + "%" }}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          );
+        })}
+        <details className="border-t pt-3 text-xs leading-5 text-slate-600">
+          <summary className="cursor-pointer font-semibold">
+            How draft scores work
+          </summary>
+          <p className="mt-2">
+            Each completed draft counts equally. Calder finishes earn 80% of the
+            score from the share of opponents beaten and 20% from finishing in
+            the top half. Ties and exact midpoint finishes earn half credit.
+          </p>
+          <p className="mt-1">
+            Everyone starts with three league-average drafts worth 50 points
+            each. Their weight fades as results accumulate. Owners qualify after{" "}
+            {minimumRankedDrafts} actual drafts.
+          </p>
+          {owner && (
+            <p className="mt-1">
+              {owner.name} averaged {owner.beaten.toFixed(1)}% of opponents
+              beaten before adjustment.
+            </p>
+          )}
+        </details>
       </div>
     </section>
   );
@@ -140,10 +192,14 @@ export function DraftCareer({
         <div>
           <dt className="text-xs text-slate-600">Owner rank</dt>
           <dd className="mt-1 text-xl font-bold sm:text-2xl">
-            {draftFinish(owner?.rank ?? null)}
-            {owner && (
+            {owner && !owner.qualified ? (
+              <span className="text-xs">Provisional</span>
+            ) : (
+              draftFinish(owner?.rank ?? null)
+            )}
+            {owner?.qualified && (
               <span className="ml-1 text-xs font-normal text-slate-600">
-                of {report.leaderboard.length}
+                of {report.rankedOwners}
               </span>
             )}
           </dd>

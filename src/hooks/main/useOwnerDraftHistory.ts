@@ -24,7 +24,7 @@ export function useLeagueDraftRatings(seasonIds: string[]) {
   for (const page of pages) if (page instanceof Error) throw page;
   // Wait for every season so the scale never depends on response order.
   return pages.some((page) => page === undefined)
-    ? []
+    ? undefined
     : (pages.flat() as TeamSeasonStatLine[]);
 }
 

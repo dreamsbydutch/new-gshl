@@ -8,7 +8,7 @@ import {
   draftReviewOptions,
   draftNeighbors,
   draftSeasonStats,
-  draftStandings,
+  leagueDraftStandings,
   calderScale,
   calderBarWidth,
 } from "@gshl-utils/features/draft-comparison";
@@ -46,7 +46,7 @@ export function useOwnerDraftReport(
   const requestedId = bySeason ? reviewId : (seasonId ?? defaultSeasonId);
   const waiting = bySeason && history.isLoading;
   const query = useOwnerDraftHistory(
-    waiting || !requestedId ? null : ownerId,
+    view === "draftOwners" || waiting || !requestedId ? null : ownerId,
     requestedId ?? null,
   );
   const [previous, setPrevious] = useState<{
@@ -74,7 +74,6 @@ export function useOwnerDraftReport(
     totals.data,
   );
   const draftHistory = draftHistoryByYear(data?.seasons ?? [], seasons);
-  const leaderboard = draftStandings(draftHistory, teams);
   const players = usePlayersByIds(
     history.data.flatMap((pick) =>
       !pick.isSigning && pick.playerId ? [pick.playerId] : [],
@@ -92,19 +91,29 @@ export function useOwnerDraftReport(
   const neighbors = draftNeighbors(drafts, data?.selectedSeasonId ?? "");
   const today = leagueDay();
   const leagueRatings = useLeagueDraftRatings(
-    bySeason && results.length
+    !bySeason || results.length
       ? seasons
           .filter((entry) => {
-            const start = normalizeDateOnlyValue(entry.startDate);
-            return !entry.nhlOnly && start && start <= today;
+            const date = normalizeDateOnlyValue(
+              bySeason ? entry.startDate : entry.endDate,
+            );
+            return (
+              !entry.nhlOnly &&
+              date &&
+              (bySeason ? date <= today : date < today)
+            );
           })
           .map((entry) => entry.id)
       : [],
   );
-  const scale = calderScale(leagueRatings);
+  const scale = bySeason ? calderScale(leagueRatings ?? []) : null;
+  const leaderboard = bySeason
+    ? []
+    : leagueDraftStandings(leagueRatings ?? [], teams);
   return {
     ...query,
-    isLoading: waiting || query.isLoading,
+    isLoading: waiting || query.isLoading || (!bySeason && !leagueRatings),
+    rankedOwners: leaderboard.filter((row) => row.qualified).length,
     scale,
     results: results.map((entry) => ({
       ...entry,
