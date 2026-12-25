@@ -4,6 +4,8 @@ import {
   careerDraftProfile,
   draftedSeasons,
   draftFinish,
+  draftHistoryByYear,
+  draftYear,
   draftReviewOptions,
   draftNeighbors,
   draftSeasonStats,
@@ -11,6 +13,57 @@ import {
   calderScale,
   calderBarWidth,
 } from "./draft-comparison";
+
+void test("draft labels use the event year while stats retain their season IDs", () => {
+  const seasons = [2027, 2024].map((year) => ({
+    year,
+    id: String(year),
+    name: String(year),
+    complete: true,
+    teamRating: null,
+    calderRank: 1,
+    calderRating: year - 2000,
+    winner: true,
+  }));
+  const scheduled = {
+    id: "2027",
+    year: 2027,
+    draftStartAt: "2026-10-03T23:00:00Z",
+  };
+  assert.equal(draftYear(scheduled), 2026);
+  assert.equal(draftYear({ year: 2021, draftStartAt: "2021-01-10" }), 2021);
+  assert.equal(draftYear({ year: 2027, draftStartAt: null }), 2026);
+  const history = draftHistoryByYear(seasons, [scheduled]);
+  assert.deepEqual(
+    history.map((row) => [row.id, row.name]),
+    [
+      ["2027", "2026"],
+      ["2024", "2023"],
+    ],
+  );
+  const profile = careerDraftProfile(
+    seasons.map((row) => ({
+      seasonId: row.id,
+      playerId: "p",
+      round: "1",
+      pick: "1",
+      isSigning: false,
+    })),
+    [],
+    history,
+    new Set(),
+  );
+  assert.deepEqual(profile.trend, [
+    { year: 2023, calderRating: 24 },
+    { year: 2026, calderRating: 27 },
+  ]);
+  assert.deepEqual(
+    profile.timeline.map((row) => row.year),
+    [2026, 2023],
+  );
+  assert.deepEqual(profile.repeat[0]?.years, [2023, 2026]);
+  assert.equal(seasons[0]?.year, 2027);
+});
 
 void test("draft stats use only the selected regular season and its skater and goalie categories", () => {
   const skater = {

@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AWARD_CATALOG_BY_KEY } from "@gshl-lib/config/awards";
 import { AwardsList } from "@gshl-utils/domain/constants";
 import { statGroup } from "@gshl-utils/features/stat-sections";
-import { draftFinish } from "@gshl-utils/features/draft-comparison";
+import { draftFinish, draftYear } from "@gshl-utils/features/draft-comparison";
 import { DraftComparison, DraftCareer } from "./DraftComparison";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type { TeamDraftPickHistoryProps } from "@gshl-types";
@@ -153,7 +153,7 @@ export function TeamDraftPickHistory({
           >
             {report.reviewSeasons.map((entry) => (
               <option key={entry.id} value={entry.id}>
-                {entry.name}
+                {draftYear(entry)}
               </option>
             ))}
           </select>
@@ -306,7 +306,7 @@ export function TeamDraftPickHistory({
       >
         <header className="flex items-baseline justify-between gap-2 px-3 py-3 sm:px-4">
           <h2 id="draft-results-heading" className="text-base font-semibold">
-            All season results
+            Past draft results
           </h2>
           <span className="text-xs text-slate-500">
             {report.results.length}{" "}
@@ -322,7 +322,7 @@ export function TeamDraftPickHistory({
           <thead className="border-y bg-slate-50 text-slate-600">
             <tr>
               <th scope="col" className="py-2 pl-3 text-left">
-                Season
+                Draft year
               </th>
               <th scope="col" className="w-16 text-center">
                 Finish

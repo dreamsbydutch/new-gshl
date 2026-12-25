@@ -5,6 +5,7 @@ import type { GSHLTeam, Season, TeamDraftView } from "@gshl-types";
 import { useTeamPicks } from "@gshl-hooks/features/useTeamPicks";
 import { DraftPickListSkeleton } from "@gshl-skeletons";
 import { TeamDraftPickHistory } from "./TeamDraftPickHistory";
+import { draftYear } from "@gshl-utils/features/draft-comparison";
 
 function PickTable({
   title,
@@ -118,7 +119,7 @@ function PickInventory({
             Pick inventory and trades
           </h2>
           <label className="flex items-center gap-2 text-sm">
-            Draft season
+            Draft year
             <select
               className="min-h-10 rounded-md border border-slate-300 bg-white px-2 font-semibold"
               value={view.season?.id ?? ""}
@@ -127,7 +128,7 @@ function PickInventory({
             >
               {view.seasonOptions.map((season) => (
                 <option key={season.id} value={season.id}>
-                  {season.name}
+                  {draftYear(season)}
                 </option>
               ))}
             </select>

@@ -4,11 +4,29 @@ import type {
   DraftPick,
   GSHLTeam,
   PlayerTotalStatLine,
+  Season,
 } from "../../types/database";
+import { normalizeDateOnlyValue } from "../core/date";
 import type { PlayerStatCategoryKey } from "../../types/matchup";
 import { draftNumber } from "./draft-history";
 import { playerSeasonColumns } from "./player-game-log";
 import { formatPlayerProfileStat } from "./player-profile";
+
+export function draftYear(season: Pick<Season, "draftStartAt" | "year">) {
+  const date = normalizeDateOnlyValue(season.draftStartAt);
+  return date ? Number(date.slice(0, 4)) : season.year - 1;
+}
+
+export function draftHistoryByYear(
+  history: readonly DraftHistorySeason[],
+  seasons: readonly Pick<Season, "id" | "draftStartAt" | "year">[],
+) {
+  const byId = new Map(seasons.map((season) => [season.id, season]));
+  return history.map((entry) => {
+    const year = draftYear(byId.get(entry.id) ?? entry);
+    return { ...entry, year, name: String(year) };
+  });
+}
 
 export function draftSeasonStats(
   seasonId: string | null,

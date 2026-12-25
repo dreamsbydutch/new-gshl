@@ -165,7 +165,7 @@ export function DraftCareer({
       {averageRating !== null && (
         <figure className="rounded-xl border bg-white p-3 sm:p-4">
           <figcaption className="flex flex-wrap items-baseline justify-between gap-1">
-            <h3 className="font-semibold">Calder rating by season</h3>
+            <h3 className="font-semibold">Calder rating by draft year</h3>
             <span className="text-sm font-semibold text-teal-800">
               {averageRating.toFixed(1)} career average
             </span>
@@ -245,7 +245,7 @@ export function DraftCareer({
           </p>
         )}
         <div className="mt-3 grid grid-cols-3 items-center gap-x-1 text-center text-[11px] font-semibold text-slate-500 sm:text-xs">
-          <span className="text-left">Year</span>
+          <span className="text-left">Draft year</span>
           <span>First 3 picks</span>
           <span className="text-right">Calder finish</span>
         </div>

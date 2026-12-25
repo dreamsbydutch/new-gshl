@@ -4,6 +4,7 @@ import type { GSHLTeam, Season, TeamDraftView } from "@gshl-types";
 import {
   careerDraftProfile,
   draftedSeasons,
+  draftHistoryByYear,
   draftReviewOptions,
   draftNeighbors,
   draftSeasonStats,
@@ -72,7 +73,8 @@ export function useOwnerDraftReport(
     categories,
     totals.data,
   );
-  const leaderboard = draftStandings(data?.seasons ?? [], teams);
+  const draftHistory = draftHistoryByYear(data?.seasons ?? [], seasons);
+  const leaderboard = draftStandings(draftHistory, teams);
   const players = usePlayersByIds(
     history.data.flatMap((pick) =>
       !pick.isSigning && pick.playerId ? [pick.playerId] : [],
@@ -85,11 +87,11 @@ export function useOwnerDraftReport(
       : careerDraftProfile(
           history.data,
           players.data,
-          data?.seasons ?? [],
+          draftHistory,
           new Set(ownerTeamIds),
         );
   const results = pastDrafts.flatMap(({ id, pickCount }) => {
-    const entry = data?.seasons.find((season) => season.id === id);
+    const entry = draftHistory.find((season) => season.id === id);
     return entry ? [{ ...entry, pickCount }] : [];
   });
   const neighbors = draftNeighbors(drafts, data?.selectedSeasonId ?? "");
@@ -128,6 +130,6 @@ export function useOwnerDraftReport(
     statsLoading: totals.isLoading,
     career,
     ...neighbors,
-    season: data?.seasons.find((season) => season.id === data.selectedSeasonId),
+    season: draftHistory.find((season) => season.id === data?.selectedSeasonId),
   };
 }
