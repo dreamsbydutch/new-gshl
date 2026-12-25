@@ -97,3 +97,12 @@ Decision and investigation artifacts are kept separate from the project guide:
 - [Draft reliability investigation](docs/operations/draft-reliability.md)
 
 Proposals are discussion material, not implemented behavior or active rules.
+
+## My Team history
+
+History follows the selected owner across teams. Seasons links to league
+standings and shows each team's last recorded playoff round. The Cup count
+uses wins in the final. Trophies lists the league's recorded awards by season.
+Matchups starts with all years selected. Choose a head-to-head record to
+see those games. Records includes active seasons and counts ties as half a
+win for winning percentage.

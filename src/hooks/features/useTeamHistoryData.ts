@@ -14,6 +14,7 @@ import type {
   UseTeamHistoryDataResult,
 } from "@gshl-types";
 import { useTeamHistorySummary } from "@gshl-hooks";
+import { historyResult } from "@gshl-utils/features/team-history";
 import { useScheduleData } from "./useScheduleData";
 
 /**
@@ -39,6 +40,8 @@ export function useTeamHistoryData(
 ): UseTeamHistoryDataResult {
   const { teamInfo } = options;
 
+  const [venue, setVenue] = useState("");
+  const [outcome, setOutcome] = useState("");
   const [gameTypeValue, setGameTypeValue] = useState("");
   const [ownerValue, setOwnerValue] = useState("");
   const [seasonSelection, setSelectedSeasonIds] = useState<string[] | null>(
@@ -56,7 +59,7 @@ export function useTeamHistoryData(
     [seasons],
   );
   const selectedSeasonIds = useMemo(
-    () => seasonSelection ?? (seasonOptions[0] ? [seasonOptions[0].id] : []),
+    () => seasonSelection ?? seasonOptions.map((s) => s.id),
     [seasonSelection, seasonOptions],
   );
 
@@ -68,21 +71,74 @@ export function useTeamHistoryData(
   const { data: unfilteredSchedule } = useScheduleData({
     ownerID: teamInfo.ownerId ?? undefined,
     gameType,
-    oppOwnerID: parseIdValue(ownerValue),
+
     allMatchups: fullSchedule,
     teams,
     weeks,
     seasons,
   });
 
-  const schedule = useMemo(
-    () => filterTeamHistorySeasons(unfilteredSchedule, selectedSeasonIds),
-    [unfilteredSchedule, selectedSeasonIds],
-  );
+  const filtered = useMemo(() => {
+    const byId = new Map(teams.map((t) => [t.id, t]));
+    return filterTeamHistorySeasons(
+      unfilteredSchedule,
+      selectedSeasonIds,
+    ).filter((game) => {
+      const home = byId.get(game.homeTeamId)?.ownerId === teamInfo.ownerId;
+      return (
+        (!venue || venue === (home ? "Home" : "Away")) &&
+        (!outcome || outcome === historyResult(game, home))
+      );
+    });
+  }, [
+    teams,
+    unfilteredSchedule,
+    selectedSeasonIds,
+    teamInfo.ownerId,
+    venue,
+    outcome,
+  ]);
 
   const ownerOptions = useMemo(() => {
     return buildOwnerOptions(fullSchedule, teams, teamInfo);
   }, [fullSchedule, teams, teamInfo]);
+
+  const { schedule, opponents } = useMemo(() => {
+    const byId = new Map(teams.map((t) => [t.id, t.ownerId]));
+    const opponentId = (g: (typeof filtered)[number]) =>
+      byId.get(g.homeTeamId) === teamInfo.ownerId
+        ? byId.get(g.awayTeamId)
+        : byId.get(g.homeTeamId);
+    const selected = parseIdValue(ownerValue);
+    const opponents = ownerOptions
+      .slice(1)
+      .flatMap((option) => {
+        const games = filtered.filter((g) => opponentId(g) === option[1]);
+        const record = calculateWinLossRecord(
+          games,
+          teamInfo.ownerId ?? "",
+          teams,
+        );
+        const played = record[0] + record[1] + record[2];
+        return played
+          ? [
+              {
+                name: option[0] ?? "",
+                value: option.join(","),
+                record: record.join("-"),
+                played,
+              },
+            ]
+          : [];
+      })
+      .sort((a, b) => b.played - a.played);
+    return {
+      schedule: selected
+        ? filtered.filter((g) => opponentId(g) === selected)
+        : filtered,
+      opponents,
+    };
+  }, [teams, filtered, ownerValue, ownerOptions, teamInfo.ownerId]);
 
   const winLossRecord = useMemo(() => {
     if (teamInfo.ownerId == null) return [0, 0, 0] as [number, number, number];
@@ -96,7 +152,11 @@ export function useTeamHistoryData(
     seasonOptions,
     selectedSeasonIds,
     setSelectedSeasonIds,
-    // Filter states
+    venue,
+    setVenue,
+    outcome,
+    setOutcome,
+    opponents,
     gameTypeValue,
     setGameTypeValue,
     ownerValue,

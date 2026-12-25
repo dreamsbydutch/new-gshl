@@ -2,15 +2,10 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo } from "react";
-import { useTeamSeasonStats } from "@gshl-hooks";
+import { useOwnerSeasons } from "@gshl-hooks/features/useOwnerSeasons";
 import type { GSHLTeam, Season } from "@gshl-types";
-import {
-  calculateStandingsPoints,
-  formatRank,
-  formatStandingsRecord,
-  getOwnerTeamIds,
-} from "@gshl-utils";
+import { formatRank, formatOwnerName } from "@gshl-utils";
+import { TableViewport } from "@gshl-ui";
 
 export function TeamSeasonsHistory({
   currentTeam,
@@ -21,119 +16,160 @@ export function TeamSeasonsHistory({
   allTeams: GSHLTeam[];
   seasons: Season[];
 }) {
-  const { data: seasonStats = [], isLoading } = useTeamSeasonStats({
-    seasonType: "RS",
-    enabled: Boolean(currentTeam.ownerId),
-  });
-
-  const rows = useMemo(() => {
-    const ownerTeamIds = getOwnerTeamIds(allTeams, currentTeam);
-    const seasonById = new Map(seasons.map((season) => [season.id, season]));
-    const statsByTeamId = new Map(
-      seasonStats.map((row) => [String(row.gshlTeamId), row]),
-    );
-
-    return allTeams
-      .filter((team) => ownerTeamIds.has(String(team.id)))
-      .map((team) => {
-        const season = seasonById.get(String(team.seasonId));
-        const stats = statsByTeamId.get(String(team.id));
-        return { team, season, stats };
-      })
-      .filter((entry): entry is typeof entry & { season: Season } =>
-        Boolean(entry.season),
-      )
-      .sort((a, b) => b.season.year - a.season.year);
-  }, [allTeams, currentTeam, seasonStats, seasons]);
-
+  const { rows, totals, isLoading } = useOwnerSeasons(
+    currentTeam,
+    allTeams,
+    seasons,
+  );
   if (isLoading) {
     return <p className="py-3 text-xs text-slate-500">Loading seasons...</p>;
   }
 
   return (
     <section className="mx-auto w-full max-w-5xl">
-      <h2 className="mb-3 text-base font-semibold">Seasons</h2>
+      <h2 className="mb-3 text-base font-semibold">
+        {formatOwnerName(currentTeam)} &middot; Season history
+      </h2>
       {rows.length === 0 ? (
         <p className="py-4 text-sm text-slate-500">
           No recorded seasons found for this owner.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <table className="w-full border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr className="border-b border-slate-200 text-[10px] uppercase tracking-[0.14em] text-slate-500">
-                <th className="px-3 py-2.5 text-left font-semibold">Season</th>
-                <th className="px-3 py-2.5 text-left font-semibold">Team</th>
-                <th className="px-2.5 py-2.5 text-center font-semibold">
-                  Record
-                </th>
-                <th className="px-2.5 py-2.5 text-center font-semibold">PTS</th>
-                <th className="px-2.5 py-2.5 text-center font-semibold">
-                  Finish
-                </th>
-                <th className="px-2.5 py-2.5 text-center font-semibold">
-                  Power
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rows.map(({ team, season, stats }) => {
-                const record = stats
-                  ? formatStandingsRecord(stats, season)
-                  : "–";
-                const points = stats
-                  ? calculateStandingsPoints(stats, season)
-                  : "–";
-                const finish =
-                  stats && stats.overallRk > 0
-                    ? formatRank(stats.overallRk)
-                    : "–";
-                const power =
-                  stats && stats.powerRk > 0 ? `#${stats.powerRk}` : "–";
-                return (
-                  <tr key={team.id} className="hover:bg-slate-50">
-                    <td className="whitespace-nowrap px-3 py-2 font-semibold tabular-nums text-slate-900">
-                      <Link
-                        href={`/standings?view=overall&season=${encodeURIComponent(season.id)}`}
-                        className="hover:underline"
+        <>
+          <dl className="mb-4 grid grid-cols-2 gap-y-3 border-y py-3 sm:grid-cols-4">
+            {[
+              ["Seasons", rows.length],
+              ["Regular season", [totals.w, totals.l, totals.t].join("-")],
+              ["Playoff appearances", totals.runs],
+              ["GSHL Cups", totals.cups],
+            ].map(([label, value]) => (
+              <div key={label} className="border-l px-2 first:border-0">
+                <dt className="text-xs text-slate-500">{label}</dt>
+                <dd className="text-lg font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <TableViewport
+            ariaLabel="Season standings and postseason results"
+            scrollHint="Scroll for playoff results"
+          >
+            <table className="w-full whitespace-nowrap text-center text-xs tabular-nums [&_td]:px-2 [&_th]:px-2 [&_th]:py-2">
+              <thead className="bg-slate-100 text-slate-600">
+                <tr>
+                  <th colSpan={2}>Season</th>
+                  <th colSpan={9} className="border-x">
+                    Regular season
+                  </th>
+                  <th>Postseason</th>
+                </tr>
+                <tr className="border-y bg-slate-50">
+                  {[
+                    "Year",
+                    "Team",
+                    "GP",
+                    "W",
+                    "L",
+                    "T",
+                    "Pts",
+                    "Conf.",
+                    "League",
+                    "Power",
+                    "Players",
+                    "Last round",
+                  ].map((h, i) => (
+                    <th
+                      key={h}
+                      scope="col"
+                      className={i === 0 ? "sticky left-0 bg-slate-50" : ""}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {rows.map(
+                  ({ team, season, stats, gp, w, l, t, points, playoffs }) => (
+                    <tr
+                      key={team.id}
+                      className={
+                        playoffs?.champion
+                          ? "bg-amber-50"
+                          : "even:bg-slate-50 hover:bg-slate-100"
+                      }
+                    >
+                      <th
+                        scope="row"
+                        className="sticky left-0 border-r bg-white"
                       >
-                        {season.name}
-                      </Link>
-                    </td>
-                    <td className="px-3 py-2">
-                      <div className="flex items-center gap-2">
-                        {team.logoUrl ? (
-                          <Image
-                            src={team.logoUrl}
-                            alt=""
-                            width={24}
-                            height={24}
-                            className="h-6 w-6 shrink-0 object-contain"
-                          />
-                        ) : null}
-                        <span className="truncate font-medium text-slate-800">
+                        <Link
+                          className="underline underline-offset-2"
+                          href={`/standings?view=overall&season=${encodeURIComponent(season.id)}`}
+                        >
+                          {season.name}
+                        </Link>
+                      </th>
+                      <td>
+                        <div className="flex items-center gap-2 py-2">
+                          {team.logoUrl && (
+                            <Image
+                              src={team.logoUrl}
+                              alt=""
+                              width={24}
+                              height={24}
+                              className="size-6 object-contain"
+                            />
+                          )}
                           {team.name}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="whitespace-nowrap px-2.5 py-2 text-center font-mono font-semibold tabular-nums text-slate-900">
-                      {record}
-                    </td>
-                    <td className="whitespace-nowrap px-2.5 py-2 text-center font-mono font-semibold tabular-nums text-slate-900">
-                      {points}
-                    </td>
-                    <td className="whitespace-nowrap px-2.5 py-2 text-center font-mono tabular-nums text-slate-700">
-                      {finish}
-                    </td>
-                    <td className="whitespace-nowrap px-2.5 py-2 text-center font-mono tabular-nums text-slate-600">
-                      {power}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                        </div>
+                      </td>
+                      {[gp, w, l, t, points].map((value, i) => (
+                        <td key={i} className={i === 4 ? "font-semibold" : ""}>
+                          {gp ? value : "-"}
+                        </td>
+                      ))}
+                      <td>
+                        {team.confAbbr}{" "}
+                        {gp && stats?.conferenceRk
+                          ? formatRank(stats.conferenceRk)
+                          : "-"}
+                      </td>
+                      <td>
+                        {gp && stats?.overallRk
+                          ? formatRank(stats.overallRk)
+                          : "-"}
+                      </td>
+                      <td>
+                        {gp && stats?.powerRk ? formatRank(stats.powerRk) : "-"}
+                      </td>
+                      <td>{stats?.playersUsed ?? "-"}</td>
+                      <td className="border-l py-1 text-left">
+                        <strong>{playoffs?.label ?? "-"}</strong>
+                        <div className="text-slate-500">{playoffs?.detail}</div>
+                      </td>
+                    </tr>
+                  ),
+                )}
+              </tbody>
+              <tfoot className="border-t-2 bg-slate-100 font-semibold">
+                <tr>
+                  <th colSpan={2}>Career</th>
+                  {[totals.gp, totals.w, totals.l, totals.t, totals.points].map(
+                    (value, i) => (
+                      <td key={i}>{value}</td>
+                    ),
+                  )}
+                  <td colSpan={4} />
+                  <td>{totals.cups} Cups</td>
+                </tr>
+              </tfoot>
+            </table>
+          </TableViewport>
+          <p className="mt-2 text-xs text-slate-500">
+            Select a season for standings. Points follow each season&apos;s
+            rules. A dash means no recorded result.
+          </p>
+        </>
       )}
     </section>
   );

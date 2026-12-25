@@ -17,6 +17,10 @@ const getGameTypeFilter = (gameTypeCategory: string): MatchupTypeValue[] => {
       return [MatchupType.CONFERENCE];
     case "NC": // Non-Conference
       return [MatchupType.NON_CONFERENCE];
+    case "QF":
+    case "SF":
+    case "F":
+      return [gameTypeCategory];
     case "PO": // Playoffs
       return [
         MatchupType.QUARTER_FINAL,

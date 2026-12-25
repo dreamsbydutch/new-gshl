@@ -196,6 +196,16 @@ export interface UseWeeklyScheduleDataResult {
 }
 
 export interface UseTeamHistoryDataResult {
+  venue: string;
+  setVenue: (value: string) => void;
+  outcome: string;
+  setOutcome: (value: string) => void;
+  opponents: Array<{
+    name: string;
+    value: string;
+    record: string;
+    played: number;
+  }>;
   seasonOptions: TeamHistorySeasonSummary[];
   selectedSeasonIds: string[];
   setSelectedSeasonIds: (ids: string[]) => void;

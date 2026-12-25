@@ -7,6 +7,9 @@ import type {
   TeamHistoryTeamSummary,
 } from "@gshl-types";
 import {
+  seasonLeaders,
+  postseason,
+  historyResult,
   buildOwnerOptions,
   parseIdValue,
   filterTeamHistorySeasons,
@@ -143,4 +146,46 @@ void test("local year selection combines records across selected seasons without
   assert.deepEqual(filterTeamHistorySeasons(games, []), []);
   assert.deepEqual(filterTeamHistorySeasons(games, ["unknown"]), []);
   assert.deepEqual(games, original);
+});
+
+void test("postseason follows the deepest round for the season team from either side", () => {
+  const game: TeamHistoryMatchupSummary = {
+    id: "1",
+    seasonId: "s",
+    weekId: "w",
+    homeTeamId: "a",
+    awayTeamId: "b",
+    gameType: "F",
+    homeWin: false,
+    awayWin: true,
+    homeScore: 3,
+    awayScore: 6,
+  };
+  const games = [game, { ...game, gameType: "QF" as const }];
+  assert.equal(postseason("b", games, [])?.champion, true);
+  assert.equal(postseason("b", games, [])?.detail.trim(), "6-3");
+  assert.equal(postseason("a", games, [])?.label, "Cup final loss");
+  assert.equal(postseason("other", games, []), null);
+  assert.equal(postseason("a", [{ ...game, gameType: "LT" }], []), null);
+  const pending = { ...game, awayWin: false };
+  assert.equal(historyResult(pending, true), "Pending");
+  assert.equal(postseason("b", [pending], [])?.champion, false);
+  assert.equal(historyResult({ ...pending, tie: true }, false), "Tie");
+});
+
+void test("season records include shared leaders and legacy ties but exclude idle teams", () => {
+  const rows = [
+    { season: { name: "A" }, gp: 10, w: 6, t: 1, points: 13 },
+    { season: { name: "B" }, gp: 12, w: 6, t: 0, points: 16 },
+    { season: { name: "C" }, gp: 0, w: 0, t: 0, points: 0 },
+  ];
+  assert.deepEqual(
+    seasonLeaders(rows).map((r) => [r.value, r.years]),
+    [
+      [6, "A, B"],
+      [16, "B"],
+      ["65.0%", "A"],
+    ],
+  );
+  assert.deepEqual(seasonLeaders(rows.slice(2)), []);
 });

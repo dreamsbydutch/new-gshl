@@ -295,6 +295,38 @@ export function TrophyCase(props: TrophyCaseProps) {
 
   return (
     <section className="pb-8 font-varela sm:pb-12">
+      <div className="mx-auto mb-3 max-w-7xl px-3 sm:px-4">
+        <h2 className="font-semibold">{ownerLabel} · Trophy case</h2>
+        <p className="text-xs text-slate-600">
+          {featuredCupSection?.cards.length ?? 0} GSHL Cups ·{" "}
+          {awardSections.reduce((n, s) => n + s.cards.length, 0)} total awards
+        </p>
+        <details className="mt-2 border-y text-xs">
+          <summary className="cursor-pointer py-2.5 font-semibold">
+            Awards by season
+          </summary>
+          {Array.from(
+            new Set(
+              awardSections.flatMap((s) => s.cards.map((c) => c.seasonYear)),
+            ),
+          )
+            .sort((a, b) => Number(b) - Number(a))
+            .map((year) => (
+              <div
+                className="flex gap-4 border-t border-slate-100 py-2"
+                key={year}
+              >
+                <strong>{year}</strong>
+                <span>
+                  {awardSections
+                    .filter((s) => s.cards.some((c) => c.seasonYear === year))
+                    .map((s) => s.catalog.fullName)
+                    .join(" · ")}
+                </span>
+              </div>
+            ))}
+        </details>
+      </div>
       {canShare ? (
         <div className="mx-auto flex max-w-7xl justify-end px-3 pb-3 sm:px-4">
           <WhatsAppShareButton

@@ -1,5 +1,7 @@
 "use client";
 
+import { seasonLeaders } from "@gshl-utils/features/team-history";
+import { useOwnerSeasons } from "@gshl-hooks/features/useOwnerSeasons";
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
@@ -558,6 +560,13 @@ function PlayerHistoryTable({
 }
 
 export function TeamRecordBook(props: TeamRecordBookProps) {
+  const { rows, isLoading } = useOwnerSeasons(
+    props.currentTeam,
+    props.allTeams,
+    props.seasons,
+    false,
+  );
+  const leaders = seasonLeaders(rows);
   const {
     columns,
     group,
@@ -577,6 +586,27 @@ export function TeamRecordBook(props: TeamRecordBookProps) {
   return (
     <section className="pb-4">
       <div className="mx-auto max-w-[96rem]">
+        {isLoading ? (
+          <p className="text-xs">Loading team records...</p>
+        ) : (
+          leaders.length > 0 && (
+            <section className="mb-5">
+              <h2 className="font-semibold">Regular-season records</h2>
+              <p className="text-xs text-slate-500">
+                Includes seasons in progress. Ties count as half a win.
+              </p>
+              <dl className="mt-2 grid grid-cols-3 divide-x border-y py-3">
+                {leaders.map(({ label, value, years }) => (
+                  <div key={label} className="px-2">
+                    <dt className="text-xs text-slate-500">{label}</dt>
+                    <dd className="text-lg font-semibold">{value}</dd>
+                    <dd className="text-xs text-slate-600">{years}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )
+        )}
         <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
           <h2 className="text-base font-semibold text-slate-950">
             Player history

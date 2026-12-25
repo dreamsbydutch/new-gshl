@@ -36,7 +36,10 @@ export const GAME_TYPE_OPTIONS = [
   ["Regular Season", "RS"],
   ["Conference", "CC"],
   ["Non-Conference", "NC"],
-  ["Playoff", "PO"],
+  ["Playoffs", "PO"],
+  ["Quarterfinals", "QF"],
+  ["Semifinals", "SF"],
+  ["Cup final", "F"],
   ["Losers Tourney", "LT"],
 ] as string[][];
 
@@ -101,25 +104,15 @@ export const calculateWinLossRecord = (
   const winLossRecord: [number, number, number] = [0, 0, 0];
   const teamsById = new Map(teams.map((team) => [team.id, team]));
 
-  schedule.forEach((matchup) => {
-    const homeTeam = teamsById.get(matchup.homeTeamId);
-    const awayTeam = teamsById.get(matchup.awayTeamId);
-
-    if (teamOwnerId === homeTeam?.ownerId) {
-      if (matchup.homeWin === true) winLossRecord[0] += 1;
-      else if (matchup.homeWin === false && matchup.tie !== true)
-        winLossRecord[1] += 1;
-      else if (matchup.tie === true) winLossRecord[2] += 1;
-    }
-
-    if (teamOwnerId === awayTeam?.ownerId) {
-      if (matchup.awayWin === true) winLossRecord[0] += 1;
-      else if (matchup.awayWin === false && matchup.tie !== true)
-        winLossRecord[1] += 1;
-      else if (matchup.tie === true) winLossRecord[2] += 1;
-    }
-  });
-
+  for (const game of schedule) {
+    const home = teamsById.get(game.homeTeamId)?.ownerId === teamOwnerId;
+    if (!home && teamsById.get(game.awayTeamId)?.ownerId !== teamOwnerId)
+      continue;
+    const result = historyResult(game, home);
+    if (result === "Win") winLossRecord[0]++;
+    if (result === "Loss") winLossRecord[1]++;
+    if (result === "Tie") winLossRecord[2]++;
+  }
   return winLossRecord;
 };
 
@@ -280,4 +273,88 @@ export function filterTeamHistorySeasons<T extends { seasonId: string }>(
 ): T[] {
   const selected = new Set(seasonIds);
   return rows.filter((row) => selected.has(row.seasonId));
+}
+
+export function historyResult(game: TeamHistoryMatchupSummary, home: boolean) {
+  if (game.tie) return "Tie";
+  if (game.homeWin === true) return home ? "Win" : "Loss";
+  if (game.awayWin === true) return home ? "Loss" : "Win";
+  return "Pending";
+}
+
+export function postseason(
+  teamId: string,
+  games: TeamHistoryMatchupSummary[],
+  teams: TeamHistoryTeamSummary[],
+) {
+  const rounds = ["QF", "SF", "F"];
+  const playoffs = games
+    .filter(
+      (g) =>
+        rounds.includes(g.gameType) &&
+        (g.homeTeamId === teamId || g.awayTeamId === teamId),
+    )
+    .sort((a, b) => rounds.indexOf(b.gameType) - rounds.indexOf(a.gameType));
+  const last = playoffs[0];
+  if (!last) return null;
+  const home = last.homeTeamId === teamId;
+  const opponent = teams.find(
+    (t) => t.id === (home ? last.awayTeamId : last.homeTeamId),
+  );
+  const result = historyResult(last, home);
+  const champion = last.gameType === "F" && result === "Win";
+  const round =
+    last.gameType === "F"
+      ? "Cup final"
+      : last.gameType === "SF"
+        ? "Semifinal"
+        : "Quarterfinal";
+  const score = home
+    ? [last.homeScore, last.awayScore]
+    : [last.awayScore, last.homeScore];
+  return {
+    champion,
+    label: champion
+      ? "GSHL Cup champion"
+      : result === "Pending"
+        ? round
+        : round + " " + result.toLowerCase(),
+    detail:
+      (opponent?.name ? "vs " + opponent.name : "") +
+      (result !== "Pending" && score.every((n) => n != null)
+        ? " " + score.join("-")
+        : ""),
+  };
+}
+
+export function seasonLeaders(
+  rows: ReadonlyArray<{
+    gp: number;
+    w: number;
+    t: number;
+    points: number;
+    season: { name: string };
+  }>,
+) {
+  const played = rows
+    .filter((r) => r.gp > 0)
+    .map((r) => ({ ...r, winPct: (r.w + 0.5 * r.t) / r.gp }));
+  if (!played.length) return [];
+  return (
+    [
+      ["w", "Most wins"],
+      ["points", "Most points"],
+      ["winPct", "Best win %"],
+    ] as const
+  ).map(([key, label]) => {
+    const value = Math.max(0, ...played.map((r) => r[key]));
+    return {
+      label,
+      value: key === "winPct" ? (value * 100).toFixed(1) + "%" : value,
+      years: played
+        .filter((r) => r[key] === value)
+        .map((r) => r.season.name)
+        .join(", "),
+    };
+  });
 }

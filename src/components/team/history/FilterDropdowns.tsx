@@ -87,10 +87,8 @@ export function FilterDropdowns({
         value={gameTypeValue}
         onChange={(event) => setGameTypeValue(event.target.value)}
       >
-        <option value="" disabled>
-          Select a Game Type
-        </option>
-        {gameTypeOptions.map((option) => (
+        <option value="">All game types</option>
+        {gameTypeOptions.slice(1).map((option) => (
           <option key={option.join("-")} value={option.join(",")}>
             {option[0]}
           </option>
@@ -103,10 +101,8 @@ export function FilterDropdowns({
         value={ownerValue}
         onChange={(event) => setOwnerValue(event.target.value)}
       >
-        <option value="" disabled>
-          Select an Owner
-        </option>
-        {ownerOptions.map((option) => (
+        <option value="">All opponents</option>
+        {ownerOptions.slice(1).map((option) => (
           <option key={option.join("-")} value={option.join(",")}>
             {option[0]}
           </option>
