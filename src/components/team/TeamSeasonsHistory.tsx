@@ -1,5 +1,6 @@
 "use client";
 
+import { AWARD_CATALOG_BY_KEY } from "@gshl-lib/config/awards";
 import Image from "next/image";
 import Link from "next/link";
 import { useOwnerSeasons } from "@gshl-hooks/features/useOwnerSeasons";
@@ -8,31 +9,58 @@ import { formatRank } from "@gshl-utils";
 import { TableViewport } from "@gshl-ui";
 
 const honors = {
-  cup: {
+  gshlCup: {
     label: "Cup winner",
-    code: "W",
     row: "bg-[#fbf7eb]",
     border: "border-[#c6a45b]",
   },
   final: {
     label: "Cup finalist",
-    code: "F",
     row: "bg-[#eff5f9]",
     border: "border-[#82a9c3]",
   },
   president: {
     label: "Presidents\u2019 Trophy",
-    code: "P",
     row: "bg-[#f5f2fa]",
     border: "border-[#a796c6]",
   },
   conference: {
     label: "Conference winner",
-    code: "C",
     row: "bg-[#eff7f3]",
     border: "border-[#7aaf99]",
   },
 };
+
+const rowStyles = {
+  ...honors,
+  sunview: honors.conference,
+  hickory: honors.conference,
+};
+
+function FinalistMedal() {
+  return (
+    <svg
+      role="img"
+      aria-label="Cup finalist"
+      viewBox="0 0 20 24"
+      className="size-4"
+    >
+      <title>Cup finalist</title>
+      <path fill="#475569" d="M1 1h6l6 10H7z" />
+      <path fill="#64748b" d="M13 1h6l-6 10H7z" />
+      <circle cx="10" cy="15" r="7.5" fill="#cbd5e1" stroke="#64748b" />
+      <circle cx="10" cy="15" r="5.5" fill="#f1f5f9" stroke="#94a3b8" />
+      <path
+        d="M8 13a2 2 0 1 1 3.4 1.4L8 18h4"
+        fill="none"
+        stroke="#475569"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 export function TeamSeasonsHistory({
   currentTeam,
@@ -115,7 +143,7 @@ export function TeamSeasonsHistory({
                       key={team.id}
                       className={
                         milestones[0]
-                          ? honors[milestones[0]].row
+                          ? rowStyles[milestones[0]].row
                           : "bg-white even:bg-slate-50 hover:bg-slate-100"
                       }
                     >
@@ -131,20 +159,22 @@ export function TeamSeasonsHistory({
                         </Link>
                         {milestones.length > 0 && (
                           <div className="mt-1 flex justify-center gap-1">
-                            {milestones.map((key) => (
-                              <span
-                                key={key}
-                                title={honors[key].label}
-                                className={`w-4 rounded-[4px] border text-[10px] font-medium leading-[14px] text-slate-600 ${honors[key].border} ${honors[key].row}`}
-                              >
-                                <span aria-hidden="true">
-                                  {honors[key].code}
-                                </span>
-                                <span className="sr-only">
-                                  {honors[key].label}
-                                </span>
-                              </span>
-                            ))}
+                            {milestones.map((key) => {
+                              if (key === "final")
+                                return <FinalistMedal key={key} />;
+                              const trophy = AWARD_CATALOG_BY_KEY.get(key);
+                              return trophy?.imageUrl ? (
+                                <Image
+                                  key={key}
+                                  src={trophy.imageUrl}
+                                  alt={trophy.fullName}
+                                  title={trophy.fullName}
+                                  width={16}
+                                  height={16}
+                                  className="size-4 object-contain"
+                                />
+                              ) : null;
+                            })}
                           </div>
                         )}
                       </th>
@@ -267,7 +297,7 @@ export function TeamSeasonsHistory({
             className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-gray-100 bg-gray-50/60 px-3 py-2.5 text-[11px] text-gray-600"
           >
             {Object.values(honors).map((h) => (
-              <li key={h.code} className="inline-flex items-center gap-1.5">
+              <li key={h.label} className="inline-flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
                   className={`size-3 rounded-[4px] border-2 ${h.border} ${h.row}`}

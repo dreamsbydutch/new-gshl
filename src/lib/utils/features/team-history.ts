@@ -408,15 +408,17 @@ export function seasonMilestones(
   awards: ReadonlyArray<AwardKey>,
   playoffs?: ReturnType<typeof postseason>,
 ) {
-  const honors: ("cup" | "final" | "president" | "conference")[] = [];
+  const honors: ("gshlCup" | "final" | "president" | "sunview" | "hickory")[] =
+    [];
   if (playoffs?.champion || awards.includes(AwardsList.GSHL_CUP))
-    honors.push("cup");
+    honors.push(AwardsList.GSHL_CUP);
   else if (playoffs?.rounds.some((round) => round.final)) honors.push("final");
-  if (awards.includes(AwardsList.PRESIDENT)) honors.push("president");
-  if (
-    awards.includes(AwardsList.SUNVIEW) ||
-    awards.includes(AwardsList.HICKORY)
-  )
-    honors.push("conference");
+  for (const trophy of [
+    AwardsList.PRESIDENT,
+    AwardsList.SUNVIEW,
+    AwardsList.HICKORY,
+  ] as const) {
+    if (awards.includes(trophy)) honors.push(trophy);
+  }
   return honors;
 }

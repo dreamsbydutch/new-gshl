@@ -201,11 +201,11 @@ void test("playoff rows show only Cup rounds in order with opponent logos and ow
   assert.equal(result("b", games).champion, true);
   assert.deepEqual(
     seasonMilestones(["sunview", "president"], result("b", games)),
-    ["cup", "president", "conference"],
+    ["gshlCup", "president", "sunview"],
   );
   assert.deepEqual(seasonMilestones(["hickory"], result("a", games)), [
     "final",
-    "conference",
+    "hickory",
   ]);
   assert.deepEqual(seasonMilestones([], result("c", games)), []);
   assert.deepEqual(
@@ -278,11 +278,11 @@ void test("season records include shared leaders and legacy ties but exclude idl
 
 void test("historical awards retain all milestones without any bracket games", () => {
   assert.deepEqual(seasonMilestones(["president", "gshlCup", "hickory"]), [
-    "cup",
+    "gshlCup",
     "president",
-    "conference",
+    "hickory",
   ]);
-  assert.deepEqual(seasonMilestones(["sunview"]), ["conference"]);
+  assert.deepEqual(seasonMilestones(["sunview"]), ["sunview"]);
   assert.deepEqual(seasonMilestones(["hart"]), []);
 });
 
