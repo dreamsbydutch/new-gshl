@@ -243,23 +243,23 @@ void test("career counts every selection, excluding signings and unfilled slots,
     positions: [
       {
         position: "F",
-        count: 2,
+        allPicks: 50,
         firstRound: 0,
-        firstThreeRounds: 1,
+        firstThreeRounds: 34,
         medianRound: 3.5,
       },
       {
         position: "G",
-        count: 1,
-        firstRound: 1,
-        firstThreeRounds: 1,
+        allPicks: 25,
+        firstRound: 50,
+        firstThreeRounds: 33,
         medianRound: 1,
       },
       {
         position: "Unknown",
-        count: 1,
-        firstRound: 1,
-        firstThreeRounds: 1,
+        allPicks: 25,
+        firstRound: 50,
+        firstThreeRounds: 33,
         medianRound: 1,
       },
     ],
@@ -321,12 +321,12 @@ void test("career compares completed drafts across teams, preserving unranked op
   );
   assert.equal(
     profile.positions.find((row) => row.position === "G")?.firstThreeRounds,
-    1,
+    25,
   );
   assert.equal(seasons[0]?.year, 1);
 });
 
-void test("position percentages count each draft once per position using actual rounds", () => {
+void test("each position column distributes 100 percent across picks including multiple picks in one round", () => {
   const picks = [
     ["a", "1", "F"],
     ["a", "1", "F"],
@@ -350,13 +350,14 @@ void test("position percentages count each draft once per position using actual 
   assert.deepEqual(
     profile.positions.map((row) => [
       row.position,
+      row.allPicks,
       row.firstRound,
       row.firstThreeRounds,
     ]),
     [
-      ["F", 1, 1],
-      ["D", 1, 1],
-      ["G", 0, 1],
+      ["F", 60, 67, 50],
+      ["D", 20, 33, 25],
+      ["G", 20, 0, 25],
     ],
   );
 });
@@ -387,6 +388,11 @@ void test("opening trends compare three known picks per draft, skipping partial 
     new Set(),
   );
   assert.equal(profile.draftsWithRounds, 0);
+  assert.ok(
+    profile.positions.every(
+      (row) => row.firstRound === null && row.firstThreeRounds === null,
+    ),
+  );
   assert.ok(profile.positions.every((row) => row.medianRound === null));
   assert.deepEqual(profile.trend, [{ year: 1, calderRating: 0 }]);
   assert.equal(profile.averageRating, 0);

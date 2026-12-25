@@ -197,6 +197,23 @@ export function draftStandings(
   }));
 }
 
+// Assign leftover percentage points to the largest remainders so the displayed
+// column totals 100 even when the shares are thirds.
+function positionShares(counts: number[]) {
+  const total = counts.reduce((sum, count) => sum + count, 0);
+  if (!total) return null;
+  const shares = counts.map((count) => Math.floor((100 * count) / total));
+  const extra = 100 - shares.reduce((sum, share) => sum + share, 0);
+  const remainders = counts.map((count, index) => ({
+    index,
+    remainder: (100 * count) % total,
+  }));
+  remainders.sort((a, b) => b.remainder - a.remainder);
+  for (const { index } of remainders.slice(0, extra))
+    shares[index] = shares[index]! + 1;
+  return shares;
+}
+
 export function careerDraftProfile(
   picks: Pick<
     DraftPick,
@@ -216,7 +233,10 @@ export function careerDraftProfile(
   >();
   const firstRounds = new Map<string, Map<string, number>>();
   const drafted = new Map<string, Set<string>>();
-  const counts = new Map<string, number>();
+  const counts = new Map<
+    string,
+    { all: number; first: number; firstThree: number }
+  >();
   const years = new Set<string>();
   let total = 0;
   for (const pick of picks) {
@@ -224,12 +244,16 @@ export function careerDraftProfile(
     total++;
     years.add(pick.seasonId);
     const position = byId.get(pick.playerId)?.posGroup ?? "Unknown";
-    counts.set(position, (counts.get(position) ?? 0) + 1);
+    const count = counts.get(position) ?? { all: 0, first: 0, firstThree: 0 };
+    count.all++;
+    counts.set(position, count);
     const seasons = drafted.get(pick.playerId) ?? new Set<string>();
     seasons.add(pick.seasonId);
     drafted.set(pick.playerId, seasons);
     const round = Number(pick.round);
     if (Number.isInteger(round) && round > 0) {
+      if (round === 1) count.first++;
+      if (round <= 3) count.firstThree++;
       const byPosition =
         firstRounds.get(pick.seasonId) ?? new Map<string, number>();
       byPosition.set(
@@ -325,6 +349,14 @@ export function careerDraftProfile(
         .sort((a, b) => (a ?? Infinity) - (b ?? Infinity)),
     }))
     .sort((a, b) => b.drafts - a.drafts || a.name.localeCompare(b.name));
+  const positions = [...counts].sort(
+    ([a, left], [b, right]) => right.all - left.all || a.localeCompare(b),
+  );
+  const all = positionShares(positions.map(([, count]) => count.all));
+  const first = positionShares(positions.map(([, count]) => count.first));
+  const firstThree = positionShares(
+    positions.map(([, count]) => count.firstThree),
+  );
   return {
     total,
     drafts: years.size,
@@ -340,25 +372,21 @@ export function careerDraftProfile(
       0,
     ),
     draftsWithRounds: firstRounds.size,
-    positions: [...counts]
-      .map(([position, count]) => {
-        const rounds = [...firstRounds.values()]
-          .flatMap((byPosition) => byPosition.get(position) ?? [])
-          .sort((a, b) => a - b);
-        const mid = Math.floor(rounds.length / 2);
-        return {
-          position,
-          count,
-          firstRound: rounds.filter((round) => round === 1).length,
-          firstThreeRounds: rounds.filter((round) => round <= 3).length,
-          medianRound: rounds.length
-            ? (rounds[mid]! + rounds[Math.floor((rounds.length - 1) / 2)]!) / 2
-            : null,
-        };
-      })
-      .sort(
-        (a, b) => b.count - a.count || a.position.localeCompare(b.position),
-      ),
+    positions: positions.map(([position], index) => {
+      const rounds = [...firstRounds.values()]
+        .flatMap((byPosition) => byPosition.get(position) ?? [])
+        .sort((a, b) => a - b);
+      const mid = Math.floor(rounds.length / 2);
+      return {
+        position,
+        allPicks: all?.[index] ?? 0,
+        firstRound: first?.[index] ?? null,
+        firstThreeRounds: firstThree?.[index] ?? null,
+        medianRound: rounds.length
+          ? (rounds[mid]! + rounds[Math.floor((rounds.length - 1) / 2)]!) / 2
+          : null,
+      };
+    }),
   };
 }
 
