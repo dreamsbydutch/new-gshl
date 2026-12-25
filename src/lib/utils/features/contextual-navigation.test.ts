@@ -26,7 +26,7 @@ import {
 void test("My Team draft subpages keep the selected owner and season in the URL", () => {
   assert.deepEqual(
     TEAM_DRAFT_TABS.map((tab) => tab.key),
-    ["draft", "draftSeasons", "draftOwners", "draftInventory"],
+    ["draft", "draftSeasons", "draftOwners"],
   );
   for (const { key } of TEAM_DRAFT_TABS) {
     assert.ok(isTeamDraftView(key));
@@ -40,6 +40,7 @@ void test("My Team draft subpages keep the selected owner and season in the URL"
       `/lockerroom?view=${key}&season=12&owner=owner-1`,
     );
   }
+  assert.equal(isLockerRoomNavigationView("draftInventory"), false);
   assert.equal(isTeamDraftView("seasons"), false);
   assert.equal(isTeamDraftView("draftPicks"), false);
 });

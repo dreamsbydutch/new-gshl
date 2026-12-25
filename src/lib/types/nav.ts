@@ -43,11 +43,7 @@ export type StandingsNavigationView =
   | "nhl"
   | "nhlLeaders";
 
-export type TeamDraftView =
-  | "draft"
-  | "draftSeasons"
-  | "draftOwners"
-  | "draftInventory";
+export type TeamDraftView = "draft" | "draftSeasons" | "draftOwners";
 
 export type LockerRoomNavigationView =
   | "overview"

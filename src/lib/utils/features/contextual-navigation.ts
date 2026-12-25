@@ -37,7 +37,6 @@ export const TEAM_DRAFT_TABS = [
   { key: "draft", label: "Career" },
   { key: "draftSeasons", label: "By season" },
   { key: "draftOwners", label: "Owners" },
-  { key: "draftInventory", label: "Inventory" },
 ] as const;
 
 export function isTeamDraftView(view: string): view is TeamDraftView {

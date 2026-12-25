@@ -43,10 +43,10 @@ const TeamRecordBook = dynamic(
     ),
   { loading: () => <TeamRecordBookSkeleton /> },
 );
-const TeamPicks = dynamic(
+const TeamDraftPickHistory = dynamic(
   () =>
-    import("@gshl-components/team/TeamPicks").then(
-      (module) => module.TeamPicks,
+    import("@gshl-components/team/TeamDraftPickHistory").then(
+      (module) => module.TeamDraftPickHistory,
     ),
   { loading: () => <DraftPickListSkeleton /> },
 );
@@ -415,10 +415,10 @@ export function LockerRoomContent() {
         />
       )}
       {isTeamDraftView(selectedLockerRoomType) && (
-        <TeamPicks
+        <TeamDraftPickHistory
           view={selectedLockerRoomType}
           key={currentTeam.ownerId}
-          team={currentTeam}
+          currentTeam={currentTeam}
           teams={allTeams}
           seasons={seasons}
         />

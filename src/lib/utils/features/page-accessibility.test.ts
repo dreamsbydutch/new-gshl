@@ -160,14 +160,12 @@ void test("My Team draft picks use their own season control", () => {
   const content = readSource(
     "src/components/locker-room/LockerRoomContent.tsx",
   );
-  const draftPicks = readSource("src/components/team/TeamPicks.tsx");
   const history = readSource("src/components/team/TeamDraftPickHistory.tsx");
   const layout = readSource("src/components/locker-room/LockerRoomLayout.tsx");
 
   assert.match(layout, /"Draft views"/);
-  assert.match(content, /<TeamPicks\s+view=\{selectedLockerRoomType\}/);
+  assert.match(content, /<TeamDraftPickHistory\s+view=\{selectedLockerRoomType\}/);
   assert.doesNotMatch(content, /useDraftPicks/);
-  assert.match(draftPicks, /<TeamDraftPickHistory/);
   assert.match(history, /aria-label="Draft season"/);
   assert.match(history, /aria-label="Previous season"/);
   assert.match(history, /aria-label="Next season"/);

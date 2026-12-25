@@ -37,7 +37,7 @@ export interface TeamDraftPickListProps {
 }
 
 export interface TeamDraftPickHistoryProps {
-  view: Exclude<TeamDraftView, "draftInventory">;
+  view: TeamDraftView;
   currentTeam: GSHLTeam;
   teams: GSHLTeam[];
   seasons: Season[];
