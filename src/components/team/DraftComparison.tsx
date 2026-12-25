@@ -330,142 +330,134 @@ export function DraftCareer({
           ))}
         </div>
       </section>
-      {career.openings > 0 && (
-        <section className="rounded-xl border bg-white p-3 sm:p-4">
-          <h3 className="font-semibold">Position timing</h3>
-          <p className="mt-1 text-xs leading-5 text-slate-600">
-            Pick numbers here count only this owner’s selections. The median
-            uses drafts where the owner took that position.
-          </p>
-          <table className="mt-2 w-full text-right text-xs tabular-nums sm:text-sm">
-            <thead className="text-slate-500">
-              <tr>
-                <th className="text-left">Position</th>
-                <th>Median first pick</th>
-                <th>In first 3</th>
-                <th>Drafted</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {career.positions
-                .filter((row) => row.drafts && row.position !== "Unknown")
-                .map((row) => (
-                  <tr key={row.position}>
-                    <th scope="row" className="py-2 text-left">
-                      <span
-                        aria-hidden
-                        className={`mr-2 inline-block size-2 rounded-full ${colors[row.position]}`}
-                      />
-                      {row.position === "F"
-                        ? "Forward"
-                        : row.position === "D"
-                          ? "Defence"
-                          : "Goalie"}
-                    </th>
-                    <td className="font-semibold">#{row.median}</td>
-                    <td>
-                      {row.early} of {career.openings}
-                    </td>
-                    <td>
-                      {row.drafts} of {career.openings}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-      <div className="grid gap-3 md:grid-cols-2">
-        <section className="space-y-3 rounded-xl border p-3">
-          <h3 className="text-sm font-semibold">Position mix</h3>
-          {(["count", "first"] as const).map((key) => {
-            const total = key === "count" ? career.total : career.openings;
-            if (!total) return null;
-            return (
-              <div key={key} className="space-y-1.5">
-                <p className="text-xs font-medium">
-                  {key === "count"
-                    ? "All selections"
-                    : "First selection each draft"}{" "}
-                  · {total}
-                </p>
-                <div
-                  aria-hidden
-                  className="flex h-2.5 overflow-hidden rounded-full"
-                >
-                  {career.positions.map((row) => (
-                    <span
-                      key={row.position}
-                      className={colors[row.position] ?? "bg-slate-400"}
-                      style={{ flex: row[key] }}
-                    />
-                  ))}
-                </div>
-                <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs tabular-nums">
-                  {career.positions.map((row) => (
-                    <li key={row.position} className="flex items-center gap-1">
-                      <span
-                        aria-hidden
-                        className={`h-2 w-2 rounded-full ${colors[row.position] ?? "bg-slate-400"}`}
-                      />
-                      {row.position} {row[key]} (
-                      {Math.round((100 * row[key]) / total)}%)
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-          <p className="text-[11px] text-slate-500">
-            Current player positions. First selections use the earliest numbered
-            pick in each draft.
-          </p>
-        </section>
-        <section className="rounded-xl border p-3">
-          <h3 className="text-sm font-semibold">
-            Repeat selections · {career.repeat.length} players
-          </h3>
-          <p className="mt-2 text-xs leading-5 text-slate-600">
-            {career.unique} different players across {career.total} picks.{" "}
-            {career.redrafts} picks (
-            {Math.round((100 * career.redrafts) / career.total)}%) went to
-            players this owner had drafted before.
-          </p>
-          {career.repeat.length ? (
-            <ol className="mt-2 divide-y divide-slate-100 text-xs">
-              {career.repeat.slice(0, 5).map((player) => (
-                <li
-                  key={player.id}
-                  className="flex items-center justify-between gap-2 py-1.5"
-                >
-                  <PlayerProfileTrigger
-                    playerId={player.id}
-                    name={player.name}
-                  />
-                  <span className="flex shrink-0 items-center gap-2 tabular-nums">
+      <section className="rounded-xl border bg-white p-3 sm:p-4">
+        <h3 className="font-semibold">Drafts by position</h3>
+        <table className="mt-3 w-full table-fixed text-center text-[11px] tabular-nums sm:text-sm">
+          <caption className="sr-only">
+            Position mix and timing across {career.total} picks and{" "}
+            {career.openings} drafts with recorded pick order
+          </caption>
+          <thead className="text-slate-500">
+            <tr>
+              <th scope="col" className="w-[12%] text-left sm:w-[20%]">
+                <span className="sm:hidden">Pos</span>
+                <span className="hidden sm:inline">Position</span>
+              </th>
+              <th scope="col">All picks</th>
+              {career.openings > 0 && (
+                <>
+                  <th scope="col">First pick</th>
+                  <th scope="col">Median first pick</th>
+                  <th scope="col">In first 3</th>
+                  <th scope="col">Drafts</th>
+                </>
+              )}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {career.positions.map((row) => {
+              const label = positions[row.position] ?? "Unknown";
+              const color = colors[row.position] ?? "bg-slate-400";
+              return (
+                <tr key={row.position}>
+                  <th scope="row" className="py-3 text-left" aria-label={label}>
                     <span
                       aria-hidden
-                      className="h-1.5 w-16 rounded-full bg-slate-100"
-                    >
-                      <span
-                        className="block h-full rounded-full bg-teal-600"
-                        style={{
-                          width: (100 * player.drafts) / career.drafts + "%",
-                        }}
-                      />
+                      className={`mr-1 inline-block size-2 rounded-full ${color}`}
+                    />
+                    <span className="sm:hidden">
+                      {row.position === "Unknown" ? "?" : row.position}
                     </span>
-                    {player.drafts} drafts
+                    <span className="hidden sm:inline">{label}</span>
+                  </th>
+                  {(["count", "first"] as const).map((key) => {
+                    const total =
+                      key === "count" ? career.total : career.openings;
+                    if (!total) return null;
+                    const share = (100 * row[key]) / total;
+                    return (
+                      <td key={key} className="px-1 py-2 sm:px-3">
+                        <span className="font-semibold">
+                          {Math.round(share)}%
+                        </span>{" "}
+                        <span className="block text-slate-500 sm:inline">
+                          ({row[key]})
+                        </span>
+                        <span
+                          aria-hidden
+                          className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100"
+                        >
+                          <span
+                            className={`block h-full rounded-full ${color}`}
+                            style={{ width: share + "%" }}
+                          />
+                        </span>
+                      </td>
+                    );
+                  })}
+                  {career.openings > 0 && (
+                    <>
+                      <td className="font-semibold">
+                        {row.median === null ? "—" : "#" + row.median}
+                      </td>
+                      <td>
+                        {row.early}/{career.openings}
+                      </td>
+                      <td>
+                        {row.drafts}/{career.openings}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="mt-2 text-xs text-slate-500">
+          Current positions. Pick order counts only this owner’s selections.
+        </p>
+      </section>
+      <section className="rounded-xl border p-3">
+        <h3 className="text-sm font-semibold">
+          Repeat selections · {career.repeat.length} players
+        </h3>
+        <p className="mt-2 text-xs leading-5 text-slate-600">
+          {career.unique} different players across {career.total} picks.{" "}
+          {career.redrafts} picks (
+          {Math.round((100 * career.redrafts) / career.total)}%) went to players
+          this owner had drafted before.
+        </p>
+        {career.repeat.length ? (
+          <ol className="mt-2 divide-y divide-slate-100 text-xs">
+            {career.repeat.slice(0, 5).map((player) => (
+              <li
+                key={player.id}
+                className="flex items-center justify-between gap-2 py-1.5"
+              >
+                <PlayerProfileTrigger playerId={player.id} name={player.name} />
+                <span className="flex shrink-0 items-center gap-2 tabular-nums">
+                  <span
+                    aria-hidden
+                    className="h-1.5 w-16 rounded-full bg-slate-100"
+                  >
+                    <span
+                      className="block h-full rounded-full bg-teal-600"
+                      style={{
+                        width: (100 * player.drafts) / career.drafts + "%",
+                      }}
+                    />
                   </span>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="mt-2 text-xs text-slate-500">
-              No player selected in multiple drafts.
-            </p>
-          )}
-        </section>
-      </div>
+                  {player.drafts} drafts
+                </span>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-2 text-xs text-slate-500">
+            No player selected in multiple drafts.
+          </p>
+        )}
+      </section>
     </section>
   );
 }
