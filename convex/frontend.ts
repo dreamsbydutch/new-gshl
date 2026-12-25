@@ -296,16 +296,6 @@ export const ownerDraftHistory = query({
                 : null,
             calderRating: hasRatings ? draftNumber(stat?.calderRating) : null,
             calderRank: hasRatings ? draftNumber(stat?.calderRk) : null,
-            standings: hasRatings
-              ? stats.flatMap((row) => {
-                  const rank = draftNumber(row.calderRk);
-                  return rank &&
-                    rank > 0 &&
-                    draftNumber(row.calderRating) !== null
-                    ? [{ teamId: row.gshlTeamId, rank }]
-                    : [];
-                })
-              : [],
             winner: awards.some(
               (award) =>
                 award.award === "calder" &&

@@ -9,16 +9,17 @@ import { statGroup } from "@gshl-utils/features/stat-sections";
 import { draftFinish, draftYear } from "@gshl-utils/features/draft-comparison";
 import { DraftComparison, DraftCareer } from "./DraftComparison";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import type { TeamDraftPickHistoryProps } from "@gshl-types";
-import { useOwnerDraftReport } from "../../hooks/features/useOwnerDraftReport";
+import { useOwnerDraftReport } from "@gshl-hooks/features/useOwnerDraftReport";
 import { DraftPickListSkeleton } from "@gshl-skeletons";
+import type { TeamDraftPickHistoryProps } from "@gshl-types";
 import { TableViewport } from "@gshl-ui";
+import { compactGshlPerformanceRating } from "@gshl-utils/domain/gshl-performance-rating";
 import { findCurrentSeason } from "@gshl-utils/domain/season";
-import { isCategoryImpactRating } from "../../lib/utils/features/stat-rating";
-import { compactGshlPerformanceRating } from "../../lib/utils/domain/gshl-performance-rating";
+import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
+import { isCategoryImpactRating } from "@gshl-utils/features/stat-rating";
 
-const number = (value: number | null | undefined) =>
-  value == null ? "-" : value.toFixed(1);
+const formatRating = (value: number | null | undefined) =>
+  formatPlayerProfileStat(value, 1);
 const rosterStatus = (label: string, date: string | null) =>
   label === "Roster history incomplete"
     ? "-"
@@ -261,7 +262,7 @@ export function TeamDraftPickHistory({
                       data-stat-group="rating"
                       className="px-2 py-1.5 font-semibold"
                     >
-                      {number(
+                      {formatRating(
                         isCategoryImpactRating(pick.ratingVersion)
                           ? compactGshlPerformanceRating(
                               pick.overallRating,
@@ -387,9 +388,9 @@ export function TeamDraftPickHistory({
                           title={
                             report.scale
                               ? "All-time league range: " +
-                                number(report.scale.min) +
+                                formatRating(report.scale.min) +
                                 " to " +
-                                number(report.scale.max)
+                                formatRating(report.scale.max)
                               : undefined
                           }
                         >
@@ -400,7 +401,7 @@ export function TeamDraftPickHistory({
                         </span>
                       )}
                       <span className="w-11 shrink-0">
-                        {number(entry.calderRating)}
+                        {formatRating(entry.calderRating)}
                       </span>
                     </div>
                   </td>

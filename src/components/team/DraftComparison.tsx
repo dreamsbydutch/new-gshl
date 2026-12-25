@@ -9,18 +9,28 @@ import {
   YAxis,
 } from "recharts";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import type { OwnerDraftReport } from "@gshl-types";
+import { PositionGroup } from "@gshl-utils/domain/constants";
 import {
   draftFinish,
-  priorDrafts,
   minimumRankedDrafts,
+  priorDrafts,
 } from "@gshl-utils/features/draft-comparison";
-import type { useOwnerDraftReport } from "@gshl-hooks/features/useOwnerDraftReport";
+import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 
-export function DraftComparison({
-  report,
-}: {
-  report: ReturnType<typeof useOwnerDraftReport>;
-}) {
+const POSITION_COLORS: Record<string, string> = {
+  [PositionGroup.F]: "bg-sky-600",
+  [PositionGroup.D]: "bg-teal-600",
+  [PositionGroup.G]: "bg-amber-500",
+};
+
+const POSITION_LABELS: Record<string, string> = {
+  [PositionGroup.F]: "Forwards",
+  [PositionGroup.D]: "Defencemen",
+  [PositionGroup.G]: "Goalies",
+};
+
+export function DraftComparison({ report }: { report: OwnerDraftReport }) {
   const { owner, leaderboard } = report;
   if (!leaderboard.length)
     return (
@@ -137,11 +147,7 @@ export function DraftComparison({
   );
 }
 
-export function DraftCareer({
-  report,
-}: {
-  report: ReturnType<typeof useOwnerDraftReport>;
-}) {
+export function DraftCareer({ report }: { report: OwnerDraftReport }) {
   const { career, data, owner } = report;
   if (!career)
     return (
@@ -155,16 +161,6 @@ export function DraftCareer({
         No draft selections recorded for this owner yet.
       </p>
     );
-  const colors: Record<string, string> = {
-    F: "bg-sky-600",
-    D: "bg-teal-600",
-    G: "bg-amber-500",
-  };
-  const positions: Record<string, string> = {
-    F: "Forwards",
-    D: "Defencemen",
-    G: "Goalies",
-  };
   const { trend, averageRating } = career;
   return (
     <section className="space-y-4">
@@ -243,7 +239,9 @@ export function DraftCareer({
                   stroke="#64748b"
                   strokeDasharray="5 4"
                 />
-                <Tooltip formatter={(value) => Number(value).toFixed(1)} />
+                <Tooltip
+                  formatter={(value) => formatPlayerProfileStat(value, 1)}
+                />
                 <Line
                   dataKey="calderRating"
                   name="Calder rating"
@@ -301,8 +299,8 @@ export function DraftCareer({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {career.positions.map((row) => {
-              const label = positions[row.position] ?? "Unknown";
-              const color = colors[row.position] ?? "bg-slate-400";
+              const label = POSITION_LABELS[row.position] ?? "Unknown";
+              const color = POSITION_COLORS[row.position] ?? "bg-slate-400";
               return (
                 <tr key={row.position}>
                   <th scope="row" className="py-3 text-left" aria-label={label}>

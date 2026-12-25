@@ -545,3 +545,62 @@ void test("Calder margins distinguish big wins while respecting each season's ra
   assert.equal(decisive.strong, 1);
   assert.equal(decisive.poor, 0);
 });
+
+void test("edge cases reject non-finite ratings, invalid ranks, and empty season stat requests", () => {
+  assert.deepEqual(
+    [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY].map(draftFinish),
+    ["—", "—", "—", "—", "—"],
+  );
+  assert.equal(calderBarWidth(Number.NaN, { min: 0, max: 10 }), null);
+  assert.equal(
+    draftSeasonStats(null, ["G"], [
+      { playerId: "a", posGroup: "F", seasonId: "s", seasonType: "RS", G: "3" },
+    ]).byPlayer.size,
+    0,
+  );
+  assert.equal(
+    draftSeasonStats("s", [], [
+      { playerId: "a", posGroup: "F", seasonId: "s", seasonType: "RS", G: "3" },
+    ]).byPlayer.size,
+    0,
+  );
+  const profile = careerDraftProfile(
+    [],
+    [],
+    [
+      { id: "bad", year: 2023, complete: true, calderRating: Number.NaN },
+      { id: "ok", year: 2024, complete: true, calderRating: 42 },
+    ],
+  );
+  assert.deepEqual(profile.trend, [{ year: 2024, calderRating: 42 }]);
+  assert.equal(profile.averageRating, 42);
+  const teams = ["a", "b"].map((id) => ({
+    id,
+    ownerId: id,
+    ownerFirstName: id,
+    ownerLastName: null,
+    name: null,
+  }));
+  assert.deepEqual(
+    draftStandings(
+      [
+        {
+          complete: true,
+          standings: [
+            { teamId: "a", rank: 0 },
+            { teamId: "b", rank: 1 },
+          ],
+        },
+        {
+          complete: true,
+          standings: [
+            { teamId: "a", rank: Number.NaN },
+            { teamId: "b", rank: 1 },
+          ],
+        },
+      ],
+      teams,
+    ),
+    [],
+  );
+});

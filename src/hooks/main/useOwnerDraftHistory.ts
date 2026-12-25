@@ -2,23 +2,28 @@
 import { useMemo } from "react";
 import { useQueries, useQuery, type RequestForQueries } from "convex/react";
 import type { TeamSeasonStatLine } from "@gshl-types";
+import { SeasonType } from "@gshl-utils/domain/constants";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
-export function useLeagueDraftRatings(seasonIds: string[]) {
-  const key = JSON.stringify(seasonIds);
+export function useLeagueDraftRatings(seasonIds: readonly string[]) {
+  const seasonKey = [...new Set(seasonIds)].sort().join(",");
   const requests = useMemo<RequestForQueries>(
     () =>
-      Object.fromEntries(
-        (JSON.parse(key) as string[]).map((seasonId) => [
-          seasonId,
-          {
-            query: api.frontend.teamSeasonStats,
-            args: { where: { seasonId, seasonType: "RS" } },
-          },
-        ]),
-      ),
-    [key],
+      seasonKey
+        ? Object.fromEntries(
+            seasonKey.split(",").map((seasonId) => [
+              seasonId,
+              {
+                query: api.frontend.teamSeasonStats,
+                args: {
+                  where: { seasonId, seasonType: SeasonType.REGULAR_SEASON },
+                },
+              },
+            ]),
+          )
+        : {},
+    [seasonKey],
   );
   const pages = Object.values(useQueries(requests));
   for (const page of pages) if (page instanceof Error) throw page;
