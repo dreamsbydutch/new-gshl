@@ -443,7 +443,7 @@ void test("weights finished drafts equally across league sizes, follows owners a
   );
   assert.deepEqual(
     draftStandings(
-      Array.from({ length: 3 }, () => ({
+      Array.from({ length: 5 }, () => ({
         complete: true,
         standings: teams.slice(0, 3).map(({ id }) => ({ teamId: id, rank: 1 })),
       })),
@@ -461,7 +461,7 @@ void test("short records stay provisional and sustained top-half results break e
     ownerLastName: null,
     name: null,
   }));
-  const seasons = [1, 2, 3, 4].map((n) => ({
+  const seasons = [1, 2, 3, 4, 5, 6].map((n) => ({
     complete: true,
     standings: [
       { teamId: "steady", rank: 2 },
@@ -483,11 +483,13 @@ void test("short records stay provisional and sustained top-half results break e
   assert.equal(steady.beaten, swing.beaten);
   assert.ok(steady.score > swing.score);
   assert.equal(steady.rank, 1);
-  assert.equal(steady.topHalf, 4);
+  assert.equal(steady.topHalf, 6);
   assert.equal(rows.at(-1)?.id, "short");
   assert.equal(rows.at(-1)?.score, 70);
   assert.equal(rows.at(-1)?.rank, null);
-  assert.equal(draftStandings([short, short, short], teams)[0]?.rank, 1);
+  const four = [short, short, short, short];
+  assert.equal(draftStandings(four, teams)[0]?.rank, null);
+  assert.equal(draftStandings([...four, short], teams)[0]?.rank, 1);
 });
 
 void test("league standings ignore empty ratings and preserve a real zero", () => {
@@ -510,8 +512,36 @@ void test("league standings ignore empty ratings and preserve a real zero", () =
   assert.deepEqual(
     rows.map((row) => [row.id, row.drafts, row.score]),
     [
-      ["a", 2, 70],
-      ["b", 2, 30],
+      ["a", 2, 67],
+      ["b", 2, 33],
     ],
   );
+});
+
+void test("Calder margins distinguish big wins while respecting each season's rating scale", () => {
+  const teams = ["a", "b", "c", "d"].map((id) => ({
+    id,
+    ownerId: id,
+    ownerFirstName: id,
+    ownerLastName: null,
+    name: null,
+  }));
+  const result = (ratings: number[]) =>
+    leagueDraftStandings(
+      teams.map(({ id }, i) => ({
+        seasonId: "year",
+        gshlTeamId: id,
+        calderRk: i + 1,
+        calderRating: ratings[i]!,
+      })),
+      teams,
+    )[0]!;
+  const close = result([61, 60, 59, 30]);
+  const decisive = result([90, 60, 59, 58]);
+  assert.equal(close.beaten, decisive.beaten);
+  assert.ok(decisive.score > close.score);
+  assert.equal(decisive.score, result([190, 130, 128, 126]).score);
+  assert.equal(result([1, 1, 1, 1]).components.margin, 50);
+  assert.equal(decisive.strong, 1);
+  assert.equal(decisive.poor, 0);
 });

@@ -152,8 +152,28 @@ function opponentsBeaten(
   return points / (standings.length - 1);
 }
 
-export const minimumRankedDrafts = 3;
-const priorDrafts = 3;
+export const minimumRankedDrafts = 5;
+export const priorDrafts = 3;
+
+type DraftStanding = { teamId: string; rank: number; rating?: number };
+export const draftScoreFactors = [
+  { key: "beaten", label: "Opponents beaten", weight: 40 },
+  { key: "margin", label: "Calder margin", weight: 30 },
+  { key: "consistency", label: "Top-half consistency", weight: 20 },
+  { key: "extremes", label: "Strong vs. poor finishes", weight: 10 },
+] as const;
+
+function ratingDistribution(standings: DraftStanding[]) {
+  const ratings = standings.flatMap((row) => row.rating ?? []);
+  if (ratings.length !== standings.length) return null;
+  const mean =
+    ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
+  const deviation = Math.sqrt(
+    ratings.reduce((sum, rating) => sum + (rating - mean) ** 2, 0) /
+      ratings.length,
+  );
+  return { mean, deviation };
+}
 
 export function leagueDraftStandings(
   rows: readonly Pick<
@@ -162,7 +182,7 @@ export function leagueDraftStandings(
   >[],
   teams: OwnerTeam[],
 ) {
-  const seasons = new Map<string, { teamId: string; rank: number }[]>();
+  const seasons = new Map<string, DraftStanding[]>();
   const rated = new Set<string>();
   for (const row of rows) {
     const rank = draftNumber(row.calderRk);
@@ -170,7 +190,7 @@ export function leagueDraftStandings(
     if (!rank || rank < 1 || rating === null) continue;
     if (rating !== 0) rated.add(row.seasonId);
     const standings = seasons.get(row.seasonId) ?? [];
-    standings.push({ teamId: row.gshlTeamId, rank });
+    standings.push({ teamId: row.gshlTeamId, rank, rating });
     seasons.set(row.seasonId, standings);
   }
   return draftStandings(
@@ -180,17 +200,18 @@ export function leagueDraftStandings(
 }
 
 export function draftStandings(
-  seasons: Pick<DraftHistorySeason, "complete" | "standings">[],
+  seasons: { complete: boolean; standings?: DraftStanding[] }[],
   teams: OwnerTeam[],
 ) {
   const byTeam = new Map(teams.map((team) => [team.id, team]));
   const owners = new Map<
     string,
-    { name: string; scores: number[]; podiums: number }
+    { name: string; scores: number[]; margins: number[]; podiums: number }
   >();
   for (const { complete, standings } of seasons) {
     if (!complete || !standings || standings.length < 2) continue;
-    for (const { teamId, rank } of standings) {
+    const distribution = ratingDistribution(standings);
+    for (const { teamId, rank, rating } of standings) {
       const team = byTeam.get(teamId);
       if (!team?.ownerId) continue;
       const owner = owners.get(team.ownerId) ?? {
@@ -198,33 +219,67 @@ export function draftStandings(
           [team.ownerFirstName, team.ownerLastName].filter(Boolean).join(" ") ||
           (team.name ?? "Unknown owner"),
         scores: [] as number[],
+        margins: [] as number[],
         podiums: 0,
       };
-      owner.scores.push(opponentsBeaten(standings, teamId, rank));
+      const beaten = opponentsBeaten(standings, teamId, rank);
+      owner.scores.push(beaten);
+      // Compare within each season so differences in Calder scale do not affect careers.
+      const margin =
+        !distribution || rating === undefined
+          ? beaten
+          : distribution.deviation === 0
+            ? 0.5
+            : Math.max(
+                0,
+                Math.min(
+                  1,
+                  0.5 +
+                    (rating - distribution.mean) / (4 * distribution.deviation),
+                ),
+              );
+      owner.margins.push(margin);
       if (rank <= 3) owner.podiums++;
       owners.set(team.ownerId, owner);
     }
   }
-  const rows = Array.from(owners, ([id, { name, scores, podiums }]) => {
-    const drafts = scores.length;
-    const beaten = scores.reduce((sum, value) => sum + value, 0);
-    const topHalf = scores.filter((value) => value > 0.5).length;
-    const midpoint = scores.filter((value) => value === 0.5).length;
-    const points = 0.8 * beaten + 0.2 * (topHalf + midpoint / 2);
-    return {
-      id,
-      name,
-      podiums,
-      drafts,
-      topHalf,
-      qualified: drafts >= minimumRankedDrafts,
-      beaten: Math.round((1000 * beaten) / drafts) / 10,
-      score:
-        Math.round(
-          (1000 * (points + priorDrafts * 0.5)) / (drafts + priorDrafts),
-        ) / 10,
-    };
-  }).sort(
+  const rows = Array.from(
+    owners,
+    ([id, { name, scores, margins, podiums }]) => {
+      const drafts = scores.length;
+      const beaten = scores.reduce((sum, value) => sum + value, 0);
+      const topHalf = scores.filter((value) => value > 0.5).length;
+      const midpoint = scores.filter((value) => value === 0.5).length;
+      const strong = scores.filter((value) => value >= 0.75).length;
+      const poor = scores.filter((value) => value <= 0.25).length;
+      const components = {
+        beaten: (100 * beaten) / drafts,
+        margin: (100 * margins.reduce((sum, value) => sum + value, 0)) / drafts,
+        consistency: (100 * (topHalf + midpoint / 2)) / drafts,
+        extremes: 50 + (50 * (strong - poor)) / drafts,
+      };
+      const rawScore = draftScoreFactors.reduce(
+        (sum, factor) => sum + (components[factor.key] * factor.weight) / 100,
+        0,
+      );
+      const adjusted =
+        (rawScore * drafts + priorDrafts * 50) / (drafts + priorDrafts);
+      return {
+        id,
+        name,
+        podiums,
+        drafts,
+        topHalf,
+        qualified: drafts >= minimumRankedDrafts,
+        strong,
+        poor,
+        components,
+        rawScore,
+        beaten: Math.round(components.beaten * 10) / 10,
+        score: Math.round(adjusted * 10) / 10,
+      };
+    },
+  ).sort(
     (a, b) =>
       Number(b.qualified) - Number(a.qualified) ||
       b.score - a.score ||
