@@ -7,6 +7,7 @@ import type {
   TeamHistoryTeamSummary,
 } from "@gshl-types";
 import {
+  seasonHasStarted,
   seasonLeaders,
   postseason,
   historyResult,
@@ -162,15 +163,63 @@ void test("postseason follows the deepest round for the season team from either 
     awayScore: 6,
   };
   const games = [game, { ...game, gameType: "QF" as const }];
-  assert.equal(postseason("b", games, [])?.champion, true);
-  assert.equal(postseason("b", games, [])?.detail.trim(), "6-3");
-  assert.equal(postseason("a", games, [])?.label, "Cup final loss");
-  assert.equal(postseason("other", games, []), null);
-  assert.equal(postseason("a", [{ ...game, gameType: "LT" }], []), null);
+  const result = (id: string, ms: TeamHistoryMatchupSummary[]) =>
+    postseason(
+      id,
+      ms,
+      [],
+      { year: 2026, endDate: "2026-04-19" },
+      "2026-12-25",
+      false,
+    );
+  assert.equal(result("b", games).champion, true);
+  assert.deepEqual(
+    result("b", games).rounds.map((r) => [r.name, r.scoreText]),
+    [
+      ["Conference semifinal", "6-3"],
+      ["Cup final", "6-3"],
+    ],
+  );
+  assert.equal(result("a", games).label, "Eliminated");
+  assert.equal(result("other", games).qualified, false);
+  assert.equal(result("a", [{ ...game, gameType: "LT" }]).qualified, false);
   const pending = { ...game, awayWin: false };
   assert.equal(historyResult(pending, true), "Pending");
-  assert.equal(postseason("b", [pending], [])?.champion, false);
+  assert.equal(result("b", [pending]).champion, false);
   assert.equal(historyResult({ ...pending, tie: true }, false), "Tie");
+});
+
+void test("future teams are excluded until opening day", () => {
+  assert.equal(seasonHasStarted("2027-10-07", "2026-12-25"), false);
+  assert.equal(seasonHasStarted("2026-10-07", "2026-10-07"), true);
+});
+void test("awards restore missing Cup wins and only completed standings estimate playoff berths", () => {
+  const season = { year: 2025, endDate: "2025-04-18" };
+  const ranks = { overallRk: 9, conferenceRk: 4, wildcardRk: 2 };
+  const cup = postseason("a", [], [], season, "2026-12-25", true);
+  assert.equal(cup.champion, true);
+  assert.equal(cup.qualified, true);
+  assert.equal(cup.rounds.length, 0);
+  assert.equal(
+    postseason("a", [], [], season, "2026-12-25", false, ranks).label,
+    "Qualified*",
+  );
+  assert.equal(
+    postseason("a", [], [], season, "2025-01-01", false, ranks).qualified,
+    false,
+  );
+  assert.equal(
+    postseason(
+      "a",
+      [],
+      [],
+      { ...season, year: 2018 },
+      "2026-12-25",
+      false,
+      ranks,
+    ).qualified,
+    false,
+  );
 });
 
 void test("season records include shared leaders and legacy ties but exclude idle teams", () => {

@@ -40,7 +40,7 @@ export function TeamSeasonsHistory({
             {[
               ["Seasons", rows.length],
               ["Regular season", [totals.w, totals.l, totals.t].join("-")],
-              ["Playoff appearances", totals.runs],
+              ["Playoff berths", totals.runs],
               ["GSHL Cups", totals.cups],
             ].map(([label, value]) => (
               <div key={label} className="border-l px-2 first:border-0">
@@ -57,7 +57,7 @@ export function TeamSeasonsHistory({
               <thead className="bg-slate-100 text-slate-600">
                 <tr>
                   <th colSpan={2}>Season</th>
-                  <th colSpan={9} className="border-x">
+                  <th colSpan={8} className="border-x">
                     Regular season
                   </th>
                   <th>Postseason</th>
@@ -74,8 +74,7 @@ export function TeamSeasonsHistory({
                     "Conf.",
                     "League",
                     "Power",
-                    "Players",
-                    "Last round",
+                    "Playoff results",
                   ].map((h, i) => (
                     <th
                       key={h}
@@ -142,10 +141,17 @@ export function TeamSeasonsHistory({
                       <td>
                         {gp && stats?.powerRk ? formatRank(stats.powerRk) : "-"}
                       </td>
-                      <td>{stats?.playersUsed ?? "-"}</td>
                       <td className="border-l py-1 text-left">
                         <strong>{playoffs?.label ?? "-"}</strong>
-                        <div className="text-slate-500">{playoffs?.detail}</div>
+                        {playoffs?.rounds.map((round) => (
+                          <div key={round.id} className="text-slate-600">
+                            {round.name} &middot;{" "}
+                            <span className="font-semibold">
+                              {round.result} {round.scoreText}
+                            </span>
+                            {round.opponent && " vs " + round.opponent}
+                          </div>
+                        ))}
                       </td>
                     </tr>
                   ),
@@ -159,7 +165,7 @@ export function TeamSeasonsHistory({
                       <td key={i}>{value}</td>
                     ),
                   )}
-                  <td colSpan={4} />
+                  <td colSpan={3} />
                   <td>{totals.cups} Cups</td>
                 </tr>
               </tfoot>
@@ -167,7 +173,8 @@ export function TeamSeasonsHistory({
           </TableViewport>
           <p className="mt-2 text-xs text-slate-500">
             Select a season for standings. Points follow each season&apos;s
-            rules. A dash means no recorded result.
+            rules. * Estimated from final standings where playoff games are
+            unavailable. Cup wins include historical awards.
           </p>
         </>
       )}

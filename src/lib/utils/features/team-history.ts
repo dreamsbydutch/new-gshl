@@ -1,4 +1,5 @@
 import type {
+  TeamSeasonStatLine,
   GSHLTeam,
   Matchup,
   Season,
@@ -282,48 +283,88 @@ export function historyResult(game: TeamHistoryMatchupSummary, home: boolean) {
   return "Pending";
 }
 
+export function seasonHasStarted(startDate: string, today: string) {
+  const start = startDate?.slice(0, 10);
+  return Boolean(start && start <= today);
+}
+
 export function postseason(
   teamId: string,
   games: TeamHistoryMatchupSummary[],
   teams: TeamHistoryTeamSummary[],
+  season: Pick<Season, "year" | "endDate">,
+  today: string,
+  cupAward: boolean,
+  stats?: Pick<TeamSeasonStatLine, "overallRk" | "conferenceRk" | "wildcardRk">,
 ) {
-  const rounds = ["QF", "SF", "F"];
-  const playoffs = games
+  const conference = Number(season.year) > 2020;
+  const stages = ["QF", "SF", "F"];
+  const rounds = games
     .filter(
       (g) =>
-        rounds.includes(g.gameType) &&
+        stages.includes(g.gameType) &&
         (g.homeTeamId === teamId || g.awayTeamId === teamId),
     )
-    .sort((a, b) => rounds.indexOf(b.gameType) - rounds.indexOf(a.gameType));
-  const last = playoffs[0];
-  if (!last) return null;
-  const home = last.homeTeamId === teamId;
-  const opponent = teams.find(
-    (t) => t.id === (home ? last.awayTeamId : last.homeTeamId),
-  );
-  const result = historyResult(last, home);
-  const champion = last.gameType === "F" && result === "Win";
-  const round =
-    last.gameType === "F"
-      ? "Cup final"
-      : last.gameType === "SF"
-        ? "Semifinal"
-        : "Quarterfinal";
-  const score = home
-    ? [last.homeScore, last.awayScore]
-    : [last.awayScore, last.homeScore];
+    .sort((a, b) => stages.indexOf(a.gameType) - stages.indexOf(b.gameType))
+    .map((g) => {
+      const home = g.homeTeamId === teamId;
+      const opponent = teams.find(
+        (t) => t.id === (home ? g.awayTeamId : g.homeTeamId),
+      );
+      const score = home
+        ? [g.homeScore, g.awayScore]
+        : [g.awayScore, g.homeScore];
+      const result = historyResult(g, home);
+      const name =
+        g.gameType === "F"
+          ? "Cup final"
+          : g.gameType === "SF"
+            ? conference
+              ? "Conference final"
+              : "Semifinal"
+            : conference
+              ? "Conference semifinal"
+              : "Quarterfinal";
+      const scoreText =
+        result !== "Pending" && score.every((n) => n != null)
+          ? score.join("-")
+          : "";
+      return {
+        id: g.id,
+        name,
+        result,
+        scoreText,
+        opponent: opponent?.name,
+        final: g.gameType === "F",
+      };
+    });
+  const last = rounds.at(-1);
+  const champion = cupAward || Boolean(last?.final && last.result === "Win");
+  if (champion || last)
+    return {
+      champion,
+      rounds,
+      qualified: true,
+      label: champion
+        ? "GSHL Cup champion"
+        : last?.result === "Loss"
+          ? "Eliminated"
+          : "Playoffs",
+    };
+  const unknown = { champion: false, rounds, qualified: false };
+  if (!season.endDate || season.endDate.slice(0, 10) >= today)
+    return { ...unknown, label: "Pending" };
+  if (!stats || !(stats.overallRk > 0) || Number(season.year) === 2020)
+    return { ...unknown, label: "No result recorded" };
+  const qualified = conference
+    ? (stats.conferenceRk > 0 && stats.conferenceRk <= 3) ||
+      stats.wildcardRk === 1 ||
+      stats.wildcardRk === 2
+    : stats.overallRk <= 8;
   return {
-    champion,
-    label: champion
-      ? "GSHL Cup champion"
-      : result === "Pending"
-        ? round
-        : round + " " + result.toLowerCase(),
-    detail:
-      (opponent?.name ? "vs " + opponent.name : "") +
-      (result !== "Pending" && score.every((n) => n != null)
-        ? " " + score.join("-")
-        : ""),
+    ...unknown,
+    qualified,
+    label: qualified ? "Qualified*" : "Missed playoffs*",
   };
 }
 

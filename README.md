@@ -101,8 +101,9 @@ Proposals are discussion material, not implemented behavior or active rules.
 ## My Team history
 
 History follows the selected owner across teams. Seasons links to league
-standings and shows each team's last recorded playoff round. The Cup count
-uses wins in the final. Trophies lists the league's recorded awards by season.
+standings and shows every recorded playoff round. Future seasons are hidden.
+Cup wins include archived awards. An asterisk marks qualification inferred
+from final standings when game results are missing. Trophies lists awards by season.
 Matchups starts with all years selected. Choose a head-to-head record to
 see those games. Records includes active seasons and counts ties as half a
 win for winning percentage.
