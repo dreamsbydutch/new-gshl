@@ -347,9 +347,8 @@ export function DraftCareer({
               {career.openings > 0 && (
                 <>
                   <th scope="col">First pick</th>
-                  <th scope="col">Median first pick</th>
-                  <th scope="col">In first 3</th>
-                  <th scope="col">Drafts</th>
+                  <th scope="col">First 3 picks</th>
+                  <th scope="col">Median round</th>
                 </>
               )}
             </tr>
@@ -370,7 +369,7 @@ export function DraftCareer({
                     </span>
                     <span className="hidden sm:inline">{label}</span>
                   </th>
-                  {(["count", "first"] as const).map((key) => {
+                  {(["count", "first", "early"] as const).map((key) => {
                     const total =
                       key === "count" ? career.total : career.openings;
                     if (!total) return null;
@@ -380,9 +379,11 @@ export function DraftCareer({
                         <span className="font-semibold">
                           {Math.round(share)}%
                         </span>{" "}
-                        <span className="block text-slate-500 sm:inline">
-                          ({row[key]})
-                        </span>
+                        {key !== "early" && (
+                          <span className="block text-slate-500 sm:inline">
+                            ({row[key]})
+                          </span>
+                        )}
                         <span
                           aria-hidden
                           className="mt-1 block h-1.5 overflow-hidden rounded-full bg-slate-100"
@@ -396,17 +397,13 @@ export function DraftCareer({
                     );
                   })}
                   {career.openings > 0 && (
-                    <>
-                      <td className="font-semibold">
-                        {row.median === null ? "—" : "#" + row.median}
-                      </td>
-                      <td>
-                        {row.early}/{career.openings}
-                      </td>
-                      <td>
-                        {row.drafts}/{career.openings}
-                      </td>
-                    </>
+                    <td className="font-semibold">
+                      {row.medianRound === null
+                        ? "—"
+                        : Number.isInteger(row.medianRound)
+                          ? draftFinish(row.medianRound) + " round"
+                          : "Round " + row.medianRound}
+                    </td>
                   )}
                 </tr>
               );
@@ -414,7 +411,9 @@ export function DraftCareer({
           </tbody>
         </table>
         <p className="mt-2 text-xs text-slate-500">
-          Current positions. Pick order counts only this owner’s selections.
+          First 3 shows the share of drafts where the owner took that position
+          in their first three picks. Median round uses their first pick at that
+          position.
         </p>
       </section>
       <section className="rounded-xl border p-3">

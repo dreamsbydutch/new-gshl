@@ -180,7 +180,10 @@ export function draftStandings(
 }
 
 export function careerDraftProfile(
-  picks: Pick<DraftPick, "seasonId" | "playerId" | "pick" | "isSigning">[],
+  picks: Pick<
+    DraftPick,
+    "seasonId" | "playerId" | "pick" | "round" | "isSigning"
+  >[],
   players: { id: string; posGroup: string; fullName: string }[],
   history: Pick<
     DraftHistorySeason,
@@ -191,7 +194,7 @@ export function careerDraftProfile(
   const byId = new Map(players.map((player) => [player.id, player]));
   const ordered = new Map<
     string,
-    { slot: number; position: string; name: string }[]
+    { slot: number; round: number; position: string; name: string }[]
   >();
   const drafted = new Map<string, Set<string>>();
   const counts = new Map<string, number>();
@@ -211,6 +214,7 @@ export function careerDraftProfile(
       const selections = ordered.get(pick.seasonId) ?? [];
       selections.push({
         slot,
+        round: Number(pick.round),
         position,
         name: byId.get(pick.playerId)?.fullName ?? "Unknown player",
       });
@@ -310,22 +314,22 @@ export function careerDraftProfile(
     openings: ordered.size,
     positions: [...counts]
       .map(([position, count]) => {
-        const firsts = sequences
-          .map(
-            (picks) =>
-              picks.findIndex((pick) => pick.position === position) + 1,
-          )
-          .filter((index) => index > 0)
+        const firsts = sequences.flatMap((picks) => {
+          const index = picks.findIndex((pick) => pick.position === position);
+          return index < 0 ? [] : [{ index, round: picks[index]!.round }];
+        });
+        const rounds = firsts
+          .map((pick) => pick.round)
+          .filter((round) => Number.isInteger(round) && round > 0)
           .sort((a, b) => a - b);
-        const mid = Math.floor(firsts.length / 2);
+        const mid = Math.floor(rounds.length / 2);
         return {
           position,
           count,
-          first: firsts.filter((n) => n === 1).length,
-          early: firsts.filter((n) => n <= 3).length,
-          drafts: firsts.length,
-          median: firsts.length
-            ? (firsts[mid]! + firsts[Math.floor((firsts.length - 1) / 2)]!) / 2
+          first: firsts.filter((pick) => pick.index === 0).length,
+          early: firsts.filter((pick) => pick.index < 3).length,
+          medianRound: rounds.length
+            ? (rounds[mid]! + rounds[Math.floor((rounds.length - 1) / 2)]!) / 2
             : null,
         };
       })

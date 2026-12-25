@@ -141,12 +141,30 @@ void test("season review opens the newest draft with a selection and skips empty
 
 void test("career counts every selection, excluding signings and unfilled slots, in draft order", () => {
   const picks = [
-    { seasonId: "old", playerId: "a", pick: "12", isSigning: false },
-    { seasonId: "old", playerId: "b", pick: "3", isSigning: false },
-    { seasonId: "old", playerId: "c", pick: "1", isSigning: true },
-    { seasonId: "new", playerId: "a", pick: "8", isSigning: false },
-    { seasonId: "new", playerId: "missing", pick: "0", isSigning: false },
-    { seasonId: "future", playerId: null, pick: "1", isSigning: false },
+    {
+      seasonId: "old",
+      playerId: "a",
+      pick: "12",
+      round: "4",
+      isSigning: false,
+    },
+    { seasonId: "old", playerId: "b", pick: "3", round: "1", isSigning: false },
+    { seasonId: "old", playerId: "c", pick: "1", round: "1", isSigning: true },
+    { seasonId: "new", playerId: "a", pick: "8", round: "3", isSigning: false },
+    {
+      seasonId: "new",
+      playerId: "missing",
+      pick: "0",
+      round: "1",
+      isSigning: false,
+    },
+    {
+      seasonId: "future",
+      playerId: null,
+      pick: "1",
+      round: "1",
+      isSigning: false,
+    },
   ];
   const profile = careerDraftProfile(
     picks,
@@ -170,15 +188,14 @@ void test("career counts every selection, excluding signings and unfilled slots,
     openings: 2,
     repeat: [{ id: "a", name: "Alex", drafts: 2 }],
     positions: [
-      { position: "F", count: 2, first: 1, early: 2, drafts: 2, median: 1.5 },
-      { position: "G", count: 1, first: 1, early: 1, drafts: 1, median: 1 },
+      { position: "F", count: 2, first: 1, early: 2, medianRound: 3.5 },
+      { position: "G", count: 1, first: 1, early: 1, medianRound: 1 },
       {
         position: "Unknown",
         count: 1,
         first: 0,
         early: 0,
-        drafts: 0,
-        median: null,
+        medianRound: null,
       },
     ],
   });
@@ -200,6 +217,7 @@ void test("career compares completed drafts across teams, preserving unranked op
   const picks = ["30", "8", "42", "15"].map((pick, index) => ({
     seasonId: "6",
     pick,
+    round: ["2", "1", "3", "1"][index]!,
     playerId: String(index),
     isSigning: false,
   }));
@@ -233,8 +251,8 @@ void test("career compares completed drafts across teams, preserving unranked op
     earlierCount: 2,
   });
   assert.equal(
-    profile.positions.find((row) => row.position === "G")?.median,
-    4,
+    profile.positions.find((row) => row.position === "G")?.medianRound,
+    3,
   );
   assert.equal(profile.positions.find((row) => row.position === "G")?.early, 0);
   assert.equal(seasons[0]?.year, 1);
@@ -253,6 +271,7 @@ void test("opening trends compare three known picks per draft, skipping partial 
       (playerId, i) => ({
         seasonId: id,
         pick: String(i + 1),
+        round: "",
         playerId,
         isSigning: false,
       }),
@@ -264,6 +283,7 @@ void test("opening trends compare three known picks per draft, skipping partial 
     seasons,
     new Set(),
   );
+  assert.ok(profile.positions.every((row) => row.medianRound === null));
   assert.deepEqual(profile.trend, [{ year: 1, calderRating: 0 }]);
   assert.equal(profile.averageRating, 0);
   assert.deepEqual(profile.openingShift, {
