@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import type {
   GSHLTeam,
   TeamHistoryTeamSummary,
@@ -21,10 +22,14 @@ export function HistoryMatchupList({
   teams: TeamHistoryTeamSummary[];
   teamInfo: GSHLTeam;
 }) {
-  const ownerTeamsById = new Map(
-    teams
-      .filter((team) => team.ownerId === teamInfo.ownerId)
-      .map((team) => [team.id, team]),
+  const ownerTeamsById = useMemo(
+    () =>
+      new Map(
+        teams
+          .filter((team) => team.ownerId === teamInfo.ownerId)
+          .map((team) => [team.id, team]),
+      ),
+    [teamInfo.ownerId, teams],
   );
   return (
     <div className="mx-auto mb-4 w-full max-w-5xl">

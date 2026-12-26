@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRecordBookPlayers } from "@gshl-hooks/features/useRecordBookPlayers";
 import { TeamRecordBookSkeleton } from "@gshl-skeletons";
 import { seasonHasStarted } from "@gshl-utils/features/team-history";
@@ -23,7 +23,7 @@ import type {
   RecordBookView,
   AwardsList as AwardsListType,
   SeasonType as SeasonTypeValue,
-  TeamRecordBookProps,
+  TeamRecordBookScopeProps,
 } from "@gshl-types";
 import { TableViewport } from "@gshl-ui";
 import {
@@ -550,34 +550,40 @@ function PlayerHistoryTable({
   );
 }
 
-export function TeamRecordBook(
-  props: Pick<TeamRecordBookProps, "allTeams" | "currentTeam" | "seasons">,
-) {
+export function TeamRecordBook(props: TeamRecordBookScopeProps) {
   const [view, setView] = useState<RecordBookView>("season");
   const [selection, setSelection] = useState("all");
   const today = leagueDay();
-  const owned = new Set(
-    props.allTeams
-      .filter(
-        (t) =>
-          props.currentTeam.ownerId && t.ownerId === props.currentTeam.ownerId,
-      )
-      .map((t) => t.seasonId),
-  );
-  const seasons = props.seasons
-    .filter((s) => owned.has(s.id) && seasonHasStarted(s.startDate, today))
-    .sort((a, b) => b.year - a.year);
+  const { seasons, started, filteredTeams } = useMemo(() => {
+    const owned = new Set(
+      props.allTeams
+        .filter(
+          (t) =>
+            Boolean(props.currentTeam.ownerId) &&
+            t.ownerId === props.currentTeam.ownerId,
+        )
+        .map((t) => t.seasonId),
+    );
+    const activeSeasons = props.seasons
+      .filter((s) => owned.has(s.id) && seasonHasStarted(s.startDate, today))
+      .sort((a, b) => b.year - a.year);
+    const startedIds = new Set(activeSeasons.map((s) => s.id));
+    return {
+      seasons: activeSeasons,
+      started: startedIds,
+      filteredTeams: props.allTeams.filter((t) => startedIds.has(t.seasonId)),
+    };
+  }, [props.allTeams, props.currentTeam.ownerId, props.seasons, today]);
   if (!seasons.length)
     return (
       <p className="py-4 text-sm text-slate-500">
         No player history available.
       </p>
     );
-  const started = new Set(seasons.map((s) => s.id));
   return (
     <PlayerArchive
       {...props}
-      allTeams={props.allTeams.filter((t) => started.has(t.seasonId))}
+      allTeams={filteredTeams}
       seasons={seasons}
       view={view}
       onViewChange={setView}
@@ -593,7 +599,7 @@ function PlayerArchive({
   season,
   onSeasonChange,
   ...props
-}: Pick<TeamRecordBookProps, "allTeams" | "currentTeam" | "seasons"> &
+}: TeamRecordBookScopeProps &
   Pick<
     RecordBookToolbarProps,
     "view" | "onViewChange" | "season" | "onSeasonChange"

@@ -1,11 +1,12 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { calculateWinLossRecord } from "@gshl-utils";
 import {
   emptyHistoryFilters,
   filterOwnerMatchups,
 } from "@gshl-utils/features/team-history";
 import type {
+  HistoryFilterKey,
   UseTeamHistoryDataOptions,
   UseTeamHistoryDataResult,
 } from "@gshl-types";
@@ -37,24 +38,31 @@ export function useTeamHistoryData({
     () => calculateWinLossRecord(schedule, ownerId, teams),
     [schedule, ownerId, teams],
   );
+  const select = useCallback(
+    (key: HistoryFilterKey, values: string[]) =>
+      setFilters((previous) => ({ ...previous, [key]: values })),
+    [],
+  );
+  const toggle = useCallback(
+    (key: HistoryFilterKey, value: string) =>
+      setFilters((previous) => {
+        const values = previous[key];
+        return {
+          ...previous,
+          [key]: values.includes(value)
+            ? values.filter((v) => v !== value)
+            : [...values, value],
+        };
+      }),
+    [],
+  );
+  const reset = useCallback(() => setFilters(emptyHistoryFilters), []);
+  const controls = useMemo(
+    () => ({ groups, filters, select, toggle, reset }),
+    [filters, groups, reset, select, toggle],
+  );
   return {
-    controls: {
-      groups,
-      filters,
-      select: (key, values) =>
-        setFilters((previous) => ({ ...previous, [key]: values })),
-      toggle: (key, value) =>
-        setFilters((previous) => {
-          const values = previous[key];
-          return {
-            ...previous,
-            [key]: values.includes(value)
-              ? values.filter((v) => v !== value)
-              : [...values, value],
-          };
-        }),
-      reset: () => setFilters(emptyHistoryFilters),
-    },
+    controls,
     schedule,
     teams,
     fullSchedule,

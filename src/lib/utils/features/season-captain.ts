@@ -1,5 +1,18 @@
-import type { Contract, Player, PlayerSplitStatLine } from "@gshl-types";
+import type {
+  Contract,
+  Player,
+  PlayerSplitStatLine,
+  SeasonCaptainCandidate,
+  SeasonCaptainRole,
+} from "@gshl-types";
 import type { PlayerTransaction } from "@gshl-lib/types/player-history";
+import { normalizeDateOnlyValue } from "../core/date";
+import {
+  ContractStatus,
+  PositionGroup,
+  SeasonType,
+} from "../domain/constants";
+import { isPlayingContract } from "../domain/contracts";
 import { openingSigningSalary } from "./signing-value";
 import letters from "@gshl-lib/config/nhl-letters.json";
 
@@ -9,6 +22,21 @@ function normalize(name: string) {
     .replace(/[\u0300-\u036f]/g, "")
     .toUpperCase()
     .replace(/[^A-Z]/g, "");
+}
+
+function isCaptainContract(
+  deal: Pick<Contract, "contractType"> & {
+    expiryStatus?: Contract["expiryStatus"] | null;
+  },
+) {
+  return isPlayingContract({
+    contractType: deal.contractType,
+    expiryStatus: deal.expiryStatus ?? ContractStatus.RFA,
+  });
+}
+
+function finiteOr(value: number | null | undefined, fallback: number) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
 // Carry forward substantial stints only. A year away resets the streak.
@@ -50,7 +78,7 @@ export function nextCaptainTenure(
 // Use opening-day terms so a later extension cannot change past selections.
 export function captainBonuses(
   prior: ReadonlyMap<string, number>,
-  contracts: readonly Pick<
+  contracts: readonly (Pick<
     Contract,
     | "playerId"
     | "ownerId"
@@ -59,20 +87,25 @@ export function captainBonuses(
     | "expiryDate"
     | "contractLength"
     | "contractType"
-  >[],
+  > & { expiryStatus?: Contract["expiryStatus"] | null })[],
   ownerId: string,
   openingDay: string,
 ) {
   const bonus = new Map(prior);
+  const opening = normalizeDateOnlyValue(openingDay) ?? openingDay;
   for (const deal of contracts) {
+    const start = normalizeDateOnlyValue(deal.startDate);
+    const signed = normalizeDateOnlyValue(deal.signingDate);
+    const expiry = normalizeDateOnlyValue(deal.expiryDate);
     if (
       deal.ownerId !== ownerId ||
-      !deal.startDate ||
-      deal.startDate > openingDay ||
-      deal.signingDate > openingDay ||
-      !deal.expiryDate ||
-      deal.expiryDate < openingDay ||
-      !["STANDARD", "EXTENSION"].includes(String(deal.contractType))
+      !start ||
+      !signed ||
+      !expiry ||
+      start > opening ||
+      signed > opening ||
+      expiry < opening ||
+      !isCaptainContract(deal)
     )
       continue;
     const term = Number(deal.contractLength);
@@ -98,7 +131,7 @@ export function captainInvestment(
     round: string | number;
     isSigning: boolean;
   }[],
-  contracts: readonly Pick<
+  contracts: readonly (Pick<
     Contract,
     | "id"
     | "ownerId"
@@ -108,7 +141,7 @@ export function captainInvestment(
     | "signingDate"
     | "contractSalary"
     | "contractType"
-  >[],
+  > & { expiryStatus?: Contract["expiryStatus"] | null })[],
 ) {
   const points: Record<string, number> = {};
   const rounds = [12, 10, 8, 6, 5, 4, 3, 2, 1];
@@ -120,11 +153,7 @@ export function captainInvestment(
       points[pick.playerId] = Math.max(points[pick.playerId] ?? 0, value);
   }
   const deals = contracts
-    .filter(
-      (row) =>
-        row.ownerId === ownerId &&
-        ["STANDARD", "EXTENSION"].includes(String(row.contractType)),
-    )
+    .filter((row) => row.ownerId === ownerId && isCaptainContract(row))
     .map((row) => ({
       id: row.id,
       ownerId: row.ownerId,
@@ -173,7 +202,7 @@ export function captainCandidates(
     previousCaptainId?: string;
     investment?: Readonly<Record<string, number>>;
   } = {},
-) {
+): SeasonCaptainCandidate[] {
   const roles: Record<string, { C: string[]; A: string[] }> = letters;
   const captains = new Set(roles[year]?.C.map(normalize));
   const alternates = new Set(roles[year]?.A.map(normalize));
@@ -184,14 +213,16 @@ export function captainCandidates(
   let latest = "",
     maxDays = 0;
   for (const row of rows) {
-    if (row.posGroup !== "F" && row.posGroup !== "D") continue;
+    if (row.posGroup !== PositionGroup.F && row.posGroup !== PositionGroup.D)
+      continue;
     const entry = totals.get(row.playerId) ?? {
       days: 0,
       last: "",
       adds: 0,
     };
     entry.days += Number(row.days) || 0;
-    if (row.seasonType === "RS") entry.adds += Number(row.ADD) || 0;
+    if (row.seasonType === SeasonType.REGULAR_SEASON)
+      entry.adds += Number(row.ADD) || 0;
     if (row.lastRosterDate && row.lastRosterDate > entry.last)
       entry.last = row.lastRosterDate;
     latest = entry.last > latest ? entry.last : latest;
@@ -199,8 +230,11 @@ export function captainCandidates(
     totals.set(row.playerId, entry);
   }
 
+  const seen = new Set<string>();
   return players
-    .flatMap(({ id, fullName }) => {
+    .flatMap(({ id, fullName }): SeasonCaptainCandidate[] => {
+      if (seen.has(id)) return [];
+      seen.add(id);
       const stats = totals.get(id);
       const starter = talent[id] !== undefined;
       // A few older splits lack end dates. Accept those only with full tenure.
@@ -213,7 +247,7 @@ export function captainCandidates(
       )
         return [];
       const name = normalize(fullName);
-      const role = captains.has(name)
+      const role: SeasonCaptainRole | undefined = captains.has(name)
         ? "C"
         : alternates.has(name)
           ? "A"
@@ -221,11 +255,12 @@ export function captainCandidates(
       // Freeze the ranking before play. Current splits only establish
       // availability, so an injury or a hot streak cannot change the order.
       const incumbent = starter && id === context.previousCaptainId;
+      const baseTalent = finiteOr(starter ? talent[id] : replacements[id], 65);
       const score =
-        ((starter ? talent[id] : replacements[id]) ?? 65) +
+        baseTalent +
         (role === "C" ? 9 : role === "A" ? 5 : 0) +
-        Math.min(4, bonuses[id] ?? 0) +
-        (context.investment?.[id] ?? 0) +
+        Math.min(4, finiteOr(bonuses[id], 0)) +
+        finiteOr(context.investment?.[id], 0) +
         (incumbent ? 8 : 0);
       return [
         {
@@ -262,7 +297,10 @@ export function eligibleCaptain(
   // Trade records list both clubs. Require roster evidence after the trade.
   if (
     teamMoves.some(
-      (move) => move.kind === "trade" && move.date >= candidate.last,
+      (move) =>
+        move.kind === "trade" &&
+        Boolean(move.date) &&
+        (!candidate.last || move.date >= candidate.last),
     )
   )
     return false;

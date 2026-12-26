@@ -299,3 +299,57 @@ void test("draft and salary reflect owner investment without stacking or countin
     "two",
   );
 });
+
+void test("captain scoring ignores buyouts, missing signing dates, duplicate players and non-finite values", () => {
+  const bonus = captainBonuses(
+    new Map(),
+    [
+      {
+        playerId: "buyout",
+        ownerId: "owner",
+        contractLength: 3,
+        contractType: ["STANDARD"],
+        expiryStatus: "Buyout",
+        startDate: "2024-05-01",
+        signingDate: "2024-04-20",
+        expiryDate: "2027-04-19",
+      },
+      {
+        playerId: "unsigned",
+        ownerId: "owner",
+        contractLength: 3,
+        contractType: ["STANDARD"],
+        startDate: "2024-05-01",
+        signingDate: "",
+        expiryDate: "2027-04-19",
+      },
+      {
+        playerId: "multi",
+        ownerId: "owner",
+        contractLength: 2,
+        contractType: ["STANDARD", "EXTENSION"],
+        startDate: "2024-05-01",
+        signingDate: "2024-04-20",
+        expiryDate: "2026-04-19",
+      },
+    ],
+    "owner",
+    "2024-10-01",
+  );
+  assert.deepEqual(bonus, { multi: 1 });
+
+  const candidates = captainCandidates(
+    [split("one"), split("two")],
+    [players[0]!, players[0]!, players[1]!],
+    2025,
+    { one: Number.NaN, two: 70 },
+    { one: Number.NaN },
+    {},
+    { investment: { one: Number.POSITIVE_INFINITY } },
+  );
+  assert.deepEqual(
+    candidates.map((row) => row.id),
+    ["one", "two"],
+  );
+  assert.ok(candidates.every((row) => Number.isFinite(row.score)));
+});

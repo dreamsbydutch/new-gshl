@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { ChevronDown } from "lucide-react";
 import { useLockerRoomContextNavigation } from "@gshl-hooks";
+import { formatOwnerName } from "@gshl-utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +13,13 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@gshl-ui";
+
+const OWNER_HISTORY_VIEWS = new Set([
+  "seasons",
+  "history",
+  "trophy",
+  "recordbook",
+]);
 
 export function TeamHeadingSelect({ name }: { name: string }) {
   const navigation = useLockerRoomContextNavigation(false);
@@ -44,11 +52,7 @@ export function TeamHeadingSelect({ name }: { name: string }) {
           {[navigation.activeTeams, navigation.inactiveTeams].map(
             (teams, index) => {
               if (!teams.length) return null;
-              if (
-                ["seasons", "history", "trophy", "recordbook"].includes(
-                  navigation.selectedView,
-                )
-              ) {
+              if (OWNER_HISTORY_VIEWS.has(navigation.selectedView)) {
                 return (
                   <DropdownMenuGroup key={index}>
                     <DropdownMenuLabel className="border-b text-xs text-slate-500">
@@ -56,19 +60,11 @@ export function TeamHeadingSelect({ name }: { name: string }) {
                       {teams.length})
                     </DropdownMenuLabel>
                     {[...teams]
-                      .sort(
-                        (a, b) =>
-                          (a.ownerFirstName ?? "").localeCompare(
-                            b.ownerFirstName ?? "",
-                          ) ||
-                          (a.ownerLastName ?? "").localeCompare(
-                            b.ownerLastName ?? "",
-                          ),
+                      .sort((a, b) =>
+                        formatOwnerName(a).localeCompare(formatOwnerName(b)),
                       )
                       .map((team) => {
-                        const owner = [team.ownerFirstName, team.ownerLastName]
-                          .filter(Boolean)
-                          .join(" ");
+                        const owner = formatOwnerName(team, "Unknown owner");
                         return (
                           <DropdownMenuRadioItem
                             key={team.id}

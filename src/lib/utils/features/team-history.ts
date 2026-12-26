@@ -2,6 +2,10 @@ import type {
   AwardsList as AwardKey,
   HistoryFilters,
   HistoryFilterGroup,
+  HistoryMatchupResult,
+  MatchupType as MatchupTypeValue,
+  SeasonMilestoneKey,
+  SeasonPostseasonSummary,
   TeamHistorySeasonSummary,
   TeamSeasonStatLine,
   GSHLTeam,
@@ -11,8 +15,11 @@ import type {
   TeamHistoryTeamSummary,
   Week,
 } from "@gshl-types";
+import { normalizeDateOnlyValue } from "../core/date";
 import { AwardsList, MatchupType } from "../domain/constants";
+import { isPlayoffMatchupType } from "../domain/matchup";
 import { getMatchupOutcomeClass } from "../domain/schedule";
+import { formatOwnerName } from "./locker-room-header";
 import type {
   TeamHistoryGameType,
   WinLoss,
@@ -280,16 +287,38 @@ export function filterTeamHistorySeasons<T extends { seasonId: string }>(
   return rows.filter((row) => selected.has(row.seasonId));
 }
 
-export function historyResult(game: TeamHistoryMatchupSummary, home: boolean) {
+const PLAYOFF_STAGES: readonly MatchupTypeValue[] = [
+  MatchupType.QUARTER_FINAL,
+  MatchupType.SEMI_FINAL,
+  MatchupType.FINAL,
+];
+
+const HISTORY_GAME_TYPE_OPTIONS: [MatchupTypeValue, string][] = [
+  [MatchupType.CONFERENCE, "Conference"],
+  [MatchupType.NON_CONFERENCE, "Non-conference"],
+  [MatchupType.QUARTER_FINAL, "Quarterfinals"],
+  [MatchupType.SEMI_FINAL, "Semifinals"],
+  [MatchupType.FINAL, "Cup final"],
+  [MatchupType.LOSERS_TOURNAMENT, "Losers tournament"],
+];
+
+export function historyResult(
+  game: TeamHistoryMatchupSummary,
+  home: boolean,
+): HistoryMatchupResult {
   if (game.tie) return "Tie";
   if (game.homeWin === true) return home ? "Win" : "Loss";
   if (game.awayWin === true) return home ? "Loss" : "Win";
   return "Pending";
 }
 
-export function seasonHasStarted(startDate: string, today: string) {
-  const start = startDate?.slice(0, 10);
-  return Boolean(start && start <= today);
+export function seasonHasStarted(
+  startDate: string | null | undefined,
+  today: string,
+): boolean {
+  const start = normalizeDateOnlyValue(startDate);
+  const reference = normalizeDateOnlyValue(today) ?? today;
+  return Boolean(start && start <= reference);
 }
 
 export function postseason(
@@ -300,29 +329,31 @@ export function postseason(
   today: string,
   cupAward: boolean,
   stats?: Pick<TeamSeasonStatLine, "overallRk" | "conferenceRk" | "wildcardRk">,
-) {
+): SeasonPostseasonSummary {
   const conference = Number(season.year) > 2020;
-  const stages = ["QF", "SF", "F"];
+  const teamsById = new Map(teams.map((t) => [t.id, t]));
   const rounds = games
     .filter(
       (g) =>
-        stages.includes(g.gameType) &&
+        isPlayoffMatchupType(g.gameType) &&
         (g.homeTeamId === teamId || g.awayTeamId === teamId),
     )
-    .sort((a, b) => stages.indexOf(a.gameType) - stages.indexOf(b.gameType))
+    .sort(
+      (a, b) =>
+        PLAYOFF_STAGES.indexOf(a.gameType) -
+          PLAYOFF_STAGES.indexOf(b.gameType) || a.id.localeCompare(b.id),
+    )
     .map((g) => {
       const home = g.homeTeamId === teamId;
-      const opponent = teams.find(
-        (t) => t.id === (home ? g.awayTeamId : g.homeTeamId),
-      );
+      const opponent = teamsById.get(home ? g.awayTeamId : g.homeTeamId);
       const score = home
         ? [g.homeScore, g.awayScore]
         : [g.awayScore, g.homeScore];
       const result = historyResult(g, home);
       const name =
-        g.gameType === "F"
+        g.gameType === MatchupType.FINAL
           ? "Cup final"
-          : g.gameType === "SF"
+          : g.gameType === MatchupType.SEMI_FINAL
             ? conference
               ? "Conference final"
               : "Semifinal"
@@ -341,7 +372,7 @@ export function postseason(
         result,
         scoreText,
         opponent: opponent?.name,
-        final: g.gameType === "F",
+        final: g.gameType === MatchupType.FINAL,
       };
     });
   const last = rounds.at(-1);
@@ -358,8 +389,9 @@ export function postseason(
           : "Playoffs",
     };
   const unknown = { champion: false, rounds, qualified: false };
-  if (!season.endDate || season.endDate.slice(0, 10) >= today)
-    return { ...unknown, label: "Pending" };
+  const endDate = normalizeDateOnlyValue(season.endDate);
+  const reference = normalizeDateOnlyValue(today) ?? today;
+  if (!endDate || endDate >= reference) return { ...unknown, label: "Pending" };
   if (!stats || !(stats.overallRk > 0) || Number(season.year) === 2020)
     return { ...unknown, label: "No result recorded" };
   const qualified = conference
@@ -377,10 +409,9 @@ export function postseason(
 /** The first honor sets the row color. Keep every other honor visible too. */
 export function seasonMilestones(
   awards: ReadonlyArray<AwardKey>,
-  playoffs?: ReturnType<typeof postseason>,
-) {
-  const honors: ("gshlCup" | "final" | "president" | "sunview" | "hickory")[] =
-    [];
+  playoffs?: SeasonPostseasonSummary,
+): SeasonMilestoneKey[] {
+  const honors: SeasonMilestoneKey[] = [];
   if (playoffs?.champion || awards.includes(AwardsList.GSHL_CUP))
     honors.push(AwardsList.GSHL_CUP);
   else if (playoffs?.rounds.some((round) => round.final)) honors.push("final");
@@ -425,44 +456,43 @@ export function filterOwnerMatchups<T extends TeamHistoryMatchupSummary>(
   const opponents = new Map<string, string>();
   const catalog = new Map(
     directory
-      .filter((t) => t.ownerId && t.ownerId !== ownerId)
+      .filter((t): t is typeof t & { ownerId: string } =>
+        Boolean(t.ownerId && t.ownerId !== ownerId),
+      )
       .map((t) => [t.ownerId, t]),
   );
   for (const [id, team] of catalog) {
-    if (id)
-      opponents.set(
-        id,
-        [team.ownerFirstName, team.ownerLastName].filter(Boolean).join(" ") ||
-          (team.name ?? "Unknown opponent"),
-      );
+    opponents.set(id, formatOwnerName(team, "Unknown opponent"));
   }
-  const indexed = games.flatMap((game) => {
-    const home = byId.get(game.homeTeamId)?.ownerId === ownerId;
-    if (!home && byId.get(game.awayTeamId)?.ownerId !== ownerId) return [];
-    const other = byId.get(home ? game.awayTeamId : game.homeTeamId);
-    const opponent = other?.ownerId ?? other?.id ?? "";
-    if (other && opponent && !opponents.has(opponent))
-      opponents.set(
-        opponent,
-        [other.ownerFirstName, other.ownerLastName].filter(Boolean).join(" ") ||
-          (other.name ?? "Unknown opponent"),
-      );
-    return [
-      {
-        game,
-        season: game.seasonId,
-        opponent,
-        type: game.gameType,
-        venue: home ? "Home" : "Away",
-        result: historyResult(game, home),
-      },
-    ];
-  });
+  const indexed = !ownerId
+    ? []
+    : games.flatMap((game) => {
+        const home = byId.get(game.homeTeamId)?.ownerId === ownerId;
+        if (!home && byId.get(game.awayTeamId)?.ownerId !== ownerId) return [];
+        const other = byId.get(home ? game.awayTeamId : game.homeTeamId);
+        const opponent = other?.ownerId ?? other?.id ?? "";
+        if (other && opponent && !opponents.has(opponent))
+          opponents.set(opponent, formatOwnerName(other, "Unknown opponent"));
+        return [
+          {
+            game,
+            season: game.seasonId,
+            opponent,
+            type: game.gameType,
+            venue: home ? "Home" : "Away",
+            result: historyResult(game, home),
+          },
+        ];
+      });
+  const opponentsWithGames = new Set(indexed.map((row) => row.opponent));
   const keys = Object.keys(emptyHistoryFilters) as (keyof HistoryFilters)[];
+  const filterSets = Object.fromEntries(
+    keys.map((key) => [key, new Set(filters[key])]),
+  ) as Record<keyof HistoryFilters, Set<string>>;
   const matched = indexed.map((row) => ({
     row,
     failed: keys.filter(
-      (k) => filters[k].length && !filters[k].includes(row[k]),
+      (k) => filterSets[k].size > 0 && !filterSets[k].has(row[k]),
     ),
   }));
   const groups: HistoryFilterGroup[] = [];
@@ -471,35 +501,44 @@ export function filterOwnerMatchups<T extends TeamHistoryMatchupSummary>(
     label: string,
     options: [string, string][],
   ) {
-    const buckets = new Map<string, T[]>();
+    const counts = new Map<string, number>();
+    const records =
+      key === "opponent"
+        ? new Map<string, [number, number, number]>()
+        : undefined;
     for (const { row, failed } of matched) {
       if (failed.length && !(failed.length === 1 && failed[0] === key))
         continue;
       const value = row[key];
-      const list = buckets.get(value) ?? [];
-      list.push(row.game);
-      buckets.set(value, list);
+      counts.set(value, (counts.get(value) ?? 0) + 1);
+      if (records) {
+        const record = records.get(value) ?? [0, 0, 0];
+        if (row.result === "Win") record[0]++;
+        else if (row.result === "Loss") record[1]++;
+        else if (row.result === "Tie") record[2]++;
+        records.set(value, record);
+      }
     }
     groups.push({
       key,
       label,
       options: options.map(([value, name]) => {
-        const entries = buckets.get(value) ?? [];
+        const count = counts.get(value) ?? 0;
         if (key === "opponent") {
           const team = catalog.get(value);
-          const record = calculateWinLossRecord(entries, ownerId, teams);
+          const record = records?.get(value);
           return {
             value,
             label: name,
-            count: entries.length,
+            count,
             team: team?.name,
             logoUrl: team?.logoUrl,
             active: team?.ownerIsActive,
-            record: record.some(Boolean) ? record.join("-") : undefined,
-            hasGames: indexed.some((row) => row.opponent === value),
+            record: record?.some(Boolean) ? record.join("-") : undefined,
+            hasGames: opponentsWithGames.has(value),
           };
         }
-        return { value, label: name, count: entries.length };
+        return { value, label: name, count };
       }),
     });
   }
@@ -515,14 +554,7 @@ export function filterOwnerMatchups<T extends TeamHistoryMatchupSummary>(
     "Opponent",
     [...opponents].sort((a, b) => a[1].localeCompare(b[1])),
   );
-  group("type", "Game type", [
-    ["CC", "Conference"],
-    ["NC", "Non-conference"],
-    ["QF", "Quarterfinals"],
-    ["SF", "Semifinals"],
-    ["F", "Cup final"],
-    ["LT", "Losers tournament"],
-  ]);
+  group("type", "Game type", HISTORY_GAME_TYPE_OPTIONS);
   group("venue", "Venue", [
     ["Home", "Home"],
     ["Away", "Away"],

@@ -1,6 +1,8 @@
 // Run with tsx and CONVEX_PROD_URL. Read-only public queries.
 import { ConvexHttpClient } from "convex/browser";
 import { writeFile } from "node:fs/promises";
+import { leagueDay } from "../src/lib/utils/core/league-day.ts";
+import { seasonHasStarted } from "../src/lib/utils/features/team-history.ts";
 import {
   captainCandidates,
   captainInvestment,
@@ -25,9 +27,9 @@ const teams = await client.query("frontend:teams", {});
 const results = {};
 const contracts = new Map();
 const history = new Map();
-const today = new Date().toISOString().slice(0, 10);
+const today = leagueDay();
 const started = seasons
-  .filter((s) => s.startDate && s.startDate <= today)
+  .filter((s) => seasonHasStarted(s.startDate, today))
   .sort((a, b) => Number(a.year) - Number(b.year));
 for (const season of started) {
   const roster = teams.filter((t) => t.seasonId === season.id);

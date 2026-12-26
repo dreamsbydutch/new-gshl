@@ -198,5 +198,22 @@ export function buildTrophyCaseData({
         left.catalog.sortOrder - right.catalog.sortOrder,
     );
 
-  return { cards, awardSections };
+  const bySeason = new Map<string, { seasonYear: number | string; names: Set<string> }>();
+  for (const card of cards) {
+    const key = String(card.seasonYear);
+    const entry = bySeason.get(key) ?? {
+      seasonYear: card.seasonYear,
+      names: new Set<string>(),
+    };
+    entry.names.add(card.catalog.fullName);
+    bySeason.set(key, entry);
+  }
+  const awardsBySeason = Array.from(bySeason.values())
+    .sort((left, right) => Number(right.seasonYear) - Number(left.seasonYear))
+    .map(({ seasonYear, names }) => ({
+      seasonYear,
+      awardNames: Array.from(names),
+    }));
+
+  return { cards, awardSections, awardsBySeason };
 }

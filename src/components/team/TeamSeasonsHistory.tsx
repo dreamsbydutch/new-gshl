@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { AWARD_CATALOG_BY_KEY } from "@gshl-lib/config/awards";
 import {
   useSeasonCaptain,
@@ -9,7 +10,12 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import Image from "next/image";
 import Link from "next/link";
 import { useOwnerSeasons } from "@gshl-hooks/features/useOwnerSeasons";
-import type { GSHLTeam, Season } from "@gshl-types";
+import type {
+  Season,
+  SeasonCaptainCandidate,
+  SeasonCaptainProfile,
+  TeamSeasonsHistoryProps,
+} from "@gshl-types";
 import { formatRank } from "@gshl-utils";
 import { TableViewport } from "@gshl-ui";
 
@@ -67,11 +73,7 @@ function FinalistMedal() {
   );
 }
 
-function CaptainName({
-  captain,
-}: {
-  captain: { id: string; fullName: string; role?: string };
-}) {
+function CaptainName({ captain }: { captain: SeasonCaptainProfile }) {
   const role =
     captain.role === "C"
       ? "NHL captain"
@@ -87,50 +89,48 @@ function CaptainName({
   );
 }
 
-// Check the next candidate only if a transaction rules out the leader.
+// Check the next candidate only if a transaction rules out the leader,
+// releasing rejected candidates' transaction subscriptions as we advance.
 function CheckCaptain({
   teamId,
   seasonId,
-  first,
-  rest,
+  candidate,
+  onReject,
 }: {
   teamId: string;
   seasonId: string;
-  first: ReturnType<typeof useSeasonCaptain>["candidates"][number];
-  rest: ReturnType<typeof useSeasonCaptain>["candidates"];
+  candidate: SeasonCaptainCandidate;
+  onReject: () => void;
 }) {
   const { eligible, loading, failed } = useCaptainEligibility(
     teamId,
     seasonId,
-    first,
+    candidate,
   );
+  useEffect(() => {
+    if (!loading && !failed && !eligible) onReject();
+  }, [eligible, failed, loading, onReject]);
   if (loading) return "…";
   if (failed) return "—";
-  if (eligible) return <CaptainName captain={first} />;
-  const [next, ...remaining] = rest;
-  return next ? (
-    <CheckCaptain
-      teamId={teamId}
-      seasonId={seasonId}
-      first={next}
-      rest={remaining}
-    />
-  ) : (
-    "—"
-  );
+  return eligible ? <CaptainName captain={candidate} /> : "…";
 }
 
 function SeasonCaptain({ teamId, season }: { teamId: string; season: Season }) {
   const { captain, candidates, loading } = useSeasonCaptain(teamId, season);
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    setIndex(0);
+  }, [candidates, teamId, season.id]);
   if (captain) return <CaptainName captain={captain} />;
   if (loading) return "…";
-  const [first, ...rest] = candidates;
-  return first ? (
+  const candidate = candidates[index];
+  return candidate ? (
     <CheckCaptain
+      key={candidate.id}
       teamId={teamId}
       seasonId={season.id}
-      first={first}
-      rest={rest}
+      candidate={candidate}
+      onReject={() => setIndex((current) => current + 1)}
     />
   ) : (
     "—"
@@ -141,11 +141,7 @@ export function TeamSeasonsHistory({
   currentTeam,
   allTeams,
   seasons,
-}: {
-  currentTeam: GSHLTeam;
-  allTeams: GSHLTeam[];
-  seasons: Season[];
-}) {
+}: TeamSeasonsHistoryProps) {
   const { rows, totals, isLoading } = useOwnerSeasons(
     currentTeam,
     allTeams,
@@ -281,10 +277,14 @@ export function TeamSeasonsHistory({
                         </td>
                       ))}
                       <td>
-                        {team.confAbbr}{" "}
-                        {gp && stats?.conferenceRk
-                          ? formatRank(stats.conferenceRk)
-                          : "-"}
+                        {[
+                          team.confAbbr,
+                          gp && stats?.conferenceRk
+                            ? formatRank(stats.conferenceRk)
+                            : "-",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
                       </td>
                       <td>
                         {gp && stats?.overallRk
@@ -373,7 +373,9 @@ export function TeamSeasonsHistory({
                     ),
                   )}
                   <td colSpan={3} />
-                  <td>{totals.cups} Cups</td>
+                  <td>
+                    {totals.cups} {totals.cups === 1 ? "Cup" : "Cups"}
+                  </td>
                   <td />
                 </tr>
               </tfoot>

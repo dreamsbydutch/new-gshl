@@ -218,6 +218,11 @@ export interface TeamRecordBookProps {
   seasons: Season[];
 }
 
+export type TeamRecordBookScopeProps = Pick<
+  TeamRecordBookProps,
+  "allTeams" | "currentTeam" | "seasons"
+>;
+
 export interface BuildRecordBookPlayerRowsOptions {
   awardRows: RecordBookAwardRow[];
   careerSplits: PlayerCareerSplitStatLine[];

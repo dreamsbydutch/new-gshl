@@ -26,6 +26,7 @@ import type {
 } from "@gshl-types";
 
 import type { Id } from "../../../convex/_generated/dataModel";
+import { SeasonType } from "@gshl-utils";
 
 export function useSetArenaName(franchiseId: string) {
   const save = useMutation(api.frontend.setArenaName);
@@ -146,7 +147,13 @@ export function useOwnerSeasonStats(
           id,
           {
             query: seasonStatsQuery,
-            args: { where: { seasonId, gshlTeamId: id, seasonType: "RS" } },
+            args: {
+              where: {
+                seasonId,
+                gshlTeamId: id,
+                seasonType: SeasonType.REGULAR_SEASON,
+              },
+            },
           },
         ]),
       ),

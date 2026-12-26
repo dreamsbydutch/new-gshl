@@ -1,15 +1,26 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import type { TeamHistoryFilterDropdownsProps } from "@gshl-types";
+import { MatchupType } from "@gshl-utils";
 
 const stages = [
-  { label: "All games", values: [] },
-  { label: "Regular season", values: ["CC", "NC"] },
-  { label: "Playoffs", values: ["QF", "SF", "F"] },
-  { label: "Losers tourney", values: ["LT"] },
+  { label: "All games", values: [] as string[] },
+  {
+    label: "Regular season",
+    values: [MatchupType.CONFERENCE, MatchupType.NON_CONFERENCE],
+  },
+  {
+    label: "Playoffs",
+    values: [
+      MatchupType.QUARTER_FINAL,
+      MatchupType.SEMI_FINAL,
+      MatchupType.FINAL,
+    ],
+  },
+  { label: "Losers tourney", values: [MatchupType.LOSERS_TOURNAMENT] },
 ];
 const choice =
   "min-h-9 px-2 text-xs rounded-md text-slate-600 hover:bg-slate-100 aria-pressed:bg-slate-800 aria-pressed:text-white";
@@ -22,6 +33,7 @@ export function FilterDropdowns({
   reset,
 }: TeamHistoryFilterDropdownsProps) {
   const id = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [more, setMore] = useState(false);
@@ -44,7 +56,7 @@ export function FilterDropdowns({
   function close() {
     setSearch("");
     setOpen(false);
-    document.getElementById(id + "-toggle")?.focus();
+    toggleRef.current?.focus();
   }
   return (
     <div className="space-y-2 pb-2 text-xs">
@@ -90,6 +102,7 @@ export function FilterDropdowns({
               }}
             />
             <button
+              ref={toggleRef}
               type="button"
               id={id + "-toggle"}
               aria-controls={id}

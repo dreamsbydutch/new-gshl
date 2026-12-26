@@ -230,6 +230,9 @@ void test("playoff rows show only Cup rounds in order with opponent logos and ow
 void test("future teams are excluded until opening day", () => {
   assert.equal(seasonHasStarted("2027-10-07", "2026-12-25"), false);
   assert.equal(seasonHasStarted("2026-10-07", "2026-10-07"), true);
+  assert.equal(seasonHasStarted("", "2026-10-07"), false);
+  assert.equal(seasonHasStarted(null, "2026-10-07"), false);
+  assert.equal(seasonHasStarted("TBD", "2026-10-07"), false);
 });
 void test("awards restore missing Cup wins and only completed standings estimate playoff berths", () => {
   const season = { year: 2025, endDate: "2025-04-18" };

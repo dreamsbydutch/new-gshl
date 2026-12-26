@@ -255,10 +255,15 @@ function TrophyAwardRow({ section }: { section: TrophyCaseAwardSection }) {
 
 export function TrophyCase(props: TrophyCaseProps) {
   const { session } = useAuthSession();
-  const { awardSections } = useMemo(() => buildTrophyCaseData(props), [props]);
+  const { cards, awardSections, awardsBySeason } = useMemo(
+    () => buildTrophyCaseData(props),
+    [props],
+  );
   const featuredCupSection = awardSections.find(
     (section) => section.awardKey === AwardsList.GSHL_CUP,
   );
+  const cupCount = featuredCupSection?.cards.length ?? 0;
+  const totalAwards = cards.length;
   const regularAwardSections = awardSections.filter(
     (section) => section.awardKey !== AwardsList.GSHL_CUP,
   );
@@ -298,33 +303,22 @@ export function TrophyCase(props: TrophyCaseProps) {
       <div className="mx-auto mb-3 max-w-7xl px-3 sm:px-4">
         <h2 className="font-semibold">{ownerLabel} · Trophy case</h2>
         <p className="text-xs text-slate-600">
-          {featuredCupSection?.cards.length ?? 0} GSHL Cups ·{" "}
-          {awardSections.reduce((n, s) => n + s.cards.length, 0)} total awards
+          {cupCount} GSHL {cupCount === 1 ? "Cup" : "Cups"} · {totalAwards}{" "}
+          total {totalAwards === 1 ? "award" : "awards"}
         </p>
         <details className="mt-2 border-y text-xs">
           <summary className="cursor-pointer py-2.5 font-semibold">
             Awards by season
           </summary>
-          {Array.from(
-            new Set(
-              awardSections.flatMap((s) => s.cards.map((c) => c.seasonYear)),
-            ),
-          )
-            .sort((a, b) => Number(b) - Number(a))
-            .map((year) => (
-              <div
-                className="flex gap-4 border-t border-slate-100 py-2"
-                key={year}
-              >
-                <strong>{year}</strong>
-                <span>
-                  {awardSections
-                    .filter((s) => s.cards.some((c) => c.seasonYear === year))
-                    .map((s) => s.catalog.fullName)
-                    .join(" · ")}
-                </span>
-              </div>
-            ))}
+          {awardsBySeason.map(({ seasonYear, awardNames }) => (
+            <div
+              className="flex gap-4 border-t border-slate-100 py-2"
+              key={seasonYear}
+            >
+              <strong>{seasonYear}</strong>
+              <span>{awardNames.join(" · ")}</span>
+            </div>
+          ))}
         </details>
       </div>
       {canShare ? (

@@ -116,6 +116,11 @@ void test("groups trophy wins by award with count and season range metadata", ()
     result.awardSections[0]?.cards.map((card) => card.seasonYear),
     [2022, 2021],
   );
+  assert.deepEqual(result.awardsBySeason, [
+    { seasonYear: 2024, awardNames: ["Hart Trophy"] },
+    { seasonYear: 2022, awardNames: ["GSHL Cup"] },
+    { seasonYear: 2021, awardNames: ["GSHL Cup"] },
+  ]);
 });
 
 void test("abbreviated year ranges join only consecutive years", () => {
