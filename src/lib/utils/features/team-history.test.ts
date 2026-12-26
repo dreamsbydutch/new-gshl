@@ -258,9 +258,22 @@ void test("historical awards retain all milestones without any bracket games", (
   assert.deepEqual(seasonMilestones(["hart"]), []);
 });
 
-void test("DNP distinguishes a missed berth from an unfinished or undocumented season", () => {
+void test("2019-20 uses the top eight even without a playoff bracket", () => {
+  const season = { year: 2020, endDate: "2020-04-18" };
+  const label = (overallRk: number) =>
+    postseason("a", [], [], season, "2020-04-19", false, {
+      overallRk,
+      conferenceRk: 1,
+      wildcardRk: 1,
+    }).label;
+  assert.equal(label(8), "Qualified*");
+  assert.equal(label(9), "DNP");
+  assert.equal(label(0), "DNP");
+});
+
+void test("only finished seasons default to DNP without a recorded berth", () => {
   const season = { year: 2025, endDate: "2025-04-18" };
-  const ranks = { overallRk: 10, conferenceRk: 5, wildcardRk: 4 };
+  const ranks = { overallRk: 10, conferenceRk: 5, wildcardRk: null };
   assert.equal(
     postseason("a", [], [], season, "2025-04-19", false, ranks).label,
     "DNP",
@@ -271,7 +284,7 @@ void test("DNP distinguishes a missed berth from an unfinished or undocumented s
   );
   assert.equal(
     postseason("a", [], [], season, "2025-04-19", false).label,
-    "No result recorded",
+    "DNP",
   );
 });
 
