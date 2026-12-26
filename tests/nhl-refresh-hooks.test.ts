@@ -4,6 +4,45 @@ import { createElement } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { useNHLSchedule, useNHLStandings } from "../src/hooks/main/useNHL";
 import { useNHLHomeSchedule } from "../src/hooks/features/useNHLHomeSchedule";
+import { useLeagueToday } from "../src/hooks/features/useLeagueToday";
+import { leagueDay } from "../src/lib/utils/core/league-day";
+import { rosterCalendar } from "../src/lib/utils/features/nhl";
+
+void test("roster highlights Sunday until Monday at 3 a.m. Toronto time", async (t) => {
+  const { events, restore } = browser(t);
+  const start = "2026-12-14";
+  const end = "2026-12-27";
+  let highlighted: string | undefined;
+  function Probe() {
+    const today = useLeagueToday(leagueDay);
+    highlighted = rosterCalendar(today, start, end).header.find(
+      (day) => day.today,
+    )?.date;
+    return null;
+  }
+  let renderer: ReactTestRenderer | undefined;
+  t.after(() => {
+    act(() => renderer?.unmount());
+    restore();
+  });
+  t.mock.timers.setTime(Date.parse("2026-12-21T04:59:30Z"));
+  await act(async () => {
+    renderer = create(createElement(Probe));
+  });
+  await act(async () => {
+    t.mock.timers.tick(30_000);
+  });
+  assert.equal(highlighted, "2026-12-20");
+  t.mock.timers.setTime(Date.parse("2026-12-21T07:59:30Z"));
+  await act(async () => {
+    events.dispatchEvent(new Event("focus"));
+  });
+  assert.equal(highlighted, "2026-12-20");
+  await act(async () => {
+    t.mock.timers.tick(30_000);
+  });
+  assert.equal(highlighted, "2026-12-21");
+});
 
 void test("home schedule switches days and rolls forward when the app regains focus", async (t) => {
   const { events, restore } = browser(t);
@@ -122,6 +161,7 @@ function browser(t: TestContext) {
     apis: ["Date", "setInterval"],
     now: new Date("2026-09-26T12:00:00Z"),
   });
+  Object.assign(events, { setInterval, clearInterval });
   return { events, restore };
 }
 

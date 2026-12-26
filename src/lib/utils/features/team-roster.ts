@@ -3,6 +3,7 @@ import {
   type NhlOverall,
   type RosterGrade,
 } from "./roster-grades";
+import { contractOutlook } from "./contract-outlook";
 import { playerRatingTier } from "./player-rating-tiers";
 import type { Contract, GSHLTeam, Player } from "@gshl-types";
 import { ContractStatus, RosterPosition } from "../domain/constants";
@@ -37,11 +38,23 @@ export function getRosterRatingClass(rank: Player["seasonRk"]) {
   return getRatingColorClass(rank ?? null);
 }
 
-export function getContractedRosterPlayerIds(
+export function rosterContractOutlook(
+  contract?: Contract,
+  seasonYear?: number,
+) {
+  const expiry = normalizeDateOnlyValue(contract?.expiryDate);
+  if (!expiry || !seasonYear) return undefined;
+  return contractOutlook(
+    Number(expiry.slice(0, 4)) - seasonYear + 1,
+    contract?.expiryStatus,
+  );
+}
+
+export function getSignedRosterContracts(
   contracts: readonly Contract[],
   today: string,
 ) {
-  const ids = new Set<string>();
+  const signedContracts = new Map<string, Contract>();
   for (const contract of contracts) {
     if (
       !isPlayingContract(contract) ||
@@ -52,10 +65,19 @@ export function getContractedRosterPlayerIds(
       contract.signingDate || contract.startDate,
     );
     const end = normalizeDateOnlyValue(contract.expiryDate);
-    if (signed && end && signed <= today && today <= end)
-      ids.add(contract.playerId);
+    if (!signed || !end || signed > today || today > end) continue;
+    const previous = signedContracts.get(contract.playerId);
+    if (!previous || end > (normalizeDateOnlyValue(previous.expiryDate) ?? ""))
+      signedContracts.set(contract.playerId, contract);
   }
-  return ids;
+  return signedContracts;
+}
+
+export function getContractedRosterPlayerIds(
+  contracts: readonly Contract[],
+  today: string,
+) {
+  return new Set(getSignedRosterContracts(contracts, today).keys());
 }
 
 const RFA_SALARY_MULTIPLIER = 1.15;

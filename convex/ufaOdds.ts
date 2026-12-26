@@ -74,8 +74,8 @@ export interface UfaOddsData {
  */
 export async function loadUfaOddsData(
   db: DatabaseReader,
-  groups: readonly Doc<"ufaOfferGroups">[],
-  offers: readonly Doc<"ufaOffers">[],
+  groups: readonly { _id: string; playerId: Id<"players"> }[],
+  offers: readonly { status: string; groupId: string; ownerId: Id<"owners"> }[],
 ): Promise<UfaOddsData> {
   const seasons = await db.query("seasons").collect();
   const orderedSeasons = [...seasons].sort(

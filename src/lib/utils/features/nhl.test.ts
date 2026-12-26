@@ -3,6 +3,8 @@ import test from "node:test";
 import {
   nhlStandingsSchema,
   nhlDateRange,
+  rosterCalendar,
+  remainingWeeklyGames,
   nhlGameSchema,
   nhlGameStatus,
   nhlScheduleSchema,
@@ -20,6 +22,38 @@ import {
   isScheduleNavigationView,
   isStandingsNavigationView,
 } from "./contextual-navigation";
+
+void test("roster calendar keeps one date header across extended matchups", () => {
+  for (const [end, length] of [
+    ["2027-01-03", 7],
+    ["2027-01-10", 14],
+    ["2027-01-17", 21],
+  ] as const) {
+    const { dates, header } = rosterCalendar(end, "2026-12-28", end);
+    assert.equal(dates.length, length);
+    assert.equal(dates[0], "2026-12-28");
+    assert.equal(dates.at(-1), end);
+    assert.deepEqual(
+      header.map((day) => day.date),
+      dates.slice(-7),
+    );
+    assert.deepEqual(
+      header.filter((day) => day.today),
+      [{ date: end, today: true, past: false }],
+    );
+  }
+  const mid = rosterCalendar("2027-01-05", "2026-12-28", "2027-01-17");
+  assert.equal(mid.header[1]?.today, true);
+  assert.deepEqual(
+    mid.header.filter((day) => day.past).map((day) => day.date),
+    ["2027-01-04"],
+  );
+  const rollover = rosterCalendar("2027-01-11", "2026-12-28", "2027-01-17");
+  assert.equal(rollover.header[0]?.today, true);
+  assert.ok(rollover.header.every((day) => !day.past));
+  assert.deepEqual(rollover.dates, mid.dates);
+  assert.deepEqual(rosterCalendar("2027-01-05").dates, mid.dates.slice(7, 14));
+});
 
 void test("Home NHL divisions retain official order and points without mutating the source", () => {
   const rows = NHL_DIVISION_ORDER.flatMap((divisionName, d) =>
@@ -186,6 +220,51 @@ const game = nhlGameSchema.parse({
   gameScheduleState: "OK",
   awayTeam: { abbrev: "TOR", placeName: { default: "Toronto" } },
   homeTeam: { abbrev: "MTL", placeName: { default: "Montréal" } },
+});
+
+void test("remaining games include later today through Sunday and exclude games already underway", () => {
+  const schedule = {
+    gameWeek: [
+      {
+        date: "2026-01-05",
+        games: [
+          game,
+          { ...game, gameState: "LIVE" },
+          { ...game, gameState: "FINAL" },
+          { ...game, gameScheduleState: "PPD" },
+          { ...game, gameScheduleState: "CNCL" },
+        ],
+      },
+      {
+        date: "2026-01-11",
+        games: [{ ...game, startTimeUTC: "2026-01-12T01:00:00Z" }],
+      },
+      {
+        date: "2026-01-12",
+        games: [{ ...game, startTimeUTC: "2026-01-13T01:00:00Z" }],
+      },
+    ],
+  };
+  assert.deepEqual(
+    remainingWeeklyGames(
+      schedule,
+      "2026-01-05",
+      Date.parse("2026-01-05T23:59:00Z"),
+    ),
+    { TOR: 2, MTL: 2 },
+  );
+  assert.deepEqual(
+    remainingWeeklyGames(schedule, "2026-01-05", Date.parse(game.startTimeUTC)),
+    { TOR: 1, MTL: 1 },
+  );
+  assert.deepEqual(
+    remainingWeeklyGames(
+      schedule,
+      "2026-01-11",
+      Date.parse("2026-01-12T02:00:00Z"),
+    ),
+    {},
+  );
 });
 
 void test("NHL date ranges include both endpoints and preserve dates over DST and year boundaries", () => {

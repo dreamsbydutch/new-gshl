@@ -289,6 +289,19 @@ void test("League, Schedule and Standings share historical season selection", ()
   }
 });
 
+void test("waivers and roster links retain the selected owner and season", () => {
+  const team = { owner: "owner-a", season: "season-a" };
+  assert.equal(isLockerRoomNavigationView("waivers"), true);
+  for (const view of ["waivers", "roster"] as const) {
+    const url = new URL(
+      buildLockerRoomNavigationHref("", { view, ...team }),
+      "https://example.org",
+    );
+    assert.equal(url.pathname, "/lockerroom");
+    assert.deepEqual(Object.fromEntries(url.searchParams), { view, ...team });
+  }
+});
+
 void test("trade block links retain the active My Team destination", () => {
   assert.equal(isLockerRoomNavigationView("tradeBlock"), true);
   assert.equal(

@@ -22,16 +22,19 @@ export function countGshlPlayersByNhlTeam(
 export const NHL_STANDINGS_REFRESH_SECONDS = 24 * 60 * 60;
 export const NHL_SCHEDULE_REFRESH_SECONDS = 15 * 60;
 
+export function nhlSeasonForDay(day: Date) {
+  const endYear = day.getUTCFullYear() + (day.getUTCMonth() >= 6 ? 1 : 0);
+  return (endYear - 1) * 10000 + endYear;
+}
+
 export function getNHLHomeScheduleDays(now: Date) {
   const today = leagueDay(now);
   return (["Yesterday", "Today", "Tomorrow"] as const).map((label, index) => {
     const day = new Date(Date.parse(today) + (index - 1) * 86400000);
-    const year = day.getUTCFullYear();
-    const endingYear = year + (day.getUTCMonth() >= 6 ? 1 : 0);
     return {
       label,
       date: day.toISOString().slice(0, 10),
-      seasonId: (endingYear - 1) * 10000 + endingYear,
+      seasonId: nhlSeasonForDay(day),
       dateLabel: new Intl.DateTimeFormat("en-US", {
         weekday: "short",
         month: "short",
@@ -169,6 +172,30 @@ export const nhlScheduleSchema = z.object({
     z.object({ date: z.string(), games: z.array(nhlGameSchema) }),
   ),
 });
+
+export function remainingWeeklyGames(
+  schedule: z.infer<typeof nhlScheduleSchema>,
+  today: string,
+  now: number,
+) {
+  const sunday = rosterCalendar(today).dates[6]!;
+  const counts: Record<string, number> = {};
+  for (const { date, games } of schedule.gameWeek) {
+    if (date < today || date > sunday) continue;
+    for (const game of games) {
+      if (
+        ["CNCL", "PPD"].includes(game.gameScheduleState) ||
+        !["FUT", "PRE"].includes(game.gameState) ||
+        Date.parse(game.startTimeUTC) <= now
+      )
+        continue;
+      for (const team of [game.homeTeam, game.awayTeam]) {
+        counts[team.abbrev] = (counts[team.abbrev] ?? 0) + 1;
+      }
+    }
+  }
+  return counts;
+}
 
 const playoffTeam = z.object({
   id: z.number(),
@@ -372,6 +399,32 @@ export function nhlDateRange(start: string, end: string): string[] {
   return Array.from({ length: count }, (_, i) =>
     new Date(Date.parse(start) + i * 86400000).toISOString().slice(0, 10),
   );
+}
+
+/** One date header follows the current row of a multi-week matchup. */
+export function rosterCalendar(
+  today: string,
+  start?: string | null,
+  end?: string | null,
+) {
+  const day = new Date(today);
+  const monday = day.getTime() - ((day.getUTCDay() + 6) % 7) * 86400000;
+  const dates =
+    start &&
+    end &&
+    start <= end &&
+    Date.parse(end) - Date.parse(start) < 31 * 86400000
+      ? nhlDateRange(start, end)
+      : Array.from({ length: 7 }, (_, i) =>
+          new Date(monday + i * 86400000).toISOString().slice(0, 10),
+        );
+  const row = Math.floor(Math.max(0, dates.indexOf(today)) / 7);
+  const header = dates.slice(row * 7, row * 7 + 7).map((date) => ({
+    date,
+    today: date === today,
+    past: date < today,
+  }));
+  return { dates, header };
 }
 
 export function nhlGameStatus(game: z.infer<typeof nhlGameSchema>): string {

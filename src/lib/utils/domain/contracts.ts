@@ -41,6 +41,41 @@ export function transferableContractKind(contract: {
   );
 }
 
+/** Rule 9.5. Keep the original salary for history and reduce only the cap charge. */
+export function buyoutTerms(
+  salary: number | string | null | undefined,
+  expiryDay: string,
+  capEndDay: string | null,
+  seasonYear: number,
+  nextSeasonEnd: string | null,
+  today: string,
+) {
+  const amount = Number(salary);
+  if (
+    !String(salary ?? "").trim() ||
+    !Number.isFinite(amount) ||
+    amount < 0 ||
+    !Number.isInteger(seasonYear) ||
+    expiryDay < today
+  )
+    return null;
+  // Legacy expiry dates can fall in May, after the last game of the season.
+  const finalYear = Number(expiryDay.slice(0, 4)) <= seasonYear;
+  const end = finalYear ? nextSeasonEnd : (capEndDay ?? expiryDay);
+  if (
+    !end ||
+    end < today ||
+    (finalYear && Number(end.slice(0, 4)) !== seasonYear + 1)
+  )
+    return null;
+  return {
+    expiryStatus: ContractStatus.BUYOUT,
+    expiryDate: today,
+    capHit: amount / 2,
+    capHitEndDate: end,
+  };
+}
+
 export function isPendingTradeDraft(
   start: string | null,
   draft: number | null,

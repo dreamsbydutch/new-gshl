@@ -197,6 +197,64 @@ const performanceScoreFields = Object.fromEntries(
 ) as Record<PlayerDayScore, typeof optionalPerformanceScore>;
 
 export default defineSchema({
+  waiverWindows: defineTable({
+    playerId: v.id("players"),
+    droppedBy: v.id("teams"),
+    openedAt: v.number(),
+    deadline: v.number(),
+    open: v.boolean(),
+    roll: v.optional(v.number()),
+    winner: v.optional(v.id("teams")),
+    odds: v.array(v.object({ teamId: v.id("teams"), probability: v.number() })),
+  })
+    .index("by_player_open", ["playerId", "open"])
+    .index("by_open_deadline", ["open", "deadline"]),
+  waiverBids: defineTable({
+    windowId: v.id("waiverWindows"),
+    teamId: v.id("teams"),
+    ownerId: v.id("owners"),
+    actorId: v.id("authUsers"),
+    weekId: v.id("weeks"),
+    playerId: v.id("players"),
+    dropId: v.optional(v.id("players")),
+    tier: v.union(v.literal("main"), v.literal("reserve")),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("won"),
+      v.literal("lost"),
+      v.literal("invalid"),
+    ),
+    submittedAt: v.number(),
+  })
+    .index("by_window", ["windowId"])
+    .index("by_team_status", ["teamId", "status"]),
+  bestBallRosters: defineTable({
+    teamId: v.id("teams"),
+    main: v.array(v.id("players")),
+    reserves: v.array(v.id("players")),
+    revision: v.number(),
+    updatedAt: v.number(),
+  }).index("by_team", ["teamId"]),
+  bestBallTransactions: defineTable({
+    teamId: v.id("teams"),
+    weekId: v.id("weeks"),
+    actorId: v.id("authUsers"),
+    createdAt: v.number(),
+    change: v.union(
+      v.object({ kind: v.literal("drop"), playerId: v.id("players") }),
+      v.object({
+        kind: v.literal("exchange"),
+        promote: v.array(v.id("players")),
+        demote: v.array(v.id("players")),
+      }),
+      v.object({
+        kind: v.literal("waiver"),
+        playerId: v.id("players"),
+        dropId: v.optional(v.id("players")),
+        tier: v.union(v.literal("main"), v.literal("reserve")),
+      }),
+    ),
+  }).index("by_team_week", ["teamId", "weekId"]),
   transactionLookups: defineTable({
     seasonId: v.id("seasons"),
     bucket: v.number(),
@@ -445,21 +503,24 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_ownerId", ["ownerId"]),
 
-  seasons: table({
-    nhlOnly: v.optional(v.boolean()),
-    year: stringValue,
-    name: stringValue,
-    categories: stringArray,
-    rosterSpots: stringArray,
-    startDate: dateOnlyValue,
-    endDate: dateOnlyValue,
-    isActive: boolValue,
-    usesLegacyTies: boolValue,
-    signingEndDate: dateOnlyValue,
-    draftStartAt: timestampValue,
-    createdAt: timestampValue,
-    updatedAt: timestampValue,
-  }).index("by_draftStartAt", ["draftStartAt"]),
+  seasons: table(
+    {
+      nhlOnly: v.optional(v.boolean()),
+      year: stringValue,
+      name: stringValue,
+      categories: stringArray,
+      rosterSpots: stringArray,
+      startDate: dateOnlyValue,
+      endDate: dateOnlyValue,
+      isActive: boolValue,
+      usesLegacyTies: boolValue,
+      signingEndDate: dateOnlyValue,
+      draftStartAt: timestampValue,
+      createdAt: timestampValue,
+      updatedAt: timestampValue,
+    },
+    ["year"],
+  ).index("by_draftStartAt", ["draftStartAt"]),
 
   conferences: table({
     name: stringValue,
@@ -570,9 +631,13 @@ export default defineSchema({
       "fullName",
       ["isActive", "overallRk"],
       ["isActive", "overallRating"],
+      ["posGroup", "isActive", "overallRating"],
       ["isActive", "isSignable", "isResignable"],
     ],
-  ),
+  ).searchIndex("waiver_names", {
+    searchField: "fullName",
+    filterFields: ["isActive", "posGroup"],
+  }),
 
   playerNhlSalaries: table(
     {

@@ -252,6 +252,26 @@ picks before writing the contract, player assignment, pick reservations, and
 first covered lineup. Authorization, contract terms, and UFA winner and offer
 finalization remain in their owning handlers; no separate transaction is added.
 
+## Waiver and buyout cutover
+
+Before accepting live claims, finish or reconcile pending Yahoo claims and
+compare current ownership and active contracts with the GSHL App. Pause Yahoo
+jobs that write current ownership or infer buyouts from missing roster entries,
+including the full daily pipeline. Keep historical and daily stat imports
+separate. Mirror app awards and drops in Yahoo before relying on its daily
+rosters for scoring.
+
+Deploy the Convex schema, indexes and functions before enabling the UI. Verify
+scheduling is enabled and the next GSHL season has an end date. A contracted
+drop updates the existing contract and opens waivers in one transaction.
+The commissioner should verify the original owner, half-salary cap hit and
+charge end date in the contract view. Do not enter a second charge. A winning
+conditional drop starts its own 48-hour window.
+
+If reverting the UI, reconcile open waiver windows, pending bids, completed
+awards and buyouts before restoring Yahoo ownership writes. UI rollback leaves
+scheduled draws and committed changes in place.
+
 ## Yahoo OAuth
 
 The Convex Yahoo connection currently supports authorization, encrypted token

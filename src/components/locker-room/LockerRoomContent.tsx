@@ -64,11 +64,12 @@ const TeamHistoryContainer = dynamic(
     ),
   { loading: () => <TeamHistorySkeleton /> },
 );
-const TeamRoster = dynamic(
-  () =>
-    import("@gshl-components/team/TeamRoster").then(
-      (module) => module.TeamRoster,
-    ),
+const WaiversPage = dynamic(
+  () => import("./WaiverWire").then((module) => module.WaiversPage),
+  { loading: () => <TeamRosterSkeleton /> },
+);
+const BestBallPlanner = dynamic(
+  () => import("./BestBallPlanner").then((module) => module.BestBallPlanner),
   { loading: () => <TeamRosterSkeleton /> },
 );
 const TeamContractTable = dynamic(
@@ -145,9 +146,6 @@ export function LockerRoomContent() {
   const currentTeam = teamCatalog.teamOptions.find(
     (team) => team.ownerId === selectedOwnerId,
   );
-  const yahooTeamId = currentTeam?.ownerIsActive
-    ? currentTeam.yahooId?.trim()
-    : undefined;
   const teams = allTeams.filter(
     (team) => team.seasonId === (currentTeam?.seasonId ?? contextSeason?.id),
   );
@@ -157,12 +155,13 @@ export function LockerRoomContent() {
   );
   const isTrophyTab = selectedLockerRoomType === "trophy";
   const isRecordBookTab = selectedLockerRoomType === "recordbook";
-  const needsPlayers = isRosterView || isRecordBookTab;
+  const isWaiversView = selectedLockerRoomType === "waivers";
+  const needsPlayers = isRosterView || isRecordBookTab || isWaiversView;
   const { data: players = [], isLoading: playersLoading } = usePlayers({
     ownerId: currentTeam?.ownerId,
     enabled: needsPlayers && Boolean(currentTeam?.ownerId),
   });
-  const needsNhlTeams = isRosterView || isRecordBookTab;
+  const needsNhlTeams = isRosterView || isRecordBookTab || isWaiversView;
   const { data: nhlTeamsRaw = [], isLoading: nhlTeamsLoading } = useNHLTeams({
     enabled: needsNhlTeams,
   });
@@ -310,7 +309,6 @@ export function LockerRoomContent() {
         selectable
         currentTeam={currentTeam}
         headingLevel={2}
-        yahooTeamId={yahooTeamId}
         canEditArena={Boolean(
           session?.user.status === "active" &&
             currentTeam.ownerId &&
@@ -326,9 +324,14 @@ export function LockerRoomContent() {
         </p>
       )}
       {selectedLockerRoomType === "roster" && (
-        <TeamRoster
+        <BestBallPlanner
+          key={JSON.stringify([
+            currentTeam.id,
+            ...players.map((p) => [p.id, p.nhlPos]).sort(),
+          ])}
           players={players}
           contracts={rosterContracts}
+          seasonYear={contextSeason?.year}
           currentTeam={currentTeam}
           showSalaries={showRosterSalaries}
           showContractIcons
@@ -368,13 +371,13 @@ export function LockerRoomContent() {
             </Link>
           </p>
         ))}
-      {selectedLockerRoomType === "waivers" && (
-        <section className="rounded-lg border border-slate-200 bg-white p-5">
-          <h2 className="text-base font-semibold text-slate-900">Waivers</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Waiver claims and priority order will appear here soon.
-          </p>
-        </section>
+      {isWaiversView && (
+        <WaiversPage
+          key={currentTeam.id}
+          team={currentTeam}
+          players={players}
+          nhlTeams={nhlTeams}
+        />
       )}
       {selectedLockerRoomType === "makeTrade" && (
         <section className="rounded-lg border border-slate-200 bg-white p-5">

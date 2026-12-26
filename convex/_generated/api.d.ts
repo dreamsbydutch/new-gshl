@@ -11,6 +11,7 @@
 import type * as accounts from "../accounts.js";
 import type * as authUsers from "../authUsers.js";
 import type * as awardCalculations from "../awardCalculations.js";
+import type * as bestBall from "../bestBall.js";
 import type * as conferenceContest from "../conferenceContest.js";
 import type * as crons from "../crons.js";
 import type * as data from "../data.js";
@@ -116,6 +117,7 @@ declare const fullApi: ApiFromModules<{
   accounts: typeof accounts;
   authUsers: typeof authUsers;
   awardCalculations: typeof awardCalculations;
+  bestBall: typeof bestBall;
   conferenceContest: typeof conferenceContest;
   crons: typeof crons;
   data: typeof data;

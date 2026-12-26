@@ -62,7 +62,7 @@ const callout = (
   content: string[],
 ): RulebookBlock => ({ type: "callout", variant, title, content });
 
-export const RULEBOOK_LAST_UPDATED = "July 2026";
+export const RULEBOOK_LAST_UPDATED = "December 2026";
 
 export const rulebookSections: RulebookSection[] = [
   {
@@ -87,10 +87,10 @@ export const rulebookSections: RulebookSection[] = [
         title: "Official Platforms",
         blocks: [
           paragraph(
-            "Yahoo Fantasy Hockey is the official source for lineup eligibility, positional eligibility, player statistics, category scoring, waivers, trades, and standard regular-season matchup results.",
+            "Yahoo Fantasy Hockey is the official source for lineup eligibility, positional eligibility, player statistics, category scoring, trades, and standard regular-season matchup results.",
           ),
           paragraph(
-            "The GSHL App is the official source for contracts, player salaries, salary-cap calculations, buyouts, signing periods, signing eligibility, free-agent signing results, draft procedures, draft order, draft-order tournament matchups, home-team designations, and additional matchup results caused by NHL games not acknowledged by Yahoo.",
+            "The GSHL App is the official source for waiver claims and awards, contracts, player salaries, salary-cap calculations, buyouts, signing periods, signing eligibility, free-agent signing results, draft procedures, draft order, draft-order tournament matchups, home-team designations, and additional matchup results caused by NHL games not acknowledged by Yahoo.",
           ),
         ],
       },
@@ -103,7 +103,7 @@ export const rulebookSections: RulebookSection[] = [
             "Yahoo is generally the source of truth if Yahoo and the GSHL App conflict.",
           ),
           callout("important", "When the GSHL App governs", [
-            "The GSHL App is the source of truth for items Yahoo does not track or cannot properly administer: draft-order tournament matchups, home-team designations, extra NHL games not included in a Yahoo matchup period, contracts, salaries, buyouts, salary-cap matters, free-agent signing results, and draft order.",
+            "The GSHL App is the source of truth for items Yahoo does not track or cannot properly administer: waiver claims and awards, draft-order tournament matchups, home-team designations, extra NHL games not included in a Yahoo matchup period, contracts, salaries, buyouts, salary-cap matters, free-agent signing results, and draft order.",
           ]),
         ],
       },
@@ -244,7 +244,17 @@ export const rulebookSections: RulebookSection[] = [
         title: "Waivers",
         blocks: [
           paragraph(
-            "Dropped players remain on waivers for two days before processing through Yahoo’s Continuous Waivers / Rolling List system.",
+            "A dropped player stays on waivers for 48 hours. During that window, each team except the team that dropped the player may submit one binding claim through the GSHL App.",
+          ),
+          bullets([
+            "Each team may make two successful adds per matchup. A claim reserves one add in the matchup containing the deadline. A losing or invalid claim releases that reservation.",
+            "The team must have an eligible opening or name a player to drop if it wins. The replacement must fit the selected roster tier. A starter must be replaced within the same position group.",
+            "At the deadline, the app checks eligibility again. A sole eligible claimant wins. With multiple eligible claims, the app makes one weighted random draw using the UFA Signing Algorithm in Section 9.15 with equal contract terms for every team. The highest odds do not guarantee a win.",
+            "The winner adds the player without a new contract. Only the winner makes its conditional drop, which starts a new 48-hour window. Dropping a contracted player triggers the buyout in Section 9.5.",
+            "If no eligible claims remain, the player becomes a free agent. Teams can add available free agents immediately, subject to roster and matchup limits.",
+          ]),
+          paragraph(
+            "The GSHL App determines waiver results. Yahoo waiver priority and claim submission order do not affect the draw.",
           ),
         ],
       },
