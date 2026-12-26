@@ -1,3 +1,4 @@
+import { requireInAppTransactions } from "../src/lib/config/market";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
@@ -439,6 +440,7 @@ export const propose = mutation({
     note: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    requireInAppTransactions();
     const user = await requireMarketOwner(ctx);
     const proposerOwnerId = user.ownerId;
     if (proposerOwnerId === args.recipientOwnerId) {
@@ -570,6 +572,7 @@ export const accept = mutation({
     proposalId: v.id("tradeProposals"),
   },
   handler: async (ctx, args) => {
+    requireInAppTransactions();
     const { user, proposal, now } = await pendingProposal(
       ctx,
       args.proposalId,
@@ -653,6 +656,7 @@ export const decline = mutation({
     responseNote: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    requireInAppTransactions();
     const { user, proposal, now } = await pendingProposal(
       ctx,
       args.proposalId,
@@ -689,6 +693,7 @@ export const cancel = mutation({
     proposalId: v.id("tradeProposals"),
   },
   handler: async (ctx, args) => {
+    requireInAppTransactions();
     const { proposal, now } = await pendingProposal(
       ctx,
       args.proposalId,

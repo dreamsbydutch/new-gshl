@@ -1,5 +1,6 @@
 "use client";
 
+import { marketPolicy } from "@gshl-lib/config/market";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeftRight, ChevronRight } from "lucide-react";
@@ -21,7 +22,7 @@ export function OpenMarketTradeOffers({
   onCounter?: (proposal: TradeProposalItem) => void;
 }) {
   const { session } = useAuthSession();
-  const enabled = isActiveTeamManager(session?.user);
+  const enabled = !marketPolicy.usesYahoo() && isActiveTeamManager(session?.user);
   const proposalsQuery = useTradeProposals(enabled);
   const incoming = proposalsQuery.data?.incoming ?? [];
   const outgoing = proposalsQuery.data?.outgoing ?? [];

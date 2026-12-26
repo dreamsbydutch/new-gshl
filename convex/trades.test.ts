@@ -1,5 +1,6 @@
+import { marketPolicy } from "../src/lib/config/market";
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { after, mock } from "node:test";
 import {
   mutationFixture,
   invokeMutation,
@@ -21,6 +22,10 @@ import { issueFuturePicks, recent, record } from "./trades";
 import { getTorontoDate } from "../src/lib/utils/domain/contracts";
 import { projectTrade } from "./lib/tradeProjection";
 import type { Doc } from "./_generated/dataModel";
+
+// Exercise the transaction engine independently of the live Yahoo policy.
+const policy = mock.method(marketPolicy, "usesYahoo", () => false);
+after(() => policy.mock.restore());
 
 function fixture() {
   const f = mutationFixture();

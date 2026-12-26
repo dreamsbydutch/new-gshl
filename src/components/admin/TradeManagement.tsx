@@ -1,4 +1,5 @@
 "use client";
+import { marketPolicy } from "@gshl-lib/config/market";
 import { useState } from "react";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useTradeManagement } from "@gshl-hooks/features/useTradeManagement";
@@ -20,7 +21,7 @@ export function TradeManagement() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-baseline gap-3">
           <h2 className="font-oswald text-2xl">
-            {mode === "record" ? "Record trade" : "Trade evaluator"}
+            {mode === "record" ? "Trade preview" : "Trade evaluator"}
           </h2>
           <span className="text-sm text-slate-500">{vm.season.name}</span>
         </div>
@@ -36,7 +37,7 @@ export function TradeManagement() {
             aria-pressed={mode === "record"}
             onClick={() => setMode("record")}
           >
-            Record trade
+            Trade preview
           </Button>
           <Button
             type="button"
@@ -331,13 +332,17 @@ export function TradeManagement() {
             </>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              onClick={() => void vm.confirm()}
-              disabled={vm.pending || !vm.preview}
-            >
-              {vm.pending ? "Recording…" : "Record trade"}
-            </Button>
+            {marketPolicy.usesYahoo() ? (
+              <span className="text-sm">Complete trades on Yahoo Fantasy.</span>
+            ) : (
+              <Button
+                type="button"
+                onClick={() => void vm.confirm()}
+                disabled={vm.pending || !vm.preview}
+              >
+                {vm.pending ? "Recording…" : "Record trade"}
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"

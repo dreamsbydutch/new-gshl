@@ -101,11 +101,9 @@ Proposals are discussion material, not implemented behavior or active rules.
 ## Open Market
 
 Active owners and commissioners with a linked team can list players or eligible
-draft picks. Each offer must include assets on both sides. The same package
-cannot be offered twice while pending, even with a different note. Each owner
-can have up to 50 incoming and 50 outgoing pending offers. Acceptance rechecks
-ownership and cap limits. Trades expire overlapping offers, including those
-that use picks newly reserved for keepers.
+draft picks, browse waivers and compare trade packages. Use Yahoo Fantasy for
+waiver claims and trades. The app blocks waiver additions, trade proposals,
+responses and commissioner recording while Yahoo handles transactions.
 
 Waivers follow the active season. Offseason signing odds use the same league
 rating population and scoring rules for display and resolution. Market reads

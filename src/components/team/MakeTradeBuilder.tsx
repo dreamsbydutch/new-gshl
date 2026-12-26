@@ -1,5 +1,6 @@
 "use client";
 
+import { marketPolicy } from "@gshl-lib/config/market";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import {
@@ -1049,7 +1050,7 @@ export function MakeTradeBuilder({
   }
 
   return (
-    <section aria-label="Make a trade" className="space-y-4">
+    <section aria-label="Trade builder" className="space-y-4">
       {/* Deal Summary & Cap Implications */}
       <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -1062,6 +1063,11 @@ export function MakeTradeBuilder({
             <h2 className="text-base font-semibold text-slate-900">
               Trade Builder
             </h2>
+            {marketPolicy.usesYahoo() && (
+              <span className="text-xs text-slate-500">
+                Propose and accept trades on Yahoo Fantasy.
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {anySelected && (
@@ -1091,7 +1097,7 @@ export function MakeTradeBuilder({
                 className="gap-1.5"
               >
                 <Send size={13} aria-hidden="true" />
-                {vm.review ? "Hide send panel" : "Review & send offer"}
+                {vm.review ? "Hide summary" : "Review package"}
               </Button>
             )}
           </div>
@@ -1107,10 +1113,7 @@ export function MakeTradeBuilder({
               className="mt-0.5 shrink-0 text-rose-700"
               aria-hidden="true"
             />
-            <div>
-              Cannot submit over-cap trade (Rule 7): {capViolations.join(" · ")}
-              .
-            </div>
+            <div>Over cap (Rule 7): {capViolations.join(" · ")}.</div>
           </div>
         )}
 
@@ -1159,25 +1162,35 @@ export function MakeTradeBuilder({
             </label>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-slate-500">
-                Sends an instant notification to {vm.partnerTeamName}. If
-                accepted, rosters, contracts, and draft picks process
-                automatically.
+                {marketPolicy.usesYahoo() ? (
+                  "Share this summary for discussion."
+                ) : (
+                  <>
+                    Sends an instant notification to {vm.partnerTeamName}. If
+                    accepted, rosters, contracts, and draft picks process
+                    automatically.
+                  </>
+                )}
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={
-                    propose.isPending || capLoading || capViolations.length > 0
-                  }
-                  onClick={() => void handleSendProposal()}
-                  className="gap-1.5 bg-emerald-700 text-white hover:bg-emerald-800"
-                >
-                  <Send size={13} aria-hidden="true" />
-                  {propose.isPending
-                    ? "Sending…"
-                    : `Send offer to ${vm.partnerTeamName}`}
-                </Button>
+                {!marketPolicy.usesYahoo() && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={
+                      propose.isPending ||
+                      capLoading ||
+                      capViolations.length > 0
+                    }
+                    onClick={() => void handleSendProposal()}
+                    className="gap-1.5 bg-emerald-700 text-white hover:bg-emerald-800"
+                  >
+                    <Send size={13} aria-hidden="true" />
+                    {propose.isPending
+                      ? "Sending…"
+                      : `Send offer to ${vm.partnerTeamName}`}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"

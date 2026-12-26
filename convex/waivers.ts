@@ -1,3 +1,4 @@
+import { marketPolicy, requireInAppTransactions } from "../src/lib/config/market";
 import { v } from "convex/values";
 
 import type { Id } from "./_generated/dataModel";
@@ -64,7 +65,7 @@ export const pool = query({
       viewerOwnerId: String(viewerOwnerId),
       viewerTeamId: team ? String(team._id) : null,
       viewerTeamName: franchise.name,
-      canAdd: Boolean(team),
+      canAdd: Boolean(team) && !marketPolicy.usesYahoo(),
       players,
     };
   },
@@ -76,6 +77,7 @@ export const addPlayer = mutation({
     playerId: v.id("players"),
   },
   handler: async (ctx, args) => {
+    requireInAppTransactions();
     const { ownerId, franchise: activeFranchise } =
       await requireMarketOwner(ctx);
     const team = await waiverTeam(ctx, args.seasonId, activeFranchise._id);

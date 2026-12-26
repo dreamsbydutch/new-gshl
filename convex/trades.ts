@@ -1,3 +1,4 @@
+import { requireInAppTransactions } from "../src/lib/config/market";
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireCommissioner } from "./lib/auth";
@@ -160,6 +161,7 @@ export const preview = query({
 export const record = mutation({
   args: { ...tradeArgs, requestId: v.string(), expectedVersion: v.string() },
   handler: async (ctx, args) => {
+    requireInAppTransactions();
     const user = await requireCommissioner(ctx);
     if (!args.requestId.trim() || args.requestId.length > 128)
       throw Error("A valid trade request ID is required");

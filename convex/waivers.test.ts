@@ -1,3 +1,4 @@
+import { marketPolicy } from "../src/lib/config/market";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -65,7 +66,23 @@ function setup() {
   return f;
 }
 
-void test("waiver pool returns only active unrostered players and addPlayer assigns to viewer team", async () => {
+void test("Yahoo waivers stay visible without allowing claims", async () => {
+  const f = setup();
+  const result = await invokeMutation(pool, f.ctx, { seasonId: "s1" });
+  assert.equal(result.canAdd, false);
+  assert.deepEqual(
+    result.players.map((p) => p.playerId),
+    ["free1"],
+  );
+  await assert.rejects(
+    invokeMutation(addPlayer, f.ctx, { seasonId: "s1", playerId: "free1" }),
+    /Yahoo Fantasy/,
+  );
+  assert.equal(f.get("free1")?.ownerId, null);
+});
+
+void test("waiver pool returns only active unrostered players and addPlayer assigns to viewer team", async (t) => {
+  t.mock.method(marketPolicy, "usesYahoo", () => false);
   const f = setup();
   const initial = await invokeMutation(pool, f.ctx, { seasonId: "s1" });
   assert.equal(initial.canAdd, true);
@@ -103,7 +120,8 @@ void test("waiver pool returns only active unrostered players and addPlayer assi
   );
 });
 
-void test("inactive franchises cannot browse or claim waiver players", async () => {
+void test("inactive franchises cannot browse or claim waiver players", async (t) => {
+  t.mock.method(marketPolicy, "usesYahoo", () => false);
   const f = setup();
   f.put("franchises", "fa", { ownerId: "a", isActive: false });
   await assert.rejects(
@@ -116,7 +134,8 @@ void test("inactive franchises cannot browse or claim waiver players", async () 
   );
 });
 
-void test("waivers reject inactive, NHL-only and out-of-window seasons even with a team", async () => {
+void test("waivers reject inactive, NHL-only and out-of-window seasons even with a team", async (t) => {
+  t.mock.method(marketPolicy, "usesYahoo", () => false);
   for (const change of [
     { isActive: false },
     { nhlOnly: true },

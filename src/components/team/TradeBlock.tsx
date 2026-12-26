@@ -567,13 +567,13 @@ export function TradeListingRows({
                     {!own && onTrade && (
                       <button
                         type="button"
-                        title={"Start trade for " + row.fullName}
-                        aria-label={"Start trade for " + row.fullName}
+                        title={"Preview trade for " + row.fullName}
+                        aria-label={"Preview trade for " + row.fullName}
                         onClick={() => onTrade(row)}
                         className="shadow-xs inline-flex size-8 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 transition-colors hover:border-slate-900 hover:bg-slate-900 hover:text-white sm:h-8 sm:w-auto sm:px-2.5"
                       >
                         <ArrowLeftRight size={14} aria-hidden="true" />
-                        <span className="hidden sm:inline">Trade</span>
+                        <span className="hidden sm:inline">Preview</span>
                       </button>
                     )}
                   </div>
