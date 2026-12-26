@@ -164,13 +164,11 @@ export function postseason(
   const reference = normalizeDateOnlyValue(today);
   if (!reference || !endDate || endDate >= reference)
     return { ...unknown, label: "Pending" };
-  if (!stats || !(stats.overallRk > 0) || Number(season.year) === 2020)
-    return { ...unknown, label: "No result recorded" };
+  const inTop = (rank: number | null | undefined, limit: number) =>
+    rank != null && Number.isInteger(rank) && rank > 0 && rank <= limit;
   const qualified = conference
-    ? (stats.conferenceRk > 0 && stats.conferenceRk <= 3) ||
-      stats.wildcardRk === 1 ||
-      stats.wildcardRk === 2
-    : stats.overallRk <= 8;
+    ? inTop(stats?.conferenceRk, 3) || inTop(stats?.wildcardRk, 2)
+    : inTop(stats?.overallRk, 8);
   return {
     ...unknown,
     qualified,

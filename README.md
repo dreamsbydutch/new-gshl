@@ -144,7 +144,8 @@ new season.
 
 Row colors prioritize Cup wins, finals, the Presidents' Trophy and conference
 titles in that order. Trophies under the year show each award won. A silver medal marks the Cup runner-up. Cup wins include archived awards. When game results are missing, final standings determine whether a team
-qualified (Qualified\*) or missed the playoffs (DNP). Trophies lists awards by season.
+qualified (Qualified\*), including the top eight in 2019-20. Completed seasons
+without evidence of a berth show DNP. Trophies lists awards by season.
 Matchups lists active and former opponents, including owners with no recorded
 games. Search by owner or team and select opponents to compare records.
 Use More filters for seasons, individual rounds, venues and results.
