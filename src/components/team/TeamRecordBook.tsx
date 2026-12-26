@@ -101,6 +101,7 @@ function getSeasonTypeLabel(seasonType: SeasonTypeValue): string {
 }
 
 function SortableHead({
+  iconAward,
   activeSort,
   align = "right",
   className,
@@ -141,7 +142,15 @@ function SortableHead({
           isActive ? `, currently ${ariaSort}` : ""
         }`}
       >
-        <span>{label}</span>
+        {iconAward ? (
+          <AwardColumnHeading
+            iconAward={iconAward}
+            label={label}
+            title={title ?? label}
+          />
+        ) : (
+          <span>{label}</span>
+        )}
         {isActive ? (
           activeSort.direction === "asc" ? (
             <ArrowUp className="h-3 w-3" aria-hidden="true" />
@@ -435,40 +444,24 @@ function PlayerHistoryTable({
               title={column.title}
             />
           ))}
-          <th
-            scope="col"
-            className="w-14 px-1 text-center text-xs font-normal text-gray-200"
+          <SortableHead
+            activeSort={sort}
+            sortKey="cupCount"
+            onSort={onSort}
+            iconAward={AwardsList.GSHL_CUP}
+            label="Cups"
             title="GSHL Cups won with this team"
-          >
-            <AwardColumnHeading
-              iconAward={AwardsList.GSHL_CUP}
-              label="Cups"
-              title="GSHL Cups won with this team"
+          />
+          {[...allStarColumns, ...trophyColumns].map((column) => (
+            <SortableHead
+              key={column.award}
+              activeSort={sort}
+              onSort={onSort}
+              sortKey={column.award}
+              label={column.label}
+              title={column.title}
+              iconAward={"iconAward" in column ? column.iconAward : undefined}
             />
-          </th>
-          {allStarColumns.map((column) => (
-            <th
-              scope="col"
-              key={column.award}
-              className="w-14 px-1 text-center text-xs font-normal text-gray-200"
-              title={column.title}
-            >
-              <AwardColumnHeading label={column.label} title={column.title} />
-            </th>
-          ))}
-          {trophyColumns.map((column) => (
-            <th
-              scope="col"
-              key={column.award}
-              className="w-16 px-1 text-center text-xs font-normal text-gray-200"
-              title={column.title}
-            >
-              <AwardColumnHeading
-                iconAward={column.iconAward}
-                label={column.label}
-                title={column.title}
-              />
-            </th>
           ))}
         </tr>
       </thead>

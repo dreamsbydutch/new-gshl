@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  isRecordBookAwardKey,
+  getRecordBookVisibleAwards,
+} from "@gshl-utils/features/team-record-book";
 import { useCallback, useMemo, useState } from "react";
 import type {
   RecordBookGroup,
@@ -66,15 +70,6 @@ export function useTeamRecordBookView(
   const [requestedSort, setSort] = useState<RecordBookSortState>(() =>
     getDefaultSort("skater"),
   );
-
-  const sort = useMemo(() => {
-    if (
-      (view === "career" && requestedSort.key === "seasonYear") ||
-      (view === "season" && requestedSort.key === "seasonCount")
-    )
-      return getDefaultSort(group);
-    return requestedSort;
-  }, [group, requestedSort, view]);
 
   const playersById = useMemo(
     () => new Map(players.map((player) => [String(player.id), player])),
@@ -165,6 +160,19 @@ export function useTeamRecordBookView(
   const selectedSeasonType = seasonTypes.includes(seasonType)
     ? seasonType
     : (seasonTypes[0] ?? SeasonType.REGULAR_SEASON);
+  const sort = useMemo(() => {
+    if (
+      (isRecordBookAwardKey(requestedSort.key) &&
+        !getRecordBookVisibleAwards(group, selectedSeasonType).includes(
+          requestedSort.key,
+        )) ||
+      (view === "career" && requestedSort.key === "seasonYear") ||
+      (view === "season" && requestedSort.key === "seasonCount")
+    )
+      return getDefaultSort(group);
+    return requestedSort;
+  }, [group, requestedSort, view, selectedSeasonType]);
+
   const columns =
     group === "goalie"
       ? RECORD_BOOK_GOALIE_COLUMNS

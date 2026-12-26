@@ -632,3 +632,50 @@ void test("derived history points distinguish zero from unavailable goals and as
     );
   }
 });
+
+void test("award sorting ranks actual trophy counts, Cups and All-Stars with missing awards as zero", () => {
+  const splits = [seasonSplitRow()];
+  const { seasonRows, careerRows } = buildRecordBookPlayerRows({
+    awardRows: [],
+    careerSplits: splits,
+    seasonSplits: splits,
+    nhlTeamsByAbbr: new Map(),
+    playersById: new Map(),
+    ownerTeamIds: new Set(["owner-a-team-1"]),
+    seasonsById: new Map(),
+  });
+  for (const row of [seasonRows[0]!, careerRows[0]!]) {
+    const rows = [
+      {
+        ...row,
+        playerName: "Z",
+        cupCount: 1,
+        awardCounts: { [AwardsList.CROSBY]: 2 },
+      },
+      {
+        ...row,
+        playerName: "B",
+        cupCount: 3,
+        awardCounts: { [AwardsList.FIRST_AS]: 1 },
+      },
+      {
+        ...row,
+        playerName: "A",
+        cupCount: 0,
+        awardCounts: { [AwardsList.CROSBY]: 2 },
+      },
+    ];
+    const names = (
+      key: AwardsListType | "cupCount",
+      direction: "asc" | "desc" = "desc",
+    ) =>
+      sortRecordBookPlayerRows(rows, { key, direction }).map(
+        (r) => r.playerName,
+      );
+    assert.deepEqual(names(AwardsList.CROSBY), ["A", "Z", "B"]);
+    assert.deepEqual(names(AwardsList.CROSBY, "asc"), ["B", "A", "Z"]);
+    assert.deepEqual(names(AwardsList.FIRST_AS), ["B", "A", "Z"]);
+    assert.deepEqual(names("cupCount"), ["B", "Z", "A"]);
+    assert.equal(rows[0]?.playerName, "Z");
+  }
+});

@@ -115,4 +115,6 @@ remove opponents while keeping the other filters.
 
 Records opens on All seasons, ranking individual player seasons for the
 selected owner by points for skaters and wins for goalies. Choose a year to
-narrow the table or Career to load cumulative totals.
+narrow the table. Career sums the same season records by player and stage,
+recalculating goalie rates from totals. Cup, All-Star and trophy columns sort
+by count.

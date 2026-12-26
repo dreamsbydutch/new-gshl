@@ -1,6 +1,5 @@
 "use client";
 import {
-  useCareerSplits,
   usePlayerSplitsByTeams,
   usePlayerTotalsByPlayers,
 } from "../main/usePlayerStats";
@@ -29,14 +28,11 @@ export function useRecordBookPlayers(
   );
   const teamIds = teams.map((t) => t.id);
   const splits = usePlayerSplitsByTeams({ teamIds });
-  const career = useCareerSplits({ teamIds, enabled: view === "career" });
   const nhl = useNHLTeams();
   const awards = usePlayerAwards({ seasonId });
   const cups = useTeamAwards({ seasonId, award: AwardsList.GSHL_CUP });
-  const ready = !splits.isLoading && !career.isLoading && !splits.error;
-  const ids = new Set(
-    [...splits.data, ...career.data].map((row) => row.playerId),
-  );
+  const ready = !splits.isLoading && !splits.error;
+  const ids = new Set(splits.data.map((row) => row.playerId));
   const profiles = usePlayersByIds([...ids], ready);
   const winners = recordBookAwardPlayerIds(
     awards.data,
@@ -58,7 +54,7 @@ export function useRecordBookPlayers(
       allTeams: teams,
       seasons,
       seasonSplits: splits.data,
-      careerSplits: career.data,
+      careerSplits: view === "career" ? splits.data : [],
       nhlTeams: nhl.data,
       playerAwards: awards.data,
       teamAwards: cups.data,

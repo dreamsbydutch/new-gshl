@@ -177,7 +177,10 @@ export type RecordBookPlayerSortKey =
   | "seasonYear"
   | "seasonCount"
   | RecordBookStatKey;
-export type RecordBookSortKey = RecordBookPlayerSortKey;
+export type RecordBookSortKey =
+  | RecordBookPlayerSortKey
+  | "cupCount"
+  | AwardsList;
 
 export interface RecordBookSortState {
   key: RecordBookSortKey;
@@ -258,6 +261,7 @@ export interface RecordBookToolbarProps {
 }
 
 export interface RecordBookSortableHeadProps {
+  iconAward?: AwardsList;
   activeSort: RecordBookSortState;
   align?: "left" | "right";
   className?: string;

@@ -407,9 +407,7 @@ void test("one year of player records skips career splits and limits profiles an
 
 for (const view of ["season", "career"] as const) {
   void test(
-    "all years in " +
-      view +
-      " view only request career splits for career totals",
+    "all years in " + view + " view use only owner season splits",
     (t) => {
       const h = mount(t, () =>
         useRecordBookPlayers(
@@ -422,9 +420,14 @@ for (const view of ["season", "career"] as const) {
           view,
         ),
       );
-      assert.equal(
-        h.subscriptions.has("frontend:careerSplitsByTeams"),
-        view === "career",
+      assert.equal(h.subscriptions.has("frontend:careerSplitsByTeams"), false);
+      h.publish("frontend:playerSplitStats", [
+        { playerId: "player", gshlTeamId: "a" },
+      ]);
+      assert.ok(h.current.data.seasonSplits.length);
+      assert.deepEqual(
+        h.current.data.careerSplits,
+        view === "career" ? h.current.data.seasonSplits : [],
       );
       assert.deepEqual(
         h.current.data.allTeams.map((team) => team.id),
