@@ -50,7 +50,7 @@ export async function loadFantasyForecastSource(
                   { property: "playerId", direction: "ASC" },
                 ],
           ),
-          cayenneExp: `seasonId>=${first} and seasonId<=${last} and gameTypeId=2`,
+          cayenneExp: `gameTypeId=2 and seasonId<=${last} and seasonId>=${first}`,
         });
         const url = `https://api.nhle.com/stats/rest/en/${kind}/${name}?${params}`;
         const bytes = await cache.bytes(url);

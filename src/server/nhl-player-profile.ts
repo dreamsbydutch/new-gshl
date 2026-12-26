@@ -7,7 +7,12 @@ import { z } from "zod";
 
 const teamsSchema = z.object({
   data: z.array(
-    z.object({ id: z.number(), fullName: z.string(), triCode: z.string() }),
+    z.object({
+      id: z.number(),
+      franchiseId: z.number().nullable().optional(),
+      fullName: z.string(),
+      triCode: z.string(),
+    }),
   ),
 });
 
@@ -35,131 +40,125 @@ export async function getNhlPlayerProfile(
     await response.json(),
     teams?.success ? teams.data.data : [],
   );
-  if (includeStats && profile.position !== "G") {
-    const reports = await Promise.all(
-      [2, 3].map(async (phase) => {
-        try {
-          const params = new URLSearchParams({
-            isAggregate: "false",
-            isGame: "false",
-            limit: "100",
-            cayenneExp: `playerId=${playerId} and gameTypeId=${phase}`,
-          });
-          const response = await fetch(
-            `https://api.nhle.com/stats/rest/en/skater/realtime?${params}`,
-            {
-              next: { revalidate: NHL_PLAYER_REFRESH_SECONDS },
-              signal: AbortSignal.timeout(10000),
-            },
-          );
-          if (!response.ok) return [];
-          const result = z
-            .object({
-              data: z.array(
-                z.object({
-                  seasonId: z.number(),
-                  teamAbbrevs: z.string(),
-                  hits: z.number().nullish(),
-                  blockedShots: z.number().nullish(),
-                }),
-              ),
-            })
-            .safeParse(await response.json());
-          return result.success
-            ? result.data.data.map((row) => ({ ...row, phase }))
-            : [];
-        } catch {
-          return [];
-        }
-      }),
-    );
+  if (includeStats && profile.position !== "G" && teams?.success) {
+    const numericPlayerId = Number(playerId);
+    const franchiseByName = new Map<string, number>();
+    for (const team of teams.data.data)
+      if (team.franchiseId != null)
+        franchiseByName.set(team.fullName, team.franchiseId);
+
+    const scopes = new Map<
+      string,
+      { franchiseId: number; phase: number; minSeason: number; maxSeason: number }
+    >();
     for (const row of profile.seasonTotals) {
-      const report = reports
-        .flat()
-        .find(
-          (item) =>
-            item.seasonId === row.season &&
-            item.phase === row.gameTypeId &&
-            row.teamLogo?.endsWith(`/${item.teamAbbrevs}_light.svg`),
-        );
-      if (report) {
-        row.hits = report.hits;
-        row.blockedShots = report.blockedShots;
+      if (row.gameTypeId !== 2 && row.gameTypeId !== 3) continue;
+      const franchiseId = row.teamName?.default
+        ? franchiseByName.get(row.teamName.default)
+        : undefined;
+      if (franchiseId == null) continue;
+      const key = `${franchiseId}:${row.gameTypeId}`;
+      const existing = scopes.get(key);
+      if (existing) {
+        existing.minSeason = Math.min(existing.minSeason, row.season);
+        existing.maxSeason = Math.max(existing.maxSeason, row.season);
+      } else {
+        scopes.set(key, {
+          franchiseId,
+          phase: row.gameTypeId,
+          minSeason: row.season,
+          maxSeason: row.season,
+        });
       }
     }
-    // Reports aggregate traded seasons; filter by team to recover each stint.
-    const splitRequests = new Map<string, { teamId: number; phase: number }>();
-    for (const row of profile.seasonTotals) {
-      const aggregate = reports
-        .flat()
-        .find(
-          (item) =>
-            item.seasonId === row.season &&
-            item.phase === row.gameTypeId &&
-            item.teamAbbrevs.includes(","),
-        );
-      const team = teams?.success
-        ? teams.data.data.find(
-            (team) => team.fullName === row.teamName?.default,
-          )
-        : undefined;
-      if (aggregate && team)
-        splitRequests.set(`${team.id}:${row.gameTypeId}`, {
-          teamId: team.id,
-          phase: row.gameTypeId,
-        });
-    }
-    await Promise.all(
-      [...splitRequests.values()].map(async ({ teamId, phase }) => {
-        try {
-          const params = new URLSearchParams({
-            isAggregate: "false",
-            isGame: "false",
-            limit: "100",
-            cayenneExp: `playerId=${playerId} and gameTypeId=${phase} and teamId=${teamId}`,
-          });
-          const response = await fetch(
-            `https://api.nhle.com/stats/rest/en/skater/realtime?${params}`,
-            {
-              next: { revalidate: NHL_PLAYER_REFRESH_SECONDS },
-              signal: AbortSignal.timeout(10000),
-            },
+
+    const pageSchema = z.object({
+      total: z.number().int().nonnegative().optional(),
+      data: z.array(
+        z.object({
+          playerId: z.number(),
+          seasonId: z.number(),
+          hits: z.number().nullish(),
+          blockedShots: z.number().nullish(),
+        }),
+      ),
+    });
+
+    const readPage = async (
+      franchiseId: number,
+      phase: number,
+      minSeason: number,
+      maxSeason: number,
+      start: number,
+    ) => {
+      const params = new URLSearchParams({
+        isAggregate: "false",
+        isGame: "false",
+        start: String(start),
+        limit: "100",
+        sort: JSON.stringify([
+          { property: "playerId", direction: "ASC" },
+          { property: "seasonId", direction: "ASC" },
+        ]),
+        cayenneExp: `franchiseId=${franchiseId} and gameTypeId=${phase} and seasonId<=${maxSeason} and seasonId>=${minSeason}`,
+      });
+      const response = await fetch(
+        `https://api.nhle.com/stats/rest/en/skater/realtime?${params}`,
+        {
+          next: { revalidate: NHL_PLAYER_REFRESH_SECONDS },
+          signal: AbortSignal.timeout(10000),
+        },
+      );
+      if (!response.ok) return null;
+      const parsed = pageSchema.safeParse(await response.json());
+      return parsed.success ? parsed.data : null;
+    };
+
+    const statsByScopeSeason = new Map<
+      string,
+      { hits?: number | null; blockedShots?: number | null }
+    >();
+    for (const { franchiseId, phase, minSeason, maxSeason } of scopes.values()) {
+      try {
+        for (let start = 0; start < 5000; start += 100) {
+          const page = await readPage(
+            franchiseId,
+            phase,
+            minSeason,
+            maxSeason,
+            start,
           );
-          if (!response.ok) return;
-          const result = z
-            .object({
-              data: z.array(
-                z.object({
-                  seasonId: z.number(),
-                  hits: z.number().nullish(),
-                  blockedShots: z.number().nullish(),
-                }),
-              ),
-            })
-            .safeParse(await response.json());
-          const team = teams?.success
-            ? teams.data.data.find((team) => team.id === teamId)
-            : undefined;
-          if (result.success && team)
-            for (const row of profile.seasonTotals) {
-              if (
-                row.gameTypeId !== phase ||
-                row.teamName?.default !== team.fullName
-              )
-                continue;
-              const detail = result.data.data.find(
-                (item) => item.seasonId === row.season,
+          if (!page) break;
+          for (const row of page.data)
+            if (row.playerId === numericPlayerId)
+              statsByScopeSeason.set(
+                `${franchiseId}:${phase}:${row.seasonId}`,
+                {
+                  hits: row.hits,
+                  blockedShots: row.blockedShots,
+                },
               );
-              if (detail) {
-                row.hits = detail.hits;
-                row.blockedShots = detail.blockedShots;
-              }
-            }
-        } catch {
-          /* Base stats stay usable when supplemental reports are unavailable. */
+          const total = page.total ?? page.data.length;
+          if (start + 100 >= total || !page.data.length) break;
         }
-      }),
-    );
+      } catch {
+        /* Base stats stay usable when supplemental reports are unavailable. */
+      }
+    }
+
+    for (const row of profile.seasonTotals) {
+      const franchiseId = row.teamName?.default
+        ? franchiseByName.get(row.teamName.default)
+        : undefined;
+      if (franchiseId == null) continue;
+      const detail = statsByScopeSeason.get(
+        `${franchiseId}:${row.gameTypeId}:${row.season}`,
+      );
+      if (detail) {
+        row.hits = detail.hits;
+        row.blockedShots = detail.blockedShots;
+      }
+    }
   }
   return profile;
 }

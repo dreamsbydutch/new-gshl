@@ -62,7 +62,7 @@ async function report(
       isAggregate: "false",
       isGame: "false",
       sort: JSON.stringify([{ property: "playerId", direction: "ASC" }]),
-      cayenneExp: `seasonId=${season} and gameTypeId=${gameType}`,
+      cayenneExp: `gameTypeId=${gameType} and seasonId<=${season} and seasonId>=${season}`,
     });
     const page = parseNhlReportPage(
       await requestJson(
