@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { AWARD_CATALOG_BY_KEY } from "@gshl-lib/config/awards";
 import {
   useSeasonCaptain,
-  useCaptainEligibility,
+  useCaptainSelection,
 } from "@gshl-hooks/features/useSeasonCaptain";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
@@ -14,7 +13,7 @@ import type {
   Season,
   SeasonCaptainCandidate,
   SeasonCaptainProfile,
-  TeamSeasonsHistoryProps,
+  TeamHistoryScopeProps,
 } from "@gshl-types";
 import { formatRank } from "@gshl-utils";
 import { TableViewport } from "@gshl-ui";
@@ -89,64 +88,42 @@ function CaptainName({ captain }: { captain: SeasonCaptainProfile }) {
   );
 }
 
-// Check the next candidate only if a transaction rules out the leader,
-// releasing rejected candidates' transaction subscriptions as we advance.
-function CheckCaptain({
+function SeasonCaptain({ teamId, season }: { teamId: string; season: Season }) {
+  const { captain, candidates, loading } = useSeasonCaptain(teamId, season);
+  if (captain) return <CaptainName captain={captain} />;
+  if (loading) return "…";
+  // Restart only when the order or the evidence for eligibility changes.
+  const key = candidates.map((c) => [c.id, c.last, c.adds].join(":")).join("|");
+  return (
+    <CaptainSelection
+      key={`${teamId}:${season.id}:${key}`}
+      teamId={teamId}
+      seasonId={season.id}
+      candidates={candidates}
+    />
+  );
+}
+
+function CaptainSelection({
   teamId,
   seasonId,
-  candidate,
-  onReject,
+  candidates,
 }: {
   teamId: string;
   seasonId: string;
-  candidate: SeasonCaptainCandidate;
-  onReject: () => void;
+  candidates: SeasonCaptainCandidate[];
 }) {
-  const { eligible, loading, failed } = useCaptainEligibility(
+  const { captain, loading } = useCaptainSelection(
     teamId,
     seasonId,
-    candidate,
+    candidates,
   );
-  useEffect(() => {
-    if (!loading && !failed && !eligible) onReject();
-  }, [eligible, failed, loading, onReject]);
   if (loading) return "…";
-  if (failed) return "—";
-  return eligible ? <CaptainName captain={candidate} /> : "…";
+  return captain ? <CaptainName captain={captain} /> : "—";
 }
 
-function SeasonCaptain({ teamId, season }: { teamId: string; season: Season }) {
-  const { captain, candidates, loading } = useSeasonCaptain(teamId, season);
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    setIndex(0);
-  }, [candidates, teamId, season.id]);
-  if (captain) return <CaptainName captain={captain} />;
-  if (loading) return "…";
-  const candidate = candidates[index];
-  return candidate ? (
-    <CheckCaptain
-      key={candidate.id}
-      teamId={teamId}
-      seasonId={season.id}
-      candidate={candidate}
-      onReject={() => setIndex((current) => current + 1)}
-    />
-  ) : (
-    "—"
-  );
-}
-
-export function TeamSeasonsHistory({
-  currentTeam,
-  allTeams,
-  seasons,
-}: TeamSeasonsHistoryProps) {
-  const { rows, totals, isLoading } = useOwnerSeasons(
-    currentTeam,
-    allTeams,
-    seasons,
-  );
+export function TeamSeasonsHistory(props: TeamHistoryScopeProps) {
+  const { rows, totals, isLoading } = useOwnerSeasons(props);
   if (isLoading) {
     return <p className="py-3 text-xs text-slate-500">Loading seasons...</p>;
   }

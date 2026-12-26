@@ -2,6 +2,7 @@ import {
   AWARD_CATALOG_BY_KEY,
   AWARD_GROUP_ORDER,
   getTeamAwardTeam,
+  isOwnerAward,
 } from "@gshl-lib/config/awards";
 import type {
   AwardCatalogEntry,
@@ -139,11 +140,7 @@ export function buildTrophyCaseData({
       .map((team) => String(team.id)),
   );
   const cards = teamAwards
-    .filter(
-      (award) =>
-        String(award.ownerId) === ownerId ||
-        ownerTeamIds.has(String(award.teamId ?? "")),
-    )
+    .filter((award) => isOwnerAward(award, ownerId, ownerTeamIds))
     .map((award) => {
       const catalog = AWARD_CATALOG_BY_KEY.get(award.award);
       if (!catalog) return null;

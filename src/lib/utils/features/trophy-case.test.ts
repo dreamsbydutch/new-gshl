@@ -129,3 +129,25 @@ void test("abbreviated year ranges join only consecutive years", () => {
   assert.equal(formatYearRanges([2021], true), "'21");
   assert.equal(formatYearRanges([], true), "");
 });
+
+void test("legacy team awards fall back to team ID only without a recorded owner", () => {
+  const cup = {
+    ...award("legacy", "season-3", AwardsList.GSHL_CUP),
+    ownerId: "",
+    teamId: currentTeam.id,
+  };
+  const result = buildTrophyCaseData({
+    teamAwards: [
+      cup,
+      { ...cup, id: "conflict", ownerId: "other" },
+      { ...cup, id: "unrelated", teamId: "other" },
+    ],
+    allTeams: [currentTeam],
+    currentTeam,
+    seasons: [season("season-3", 2024)],
+  });
+  assert.deepEqual(
+    result.awardSections.map((section) => section.winnerLabel),
+    ["1-time winner"],
+  );
+});

@@ -150,20 +150,20 @@ export function usePlayerSplitsByTeams(
     [enabled, uniqueTeamIds],
   );
   const results = useQueries(queries);
-  const values = Object.values(results);
-  const error = values.find((value): value is Error => value instanceof Error);
+  return useMemo(() => {
+    const values = Object.values(results);
+    const error = values.find(
+      (value): value is Error => value instanceof Error,
+    );
 
-  return {
-    data: values.flatMap((value) =>
-      Array.isArray(value) ? (value as unknown as PlayerSplitStatLine[]) : [],
-    ),
-    isLoading:
-      enabled &&
-      uniqueTeamIds.length > 0 &&
-      (values.length !== uniqueTeamIds.length ||
-        values.some((value) => value === undefined)),
-    error: error ?? null,
-  };
+    return {
+      data: values.flatMap((value) =>
+        Array.isArray(value) ? (value as unknown as PlayerSplitStatLine[]) : [],
+      ),
+      isLoading: values.includes(undefined),
+      error: error ?? null,
+    };
+  }, [results]);
 }
 
 export function usePlayerTotalsByPlayers(playerIds: string[], enabled = true) {

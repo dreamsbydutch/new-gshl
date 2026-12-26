@@ -143,7 +143,11 @@ snapshot to archive its final selections and update the NHL letters for the
 new season.
 
 Row colors prioritize Cup wins, finals, the Presidents' Trophy and conference
-titles in that order. Trophies under the year show each award won. A silver medal marks the Cup runner-up. Cup wins include archived awards. When game results are missing, final standings determine whether a team
+titles in that order. Trophies under the year show each award won. A silver
+medal marks a confirmed Cup final loss.
+Seasons, Records and Trophies use the recorded award owner, falling back to
+the historical team only when the award has no owner. Cup wins include archived
+awards. When game results are missing, final standings determine whether a team
 qualified (Qualified\*), including the top eight in 2019-20. Completed seasons
 without evidence of a berth show DNP. Trophies lists awards by season.
 Matchups lists active and former opponents, including owners with no recorded

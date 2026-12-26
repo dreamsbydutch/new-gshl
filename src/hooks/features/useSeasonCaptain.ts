@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { usePlayerSplitsByTeams } from "../main/usePlayerStats";
 import { usePlayersByIds } from "../main/usePlayer";
 import { usePlayerTransactions } from "../main/usePlayerHistory";
@@ -55,17 +55,24 @@ export function useSeasonCaptain(teamId: string, season: Season) {
   };
 }
 
-export function useCaptainEligibility(
+export function useCaptainSelection(
   teamId: string,
   seasonId: string,
-  candidate: SeasonCaptainCandidate,
+  candidates: SeasonCaptainCandidate[],
 ) {
-  const seasonIds = useMemo(() => [seasonId], [seasonId]);
-  const result = usePlayerTransactions(candidate.id, seasonIds);
+  const [index, setIndex] = useState(0);
+  const candidate = candidates[index];
+  const result = usePlayerTransactions(
+    candidate?.id ?? "",
+    candidate ? [seasonId] : EMPTY_IDS,
+  );
   const moves = result?.moves[seasonId];
-  return {
-    loading: !result || result.loading,
-    failed: result?.failed,
-    eligible: moves && eligibleCaptain(teamId, moves, candidate),
-  };
+  const rejected = Boolean(
+    candidate && moves && !eligibleCaptain(teamId, moves, candidate),
+  );
+  useEffect(() => {
+    if (rejected) setIndex(index + 1);
+  }, [index, rejected]);
+  const loading = Boolean(candidate && (!result || result.loading || rejected));
+  return { loading, captain: !loading && moves ? candidate : undefined };
 }

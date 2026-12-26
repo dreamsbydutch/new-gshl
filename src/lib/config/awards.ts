@@ -198,6 +198,17 @@ export function getTeamAwardOwnerId(award: TeamAward): string {
   return String(award.ownerId ?? "");
 }
 
+export function isOwnerAward(
+  award: TeamAward,
+  ownerId: string | null | undefined,
+  teamIds: ReadonlySet<string>,
+) {
+  const winner = getTeamAwardOwnerId(award);
+  return winner
+    ? winner === ownerId
+    : Boolean(award.teamId && teamIds.has(award.teamId));
+}
+
 export function getTeamAwardTeam(
   award: TeamAward,
   teams: readonly GSHLTeam[],
