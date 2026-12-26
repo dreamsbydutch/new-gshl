@@ -263,7 +263,6 @@ export interface RecordBookToolbarProps {
 export interface RecordBookSortableHeadProps {
   iconAward?: AwardsList;
   activeSort: RecordBookSortState;
-  align?: "left" | "right";
   className?: string;
   label: string;
   onSort: (key: RecordBookSortKey) => void;

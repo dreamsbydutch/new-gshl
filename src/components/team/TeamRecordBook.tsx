@@ -103,13 +103,13 @@ function getSeasonTypeLabel(seasonType: SeasonTypeValue): string {
 function SortableHead({
   iconAward,
   activeSort,
-  align = "right",
   className,
   label,
   onSort,
   sortKey,
   title,
 }: RecordBookSortableHeadProps) {
+  const isPlayer = sortKey === "playerName";
   const isActive = activeSort.key === sortKey;
   const ariaSort = isActive
     ? activeSort.direction === "asc"
@@ -124,7 +124,7 @@ function SortableHead({
       aria-sort={ariaSort}
       className={cn(
         "whitespace-nowrap px-1 text-xs font-normal text-gray-200",
-        align === "left" ? "text-left" : "text-right",
+        isPlayer ? "text-left" : "text-center",
         className,
       )}
       title={title}
@@ -134,7 +134,7 @@ function SortableHead({
         onClick={() => onSort(sortKey)}
         className={cn(
           "flex min-h-9 w-full items-center rounded px-1 py-1 hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
-          align === "left" ? "justify-start" : "justify-end",
+          isPlayer ? "justify-start" : "justify-center",
           isActive && "font-semibold text-white",
         )}
         title={title ? `Sort by ${title}` : `Sort by ${label}`}
@@ -380,7 +380,7 @@ function PlayerHistoryTable({
     columns.length + allStarColumns.length + trophyColumns.length + 5;
 
   return (
-    <table className="mx-auto min-w-max border-collapse whitespace-nowrap text-xs">
+    <table className="mx-auto min-w-max border-collapse whitespace-nowrap text-center text-xs">
       <caption className="sr-only">
         {view === "career" ? "Career" : "Season-by-season"} player records,
         including complete statistics and honors
@@ -389,7 +389,6 @@ function PlayerHistoryTable({
         <tr className="bg-gray-800 text-gray-200">
           <SortableHead
             activeSort={sort}
-            align="left"
             className="sticky left-0 z-30 w-28 min-w-28 max-w-28 bg-gray-800 px-2 lg:w-auto lg:max-w-none"
             label="Player"
             onSort={onSort}
@@ -398,7 +397,6 @@ function PlayerHistoryTable({
           {hasSeasonColumn ? (
             <SortableHead
               activeSort={sort}
-              align="left"
               className="bg-gray-800 px-2"
               label="Season"
               onSort={onSort}
@@ -407,7 +405,6 @@ function PlayerHistoryTable({
           ) : null}
           <SortableHead
             activeSort={sort}
-            align="left"
             className="w-12 sm:w-16"
             label="Pos"
             onSort={onSort}
@@ -489,14 +486,14 @@ function PlayerHistoryTable({
               {hasSeasonColumn ? (
                 <td className="px-2 py-1 tabular-nums">{row.yearsLabel}</td>
               ) : null}
-              <td className="w-16 whitespace-nowrap px-2 py-1 text-left text-slate-500">
+              <td className="w-16 whitespace-nowrap px-2 py-1 text-slate-500">
                 {row.positions || "—"}
               </td>
               <td className="px-2 py-1">
                 <NHLLogoList teams={row.nhlTeams} size={16} />
               </td>
               {!hasSeasonColumn ? (
-                <td className="whitespace-nowrap px-2 py-1 text-right tabular-nums text-slate-600">
+                <td className="whitespace-nowrap px-2 py-1 tabular-nums text-slate-600">
                   <span className="font-semibold text-slate-900">
                     {row.seasonCount || "—"}
                   </span>
@@ -511,7 +508,7 @@ function PlayerHistoryTable({
                 <td
                   data-stat-group={statGroup(column.key)}
                   key={`${row.id}-${column.key}`}
-                  className="whitespace-nowrap px-2 py-1 text-right tabular-nums text-slate-700"
+                  className="whitespace-nowrap px-2 py-1 tabular-nums text-slate-700"
                 >
                   {formatRecordBookStat(row, column)}
                 </td>
