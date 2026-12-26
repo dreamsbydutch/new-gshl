@@ -8,7 +8,7 @@ import { usePlayersByIds } from "../main/usePlayer";
 import { usePlayerAwards } from "../main/usePlayerAward";
 import { useTeamAwards } from "../main/useTeamAward";
 import { useNHLTeams } from "../main/useTeam";
-import type { TeamRecordBookProps } from "@gshl-types";
+import type { RecordBookView, TeamRecordBookProps } from "@gshl-types";
 import { recordBookAwardPlayerIds } from "@gshl-utils/features/team-record-book";
 import { AwardsList } from "@gshl-utils";
 
@@ -18,7 +18,8 @@ export function useRecordBookPlayers(
     currentTeam,
     seasons,
   }: Pick<TeamRecordBookProps, "currentTeam" | "allTeams" | "seasons">,
-  seasonId?: string,
+  seasonId: string | undefined,
+  view: RecordBookView,
 ) {
   const teams = allTeams.filter(
     (t) =>
@@ -28,7 +29,7 @@ export function useRecordBookPlayers(
   );
   const teamIds = teams.map((t) => t.id);
   const splits = usePlayerSplitsByTeams({ teamIds });
-  const career = useCareerSplits({ teamIds, enabled: !seasonId });
+  const career = useCareerSplits({ teamIds, enabled: view === "career" });
   const nhl = useNHLTeams();
   const awards = usePlayerAwards({ seasonId });
   const cups = useTeamAwards({ seasonId, award: AwardsList.GSHL_CUP });

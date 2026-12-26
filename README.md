@@ -113,7 +113,6 @@ Games can match any choice in a group and must match every active group.
 Counts reflect the other filters. Select head-to-head records to add or
 remove opponents while keeping the other filters.
 
-Records opens with individual skater and goalie stats for the owner's latest
-started season. Select a category leader to rank players in the table. Choose
-All seasons to load career totals and compare individual seasons. Leaders
-follow the player search and competition filters. Tied players share the lead.
+Records shows a sortable player table. Season opens on the owner's latest
+started season. Choose All seasons to compare individual player seasons or
+Career to load cumulative totals. Only Career requests career splits.

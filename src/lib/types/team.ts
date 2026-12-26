@@ -243,13 +243,14 @@ export interface BuildRecordBookAwardRowsOptions {
 }
 
 export interface RecordBookToolbarProps {
-  singleSeason?: boolean;
+  seasons: TeamRecordBookProps["seasons"];
+  season: string;
+  onSeasonChange: (season: string) => void;
   group: RecordBookGroup;
   onGroupChange: (group: RecordBookGroup) => void;
   onQueryChange: (query: string) => void;
   onSeasonTypeChange: (seasonType: SeasonType) => void;
   onViewChange: (view: RecordBookView) => void;
-  playerCount: number;
   query: string;
   seasonType: SeasonType;
   seasonTypes: SeasonType[];
@@ -282,12 +283,10 @@ export interface UseTeamRecordBookViewResult {
   onGroupChange: (group: RecordBookGroup) => void;
   onSeasonTypeChange: (seasonType: SeasonType) => void;
   onSort: (key: RecordBookSortKey) => void;
-  onViewChange: (view: RecordBookView) => void;
   playerRows: RecordBookPlayerRow[];
   query: string;
   seasonType: SeasonType;
   seasonTypes: SeasonType[];
   setQuery: (query: string) => void;
   sort: RecordBookSortState;
-  view: RecordBookView;
 }

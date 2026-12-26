@@ -386,6 +386,7 @@ void test("one year of player records skips career splits and limits profiles an
         seasons: recordSeasons,
       },
       "second",
+      "season",
     ),
   );
   assert.equal(h.subscriptions.has("frontend:careerSplitsByTeams"), false);
@@ -403,3 +404,32 @@ void test("one year of player records skips career splits and limits profiles an
   assert.equal(h.subscriptions.has("frontend:playersByIds"), true);
   assert.equal(h.subscriptions.has("frontend:players"), false);
 });
+
+for (const view of ["season", "career"] as const) {
+  void test(
+    "all years in " +
+      view +
+      " view only request career splits for career totals",
+    (t) => {
+      const h = mount(t, () =>
+        useRecordBookPlayers(
+          {
+            currentTeam: recordTeams[0]!,
+            allTeams: recordTeams.slice(0, 3),
+            seasons: recordSeasons,
+          },
+          undefined,
+          view,
+        ),
+      );
+      assert.equal(
+        h.subscriptions.has("frontend:careerSplitsByTeams"),
+        view === "career",
+      );
+      assert.deepEqual(
+        h.current.data.allTeams.map((team) => team.id),
+        ["a", "b"],
+      );
+    },
+  );
+}

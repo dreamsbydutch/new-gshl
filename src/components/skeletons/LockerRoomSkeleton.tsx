@@ -180,19 +180,7 @@ export function TeamRecordBookSkeleton() {
   return (
     <section className="pb-4">
       <div className="mx-auto max-w-[96rem]">
-        <div className="mb-3 flex items-baseline justify-between gap-3 px-1">
-          <Skeleton className="h-8 w-40" />
-          <Skeleton className="h-3 w-28" />
-        </div>
         <div className="bg-white">
-          <div className="space-y-3 border-b border-slate-200 p-3 sm:p-4">
-            <div className="flex flex-wrap gap-2">
-              {Array.from({ length: 5 }).map((_, index) => (
-                <Skeleton key={index} className="h-9 w-20 rounded-md" />
-              ))}
-              <Skeleton className="ml-auto h-9 w-44 rounded-md" />
-            </div>
-          </div>
           <TableViewport
             ariaLabel="Loading complete player record-book statistics"
             viewportClassName="rounded-none border-0"

@@ -7,14 +7,12 @@ import type {
   Player,
   PlayerSplitStatLine,
   RecordBookAwardRow,
-  RecordBookStatKey,
   RecordBookStatColumn,
   AwardsList as AwardsListType,
   SeasonType as SeasonTypeValue,
 } from "@gshl-types";
 import { AwardsList, PositionGroup, SeasonType } from "../domain/constants";
 import {
-  playerRecordLeaders,
   buildAllTimeFranchiseRoster,
   buildRecordBookPlayerRows,
   formatRecordBookStat,
@@ -633,34 +631,4 @@ void test("derived history points distinguish zero from unavailable goals and as
       "2",
     );
   }
-});
-
-void test("player records keep shared highs and skip untracked and empty categories", () => {
-  const rows = [
-    { playerName: "Z", P: 12, G: 4, SO: 0 },
-    { playerName: "A", P: 12, G: 6, SO: 0 },
-    {
-      playerName: "B",
-      P: 99,
-      G: 1,
-      W: 8,
-      notCountedStats: new Set<RecordBookStatKey>(["P"]),
-    },
-  ].map((row) => ({ ...row, id: row.playerName }));
-  assert.deepEqual(
-    playerRecordLeaders(rows, "skater").map((r) => [
-      r.key,
-      r.best,
-      r.holders.map((h) => h.playerName),
-    ]),
-    [
-      ["P", 12, ["A", "Z"]],
-      ["G", 6, ["A"]],
-    ],
-  );
-  assert.deepEqual(
-    playerRecordLeaders(rows, "goalie").map((r) => r.key),
-    ["W"],
-  );
-  assert.deepEqual(playerRecordLeaders([], "skater"), []);
 });
