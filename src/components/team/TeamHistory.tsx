@@ -1,7 +1,7 @@
 "use client";
 
 import type { TeamHistoryProps } from "@gshl-types";
-import { useTeamHistoryData, useTeamHistoryRows } from "@gshl-hooks";
+import { useTeamHistoryData } from "@gshl-hooks";
 import { TeamHistorySkeleton } from "@gshl-skeletons";
 import { FilterDropdowns } from "./history/FilterDropdowns";
 import { HistoryMatchupList } from "./history/HistoryMatchupList";
@@ -16,7 +16,6 @@ export function TeamHistoryContainer({ teamInfo }: TeamHistoryProps) {
     winLossRecord,
     isDataReady,
   } = useTeamHistoryData({ teamInfo });
-  const rows = useTeamHistoryRows(schedule);
 
   if (!isDataReady) {
     return <TeamHistorySkeleton />;
@@ -60,7 +59,11 @@ export function TeamHistoryContainer({ teamInfo }: TeamHistoryProps) {
           </button>
         </p>
       ) : (
-        <HistoryMatchupList rows={rows} teams={teams} teamInfo={teamInfo} />
+        <HistoryMatchupList
+          schedule={schedule}
+          teams={teams}
+          teamInfo={teamInfo}
+        />
       )}
     </section>
   );

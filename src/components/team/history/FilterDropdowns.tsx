@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useId, useRef, useState } from "react";
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import type { TeamHistoryFilterDropdownsProps } from "@gshl-types";
-import { MatchupType } from "@gshl-utils";
+import { MatchupType, PLAYOFF_MATCHUP_TYPES } from "@gshl-utils";
 
 const stages = [
   { label: "All games", values: [] as string[] },
@@ -14,11 +14,7 @@ const stages = [
   },
   {
     label: "Playoffs",
-    values: [
-      MatchupType.QUARTER_FINAL,
-      MatchupType.SEMI_FINAL,
-      MatchupType.FINAL,
-    ],
+    values: [...PLAYOFF_MATCHUP_TYPES],
   },
   { label: "Losers tourney", values: [MatchupType.LOSERS_TOURNAMENT] },
 ];

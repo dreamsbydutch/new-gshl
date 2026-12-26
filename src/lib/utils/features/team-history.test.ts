@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type {
-  GSHLTeam,
   TeamHistoryMatchupSummary,
   TeamHistoryTeamSummary,
 } from "@gshl-types";
@@ -13,21 +12,8 @@ import {
   seasonHasStarted,
   postseason,
   historyResult,
-  buildOwnerOptions,
-  parseIdValue,
-  filterTeamHistorySeasons,
-  calculateWinLossRecord,
+  buildHistorySchedule,
 } from "./team-history";
-
-void test("preserves string IDs from history filter values", () => {
-  assert.equal(parseIdValue("2025-26,j57abc123"), "j57abc123");
-  assert.equal(parseIdValue("Jane Owner,k17owner456"), "k17owner456");
-});
-
-void test("returns undefined for an all-history filter value", () => {
-  assert.equal(parseIdValue("All,"), undefined);
-  assert.equal(parseIdValue(""), undefined);
-});
 
 void test("builds opponent options from historical owner teams", () => {
   const matchup: TeamHistoryMatchupSummary = {
@@ -58,15 +44,16 @@ void test("builds opponent options from historical owner teams", () => {
       ownerLastName: "Owner",
     },
   ];
-  const currentTeam = {
-    id: "current-owner-team",
-    ownerId: "owner-1",
-  } as GSHLTeam;
-
-  assert.deepEqual(buildOwnerOptions([matchup], teams, currentTeam), [
-    ["All", ""],
-    ["Rival Owner", "owner-2"],
-  ]);
+  const { groups } = filterOwnerMatchups(
+    [matchup],
+    teams,
+    [],
+    "owner-1",
+    emptyHistoryFilters,
+  );
+  const opponent = groups.find((g) => g.key === "opponent")?.options[0];
+  assert.equal(opponent?.label, "Rival Owner");
+  assert.equal(opponent?.value, "owner-2");
 });
 
 void test("local year selection combines records across selected seasons without mutating history", () => {
@@ -122,32 +109,29 @@ void test("local year selection combines records across selected seasons without
     },
   ];
   const original = structuredClone(games);
+  const record = (...season: string[]) =>
+    filterOwnerMatchups(games, teams, [], "owner", {
+      ...emptyHistoryFilters,
+      season,
+    }).winLossRecord;
+  assert.deepEqual(record("2024"), [1, 0, 0]);
+  assert.deepEqual(record("2024", "2026"), [1, 0, 1]);
+  assert.deepEqual(record(), [1, 1, 1]);
+  assert.deepEqual(record("unknown"), [0, 0, 0]);
   assert.deepEqual(
-    calculateWinLossRecord(
-      filterTeamHistorySeasons(games, ["2024"]),
-      "owner",
-      teams,
-    ),
-    [1, 0, 0],
+    filterOwnerMatchups(games, teams, [], "", emptyHistoryFilters).schedule,
+    [],
   );
+  const schedule = buildHistorySchedule({
+    matchups: games,
+    teams,
+    seasons: [{ id: "2025", year: "2025", name: "2025", categories: [] }],
+    weeks: [{ id: "w3", weekNum: 1, endDate: null }],
+  });
   assert.deepEqual(
-    calculateWinLossRecord(
-      filterTeamHistorySeasons(games, ["2024", "2026"]),
-      "owner",
-      teams,
-    ),
-    [1, 0, 1],
+    schedule.map((g) => g.id),
+    ["two", "three", "one"],
   );
-  assert.deepEqual(
-    calculateWinLossRecord(
-      filterTeamHistorySeasons(games, ["2024", "2025", "2026"]),
-      "owner",
-      teams,
-    ),
-    [1, 1, 1],
-  );
-  assert.deepEqual(filterTeamHistorySeasons(games, []), []);
-  assert.deepEqual(filterTeamHistorySeasons(games, ["unknown"]), []);
   assert.deepEqual(games, original);
 });
 
@@ -231,6 +215,7 @@ void test("future teams are excluded until opening day", () => {
   assert.equal(seasonHasStarted("2027-10-07", "2026-12-25"), false);
   assert.equal(seasonHasStarted("2026-10-07", "2026-10-07"), true);
   assert.equal(seasonHasStarted("", "2026-10-07"), false);
+  assert.equal(seasonHasStarted("2025-01-01", "TBD"), false);
   assert.equal(seasonHasStarted(null, "2026-10-07"), false);
   assert.equal(seasonHasStarted("TBD", "2026-10-07"), false);
 });
@@ -346,6 +331,8 @@ void test("compound filters union choices within groups and intersect groups, in
     ["q", "s"],
   );
   const single = apply({ opponent: ["b"] });
+  assert.deepEqual(single.winLossRecord, [1, 0, 0]);
+  assert.deepEqual(apply({ result: ["Pending"] }).winLossRecord, [0, 0, 0]);
   assert.deepEqual(single.schedule, [game]);
   assert.deepEqual(
     single.groups

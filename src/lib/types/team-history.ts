@@ -39,6 +39,8 @@ export interface UseTeamHistorySummaryOptions {
   enabled?: boolean;
 }
 
+export type HistoryRecord = [wins: number, losses: number, ties: number];
+
 export type HistoryMatchupResult = "Win" | "Loss" | "Tie" | "Pending";
 
 export type SeasonMilestoneKey =

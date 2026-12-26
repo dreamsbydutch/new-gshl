@@ -1,7 +1,8 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
-import { calculateWinLossRecord } from "@gshl-utils";
+
 import {
+  buildHistorySchedule,
   emptyHistoryFilters,
   filterOwnerMatchups,
 } from "@gshl-utils/features/team-history";
@@ -12,7 +13,6 @@ import type {
 } from "@gshl-types";
 import { useTeamHistorySummary } from "@gshl-hooks";
 import { useLockerRoomTeamOptions } from "./useLockerRoomTeamOptions";
-import { useScheduleData } from "./useScheduleData";
 
 export function useTeamHistoryData({
   teamInfo,
@@ -21,22 +21,15 @@ export function useTeamHistoryData({
   const ownerId = teamInfo.ownerId ?? "";
   const { teamOptions, isLoading: catalogLoading } = useLockerRoomTeamOptions();
   const history = useTeamHistorySummary({ ownerId });
-  const { matchups: fullSchedule, seasons, teams, weeks } = history.data;
-  const { data: games } = useScheduleData({
-    ownerID: ownerId,
-    allMatchups: fullSchedule,
-    teams,
-    weeks,
-    seasons,
-  });
-  const { groups, schedule } = useMemo(
+  const { matchups: fullSchedule, seasons, teams } = history.data;
+  const games = useMemo(
+    () => buildHistorySchedule(history.data),
+    [history.data],
+  );
+  const { groups, schedule, winLossRecord } = useMemo(
     () =>
       filterOwnerMatchups(games, teams, seasons, ownerId, filters, teamOptions),
     [games, teams, seasons, ownerId, filters, teamOptions],
-  );
-  const winLossRecord = useMemo(
-    () => calculateWinLossRecord(schedule, ownerId, teams),
-    [schedule, ownerId, teams],
   );
   const select = useCallback(
     (key: HistoryFilterKey, values: string[]) =>
