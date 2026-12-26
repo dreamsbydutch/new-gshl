@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { PlayerSplitStatLine } from "@gshl-types";
 import type { PlayerTransaction } from "@gshl-lib/types/player-history";
-import { captainCandidates, eligibleCaptain } from "./season-captain";
+import {
+  captainBonuses,
+  nextCaptainTenure,
+  captainCandidates,
+  eligibleCaptain,
+} from "./season-captain";
 const players = [
   { id: "one", fullName: "Sidney Crosby" },
   { id: "two", fullName: "Other Skater" },
@@ -70,4 +75,75 @@ void test("a team drop disqualifies even after a return, other clubs' drops do n
     false,
   );
   assert.equal(eligibleCaptain("a", [], { ...candidate, adds: 2 }), false);
+});
+
+void test("returning players earn up to two seasons of credit, with no credit for brief stays or departures", () => {
+  const first = nextCaptainTenure([split("one"), split("two")], new Map());
+  assert.equal(first.get("one"), 1);
+  const second = nextCaptainTenure(
+    [
+      split("one"),
+      split("two", { days: "8" }),
+      split("left", { days: "90", lastRosterDate: "2025-01-10" }),
+    ],
+    first,
+  );
+  assert.deepEqual([...second], [["one", 2]]);
+  const third = nextCaptainTenure([split("one"), split("two")], second);
+  assert.equal(third.get("one"), 2);
+  assert.equal(third.get("two"), 1);
+});
+
+void test("opening-day deals add one or two points without stacking or crediting other owners", () => {
+  const contract = {
+    playerId: "one",
+    ownerId: "owner",
+    contractLength: 3,
+    contractType: ["STANDARD" as const],
+    startDate: "2024-05-01",
+    signingDate: "2024-04-20",
+    expiryDate: "2027-04-19",
+  };
+  const bonus = captainBonuses(
+    new Map([["one", 2]]),
+    [
+      contract,
+      contract,
+      {
+        ...contract,
+        playerId: "two",
+        contractLength: 2,
+        contractType: ["EXTENSION"],
+      },
+      { ...contract, playerId: "other", ownerId: "elsewhere" },
+      { ...contract, playerId: "future", signingDate: "2025-03-01" },
+      { ...contract, playerId: "expired", expiryDate: "2024-04-20" },
+      { ...contract, playerId: "short", contractLength: 1 },
+    ],
+    "owner",
+    "2024-10-01",
+  );
+  assert.deepEqual(bonus, { one: 4, two: 1 });
+});
+
+void test("longevity can break a close race but cannot overwhelm stronger leadership", () => {
+  const players = [
+    { id: "one", fullName: "First Skater" },
+    { id: "two", fullName: "Second Skater" },
+  ];
+  const rows = [split("one"), split("two", { Rating: "70" })];
+  assert.equal(captainCandidates(rows, players, 2025)[0]?.id, "one");
+  assert.equal(
+    captainCandidates(rows, players, 2025, { two: 2 })[0]?.id,
+    "two",
+  );
+  assert.equal(
+    captainCandidates(
+      rows,
+      [{ id: "one", fullName: "Sidney Crosby" }, players[1]!],
+      2025,
+      { two: 4 },
+    )[0]?.id,
+    "one",
+  );
 });

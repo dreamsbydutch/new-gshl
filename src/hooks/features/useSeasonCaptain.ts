@@ -12,7 +12,13 @@ import archived from "@gshl-lib/config/season-captains.json";
 
 const saved: Record<
   string,
-  { id: string; fullName: string; role?: string; through?: string }
+  {
+    id: string;
+    fullName: string;
+    role?: string;
+    through?: string;
+    bonuses?: Record<string, number>;
+  }
 > = archived;
 
 export function useSeasonCaptain(teamId: string, season: Season) {
@@ -28,7 +34,12 @@ export function useSeasonCaptain(teamId: string, season: Season) {
     captain,
     candidates: !live
       ? []
-      : captainCandidates(splits.data, players.data, season.year),
+      : captainCandidates(
+          splits.data,
+          players.data,
+          season.year,
+          snapshot?.bonuses,
+        ),
     loading: splits.isLoading || players.isLoading,
   };
 }

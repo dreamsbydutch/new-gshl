@@ -179,7 +179,7 @@ export function TeamSeasonsHistory({
                     scope="col"
                     rowSpan={2}
                     className="border-l"
-                    title="Selected from the latest roster using tenure, performance and NHL leadership"
+                    title="Selected from the latest roster using roster tenure, contract length, performance and NHL leadership"
                   >
                     Captain
                   </th>

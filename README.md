@@ -106,7 +106,12 @@ selected team's score first. Future seasons are hidden.
 
 Captain shows an estimated choice from the last recorded roster. Skaters need at least half the longest roster tenure. The score
 weights roster days (35), games (15), game-weighted GSHL rating (35) and NHL
-captain or alternate experience (15 or 9). A regular-season add costs five
+captain or alternate experience (15 or 9). Longevity adds at most four points.
+Each of the last two consecutive seasons spent with the owner earns one point
+if the player stayed through the last roster and reached half the longest
+tenure, or matched the longest tenure. A two-year playing contract in effect
+on opening day adds one point and a three-year deal adds two. Overlapping
+contracts use only the highest bonus. A regular-season add costs five
 points. Repeated regular-season adds and any recorded drop by that team
 disqualify a player, even after a return. A trade requires later roster evidence.
 NHL letters come from the first 30 regular-season games per year in the
@@ -117,7 +122,8 @@ With a verified production `CONVEX_PROD_URL`, run
 `node --import tsx tools/season-captains.mjs` to refresh the local snapshot
 from public queries. Review the season counts and diff before committing.
 Previews use the production snapshot because development history is incomplete.
-Production follows active roster updates. After each season, refresh the
+Production follows active roster updates. Refresh on opening day to capture
+returning players and contract terms. After each season, refresh the
 snapshot to archive its final selections and update the NHL letters for the
 new season.
 

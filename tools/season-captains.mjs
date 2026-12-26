@@ -3,6 +3,8 @@ import { ConvexHttpClient } from "convex/browser";
 import { writeFile } from "node:fs/promises";
 import {
   captainCandidates,
+  nextCaptainTenure,
+  captainBonuses,
   eligibleCaptain,
 } from "../src/lib/utils/features/season-captain.ts";
 
@@ -19,17 +21,38 @@ const client = new ConvexHttpClient(target);
 const seasons = await client.query("frontend:seasons", {});
 const teams = await client.query("frontend:teams", {});
 const results = {};
-for (const season of seasons.filter(
-  (s) => s.startDate && s.startDate <= new Date().toISOString().slice(0, 10),
-)) {
+const contracts = new Map();
+const history = new Map();
+const today = new Date().toISOString().slice(0, 10);
+const started = seasons
+  .filter((s) => s.startDate && s.startDate <= today)
+  .sort((a, b) => Number(a.year) - Number(b.year));
+for (const season of started) {
   const roster = teams.filter((t) => t.seasonId === season.id);
   for (const team of roster) {
     const rows = await client.query("frontend:playerSplitStats", {
       where: { gshlTeamId: team.id },
     });
+    const ownerId = team.ownerId;
+    if (!ownerId) continue;
+    if (!contracts.has(ownerId))
+      contracts.set(
+        ownerId,
+        await client.query("frontend:contracts", { where: { ownerId } }),
+      );
+    const prior = history.get(ownerId);
+    const year = Number(season.year);
+    const tenure = prior?.year === year - 1 ? prior.tenure : new Map();
+    const bonuses = captainBonuses(
+      tenure,
+      contracts.get(ownerId),
+      ownerId,
+      season.startDate,
+    );
+    history.set(ownerId, { year, tenure: nextCaptainTenure(rows, tenure) });
     const ids = [...new Set(rows.map((r) => r.playerId))];
     const players = await client.query("frontend:playersByIds", { ids });
-    for (const candidate of captainCandidates(rows, players, season.year)) {
+    for (const candidate of captainCandidates(rows, players, year, bonuses)) {
       const args = { seasonId: season.id, playerId: candidate.id };
       let moves = await client.query("playerHistory:indexedTransactions", args);
       if (moves === null) {
@@ -49,8 +72,8 @@ for (const season of seasons.filter(
         id: candidate.id,
         fullName: candidate.fullName,
         role: candidate.role,
-        ...(season.endDate >= new Date().toISOString().slice(0, 10)
-          ? { through: candidate.last }
+        ...(season.endDate >= today
+          ? { through: candidate.last, bonuses }
           : {}),
       };
       break;

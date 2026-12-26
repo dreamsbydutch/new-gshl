@@ -1,4 +1,4 @@
-import type { Player, PlayerSplitStatLine } from "@gshl-types";
+import type { Contract, Player, PlayerSplitStatLine } from "@gshl-types";
 import type { PlayerTransaction } from "@gshl-lib/types/player-history";
 import letters from "@gshl-lib/config/nhl-letters.json";
 
@@ -10,12 +10,88 @@ function normalize(name: string) {
     .replace(/[^A-Z]/g, "");
 }
 
+// Carry forward substantial stints only. A year away resets the streak.
+export function nextCaptainTenure(
+  rows: readonly Pick<
+    PlayerSplitStatLine,
+    "playerId" | "days" | "lastRosterDate"
+  >[],
+  previous: ReadonlyMap<string, number>,
+) {
+  const totals = new Map<string, number>();
+  let latest = "";
+  for (const row of rows) {
+    totals.set(
+      row.playerId,
+      (totals.get(row.playerId) ?? 0) + (Number(row.days) || 0),
+    );
+    if (row.lastRosterDate && row.lastRosterDate > latest)
+      latest = row.lastRosterDate;
+  }
+  const longest = Math.max(0, ...totals.values());
+  const next = new Map<string, number>();
+  for (const row of rows) {
+    const days = totals.get(row.playerId) ?? 0;
+    if (
+      days > 0 &&
+      (days === longest ||
+        (days >= longest / 2 && latest && row.lastRosterDate === latest))
+    ) {
+      next.set(
+        row.playerId,
+        Math.min(2, (previous.get(row.playerId) ?? 0) + 1),
+      );
+    }
+  }
+  return next;
+}
+
+// Use opening-day terms so a later extension cannot change past selections.
+export function captainBonuses(
+  prior: ReadonlyMap<string, number>,
+  contracts: readonly Pick<
+    Contract,
+    | "playerId"
+    | "ownerId"
+    | "startDate"
+    | "signingDate"
+    | "expiryDate"
+    | "contractLength"
+    | "contractType"
+  >[],
+  ownerId: string,
+  openingDay: string,
+) {
+  const bonus = new Map(prior);
+  for (const deal of contracts) {
+    if (
+      deal.ownerId !== ownerId ||
+      !deal.startDate ||
+      deal.startDate > openingDay ||
+      deal.signingDate > openingDay ||
+      !deal.expiryDate ||
+      deal.expiryDate < openingDay ||
+      !["STANDARD", "EXTENSION"].includes(String(deal.contractType))
+    )
+      continue;
+    const term = Number(deal.contractLength);
+    if (term !== 2 && term !== 3) continue;
+    const id = deal.playerId;
+    bonus.set(
+      id,
+      Math.max(bonus.get(id) ?? 0, (prior.get(id) ?? 0) + term - 1),
+    );
+  }
+  return Object.fromEntries(bonus);
+}
+
 // NHL official roster reports, first 30 regular-season games per league year.
 // A letter is evidence of leadership, not a prerequisite for selection.
 export function captainCandidates(
   rows: readonly PlayerSplitStatLine[],
   players: readonly Pick<Player, "id" | "fullName">[],
   year: number,
+  bonuses: Readonly<Record<string, number>> = {},
 ) {
   const roles: Record<string, { C: string[]; A: string[] }> = letters;
   const captains = new Set(roles[year]?.C.map(normalize));
@@ -70,7 +146,8 @@ export function captainCandidates(
         (15 * stats.gp) / maxGames -
         5 * stats.adds +
         (0.35 * stats.rating) / stats.gp +
-        (role === "C" ? 15 : role === "A" ? 9 : 0);
+        (role === "C" ? 15 : role === "A" ? 9 : 0) +
+        Math.min(4, bonuses[id] ?? 0);
       return [
         { id, fullName, role, score, last: stats.last, adds: stats.adds },
       ];
