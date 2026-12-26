@@ -8,7 +8,7 @@ import { leagueDay } from "@gshl-utils/core/league-day";
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
-import { ArrowDown, ArrowUp, ArrowUpDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { CompactPlayerName } from "@gshl-components/player/CompactPlayerName";
 import { NHLLogoList } from "@gshl-components/player/NHLLogoList";
 import {
@@ -133,7 +133,7 @@ function SortableHead({
         type="button"
         onClick={() => onSort(sortKey)}
         className={cn(
-          "flex min-h-9 w-full items-center gap-1 rounded px-1 py-1 hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
+          "flex min-h-9 w-full items-center rounded px-1 py-1 hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white",
           align === "left" ? "justify-start" : "justify-end",
           isActive && "font-semibold text-white",
         )}
@@ -150,15 +150,6 @@ function SortableHead({
           />
         ) : (
           <span>{label}</span>
-        )}
-        {isActive ? (
-          activeSort.direction === "asc" ? (
-            <ArrowUp className="h-3 w-3" aria-hidden="true" />
-          ) : (
-            <ArrowDown className="h-3 w-3" aria-hidden="true" />
-          )
-        ) : (
-          <ArrowUpDown className="h-3 w-3 text-slate-300" aria-hidden="true" />
         )}
       </button>
     </th>
