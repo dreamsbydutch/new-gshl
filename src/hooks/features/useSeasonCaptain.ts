@@ -17,6 +17,8 @@ const saved: Record<
     fullName: string;
     role?: string;
     through?: string;
+    previousCaptainId?: string;
+    investment?: Record<string, number>;
     talent?: Record<string, number | null>;
     replacements?: Record<string, number>;
     bonuses?: Record<string, number>;
@@ -43,6 +45,7 @@ export function useSeasonCaptain(teamId: string, season: Season) {
           talent,
           snapshot?.bonuses,
           snapshot?.replacements,
+          snapshot,
         ),
     loading: splits.isLoading || players.isLoading,
   };

@@ -108,7 +108,16 @@ Captain estimates the opening choice using the opening-day roster, or the
 draft roster when daily history is unavailable. Each skater starts with the
 previous NHL season’s overall talent rating (65 if missing). An NHL captain
 earns nine points and an alternate five. Current-season games, points and
-ratings never affect the ranking. Longevity adds at most four points.
+ratings never affect the ranking.
+
+An eligible captain returning to the same owner the following season keeps
+the C unless another opener leads by more than eight points. The advantage
+resets after a gap. Draft rounds one through nine earn 12, 10, 8, 6, 5, 4,
+3, 2 and 1 points respectively. Later rounds and signing slots earn zero.
+Opening-day salary earns one point per $1 million, capped at 12. Only the
+higher of salary and draft points counts.
+
+Longevity adds at most four points.
 Each of the last two consecutive seasons spent with the owner earns one point
 if the player stayed through the last roster and reached half the longest
 tenure, or matched the longest tenure. A two-year playing contract in effect
@@ -129,7 +138,7 @@ With a verified production `CONVEX_PROD_URL`, run
 from public queries. Review the season counts and diff before committing.
 Previews use the production snapshot because development history is incomplete.
 Production follows active roster updates. Refresh on opening day to capture
-the roster, prior NHL ratings, returning players and contract terms. After each season, refresh the
+the roster, prior NHL ratings, returning captains, draft picks and contract terms. After each season, refresh the
 snapshot to archive its final selections and update the NHL letters for the
 new season.
 

@@ -179,7 +179,7 @@ export function TeamSeasonsHistory({
                     scope="col"
                     rowSpan={2}
                     className="border-l"
-                    title="Based on preseason talent, NHL leadership and continuity. Replacements follow roster departures."
+                    title="Returning captains have priority. Preseason talent, NHL leadership, draft round, salary and tenure also count."
                   >
                     Captain
                   </th>

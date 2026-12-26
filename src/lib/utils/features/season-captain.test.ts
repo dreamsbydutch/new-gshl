@@ -4,6 +4,7 @@ import type { PlayerSplitStatLine } from "@gshl-types";
 import type { PlayerTransaction } from "@gshl-lib/types/player-history";
 import {
   captainBonuses,
+  captainInvestment,
   openingTalent,
   nextCaptainTenure,
   captainCandidates,
@@ -210,5 +211,91 @@ void test("late acquisitions can only replace a departed opener after a substant
       { two: 75 },
     ).map((row) => row.id),
     ["two"],
+  );
+});
+
+void test("an eligible returning captain wins a tie but yields to a clear preseason advantage", () => {
+  const skaters = [
+    { id: "one", fullName: "Zed" },
+    { id: "two", fullName: "Alex" },
+  ];
+  const rank = (value: number, previousCaptainId?: string) =>
+    captainCandidates(
+      [split("one"), split("two")],
+      skaters,
+      2025,
+      { one: 80, two: value },
+      {},
+      {},
+      { previousCaptainId },
+    );
+  assert.equal(rank(88, "one")[0]?.id, "one");
+  assert.equal(rank(88.01, "one")[0]?.id, "two");
+  assert.equal(rank(81)[0]?.id, "two");
+  const departed = captainCandidates(
+    [split("one", { lastRosterDate: "2025-02-01" }), split("two")],
+    skaters,
+    2025,
+    talent,
+    {},
+    {},
+    { previousCaptainId: "one" },
+  );
+  assert.equal(departed[0]?.id, "two");
+});
+void test("draft and salary reflect owner investment without stacking or counting signing slots", () => {
+  const pick = {
+    gshlTeamId: "a",
+    playerId: "one",
+    round: "1",
+    isSigning: false,
+  };
+  const deal = {
+    id: "deal",
+    playerId: "one",
+    ownerId: "owner",
+    contractType: ["STANDARD" as const],
+    contractSalary: 9_000_000,
+    signingDate: "2024-06-01",
+    startDate: "2024-06-01",
+    expiryDate: "2026-04-19",
+  };
+  const investment = captainInvestment(
+    "a",
+    "owner",
+    "2024-10-01",
+    [
+      pick,
+      { ...pick, playerId: "two", round: 2 },
+      { ...pick, playerId: "three", round: 3 },
+      { ...pick, playerId: "signed", isSigning: true },
+      { ...pick, playerId: "away", gshlTeamId: "b" },
+    ],
+    [
+      deal,
+      { ...deal, playerId: "signed", contractSalary: 7_250_000 },
+      { ...deal, playerId: "max", contractSalary: 12_500_000 },
+      { ...deal, playerId: "other", ownerId: "different" },
+      { ...deal, playerId: "future", signingDate: "2025-01-01" },
+    ],
+  );
+  assert.deepEqual(investment, {
+    one: 12,
+    two: 10,
+    three: 8,
+    signed: 7.25,
+    max: 12,
+  });
+  assert.equal(
+    captainCandidates(
+      [split("one"), split("two")],
+      players,
+      2025,
+      { one: 80, two: 80 },
+      {},
+      {},
+      { investment: { two: 12 } },
+    )[0]?.id,
+    "two",
   );
 });

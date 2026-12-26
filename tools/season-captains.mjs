@@ -3,6 +3,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { writeFile } from "node:fs/promises";
 import {
   captainCandidates,
+  captainInvestment,
   openingTalent,
   nextCaptainTenure,
   captainBonuses,
@@ -61,15 +62,24 @@ for (const season of started) {
         ownerId,
         await client.query("frontend:contracts", { where: { ownerId } }),
       );
+    const investment = captainInvestment(
+      team.id,
+      ownerId,
+      season.startDate,
+      draft,
+      contracts.get(ownerId),
+    );
     const prior = history.get(ownerId);
-    const tenure = prior?.year === year - 1 ? prior.tenure : new Map();
+    const consecutive = prior?.year === year - 1;
+    const tenure = consecutive ? prior.tenure : new Map();
+    const previousCaptainId = consecutive ? prior.captainId : undefined;
     const bonuses = captainBonuses(
       tenure,
       contracts.get(ownerId),
       ownerId,
       season.startDate,
     );
-    history.set(ownerId, { year, tenure: nextCaptainTenure(rows, tenure) });
+
     const ids = [...new Set(rows.map((r) => r.playerId))];
     const replacements = Object.fromEntries(
       ids
@@ -77,14 +87,16 @@ for (const season of started) {
         .map((id) => [id, ratings.get(id)]),
     );
     const players = await client.query("frontend:playersByIds", { ids });
-    for (const candidate of captainCandidates(
+    const candidates = captainCandidates(
       rows,
       players,
       year,
       talent,
       bonuses,
       replacements,
-    )) {
+      { previousCaptainId, investment },
+    );
+    for (const candidate of candidates) {
       const args = { seasonId: season.id, playerId: candidate.id };
       let moves = await client.query("playerHistory:indexedTransactions", args);
       if (moves === null) {
@@ -109,11 +121,32 @@ for (const season of started) {
         fullName: candidate.fullName,
         role: candidate.role,
         ...(season.endDate >= today
-          ? { through: candidate.last, talent, bonuses, replacements }
+          ? {
+              through: candidate.last,
+              talent,
+              bonuses,
+              replacements,
+              investment,
+              previousCaptainId,
+            }
           : {}),
       };
+      const incumbent = candidates.find((row) => row.incumbent);
+      if (incumbent && !candidate.incumbent)
+        console.log(
+          "Challenger",
+          year,
+          incumbent.fullName,
+          candidate.fullName,
+          (candidate.score - incumbent.score).toFixed(2),
+        );
       break;
     }
+    history.set(ownerId, {
+      year,
+      tenure: nextCaptainTenure(rows, tenure),
+      captainId: results[team.id]?.id,
+    });
   }
   console.log(
     season.year,

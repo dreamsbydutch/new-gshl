@@ -1,5 +1,6 @@
 import type { Contract, Player, PlayerSplitStatLine } from "@gshl-types";
 import type { PlayerTransaction } from "@gshl-lib/types/player-history";
+import { openingSigningSalary } from "./signing-value";
 import letters from "@gshl-lib/config/nhl-letters.json";
 
 function normalize(name: string) {
@@ -85,6 +86,62 @@ export function captainBonuses(
   return Object.fromEntries(bonus);
 }
 
+// Signing slots are bookkeeping, not draft choices. Use the larger signal
+// if both a real pick and a playing contract exist for the same skater.
+export function captainInvestment(
+  teamId: string,
+  ownerId: string,
+  openingDay: string,
+  draft: readonly {
+    gshlTeamId: string;
+    playerId?: string | null;
+    round: string | number;
+    isSigning: boolean;
+  }[],
+  contracts: readonly Pick<
+    Contract,
+    | "id"
+    | "ownerId"
+    | "playerId"
+    | "startDate"
+    | "expiryDate"
+    | "signingDate"
+    | "contractSalary"
+    | "contractType"
+  >[],
+) {
+  const points: Record<string, number> = {};
+  const rounds = [12, 10, 8, 6, 5, 4, 3, 2, 1];
+  for (const pick of draft) {
+    if (pick.gshlTeamId !== teamId || !pick.playerId || pick.isSigning)
+      continue;
+    const value = rounds[Number(pick.round) - 1] ?? 0;
+    if (value)
+      points[pick.playerId] = Math.max(points[pick.playerId] ?? 0, value);
+  }
+  const deals = contracts
+    .filter(
+      (row) =>
+        row.ownerId === ownerId &&
+        ["STANDARD", "EXTENSION"].includes(String(row.contractType)),
+    )
+    .map((row) => ({
+      id: row.id,
+      ownerId: row.ownerId,
+      playerId: row.playerId,
+      start: row.startDate,
+      end: row.expiryDate,
+      signed: row.signingDate,
+      salary: Number(row.contractSalary),
+    }));
+  for (const id of new Set(deals.map((row) => row.playerId))) {
+    const salary = openingSigningSalary(deals, id, ownerId, openingDay);
+    if (salary)
+      points[id] = Math.max(points[id] ?? 0, Math.min(12, salary / 1_000_000));
+  }
+  return points;
+}
+
 // Give the opening roster first priority. A missing prior
 // rating is kept distinct from a player who joined later.
 export function openingTalent(
@@ -112,6 +169,10 @@ export function captainCandidates(
   talent: Readonly<Record<string, number | null>>,
   bonuses: Readonly<Record<string, number>> = {},
   replacements: Readonly<Record<string, number>> = {},
+  context: {
+    previousCaptainId?: string;
+    investment?: Readonly<Record<string, number>>;
+  } = {},
 ) {
   const roles: Record<string, { C: string[]; A: string[] }> = letters;
   const captains = new Set(roles[year]?.C.map(normalize));
@@ -159,16 +220,20 @@ export function captainCandidates(
           : undefined;
       // Freeze the ranking before play. Current splits only establish
       // availability, so an injury or a hot streak cannot change the order.
+      const incumbent = starter && id === context.previousCaptainId;
       const score =
         ((starter ? talent[id] : replacements[id]) ?? 65) +
         (role === "C" ? 9 : role === "A" ? 5 : 0) +
-        Math.min(4, bonuses[id] ?? 0);
+        Math.min(4, bonuses[id] ?? 0) +
+        (context.investment?.[id] ?? 0) +
+        (incumbent ? 8 : 0);
       return [
         {
           id,
           fullName,
           role,
           starter,
+          incumbent,
           score,
           last: stats.last,
           adds: stats.adds,
@@ -178,7 +243,8 @@ export function captainCandidates(
     .sort(
       (a, b) =>
         Number(b.starter) - Number(a.starter) ||
-        b.score - a.score ||
+        Math.round(b.score * 100) - Math.round(a.score * 100) ||
+        Number(b.incumbent) - Number(a.incumbent) ||
         a.fullName.localeCompare(b.fullName) ||
         a.id.localeCompare(b.id),
     );
