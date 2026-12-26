@@ -111,5 +111,9 @@ games. Search by owner or team and select opponents to compare records.
 Use More filters for seasons, individual rounds, venues and results.
 Games can match any choice in a group and must match every active group.
 Counts reflect the other filters. Select head-to-head records to add or
-remove opponents while keeping the other filters. Records includes active seasons and counts ties as half a
-win for winning percentage.
+remove opponents while keeping the other filters.
+
+Records opens with regular-season summaries for the selected owner's teams.
+Expand a category to compare seasons without loading player data. Select a
+year to see that team's players sorted by the category, or choose All player careers for the
+full archive. Records include seasons in progress and count ties as half a win.

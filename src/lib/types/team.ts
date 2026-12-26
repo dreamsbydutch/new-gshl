@@ -243,6 +243,7 @@ export interface BuildRecordBookAwardRowsOptions {
 }
 
 export interface RecordBookToolbarProps {
+  singleSeason?: boolean;
   group: RecordBookGroup;
   onGroupChange: (group: RecordBookGroup) => void;
   onQueryChange: (query: string) => void;

@@ -9,6 +9,7 @@ import type {
   FranchiseCareerRow,
   FranchiseSeasonRow,
   GSHLTeam,
+  TeamSeasonStatLine,
   NHLTeam,
   Player,
   PlayerAward,
@@ -918,4 +919,89 @@ export function formatRecordBookStat(
   const value = row[column.key];
   if (value == null) return "-";
   return formatNumber(value, column.precision ?? 0);
+}
+
+/** Rank only reported values. Imported stat fields may contain numeric strings or blanks. */
+export function teamRecordBoards(
+  rows: readonly {
+    gp: number;
+    season: { id: string; name: string };
+    stats?: Partial<TeamSeasonStatLine>;
+  }[],
+) {
+  const categories = [
+    [
+      "Scoring",
+      [
+        ["P", "Points"],
+        ["G", "Goals"],
+        ["A", "Assists"],
+        ["PPP", "Power-play points"],
+        ["SOG", "Shots"],
+      ],
+    ],
+    [
+      "Physical play",
+      [
+        ["HIT", "Hits"],
+        ["BLK", "Blocks"],
+        ["PIM", "Penalty minutes"],
+        ["PM", "Plus/minus"],
+      ],
+    ],
+    [
+      "Goaltending",
+      [
+        ["W", "Goalie wins"],
+        ["SV", "Saves"],
+        ["SO", "Shutouts"],
+        ["SVP", "Save percentage"],
+        ["GAA", "Goals against average"],
+      ],
+    ],
+  ] as const;
+  return categories
+    .map(([title, fields]) => ({
+      title,
+      records: fields.flatMap(([key, label]) => {
+        const rate = key === "SVP" || key === "GAA";
+        const format = (n: number) =>
+          rate ? n.toFixed(key === "SVP" ? 3 : 2) : n.toLocaleString("en-CA");
+        const ranked = rows
+          .flatMap(({ gp, stats, season }) => {
+            const raw = stats?.[key];
+            if (
+              !gp ||
+              raw == null ||
+              !String(raw).trim() ||
+              !Number.isFinite(Number(raw))
+            )
+              return [];
+            if (rate && !(Number(stats?.SA) > 0)) return [];
+            const value = Number(raw);
+            return [{ season, value, text: format(value) }];
+          })
+          .sort((a, b) =>
+            key === "GAA" ? a.value - b.value : b.value - a.value,
+          );
+        const first = ranked[0];
+        if (!first) return [];
+        return [
+          {
+            label,
+            key,
+            ranked,
+            best: first.text,
+            years: ranked
+              .filter((r) => r.value === first.value)
+              .map((r) => r.season.name)
+              .join(", "),
+            total: rate
+              ? null
+              : format(ranked.reduce((sum, r) => sum + r.value, 0)),
+          },
+        ];
+      }),
+    }))
+    .filter((group) => group.records.length > 0);
 }

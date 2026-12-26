@@ -13,6 +13,7 @@ import type {
 } from "@gshl-types";
 import { AwardsList, PositionGroup, SeasonType } from "../domain/constants";
 import {
+  teamRecordBoards,
   buildAllTimeFranchiseRoster,
   buildRecordBookPlayerRows,
   formatRecordBookStat,
@@ -631,4 +632,37 @@ void test("derived history points distinguish zero from unavailable goals and as
       "2",
     );
   }
+});
+
+void test("season records preserve ties, omit missing data and rank lower goalie averages first", () => {
+  const rows = [
+    {
+      gp: 20,
+      season: { id: "a", name: "First" },
+      stats: { G: 41, SA: 200, SVP: 0.91, GAA: 2.45 },
+    },
+    {
+      gp: 21,
+      season: { id: "b", name: "Second" },
+      stats: { G: 41, SA: 189, SVP: 0.92, GAA: 2.15 },
+    },
+    {
+      gp: 1,
+      season: { id: "c", name: "Third" },
+      stats: { G: 0, SA: 0, GAA: 0 },
+    },
+    { gp: 0, season: { id: "d", name: "Future" }, stats: { G: 100 } },
+  ];
+  const records = teamRecordBoards(rows).flatMap((g) => g.records);
+  const goals = records.find((r) => r.key === "G");
+  assert.equal(goals?.years, "First, Second");
+  assert.equal(goals?.total, "82");
+  assert.equal(goals?.ranked.length, 3);
+  assert.equal(records.find((r) => r.key === "GAA")?.best, "2.15");
+  assert.equal(records.find((r) => r.key === "SVP")?.total, null);
+  assert.equal(
+    records.some((r) => r.key === "A"),
+    false,
+  );
+  assert.deepEqual(teamRecordBoards([]), []);
 });

@@ -1,11 +1,9 @@
 "use client";
 import { useMemo } from "react";
+import { useOwnerSeasonStats } from "@gshl-hooks/main/useTeam";
 import { leagueDay } from "@gshl-utils/core/league-day";
-import {
-  useTeamAwards,
-  useTeamSeasonStats,
-  useTeamHistorySummary,
-} from "@gshl-hooks";
+import { useTeamAwards } from "../main/useTeamAward";
+import { useTeamHistorySummary } from "../main/useTeamHistory";
 import type { GSHLTeam, Season } from "@gshl-types";
 import {
   AwardsList,
@@ -29,22 +27,27 @@ export function useOwnerSeasons(
     ownerId: currentTeam.ownerId,
     enabled: includePlayoffs,
   });
-  const { data: seasonStats = [], isLoading } = useTeamSeasonStats({
-    seasonType: "RS",
-    enabled: Boolean(currentTeam.ownerId),
-  });
-
   const today = leagueDay();
+  const ownerTeams = useMemo(() => {
+    const started = new Set(
+      seasons
+        .filter((s) => seasonHasStarted(s.startDate, today))
+        .map((s) => s.id),
+    );
+    return allTeams.filter(
+      (t) =>
+        currentTeam.ownerId &&
+        t.ownerId === currentTeam.ownerId &&
+        started.has(t.seasonId),
+    );
+  }, [allTeams, currentTeam.ownerId, seasons, today]);
+  const { data: seasonStats, isLoading } = useOwnerSeasonStats(ownerTeams);
   const { data: awards = [], isLoading: awardsLoading } = useTeamAwards({
     enabled: includePlayoffs && Boolean(currentTeam.ownerId),
   });
   const rows = useMemo(() => {
     const ownerTeamIds = getOwnerTeamIds(allTeams, currentTeam);
-    const seasonById = new Map(
-      seasons
-        .filter((s) => seasonHasStarted(s.startDate, today))
-        .map((season) => [season.id, season]),
-    );
+    const seasonById = new Map(seasons.map((season) => [season.id, season]));
     const ownerAwards = awards.filter(
       (a) =>
         a.ownerId === currentTeam.ownerId || ownerTeamIds.has(a.teamId ?? ""),
@@ -53,8 +56,7 @@ export function useOwnerSeasons(
       seasonStats.map((row) => [String(row.gshlTeamId), row]),
     );
 
-    return allTeams
-      .filter((team) => ownerTeamIds.has(String(team.id)))
+    return ownerTeams
       .map((team) => {
         const season = seasonById.get(String(team.seasonId));
         const stats = statsByTeamId.get(String(team.id));
@@ -95,6 +97,7 @@ export function useOwnerSeasons(
       )
       .sort((a, b) => b.season.year - a.season.year);
   }, [
+    ownerTeams,
     allTeams,
     currentTeam,
     seasonStats,

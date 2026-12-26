@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from "react";
 import type {
   RecordBookGroup,
   RecordBookSortKey,
+  RecordBookStatKey,
   RecordBookSortState,
   RecordBookView,
   SeasonType as SeasonTypeValue,
@@ -50,6 +51,8 @@ function getNewSortDirection(key: RecordBookSortKey): "asc" | "desc" {
 
 export function useTeamRecordBookView(
   props: TeamRecordBookProps,
+  initialView: RecordBookView = "career",
+  initialStat?: RecordBookStatKey,
 ): UseTeamRecordBookViewResult {
   const {
     allTeams,
@@ -63,14 +66,20 @@ export function useTeamRecordBookView(
     seasonSplits,
     seasons,
   } = props;
-  const [view, setView] = useState<RecordBookView>("career");
-  const [group, setGroup] = useState<RecordBookGroup>("skater");
+  const [view, setView] = useState<RecordBookView>(initialView);
+  const [group, setGroup] = useState<RecordBookGroup>(() =>
+    RECORD_BOOK_GOALIE_COLUMNS.some((c) => c.key === initialStat)
+      ? "goalie"
+      : "skater",
+  );
   const [seasonType, setSeasonType] = useState<SeasonTypeValue>(
     SeasonType.REGULAR_SEASON,
   );
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<RecordBookSortState>(() =>
-    getDefaultSort("career", "skater"),
+    initialStat
+      ? { key: initialStat, direction: getNewSortDirection(initialStat) }
+      : getDefaultSort(initialView, group),
   );
 
   const playersById = useMemo(

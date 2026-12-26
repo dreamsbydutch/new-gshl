@@ -1,7 +1,13 @@
 "use client";
 
-import { useLayoutEffect } from "react";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useLayoutEffect, useMemo } from "react";
+import {
+  useQueries,
+  type RequestForQueries,
+  useConvex,
+  useMutation,
+  useQuery,
+} from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type {
   CollectionQueryResult,
@@ -127,4 +133,36 @@ export function useTeamWeekStats(options: UseTeamWeekStatsOptions = {}) {
 
 export function useTeamSeasonStats(options: UseTeamSeasonStatsOptions = {}) {
   return useTeamCollection(seasonStatsQuery, options, EMPTY_SEASON_STATS, true);
+}
+
+/** One indexed summary per season team. Empty input opens no subscriptions. */
+export function useOwnerSeasonStats(
+  teams: readonly Pick<GSHLTeam, "id" | "seasonId">[],
+) {
+  const requests = useMemo<RequestForQueries>(
+    () =>
+      Object.fromEntries(
+        teams.map(({ id, seasonId }) => [
+          id,
+          {
+            query: seasonStatsQuery,
+            args: { where: { seasonId, gshlTeamId: id, seasonType: "RS" } },
+          },
+        ]),
+      ),
+    [teams],
+  );
+  const responses = useQueries(requests);
+  const pages = Object.values(responses);
+  const error = pages.find((page): page is Error => page instanceof Error);
+  if (error) throw error;
+  const isLoading =
+    pages.length !== Object.keys(requests).length ||
+    pages.some((page) => page === undefined);
+  return {
+    data: isLoading
+      ? EMPTY_SEASON_STATS
+      : (pages.flat() as TeamSeasonStatLine[]),
+    isLoading,
+  };
 }
