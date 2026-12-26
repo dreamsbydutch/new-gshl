@@ -1,5 +1,6 @@
 "use client";
 
+import { marketPolicy } from "@gshl-lib/config/market";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Plus, Search } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
@@ -99,6 +100,11 @@ export function WaiverWire({
             {vm.filteredCount}
           </span>
         </h2>
+        {marketPolicy.usesYahoo() && (
+          <span className="text-xs text-slate-500">
+            Claim players on Yahoo Fantasy.
+          </span>
+        )}
         {vm.viewerTeamName && vm.canAdd && (
           <span className="ml-auto text-xs text-slate-500">
             Adding to {vm.viewerTeamName}
@@ -185,7 +191,7 @@ export function WaiverWire({
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">
           {vm.totalCount
             ? "No available players match these filters."
-            : !vm.canAdd
+            : !vm.data.viewerTeamId
               ? "Waivers are currently closed."
               : "No unrostered players are currently available."}
         </p>
@@ -348,9 +354,11 @@ export function WaiverWireTable({
                 </div>
               </th>
             )}
-            <th scope="col" className={`w-12 sm:w-14 ${t.stickyTh}`}>
-              <span className="sr-only">Add</span>
-            </th>
+            {canAdd && (
+              <th scope="col" className={`w-12 sm:w-14 ${t.stickyTh}`}>
+                <span className="sr-only">Add</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200 max-sm:[&_td:not(:first-child)]:pt-3.5">
@@ -535,8 +543,8 @@ export function WaiverWireTable({
                     </div>
                   </td>
                 )}
-                <td className={`${t.stickyTd} text-center`}>
-                  {canAdd && onAdd ? (
+                {canAdd && onAdd && (
+                  <td className={`${t.stickyTd} text-center`}>
                     <Button
                       type="button"
                       size="icon"
@@ -561,8 +569,8 @@ export function WaiverWireTable({
                         <Plus size={16} aria-hidden="true" />
                       )}
                     </Button>
-                  ) : null}
-                </td>
+                  </td>
+                )}
               </tr>
             );
           })}

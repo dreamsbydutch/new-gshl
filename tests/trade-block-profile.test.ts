@@ -14,11 +14,7 @@ import { indexRosterRatings } from "../src/lib/utils/features/roster-categories"
 import { sortWaiverPlayers } from "../src/lib/utils/features/waivers";
 import type { WaiverPlayer } from "../src/lib/types/waivers";
 import type * as DialogModule from "../src/components/team/TradeAssetDialog";
-import type {
-  TradeAsset,
-  TradePartner,
-  TradePartnerAssets,
-} from "../src/lib/types/trades";
+import type { TradeAsset } from "../src/lib/types/trades";
 
 Object.assign(globalThis, { React });
 
@@ -27,13 +23,6 @@ const loadComponent = createRequire(import.meta.url);
 loadComponent.extensions[".png"] = (asset) => {
   asset.exports = { src: "/test-logo.png", width: 24, height: 24 };
 };
-const { ImageConfigContext } = loadComponent(
-  "next/dist/shared/lib/image-config-context.shared-runtime",
-) as { ImageConfigContext: React.Context<Record<string, unknown>> };
-const { imageConfigDefault } = loadComponent(
-  "next/dist/shared/lib/image-config",
-) as { imageConfigDefault: Record<string, unknown> };
-
 const { TradeListingRows } = loadComponent(
   "../src/components/team/TradeBlock.tsx",
 ) as typeof TradeBlockModule;
@@ -150,6 +139,7 @@ void test("Waivers ignores a stored rating when a defenseman has no games this s
         ["John Klingberg", "--"],
       ],
     );
+    assert.equal(renderer.root.findAllByProps({ className: "sr-only" }).some((node) => node.children.includes("Add")), false);
     const badge = rows[1]!.findByProps({ title: "Season performance rating" });
     assert.match(String(badge.props.className), /border-slate-300/);
     assert.ok(
@@ -435,7 +425,7 @@ void test("trade listings link same-name players by player ID beside the listing
       assert.ok(
         article.findByProps({
           "aria-label":
-            (i === 0 ? "Remove " : "Start trade for ") + "Alex Smith",
+            (i === 0 ? "Remove " : "Preview trade for ") + "Alex Smith",
         }),
       );
     }

@@ -1,5 +1,6 @@
 "use client";
 
+import { marketPolicy } from "@gshl-lib/config/market";
 import Link from "next/link";
 import { ArrowLeftRight, History, ListOrdered, Shirt } from "lucide-react";
 import {
@@ -32,7 +33,7 @@ const OPEN_MARKET_TABS = [
   { key: "waivers", label: "Waivers" },
   { key: "freeAgency", label: "Free Agency" },
   { key: "myBlock", label: "My Block" },
-  { key: "makeTrade", label: "Make Trade" },
+  { key: "makeTrade", label: "Trade Builder" },
 ] as const;
 
 const HISTORY_TABS = [
@@ -51,7 +52,7 @@ export function LockerRoomLayout({
 }) {
   const navigation = useLockerRoomContextNavigation();
   const { incomingTradeCount } = useIncomingTradeCount(
-    navigation.canAccessMarket,
+    navigation.canAccessMarket && !marketPolicy.usesYahoo(),
   );
   const normalizedView =
     navigation.selectedView === "overview" ? "roster" : navigation.selectedView;

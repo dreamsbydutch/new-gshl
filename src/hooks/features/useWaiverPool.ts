@@ -1,5 +1,6 @@
 "use client";
 
+import { marketPolicy } from "@gshl-lib/config/market";
 import { useMemo, useState } from "react";
 import { useWaivers } from "../main/useWaivers";
 import { useNHLResource, useNHLSchedule } from "../main/useNHL";
@@ -152,7 +153,7 @@ export function useWaiverPool(
     visiblePlayers,
     hasMore: filteredPlayers.length > visiblePlayers.length,
     loadMore,
-    canAdd: Boolean(data?.canAdd),
+    canAdd: !marketPolicy.usesYahoo() && Boolean(data?.canAdd),
     viewerTeamName: data?.viewerTeamName ?? null,
     addingPlayerId,
     setAddingPlayerId,
