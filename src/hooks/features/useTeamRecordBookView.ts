@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  isRecordBookAwardKey,
+  getRecordBookVisibleAwards,
+} from "@gshl-utils/features/team-record-book";
 import { useCallback, useMemo, useState } from "react";
 import type {
   RecordBookGroup,
@@ -32,13 +36,7 @@ function getDefaultPlayerSortKey(group: RecordBookGroup): RecordBookSortKey {
   return group === "goalie" ? "W" : "P";
 }
 
-function getDefaultSort(
-  view: RecordBookView,
-  group: RecordBookGroup,
-): RecordBookSortState {
-  if (view === "season") {
-    return { key: "seasonYear", direction: "desc" };
-  }
+function getDefaultSort(group: RecordBookGroup): RecordBookSortState {
   return { key: getDefaultPlayerSortKey(group), direction: "desc" };
 }
 
@@ -50,6 +48,7 @@ function getNewSortDirection(key: RecordBookSortKey): "asc" | "desc" {
 
 export function useTeamRecordBookView(
   props: TeamRecordBookProps,
+  view: RecordBookView,
 ): UseTeamRecordBookViewResult {
   const {
     allTeams,
@@ -63,14 +62,13 @@ export function useTeamRecordBookView(
     seasonSplits,
     seasons,
   } = props;
-  const [view, setView] = useState<RecordBookView>("career");
   const [group, setGroup] = useState<RecordBookGroup>("skater");
   const [seasonType, setSeasonType] = useState<SeasonTypeValue>(
     SeasonType.REGULAR_SEASON,
   );
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<RecordBookSortState>(() =>
-    getDefaultSort("career", "skater"),
+  const [requestedSort, setSort] = useState<RecordBookSortState>(() =>
+    getDefaultSort("skater"),
   );
 
   const playersById = useMemo(
@@ -162,6 +160,19 @@ export function useTeamRecordBookView(
   const selectedSeasonType = seasonTypes.includes(seasonType)
     ? seasonType
     : (seasonTypes[0] ?? SeasonType.REGULAR_SEASON);
+  const sort = useMemo(() => {
+    if (
+      (isRecordBookAwardKey(requestedSort.key) &&
+        !getRecordBookVisibleAwards(group, selectedSeasonType).includes(
+          requestedSort.key,
+        )) ||
+      (view === "career" && requestedSort.key === "seasonYear") ||
+      (view === "season" && requestedSort.key === "seasonCount")
+    )
+      return getDefaultSort(group);
+    return requestedSort;
+  }, [group, requestedSort, view, selectedSeasonType]);
+
   const columns =
     group === "goalie"
       ? RECORD_BOOK_GOALIE_COLUMNS
@@ -189,47 +200,38 @@ export function useTeamRecordBookView(
     });
     return sortRecordBookPlayerRows(filtered, sort);
   }, [group, normalizedQuery, playerRowSets, selectedSeasonType, sort, view]);
-  const onViewChange = useCallback(
-    (nextView: RecordBookView) => {
-      setView(nextView);
-      setSort(getDefaultSort(nextView, group));
-    },
-    [group],
-  );
-  const onGroupChange = useCallback(
-    (nextGroup: RecordBookGroup) => {
-      setGroup(nextGroup);
-      setSort(getDefaultSort(view, nextGroup));
-    },
-    [view],
-  );
+  const onGroupChange = useCallback((nextGroup: RecordBookGroup) => {
+    setGroup(nextGroup);
+    setSort(getDefaultSort(nextGroup));
+  }, []);
   const onSeasonTypeChange = useCallback((nextSeasonType: SeasonTypeValue) => {
     setSeasonType(nextSeasonType);
   }, []);
-  const onSort = useCallback((key: RecordBookSortKey) => {
-    setSort((current) => ({
-      key,
-      direction:
-        current.key === key
-          ? current.direction === "asc"
-            ? "desc"
-            : "asc"
-          : getNewSortDirection(key),
-    }));
-  }, []);
+  const onSort = useCallback(
+    (key: RecordBookSortKey) => {
+      setSort({
+        key,
+        direction:
+          sort.key === key
+            ? sort.direction === "asc"
+              ? "desc"
+              : "asc"
+            : getNewSortDirection(key),
+      });
+    },
+    [sort],
+  );
   return {
     columns,
     group,
     onGroupChange,
     onSeasonTypeChange,
     onSort,
-    onViewChange,
     playerRows,
     query,
     seasonType: selectedSeasonType,
     seasonTypes,
     setQuery,
     sort,
-    view,
   };
 }

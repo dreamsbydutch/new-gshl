@@ -85,7 +85,13 @@ export interface AwardRaceCard {
 
 export type BuildTrophyCaseDataInput = TrophyCaseProps;
 
+export interface TrophyCaseSeasonAwards {
+  seasonYear: number | string;
+  awardNames: string[];
+}
+
 export interface BuildTrophyCaseDataResult {
   cards: TrophyCaseCard[];
   awardSections: TrophyCaseAwardSection[];
+  awardsBySeason: TrophyCaseSeasonAwards[];
 }

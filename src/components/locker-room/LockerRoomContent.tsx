@@ -7,12 +7,7 @@ import { isTeamDraftView } from "@gshl-utils/features/contextual-navigation";
 import { LockerRoomHeader } from "@gshl-components/team/LockerRoomHeader";
 import {
   useAuthSession,
-  useCareerSplits,
   usePlayers,
-  usePlayersByIds,
-  usePlayerSplitsByTeams,
-  usePlayerTotalsByPlayers,
-  usePlayerAwards,
   useSeasonState,
   useLockerRoomTeamOptions,
   useNHLTeams,
@@ -20,8 +15,7 @@ import {
   useContractData,
   useTeamAwards,
 } from "@gshl-hooks";
-import { recordBookAwardPlayerIds } from "@gshl-utils/features/team-record-book";
-import { getOwnerTeamIds, resolveSalaryCapSeason } from "@gshl-utils";
+import { resolveSalaryCapSeason } from "@gshl-utils";
 import { isRosterSigningWindowOpen } from "@gshl-utils/features/roster-signing-window";
 import { resolveUfaSigningSeason } from "@gshl-utils/features/ufa-deadline";
 import {
@@ -156,78 +150,20 @@ export function LockerRoomContent() {
     (season) => season.id === currentTeam?.seasonId,
   );
   const isTrophyTab = selectedLockerRoomType === "trophy";
-  const isRecordBookTab = selectedLockerRoomType === "recordbook";
-  const needsPlayers = isRosterView || isRecordBookTab;
   const { data: players = [], isLoading: playersLoading } = usePlayers({
     ownerId: currentTeam?.ownerId,
-    enabled: needsPlayers && Boolean(currentTeam?.ownerId),
+    enabled: isRosterView && Boolean(currentTeam?.ownerId),
   });
-  const needsNhlTeams = isRosterView || isRecordBookTab;
   const { data: nhlTeamsRaw = [], isLoading: nhlTeamsLoading } = useNHLTeams({
-    enabled: needsNhlTeams,
+    enabled: isRosterView,
   });
   const nhlTeams = nhlTeamsRaw;
   const { data: teamAwards = [], isLoading: teamAwardsLoading } = useTeamAwards(
     {
-      enabled: isTrophyTab || isRecordBookTab,
+      enabled: isTrophyTab,
       orderBy: { seasonId: "desc" },
     },
   );
-  const { data: playerAwards = [], isLoading: playerAwardsLoading } =
-    usePlayerAwards({
-      enabled: isRecordBookTab,
-      orderBy: { seasonId: "desc" },
-    });
-  const ownerTeamIds = useMemo(
-    () =>
-      currentTeam ? getOwnerTeamIds(allTeams, currentTeam) : new Set<string>(),
-    [allTeams, currentTeam],
-  );
-  const careerSplitsQuery = useCareerSplits({
-    enabled: isRecordBookTab,
-    teamIds: [...ownerTeamIds],
-  });
-  const careerSplits = careerSplitsQuery.data;
-  const seasonSplitsQuery = usePlayerSplitsByTeams({
-    enabled: isRecordBookTab,
-    teamIds: [...ownerTeamIds],
-  });
-  const seasonSplits = seasonSplitsQuery.data;
-  const awardPlayerIds = useMemo(
-    () => recordBookAwardPlayerIds(playerAwards, allTeams, ownerTeamIds),
-    [playerAwards, allTeams, ownerTeamIds],
-  );
-  const recordBookPlayerIds = useMemo(
-    () => [
-      ...new Set(
-        [...careerSplits, ...seasonSplits]
-          .map((row) => String(row.playerId))
-          .concat(awardPlayerIds)
-          .filter(Boolean),
-      ),
-    ],
-    [careerSplits, awardPlayerIds, seasonSplits],
-  );
-  const playerTotalsQuery = usePlayerTotalsByPlayers(
-    awardPlayerIds,
-    isRecordBookTab,
-  );
-  const recordBookPlayersQuery = usePlayersByIds(
-    recordBookPlayerIds,
-    isRecordBookTab &&
-      !careerSplitsQuery.isLoading &&
-      !seasonSplitsQuery.isLoading &&
-      !playerAwardsLoading,
-  );
-  const recordBookPlayers = useMemo(
-    () =>
-      [...players, ...recordBookPlayersQuery.data].filter(
-        (player, index, rows) =>
-          rows.findIndex((candidate) => candidate.id === player.id) === index,
-      ),
-    [players, recordBookPlayersQuery.data],
-  );
-
   const {
     table: teamContractTableData,
     history: teamContractHistory,
@@ -249,17 +185,10 @@ export function LockerRoomContent() {
 
   const isLoading =
     teamsLoading ||
-    (needsPlayers && playersLoading) ||
+    (isRosterView && playersLoading) ||
     (isRosterView && contractDataLoading) ||
-    (needsNhlTeams && nhlTeamsLoading) ||
-    (isTrophyTab && teamAwardsLoading) ||
-    (isRecordBookTab &&
-      (teamAwardsLoading ||
-        playerAwardsLoading ||
-        playerTotalsQuery.isLoading ||
-        recordBookPlayersQuery.isLoading ||
-        careerSplitsQuery.isLoading ||
-        seasonSplitsQuery.isLoading));
+    (isRosterView && nhlTeamsLoading) ||
+    (isTrophyTab && teamAwardsLoading);
 
   if (isLoading) {
     if (selectedLockerRoomType === "history") {
@@ -433,15 +362,9 @@ export function LockerRoomContent() {
       )}
       {selectedLockerRoomType === "recordbook" && (
         <TeamRecordBook
-          playerAwards={playerAwards}
-          teamAwards={teamAwards}
-          allTeams={allTeams}
-          careerSplits={careerSplits}
+          key={currentTeam.ownerId}
           currentTeam={currentTeam}
-          nhlTeams={nhlTeams}
-          playerTotals={playerTotalsQuery.data}
-          players={recordBookPlayers}
-          seasonSplits={seasonSplits}
+          allTeams={allTeams}
           seasons={seasons}
         />
       )}

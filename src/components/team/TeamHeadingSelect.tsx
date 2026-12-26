@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { ChevronDown } from "lucide-react";
 import { useLockerRoomContextNavigation } from "@gshl-hooks";
+import { formatOwnerName } from "@gshl-utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +13,13 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@gshl-ui";
+
+const OWNER_HISTORY_VIEWS = new Set([
+  "seasons",
+  "history",
+  "trophy",
+  "recordbook",
+]);
 
 export function TeamHeadingSelect({ name }: { name: string }) {
   const navigation = useLockerRoomContextNavigation(false);
@@ -44,6 +52,49 @@ export function TeamHeadingSelect({ name }: { name: string }) {
           {[navigation.activeTeams, navigation.inactiveTeams].map(
             (teams, index) => {
               if (!teams.length) return null;
+              if (OWNER_HISTORY_VIEWS.has(navigation.selectedView)) {
+                return (
+                  <DropdownMenuGroup key={index}>
+                    <DropdownMenuLabel className="border-b text-xs text-slate-500">
+                      {index === 0 ? "Active owners" : "Former owners"} (
+                      {teams.length})
+                    </DropdownMenuLabel>
+                    {[...teams]
+                      .sort((a, b) =>
+                        formatOwnerName(a).localeCompare(formatOwnerName(b)),
+                      )
+                      .map((team) => {
+                        const owner = formatOwnerName(team, "Unknown owner");
+                        return (
+                          <DropdownMenuRadioItem
+                            key={team.id}
+                            value={team.ownerId ?? ""}
+                            textValue={owner}
+                            className="min-h-10 cursor-pointer gap-2 data-[state=checked]:bg-slate-100"
+                          >
+                            {team.logoUrl && (
+                              <Image
+                                src={team.logoUrl}
+                                width={24}
+                                height={24}
+                                alt=""
+                                className="size-6 shrink-0 object-contain"
+                              />
+                            )}
+                            <span className="min-w-0">
+                              <span className="block truncate text-xs font-medium">
+                                {owner}
+                              </span>
+                              <span className="block truncate text-[11px] text-slate-500">
+                                {team.name}
+                              </span>
+                            </span>
+                          </DropdownMenuRadioItem>
+                        );
+                      })}
+                  </DropdownMenuGroup>
+                );
+              }
               const conferences = [
                 ...new Set(teams.map((team) => team.confName ?? "Other teams")),
               ].sort();

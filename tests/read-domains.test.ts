@@ -1,3 +1,8 @@
+import { useSeasonCaptain } from "../src/hooks/features/useSeasonCaptain";
+import captainSnapshot from "../src/lib/config/season-captains.json";
+import { useOwnerSeasons } from "../src/hooks/features/useOwnerSeasons";
+import { useRecordBookPlayers } from "../src/hooks/features/useRecordBookPlayers";
+import type { GSHLTeam, Season } from "../src/lib/types";
 import { useDraftPicks } from "../src/hooks/main/useDraftPick";
 import {
   useDraftHubStatus,
@@ -333,4 +338,112 @@ void test("a season without picks falls back to the most recent populated templa
     { data: prior, isLoading: false },
   );
   assert.equal(selectDraftTemplate(history, { prior }).isLoading, true);
+});
+
+const recordTeams = [
+  { id: "a", seasonId: "first", ownerId: "owner" },
+  { id: "b", seasonId: "second", ownerId: "owner" },
+  { id: "c", seasonId: "second", ownerId: "rival" },
+  { id: "d", seasonId: "future", ownerId: "owner" },
+] as GSHLTeam[];
+const recordSeasons = ["first", "second", "future"].map((id) => ({
+  id,
+  startDate: id === "future" ? "2999-01-01" : "2015-01-01",
+})) as Season[];
+
+void test("owner season summaries subscribe only to started seasons for the selected owner", (t) => {
+  const h = mount(t, () =>
+    useOwnerSeasons(recordTeams[0]!, recordTeams, recordSeasons, false),
+  );
+  assert.deepEqual([...h.subscriptions], ["frontend:teamSeasonStats"]);
+  const requests = new Set(
+    h.transport.mock.calls.map((call) => JSON.stringify(call.arguments[1])),
+  );
+  assert.deepEqual(
+    requests,
+    new Set(
+      recordTeams.slice(0, 2).map((team) =>
+        JSON.stringify({
+          where: {
+            seasonId: team.seasonId,
+            gshlTeamId: team.id,
+            seasonType: "RS",
+          },
+        }),
+      ),
+    ),
+  );
+  assert.equal(h.current.isLoading, true);
+  h.publish("frontend:teamSeasonStats", []);
+  assert.equal(h.current.isLoading, false);
+  assert.equal(h.current.rows.length, 2);
+});
+
+void test("one year of player records skips career splits and limits profiles and award totals to rostered players", (t) => {
+  const h = mount(t, () =>
+    useRecordBookPlayers(
+      {
+        currentTeam: recordTeams[0]!,
+        allTeams: recordTeams,
+        seasons: recordSeasons,
+      },
+      "second",
+      "season",
+    ),
+  );
+  assert.equal(h.subscriptions.has("frontend:careerSplitsByTeams"), false);
+  assert.deepEqual(
+    h.current.data.allTeams.map((team) => team.id),
+    ["b"],
+  );
+  h.publish("frontend:playerAwards", [
+    { playerId: "elsewhere", award: "hart", seasonId: "second" },
+  ]);
+  h.publish("frontend:playerSplitStats", [
+    { playerId: "onTeam", gshlTeamId: "b" },
+  ]);
+  assert.equal(h.subscriptions.has("frontend:playerTotalsByPlayers"), false);
+  assert.equal(h.subscriptions.has("frontend:playersByIds"), true);
+  assert.equal(h.subscriptions.has("frontend:players"), false);
+});
+
+for (const view of ["season", "career"] as const) {
+  void test(
+    "all years in " + view + " view use only owner season splits",
+    (t) => {
+      const h = mount(t, () =>
+        useRecordBookPlayers(
+          {
+            currentTeam: recordTeams[0]!,
+            allTeams: recordTeams.slice(0, 3),
+            seasons: recordSeasons,
+          },
+          undefined,
+          view,
+        ),
+      );
+      assert.equal(h.subscriptions.has("frontend:careerSplitsByTeams"), false);
+      h.publish("frontend:playerSplitStats", [
+        { playerId: "player", gshlTeamId: "a" },
+      ]);
+      assert.ok(h.current.data.seasonSplits.length);
+      assert.deepEqual(
+        h.current.data.careerSplits,
+        view === "career" ? h.current.data.seasonSplits : [],
+      );
+      assert.deepEqual(
+        h.current.data.allTeams.map((team) => team.id),
+        ["a", "b"],
+      );
+    },
+  );
+}
+
+void test("archived captain profiles require no roster or transaction reads", (t) => {
+  const [teamId, expected] = Object.entries(captainSnapshot).find(
+    ([, row]) => !("through" in row),
+  )!;
+  const h = mount(t, () => useSeasonCaptain(teamId, recordSeasons[0]!));
+  assert.deepEqual(h.current.captain, expected);
+  assert.equal(h.subscriptions.size, 0);
 });

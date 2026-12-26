@@ -1,12 +1,6 @@
-import type {
-  GSHLTeam,
-  Matchup,
-  NHLTeam,
-  Season,
-  TeamAward,
-  Week,
-} from "./database";
-import type { AwardsList, MatchupType } from "./enums";
+import type { HistoryRecord } from "./team-history";
+import type { GSHLTeam, NHLTeam, Season, TeamAward, Week } from "./database";
+import type { AwardsList } from "./enums";
 import type {
   WeeklyScheduleMatchupSummary,
   WeeklyScheduleTeamSummary,
@@ -90,58 +84,12 @@ export interface TrophyCaseProps {
   seasons: Season[];
 }
 
-export type TeamHistoryGameType = MatchupType;
-export type WinLoss = "W" | "L" | "T";
-
-export interface MatchupDataType {
-  matchup: Matchup;
-  matchupType: MatchupType;
-  weekId: string;
-  weekNumber: number;
-  opponentId: string;
-  opponentName: string;
-  opponentAbbr: string;
-  opponentLogo: string;
-  isHome: boolean;
-  teamScore: number;
-  oppScore: number;
-  result: WinLoss;
-  isPlayoffs: boolean;
-}
-
 export interface TeamHistoryProps {
   teamInfo: GSHLTeam;
 }
 
-export interface FilterDropdownsProps {
-  seasonValue: string;
-  setSeasonValue: (value: string) => void;
-  gameTypeValue: string;
-  setGameTypeValue: (value: string) => void;
-  ownerValue: string;
-  setOwnerValue: (value: string) => void;
-  seasonOptions: Season[] | undefined;
-  gameTypeOptions: string[][];
-  ownerOptions: string[][];
-}
-
 export interface RecordDisplayProps {
-  winLossRecord: [number, number, number];
-}
-
-export interface MatchupListProps {
-  schedule: (Matchup & {
-    week: Week | undefined;
-    season: Season | undefined;
-  })[];
-  teams: GSHLTeam[];
-  teamInfo: GSHLTeam;
-}
-
-export interface TeamHistoryMatchupLineProps {
-  matchup: Matchup & { week: Week | undefined; season: Season | undefined };
-  teams: GSHLTeam[];
-  teamInfo: GSHLTeam;
+  winLossRecord: HistoryRecord;
 }
 
 export interface TeamScheduleItemProps {

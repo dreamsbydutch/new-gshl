@@ -58,31 +58,7 @@ export type {
 export * from "./team-draft-pick-list";
 export * from "./team-record-book";
 
-export {
-  GAME_TYPE_OPTIONS,
-  SEASON_OPTIONS,
-  SEASON_SPLIT_INITIAL,
-  PLAYOFF_TRANSITION_YEAR,
-  calculateWinLossRecord,
-  calculateWinPercentage,
-  parseGameTypeValue,
-  filterTeamHistorySeasons,
-  parseIdValue,
-  buildOwnerOptions,
-  getMatchupHeaderText,
-  getMatchupBackgroundColor,
-  getScoreColor,
-} from "./team-history";
-export type {
-  GameType as TeamHistoryGameType,
-  WinLoss,
-  MatchupDataType,
-  TeamHistoryProps,
-  FilterDropdownsProps,
-  RecordDisplayProps,
-  MatchupListProps,
-  TeamHistoryMatchupLineProps,
-} from "./team-history";
+export { calculateWinPercentage } from "./team-history";
 
 export * from "./team-roster";
 export * from "./trade-block";
