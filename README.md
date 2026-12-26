@@ -113,6 +113,6 @@ Games can match any choice in a group and must match every active group.
 Counts reflect the other filters. Select head-to-head records to add or
 remove opponents while keeping the other filters.
 
-Records shows a sortable player table. Season opens on the owner's latest
-started season. Choose All seasons to compare individual player seasons or
-Career to load cumulative totals. Only Career requests career splits.
+Records opens on All seasons, ranking individual player seasons for the
+selected owner by points for skaters and wins for goalies. Choose a year to
+narrow the table or Career to load cumulative totals.

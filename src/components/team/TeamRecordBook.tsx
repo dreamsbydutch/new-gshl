@@ -570,7 +570,7 @@ export function TeamRecordBook(
   props: Pick<TeamRecordBookProps, "allTeams" | "currentTeam" | "seasons">,
 ) {
   const [view, setView] = useState<RecordBookView>("season");
-  const [selection, setSelection] = useState<string>();
+  const [selection, setSelection] = useState("all");
   const today = leagueDay();
   const owned = new Set(
     props.allTeams
@@ -583,11 +583,7 @@ export function TeamRecordBook(
   const seasons = props.seasons
     .filter((s) => owned.has(s.id) && seasonHasStarted(s.startDate, today))
     .sort((a, b) => b.year - a.year);
-  const scope =
-    selection === "all"
-      ? selection
-      : (seasons.find((s) => s.id === selection)?.id ?? seasons[0]?.id);
-  if (!scope)
+  if (!seasons.length)
     return (
       <p className="py-4 text-sm text-slate-500">
         No player history available.
@@ -601,7 +597,7 @@ export function TeamRecordBook(
       seasons={seasons}
       view={view}
       onViewChange={setView}
-      season={scope}
+      season={started.has(selection) ? selection : "all"}
       onSeasonChange={setSelection}
     />
   );
