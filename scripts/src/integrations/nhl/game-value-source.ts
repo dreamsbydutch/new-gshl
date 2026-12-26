@@ -45,7 +45,7 @@ export async function fetchSeasonPenaltyShots(
     throw new Error("Invalid penalty-shot season scope");
   return fetchPenaltyShotRows(
     cache,
-    `seasonId=${season} and gameTypeId=${gameType}`,
+    `gameTypeId=${gameType} and seasonId<=${season} and seasonId>=${season}`,
   );
 }
 
@@ -63,7 +63,7 @@ export async function fetchSeasonPenaltyShotGames(
   const urls: string[] = [];
   const rows = await fetchPenaltyShotRows<PenaltyShotGameTotal>(
     cache,
-    `seasonId=${season} and gameTypeId=${gameType}`,
+    `gameTypeId=${gameType} and seasonId<=${season} and seasonId>=${season}`,
     true,
     urls,
   );
