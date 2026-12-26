@@ -12,7 +12,7 @@ import type {
   PlayerSplitStatLine,
   RecordBookView,
   TeamRecordBookProps,
-  TeamRecordBookScopeProps,
+  TeamHistoryScopeProps,
 } from "@gshl-types";
 import { recordBookAwardPlayerIds } from "@gshl-utils/features/team-record-book";
 import { AwardsList } from "@gshl-utils";
@@ -20,7 +20,7 @@ import { AwardsList } from "@gshl-utils";
 const EMPTY_CAREER_SPLITS: PlayerSplitStatLine[] = [];
 
 export function useRecordBookPlayers(
-  { allTeams, currentTeam, seasons }: TeamRecordBookScopeProps,
+  { allTeams, currentTeam, seasons }: TeamHistoryScopeProps,
   seasonId: string | undefined,
   view: RecordBookView,
 ) {

@@ -1,5 +1,4 @@
 import type { AwardsList, MatchupType } from "./enums";
-import type { GSHLTeam, Season } from "./database";
 import type {
   TeamScheduleMatchupSummary,
   TeamScheduleTeamSummary,
@@ -88,12 +87,6 @@ export interface SeasonCaptainCandidate extends SeasonCaptainProfile {
   score: number;
   last: string;
   adds: number;
-}
-
-export interface TeamSeasonsHistoryProps {
-  currentTeam: GSHLTeam;
-  allTeams: GSHLTeam[];
-  seasons: Season[];
 }
 
 export type HistoryFilterKey =

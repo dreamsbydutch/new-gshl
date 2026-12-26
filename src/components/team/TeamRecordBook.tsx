@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useRecordBookPlayers } from "@gshl-hooks/features/useRecordBookPlayers";
 import { TeamRecordBookSkeleton } from "@gshl-skeletons";
-import { seasonHasStarted } from "@gshl-utils/features/team-history";
-import { leagueDay } from "@gshl-utils/core/league-day";
+import { useOwnerHistoryScope } from "@gshl-hooks/features/useOwnerSeasons";
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
@@ -23,7 +22,7 @@ import type {
   RecordBookView,
   AwardsList as AwardsListType,
   SeasonType as SeasonTypeValue,
-  TeamRecordBookScopeProps,
+  TeamHistoryScopeProps,
 } from "@gshl-types";
 import { TableViewport } from "@gshl-ui";
 import {
@@ -550,30 +549,10 @@ function PlayerHistoryTable({
   );
 }
 
-export function TeamRecordBook(props: TeamRecordBookScopeProps) {
+export function TeamRecordBook(props: TeamHistoryScopeProps) {
   const [view, setView] = useState<RecordBookView>("season");
   const [selection, setSelection] = useState("all");
-  const today = leagueDay();
-  const { seasons, started, filteredTeams } = useMemo(() => {
-    const owned = new Set(
-      props.allTeams
-        .filter(
-          (t) =>
-            Boolean(props.currentTeam.ownerId) &&
-            t.ownerId === props.currentTeam.ownerId,
-        )
-        .map((t) => t.seasonId),
-    );
-    const activeSeasons = props.seasons
-      .filter((s) => owned.has(s.id) && seasonHasStarted(s.startDate, today))
-      .sort((a, b) => b.year - a.year);
-    const startedIds = new Set(activeSeasons.map((s) => s.id));
-    return {
-      seasons: activeSeasons,
-      started: startedIds,
-      filteredTeams: props.allTeams.filter((t) => startedIds.has(t.seasonId)),
-    };
-  }, [props.allTeams, props.currentTeam.ownerId, props.seasons, today]);
+  const { seasons, seasonById, teams } = useOwnerHistoryScope(props);
   if (!seasons.length)
     return (
       <p className="py-4 text-sm text-slate-500">
@@ -583,11 +562,11 @@ export function TeamRecordBook(props: TeamRecordBookScopeProps) {
   return (
     <PlayerArchive
       {...props}
-      allTeams={filteredTeams}
+      allTeams={teams}
       seasons={seasons}
       view={view}
       onViewChange={setView}
-      season={started.has(selection) ? selection : "all"}
+      season={seasonById.has(selection) ? selection : "all"}
       onSeasonChange={setSelection}
     />
   );
@@ -599,7 +578,7 @@ function PlayerArchive({
   season,
   onSeasonChange,
   ...props
-}: TeamRecordBookScopeProps &
+}: TeamHistoryScopeProps &
   Pick<
     RecordBookToolbarProps,
     "view" | "onViewChange" | "season" | "onSeasonChange"

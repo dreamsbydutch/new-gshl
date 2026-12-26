@@ -11,9 +11,12 @@ import {
   seasonMilestones,
   seasonHasStarted,
   postseason,
+  indexPlayoffs,
   historyResult,
   buildHistorySchedule,
 } from "./team-history";
+
+const emptyPlayoffs = indexPlayoffs({ matchups: [], teams: [] });
 
 void test("builds opponent options from historical owner teams", () => {
   const matchup: TeamHistoryMatchupSummary = {
@@ -177,8 +180,7 @@ void test("playoff rows show only Cup rounds in order with opponent logos and ow
   const result = (id: string, ms: TeamHistoryMatchupSummary[]) =>
     postseason(
       id,
-      ms,
-      teams,
+      indexPlayoffs({ matchups: ms, teams }),
       { year: 2026, endDate: "2026-04-19" },
       "2026-12-25",
       false,
@@ -207,7 +209,7 @@ void test("playoff rows show only Cup rounds in order with opponent logos and ow
   assert.equal(result("a", [{ ...game, gameType: "LT" }]).qualified, false);
   const pending = { ...game, awayWin: false };
   assert.equal(historyResult(pending, true), "Pending");
-  assert.equal(result("b", [pending]).champion, false);
+  assert.deepEqual(seasonMilestones([], result("b", [pending])), []);
   assert.equal(historyResult({ ...pending, tie: true }, false), "Tie");
 });
 
@@ -222,23 +224,23 @@ void test("future teams are excluded until opening day", () => {
 void test("awards restore missing Cup wins and only completed standings estimate playoff berths", () => {
   const season = { year: 2025, endDate: "2025-04-18" };
   const ranks = { overallRk: 9, conferenceRk: 4, wildcardRk: 2 };
-  const cup = postseason("a", [], [], season, "2026-12-25", true);
+  const cup = postseason("a", emptyPlayoffs, season, "2026-12-25", true);
   assert.equal(cup.champion, true);
   assert.equal(cup.qualified, true);
   assert.equal(cup.rounds.length, 0);
   assert.equal(
-    postseason("a", [], [], season, "2026-12-25", false, ranks).label,
+    postseason("a", emptyPlayoffs, season, "2026-12-25", false, ranks).label,
     "Qualified*",
   );
   assert.equal(
-    postseason("a", [], [], season, "2025-01-01", false, ranks).qualified,
+    postseason("a", emptyPlayoffs, season, "2025-01-01", false, ranks)
+      .qualified,
     false,
   );
   assert.equal(
     postseason(
       "a",
-      [],
-      [],
+      emptyPlayoffs,
       { ...season, year: 2018 },
       "2026-12-25",
       false,
@@ -261,7 +263,7 @@ void test("historical awards retain all milestones without any bracket games", (
 void test("2019-20 uses the top eight even without a playoff bracket", () => {
   const season = { year: 2020, endDate: "2020-04-18" };
   const label = (overallRk: number) =>
-    postseason("a", [], [], season, "2020-04-19", false, {
+    postseason("a", emptyPlayoffs, season, "2020-04-19", false, {
       overallRk,
       conferenceRk: 1,
       wildcardRk: 1,
@@ -275,15 +277,15 @@ void test("only finished seasons default to DNP without a recorded berth", () =>
   const season = { year: 2025, endDate: "2025-04-18" };
   const ranks = { overallRk: 10, conferenceRk: 5, wildcardRk: null };
   assert.equal(
-    postseason("a", [], [], season, "2025-04-19", false, ranks).label,
+    postseason("a", emptyPlayoffs, season, "2025-04-19", false, ranks).label,
     "DNP",
   );
   assert.equal(
-    postseason("a", [], [], season, "2025-04-01", false, ranks).label,
+    postseason("a", emptyPlayoffs, season, "2025-04-01", false, ranks).label,
     "Pending",
   );
   assert.equal(
-    postseason("a", [], [], season, "2025-04-19", false).label,
+    postseason("a", emptyPlayoffs, season, "2025-04-19", false).label,
     "DNP",
   );
 });

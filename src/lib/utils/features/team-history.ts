@@ -92,23 +92,54 @@ export function seasonHasStarted(
   return Boolean(start && reference && start <= reference);
 }
 
+export function ownerHistoryScope(
+  teams: GSHLTeam[],
+  seasons: Season[],
+  ownerId: GSHLTeam["ownerId"],
+  today: string,
+) {
+  const owned = teams.filter((team) => ownerId && team.ownerId === ownerId);
+  const ids = new Set(owned.map((team) => team.seasonId));
+  const started = seasons
+    .filter(
+      (season) =>
+        ids.has(season.id) && seasonHasStarted(season.startDate, today),
+    )
+    .sort((a, b) => b.year - a.year);
+  const seasonById = new Map(started.map((s) => [s.id, s]));
+  return {
+    seasons: started,
+    seasonById,
+    teams: owned.filter((team) => seasonById.has(team.seasonId)),
+  };
+}
+
+export function indexPlayoffs({
+  matchups,
+  teams,
+}: Pick<TeamHistoryPayload, "matchups" | "teams">) {
+  const games = new Map<string, TeamHistoryMatchupSummary[]>();
+  for (const game of matchups) {
+    if (!isPlayoffMatchupType(game.gameType)) continue;
+    for (const id of new Set([game.homeTeamId, game.awayTeamId])) {
+      const list = games.get(id) ?? [];
+      list.push(game);
+      games.set(id, list);
+    }
+  }
+  return { games, teamsById: new Map(teams.map((t) => [t.id, t])) };
+}
+
 export function postseason(
   teamId: string,
-  games: TeamHistoryMatchupSummary[],
-  teams: TeamHistoryTeamSummary[],
+  { games, teamsById }: ReturnType<typeof indexPlayoffs>,
   season: Pick<Season, "year" | "endDate">,
   today: string,
   cupAward: boolean,
   stats?: Pick<TeamSeasonStatLine, "overallRk" | "conferenceRk" | "wildcardRk">,
 ): SeasonPostseasonSummary {
   const conference = Number(season.year) > 2020;
-  const teamsById = new Map(teams.map((t) => [t.id, t]));
-  const rounds = games
-    .filter(
-      (g) =>
-        isPlayoffMatchupType(g.gameType) &&
-        (g.homeTeamId === teamId || g.awayTeamId === teamId),
-    )
+  const rounds = [...(games.get(teamId) ?? [])]
     .sort(
       (a, b) =>
         PLAYOFF_MATCHUP_TYPES.indexOf(a.gameType) -
@@ -184,7 +215,10 @@ export function seasonMilestones(
   const honors: SeasonMilestoneKey[] = [];
   if (playoffs?.champion || awards.includes(AwardsList.GSHL_CUP))
     honors.push(AwardsList.GSHL_CUP);
-  else if (playoffs?.rounds.some((round) => round.final)) honors.push("final");
+  else if (
+    playoffs?.rounds.some((round) => round.final && round.result === "Loss")
+  )
+    honors.push("final");
   for (const trophy of [
     AwardsList.PRESIDENT,
     AwardsList.SUNVIEW,

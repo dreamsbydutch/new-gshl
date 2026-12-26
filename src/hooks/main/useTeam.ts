@@ -2,12 +2,12 @@
 
 import { useLayoutEffect, useMemo } from "react";
 import {
-  useQueries,
   type RequestForQueries,
   useConvex,
   useMutation,
   useQuery,
 } from "convex/react";
+import { useQueryRows } from "./useQueryRows";
 import { api } from "../../../convex/_generated/api";
 import type {
   CollectionQueryResult,
@@ -159,17 +159,5 @@ export function useOwnerSeasonStats(
       ),
     [teams],
   );
-  const responses = useQueries(requests);
-  const pages = Object.values(responses);
-  const error = pages.find((page): page is Error => page instanceof Error);
-  if (error) throw error;
-  const isLoading =
-    pages.length !== Object.keys(requests).length ||
-    pages.some((page) => page === undefined);
-  return {
-    data: isLoading
-      ? EMPTY_SEASON_STATS
-      : (pages.flat() as TeamSeasonStatLine[]),
-    isLoading,
-  };
+  return useQueryRows<TeamSeasonStatLine>(requests);
 }

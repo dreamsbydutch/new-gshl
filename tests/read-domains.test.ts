@@ -1,4 +1,7 @@
-import { useSeasonCaptain } from "../src/hooks/features/useSeasonCaptain";
+import {
+  useCaptainSelection,
+  useSeasonCaptain,
+} from "../src/hooks/features/useSeasonCaptain";
 import captainSnapshot from "../src/lib/config/season-captains.json";
 import { useOwnerSeasons } from "../src/hooks/features/useOwnerSeasons";
 import { useRecordBookPlayers } from "../src/hooks/features/useRecordBookPlayers";
@@ -12,7 +15,7 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { Component, createElement, type ReactNode } from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { ConvexProvider, ConvexReactClient } from "convex/react";
+import { ConvexProviderWithAuth, ConvexReactClient } from "convex/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import {
   useTeams,
@@ -80,8 +83,15 @@ function mount<T>(t: TestContext, useHook: () => T) {
   }
   const tree = () =>
     createElement(
-      ConvexProvider,
-      { client },
+      ConvexProviderWithAuth,
+      {
+        client,
+        useAuth: () => ({
+          isLoading: false,
+          isAuthenticated: false,
+          fetchAccessToken: () => Promise.resolve(null),
+        }),
+      },
       createElement(Boundary, {}, createElement(Probe)),
     );
   let renderer!: ReactTestRenderer;
@@ -99,6 +109,7 @@ function mount<T>(t: TestContext, useHook: () => T) {
     get caught() {
       return caught;
     },
+    client,
     transport,
     subscriptions,
     rerender() {
@@ -225,6 +236,9 @@ void test("optional split subscriptions retain real returned errors and recover"
   h.publish("frontend:playerSplitStats", []);
   assert.equal(h.current.error, null);
   assert.equal(h.current.isLoading, false);
+  const rows = h.current.data;
+  h.rerender();
+  assert.equal(h.current.data, rows);
 });
 
 void test("draft query adapters expose loading and data without invented errors", (t) => {
@@ -353,7 +367,14 @@ const recordSeasons = ["first", "second", "future"].map((id) => ({
 
 void test("owner season summaries subscribe only to started seasons for the selected owner", (t) => {
   const h = mount(t, () =>
-    useOwnerSeasons(recordTeams[0]!, recordTeams, recordSeasons, false),
+    useOwnerSeasons(
+      {
+        currentTeam: recordTeams[0]!,
+        allTeams: recordTeams,
+        seasons: recordSeasons,
+      },
+      false,
+    ),
   );
   assert.deepEqual([...h.subscriptions], ["frontend:teamSeasonStats"]);
   const requests = new Set(
@@ -446,4 +467,33 @@ void test("archived captain profiles require no roster or transaction reads", (t
   const h = mount(t, () => useSeasonCaptain(teamId, recordSeasons[0]!));
   assert.deepEqual(h.current.captain, expected);
   assert.equal(h.subscriptions.size, 0);
+});
+
+void test("live captain selection skips a dropped opener and retains the replacement", async (t) => {
+  const candidates = ["dropped", "eligible"].map((id) => ({
+    id,
+    fullName: id,
+    last: "2026-12-01",
+    adds: 0,
+    starter: true,
+    incumbent: false,
+    score: 80,
+  }));
+  let ready = false;
+  const h = mount(t, () =>
+    useCaptainSelection("team", "season", ready ? [...candidates] : []),
+  );
+  const query = t.mock.method(
+    h.client,
+    "query",
+    async (_ref: unknown, args: { playerId: string }) =>
+      args.playerId === "dropped"
+        ? [{ kind: "drop", teams: [{ id: "team" }] }]
+        : [],
+  );
+  ready = true;
+  await act(async () => h.rerender());
+  h.rerender();
+  assert.equal(h.current.captain?.id, "eligible");
+  assert.equal(query.mock.callCount(), 2);
 });

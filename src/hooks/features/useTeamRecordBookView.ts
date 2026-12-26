@@ -1,5 +1,6 @@
 "use client";
 
+import { isOwnerAward } from "@gshl-lib/config/awards";
 import {
   isRecordBookAwardKey,
   getRecordBookVisibleAwards,
@@ -94,11 +95,11 @@ export function useTeamRecordBookView(
           .filter(
             (award) =>
               award.award === AwardsList.GSHL_CUP &&
-              String(award.ownerId) === String(currentTeam.ownerId),
+              isOwnerAward(award, currentTeam.ownerId, ownerTeamIds),
           )
           .map((award) => String(award.seasonId)),
       ),
-    [currentTeam.ownerId, teamAwards],
+    [currentTeam.ownerId, ownerTeamIds, teamAwards],
   );
   const allAwardRows = useMemo(
     () =>

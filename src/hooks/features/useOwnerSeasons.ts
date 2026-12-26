@@ -1,10 +1,15 @@
 "use client";
+import { isOwnerAward } from "@gshl-lib/config/awards";
 import { useMemo } from "react";
 import { useOwnerSeasonStats } from "@gshl-hooks/main/useTeam";
 import { leagueDay } from "@gshl-utils/core/league-day";
 import { useTeamAwards } from "../main/useTeamAward";
 import { useTeamHistorySummary } from "../main/useTeamHistory";
-import type { AwardsList as AwardKey, GSHLTeam, Season } from "@gshl-types";
+import type {
+  AwardsList as AwardKey,
+  TeamHistoryScopeProps,
+  Season,
+} from "@gshl-types";
 import {
   AwardsList,
   getOwnerTeamIds,
@@ -13,48 +18,46 @@ import {
 import { usesLegacyTieRules } from "@gshl-utils/domain/season";
 import {
   seasonMilestones,
-  seasonHasStarted,
+  ownerHistoryScope,
+  indexPlayoffs,
   postseason,
 } from "@gshl-utils/features/team-history";
 
+export function useOwnerHistoryScope({
+  allTeams,
+  currentTeam,
+  seasons,
+}: TeamHistoryScopeProps) {
+  const today = leagueDay();
+  return useMemo(
+    () => ({
+      ...ownerHistoryScope(allTeams, seasons, currentTeam.ownerId, today),
+      today,
+    }),
+    [allTeams, seasons, currentTeam.ownerId, today],
+  );
+}
+
 export function useOwnerSeasons(
-  currentTeam: GSHLTeam,
-  allTeams: GSHLTeam[],
-  seasons: Season[],
+  props: TeamHistoryScopeProps,
   includePlayoffs = true,
 ) {
+  const { currentTeam } = props;
+  const { teams: ownerTeams, seasonById, today } = useOwnerHistoryScope(props);
   const { data, isLoading: historyLoading } = useTeamHistorySummary({
     ownerId: currentTeam.ownerId,
     enabled: includePlayoffs,
   });
-  const today = leagueDay();
-  const ownerTeamIds = useMemo(
-    () => getOwnerTeamIds(allTeams, currentTeam),
-    [allTeams, currentTeam],
-  );
-  const ownerTeams = useMemo(() => {
-    const started = new Set(
-      seasons
-        .filter((s) => seasonHasStarted(s.startDate, today))
-        .map((s) => s.id),
-    );
-    return allTeams.filter(
-      (t) => ownerTeamIds.has(String(t.id)) && started.has(t.seasonId),
-    );
-  }, [allTeams, ownerTeamIds, seasons, today]);
+  const playoffsByTeam = useMemo(() => indexPlayoffs(data), [data]);
   const { data: seasonStats, isLoading } = useOwnerSeasonStats(ownerTeams);
   const { data: awards = [], isLoading: awardsLoading } = useTeamAwards({
     enabled: includePlayoffs && Boolean(currentTeam.ownerId),
   });
   const rows = useMemo(() => {
-    const seasonById = new Map(seasons.map((season) => [season.id, season]));
+    const ownerTeamIds = getOwnerTeamIds(ownerTeams, currentTeam);
     const awardsBySeasonId = new Map<string, AwardKey[]>();
     for (const award of awards) {
-      if (
-        award.ownerId !== currentTeam.ownerId &&
-        !ownerTeamIds.has(String(award.teamId ?? ""))
-      )
-        continue;
+      if (!isOwnerAward(award, currentTeam.ownerId, ownerTeamIds)) continue;
       const list = awardsBySeasonId.get(award.seasonId) ?? [];
       list.push(award.award);
       awardsBySeasonId.set(award.seasonId, list);
@@ -76,8 +79,7 @@ export function useOwnerSeasons(
           season && includePlayoffs
             ? postseason(
                 team.id,
-                data.matchups,
-                data.teams,
+                playoffsByTeam,
                 season,
                 today,
                 keys.includes(AwardsList.GSHL_CUP),
@@ -103,11 +105,10 @@ export function useOwnerSeasons(
       .sort((a, b) => b.season.year - a.season.year);
   }, [
     ownerTeams,
-    ownerTeamIds,
-    currentTeam.ownerId,
+    currentTeam,
     seasonStats,
-    seasons,
-    data,
+    seasonById,
+    playoffsByTeam,
     awards,
     today,
     includePlayoffs,

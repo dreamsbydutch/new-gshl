@@ -218,7 +218,7 @@ export interface TeamRecordBookProps {
   seasons: Season[];
 }
 
-export type TeamRecordBookScopeProps = Pick<
+export type TeamHistoryScopeProps = Pick<
   TeamRecordBookProps,
   "allTeams" | "currentTeam" | "seasons"
 >;
