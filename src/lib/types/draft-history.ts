@@ -1,3 +1,7 @@
+import type { Season } from "./database";
+import type { PlayerStatCategoryKey } from "./matchup";
+import type { MatchupCategoryConfig } from "./team";
+
 export interface DraftResultInput {
   id: string;
   playerId?: string | null;
@@ -81,4 +85,104 @@ export interface DraftHistoryData {
   selectedSeasonId: string | null;
   picks: DraftHistoryPick[];
   signingSummary: TeamSigningValue | null;
+}
+
+export interface CalderScale {
+  min: number;
+  max: number;
+}
+
+export interface DraftStandingInput {
+  teamId: string;
+  rank: number;
+  rating?: number;
+}
+
+export interface DraftStandingComponents {
+  beaten: number;
+  margin: number;
+  consistency: number;
+  extremes: number;
+}
+
+export interface DraftStandingEntry {
+  id: string;
+  name: string;
+  podiums: number;
+  drafts: number;
+  topHalf: number;
+  qualified: boolean;
+  strong: number;
+  poor: number;
+  components: DraftStandingComponents;
+  rawScore: number;
+  beaten: number;
+  score: number;
+  rank: number | null;
+}
+
+export type DraftSeasonStatColumn = MatchupCategoryConfig & {
+  field: PlayerStatCategoryKey;
+  goalie: boolean;
+};
+
+export interface DraftSeasonStats {
+  columns: DraftSeasonStatColumn[];
+  byPlayer: Map<string, string[]>;
+}
+
+export interface CareerDraftPositionShare {
+  position: string;
+  allPicks: number;
+  firstRound: number | null;
+  firstThreeRounds: number | null;
+  middleRounds: number | null;
+}
+
+export interface CareerDraftRepeatPick {
+  id: string;
+  name: string;
+  drafts: number;
+  years: (number | null)[];
+}
+
+export interface CareerDraftProfile {
+  total: number;
+  drafts: number;
+  unique: number;
+  repeat: CareerDraftRepeatPick[];
+  form: { recent: number; earlier: number; earlierCount: number } | null;
+  trend: { year: number; calderRating: number }[];
+  averageRating: number | null;
+  redrafts: number;
+  draftsWithRounds: number;
+  positions: CareerDraftPositionShare[];
+}
+
+export interface DraftHistoryResultEntry extends DraftHistorySeason {
+  pickCount: number;
+  barWidth: number | null;
+}
+
+export interface OwnerDraftReport {
+  data: DraftHistoryData | undefined;
+  isLoading: boolean;
+  rankedOwners: number;
+  scale: CalderScale | null;
+  results: DraftHistoryResultEntry[];
+  reviewSeasons: (Pick<Season, "id" | "year" | "draftStartAt"> & {
+    pickCount: number;
+  })[];
+  maxPicks: number;
+  leaderboard: DraftStandingEntry[];
+  owner: DraftStandingEntry | undefined;
+  pendingSeasonId: string | null;
+  selectSeason: (id: string) => void;
+  selections: DraftHistoryPick[];
+  stats: DraftSeasonStats;
+  statsLoading: boolean;
+  career: CareerDraftProfile | null;
+  older: { id: string } | undefined;
+  newer: { id: string } | undefined;
+  season: DraftHistorySeason | undefined;
 }

@@ -19,6 +19,7 @@ import type {
   RecordBookPlayerRow,
   RecordBookStatKey,
   RecordBookSortState,
+  RecordBookSortKey,
   RecordBookStatColumn,
   RecordBookStatLine,
   SeasonType as SeasonTypeValue,
@@ -889,6 +890,12 @@ function compareSortValues(
   return direction === "asc" ? delta : -delta;
 }
 
+export function isRecordBookAwardKey(
+  key: RecordBookSortKey,
+): key is AwardsListType {
+  return Object.values(AwardsList).some((award) => award === key);
+}
+
 /**
  * Sorts player history rows without mutating hook output.
  */
@@ -896,12 +903,12 @@ export function sortRecordBookPlayerRows(
   rows: RecordBookPlayerRow[],
   sort: RecordBookSortState,
 ): RecordBookPlayerRow[] {
+  const key = sort.key;
+  const value = isRecordBookAwardKey(key)
+    ? (row: RecordBookPlayerRow) => row.awardCounts[key] ?? 0
+    : (row: RecordBookPlayerRow) => row[key];
   return rows.slice().sort((left, right) => {
-    const delta = compareSortValues(
-      left[sort.key],
-      right[sort.key],
-      sort.direction,
-    );
+    const delta = compareSortValues(value(left), value(right), sort.direction);
     if (delta !== 0) return delta;
     return left.playerName.localeCompare(right.playerName);
   });

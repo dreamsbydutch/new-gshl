@@ -10,6 +10,7 @@ import type {
   LeagueOfficeNavigationView,
   LockerRoomNavigationContext,
   LockerRoomNavigationView,
+  TeamDraftView,
   MatchupNavigationContext,
   MatchupNavigationFallback,
   MatchupNavigationSide,
@@ -34,6 +35,16 @@ export const STANDINGS_NAVIGATION_VIEWS = [
   "nhlLeaders",
 ] as const;
 
+export const TEAM_DRAFT_TABS = [
+  { key: "draft", label: "Career" },
+  { key: "draftSeasons", label: "By season" },
+  { key: "draftOwners", label: "Owners" },
+] as const;
+
+export function isTeamDraftView(view: string): view is TeamDraftView {
+  return TEAM_DRAFT_TABS.some(({ key }) => key === view);
+}
+
 export const LOCKER_ROOM_NAVIGATION_VIEWS = [
   "overview",
   "roster",
@@ -48,7 +59,7 @@ export const LOCKER_ROOM_NAVIGATION_VIEWS = [
   "myBlock",
   "makeTrade",
   "freeAgency",
-  "draft",
+  ...TEAM_DRAFT_TABS.map(({ key }) => key),
 ] as const;
 
 export const MEMBER_LEAGUE_OFFICE_NAVIGATION_VIEWS = [

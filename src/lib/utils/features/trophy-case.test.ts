@@ -116,6 +116,11 @@ void test("groups trophy wins by award with count and season range metadata", ()
     result.awardSections[0]?.cards.map((card) => card.seasonYear),
     [2022, 2021],
   );
+  assert.deepEqual(result.awardsBySeason, [
+    { seasonYear: 2024, awardNames: ["Hart Trophy"] },
+    { seasonYear: 2022, awardNames: ["GSHL Cup"] },
+    { seasonYear: 2021, awardNames: ["GSHL Cup"] },
+  ]);
 });
 
 void test("abbreviated year ranges join only consecutive years", () => {
@@ -123,4 +128,26 @@ void test("abbreviated year ranges join only consecutive years", () => {
   assert.equal(formatYearRanges([2020, 2019], true), "'19\u2013'20");
   assert.equal(formatYearRanges([2021], true), "'21");
   assert.equal(formatYearRanges([], true), "");
+});
+
+void test("legacy team awards fall back to team ID only without a recorded owner", () => {
+  const cup = {
+    ...award("legacy", "season-3", AwardsList.GSHL_CUP),
+    ownerId: "",
+    teamId: currentTeam.id,
+  };
+  const result = buildTrophyCaseData({
+    teamAwards: [
+      cup,
+      { ...cup, id: "conflict", ownerId: "other" },
+      { ...cup, id: "unrelated", teamId: "other" },
+    ],
+    allTeams: [currentTeam],
+    currentTeam,
+    seasons: [season("season-3", 2024)],
+  });
+  assert.deepEqual(
+    result.awardSections.map((section) => section.winnerLabel),
+    ["1-time winner"],
+  );
 });

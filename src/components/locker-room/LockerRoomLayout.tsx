@@ -9,6 +9,10 @@ import {
 import { PageContextNavigation } from "@gshl-nav";
 import { LockerRoomSkeleton } from "@gshl-skeletons";
 import { cn } from "@gshl-utils";
+import {
+  isTeamDraftView,
+  TEAM_DRAFT_TABS,
+} from "@gshl-utils/features/contextual-navigation";
 
 const SECTIONS = [
   { key: "roster", label: "Roster", icon: Shirt },
@@ -56,6 +60,7 @@ export function LockerRoomLayout({
     ({ key }) => key === normalizedView,
   );
   const isHistory = HISTORY_TABS.some(({ key }) => key === normalizedView);
+  const isDraft = isTeamDraftView(normalizedView);
   const subTabs = isRoster
     ? ROSTER_TABS
     : isOpenMarket
@@ -66,7 +71,9 @@ export function LockerRoomLayout({
         )
       : isHistory
         ? HISTORY_TABS
-        : null;
+        : isDraft
+          ? TEAM_DRAFT_TABS
+          : null;
 
   return (
     <div className="font-varela">
@@ -92,7 +99,7 @@ export function LockerRoomLayout({
                     ? isOpenMarket
                     : key === "seasons"
                       ? isHistory
-                      : normalizedView === key;
+                      : isDraft;
               return (
                 <button
                   key={key}
@@ -135,7 +142,9 @@ export function LockerRoomLayout({
                 ? "Roster views"
                 : isOpenMarket
                   ? "Market views"
-                  : "Team history views"
+                  : isDraft
+                    ? "Draft views"
+                    : "Team history views"
             }
             className="border-t border-slate-100 bg-slate-50/60"
           >

@@ -43,6 +43,8 @@ export type StandingsNavigationView =
   | "nhl"
   | "nhlLeaders";
 
+export type TeamDraftView = "draft" | "draftSeasons" | "draftOwners";
+
 export type LockerRoomNavigationView =
   | "overview"
   | "roster"
@@ -57,7 +59,7 @@ export type LockerRoomNavigationView =
   | "myBlock"
   | "makeTrade"
   | "freeAgency"
-  | "draft";
+  | TeamDraftView;
 
 export type LeagueOfficeNavigationView =
   | "draft"

@@ -1,6 +1,6 @@
 import type { Contract, DraftPick, GSHLTeam, Player, Season } from "./database";
 import type { RosterPosition } from "./enums";
-import type { ToggleItem } from "./nav";
+import type { TeamDraftView, ToggleItem } from "./nav";
 
 export interface DraftBoardToolbarProps {
   toolbarKeys: ToggleItem<string | null>[];
@@ -37,7 +37,9 @@ export interface TeamDraftPickListProps {
 }
 
 export interface TeamDraftPickHistoryProps {
+  view: TeamDraftView;
   currentTeam: GSHLTeam;
+  teams: GSHLTeam[];
   seasons: Season[];
 }
 

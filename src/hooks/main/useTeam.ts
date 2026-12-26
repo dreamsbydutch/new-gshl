@@ -1,7 +1,13 @@
 "use client";
 
-import { useLayoutEffect } from "react";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useLayoutEffect, useMemo } from "react";
+import {
+  type RequestForQueries,
+  useConvex,
+  useMutation,
+  useQuery,
+} from "convex/react";
+import { useQueryRows } from "./useQueryRows";
 import { api } from "../../../convex/_generated/api";
 import type {
   CollectionQueryResult,
@@ -20,6 +26,7 @@ import type {
 } from "@gshl-types";
 
 import type { Id } from "../../../convex/_generated/dataModel";
+import { SeasonType } from "@gshl-utils";
 
 export function useSetArenaName(franchiseId: string) {
   const save = useMutation(api.frontend.setArenaName);
@@ -127,4 +134,30 @@ export function useTeamWeekStats(options: UseTeamWeekStatsOptions = {}) {
 
 export function useTeamSeasonStats(options: UseTeamSeasonStatsOptions = {}) {
   return useTeamCollection(seasonStatsQuery, options, EMPTY_SEASON_STATS, true);
+}
+
+/** One indexed summary per season team. Empty input opens no subscriptions. */
+export function useOwnerSeasonStats(
+  teams: readonly Pick<GSHLTeam, "id" | "seasonId">[],
+) {
+  const requests = useMemo<RequestForQueries>(
+    () =>
+      Object.fromEntries(
+        teams.map(({ id, seasonId }) => [
+          id,
+          {
+            query: seasonStatsQuery,
+            args: {
+              where: {
+                seasonId,
+                gshlTeamId: id,
+                seasonType: SeasonType.REGULAR_SEASON,
+              },
+            },
+          },
+        ]),
+      ),
+    [teams],
+  );
+  return useQueryRows<TeamSeasonStatLine>(requests);
 }

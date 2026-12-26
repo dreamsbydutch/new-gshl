@@ -24,14 +24,24 @@ export const TEAM_LOGO_SIZE = {
 } as const;
 
 /**
- * Formats owner name for display.
+ * Formats owner name for display, falling back to team name or fallback label.
  *
  * @param team - The team to use.
+ * @param fallback - Optional fallback when owner and team names are absent.
  */
-export const formatOwnerName = (team: GSHLTeam) => {
-  const { ownerFirstName, ownerLastName } = team;
-
-  return `${ownerFirstName} ${ownerLastName}`;
+export const formatOwnerName = (
+  team: Pick<GSHLTeam, "ownerFirstName" | "ownerLastName"> & {
+    name?: string | null;
+  },
+  fallback = "",
+): string => {
+  const full = [team.ownerFirstName, team.ownerLastName]
+    .map((part) => part?.trim())
+    .filter(Boolean)
+    .join(" ");
+  if (full.length > 0) return full;
+  const teamName = team.name?.trim();
+  return teamName && teamName.length > 0 ? teamName : fallback;
 };
 
 /** One team per owner; current active teams precede former owners' latest teams. */

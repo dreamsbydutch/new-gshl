@@ -2,6 +2,7 @@ import {
   AWARD_CATALOG_BY_KEY,
   AWARD_GROUP_ORDER,
   getTeamAwardTeam,
+  isOwnerAward,
 } from "@gshl-lib/config/awards";
 import type {
   AwardCatalogEntry,
@@ -139,11 +140,7 @@ export function buildTrophyCaseData({
       .map((team) => String(team.id)),
   );
   const cards = teamAwards
-    .filter(
-      (award) =>
-        String(award.ownerId) === ownerId ||
-        ownerTeamIds.has(String(award.teamId ?? "")),
-    )
+    .filter((award) => isOwnerAward(award, ownerId, ownerTeamIds))
     .map((award) => {
       const catalog = AWARD_CATALOG_BY_KEY.get(award.award);
       if (!catalog) return null;
@@ -198,5 +195,22 @@ export function buildTrophyCaseData({
         left.catalog.sortOrder - right.catalog.sortOrder,
     );
 
-  return { cards, awardSections };
+  const bySeason = new Map<string, { seasonYear: number | string; names: Set<string> }>();
+  for (const card of cards) {
+    const key = String(card.seasonYear);
+    const entry = bySeason.get(key) ?? {
+      seasonYear: card.seasonYear,
+      names: new Set<string>(),
+    };
+    entry.names.add(card.catalog.fullName);
+    bySeason.set(key, entry);
+  }
+  const awardsBySeason = Array.from(bySeason.values())
+    .sort((left, right) => Number(right.seasonYear) - Number(left.seasonYear))
+    .map(({ seasonYear, names }) => ({
+      seasonYear,
+      awardNames: Array.from(names),
+    }));
+
+  return { cards, awardSections, awardsBySeason };
 }

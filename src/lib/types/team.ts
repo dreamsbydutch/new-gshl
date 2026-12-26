@@ -177,7 +177,10 @@ export type RecordBookPlayerSortKey =
   | "seasonYear"
   | "seasonCount"
   | RecordBookStatKey;
-export type RecordBookSortKey = RecordBookPlayerSortKey;
+export type RecordBookSortKey =
+  | RecordBookPlayerSortKey
+  | "cupCount"
+  | AwardsList;
 
 export interface RecordBookSortState {
   key: RecordBookSortKey;
@@ -215,6 +218,11 @@ export interface TeamRecordBookProps {
   seasons: Season[];
 }
 
+export type TeamHistoryScopeProps = Pick<
+  TeamRecordBookProps,
+  "allTeams" | "currentTeam" | "seasons"
+>;
+
 export interface BuildRecordBookPlayerRowsOptions {
   awardRows: RecordBookAwardRow[];
   careerSplits: PlayerCareerSplitStatLine[];
@@ -243,12 +251,14 @@ export interface BuildRecordBookAwardRowsOptions {
 }
 
 export interface RecordBookToolbarProps {
+  seasons: TeamRecordBookProps["seasons"];
+  season: string;
+  onSeasonChange: (season: string) => void;
   group: RecordBookGroup;
   onGroupChange: (group: RecordBookGroup) => void;
   onQueryChange: (query: string) => void;
   onSeasonTypeChange: (seasonType: SeasonType) => void;
   onViewChange: (view: RecordBookView) => void;
-  playerCount: number;
   query: string;
   seasonType: SeasonType;
   seasonTypes: SeasonType[];
@@ -256,8 +266,8 @@ export interface RecordBookToolbarProps {
 }
 
 export interface RecordBookSortableHeadProps {
+  iconAward?: AwardsList;
   activeSort: RecordBookSortState;
-  align?: "left" | "right";
   className?: string;
   label: string;
   onSort: (key: RecordBookSortKey) => void;
@@ -281,12 +291,10 @@ export interface UseTeamRecordBookViewResult {
   onGroupChange: (group: RecordBookGroup) => void;
   onSeasonTypeChange: (seasonType: SeasonType) => void;
   onSort: (key: RecordBookSortKey) => void;
-  onViewChange: (view: RecordBookView) => void;
   playerRows: RecordBookPlayerRow[];
   query: string;
   seasonType: SeasonType;
   seasonTypes: SeasonType[];
   setQuery: (query: string) => void;
   sort: RecordBookSortState;
-  view: RecordBookView;
 }

@@ -1,119 +1,68 @@
 "use client";
+import { useCallback, useMemo, useState } from "react";
 
-import { useMemo, useState } from "react";
 import {
-  parseGameTypeValue,
-  filterTeamHistorySeasons,
-  parseIdValue,
-  buildOwnerOptions,
-  calculateWinLossRecord,
-  GAME_TYPE_OPTIONS,
-} from "@gshl-utils";
+  buildHistorySchedule,
+  emptyHistoryFilters,
+  filterOwnerMatchups,
+} from "@gshl-utils/features/team-history";
 import type {
+  HistoryFilterKey,
   UseTeamHistoryDataOptions,
   UseTeamHistoryDataResult,
 } from "@gshl-types";
 import { useTeamHistorySummary } from "@gshl-hooks";
-import { useScheduleData } from "./useScheduleData";
+import { useLockerRoomTeamOptions } from "./useLockerRoomTeamOptions";
 
-/**
- * Hook for team history data with filtering controls.
- * Provides schedule data, filter states, and win/loss records for a team.
- *
- * @param options - Configuration options
- * @returns Team history data with filter states and computed values
- *
- * @example
- * ```tsx
- * const {
- *   schedule,
- *   winLossRecord,
- *   gameTypeValue,
- *   setGameTypeValue,
- *   isDataReady
- * } = useTeamHistoryData({ teamInfo: currentTeam });
- * ```
- */
-export function useTeamHistoryData(
-  options: UseTeamHistoryDataOptions,
-): UseTeamHistoryDataResult {
-  const { teamInfo } = options;
-
-  const [gameTypeValue, setGameTypeValue] = useState("");
-  const [ownerValue, setOwnerValue] = useState("");
-  const [seasonSelection, setSelectedSeasonIds] = useState<string[] | null>(
-    null,
+export function useTeamHistoryData({
+  teamInfo,
+}: UseTeamHistoryDataOptions): UseTeamHistoryDataResult {
+  const [filters, setFilters] = useState(emptyHistoryFilters);
+  const ownerId = teamInfo.ownerId ?? "";
+  const { teamOptions, isLoading: catalogLoading } = useLockerRoomTeamOptions();
+  const history = useTeamHistorySummary({ ownerId });
+  const { matchups: fullSchedule, seasons, teams } = history.data;
+  const games = useMemo(
+    () => buildHistorySchedule(history.data),
+    [history.data],
   );
-
-  const historyQuery = useTeamHistorySummary({
-    ownerId: teamInfo.ownerId,
-    enabled: Boolean(teamInfo.ownerId),
-  });
-  const { matchups: fullSchedule, seasons, teams, weeks } = historyQuery.data;
-
-  const seasonOptions = useMemo(
-    () => [...seasons].sort((a, b) => Number(b.year) - Number(a.year)),
-    [seasons],
+  const { groups, schedule, winLossRecord } = useMemo(
+    () =>
+      filterOwnerMatchups(games, teams, seasons, ownerId, filters, teamOptions),
+    [games, teams, seasons, ownerId, filters, teamOptions],
   );
-  const selectedSeasonIds = useMemo(
-    () => seasonSelection ?? (seasonOptions[0] ? [seasonOptions[0].id] : []),
-    [seasonSelection, seasonOptions],
+  const select = useCallback(
+    (key: HistoryFilterKey, values: string[]) =>
+      setFilters((previous) => ({ ...previous, [key]: values })),
+    [],
   );
-
-  const gameType = useMemo(
-    () => parseGameTypeValue(gameTypeValue),
-    [gameTypeValue],
+  const toggle = useCallback(
+    (key: HistoryFilterKey, value: string) =>
+      setFilters((previous) => {
+        const values = previous[key];
+        return {
+          ...previous,
+          [key]: values.includes(value)
+            ? values.filter((v) => v !== value)
+            : [...values, value],
+        };
+      }),
+    [],
   );
-
-  const { data: unfilteredSchedule } = useScheduleData({
-    ownerID: teamInfo.ownerId ?? undefined,
-    gameType,
-    oppOwnerID: parseIdValue(ownerValue),
-    allMatchups: fullSchedule,
-    teams,
-    weeks,
-    seasons,
-  });
-
-  const schedule = useMemo(
-    () => filterTeamHistorySeasons(unfilteredSchedule, selectedSeasonIds),
-    [unfilteredSchedule, selectedSeasonIds],
+  const reset = useCallback(() => setFilters(emptyHistoryFilters), []);
+  const controls = useMemo(
+    () => ({ groups, filters, select, toggle, reset }),
+    [filters, groups, reset, select, toggle],
   );
-
-  const ownerOptions = useMemo(() => {
-    return buildOwnerOptions(fullSchedule, teams, teamInfo);
-  }, [fullSchedule, teams, teamInfo]);
-
-  const winLossRecord = useMemo(() => {
-    if (teamInfo.ownerId == null) return [0, 0, 0] as [number, number, number];
-    return calculateWinLossRecord(schedule, teamInfo.ownerId, teams);
-  }, [schedule, teams, teamInfo.ownerId]);
-
-  const isLoading = historyQuery.isLoading;
-  const isDataReady = historyQuery.ready && !isLoading;
-
   return {
-    seasonOptions,
-    selectedSeasonIds,
-    setSelectedSeasonIds,
-    // Filter states
-    gameTypeValue,
-    setGameTypeValue,
-    ownerValue,
-    setOwnerValue,
-
-    // Options
-    gameTypeOptions: GAME_TYPE_OPTIONS,
-    ownerOptions,
-
-    // Data
+    controls,
     schedule,
     teams,
     fullSchedule,
     winLossRecord,
-    isDataReady,
-    isLoading,
+    isDataReady: history.ready && !catalogLoading,
+    isLoading: history.isLoading || catalogLoading,
     error: null,
-    ready: isDataReady,
+    ready: history.ready && !catalogLoading,
   };
 }

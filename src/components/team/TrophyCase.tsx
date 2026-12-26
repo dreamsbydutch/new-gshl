@@ -255,10 +255,15 @@ function TrophyAwardRow({ section }: { section: TrophyCaseAwardSection }) {
 
 export function TrophyCase(props: TrophyCaseProps) {
   const { session } = useAuthSession();
-  const { awardSections } = useMemo(() => buildTrophyCaseData(props), [props]);
+  const { cards, awardSections, awardsBySeason } = useMemo(
+    () => buildTrophyCaseData(props),
+    [props],
+  );
   const featuredCupSection = awardSections.find(
     (section) => section.awardKey === AwardsList.GSHL_CUP,
   );
+  const cupCount = featuredCupSection?.cards.length ?? 0;
+  const totalAwards = cards.length;
   const regularAwardSections = awardSections.filter(
     (section) => section.awardKey !== AwardsList.GSHL_CUP,
   );
@@ -295,6 +300,27 @@ export function TrophyCase(props: TrophyCaseProps) {
 
   return (
     <section className="pb-8 font-varela sm:pb-12">
+      <div className="mx-auto mb-3 max-w-7xl px-3 sm:px-4">
+        <h2 className="font-semibold">{ownerLabel} · Trophy case</h2>
+        <p className="text-xs text-slate-600">
+          {cupCount} GSHL {cupCount === 1 ? "Cup" : "Cups"} · {totalAwards}{" "}
+          total {totalAwards === 1 ? "award" : "awards"}
+        </p>
+        <details className="mt-2 border-y text-xs">
+          <summary className="cursor-pointer py-2.5 font-semibold">
+            Awards by season
+          </summary>
+          {awardsBySeason.map(({ seasonYear, awardNames }) => (
+            <div
+              className="flex gap-4 border-t border-slate-100 py-2"
+              key={seasonYear}
+            >
+              <strong>{seasonYear}</strong>
+              <span>{awardNames.join(" · ")}</span>
+            </div>
+          ))}
+        </details>
+      </div>
       {canShare ? (
         <div className="mx-auto flex max-w-7xl justify-end px-3 pb-3 sm:px-4">
           <WhatsAppShareButton
