@@ -85,20 +85,40 @@ export function captainBonuses(
   return Object.fromEntries(bonus);
 }
 
+// Give the opening roster first priority. A missing prior
+// rating is kept distinct from a player who joined later.
+export function openingTalent(
+  teamId: string,
+  opening: readonly { gshlTeamId: string; playerId: string }[],
+  draft: readonly { gshlTeamId: string; playerId?: string | null }[],
+  previous: ReadonlyMap<string, number>,
+) {
+  const starters = opening.filter((row) => row.gshlTeamId === teamId);
+  const roster = starters.length
+    ? starters
+    : draft.filter((row) => row.gshlTeamId === teamId);
+  const talent: Record<string, number | null> = {};
+  for (const { playerId } of roster)
+    if (playerId) talent[playerId] = previous.get(playerId) ?? null;
+  return talent;
+}
+
 // NHL official roster reports, first 30 regular-season games per league year.
 // A letter is evidence of leadership, not a prerequisite for selection.
 export function captainCandidates(
   rows: readonly PlayerSplitStatLine[],
   players: readonly Pick<Player, "id" | "fullName">[],
   year: number,
+  talent: Readonly<Record<string, number | null>>,
   bonuses: Readonly<Record<string, number>> = {},
+  replacements: Readonly<Record<string, number>> = {},
 ) {
   const roles: Record<string, { C: string[]; A: string[] }> = letters;
   const captains = new Set(roles[year]?.C.map(normalize));
   const alternates = new Set(roles[year]?.A.map(normalize));
   const totals = new Map<
     string,
-    { days: number; gp: number; rating: number; last: string; adds: number }
+    { days: number; last: string; adds: number }
   >();
   let latest = "",
     maxDays = 0;
@@ -106,15 +126,10 @@ export function captainCandidates(
     if (row.posGroup !== "F" && row.posGroup !== "D") continue;
     const entry = totals.get(row.playerId) ?? {
       days: 0,
-      gp: 0,
-      rating: 0,
       last: "",
       adds: 0,
     };
-    const gp = Number(row.GP) || 0;
     entry.days += Number(row.days) || 0;
-    entry.gp += gp;
-    entry.rating += gp * (Number(row.Rating) || 0);
     if (row.seasonType === "RS") entry.adds += Number(row.ADD) || 0;
     if (row.lastRosterDate && row.lastRosterDate > entry.last)
       entry.last = row.lastRosterDate;
@@ -122,15 +137,16 @@ export function captainCandidates(
     maxDays = Math.max(maxDays, entry.days);
     totals.set(row.playerId, entry);
   }
-  const maxGames = Math.max(1, ...Array.from(totals.values(), (v) => v.gp));
+
   return players
     .flatMap(({ id, fullName }) => {
       const stats = totals.get(id);
+      const starter = talent[id] !== undefined;
       // A few older splits lack end dates. Accept those only with full tenure.
       if (
-        !stats?.gp ||
+        !stats ||
         !maxDays ||
-        stats.days < maxDays / 2 ||
+        (!starter && stats.days < maxDays / 2) ||
         (stats.last && stats.last !== latest) ||
         (!stats.last && stats.days < maxDays)
       )
@@ -141,19 +157,27 @@ export function captainCandidates(
         : alternates.has(name)
           ? "A"
           : undefined;
+      // Freeze the ranking before play. Current splits only establish
+      // availability, so an injury or a hot streak cannot change the order.
       const score =
-        (35 * stats.days) / maxDays +
-        (15 * stats.gp) / maxGames -
-        5 * stats.adds +
-        (0.35 * stats.rating) / stats.gp +
-        (role === "C" ? 15 : role === "A" ? 9 : 0) +
+        ((starter ? talent[id] : replacements[id]) ?? 65) +
+        (role === "C" ? 9 : role === "A" ? 5 : 0) +
         Math.min(4, bonuses[id] ?? 0);
       return [
-        { id, fullName, role, score, last: stats.last, adds: stats.adds },
+        {
+          id,
+          fullName,
+          role,
+          starter,
+          score,
+          last: stats.last,
+          adds: stats.adds,
+        },
       ];
     })
     .sort(
       (a, b) =>
+        Number(b.starter) - Number(a.starter) ||
         b.score - a.score ||
         a.fullName.localeCompare(b.fullName) ||
         a.id.localeCompare(b.id),

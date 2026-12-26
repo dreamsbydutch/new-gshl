@@ -3,6 +3,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { writeFile } from "node:fs/promises";
 import {
   captainCandidates,
+  openingTalent,
   nextCaptainTenure,
   captainBonuses,
   eligibleCaptain,
@@ -29,7 +30,27 @@ const started = seasons
   .sort((a, b) => Number(a.year) - Number(b.year));
 for (const season of started) {
   const roster = teams.filter((t) => t.seasonId === season.id);
+  if (!roster.length) continue;
+  const year = Number(season.year);
+  const priorYear = seasons.find((s) => Number(s.year) === year - 1);
+  if (!priorYear) throw new Error("No prior NHL season for " + year);
+  const nhl = await client.query("frontend:playerNhlStats", {
+    where: { seasonId: priorYear.id },
+  });
+  const ratings = new Map(
+    nhl
+      .filter((row) => Number(row.overallRating) > 0)
+      .map((row) => [row.playerId, Number(row.overallRating)]),
+  );
+  if (!ratings.size) throw new Error("Missing prior ratings for " + year);
+  const opening = await client.query("frontend:playerDayStats", {
+    where: { seasonId: season.id, date: season.startDate },
+  });
+  const draft = await client.query("frontend:draftPicks", {
+    where: { seasonId: season.id },
+  });
   for (const team of roster) {
+    const talent = openingTalent(team.id, opening, draft, ratings);
     const rows = await client.query("frontend:playerSplitStats", {
       where: { gshlTeamId: team.id },
     });
@@ -41,7 +62,6 @@ for (const season of started) {
         await client.query("frontend:contracts", { where: { ownerId } }),
       );
     const prior = history.get(ownerId);
-    const year = Number(season.year);
     const tenure = prior?.year === year - 1 ? prior.tenure : new Map();
     const bonuses = captainBonuses(
       tenure,
@@ -51,8 +71,20 @@ for (const season of started) {
     );
     history.set(ownerId, { year, tenure: nextCaptainTenure(rows, tenure) });
     const ids = [...new Set(rows.map((r) => r.playerId))];
+    const replacements = Object.fromEntries(
+      ids
+        .filter((id) => talent[id] === undefined && ratings.has(id))
+        .map((id) => [id, ratings.get(id)]),
+    );
     const players = await client.query("frontend:playersByIds", { ids });
-    for (const candidate of captainCandidates(rows, players, year, bonuses)) {
+    for (const candidate of captainCandidates(
+      rows,
+      players,
+      year,
+      talent,
+      bonuses,
+      replacements,
+    )) {
       const args = { seasonId: season.id, playerId: candidate.id };
       let moves = await client.query("playerHistory:indexedTransactions", args);
       if (moves === null) {
@@ -68,12 +100,16 @@ for (const season of started) {
         } while (cursor);
       }
       if (!eligibleCaptain(team.id, moves, candidate)) continue;
+      if (!candidate.starter)
+        console.log("Replacement", year, candidate.fullName);
+      if ((talent[candidate.id] ?? replacements[candidate.id]) == null)
+        console.log("Unrated selection", year, candidate.fullName);
       results[team.id] = {
         id: candidate.id,
         fullName: candidate.fullName,
         role: candidate.role,
         ...(season.endDate >= today
-          ? { through: candidate.last, bonuses }
+          ? { through: candidate.last, talent, bonuses, replacements }
           : {}),
       };
       break;

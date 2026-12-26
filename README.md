@@ -104,16 +104,22 @@ History follows the selected owner across teams. Seasons links to league
 standings and stacks playoff games by round with the opponent logo and the
 selected team's score first. Future seasons are hidden.
 
-Captain shows an estimated choice from the last recorded roster. Skaters need at least half the longest roster tenure. The score
-weights roster days (35), games (15), game-weighted GSHL rating (35) and NHL
-captain or alternate experience (15 or 9). Longevity adds at most four points.
+Captain estimates the opening choice using the opening-day roster, or the
+draft roster when daily history is unavailable. Each skater starts with the
+previous NHL season’s overall talent rating (65 if missing). An NHL captain
+earns nine points and an alternate five. Current-season games, points and
+ratings never affect the ranking. Longevity adds at most four points.
 Each of the last two consecutive seasons spent with the owner earns one point
 if the player stayed through the last roster and reached half the longest
 tenure, or matched the longest tenure. A two-year playing contract in effect
 on opening day adds one point and a three-year deal adds two. Overlapping
-contracts use only the highest bonus. A regular-season add costs five
-points. Repeated regular-season adds and any recorded drop by that team
-disqualify a player, even after a return. A trade requires later roster evidence.
+contracts use only the highest bonus.
+
+The column shows the highest-ranked opener still on the roster. Repeated
+regular-season adds and any recorded drop by that team disqualify a player,
+even after a return. A trade requires later roster evidence. Only if no
+eligible opener remains can another skater with at least half the longest
+roster tenure take over. New arrivals without a saved prior rating use 65.
 NHL letters come from the first 30 regular-season games per year in the
 [NHL roster reports](https://www.nhl.com/scores/htmlreports/20262027/RO020001.HTM)
 for 2014–15 through 2026–27. Injuries and rotating letters can leave gaps.
@@ -123,7 +129,7 @@ With a verified production `CONVEX_PROD_URL`, run
 from public queries. Review the season counts and diff before committing.
 Previews use the production snapshot because development history is incomplete.
 Production follows active roster updates. Refresh on opening day to capture
-returning players and contract terms. After each season, refresh the
+the roster, prior NHL ratings, returning players and contract terms. After each season, refresh the
 snapshot to archive its final selections and update the NHL letters for the
 new season.
 

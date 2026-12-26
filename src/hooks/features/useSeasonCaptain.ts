@@ -17,6 +17,8 @@ const saved: Record<
     fullName: string;
     role?: string;
     through?: string;
+    talent?: Record<string, number | null>;
+    replacements?: Record<string, number>;
     bonuses?: Record<string, number>;
   }
 > = archived;
@@ -24,9 +26,9 @@ const saved: Record<
 export function useSeasonCaptain(teamId: string, season: Season) {
   // Preview and development do not have complete transaction history.
   const snapshot = saved[teamId];
+  const talent = snapshot?.talent;
   const live =
-    process.env.NEXT_PUBLIC_VERCEL_ENV === "production" &&
-    (!snapshot || snapshot.through !== undefined);
+    process.env.NEXT_PUBLIC_VERCEL_ENV === "production" && talent !== undefined;
   const captain = live ? undefined : snapshot;
   const splits = usePlayerSplitsByTeams({ teamIds: live ? [teamId] : [] });
   const players = usePlayersByIds(splits.data.map((row) => row.playerId));
@@ -38,7 +40,9 @@ export function useSeasonCaptain(teamId: string, season: Season) {
           splits.data,
           players.data,
           season.year,
+          talent,
           snapshot?.bonuses,
+          snapshot?.replacements,
         ),
     loading: splits.isLoading || players.isLoading,
   };

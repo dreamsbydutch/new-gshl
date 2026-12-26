@@ -4,6 +4,7 @@ import type { PlayerSplitStatLine } from "@gshl-types";
 import type { PlayerTransaction } from "@gshl-lib/types/player-history";
 import {
   captainBonuses,
+  openingTalent,
   nextCaptainTenure,
   captainCandidates,
   eligibleCaptain,
@@ -25,11 +26,15 @@ function split(playerId: string, overrides: Partial<PlayerSplitStatLine> = {}) {
     ...overrides,
   } as PlayerSplitStatLine;
 }
-void test("season-specific NHL leadership helps an equally effective skater, but tenure and performance matter", () => {
+const talent = { one: 82, two: 81 };
+void test("leadership helps a rostered skater even when injured", () => {
   const rank = (row: PlayerSplitStatLine) =>
-    captainCandidates([split("two"), row], players, 2025);
+    captainCandidates([split("two"), row], players, 2025, talent);
   assert.equal(rank(split("one"))[0]?.role, "C");
-  assert.equal(rank(split("one", { days: "57", Rating: "44" }))[0]?.id, "two");
+  assert.equal(
+    rank(split("one", { days: "57", Rating: "44", GP: "0" }))[0]?.id,
+    "one",
+  );
   assert.equal(rank(split("one", { posGroup: "G" })).length, 1);
   assert.equal(
     rank(split("one", { lastRosterDate: "2025-03-09" }))[0]?.id,
@@ -51,7 +56,7 @@ void test("the final roster includes postseason replacements and excludes player
     }),
   ];
   assert.deepEqual(
-    captainCandidates(rows, players, 2025).map((x) => x.id),
+    captainCandidates(rows, players, 2025, talent).map((x) => x.id),
     ["two"],
   );
 });
@@ -132,9 +137,9 @@ void test("longevity can break a close race but cannot overwhelm stronger leader
     { id: "two", fullName: "Second Skater" },
   ];
   const rows = [split("one"), split("two", { Rating: "70" })];
-  assert.equal(captainCandidates(rows, players, 2025)[0]?.id, "one");
+  assert.equal(captainCandidates(rows, players, 2025, talent)[0]?.id, "one");
   assert.equal(
-    captainCandidates(rows, players, 2025, { two: 2 })[0]?.id,
+    captainCandidates(rows, players, 2025, talent, { two: 2 })[0]?.id,
     "two",
   );
   assert.equal(
@@ -142,8 +147,68 @@ void test("longevity can break a close race but cannot overwhelm stronger leader
       rows,
       [{ id: "one", fullName: "Sidney Crosby" }, players[1]!],
       2025,
+      talent,
       { two: 4 },
     )[0]?.id,
     "one",
+  );
+});
+
+void test("prior talent beats a breakout year and the order ignores current performance", () => {
+  const rank = (rating: string, games: string) =>
+    captainCandidates(
+      [split("one", { Rating: rating, GP: games }), split("two")],
+      players,
+      2025,
+      { one: 72, two: 90 },
+    );
+  assert.equal(rank("99", "82")[0]?.id, "two");
+  assert.deepEqual(rank("99", "82"), rank("20", "0"));
+});
+void test("opening rosters take precedence over draft assignments, scoped to each team", () => {
+  const opener = { gshlTeamId: "a", playerId: "one" };
+  const draft = [
+    { gshlTeamId: "a", playerId: "two" },
+    { gshlTeamId: "b", playerId: "three" },
+  ];
+  const ratings = new Map([
+    ["one", 83],
+    ["two", 88],
+  ]);
+  assert.deepEqual(openingTalent("a", [opener], draft, ratings), { one: 83 });
+  assert.deepEqual(openingTalent("a", [], draft, ratings), { two: 88 });
+  assert.deepEqual(openingTalent("b", [opener], draft, ratings), {
+    three: null,
+  });
+});
+
+void test("late acquisitions can only replace a departed opener after a substantial stay", () => {
+  const rank = (days: string) =>
+    captainCandidates(
+      [split("one"), split("two", { days })],
+      players,
+      2025,
+      { one: 60 },
+      {},
+      { two: 98 },
+    );
+  assert.deepEqual(
+    rank("80").map((row) => row.id),
+    ["one", "two"],
+  );
+  assert.deepEqual(
+    rank("20").map((row) => row.id),
+    ["one"],
+  );
+  assert.deepEqual(
+    captainCandidates(
+      [split("one", { lastRosterDate: "2025-01-10" }), split("two")],
+      players,
+      2025,
+      { one: 89 },
+      {},
+      { two: 75 },
+    ).map((row) => row.id),
+    ["two"],
   );
 });
