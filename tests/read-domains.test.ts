@@ -349,7 +349,7 @@ const recordSeasons = ["first", "second", "future"].map((id) => ({
   startDate: id === "future" ? "2999-01-01" : "2015-01-01",
 })) as Season[];
 
-void test("record summaries subscribe only to started seasons for the selected owner", (t) => {
+void test("owner season summaries subscribe only to started seasons for the selected owner", (t) => {
   const h = mount(t, () =>
     useOwnerSeasons(recordTeams[0]!, recordTeams, recordSeasons, false),
   );

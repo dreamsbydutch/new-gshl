@@ -374,38 +374,6 @@ export function postseason(
   };
 }
 
-export function seasonLeaders(
-  rows: ReadonlyArray<{
-    gp: number;
-    w: number;
-    t: number;
-    points: number;
-    season: { name: string };
-  }>,
-) {
-  const played = rows
-    .filter((r) => r.gp > 0)
-    .map((r) => ({ ...r, winPct: (r.w + 0.5 * r.t) / r.gp }));
-  if (!played.length) return [];
-  return (
-    [
-      ["w", "Most wins"],
-      ["points", "Most points"],
-      ["winPct", "Best win %"],
-    ] as const
-  ).map(([key, label]) => {
-    const value = Math.max(0, ...played.map((r) => r[key]));
-    return {
-      label,
-      value: key === "winPct" ? (value * 100).toFixed(1) + "%" : value,
-      years: played
-        .filter((r) => r[key] === value)
-        .map((r) => r.season.name)
-        .join(", "),
-    };
-  });
-}
-
 /** The first honor sets the row color. Keep every other honor visible too. */
 export function seasonMilestones(
   awards: ReadonlyArray<AwardKey>,

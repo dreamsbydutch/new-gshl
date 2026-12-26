@@ -7,13 +7,14 @@ import type {
   Player,
   PlayerSplitStatLine,
   RecordBookAwardRow,
+  RecordBookStatKey,
   RecordBookStatColumn,
   AwardsList as AwardsListType,
   SeasonType as SeasonTypeValue,
 } from "@gshl-types";
 import { AwardsList, PositionGroup, SeasonType } from "../domain/constants";
 import {
-  teamRecordBoards,
+  playerRecordLeaders,
   buildAllTimeFranchiseRoster,
   buildRecordBookPlayerRows,
   formatRecordBookStat,
@@ -634,35 +635,32 @@ void test("derived history points distinguish zero from unavailable goals and as
   }
 });
 
-void test("season records preserve ties, omit missing data and rank lower goalie averages first", () => {
+void test("player records keep shared highs and skip untracked and empty categories", () => {
   const rows = [
+    { playerName: "Z", P: 12, G: 4, SO: 0 },
+    { playerName: "A", P: 12, G: 6, SO: 0 },
     {
-      gp: 20,
-      season: { id: "a", name: "First" },
-      stats: { G: 41, SA: 200, SVP: 0.91, GAA: 2.45 },
+      playerName: "B",
+      P: 99,
+      G: 1,
+      W: 8,
+      notCountedStats: new Set<RecordBookStatKey>(["P"]),
     },
-    {
-      gp: 21,
-      season: { id: "b", name: "Second" },
-      stats: { G: 41, SA: 189, SVP: 0.92, GAA: 2.15 },
-    },
-    {
-      gp: 1,
-      season: { id: "c", name: "Third" },
-      stats: { G: 0, SA: 0, GAA: 0 },
-    },
-    { gp: 0, season: { id: "d", name: "Future" }, stats: { G: 100 } },
-  ];
-  const records = teamRecordBoards(rows).flatMap((g) => g.records);
-  const goals = records.find((r) => r.key === "G");
-  assert.equal(goals?.years, "First, Second");
-  assert.equal(goals?.total, "82");
-  assert.equal(goals?.ranked.length, 3);
-  assert.equal(records.find((r) => r.key === "GAA")?.best, "2.15");
-  assert.equal(records.find((r) => r.key === "SVP")?.total, null);
-  assert.equal(
-    records.some((r) => r.key === "A"),
-    false,
+  ].map((row) => ({ ...row, id: row.playerName }));
+  assert.deepEqual(
+    playerRecordLeaders(rows, "skater").map((r) => [
+      r.key,
+      r.best,
+      r.holders.map((h) => h.playerName),
+    ]),
+    [
+      ["P", 12, ["A", "Z"]],
+      ["G", 6, ["A"]],
+    ],
   );
-  assert.deepEqual(teamRecordBoards([]), []);
+  assert.deepEqual(
+    playerRecordLeaders(rows, "goalie").map((r) => r.key),
+    ["W"],
+  );
+  assert.deepEqual(playerRecordLeaders([], "skater"), []);
 });

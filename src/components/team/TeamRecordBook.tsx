@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useRecordBookPlayers } from "@gshl-hooks/features/useRecordBookPlayers";
-import { teamRecordBoards } from "@gshl-utils/features/team-record-book";
+import { playerRecordLeaders } from "@gshl-utils/features/team-record-book";
 import { TeamRecordBookSkeleton } from "@gshl-skeletons";
-import { seasonLeaders } from "@gshl-utils/features/team-history";
-import { useOwnerSeasons } from "@gshl-hooks/features/useOwnerSeasons";
+import { seasonHasStarted } from "@gshl-utils/features/team-history";
+import { leagueDay } from "@gshl-utils/core/league-day";
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
@@ -22,7 +22,6 @@ import type {
   RecordBookSortableHeadProps,
   RecordBookToolbarProps,
   RecordBookView,
-  RecordBookStatKey,
   AwardsList as AwardsListType,
   SeasonType as SeasonTypeValue,
   TeamRecordBookProps,
@@ -569,172 +568,65 @@ function PlayerHistoryTable({
 export function TeamRecordBook(
   props: Pick<TeamRecordBookProps, "allTeams" | "currentTeam" | "seasons">,
 ) {
-  const [scope, setScope] = useState("");
-  const [stat, setStat] = useState<RecordBookStatKey>();
-  const picker = useRef<HTMLSelectElement>(null);
-  const { rows, totals, isLoading } = useOwnerSeasons(
-    props.currentTeam,
-    props.allTeams,
-    props.seasons,
-    false,
+  const [selection, setSelection] = useState<string>();
+  const today = leagueDay();
+  const owned = new Set(
+    props.allTeams
+      .filter(
+        (t) =>
+          props.currentTeam.ownerId && t.ownerId === props.currentTeam.ownerId,
+      )
+      .map((t) => t.seasonId),
   );
-  if (isLoading) return <TeamRecordBookSkeleton />;
-  const leaders = seasonLeaders(rows);
-  const boards = teamRecordBoards(rows);
+  const seasons = props.seasons
+    .filter((s) => owned.has(s.id) && seasonHasStarted(s.startDate, today))
+    .sort((a, b) => b.year - a.year);
+  const scope =
+    selection === "all"
+      ? selection
+      : (seasons.find((s) => s.id === selection)?.id ?? seasons[0]?.id);
+  if (!scope)
+    return (
+      <p className="py-4 text-sm text-slate-500">
+        No player history available.
+      </p>
+    );
+  const started = new Set(seasons.map((s) => s.id));
   return (
-    <section className="pb-4">
+    <section>
       <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-        <h2 className="font-semibold">Record book</h2>
+        <h2 className="font-semibold">Player records</h2>
         <label className="flex items-center gap-2 text-xs">
-          View
+          Season
           <select
             className="h-9 max-w-48 rounded-md border bg-white px-2 text-xs"
-            ref={picker}
             value={scope}
-            onChange={(e) => {
-              setStat(undefined);
-              setScope(e.target.value);
-            }}
+            onChange={(e) => setSelection(e.target.value)}
           >
-            <option value="">Team records</option>
-            <optgroup label="Players by season">
-              {rows.map(({ season }) => (
-                <option key={season.id} value={season.id}>
-                  {season.name}
-                </option>
-              ))}
-            </optgroup>
-            {rows.length > 0 && <option value="all">All player careers</option>}
+            {seasons.map((season) => (
+              <option key={season.id} value={season.id}>
+                {season.name}
+              </option>
+            ))}
+            <option value="all">All seasons</option>
           </select>
         </label>
       </div>
-      {scope ? (
-        <PlayerArchive
-          key={scope}
-          stat={stat}
-          {...props}
-          allTeams={rows.map((r) => r.team)}
-          seasonId={scope === "all" ? undefined : scope}
-        />
-      ) : (
-        <>
-          {!leaders.length ? (
-            <p className="py-4 text-sm text-slate-500">
-              No regular-season results recorded yet.
-            </p>
-          ) : (
-            <>
-              <div className="flex flex-wrap items-baseline justify-between gap-2 pt-3">
-                <h3 className="text-sm font-semibold">Regular season</h3>
-                <span className="text-xs tabular-nums text-slate-600">
-                  {totals.gp} matchups · {totals.w}-{totals.l}-{totals.t} W–L–T
-                  · {totals.points} standings points
-                </span>
-              </div>
-              <dl className="grid grid-cols-3 divide-x border-b py-3">
-                {leaders.map(({ label, value, years }) => (
-                  <div key={label} className="px-2 first:pl-0">
-                    <dt className="text-xs text-slate-500">{label}</dt>
-                    <dd className="text-lg font-semibold tabular-nums">
-                      {value}
-                    </dd>
-                    <dd className="text-xs text-slate-600">{years}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="py-2 text-xs text-slate-500">
-                Includes seasons in progress. Ties count as half a win. Expand a
-                record to compare seasons, then select a year for player stats.
-                Missing stats are excluded.
-              </p>
-              <div className="grid gap-x-5 gap-y-4 lg:grid-cols-3">
-                {boards.map((board) => (
-                  <section key={board.title} className="min-w-0">
-                    <h3 className="bg-slate-50 px-2 py-2 text-sm font-semibold">
-                      {board.title}
-                    </h3>
-                    <div className="flex justify-between border-b px-2 py-1 text-[11px] text-slate-500">
-                      <span>Category</span>
-                      <span>Season best</span>
-                    </div>
-                    {board.records.map((record) => (
-                      <details
-                        key={record.key}
-                        className="border-b text-xs tabular-nums"
-                      >
-                        <summary className="cursor-pointer px-2 py-2 hover:bg-slate-50">
-                          <strong className="float-right text-sm">
-                            {record.best}
-                          </strong>
-                          {record.label}
-                          <span className="block pl-3 text-[11px] text-slate-500">
-                            {record.years}
-                          </span>
-                        </summary>
-                        <div className="bg-slate-50 px-3 py-1">
-                          {record.total !== null && (
-                            <div className="flex justify-between border-b py-2 font-semibold">
-                              <span>
-                                Total across {record.ranked.length}{" "}
-                                {record.ranked.length === 1
-                                  ? "season"
-                                  : "seasons"}
-                              </span>
-                              <span>{record.total}</span>
-                            </div>
-                          )}
-                          <ol>
-                            {record.ranked.map((entry) => (
-                              <li
-                                className="flex items-center gap-2 py-1.5"
-                                key={entry.season.id}
-                              >
-                                <span className="w-5 text-slate-500">
-                                  {record.ranked.findIndex(
-                                    (r) => r.value === entry.value,
-                                  ) + 1}
-                                  .
-                                </span>
-                                <button
-                                  type="button"
-                                  className="min-h-8 underline underline-offset-2"
-                                  title="View player history"
-                                  onClick={() => {
-                                    setStat(record.key);
-                                    setScope(entry.season.id);
-                                    picker.current?.focus();
-                                    picker.current?.scrollIntoView({
-                                      block: "center",
-                                    });
-                                  }}
-                                >
-                                  {entry.season.name}
-                                </button>
-                                <span className="ml-auto">{entry.text}</span>
-                              </li>
-                            ))}
-                          </ol>
-                        </div>
-                      </details>
-                    ))}
-                  </section>
-                ))}
-              </div>
-            </>
-          )}
-        </>
-      )}
+      <PlayerArchive
+        key={scope}
+        {...props}
+        allTeams={props.allTeams.filter((t) => started.has(t.seasonId))}
+        seasonId={scope === "all" ? undefined : scope}
+      />
     </section>
   );
 }
 
 function PlayerArchive({
   seasonId,
-  stat,
   ...props
 }: Pick<TeamRecordBookProps, "allTeams" | "currentTeam" | "seasons"> & {
   seasonId?: string;
-  stat?: RecordBookStatKey;
 }) {
   const { data, isLoading, error } = useRecordBookPlayers(props, seasonId);
   if (error)
@@ -744,15 +636,12 @@ function PlayerArchive({
       </p>
     );
   if (isLoading) return <TeamRecordBookSkeleton />;
-  return (
-    <PlayerRecords {...data} stat={stat} singleSeason={Boolean(seasonId)} />
-  );
+  return <PlayerRecords {...data} singleSeason={Boolean(seasonId)} />;
 }
 function PlayerRecords({
   singleSeason,
-  stat,
   ...props
-}: TeamRecordBookProps & { singleSeason: boolean; stat?: RecordBookStatKey }) {
+}: TeamRecordBookProps & { singleSeason: boolean }) {
   const {
     columns,
     group,
@@ -767,7 +656,8 @@ function PlayerRecords({
     setQuery,
     sort,
     view,
-  } = useTeamRecordBookView(props, singleSeason ? "season" : "career", stat);
+  } = useTeamRecordBookView(props, singleSeason ? "season" : "career");
+  const leaders = playerRecordLeaders(playerRows, group);
 
   return (
     <section className="pb-4">
@@ -786,6 +676,43 @@ function PlayerRecords({
             seasonTypes={seasonTypes}
             view={view}
           />
+          {leaders.length > 0 && (
+            <div className="grid grid-cols-2 gap-x-3 border-t py-2 sm:grid-cols-3">
+              {leaders.map(({ key, label, best, holders }) => {
+                const active = sort.key === key && sort.direction === "desc";
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      if (!active) onSort(key);
+                    }}
+                    className={cn(
+                      "flex items-center justify-between gap-2 border-b px-2 py-1.5 text-left hover:bg-slate-50",
+                      active && "bg-slate-100",
+                    )}
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-[11px] text-slate-500">
+                        {label}
+                      </span>
+                      <span className="block truncate text-xs font-medium">
+                        {holders.length > 1
+                          ? holders.length + " tied"
+                          : holders[0]?.playerName}
+                        {!singleSeason &&
+                          view === "season" &&
+                          holders.length === 1 &&
+                          " · " + holders[0]?.yearsLabel}
+                      </span>
+                    </span>
+                    <strong className="text-sm tabular-nums">{best}</strong>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <TableViewport
             ariaLabel="Complete player record-book statistics"
             scrollHint="Scroll to review every statistic and honor"

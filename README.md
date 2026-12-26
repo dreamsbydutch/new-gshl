@@ -113,7 +113,7 @@ Games can match any choice in a group and must match every active group.
 Counts reflect the other filters. Select head-to-head records to add or
 remove opponents while keeping the other filters.
 
-Records opens with regular-season summaries for the selected owner's teams.
-Expand a category to compare seasons without loading player data. Select a
-year to see that team's players sorted by the category, or choose All player careers for the
-full archive. Records include seasons in progress and count ties as half a win.
+Records opens with individual skater and goalie stats for the owner's latest
+started season. Select a category leader to rank players in the table. Choose
+All seasons to load career totals and compare individual seasons. Leaders
+follow the player search and competition filters. Tied players share the lead.

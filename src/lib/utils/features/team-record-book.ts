@@ -9,7 +9,6 @@ import type {
   FranchiseCareerRow,
   FranchiseSeasonRow,
   GSHLTeam,
-  TeamSeasonStatLine,
   NHLTeam,
   Player,
   PlayerAward,
@@ -921,87 +920,42 @@ export function formatRecordBookStat(
   return formatNumber(value, column.precision ?? 0);
 }
 
-/** Rank only reported values. Imported stat fields may contain numeric strings or blanks. */
-export function teamRecordBoards(
-  rows: readonly {
-    gp: number;
-    season: { id: string; name: string };
-    stats?: Partial<TeamSeasonStatLine>;
-  }[],
-) {
-  const categories = [
-    [
-      "Scoring",
-      [
-        ["P", "Points"],
-        ["G", "Goals"],
-        ["A", "Assists"],
-        ["PPP", "Power-play points"],
-        ["SOG", "Shots"],
-      ],
-    ],
-    [
-      "Physical play",
-      [
-        ["HIT", "Hits"],
-        ["BLK", "Blocks"],
-        ["PIM", "Penalty minutes"],
-        ["PM", "Plus/minus"],
-      ],
-    ],
-    [
-      "Goaltending",
-      [
-        ["W", "Goalie wins"],
-        ["SV", "Saves"],
-        ["SO", "Shutouts"],
-        ["SVP", "Save percentage"],
-        ["GAA", "Goals against average"],
-      ],
-    ],
-  ] as const;
-  return categories
-    .map(([title, fields]) => ({
-      title,
-      records: fields.flatMap(([key, label]) => {
-        const rate = key === "SVP" || key === "GAA";
-        const format = (n: number) =>
-          rate ? n.toFixed(key === "SVP" ? 3 : 2) : n.toLocaleString("en-CA");
-        const ranked = rows
-          .flatMap(({ gp, stats, season }) => {
-            const raw = stats?.[key];
-            if (
-              !gp ||
-              raw == null ||
-              !String(raw).trim() ||
-              !Number.isFinite(Number(raw))
-            )
-              return [];
-            if (rate && !(Number(stats?.SA) > 0)) return [];
-            const value = Number(raw);
-            return [{ season, value, text: format(value) }];
-          })
-          .sort((a, b) =>
-            key === "GAA" ? a.value - b.value : b.value - a.value,
-          );
-        const first = ranked[0];
-        if (!first) return [];
-        return [
-          {
-            label,
-            key,
-            ranked,
-            best: first.text,
-            years: ranked
-              .filter((r) => r.value === first.value)
-              .map((r) => r.season.name)
-              .join(", "),
-            total: rate
-              ? null
-              : format(ranked.reduce((sum, r) => sum + r.value, 0)),
-          },
-        ];
-      }),
-    }))
-    .filter((group) => group.records.length > 0);
+export function playerRecordLeaders<
+  T extends Pick<RecordBookPlayerRow, "id" | "playerName" | "notCountedStats"> &
+    Partial<RecordBookStatLine>,
+>(rows: readonly T[], group: RecordBookGroup) {
+  const keys: RecordBookStatKey[] =
+    group === "goalie"
+      ? ["W", "SV", "SO", "GS", "GP", "SA"]
+      : ["P", "G", "A", "PPP", "SOG", "HIT", "BLK", "GP", "PIM"];
+  const columns =
+    group === "goalie"
+      ? RECORD_BOOK_GOALIE_COLUMNS
+      : RECORD_BOOK_SKATER_COLUMNS;
+  return keys.flatMap((key) => {
+    const column = columns.find((c) => c.key === key);
+    if (!column) return [];
+    let best = 0;
+    const holders: T[] = [];
+    for (const row of rows) {
+      const value = row[key];
+      if (
+        row.notCountedStats?.has(key) ||
+        value == null ||
+        value <= 0 ||
+        value < best
+      )
+        continue;
+      if (value > best) {
+        best = value;
+        holders.length = 0;
+      }
+      holders.push(row);
+    }
+    holders.sort(
+      (a, b) =>
+        a.playerName.localeCompare(b.playerName) || a.id.localeCompare(b.id),
+    );
+    return holders.length ? [{ key, label: column.title, best, holders }] : [];
+  });
 }

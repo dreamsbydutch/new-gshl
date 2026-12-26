@@ -11,7 +11,6 @@ import {
   emptyHistoryFilters,
   seasonMilestones,
   seasonHasStarted,
-  seasonLeaders,
   postseason,
   historyResult,
   buildOwnerOptions,
@@ -259,23 +258,6 @@ void test("awards restore missing Cup wins and only completed standings estimate
     ).qualified,
     false,
   );
-});
-
-void test("season records include shared leaders and legacy ties but exclude idle teams", () => {
-  const rows = [
-    { season: { name: "A" }, gp: 10, w: 6, t: 1, points: 13 },
-    { season: { name: "B" }, gp: 12, w: 6, t: 0, points: 16 },
-    { season: { name: "C" }, gp: 0, w: 0, t: 0, points: 0 },
-  ];
-  assert.deepEqual(
-    seasonLeaders(rows).map((r) => [r.value, r.years]),
-    [
-      [6, "A, B"],
-      [16, "B"],
-      ["65.0%", "A"],
-    ],
-  );
-  assert.deepEqual(seasonLeaders(rows.slice(2)), []);
 });
 
 void test("historical awards retain all milestones without any bracket games", () => {

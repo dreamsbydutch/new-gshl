@@ -4,7 +4,6 @@ import { useCallback, useMemo, useState } from "react";
 import type {
   RecordBookGroup,
   RecordBookSortKey,
-  RecordBookStatKey,
   RecordBookSortState,
   RecordBookView,
   SeasonType as SeasonTypeValue,
@@ -33,13 +32,7 @@ function getDefaultPlayerSortKey(group: RecordBookGroup): RecordBookSortKey {
   return group === "goalie" ? "W" : "P";
 }
 
-function getDefaultSort(
-  view: RecordBookView,
-  group: RecordBookGroup,
-): RecordBookSortState {
-  if (view === "season") {
-    return { key: "seasonYear", direction: "desc" };
-  }
+function getDefaultSort(group: RecordBookGroup): RecordBookSortState {
   return { key: getDefaultPlayerSortKey(group), direction: "desc" };
 }
 
@@ -52,7 +45,6 @@ function getNewSortDirection(key: RecordBookSortKey): "asc" | "desc" {
 export function useTeamRecordBookView(
   props: TeamRecordBookProps,
   initialView: RecordBookView = "career",
-  initialStat?: RecordBookStatKey,
 ): UseTeamRecordBookViewResult {
   const {
     allTeams,
@@ -67,19 +59,13 @@ export function useTeamRecordBookView(
     seasons,
   } = props;
   const [view, setView] = useState<RecordBookView>(initialView);
-  const [group, setGroup] = useState<RecordBookGroup>(() =>
-    RECORD_BOOK_GOALIE_COLUMNS.some((c) => c.key === initialStat)
-      ? "goalie"
-      : "skater",
-  );
+  const [group, setGroup] = useState<RecordBookGroup>("skater");
   const [seasonType, setSeasonType] = useState<SeasonTypeValue>(
     SeasonType.REGULAR_SEASON,
   );
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<RecordBookSortState>(() =>
-    initialStat
-      ? { key: initialStat, direction: getNewSortDirection(initialStat) }
-      : getDefaultSort(initialView, group),
+    getDefaultSort("skater"),
   );
 
   const playersById = useMemo(
@@ -201,17 +187,14 @@ export function useTeamRecordBookView(
   const onViewChange = useCallback(
     (nextView: RecordBookView) => {
       setView(nextView);
-      setSort(getDefaultSort(nextView, group));
+      setSort(getDefaultSort(group));
     },
     [group],
   );
-  const onGroupChange = useCallback(
-    (nextGroup: RecordBookGroup) => {
-      setGroup(nextGroup);
-      setSort(getDefaultSort(view, nextGroup));
-    },
-    [view],
-  );
+  const onGroupChange = useCallback((nextGroup: RecordBookGroup) => {
+    setGroup(nextGroup);
+    setSort(getDefaultSort(nextGroup));
+  }, []);
   const onSeasonTypeChange = useCallback((nextSeasonType: SeasonTypeValue) => {
     setSeasonType(nextSeasonType);
   }, []);
