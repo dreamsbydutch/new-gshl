@@ -24,23 +24,14 @@ import { Button } from "@gshl-ui";
 import {
   cn,
   findNhlTeamByAbbreviation,
-  formatNumber,
   formatCompactMoney,
+  formatNumber,
+  formatRelativeTime,
 } from "@gshl-utils";
 import { summarizeTradeScope } from "@gshl-utils/features/trade-block";
 import { contractOutlook } from "@gshl-utils/features/contract-outlook";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { formatContractTermLabel } from "@gshl-utils/features/trade-block";
-
-function formatRelativeTime(timestamp: number): string {
-  const diffMs = Date.now() - timestamp;
-  const mins = Math.max(1, Math.round(diffMs / 60_000));
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.round(hours / 24);
-  return `${days}d ago`;
-}
 
 export function TradeProposalAssetList({
   heading,
@@ -388,7 +379,7 @@ export function TradeProposalsTray({
           {showIncoming && (
             <div className="space-y-2.5">
             {incoming.map((proposal) => {
-              const isBusy = busyProposalId === proposal.id;
+              const isBusy = busyProposalId !== null;
               const isConfirming = confirmAcceptId === proposal.id;
 
               return (

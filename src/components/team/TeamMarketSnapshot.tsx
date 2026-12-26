@@ -10,7 +10,12 @@ import type {
   TeamMarketSnapshotData,
 } from "@gshl-lib/types/market-snapshot";
 import { Skeleton } from "@gshl-ui";
-import { cn, formatMoney, formatNumber } from "@gshl-utils";
+import {
+  cn,
+  formatCompactMoney,
+  formatMoney,
+  formatNumber,
+} from "@gshl-utils";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 
 const POSITION_STATUS_STYLES: Record<
@@ -42,15 +47,6 @@ const POSITION_STATUS_STYLES: Record<
     label: "Need",
   },
 };
-
-function formatCompactMoney(amount: number): string {
-  if (amount === 0) return "$0";
-  const sign = amount < 0 ? "-" : "";
-  const abs = Math.abs(amount);
-  if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(1)}M`;
-  if (abs >= 10_000) return `${sign}$${Math.round(abs / 1_000)}k`;
-  return `${sign}${formatMoney(abs)}`;
-}
 
 export function TeamMarketSnapshot({
   snapshot,

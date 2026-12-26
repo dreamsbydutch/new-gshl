@@ -29,12 +29,27 @@ type ContractComparableValue = Date | number | string | null | undefined;
 
 type ReservedCapBySeason = ReadonlyMap<string, number>;
 
+export function isBuyoutContract(
+  contract: Pick<Contract, "contractType" | "expiryStatus">,
+): boolean {
+  if (contract.expiryStatus === ContractStatus.BUYOUT) return true;
+  const types = Array.isArray(contract.contractType)
+    ? contract.contractType
+    : [contract.contractType];
+  return types.some((t) => String(t).trim().toUpperCase() === "BUYOUT");
+}
+
 export function transferableContractKind(contract: {
   contractType: string | readonly string[];
   expiryStatus?: string | null;
 }) {
+  const types = Array.isArray(contract.contractType)
+    ? contract.contractType
+    : [contract.contractType];
   return (
-    ["STANDARD", "EXTENSION"].includes(String(contract.contractType)) &&
+    types.some((t) =>
+      ["STANDARD", "EXTENSION"].includes(String(t).trim().toUpperCase()),
+    ) &&
     !["Buyout", "Trade", "Retired", "Injured"].includes(
       contract.expiryStatus ?? "",
     )

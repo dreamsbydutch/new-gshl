@@ -26,6 +26,7 @@ export function useNHLLeaders(seasonId?: number) {
 }
 
 const cache = new Map<string, { data: unknown; checkedAt: number }>();
+const inFlight = new Map<string, Promise<unknown>>();
 
 export function useNHLResource<T>(
   url: string | null,
@@ -52,24 +53,34 @@ export function useNHLResource<T>(
         cached &&
         Date.now() - cached.checkedAt < refreshSeconds * 1000
       ) {
-        setResult({ url: url!, data: schema.parse(cached.data) });
+        setResult({ url: url!, data: cached.data as T });
         return;
       }
       if (!force && Date.now() - lastAttempt < refreshSeconds * 1000) return;
       lastAttempt = Date.now();
       pending = true;
       try {
-        const response = await fetch(url!, {
-          signal: controller.signal,
-        });
-        if (!response.ok)
-          throw new Error(
-            "NHL data is temporarily unavailable. Please try again.",
-          );
-        const data = schema.parse(await response.json());
+        let request = !force ? inFlight.get(url!) : undefined;
+        if (!request) {
+          request = fetch(url!, {
+            signal: controller.signal,
+          }).then(async (response) => {
+            if (!response.ok)
+              throw new Error(
+                "NHL data is temporarily unavailable. Please try again.",
+              );
+            const parsed = schema.parse(await response.json());
+            if (cache.size >= 32) cache.delete(cache.keys().next().value!);
+            cache.set(url!, { data: parsed, checkedAt: Date.now() });
+            return parsed;
+          });
+          inFlight.set(url!, request);
+          void request.finally(() => {
+            if (inFlight.get(url!) === request) inFlight.delete(url!);
+          });
+        }
+        const data = (await request) as T;
         if (!controller.signal.aborted) {
-          if (cache.size >= 32) cache.delete(cache.keys().next().value!);
-          cache.set(url!, { data, checkedAt: Date.now() });
           setResult({ url: url!, data });
         }
       } catch {

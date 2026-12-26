@@ -1,14 +1,16 @@
-import type { PlayerNHLStatLine } from "@gshl-types";
-import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
-import type { TradeRatingLookup } from "@gshl-lib/types/trades";
 import type {
+  MarketPositionSlot,
+  PlayerNHLStatLine,
+  TradeRatingLookup,
   WaiverPlayer,
   WaiverScheduleDay,
-  WaiverSortKey,
   WaiverSort,
+  WaiverSortKey,
   WaiverStat,
   WaiverWeeklyScheduleInput,
-} from "@gshl-lib/types/waivers";
+} from "@gshl-types";
+import { addDaysToIsoDate, normalizeDateOnlyValue } from "../core/date";
+import { extractSurname } from "../core/format";
 import {
   getPlayerNhlAbbreviation,
   getPlayerNhlAbbreviations,
@@ -71,17 +73,18 @@ export function buildCurrentWeekDates(today: string): {
   start: string;
   end: string;
 } {
-  const anchor = new Date(`${today}T00:00:00Z`);
+  const normalized = normalizeDateOnlyValue(today);
+  if (!normalized) return { dates: [], start: "", end: "" };
+  const anchor = new Date(`${normalized}T00:00:00Z`);
+  if (Number.isNaN(anchor.getTime())) return { dates: [], start: "", end: "" };
   const dayOfWeek = anchor.getUTCDay(); // 0=Sun..6=Sat
   const offsetToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  anchor.setUTCDate(anchor.getUTCDate() + offsetToMonday);
   const dates: string[] = [];
   for (let i = 0; i < 7; i += 1) {
-    const cursor = new Date(anchor);
-    cursor.setUTCDate(anchor.getUTCDate() + i);
-    dates.push(cursor.toISOString().slice(0, 10));
+    const next = addDaysToIsoDate(normalized, offsetToMonday + i);
+    if (next) dates.push(next);
   }
-  return { dates, start: dates[0]!, end: dates[6]! };
+  return { dates, start: dates[0] ?? "", end: dates[dates.length - 1] ?? "" };
 }
 
 export function indexWeeklySchedule(
@@ -96,10 +99,12 @@ export function indexWeeklySchedule(
   if (!schedule?.published) {
     return { days: [], remainingByTeam };
   }
+  const gamesByDate = new Map(
+    schedule.gameWeek.map((day) => [day.date, day.games]),
+  );
   const days: WaiverScheduleDay[] = dates.map((date) => {
     const opponents = new Map<string, string>();
-    const games =
-      schedule.gameWeek.find((day) => day.date === date)?.games ?? [];
+    const games = gamesByDate.get(date) ?? [];
     for (const game of games) {
       if (["CNCL", "PPD"].includes(game.gameScheduleState)) continue;
       const home = game.homeTeam.abbrev.trim().toUpperCase();
@@ -197,6 +202,8 @@ export function sortWaiverPlayers(
     direction?: WaiverSort["direction"];
   } = {},
 ): WaiverPlayer[] {
+  const skaterStatIndex = (categories as readonly string[]).indexOf(sort);
+  const goalieStatIndex = (goalieCategories as readonly string[]).indexOf(sort);
   const score = (player: WaiverPlayer) => {
     if (sort === "name") return null;
     if (sort === "overall") return player.overallRating;
@@ -209,16 +216,28 @@ export function sortWaiverPlayers(
       return ratings?.(player.playerId, player.nhlApiId, player.fullName)
         ?.value;
     }
-    return waiverStats(player, lookup)(sort);
+    const goalie = player.posGroup === "G";
+    const statIndex = goalie ? goalieStatIndex : skaterStatIndex;
+    if (statIndex < 0) return null;
+    const values = lookup?.(
+      player.nhlApiId,
+      player.fullName,
+      getPlayerNhlAbbreviation(player.nhlTeam)?.toUpperCase(),
+      goalie,
+    );
+    return values?.[statIndex] ?? null;
   };
   const sign = direction === "ascending" ? 1 : -1;
   const collator = new Intl.Collator("en", { sensitivity: "base" });
   return players
-    .map((player) => ({
-      player,
-      value: score(player),
-      surname: player.fullName.trim().replace(/^\S+\s+/, ""),
-    }))
+    .map((player) => {
+      const raw = score(player);
+      return {
+        player,
+        value: raw != null && Number.isFinite(raw) ? raw : null,
+        surname: extractSurname(player.fullName),
+      };
+    })
     .sort((a, b) => {
       if (a.value == null && b.value != null) return 1;
       if (b.value == null && a.value != null) return -1;

@@ -1,21 +1,22 @@
 "use client";
 
 import { useUfaMarketStats } from "@gshl-hooks/features/useUfaData";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Search } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import type {
+  MarketPositionSlot,
   UfaFreeAgentView,
-  UfaOverviewData,
   UfaMarketColumn,
   UfaMarketSort,
-} from "@gshl-lib/types/ufa";
+  UfaOverviewData,
+} from "@gshl-types";
 import { cn, formatNumber, formatMoney, formatUfaStat } from "@gshl-utils";
 import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import {
+  formatUfaStatLabel,
   projectUfaPreview,
   selectUfaMarket,
   ufaMarketStats,
@@ -71,15 +72,23 @@ export function UfaMarket({
     ascending: false,
   });
   const columns: UfaMarketColumn[] = ["player", "salary", "overall", ...stats];
-  const sort: UfaMarketSort = columns.includes(requested.key)
-    ? requested
-    : { key: "salary", ascending: false };
-  const rows = selectUfaMarket(
-    preview && owner ? players.map(projectUfaPreview) : players,
-    positions,
-    search,
-    owner && affordable,
-    sort,
+  const sort: UfaMarketSort = useMemo(
+    () =>
+      columns.includes(requested.key)
+        ? requested
+        : { key: "salary", ascending: false },
+    [columns, requested],
+  );
+  const rows = useMemo(
+    () =>
+      selectUfaMarket(
+        preview && owner ? players.map(projectUfaPreview) : players,
+        positions,
+        search,
+        owner && affordable,
+        sort,
+      ),
+    [affordable, owner, players, positions, preview, search, sort],
   );
   return (
     <section aria-labelledby="ufa-heading" className="space-y-2">
@@ -229,7 +238,11 @@ export function UfaMarket({
                           })
                         }
                       >
-                        {key === "overall" ? "OVR" : key}
+                        {key === "overall"
+                          ? "OVR"
+                          : key === "player" || key === "salary"
+                            ? key
+                            : formatUfaStatLabel(key)}
                         <Icon size={12} aria-hidden="true" />
                       </button>
                     </th>

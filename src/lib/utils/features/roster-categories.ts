@@ -1,5 +1,10 @@
 import { z } from "zod";
-import type { PlayerNHLStatLine } from "@gshl-types";
+import type {
+  PlayerNHLStatLine,
+  PlayerPositionGroup,
+  WaiverStat,
+} from "@gshl-types";
+import { addDaysToIsoDate } from "../core/date";
 import { periodRatings, rankRatings } from "./nhl-period-ranks";
 
 export const categoryPeriods = {
@@ -36,9 +41,19 @@ export function categoryDates(
 ) {
   if (period === "season") return undefined;
   const days = { month: 28, fortnight: 14, week: 7 }[period];
-  const start = new Date(end + "T00:00:00Z");
-  start.setUTCDate(start.getUTCDate() - days + 1);
-  return { start: start.toISOString().slice(0, 10), end };
+  const start = addDaysToIsoDate(end, -(days - 1));
+  return start ? { start, end } : undefined;
+}
+
+export function formatCategoryStat(
+  label: WaiverStat,
+  value: number | null | undefined,
+): string {
+  if (value == null || !Number.isFinite(value)) return "–";
+  if (label === "GAA") return value.toFixed(2);
+  if (label === "SV%") return value.toFixed(3).replace(/^0/, "");
+  if (label === "TOI") return String(Math.round(value / 60));
+  return String(value);
 }
 
 function nameKey(name: string) {
@@ -63,7 +78,10 @@ function rankCategories(rows: z.infer<typeof categoryReport>) {
     labels.forEach((label, i) => {
       const direction = label === "GA" || label === "GAA" ? 1 : -1;
       const sorted = peers
-        .filter((row) => row.values[i] != null)
+        .filter((row) => {
+          const val = row.values[i];
+          return val != null && Number.isFinite(val);
+        })
         .sort((a, b) => direction * (a.values[i]! - b.values[i]!));
       let previous: number | undefined;
       let rank = 0;
@@ -129,7 +147,7 @@ export function indexRosterRatings(
 ) {
   const ratings = new Map<
     string | number,
-    { value: number; rank: number; group: "F" | "D" | "G" }
+    { value: number; rank: number; group: PlayerPositionGroup }
   >();
   const find = period === "season" ? null : indexRows(report);
   for (const group of ["F", "D", "G"] as const) {

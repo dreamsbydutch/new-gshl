@@ -5,8 +5,8 @@ import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireMarketOwner } from "./lib/auth";
 
 import { projectMarketPlayer } from "./lib/marketPlayer";
+import { utcTimestampToDateKey } from "./lib/timestamps";
 import { getTorontoDate } from "../src/lib/utils/domain/contracts";
-import { normalizeDateOnlyValue } from "../src/lib/utils/core/date";
 
 async function waiverTeam(
   ctx: QueryCtx,
@@ -16,8 +16,8 @@ async function waiverTeam(
   const season = await ctx.db.get(seasonId);
   if (!season?.isActive || season.nhlOnly) return null;
   const today = getTorontoDate();
-  const start = normalizeDateOnlyValue(season.startDate);
-  const end = normalizeDateOnlyValue(season.endDate);
+  const start = utcTimestampToDateKey(season.startDate);
+  const end = utcTimestampToDateKey(season.endDate);
   if (!start || !end || today < start || today > end) return null;
   return ctx.db
     .query("teams")

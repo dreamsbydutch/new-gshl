@@ -124,15 +124,20 @@ function useContextualRouter() {
     [router],
   );
 
-  return {
-    currentHref,
-    pathname,
-    push,
-    replace,
-    search,
-    shouldSyncCurrentUrl:
-      pendingHref.current === null || pendingHref.current === currentHref,
-  };
+  const shouldSyncCurrentUrl =
+    pendingHref.current === null || pendingHref.current === currentHref;
+
+  return useMemo(
+    () => ({
+      currentHref,
+      pathname,
+      push,
+      replace,
+      search,
+      shouldSyncCurrentUrl,
+    }),
+    [currentHref, pathname, push, replace, search, shouldSyncCurrentUrl],
+  );
 }
 
 function useResolvedSeasonId(explicitSeasonId: string | null) {

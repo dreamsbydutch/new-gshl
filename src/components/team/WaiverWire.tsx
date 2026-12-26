@@ -6,20 +6,20 @@ import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useNHLTeams, useToast } from "@gshl-hooks";
 import { useWaiverPool } from "@gshl-hooks/features/useWaiverPool";
-import type { GSHLTeam, NHLTeam } from "@gshl-types";
-import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import type {
+  GSHLTeam,
+  MarketPositionSlot,
+  NHLTeam,
+  TradeRatingLookup,
   WaiverPlayer,
   WaiverScheduleDay,
   WaiverSortKey,
   WaiverSortProps,
   WaiverStat,
-} from "@gshl-lib/types/waivers";
-import type { TradeRatingLookup } from "@gshl-lib/types/trades";
+} from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
 import {
   cn,
-  findNhlTeamByAbbreviation,
   formatNumber,
   getPlayerNhlAbbreviation,
 } from "@gshl-utils";
@@ -27,6 +27,7 @@ import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
 import {
   categoryPeriods,
+  formatCategoryStat,
   type indexCategories,
 } from "@gshl-utils/features/roster-categories";
 import { waiverStats } from "@gshl-utils/features/waivers";
@@ -42,13 +43,21 @@ export function WaiverWire({
   const { toast } = useToast();
   const vm = useWaiverPool(currentTeam.seasonId, selectedPositions);
 
-  if (vm.isLoading || !vm.data) {
+  if (vm.isLoading) {
     return (
       <div aria-label="Loading waivers" className="space-y-2">
         {[1, 2, 3, 4].map((n) => (
           <Skeleton key={n} className="h-14 w-full" />
         ))}
       </div>
+    );
+  }
+
+  if (!vm.data) {
+    return (
+      <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500">
+        Waivers are currently unavailable. Refresh or sign in again to retry.
+      </p>
     );
   }
 
@@ -176,7 +185,9 @@ export function WaiverWire({
         <p className="rounded-xl border border-dashed p-8 text-center text-sm text-slate-500">
           {vm.totalCount
             ? "No available players match these filters."
-            : "No unrostered players are currently available."}
+            : !vm.canAdd
+              ? "Waivers are currently closed."
+              : "No unrostered players are currently available."}
         </p>
       )}
     </section>
@@ -398,10 +409,11 @@ export function WaiverWireTable({
                       className={cn(t.playerMeta, compactNames && "max-sm:invisible")}
                     >
                       <NHLLogo
-                        team={findNhlTeamByAbbreviation(
-                          nhlTeams,
-                          player.nhlTeam,
-                        )}
+                        team={
+                          playerNhlAbbr
+                            ? nhlTeamByAbbr.get(playerNhlAbbr)
+                            : undefined
+                        }
                         size={t.nhlLogoSize}
                         className="mx-0"
                       />
@@ -458,15 +470,7 @@ export function WaiverWireTable({
                         n == null && "text-slate-300",
                       )}
                     >
-                      {n == null
-                        ? "\u2013"
-                        : column === "GAA"
-                          ? n.toFixed(2)
-                          : column === "SV%"
-                            ? n.toFixed(3).replace(/^0/, "")
-                            : column === "TOI"
-                              ? Math.round(n / 60)
-                              : n}
+                      {formatCategoryStat(column, n)}
                     </td>
                   );
                 })}

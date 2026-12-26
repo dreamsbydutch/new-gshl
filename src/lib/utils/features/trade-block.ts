@@ -1,5 +1,5 @@
-import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import type {
+  MarketPositionSlot,
   TradeAsset,
   TradeBlockFilterGroup,
   TradePickAsset,
@@ -9,8 +9,8 @@ import type {
   TradeProposalInput,
   TradeRatingLookup,
   TradeSideSummary,
-} from "@gshl-lib/types/trades";
-import { formatMoney } from "../core/format";
+} from "@gshl-types";
+import { extractSurname, formatMoney } from "../core/format";
 import { contractOutlook } from "./contract-outlook";
 import { matchesMarketPositions } from "./team-market-snapshot";
 
@@ -99,7 +99,13 @@ export function formatContractTermLabel(
   yearsRemaining: number | null,
   expiryStatus?: string | null,
 ): string {
-  if (yearsRemaining == null) return "Term unavailable";
+  if (
+    yearsRemaining == null ||
+    !Number.isFinite(yearsRemaining) ||
+    yearsRemaining < 1
+  ) {
+    return "Term unavailable";
+  }
   if (yearsRemaining === 1) {
     return contractOutlook(yearsRemaining, expiryStatus)?.label ?? "Expiring";
   }
@@ -241,26 +247,34 @@ export function sortTradePlayers(
   sort: keyof typeof playerSortOptions,
   ratings?: TradeRatingLookup,
 ) {
-  const score = (player: TradePlayerAsset) =>
-    (sort === "season"
-      ? ratings?.(player.playerId, player.nhlApiId, player.fullName)?.value
-      : player.overallRating) ?? -Infinity;
-  const surname = (name: string) => name.trim().replace(/^\S+\s+/, "");
-  return [...players].sort((a, b) => {
-    if (sort === "position") {
-      const group = tradePositionIndex(a) - tradePositionIndex(b);
-      if (group) return group;
-    }
-    if (sort !== "alpha") {
-      const difference = score(b) - score(a);
-      if (difference) return difference;
-    }
-    return (
-      surname(a.fullName).localeCompare(surname(b.fullName), "en", {
-        sensitivity: "base",
-      }) || a.fullName.localeCompare(b.fullName)
-    );
-  });
+  const collator = new Intl.Collator("en", { sensitivity: "base" });
+  return players
+    .map((player) => {
+      const raw =
+        sort === "season"
+          ? ratings?.(player.playerId, player.nhlApiId, player.fullName)?.value
+          : player.overallRating;
+      return {
+        player,
+        group: sort === "position" ? tradePositionIndex(player) : 0,
+        score:
+          raw != null && Number.isFinite(raw) ? raw : Number.NEGATIVE_INFINITY,
+        surname: extractSurname(player.fullName),
+      };
+    })
+    .sort((a, b) => {
+      if (sort === "position" && a.group !== b.group) {
+        return a.group - b.group;
+      }
+      if (sort !== "alpha" && a.score !== b.score) {
+        return b.score - a.score;
+      }
+      return (
+        collator.compare(a.surname, b.surname) ||
+        a.player.fullName.localeCompare(b.player.fullName)
+      );
+    })
+    .map((entry) => entry.player);
 }
 
 export const TRADE_BLOCK_NOTE_LIMIT = 180;
@@ -284,9 +298,15 @@ export function getTradeBlockPerspective<T extends { ownerId: string }>(
   canManage: boolean,
 ) {
   const ownerId = selectedOwnerId ?? "";
+  const teamListings: T[] = [];
+  const leagueListings: T[] = [];
+  for (const listing of listings) {
+    if (listing.ownerId === ownerId) teamListings.push(listing);
+    else leagueListings.push(listing);
+  }
   return {
-    teamListings: listings.filter((listing) => listing.ownerId === ownerId),
-    leagueListings: listings.filter((listing) => listing.ownerId !== ownerId),
+    teamListings,
+    leagueListings,
     canManageTeam: canManage && Boolean(ownerId) && ownerId === viewerOwnerId,
   };
 }
@@ -316,32 +336,38 @@ export function summarizeTradeScope(
   receiveSalary: number,
   sendSalary: number,
 ) {
-  const countLabel = (assets: readonly TradeProposalAssetDetail[]) => {
-    const players = assets.filter((a) => a.kind === "player").length;
-    const picks = assets.filter((a) => a.kind === "pick").length;
+  const inspect = (assets: readonly TradeProposalAssetDetail[]) => {
+    let players = 0;
+    let picks = 0;
+    let ratingSum = 0;
+    let ratingCount = 0;
+    for (const asset of assets) {
+      if (asset.kind === "pick") {
+        picks += 1;
+      } else {
+        players += 1;
+        if (asset.overallRating != null && Number.isFinite(asset.overallRating)) {
+          ratingSum += asset.overallRating;
+          ratingCount += 1;
+        }
+      }
+    }
     const parts: string[] = [];
-    if (players)
-      parts.push(`${players} ${players === 1 ? "player" : "players"}`);
+    if (players) parts.push(`${players} ${players === 1 ? "player" : "players"}`);
     if (picks) parts.push(`${picks} ${picks === 1 ? "pick" : "picks"}`);
-    return parts.join(" + ") || "0 assets";
+    return {
+      label: parts.join(" + ") || "0 assets",
+      avg: ratingCount > 0 ? ratingSum / ratingCount : null,
+    };
   };
 
-  const avgTalent = (assets: readonly TradeProposalAssetDetail[]) => {
-    const ratings = assets
-      .filter((a) => a.kind === "player" && a.overallRating != null)
-      .map((a) => (a.kind === "player" ? (a.overallRating ?? 0) : 0));
-    if (!ratings.length) return null;
-    return ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
-  };
-
-  const receiveAvg = avgTalent(receiveAssets);
-  const sendAvg = avgTalent(sendAssets);
-  const netCapDelta = sendSalary - receiveSalary; // positive = viewer frees cap space
+  const received = inspect(receiveAssets);
+  const sent = inspect(sendAssets);
 
   return {
-    structureLabel: `${countLabel(receiveAssets)} for ${countLabel(sendAssets)}`,
-    receiveAvg,
-    sendAvg,
-    netCapDelta,
+    structureLabel: `${received.label} for ${sent.label}`,
+    receiveAvg: received.avg,
+    sendAvg: sent.avg,
+    netCapDelta: sendSalary - receiveSalary, // positive = viewer frees cap space
   };
 }

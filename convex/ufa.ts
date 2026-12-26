@@ -17,6 +17,7 @@ import {
   resolveUfaSigningSeason,
 } from "../src/lib/utils/features/ufa-deadline";
 import {
+  activeOwnerFranchise,
   requireMarketOwner,
   requireServerSecret as requireSharedServerSecret,
 } from "./lib/auth";
@@ -24,9 +25,13 @@ import { utcTimestampToDateKey } from "./lib/timestamps";
 import { signContract } from "./lib/contractSigningTransaction";
 import { loadDueUfaOfferGroups } from "./lib/ufaReconciliation";
 import { loadUfaOddsData, type UfaOddsData } from "./ufaOdds";
-import { isDraftBoundAfterSecondContract } from "../src/lib/utils/domain/contracts";
+import { SALARY_CAP } from "../src/lib/utils/domain/constants";
+import {
+  isDraftBoundAfterSecondContract,
+  isPlayingContract,
+} from "../src/lib/utils/domain/contracts";
 
-const CAP = 25_000_000;
+const CAP = SALARY_CAP;
 const resolutionOddsValidator = v.array(
   v.object({
     offerId: v.string(),
@@ -67,17 +72,6 @@ function coveredSeasonIds(contract: any, seasons: any[]) {
   return index < 0 || length < 1
     ? []
     : seasons.slice(index + 1, index + 1 + length).map((season) => season._id);
-}
-
-function isPlayingContract(contract: any) {
-  if (["Buyout", "Retired", "Injured"].includes(String(contract.expiryStatus)))
-    return false;
-  const types = Array.isArray(contract.contractType)
-    ? contract.contractType.map(String)
-    : [String(contract.contractType)];
-  return types.some(
-    (type: string) => type === "STANDARD" || type === "EXTENSION",
-  );
 }
 
 const normalizeDateOnly = utcTimestampToDateKey;
@@ -500,7 +494,9 @@ export const publicState = query({
   handler: async (ctx) => {
     const db: any = ctx.db;
     const identity = await ctx.auth.getUserIdentity();
-    const currentUser = identity ? await db.get(identity.subject) : null;
+    const userId = identity && ctx.db.normalizeId("authUsers", identity.subject);
+    const rawUser = userId ? await db.get(userId) : null;
+    const currentUser = rawUser?.status === "active" ? rawUser : null;
     const groupPages = await Promise.all(
       ["open", "failed", "resolving"].map((status) =>
         db
@@ -916,18 +912,16 @@ export const finalizeGroup = internalMutation({
         contract.playerId === player._id &&
         coveredSeasonIds(contract, seasons).includes(group.seasonId),
     );
-    const ownerFranchises = await db
-      .query("franchises")
-      .withIndex("by_ownerId", (q: any) =>
-        q.eq("ownerId", winningOffer.ownerId),
-      )
-      .collect();
-    if (ownerFranchises.length !== 1) {
+    const winningFranchise = await activeOwnerFranchise(
+      ctx,
+      winningOffer.ownerId,
+    );
+    if (!winningFranchise || winningFranchise._id !== winningOffer.franchiseId) {
       throw new Error("The winning owner's franchise could not be resolved.");
     }
     await signContract(ctx, {
       playerId: player._id,
-      franchiseId: ownerFranchises[0]!._id,
+      franchiseId: winningFranchise._id,
       seasonId: group.seasonId,
       contractLength: winningOffer.contractLength,
       contractType: continuous ? "EXTENSION" : "STANDARD",

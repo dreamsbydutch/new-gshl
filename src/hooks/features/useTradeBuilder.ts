@@ -3,17 +3,11 @@
 import { useMemo, useState } from "react";
 import type {
   TradeAsset,
-  TradeAssetTab,
   TradeBuilderSide,
   UseTradeBuilderOptions,
-} from "@gshl-lib/types/trades";
+} from "@gshl-types";
 import {
   buildTradeProposalMessage,
-  filterTradeAssets,
-  isTradePick,
-  isTradePlayer,
-  type playerSortOptions,
-  sortTradePlayers,
   summarizeTradeSide,
   tradeAssetId,
 } from "@gshl-utils/features/trade-block";
@@ -27,14 +21,7 @@ export function useTradeBuilder({
   partnerData,
   partnerLoading = false,
   initialTarget,
-  ratingLookup,
 }: UseTradeBuilderOptions) {
-  const [activeSide, setActiveSide] = useState<TradeBuilderSide>(
-    initialTarget ? "viewer" : "partner",
-  );
-  const [tab, setTab] = useState<TradeAssetTab>("players");
-  const [sort, setSort] = useState<keyof typeof playerSortOptions>("overall");
-  const [search, setSearch] = useState("");
   const [viewerSelectedIds, setViewerSelectedIds] = useState<string[]>([]);
   const [partnerSelectedIds, setPartnerSelectedIds] = useState<string[]>(
     initialTarget ? [tradeAssetId(initialTarget)] : [],
@@ -91,30 +78,6 @@ export function useTradeBuilder({
     [partnerSelected],
   );
 
-  const sideAssets = activeSide === "viewer" ? viewerAssets : partnerAssets;
-  const activeCounts = useMemo(
-    () => ({
-      players: sideAssets.filter(isTradePlayer).length,
-      picks: sideAssets.filter(isTradePick).length,
-    }),
-    [sideAssets],
-  );
-
-  const visibleAssets = useMemo<TradeAsset[]>(() => {
-    const filtered = filterTradeAssets(sideAssets, {
-      query: search,
-      group: tab === "picks" ? "pick" : "all",
-    });
-    if (tab === "players") {
-      return sortTradePlayers(
-        filtered.filter(isTradePlayer),
-        sort,
-        ratingLookup,
-      );
-    }
-    return filtered.filter(isTradePick);
-  }, [ratingLookup, search, sideAssets, sort, tab]);
-
   const canReview =
     Boolean(partnerOwnerId) &&
     !partnerLoading &&
@@ -146,8 +109,6 @@ export function useTradeBuilder({
     if (nextOwnerId === partnerOwnerId) return;
     onPartnerOwnerIdChange(nextOwnerId);
     setPartnerSelectedIds([]);
-    setActiveSide("partner");
-    setSearch("");
     setReview(false);
     setCopied(false);
     setError("");
@@ -220,16 +181,6 @@ export function useTradeBuilder({
     partnerAssets,
     viewerTeamName,
     partnerLoading,
-    activeSide,
-    setActiveSide,
-    tab,
-    setTab,
-    sort,
-    setSort,
-    search,
-    setSearch,
-    activeCounts,
-    visibleAssets,
     viewerSelectedIds,
     partnerSelectedIds,
     viewerSelected,

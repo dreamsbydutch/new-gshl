@@ -180,14 +180,19 @@ export function formatTime(value: Date | string | null | undefined): string {
 }
 
 export function formatCompactMoney(amount: number): string {
+  if (!Number.isFinite(amount)) return "$0";
   const abs = Math.abs(amount);
   const sign = amount < 0 ? "-" : "";
-  if (abs >= 1_000_000) {
+  if (abs >= 999_500) {
     const m = abs / 1_000_000;
-    return `${sign}$${m >= 10 ? m.toFixed(1) : m.toFixed(2)}M`;
+    return `${sign}$${m >= 9.995 ? m.toFixed(1) : m.toFixed(2)}M`;
   }
   if (abs >= 1_000) {
     return `${sign}$${Math.round(abs / 1_000)}k`;
   }
   return `${sign}$${Math.round(abs)}`;
+}
+
+export function extractSurname(name: string): string {
+  return name.trim().replace(/^\S+\s+/, "");
 }

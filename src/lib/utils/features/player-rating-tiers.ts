@@ -43,7 +43,15 @@ export function playerRatingTier(
   pool: Pool = "overall",
   teams = 14,
 ) {
-  if (rank == null || !Number.isInteger(rank) || rank < 1) return undefined;
+  if (
+    rank == null ||
+    !Number.isInteger(rank) ||
+    rank < 1 ||
+    !Number.isFinite(teams) ||
+    teams <= 0
+  ) {
+    return undefined;
+  }
   let cumulative = 0;
   for (let i = 0; i < perTeam.F.length; i++) {
     cumulative +=

@@ -34,7 +34,11 @@ export function useTradeBlockPlayerIds({
   );
 }
 
-export function useTradeBlockBoard(seasonId: string, loadRatings: boolean) {
+export function useTradeBlockBoard(
+  seasonId: string,
+  loadRatings: boolean,
+  includeCategoryStats = true,
+) {
   const market = useTradeBlockMarket(true, true);
   const { data } = market;
   const ratingSeasonId =
@@ -48,20 +52,28 @@ export function useTradeBlockBoard(seasonId: string, loadRatings: boolean) {
     [ratingSeasonId, season.data],
   );
   const stats = useNHLResource(
-    data?.listings.length ? "/api/nhl/roster-categories?period=season" : null,
+    includeCategoryStats && data?.listings.length
+      ? "/api/nhl/roster-categories?period=season"
+      : null,
     categoryReport,
     300,
   );
   const lookup = useMemo(() => indexCategories(stats.data ?? []), [stats.data]);
-  const picks = data?.picks ?? [];
-  const listings: TradeAsset[] = [
-    ...(data?.listings ?? []),
-    ...picks.filter((p) => p.listingId),
-  ];
-  const candidates: TradeAsset[] = [
-    ...(data?.candidates ?? []),
-    ...picks.filter((p) => p.ownerId === data?.viewerOwnerId),
-  ];
+  const listings = useMemo<TradeAsset[]>(
+    () => [
+      ...(data?.listings ?? []),
+      ...(data?.picks ?? []).filter((p) => p.listingId),
+    ],
+    [data?.listings, data?.picks],
+  );
+  const candidates = useMemo<TradeAsset[]>(
+    () => [
+      ...(data?.candidates ?? []),
+      ...(data?.picks ?? []).filter((p) => p.ownerId === data?.viewerOwnerId),
+    ],
+    [data?.candidates, data?.picks, data?.viewerOwnerId],
+  );
+  const partners = useMemo(() => data?.partners ?? [], [data?.partners]);
   return {
     market,
     ratingLookup,
@@ -70,7 +82,7 @@ export function useTradeBlockBoard(seasonId: string, loadRatings: boolean) {
     stats,
     listings,
     candidates,
-    partners: data?.partners ?? [],
+    partners,
     viewer: data?.viewerOwnerId,
     viewerTeam: data?.viewerTeam ?? null,
     canManage: Boolean(data?.viewerOwnerId && data.canManage),

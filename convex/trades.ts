@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireCommissioner } from "./lib/auth";
 import {
+  isTradeablePick,
   prepareTrade,
   tradeFingerprint,
   tradePickLabel,
@@ -10,7 +11,7 @@ import {
   playingTradeContract,
   pendingTradeDrafts,
 } from "./lib/tradeTransaction";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 
 import { utcTimestampToDateKey as day } from "./lib/timestamps";
 
@@ -83,15 +84,20 @@ export const catalog = query({
     const contracts = source.contracts.filter((c) =>
       playingTradeContract(c, args.effectiveDate),
     );
-    const ids = [
-      ...new Set([
-        ...roster.map((p) => p._id),
-        ...contracts.map((c) => c.playerId),
-      ]),
+    const rosterById = new Map(roster.map((p) => [p._id, p]));
+    const extraPlayerIds = [
+      ...new Set(
+        contracts
+          .map((c) => c.playerId)
+          .filter((id) => !rosterById.has(id)),
+      ),
     ];
-    const players = (await Promise.all(ids.map((id) => ctx.db.get(id))))
+    const extraPlayers = (
+      await Promise.all(extraPlayerIds.map((id) => ctx.db.get(id)))
+    ).filter((p): p is Doc<"players"> => p !== null);
+    const players = [...roster, ...extraPlayers]
       .flatMap((p) =>
-        p?.isActive
+        p.isActive
           ? [
               {
                 id: p._id,
@@ -114,13 +120,7 @@ export const catalog = query({
     const picks = source.picks.flatMap((p) => {
       const season = drafts.find((s) => s._id === p.seasonId);
       const team = source.teams.find((t) => t._id === p.gshlTeamId);
-      return season &&
-        team &&
-        !p.playerId &&
-        !p.isSigning &&
-        p.onClockStartedAt == null &&
-        p.onClockExpiresAt == null &&
-        p.onClockEndedAt == null
+      return season && team && isTradeablePick(p)
         ? [
             {
               id: p._id,

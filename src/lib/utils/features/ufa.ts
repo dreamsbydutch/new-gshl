@@ -1,4 +1,5 @@
 import { groupByKey } from "../core/array";
+import { getSeasonString, normalizeDateOnlyValue } from "../core/date";
 import type {
   Contract,
   Franchise,
@@ -28,7 +29,8 @@ export function calculateUfaSalary(baseSalary: unknown): number {
 }
 
 export function formatUfaSigningDate(date: string): string {
-  const parsed = new Date(`${date}T12:00:00.000Z`);
+  const normalized = normalizeDateOnlyValue(date) ?? date;
+  const parsed = new Date(`${normalized}T12:00:00.000Z`);
   return Number.isNaN(parsed.getTime())
     ? date
     : new Intl.DateTimeFormat("en-US", {
@@ -61,13 +63,23 @@ export function calculateUfaProbabilities(
 ) {
   if (entries.length === 0) return [];
   if (entries.length === 1) return [{ id: entries[0]!.id, probability: 1 }];
-  const max = Math.max(...entries.map((entry) => entry.score * 3));
-  const weights = entries.map((entry) => Math.exp(entry.score * 3 - max));
+  const scores = entries.map((entry) =>
+    Number.isFinite(entry.score) ? entry.score : 0,
+  );
+  let max = Number.NEGATIVE_INFINITY;
+  for (const score of scores) {
+    const scaled = score * 3;
+    if (scaled > max) max = scaled;
+  }
+  const weights = scores.map((score) => Math.exp(score * 3 - max));
   const total = weights.reduce((sum, weight) => sum + weight, 0);
-  const remainder = Math.max(0, 1 - entries.length * 0.05);
+  const floor = Math.min(0.05, 1 / entries.length);
+  const remainder = Math.max(0, 1 - entries.length * floor);
   return entries.map((entry, index) => ({
     id: entry.id,
-    probability: 0.05 + remainder * ((weights[index] ?? 0) / total),
+    probability:
+      floor +
+      (total > 0 ? remainder * ((weights[index] ?? 0) / total) : remainder / entries.length),
   }));
 }
 
@@ -373,10 +385,10 @@ export function indexLatestUfaNhlStats<
     }
     return [{ row, year }];
   });
-  const latestYear = Math.max(
-    Number.NEGATIVE_INFINITY,
-    ...eligible.map(({ year }) => year),
-  );
+  let latestYear = Number.NEGATIVE_INFINITY;
+  for (const entry of eligible) {
+    if (entry.year > latestYear) latestYear = entry.year;
+  }
 
   return new Map(
     eligible
@@ -390,11 +402,12 @@ export function ufaStatSeasons(
   latestId: string | undefined,
 ) {
   const latestYear = Number(seasons.find((s) => s.id === latestId)?.year);
+  if (!Number.isFinite(latestYear)) return [];
   return seasons
     .filter((s) => Number(s.year) <= latestYear)
     .sort((a, b) => Number(b.year) - Number(a.year))
     .map(({ id, year }) => ({
       id,
-      label: String(Number(year) - 1) + "-" + String(year).slice(-2),
+      label: getSeasonString(Number(year) - 1),
     }));
 }

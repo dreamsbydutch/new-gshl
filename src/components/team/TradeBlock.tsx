@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
   ArrowDownWideNarrow,
   ArrowLeftRight,
   Check,
-  Pencil,
   Plus,
   Search,
   Trash2,
@@ -16,11 +15,12 @@ import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { useNHLTeams, useToast } from "@gshl-hooks";
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
 import type {
-  MarketCapSeasonProjection,
+  GSHLTeam,
   MarketPositionSlot,
-} from "@gshl-lib/types/market-snapshot";
-import type { TradeAsset } from "@gshl-lib/types/trades";
-import type { GSHLTeam, NHLTeam } from "@gshl-types";
+  NHLTeam,
+  TradeAsset,
+  TradeRatingLookup,
+} from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
 import {
   findNhlTeamByAbbreviation,
@@ -29,9 +29,9 @@ import {
 } from "@gshl-utils";
 import {
   categories,
+  formatCategoryStat,
   goalieCategories,
   type indexCategories,
-  type indexRosterRatings,
 } from "@gshl-utils/features/roster-categories";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
@@ -44,19 +44,16 @@ import {
   isTradePlayer,
 } from "@gshl-utils/features/trade-block";
 import { TradeAssetDialog } from "./TradeAssetDialog";
-import { TradeBuilderDialog } from "./TradeBuilderDialog";
 
 export function TradeBlock({
   currentTeam,
   mode = "all",
   selectedPositions,
-  capSeasons,
   onStartTrade,
 }: {
   currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
   mode?: "all" | "league" | "myBlock";
   selectedPositions?: readonly MarketPositionSlot[];
-  capSeasons?: readonly MarketCapSeasonProjection[];
   onStartTrade?: (asset?: TradeAsset) => void;
 }) {
   const { data: nhlTeams } = useNHLTeams();
@@ -64,10 +61,7 @@ export function TradeBlock({
   const [search, setSearch] = useState("");
   const [picksOnly, setPicksOnly] = useState(false);
   const [seasonSort, setSeasonSort] = useState(false);
-  const [dialog, setDialog] = useState<{
-    mode: "add" | "edit" | "trade";
-    listingId?: string | null;
-  } | null>(null);
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
   const {
     market,
     lookup,
@@ -76,27 +70,18 @@ export function TradeBlock({
     stats,
     listings,
     candidates,
-    partners,
-    viewer,
-    viewerTeam,
-    canManage,
-  } = useTradeBlockBoard(
-    currentTeam.seasonId,
-    dialog?.mode === "add" || dialog?.mode === "trade",
-  );
-  if (!market.data)
-    return (
-      <div aria-label="Loading trade block" className="space-y-2">
-        {[1, 2, 3].map((n) => (
-          <Skeleton key={n} className="h-14 w-full" />
-        ))}
-      </div>
-    );
-  const perspective = getTradeBlockPerspective(
-    listings,
-    currentTeam.ownerId,
     viewer,
     canManage,
+  } = useTradeBlockBoard(currentTeam.seasonId, addDialogOpen);
+  const perspective = useMemo(
+    () =>
+      getTradeBlockPerspective(
+        listings,
+        currentTeam.ownerId,
+        viewer,
+        canManage,
+      ),
+    [listings, currentTeam.ownerId, viewer, canManage],
   );
   const scopedListings =
     mode === "myBlock"
@@ -104,15 +89,34 @@ export function TradeBlock({
       : mode === "league"
         ? perspective.leagueListings
         : listings;
-  const hasPicks = scopedListings.some(isTradePick);
+  const hasPicks = useMemo(
+    () => scopedListings.some(isTradePick),
+    [scopedListings],
+  );
   const activePositions = picksOnly ? undefined : selectedPositions;
-  const rows = filterTradeAssets(scopedListings, {
-    query: search,
-    group: picksOnly ? "pick" : "all",
-    positions: activePositions,
-  });
-  const target = listings.find((row) => row.listingId === dialog?.listingId);
-  const viewerTeamName = viewerTeam?.name ?? currentTeam.name ?? "Your team";
+  const rows = useMemo(
+    () =>
+      filterTradeAssets(scopedListings, {
+        query: search,
+        group: picksOnly ? "pick" : "all",
+        positions: activePositions,
+      }),
+    [scopedListings, search, picksOnly, activePositions],
+  );
+  if (market.isLoading)
+    return (
+      <div aria-label="Loading trade block" className="space-y-2">
+        {[1, 2, 3].map((n) => (
+          <Skeleton key={n} className="h-14 w-full" />
+        ))}
+      </div>
+    );
+  if (!market.data)
+    return (
+      <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500">
+        Trade block is currently unavailable. Refresh or sign in again to retry.
+      </p>
+    );
   async function saveInlineNote(row: TradeAsset, note: string) {
     try {
       await market.saveBatch.mutateAsync([
@@ -159,20 +163,18 @@ export function TradeBlock({
         </h2>
         {canManage && (
           <div className="flex flex-wrap items-center gap-2">
-            {mode !== "myBlock" && (
+            {mode !== "myBlock" && onStartTrade && (
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() =>
-                  onStartTrade ? onStartTrade() : setDialog({ mode: "trade" })
-                }
+                onClick={() => onStartTrade()}
               >
                 <ArrowLeftRight size={15} />
                 Build trade
               </Button>
             )}
             {mode !== "league" && (
-              <Button size="sm" onClick={() => setDialog({ mode: "add" })}>
+              <Button size="sm" onClick={() => setAddDialogOpen(true)}>
                 <Plus size={16} />
                 Add to block
               </Button>
@@ -239,19 +241,9 @@ export function TradeBlock({
           onSaveNote={
             canManage ? (row, note) => saveInlineNote(row, note) : undefined
           }
-          onEdit={
-            canManage
-              ? (row) => setDialog({ mode: "edit", listingId: row.listingId })
-              : undefined
-          }
           onRemove={canManage ? (row) => void remove(row) : undefined}
           onTrade={
-            canManage
-              ? (row) =>
-                  onStartTrade
-                    ? onStartTrade(row)
-                    : setDialog({ mode: "trade", listingId: row.listingId })
-              : undefined
+            canManage && onStartTrade ? (row) => onStartTrade(row) : undefined
           }
         />
       ) : (
@@ -267,37 +259,21 @@ export function TradeBlock({
                 : "No players or picks are on the trade block yet."}
         </p>
       )}
-      {dialog && canManage && dialog.mode === "trade" && (
-        <TradeBuilderDialog
-          partners={partners}
-          viewerTeamName={viewerTeamName}
-          viewerAssets={candidates}
-          initialTarget={target}
-          nhlTeams={nhlTeams}
-          ratingLookup={ratingLookup}
-          capSeasons={capSeasons}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog && canManage && dialog.mode !== "trade" && (
+      {addDialogOpen && canManage && (
         <TradeAssetDialog
-          mode={dialog.mode}
-          target={target}
+          mode="add"
           candidates={candidates}
           nhlTeams={nhlTeams}
           ratingLookup={ratingLookup}
           pending={market.saveBatch.isPending}
-          onClose={() => setDialog(null)}
+          onClose={() => setAddDialogOpen(false)}
           onSave={async (items) => {
             await market.saveBatch.mutateAsync(items);
-            setDialog(null);
+            setAddDialogOpen(false);
             setPicksOnly(false);
             setSearch("");
             toast({
-              title:
-                dialog.mode === "edit"
-                  ? "Listing updated"
-                  : "Added to trade block",
+              title: "Added to trade block",
               description:
                 items.length +
                 " " +
@@ -318,7 +294,6 @@ export function TradeListingRows({
   seasonSort = false,
   viewer,
   busy,
-  onEdit,
   onSaveNote,
   onRemove,
   onTrade,
@@ -326,33 +301,35 @@ export function TradeListingRows({
   listings: TradeAsset[];
   nhlTeams: NHLTeam[];
   lookup?: ReturnType<typeof indexCategories>;
-  seasonRatings?: ReturnType<typeof indexRosterRatings>;
+  seasonRatings?: TradeRatingLookup;
   seasonSort?: boolean;
   viewer?: string | null;
   busy?: boolean;
-  onEdit?: (row: TradeAsset) => void;
   onSaveNote?: (row: TradeAsset, note: string) => Promise<void>;
   onRemove?: (row: TradeAsset) => void;
   onTrade?: (row: TradeAsset) => void;
 }) {
-  const rows = listings.map((row) => {
-    if ("pickId" in row) return { row, sortRating: null, metric: undefined };
-    const metric = seasonRatings?.(row.playerId, row.nhlApiId, row.fullName);
-    const seasonValue = metric?.value;
-    return {
-      row,
-      metric,
-      sortRating: seasonSort ? seasonValue : row.overallRating,
-    };
-  });
-  rows.sort((a, b) => {
-    if ("pickId" in a.row) return "pickId" in b.row ? 0 : 1;
-    if ("pickId" in b.row) return -1;
-    return (
-      (b.sortRating ?? -Infinity) - (a.sortRating ?? -Infinity) ||
-      a.row.fullName.localeCompare(b.row.fullName)
-    );
-  });
+  const rows = useMemo(() => {
+    const mapped = listings.map((row) => {
+      if ("pickId" in row) return { row, sortRating: null, metric: undefined };
+      const metric = seasonRatings?.(row.playerId, row.nhlApiId, row.fullName);
+      const seasonValue = metric?.value;
+      return {
+        row,
+        metric,
+        sortRating: seasonSort ? seasonValue : row.overallRating,
+      };
+    });
+    mapped.sort((a, b) => {
+      if ("pickId" in a.row) return "pickId" in b.row ? 0 : 1;
+      if ("pickId" in b.row) return -1;
+      return (
+        (b.sortRating ?? -Infinity) - (a.sortRating ?? -Infinity) ||
+        a.row.fullName.localeCompare(b.row.fullName)
+      );
+    });
+    return mapped;
+  }, [listings, seasonRatings, seasonSort]);
   return (
     <div className={t.wrapper}>
       <table className="w-full min-w-[740px] border-collapse text-left text-xs">
@@ -509,15 +486,7 @@ export function TradeListingRows({
                               <div key={label}>
                                 <dt className={t.statLabel}>{label}</dt>
                                 <dd className={t.statValue}>
-                                  {n == null
-                                    ? "–"
-                                    : label === "GAA"
-                                      ? n.toFixed(2)
-                                      : label === "SV%"
-                                        ? n.toFixed(3).replace(/^0/, "")
-                                        : label === "TOI"
-                                          ? Math.round(n / 60)
-                                          : n}
+                                  {formatCategoryStat(label, n)}
                                 </dd>
                               </div>
                             );
@@ -584,17 +553,6 @@ export function TradeListingRows({
                   }
                 >
                   <div className="flex items-center justify-center gap-0.5">
-                    {own && onEdit && !onSaveNote && (
-                      <button
-                        type="button"
-                        className="grid size-8 place-items-center rounded text-slate-700 hover:bg-slate-100"
-                        title="Edit listing"
-                        aria-label={"Edit " + row.fullName}
-                        onClick={() => onEdit(row)}
-                      >
-                        <Pencil size={15} aria-hidden="true" />
-                      </button>
-                    )}
                     {own && onRemove && (
                       <button
                         type="button"
@@ -641,10 +599,18 @@ function InlineListingNoteInput({
 }) {
   const [value, setValue] = useState(initialNote);
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setValue(initialNote);
   }, [initialNote]);
+
+  useEffect(
+    () => () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    },
+    [],
+  );
 
   async function commit() {
     const trimmed = value.trim();
@@ -656,7 +622,8 @@ function InlineListingNoteInput({
     try {
       await onSave(trimmed);
       setStatus("saved");
-      setTimeout(() => setStatus("idle"), 1500);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = setTimeout(() => setStatus("idle"), 1500);
     } catch {
       setValue(initialNote);
       setStatus("idle");

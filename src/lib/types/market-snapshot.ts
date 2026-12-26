@@ -1,4 +1,6 @@
-export type MarketPositionSlot = "C" | "LW" | "RW" | "D" | "G";
+import type { PlayerPosition, PlayerPositionGroup } from "./enums";
+
+export type MarketPositionSlot = PlayerPosition;
 
 export interface MarketCapSeasonProjection {
   year: number;
@@ -23,7 +25,7 @@ export interface MarketPositionPlayer {
 
 export interface MarketPositionGroup {
   slot: MarketPositionSlot;
-  filterGroup: "F" | "D" | "G";
+  filterGroup: PlayerPositionGroup;
   label: string;
   targetStarters: number;
   playerCount: number;

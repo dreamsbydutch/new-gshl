@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@gshl-ui";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
-import type { NHLTeam } from "@gshl-types";
+import type { NHLTeam, TradeAsset, TradeRatingLookup } from "@gshl-types";
 import {
   cn,
   findNhlTeamByAbbreviation,
@@ -13,10 +13,7 @@ import {
 } from "@gshl-utils";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { contractOutlook } from "@gshl-utils/features/contract-outlook";
-import type { indexRosterRatings } from "@gshl-utils/features/roster-categories";
-import type { TradeAsset } from "@gshl-lib/types/trades";
 import {
-  TRADE_BLOCK_NOTE_LIMIT,
   isTradePick,
   isTradePlayer,
   playerSortOptions,
@@ -27,8 +24,6 @@ import {
 } from "@gshl-utils/features/trade-block";
 
 export function TradeAssetDialog({
-  mode,
-  target,
   candidates,
   nhlTeams = [],
   ratingLookup,
@@ -36,11 +31,10 @@ export function TradeAssetDialog({
   onClose,
   onSave,
 }: {
-  mode: "add" | "edit";
-  target?: TradeAsset;
+  mode?: "add";
   candidates: TradeAsset[];
   nhlTeams?: NHLTeam[];
-  ratingLookup?: ReturnType<typeof indexRosterRatings>;
+  ratingLookup?: TradeRatingLookup;
   pending: boolean;
   onClose: () => void;
   onSave: (
@@ -50,40 +44,35 @@ export function TradeAssetDialog({
   ) => Promise<void>;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const edit = mode === "edit";
-  const review = edit;
-  const [tab, setTab] = useState("players");
+  const [tab, setTab] = useState<"players" | "picks">("players");
   const [sort, setSort] = useState<keyof typeof playerSortOptions>("overall");
-  const [selected, setSelected] = useState<string[]>(
-    edit && target ? [tradeAssetId(target)] : [],
-  );
-  const [notes, setNotes] = useState<Record<string, string>>(
-    edit && target ? { [tradeAssetId(target)]: target.note ?? "" } : {},
-  );
-  const [generalNote, setGeneralNote] = useState("");
-  function noteFor(row: TradeAsset) {
-    return notes[tradeAssetId(row)] ?? (isTradePlayer(row) ? generalNote : "");
-  }
+  const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState("");
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
-  const available = candidates.filter(
-    (row) => !row.listingId || (edit && row.listingId === target?.listingId),
+  const available = useMemo(
+    () => candidates.filter((row) => !row.listingId),
+    [candidates],
   );
-  const chosen = available.filter((row) =>
-    selected.includes(tradeAssetId(row)),
+  const chosen = useMemo(
+    () => available.filter((row) => selected.includes(tradeAssetId(row))),
+    [available, selected],
   );
-  const changed = (edit && !target) || chosen.length !== selected.length;
-  const sortingPlayers = mode === "add" && tab === "players";
-  const players = available.filter(isTradePlayer);
-  const visible: TradeAsset[] = sortingPlayers
-    ? sortTradePlayers(players, sort, ratingLookup)
-    : tab === "players"
-      ? players
-      : available.filter(isTradePick);
+  const changed = chosen.length !== selected.length;
+  const sortingPlayers = tab === "players";
+  const visible = useMemo<TradeAsset[]>(() => {
+    if (sortingPlayers) {
+      return sortTradePlayers(
+        available.filter(isTradePlayer),
+        sort,
+        ratingLookup,
+      );
+    }
+    return available.filter(isTradePick);
+  }, [available, ratingLookup, sort, sortingPlayers]);
   async function save() {
     if (changed || !chosen.length || pending) return;
     try {
@@ -92,7 +81,7 @@ export function TradeAssetDialog({
           ...(isTradePick(row)
             ? { pickId: row.pickId }
             : { playerId: row.playerId }),
-          note: noteFor(row),
+          note: "",
         })),
       );
     } catch {
@@ -101,11 +90,6 @@ export function TradeAssetDialog({
       );
     }
   }
-  const title = edit
-    ? "Edit listing"
-    : review
-      ? "Listing notes"
-      : "Add to trade block";
   return (
     <dialog
       ref={ref}
@@ -120,7 +104,7 @@ export function TradeAssetDialog({
         <header className="border-b px-4 py-3">
           <div className="flex items-center justify-between gap-2">
             <h2 id="trade-dialog-title" className="text-lg font-semibold">
-              {title}
+              Add to trade block
             </h2>
             <button
               aria-label="Close"
@@ -131,59 +115,55 @@ export function TradeAssetDialog({
               <X size={19} />
             </button>
           </div>
-          {!review && (
-            <>
-              <div
-                role="group"
-                aria-label="Available assets"
-                className="flex gap-1 rounded-xl bg-slate-100 p-1"
+          <div
+            role="group"
+            aria-label="Available assets"
+            className="flex gap-1 rounded-xl bg-slate-100 p-1"
+          >
+            {(["players", "picks"] as const).map((key) => (
+              <button
+                className="min-h-10 flex-1 rounded-lg text-xs font-semibold aria-pressed:bg-white aria-pressed:shadow-sm"
+                key={key}
+                aria-pressed={tab === key}
+                onClick={() => setTab(key)}
               >
-                {["players", "picks"].map((key) => (
-                  <button
-                    className="min-h-10 flex-1 rounded-lg text-xs font-semibold aria-pressed:bg-white aria-pressed:shadow-sm"
-                    key={key}
-                    aria-pressed={tab === key}
-                    onClick={() => setTab(key)}
-                  >
-                    {key === "players" ? "Players" : "Draft picks"} ·{" "}
-                    {
-                      available.filter((row) =>
-                        key === "players" ? isTradePlayer(row) : isTradePick(row),
-                      ).length
-                    }
-                  </button>
-                ))}
-              </div>
-              {sortingPlayers && (
-                <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">
-                  <label className="flex shrink-0 items-center gap-1">
-                    Sort by
-                    <select
-                      value={sort}
-                      onChange={(event) =>
-                        setSort(
-                          event.target.value as keyof typeof playerSortOptions,
-                        )
-                      }
-                      className="h-9 rounded-lg border bg-white px-1 font-medium text-slate-900"
-                    >
-                      {Object.entries(playerSortOptions).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <span className="text-right text-[11px]">
-                    Badges show season ratings
-                  </span>
-                </div>
-              )}
-            </>
+                {key === "players" ? "Players" : "Draft picks"} ·{" "}
+                {
+                  available.filter((row) =>
+                    key === "players" ? isTradePlayer(row) : isTradePick(row),
+                  ).length
+                }
+              </button>
+            ))}
+          </div>
+          {sortingPlayers && (
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">
+              <label className="flex shrink-0 items-center gap-1">
+                Sort by
+                <select
+                  value={sort}
+                  onChange={(event) =>
+                    setSort(
+                      event.target.value as keyof typeof playerSortOptions,
+                    )
+                  }
+                  className="h-9 rounded-lg border bg-white px-1 font-medium text-slate-900"
+                >
+                  {Object.entries(playerSortOptions).map(([key, label]) => (
+                    <option key={key} value={key}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <span className="text-right text-[11px]">
+                Badges show season ratings
+              </span>
+            </div>
           )}
         </header>
         <div
-          key={review ? "review" : sortingPlayers ? sort : tab}
+          key={sortingPlayers ? sort : tab}
           className="min-h-0 space-y-2 overflow-y-auto overscroll-contain p-4"
         >
           {changed ? (
@@ -191,7 +171,7 @@ export function TradeAssetDialog({
               This selection is no longer available. Close and reopen the picker
               to refresh it.
             </p>
-          ) : !review ? (
+          ) : (
             <>
               {!visible.length && (
                 <p className="py-6 text-center text-slate-500">
@@ -293,7 +273,7 @@ export function TradeAssetDialog({
                           </span>
                         )}
                       </span>
-                      {player && mode === "add" ? (
+                      {player && (
                         <span
                           className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-semibold tabular-nums ${tier?.class ?? getRosterRatingClass(null)}`}
                           title={tier?.range}
@@ -303,56 +283,11 @@ export function TradeAssetDialog({
                           </span>
                           {rating ? formatNumber(rating.value, 2) : "--"}
                         </span>
-                      ) : (
-                        "playerId" in row &&
-                        row.overallRating != null && (
-                          <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold tabular-nums">
-                            {row.overallRating.toFixed(1)}
-                          </span>
-                        )
                       )}
                     </button>
                   </div>
                 );
               })}
-            </>
-          ) : (
-            <>
-              {!edit && chosen.some(isTradePlayer) && (
-                <label className="block space-y-1 border-b pb-3 font-medium">
-                  General notes
-                  <textarea
-                    className="block w-full rounded-lg border p-2 font-normal"
-                    rows={2}
-                    placeholder="What are you looking for?"
-                    maxLength={TRADE_BLOCK_NOTE_LIMIT}
-                    value={generalNote}
-                    onChange={(e) => setGeneralNote(e.target.value)}
-                  />
-                  <span className="block text-xs font-normal text-slate-500">
-                    Applies to all selected players unless you edit their note
-                    below.
-                  </span>
-                </label>
-              )}
-              {chosen.map((row) => (
-                <label
-                  className="block space-y-1 pb-2 font-medium"
-                  key={tradeAssetId(row)}
-                >
-                  {row.fullName}
-                  <textarea
-                    className="block w-full rounded-lg border p-2 font-normal"
-                    rows={2}
-                    placeholder="What are you looking for? (optional)"
-                    maxLength={TRADE_BLOCK_NOTE_LIMIT}
-                    value={noteFor(row)}
-                    onChange={(e) =>
-                      setNotes({ ...notes, [tradeAssetId(row)]: e.target.value })
-                    }
-                  />
-                </label>
-              ))}
             </>
           )}
         </div>
@@ -373,11 +308,9 @@ export function TradeAssetDialog({
             >
               {pending
                 ? "Saving…"
-                : edit
-                  ? "Save note"
-                  : chosen.length > 0
-                    ? "Add to block (" + chosen.length + ")"
-                    : "Add to block"}
+                : chosen.length > 0
+                  ? "Add to block (" + chosen.length + ")"
+                  : "Add to block"}
             </Button>
           </div>
         </footer>

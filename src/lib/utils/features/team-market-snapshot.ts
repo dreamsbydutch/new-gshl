@@ -1,25 +1,30 @@
-import type { Contract, Player, Season } from "@gshl-types";
 import type {
+  Contract,
   MarketCapSeasonProjection,
   MarketPositionGroup,
   MarketPositionPlayer,
   MarketPositionSlot,
+  Player,
+  PlayerPositionGroup,
+  Season,
   TeamMarketSnapshotData,
+  TradeAsset,
   TradeCapImpactSeason,
-} from "@gshl-lib/types/market-snapshot";
-import type { TradeAsset } from "@gshl-lib/types/trades";
+  TradePlayerAsset,
+} from "@gshl-types";
 import { toNullableNumber, toNumber } from "../core/data";
-import { ContractStatus } from "../domain/constants";
+import { SALARY_CAP } from "../domain/constants";
 import {
   doesContractAffectSeason,
+  isBuyoutContract,
   isPlayingContract,
+  orderContractSeasons,
 } from "../domain/contracts";
-import { CAP_CEILING } from "./contract-table";
 import { isTradePlayer } from "./trade-block";
 
 const POSITION_SLOTS: ReadonlyArray<{
   slot: MarketPositionSlot;
-  filterGroup: "F" | "D" | "G";
+  filterGroup: PlayerPositionGroup;
   label: string;
   targetStarters: number;
 }> = [
@@ -34,14 +39,6 @@ function formatShortSeasonLabel(year: number): string {
   const start = String(year - 1).slice(-2);
   const end = String(year).slice(-2);
   return `${start}-${end}`;
-}
-
-function isBuyoutContract(contract: Contract): boolean {
-  if (contract.expiryStatus === ContractStatus.BUYOUT) return true;
-  const types = Array.isArray(contract.contractType)
-    ? contract.contractType
-    : [contract.contractType];
-  return types.some((t) => String(t).toUpperCase() === "BUYOUT");
 }
 
 function playerSlots(player: Pick<Player, "nhlPos" | "posGroup">): MarketPositionSlot[] {
@@ -129,15 +126,17 @@ export function buildTeamMarketSnapshot({
     targetSeasons.push({ year, season });
   }
 
-  const allSeasons = [
+  const existingSeasonIds = new Set(seasons.map((s) => s.id));
+  const allSeasons = orderContractSeasons([
     ...seasons,
     ...targetSeasons
       .map((entry) => entry.season)
-      .filter((s) => !seasons.some((existing) => existing.id === s.id)),
-  ];
+      .filter((s) => !existingSeasonIds.has(s.id)),
+  ]);
 
+  const activeContractByPlayerId = new Map<string, Contract>();
   const capSeasons: MarketCapSeasonProjection[] = targetSeasons.map(
-    ({ year, season }) => {
+    ({ year, season }, offset) => {
       let activeCap = 0;
       let buyoutCap = 0;
       const signedPlayerIds = new Set<string>();
@@ -149,12 +148,16 @@ export function buildTeamMarketSnapshot({
           buyoutCap += cap;
         } else if (isPlayingContract(contract)) {
           activeCap += cap;
-          if (contract.playerId) signedPlayerIds.add(String(contract.playerId));
+          if (contract.playerId) {
+            const pid = String(contract.playerId);
+            signedPlayerIds.add(pid);
+            if (offset === 0) activeContractByPlayerId.set(pid, contract);
+          }
         }
       }
 
       const committed = activeCap + buyoutCap;
-      const remaining = CAP_CEILING - committed;
+      const remaining = SALARY_CAP - committed;
       return {
         year,
         label: formatShortSeasonLabel(year),
@@ -165,27 +168,12 @@ export function buildTeamMarketSnapshot({
         signedCount: signedPlayerIds.size,
         utilizationPct: Math.max(
           0,
-          Math.min(100, Math.round((committed / CAP_CEILING) * 100)),
+          Math.min(100, Math.round((committed / SALARY_CAP) * 100)),
         ),
-        overCap: committed > CAP_CEILING,
+        overCap: committed > SALARY_CAP,
       };
     },
   );
-
-  const firstSeason = targetSeasons[0]?.season;
-  const activeContractByPlayerId = new Map<string, Contract>();
-  for (const contract of contracts) {
-    if (
-      !firstSeason ||
-      !contract.playerId ||
-      isBuyoutContract(contract) ||
-      !isPlayingContract(contract) ||
-      !doesContractAffectSeason(contract, firstSeason, allSeasons)
-    ) {
-      continue;
-    }
-    activeContractByPlayerId.set(String(contract.playerId), contract);
-  }
 
   const activeRoster = players.filter((player) => player.isActive);
   const bySlot = new Map<MarketPositionSlot, MarketPositionPlayer[]>(
@@ -271,32 +259,36 @@ export function projectTradeCapImpact({
   capSeasons,
   outgoingAssets,
   incomingAssets,
+  includeUnchanged = false,
 }: {
   capSeasons: readonly MarketCapSeasonProjection[];
   outgoingAssets: readonly TradeAsset[];
   incomingAssets: readonly TradeAsset[];
+  includeUnchanged?: boolean;
 }): TradeCapImpactSeason[] {
   const outgoingPlayers = outgoingAssets.filter(
-    (asset) => isTradePlayer(asset) && asset.isUnderContract,
+    (asset): asset is TradePlayerAsset =>
+      isTradePlayer(asset) && asset.isUnderContract,
   );
   const incomingPlayers = incomingAssets.filter(
-    (asset) => isTradePlayer(asset) && asset.isUnderContract,
+    (asset): asset is TradePlayerAsset =>
+      isTradePlayer(asset) && asset.isUnderContract,
   );
-  if (!outgoingPlayers.length && !incomingPlayers.length) return [];
+  if (!includeUnchanged && !outgoingPlayers.length && !incomingPlayers.length) {
+    return [];
+  }
 
   return capSeasons.map((season, index) => {
     const requiredYears = index + 1;
     let delta = 0; // positive = cap space freed, negative = cap space used
     for (const asset of outgoingPlayers) {
-      if (!isTradePlayer(asset)) continue;
       if ((asset.yearsRemaining ?? 1) >= requiredYears) {
-        delta += asset.capHit ?? asset.contractSalary ?? 0;
+        delta += toNumber(asset.capHit ?? asset.contractSalary, 0);
       }
     }
     for (const asset of incomingPlayers) {
-      if (!isTradePlayer(asset)) continue;
       if ((asset.yearsRemaining ?? 1) >= requiredYears) {
-        delta -= asset.capHit ?? asset.contractSalary ?? 0;
+        delta -= toNumber(asset.capHit ?? asset.contractSalary, 0);
       }
     }
     const afterRemaining = season.remaining + delta;

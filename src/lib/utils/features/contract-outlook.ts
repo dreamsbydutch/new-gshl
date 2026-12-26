@@ -28,7 +28,7 @@ export const contractStyles = {
 } as const;
 
 export function contractOutlook(years: number | null, status?: string | null) {
-  if (years == null) return undefined;
+  if (years == null || !Number.isFinite(years) || years < 1) return undefined;
   if (years > 1) return contractStyles.term;
   if (status === ContractStatus.RFA) return contractStyles.RFA;
   if (status === ContractStatus.UFA) return contractStyles.UFA;

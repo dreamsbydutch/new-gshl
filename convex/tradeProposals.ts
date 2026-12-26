@@ -1,5 +1,4 @@
 import { v } from "convex/values";
-import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
@@ -9,7 +8,7 @@ import {
   activeMarketOwner,
   requireMarketOwner,
 } from "./lib/auth";
-import { scheduleAfter, scheduledFunctionsEnabled } from "./lib/scheduling";
+import { emitNotification as emitSharedNotification } from "./lib/notificationEvents";
 import { executePreparedTrade } from "./lib/tradeExecution";
 import {
   prepareTrade,
@@ -62,7 +61,7 @@ function summarizePackage(items: readonly string[]): string {
   return `${items.slice(0, 2).join(", ")} + ${items.length - 2} more`;
 }
 
-async function emitNotification(
+async function emitTradeNotification(
   ctx: MutationCtx,
   event: {
     key: string;
@@ -76,7 +75,7 @@ async function emitNotification(
     now: number;
   },
 ) {
-  const eventId = await ctx.db.insert("notificationEvents", {
+  await emitSharedNotification(ctx, {
     key: event.key,
     category: event.category,
     ownerId: event.ownerId,
@@ -87,34 +86,8 @@ async function emitNotification(
     title: event.title.slice(0, 100),
     body: event.body.slice(0, 500),
     href: event.href,
-    createdAt: event.now,
     expiresAt: event.now + 7 * 24 * 60 * 60 * 1000,
   });
-  if (scheduledFunctionsEnabled()) {
-    await scheduleAfter(ctx, 0, internal.notifications.fanOut, {
-      eventId,
-      cursor: null,
-    });
-  } else if (event.ownerId) {
-    const recipients = await ctx.db
-      .query("authUsers")
-      .withIndex("by_ownerId", (q) => q.eq("ownerId", event.ownerId))
-      .take(10);
-    for (const user of recipients) {
-      if (user.status !== "active" || user.role === "viewer") continue;
-      await ctx.db.insert("notifications", {
-        userId: user._id,
-        eventId,
-        category: event.category,
-        title: event.title.slice(0, 100),
-        body: event.body.slice(0, 500),
-        href: event.href,
-        inbox: true,
-        read: false,
-        createdAt: event.now,
-      });
-    }
-  }
 }
 
 type EnrichedProposalAsset =
@@ -166,10 +139,13 @@ function buildEnrichedSideAssets({
     const expiry = utcTimestampToDateKey(
       contract?.expiryDate ?? contract?.capHitEndDate,
     );
-    const yearsRemaining =
+    const term = Number(contract?.contractLength);
+    const rawYears =
       expiry && activeYear
         ? Math.max(1, Number(expiry.slice(0, 4)) - activeYear + 1)
         : null;
+    const yearsRemaining =
+      rawYears != null && term > 0 ? Math.min(term, rawYears) : rawYears;
     const capHit = contract
       ? toNullableNumber(contract.capHit ?? contract.contractSalary)
       : null;
@@ -434,6 +410,13 @@ export const propose = mutation({
     if (proposerOwnerId === args.recipientOwnerId) {
       throw new Error("Choose another team as your trade partner.");
     }
+    const proposerAssetCount =
+      args.proposerPlayerIds.length + args.proposerPickIds.length;
+    const recipientAssetCount =
+      args.recipientPlayerIds.length + args.recipientPickIds.length;
+    if (proposerAssetCount === 0 || recipientAssetCount === 0) {
+      throw new Error("Include at least one asset on both sides of the trade.");
+    }
     const note = (args.note ?? "").trim().slice(0, MAX_NOTE_LENGTH);
     const now = Date.now();
     const effectiveDate = getTorontoDate(new Date(now));
@@ -498,7 +481,7 @@ export const propose = mutation({
     });
 
     const summaryBody = `${entryA.franchise.name} offers ${summarizePackage(proposerAssetsSummary)} for ${summarizePackage(recipientAssetsSummary)}.${note ? ` "${note}"` : ""}`;
-    await emitNotification(ctx, {
+    await emitTradeNotification(ctx, {
       key: `trade_proposal:${String(proposalId)}`,
       category: "trade_proposal",
       ownerId: args.recipientOwnerId,
@@ -592,7 +575,7 @@ export const accept = mutation({
     const dealBody = `${proposal.proposerTeamName} traded ${summarizePackage(proposal.proposerAssetsSummary)} to ${proposal.recipientTeamName} for ${summarizePackage(proposal.recipientAssetsSummary)}.`;
 
     // Notify proposing owner immediately.
-    await emitNotification(ctx, {
+    await emitTradeNotification(ctx, {
       key: `trade_accepted:${String(proposal._id)}`,
       category: "trade_completed",
       ownerId: proposal.proposerOwnerId,
@@ -604,7 +587,7 @@ export const accept = mutation({
     });
 
     // Notify league / commissioner that the trade processed.
-    await emitNotification(ctx, {
+    await emitTradeNotification(ctx, {
       key: `trade_completed:${String(tradeId)}`,
       category: "trade_completed",
       excludeOwnerId: proposal.proposerOwnerId,
@@ -641,7 +624,7 @@ export const decline = mutation({
     });
 
     const recipientTeam = await ctx.db.get(proposal.recipientTeamId);
-    await emitNotification(ctx, {
+    await emitTradeNotification(ctx, {
       key: `trade_declined:${String(proposal._id)}`,
       category: "trade_proposal",
       ownerId: proposal.proposerOwnerId,

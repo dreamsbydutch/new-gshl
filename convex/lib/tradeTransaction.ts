@@ -37,6 +37,25 @@ export function tradeCalendar(seasons: Doc<"seasons">[]) {
     })
     .filter((s) => s.startDate && s.endDate);
 }
+export function isTradeablePick(
+  pick: Pick<
+    Doc<"draftPicks">,
+    | "playerId"
+    | "isSigning"
+    | "onClockStartedAt"
+    | "onClockExpiresAt"
+    | "onClockEndedAt"
+  >,
+): boolean {
+  return (
+    !pick.playerId &&
+    !pick.isSigning &&
+    pick.onClockStartedAt == null &&
+    pick.onClockExpiresAt == null &&
+    pick.onClockEndedAt == null
+  );
+}
+
 export function pendingTradeDrafts(seasons: Doc<"seasons">[], date: string) {
   const window = tradeDraftWindow(
     tradeCalendar(seasons),
@@ -384,15 +403,7 @@ export async function prepareTrade(
       throw Error("A selected pick no longer belongs to the sending team");
     if (season && pendingDraft(season) && !tradeDrafts.includes(season))
       throw Error("Only picks in the next two drafts can be traded");
-    if (
-      !season ||
-      !pendingDraft(season) ||
-      pick.playerId ||
-      pick.isSigning ||
-      pick.onClockStartedAt != null ||
-      pick.onClockExpiresAt != null ||
-      pick.onClockEndedAt != null
-    )
+    if (!season || !pendingDraft(season) || !isTradeablePick(pick))
       throw Error(
         "Only unused, unreserved picks from drafts that have not started can be traded",
       );
@@ -473,11 +484,7 @@ export async function prepareTrade(
           (p) =>
             p.seasonId === season._id &&
             p.gshlTeamId === destination._id &&
-            !p.playerId &&
-            !p.isSigning &&
-            p.onClockStartedAt == null &&
-            p.onClockExpiresAt == null &&
-            p.onClockEndedAt == null,
+            isTradeablePick(p),
         )
         .sort(
           (a, b) =>
@@ -568,9 +575,10 @@ export async function prepareTrade(
           continue;
         const from = day(contract.startDate),
           through = day(contract.capHitEndDate ?? contract.expiryDate);
+        if (through && through < start) continue;
+        if (from && from > end) continue;
         if (!from || !through)
           throw Error("Contract dates are required for cap checks");
-        if (from > end || through < start) continue;
         const rawSalary = contract.capHit ?? contract.contractSalary;
         const salary = Number(rawSalary);
         if (

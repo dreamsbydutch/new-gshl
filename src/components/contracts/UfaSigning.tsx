@@ -12,6 +12,7 @@ import { FreeAgencySkeleton, UfaHomeCardSkeleton } from "@gshl-skeletons";
 import { TableViewport } from "@gshl-ui";
 import {
   formatMoney,
+  formatPercentage,
   formatUfaSigningDate,
   formatUfaStat,
   HOME_UFA_PREVIEW_LIMIT,
@@ -19,10 +20,16 @@ import {
 } from "@gshl-utils";
 import { buildUfaOffersWhatsAppShareMessage } from "@gshl-utils/features/whatsapp-messages";
 import { canShareOwnerContent } from "@gshl-utils/features/whatsapp-share";
-import type { UfaFreeAgentView, UfaOfferGroupView } from "@gshl-types";
-import { ufaMarketStats } from "@gshl-utils/features/ufa-market";
+import type {
+  MarketPositionSlot,
+  UfaFreeAgentView,
+  UfaOfferGroupView,
+} from "@gshl-types";
+import {
+  formatUfaStatLabel,
+  ufaMarketStats,
+} from "@gshl-utils/features/ufa-market";
 import { UfaMarket } from "./UfaMarket";
-import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
 import { UfaOfferForm } from "./UfaOfferForm";
 
 function GshlTeamLogo({ src, alt }: { src: string | null; alt: string }) {
@@ -223,11 +230,7 @@ function PlayerTable({
                     scope="col"
                     className={`whitespace-nowrap sm:px-2 sm:py-3 ${mobileCellPadding}`}
                   >
-                    {header === "PM"
-                      ? "+/\u2212"
-                      : header === "SVP"
-                        ? "SV%"
-                        : header}
+                    {formatUfaStatLabel(header)}
                   </th>
                 ))
               : null}
@@ -399,7 +402,7 @@ function ActiveOffers({
                     </td>
                     <td className="px-1 py-1 sm:px-3 sm:py-3">{offer.years}</td>
                     <td className="px-1 py-1 font-bold sm:px-3 sm:py-3">
-                      {Math.round(offer.probability * 1000) / 10}%
+                      {formatPercentage(offer.probability, true)}
                     </td>
                     <td className="px-1 py-1 sm:px-3 sm:py-3">
                       <Countdown deadlineAt={group.deadlineAt} />
@@ -482,7 +485,7 @@ function HomeActiveOffers({ groups }: { groups: UfaOfferGroupView[] }) {
               </p>
               <p className="col-start-3 row-start-2 whitespace-nowrap text-right text-xs font-semibold tabular-nums md:col-start-4 md:row-start-1 md:text-left md:text-sm">
                 <span className="sr-only">Signing odds: </span>
-                {Math.round(offer.probability * 1000) / 10}%
+                {formatPercentage(offer.probability, true)}
               </p>
               <div className="col-start-3 row-start-1 text-right md:col-start-5 md:row-start-1">
                 <Countdown deadlineAt={group.deadlineAt} />

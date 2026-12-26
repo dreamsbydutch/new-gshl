@@ -474,7 +474,6 @@ export function LockerRoomContent() {
             currentTeam={currentTeam}
             mode={selectedLockerRoomType === "myBlock" ? "myBlock" : "league"}
             selectedPositions={selectedMarketPositions}
-            capSeasons={marketSnapshot?.capSeasons}
             onStartTrade={(asset) => {
               setTradeTargetHandoff(asset ?? null);
               lockerRoomNav.selectView("makeTrade");

@@ -1,4 +1,4 @@
-import { scheduleAfter } from "./scheduling";
+import { scheduleAfter, scheduledFunctionsEnabled } from "./scheduling";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
@@ -43,12 +43,34 @@ export async function emitNotification(
       .unique()
   )
     return;
+  const now = Date.now();
   const eventId = await ctx.db.insert("notificationEvents", {
     ...event,
-    createdAt: Date.now(),
+    createdAt: now,
   });
-  await scheduleAfter(ctx, 0, internal.notifications.fanOut, {
-    eventId,
-    cursor: null,
-  });
+  if (scheduledFunctionsEnabled()) {
+    await scheduleAfter(ctx, 0, internal.notifications.fanOut, {
+      eventId,
+      cursor: null,
+    });
+  } else if (event.ownerId) {
+    const recipients = await ctx.db
+      .query("authUsers")
+      .withIndex("by_ownerId", (q) => q.eq("ownerId", event.ownerId))
+      .take(10);
+    for (const user of recipients) {
+      if (user.status !== "active" || user.role === "viewer") continue;
+      await ctx.db.insert("notifications", {
+        userId: user._id,
+        eventId,
+        category: event.category,
+        title: event.title.slice(0, 100),
+        body: event.body.slice(0, 500),
+        href: event.href,
+        inbox: true,
+        read: false,
+        createdAt: now,
+      });
+    }
+  }
 }

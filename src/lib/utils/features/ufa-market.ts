@@ -1,11 +1,17 @@
 import type {
+  MarketPositionSlot,
   UfaFreeAgentView,
   UfaMarketSort,
   UfaStatView,
-} from "@gshl-lib/types/ufa";
-import type { MarketPositionSlot } from "@gshl-lib/types/market-snapshot";
+} from "@gshl-types";
 import { matchesMarketPositions } from "./team-market-snapshot";
 import { formatUfaStat } from "./ufa";
+
+export function formatUfaStatLabel(key: keyof UfaStatView): string {
+  if (key === "PM") return "+/-";
+  if (key === "SVP") return "SV%";
+  return key;
+}
 
 export function ufaMarketStats(goalies: boolean): (keyof UfaStatView)[] {
   return goalies

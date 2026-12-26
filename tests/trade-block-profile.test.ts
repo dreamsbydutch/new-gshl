@@ -14,7 +14,6 @@ import { indexRosterRatings } from "../src/lib/utils/features/roster-categories"
 import { sortWaiverPlayers } from "../src/lib/utils/features/waivers";
 import type { WaiverPlayer } from "../src/lib/types/waivers";
 import type * as DialogModule from "../src/components/team/TradeAssetDialog";
-import type * as BuilderModule from "../src/components/team/TradeBuilderDialog";
 import type {
   TradeAsset,
   TradePartner,
@@ -164,10 +163,6 @@ void test("Waivers ignores a stored rating when a defenseman has no games this s
 const { TradeAssetDialog } = loadComponent(
   "../src/components/team/TradeAssetDialog.tsx",
 ) as typeof DialogModule;
-
-const { TradeBuilderView } = loadComponent(
-  "../src/components/team/TradeBuilderDialog.tsx",
-) as typeof BuilderModule;
 
 void test("add picker sorts without losing selected players or changing their badges", () => {
   const candidates = [
@@ -412,7 +407,6 @@ void test("trade listings link same-name players by player ID beside the listing
           nhlTeams: [],
           viewer: "owner-one",
           onTrade: () => assert.fail("Unexpected trade"),
-          onEdit: () => assert.fail("Unexpected edit"),
           onRemove: () => assert.fail("Unexpected removal"),
         }),
       );
@@ -546,174 +540,6 @@ void test("trade listings link same-name players by player ID beside the listing
         .map((badge) => badge.findAllByType("span").at(-1)?.children[0]),
       ["85", "45", "--"],
     );
-  } finally {
-    act(() => renderer?.unmount());
-  }
-});
-
-void test("trade builder lets owners pick players and picks from both teams before reviewing", () => {
-  const viewerPlayer = {
-    listingId: null,
-    ownerId: "owner-a",
-    playerId: "p-a1",
-    nhlApiId: null,
-    fullName: "Auston Matthews",
-    posGroup: "F",
-    nhlPos: ["C"],
-    nhlTeam: ["TOR"],
-    overallRating: 96,
-    overallRank: 2,
-    isUnderContract: true,
-    expiryStatus: "UFA",
-    contractSalary: 5_000_000,
-    yearsRemaining: 2,
-    capHit: 5_000_000,
-    contractLength: 3,
-    expiryDate: "2028-06-30",
-    team: { name: "Leafs", abbr: "TOR", logoUrl: null },
-    note: null,
-    listedAt: null,
-    updatedAt: null,
-  } as unknown as TradeAsset;
-  const viewerPick = {
-    pickId: "pick-a1",
-    ownerId: "owner-a",
-    fullName: "2027-28 · Round 2 · TOR",
-    round: 2,
-    seasonId: "s-2027",
-    draft: "2027-28",
-    listingId: null,
-    note: null,
-    team: { name: "Leafs", abbr: "TOR", logoUrl: null },
-  } as unknown as TradeAsset;
-  const partnerPlayer = {
-    listingId: "listing-b1",
-    ownerId: "owner-b",
-    playerId: "p-b1",
-    nhlApiId: null,
-    fullName: "Cale Makar",
-    posGroup: "D",
-    nhlPos: ["D"],
-    nhlTeam: ["COL"],
-    overallRating: 95,
-    overallRank: 3,
-    isUnderContract: true,
-    expiryStatus: "RFA",
-    contractSalary: 4_500_000,
-    yearsRemaining: 1,
-    capHit: 4_500_000,
-    contractLength: 2,
-    expiryDate: "2027-06-30",
-    team: { name: "Avalanche", abbr: "COL", logoUrl: null },
-    note: "Looking for center",
-    listedAt: null,
-    updatedAt: null,
-  } as unknown as TradeAsset;
-  const partnerPick = {
-    pickId: "pick-b1",
-    ownerId: "owner-b",
-    fullName: "2027-28 · Round 1 · COL",
-    round: 1,
-    seasonId: "s-2027",
-    draft: "2027-28",
-    listingId: null,
-    note: null,
-    team: { name: "Avalanche", abbr: "COL", logoUrl: null },
-  } as unknown as TradeAsset;
-
-  const partners: TradePartner[] = [
-    {
-      ownerId: "owner-b",
-      team: { name: "Avalanche", abbr: "COL", logoUrl: null },
-    },
-  ];
-  const partnerAssetsOverride = {
-    ownerId: "owner-b",
-    team: { name: "Avalanche", abbr: "COL", logoUrl: null },
-    players: [partnerPlayer],
-    picks: [partnerPick],
-  } as unknown as TradePartnerAssets;
-
-  let renderer!: ReactTestRenderer;
-  act(() => {
-    renderer = create(
-      React.createElement(
-        ImageConfigContext.Provider,
-        { value: { ...imageConfigDefault, unoptimized: true } },
-        React.createElement(TradeBuilderView, {
-          partners,
-          viewerTeamName: "Leafs",
-          viewerAssets: [viewerPlayer, viewerPick],
-          partnerOwnerId: "owner-b",
-          onPartnerOwnerIdChange: () => undefined,
-          partnerData: partnerAssetsOverride,
-          partnerLoading: false,
-          initialTarget: partnerPlayer,
-          onClose: () => undefined,
-        }),
-      ),
-    );
-  });
-
-  function clickButtonContaining(text: string) {
-    const button = renderer.root
-      .findAllByType("button")
-      .find((b) => {
-        const joined = b
-          .findAll(() => true)
-          .flatMap((node) =>
-            node.children.filter((child): child is string => typeof child === "string"),
-          )
-          .join("");
-        return joined.includes(text);
-      });
-    assert.ok(button, `Expected button containing "${text}"`);
-    act(() => (button.props.onClick as () => void)());
-  }
-
-  try {
-    // Initially partner's target player is selected, viewer side is active to pick an offer.
-    const reviewBtnBefore = renderer.root
-      .findAllByType("button")
-      .find((b) => b.children.includes("Review deal"))!;
-    assert.equal(reviewBtnBefore.props.disabled, true);
-
-    // Pick a player and a draft pick from viewer's team.
-    clickButtonContaining("Auston Matthews");
-    clickButtonContaining("Draft picks");
-    clickButtonContaining("2027-28 · Round 2 · TOR");
-
-    // Switch to partner team and also add their 1st-round pick.
-    clickButtonContaining("Avalanche · 1 selected");
-    clickButtonContaining("2027-28 · Round 1 · COL");
-
-    // Now review should be enabled.
-    const reviewBtnAfter = renderer.root
-      .findAllByType("button")
-      .find((b) => b.children.includes("Review deal"))!;
-    assert.equal(reviewBtnAfter.props.disabled, false);
-    act(() => (reviewBtnAfter.props.onClick as () => void)());
-
-    // Review step shows both teams' assets and WhatsApp share button with the full proposal.
-    const allText = renderer.root
-      .findAll((node) =>
-        node.children.some((child) => typeof child === "string"),
-      )
-      .flatMap((node) =>
-        node.children.filter((child): child is string => typeof child === "string"),
-      )
-      .join(" ");
-    assert.match(allText, /Review trade proposal/);
-    assert.match(allText, /Leafs sends/);
-    assert.match(allText, /Avalanche sends/);
-    assert.match(allText, /Auston Matthews/);
-    assert.match(allText, /2027-28 · Round 2 · TOR/);
-    assert.match(allText, /Cale Makar/);
-    assert.equal(
-      renderer.root.findAllByProps({ title: "On the trade block" }).length,
-      1,
-    );
-    assert.match(allText, /2027-28 · Round 1 · COL/);
   } finally {
     act(() => renderer?.unmount());
   }

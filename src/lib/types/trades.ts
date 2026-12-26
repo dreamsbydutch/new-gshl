@@ -1,5 +1,6 @@
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@gshl-convex/_generated/api";
+import type { PlayerPositionGroup } from "./enums";
 
 type Market = FunctionReturnType<typeof api.tradeBlock.market>;
 export type TradePlayerAsset = Market["listings"][number];
@@ -42,7 +43,7 @@ export type TradeRatingLookup = (
   playerId: string,
   nhlApiId: string | null | undefined,
   fullName: string,
-) => { value: number; rank: number; group: "F" | "D" | "G" } | undefined;
+) => { value: number; rank: number; group: PlayerPositionGroup } | undefined;
 
 export interface UseTradeBuilderOptions {
   partners: readonly TradePartner[];

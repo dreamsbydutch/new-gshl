@@ -19,8 +19,8 @@ import {
   useTradeProposals,
 } from "@gshl-hooks";
 import { setTradeCounterHandoff } from "@gshl-hooks/features/useTradeDraftHandoff";
-import { canManageOwnTeam } from "@gshl-utils/domain/auth";
-import type { TradeProposalItem } from "@gshl-lib/types/trades";
+import { isActiveTeamManager } from "@gshl-utils/domain/auth";
+import type { TradeProposalItem } from "@gshl-types";
 import { Button } from "@gshl-ui";
 import {
   TradeProposalAssetList,
@@ -36,10 +36,7 @@ export function OpenMarketTradeOffers({
   onCounter?: (proposal: TradeProposalItem) => void;
 }) {
   const { session } = useAuthSession();
-  const enabled =
-    session?.user.status === "active" &&
-    Boolean(session.user.ownerId) &&
-    canManageOwnTeam(session.user.role);
+  const enabled = isActiveTeamManager(session?.user);
   const proposalsQuery = useTradeProposals(enabled);
   const incoming = proposalsQuery.data?.incoming ?? [];
   const outgoing = proposalsQuery.data?.outgoing ?? [];
@@ -55,6 +52,7 @@ export function OpenMarketTradeOffers({
   if (!enabled) return null;
 
   async function handleAccept(proposal: TradeProposalItem) {
+    if (busyProposalId) return;
     setBusyProposalId(proposal.id);
     try {
       await proposalsQuery.accept.mutateAsync({ proposalId: proposal.id });
@@ -76,6 +74,7 @@ export function OpenMarketTradeOffers({
   }
 
   async function handleDecline(proposal: TradeProposalItem) {
+    if (busyProposalId) return;
     setBusyProposalId(proposal.id);
     try {
       await proposalsQuery.decline.mutateAsync({ proposalId: proposal.id });
@@ -96,6 +95,7 @@ export function OpenMarketTradeOffers({
   }
 
   async function handleCancel(proposal: TradeProposalItem) {
+    if (busyProposalId) return;
     setBusyProposalId(proposal.id);
     try {
       await proposalsQuery.cancel.mutateAsync({ proposalId: proposal.id });
@@ -163,7 +163,7 @@ export function OpenMarketTradeOffers({
 
       <ul className="space-y-2.5">
         {incoming.map((proposal) => {
-          const isBusy = busyProposalId === proposal.id;
+          const isBusy = busyProposalId !== null;
           const isConfirming = confirmAcceptId === proposal.id;
           return (
             <li

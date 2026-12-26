@@ -48,7 +48,7 @@ export function RosterPlayerCard({
       : "--";
 
   return (
-    <div className={cn("grid grid-cols-2 px-2 text-center", className)}>
+    <div className={cn("grid grid-cols-3 px-2 text-center", className)}>
       <div className="col-span-3 flex min-w-0 items-center justify-center gap-1 text-sm">
         <PlayerProfileTrigger
           playerId={player.id}

@@ -11,32 +11,22 @@ import {
 } from "./_generated/server";
 import { requireMarketOwner } from "./lib/auth";
 import { scheduledFunctionsEnabled } from "./lib/scheduling";
-import { getTorontoDate } from "../src/lib/utils/domain/contracts";
+import {
+  getTorontoDate,
+  isPendingTradeDraft,
+  isPlayingContract,
+} from "../src/lib/utils/domain/contracts";
 import { emitNotification } from "./lib/notificationEvents";
 import { toUtcTimestamp, utcTimestampToDateKey } from "./lib/timestamps";
+import { isTradeablePick } from "./lib/tradeTransaction";
 import { normalizeTradeBlockNote } from "../src/lib/utils/features/trade-block";
-
-const INELIGIBLE_EXPIRY_STATUSES = new Set(["Buyout", "Retired", "Injured"]);
-const PLAYING_CONTRACT_TYPES = new Set(["STANDARD", "EXTENSION"]);
-
-function contractTypes(value: unknown): string[] {
-  return (Array.isArray(value) ? value : [value]).map(String).filter(Boolean);
-}
 
 function isEligibleContract(
   contract: Doc<"contracts">,
   ownerId: Id<"owners">,
   now: number,
 ) {
-  if (contract.ownerId !== ownerId) return false;
-  if (INELIGIBLE_EXPIRY_STATUSES.has(String(contract.expiryStatus ?? ""))) {
-    return false;
-  }
-  if (
-    !contractTypes(contract.contractType).some((type) =>
-      PLAYING_CONTRACT_TYPES.has(type),
-    )
-  ) {
+  if (contract.ownerId !== ownerId || !isPlayingContract(contract)) {
     return false;
   }
 
@@ -152,8 +142,12 @@ function upcomingDrafts(seasons: Doc<"seasons">[]) {
     .filter(
       (s) =>
         !s.nhlOnly &&
-        (utcTimestampToDateKey(s.startDate) ?? "") > today &&
-        (toUtcTimestamp(s.draftStartAt) ?? Infinity) > now,
+        isPendingTradeDraft(
+          utcTimestampToDateKey(s.startDate),
+          toUtcTimestamp(s.draftStartAt),
+          today,
+          now,
+        ),
     )
     .sort(
       (a, b) =>
@@ -167,27 +161,36 @@ async function projectPick(
   ctx: QueryCtx,
   pick: Doc<"draftPicks">,
   drafts: Doc<"seasons">[],
+  caches?: {
+    teams?: Map<Id<"teams">, Doc<"teams"> | null>;
+    franchises?: Map<Id<"franchises">, Doc<"franchises"> | null>;
+  },
 ) {
   const season = drafts.find((s) => s._id === pick.seasonId);
-  if (
-    !season ||
-    !pick.gshlTeamId ||
-    pick.playerId ||
-    pick.isSigning ||
-    pick.onClockStartedAt != null ||
-    pick.onClockEndedAt != null ||
-    pick.onClockExpiresAt != null
-  )
-    return null;
-  const team = await ctx.db.get(pick.gshlTeamId);
+  if (!season || !pick.gshlTeamId || !isTradeablePick(pick)) return null;
+  const getTeam = async (id: Id<"teams">) => {
+    if (caches?.teams?.has(id)) return caches.teams.get(id) ?? null;
+    const found = await ctx.db.get(id);
+    caches?.teams?.set(id, found);
+    return found;
+  };
+  const getFranchise = async (id: Id<"franchises">) => {
+    if (caches?.franchises?.has(id)) return caches.franchises.get(id) ?? null;
+    const found = await ctx.db.get(id);
+    caches?.franchises?.set(id, found);
+    return found;
+  };
+  const team = await getTeam(pick.gshlTeamId);
   if (team?.seasonId !== season._id) return null;
-  const franchise = await ctx.db.get(team.franchiseId);
+  const franchise = await getFranchise(team.franchiseId);
   if (!franchise) return null;
   const original =
     pick.originalTeamId && pick.originalTeamId !== team._id
-      ? await ctx.db.get(pick.originalTeamId)
+      ? await getTeam(pick.originalTeamId)
       : null;
-  const origin = original ? await ctx.db.get(original.franchiseId) : franchise;
+  const origin = original
+    ? await getFranchise(original.franchiseId)
+    : franchise;
   const label = [
     season.name || season.year,
     "Round " + pick.round,
@@ -224,6 +227,12 @@ async function loadOwnerPicks(
     .query("franchises")
     .withIndex("by_ownerId", (q) => q.eq("ownerId", ownerId))
     .take(10);
+  const caches = {
+    teams: new Map<Id<"teams">, Doc<"teams"> | null>(),
+    franchises: new Map<Id<"franchises">, Doc<"franchises"> | null>(
+      franchises.map((f) => [f._id, f]),
+    ),
+  };
   for (const season of drafts) {
     for (const franchise of franchises) {
       const team = await ctx.db
@@ -233,6 +242,7 @@ async function loadOwnerPicks(
         )
         .unique();
       if (!team) continue;
+      caches.teams.set(team._id, team);
       const held = await ctx.db
         .query("draftPicks")
         .withIndex("by_gshlTeamId", (q) => q.eq("gshlTeamId", team._id))
@@ -242,7 +252,7 @@ async function loadOwnerPicks(
   }
   const results = await Promise.all(
     [...picks.values()].map(async (pick) => {
-      const row = await projectPick(ctx, pick, drafts);
+      const row = await projectPick(ctx, pick, drafts, caches);
       if (row?.ownerId !== String(ownerId)) return null;
       const listing = listedByPickId.get(String(pick._id));
       if (listing?.ownerId === row.ownerId) {
@@ -312,15 +322,22 @@ async function pickMarket(
   const listed = new Map(
     listings.flatMap((l) => (l.pickId ? [[l.pickId, l] as const] : [])),
   );
-  for (const id of listed.keys()) {
-    const pick = await ctx.db.get(id);
-    if (pick) picks.set(id, pick);
+  const fetchedListedPicks = await Promise.all(
+    [...listed.keys()].map((id) => ctx.db.get(id)),
+  );
+  for (const pick of fetchedListedPicks) {
+    if (pick) picks.set(pick._id, pick);
   }
+  const caches = {
+    teams: new Map<Id<"teams">, Doc<"teams"> | null>(),
+    franchises: new Map<Id<"franchises">, Doc<"franchises"> | null>(),
+  };
   if (viewer) {
     const franchises = await ctx.db
       .query("franchises")
       .withIndex("by_ownerId", (q) => q.eq("ownerId", viewer))
       .take(10);
+    for (const franchise of franchises) caches.franchises.set(franchise._id, franchise);
     for (const season of drafts)
       for (const franchise of franchises) {
         const team = await ctx.db
@@ -330,6 +347,7 @@ async function pickMarket(
           )
           .unique();
         if (!team) continue;
+        caches.teams.set(team._id, team);
         const held = await ctx.db
           .query("draftPicks")
           .withIndex("by_gshlTeamId", (q) => q.eq("gshlTeamId", team._id))
@@ -339,7 +357,7 @@ async function pickMarket(
   }
   const results = await Promise.all(
     [...picks.values()].map(async (pick) => {
-      const row = await projectPick(ctx, pick, drafts);
+      const row = await projectPick(ctx, pick, drafts, caches);
       if (!row) return null;
       const listing = listed.get(pick._id);
       if (listing?.ownerId === row.ownerId)
@@ -403,9 +421,7 @@ export const market = query({
     ];
     const [ownerResources, seasons, allFranchises] = await Promise.all([
       loadOwnerResources(ctx, ownerIds),
-      args.includePicks || listings.length
-        ? ctx.db.query("seasons").take(201)
-        : [],
+      ctx.db.query("seasons").take(201),
       ctx.db.query("franchises").take(65),
     ]);
     const activeYear = Number(
@@ -623,7 +639,7 @@ async function publish(
         const existing = await ctx.db
           .query("tradeBlockEntries")
           .withIndex("by_pickId", (q) => q.eq("pickId", item.pickId))
-          .unique();
+          .first();
         return {
           asset: { pickId: item.pickId },
           name: row.fullName,
@@ -670,7 +686,7 @@ async function publish(
   }
   if (added.length && scheduledFunctionsEnabled()) {
     await emitNotification(ctx, {
-      key: "trade-block:" + ids.join("-"),
+      key: `trade-block:${String(ownerId)}:${now}`,
       category: "trade_block",
       title: "New trade block listing",
       body:

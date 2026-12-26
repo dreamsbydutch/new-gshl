@@ -33,17 +33,18 @@ import {
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
 import { useTradeBuilder } from "@gshl-hooks/features/useTradeBuilder";
 import type {
+  GSHLTeam,
   MarketCapSeasonProjection,
-  TradeCapImpactSeason,
-} from "@gshl-lib/types/market-snapshot";
-import type {
+  NHLTeam,
+  Season,
   TradeAsset,
+  TradeCapImpactSeason,
   TradePartner,
   TradePickAsset,
   TradePlayerAsset,
+  TradeRatingLookup,
   TradeSideSummary,
-} from "@gshl-lib/types/trades";
-import type { GSHLTeam, NHLTeam, Season } from "@gshl-types";
+} from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
 import {
   cn,
@@ -53,7 +54,6 @@ import {
 } from "@gshl-utils";
 import { contractOutlook } from "@gshl-utils/features/contract-outlook";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
-import type { indexRosterRatings } from "@gshl-utils/features/roster-categories";
 import { projectTradeCapImpact } from "@gshl-utils/features/team-market-snapshot";
 import {
   filterTradeAssets,
@@ -65,28 +65,6 @@ import {
   sortTradePlayers,
   tradeAssetId,
 } from "@gshl-utils/features/trade-block";
-
-function buildCapProjectionDisplay(
-  capSeasons: readonly MarketCapSeasonProjection[] | undefined,
-  outgoingAssets: readonly TradeAsset[],
-  incomingAssets: readonly TradeAsset[],
-): TradeCapImpactSeason[] {
-  if (!capSeasons?.length) return [];
-  const projected = projectTradeCapImpact({
-    capSeasons,
-    outgoingAssets,
-    incomingAssets,
-  });
-  if (projected.length > 0) return projected;
-  return capSeasons.map((season) => ({
-    year: season.year,
-    label: season.label,
-    beforeRemaining: season.remaining,
-    afterRemaining: season.remaining,
-    delta: 0,
-    overCap: season.overCap,
-  }));
-}
 
 function CapImpactRow({
   teamLabel,
@@ -184,7 +162,7 @@ function TeamTradeColumn({
   selectedIds: readonly string[];
   onToggle: (id: string) => void;
   nhlTeams: NHLTeam[];
-  ratingLookup?: ReturnType<typeof indexRosterRatings>;
+  ratingLookup?: TradeRatingLookup;
   isLoading?: boolean;
   emptyPartnerMessage?: string;
   partnerSelect?: {
@@ -428,7 +406,7 @@ function PlayerPickRow({
   selected: boolean;
   onToggle: () => void;
   nhlTeams: NHLTeam[];
-  ratingLookup?: ReturnType<typeof indexRosterRatings>;
+  ratingLookup?: TradeRatingLookup;
 }) {
   const nhlTeam = findNhlTeamByAbbreviation(nhlTeams, player.nhlTeam);
   const tier = playerRatingTier(player.overallRank, "overall");
@@ -607,7 +585,7 @@ function TradePackagePanel({
   capSeasons: readonly TradeCapImpactSeason[];
   capLoading?: boolean;
   nhlTeams: NHLTeam[];
-  ratingLookup?: ReturnType<typeof indexRosterRatings>;
+  ratingLookup?: TradeRatingLookup;
   tone: "viewer" | "partner";
   onRemove: (id: string) => void;
 }) {
@@ -866,7 +844,7 @@ export function MakeTradeBuilder({
   });
   const [submitError, setSubmitError] = useState("");
   const { market, ratingLookup, candidates, partners, viewer, viewerTeam } =
-    useTradeBlockBoard(currentTeam.seasonId, true);
+    useTradeBlockBoard(currentTeam.seasonId, true, false);
 
   const defaultPartnerId = useMemo(() => {
     if (handoff?.kind === "counter") {
@@ -968,20 +946,26 @@ export function MakeTradeBuilder({
 
   const viewerCapImpact = useMemo(
     () =>
-      buildCapProjectionDisplay(
-        resolvedViewerCapSeasons,
-        vm.viewerSelected,
-        vm.partnerSelected,
-      ),
+      resolvedViewerCapSeasons?.length
+        ? projectTradeCapImpact({
+            capSeasons: resolvedViewerCapSeasons,
+            outgoingAssets: vm.viewerSelected,
+            incomingAssets: vm.partnerSelected,
+            includeUnchanged: true,
+          })
+        : [],
     [resolvedViewerCapSeasons, vm.partnerSelected, vm.viewerSelected],
   );
   const partnerCapImpact = useMemo(
     () =>
-      buildCapProjectionDisplay(
-        partnerSnapshotQuery.snapshot?.capSeasons,
-        vm.partnerSelected,
-        vm.viewerSelected,
-      ),
+      partnerSnapshotQuery.snapshot?.capSeasons.length
+        ? projectTradeCapImpact({
+            capSeasons: partnerSnapshotQuery.snapshot.capSeasons,
+            outgoingAssets: vm.partnerSelected,
+            incomingAssets: vm.viewerSelected,
+            includeUnchanged: true,
+          })
+        : [],
     [
       partnerSnapshotQuery.snapshot?.capSeasons,
       vm.partnerSelected,
@@ -989,7 +973,7 @@ export function MakeTradeBuilder({
     ],
   );
 
-  if (!market.data) {
+  if (market.isLoading) {
     return (
       <div aria-label="Loading trade builder" className="space-y-3">
         <Skeleton className="h-28 w-full rounded-xl" />
@@ -998,6 +982,14 @@ export function MakeTradeBuilder({
           <Skeleton className="h-96 w-full rounded-xl" />
         </div>
       </div>
+    );
+  }
+  if (!market.data) {
+    return (
+      <p className="rounded-xl border border-dashed p-6 text-center text-sm text-slate-500">
+        Trade builder is currently unavailable. Refresh or sign in again to
+        retry.
+      </p>
     );
   }
 
@@ -1013,8 +1005,19 @@ export function MakeTradeBuilder({
       .map((s) => `${vm.partnerTeamName} over cap in ${s.label}`),
   ];
 
+  const capLoading =
+    viewerSnapshotQuery.isLoading || partnerSnapshotQuery.isLoading;
+
   async function handleSendProposal() {
-    if (!vm.canReview || !partnerOwnerId || capViolations.length > 0) return;
+    if (
+      propose.isPending ||
+      capLoading ||
+      !vm.canReview ||
+      !partnerOwnerId ||
+      capViolations.length > 0
+    ) {
+      return;
+    }
     setSubmitError("");
     try {
       await propose.mutateAsync({
@@ -1165,7 +1168,7 @@ export function MakeTradeBuilder({
                   type="button"
                   size="sm"
                   disabled={
-                    propose.isPending || capViolations.length > 0
+                    propose.isPending || capLoading || capViolations.length > 0
                   }
                   onClick={() => void handleSendProposal()}
                   className="gap-1.5 bg-emerald-700 text-white hover:bg-emerald-800"

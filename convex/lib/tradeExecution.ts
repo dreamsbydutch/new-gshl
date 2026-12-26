@@ -82,11 +82,11 @@ export async function executePreparedTrade(
       pick.playerId ||
       pick.isSigning
     ) {
-      const listing = await ctx.db
+      const listings = await ctx.db
         .query("tradeBlockEntries")
         .withIndex("by_pickId", (q) => q.eq("pickId", pick._id))
-        .unique();
-      if (listing) await ctx.db.delete(listing._id);
+        .take(11);
+      for (const listing of listings) await ctx.db.delete(listing._id);
     }
     await ctx.db.patch(pick._id, {
       gshlTeamId: pick.gshlTeamId,
@@ -114,16 +114,7 @@ export async function executePreparedTrade(
     }
     const listings = await ctx.db
       .query("tradeBlockEntries")
-      .withIndex("by_ownerId_playerId", (q) =>
-        q
-          .eq(
-            "ownerId",
-            move.from._id === request.teamAId
-              ? franchiseA.ownerId
-              : franchiseB.ownerId,
-          )
-          .eq("playerId", move.player._id),
-      )
+      .withIndex("by_playerId", (q) => q.eq("playerId", move.player._id))
       .take(11);
     if (listings.length > 10)
       throw Error("Too many trade-block listings for the player");
@@ -144,12 +135,16 @@ export async function executePreparedTrade(
     }
   }
 
-  // Commissioner trades and owner trades invalidate the same outstanding offers.
+  // Commissioner trades and owner trades invalidate the same outstanding offers,
+  // including any picks newly reserved for incoming keepers.
   const moved = new Set([
     ...request.playerIdsA,
     ...request.playerIdsB,
     ...request.pickIdsA,
     ...request.pickIdsB,
+    ...plan.pickChanges
+      .filter((pick) => pick.isSigning)
+      .map((pick) => pick._id),
   ]);
   const pending = await ctx.db
     .query("tradeProposals")

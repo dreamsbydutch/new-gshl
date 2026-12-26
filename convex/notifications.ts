@@ -8,6 +8,7 @@ import {
   mutation,
   query,
 } from "./_generated/server";
+import { canManageOwnTeam } from "../src/lib/utils/domain/auth";
 import { requireActiveUser, requireCommissioner } from "./lib/auth";
 import {
   notificationCategory,
@@ -393,7 +394,7 @@ export const fanOut = internalMutation({
         continue;
       if (
         event.category === "trade_block" &&
-        (user.role !== "owner" || !user.ownerId)
+        (!canManageOwnTeam(user.role) || !user.ownerId)
       )
         continue;
       if (event.excludeOwnerId && user.ownerId === event.excludeOwnerId)
