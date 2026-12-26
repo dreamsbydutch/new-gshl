@@ -98,6 +98,20 @@ Decision and investigation artifacts are kept separate from the project guide:
 
 Proposals are discussion material, not implemented behavior or active rules.
 
+## Open Market
+
+Active owners and commissioners with a linked team can list players or eligible
+draft picks. Each offer must include assets on both sides. The same package
+cannot be offered twice while pending, even with a different note. Each owner
+can have up to 50 incoming and 50 outgoing pending offers. Acceptance rechecks
+ownership and cap limits. Trades expire overlapping offers, including those
+that use picks newly reserved for keepers.
+
+Waivers follow the active season. Offseason signing odds use the same league
+rating population and scoring rules for display and resolution. Market reads
+reject oversized results instead of silently dropping entries. The limit is
+5,000 rows per player pool, listing query or pending trade scan.
+
 ## My Team history
 
 History follows the selected owner across teams. Seasons links to league

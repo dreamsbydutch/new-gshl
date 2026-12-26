@@ -24,6 +24,38 @@ import { utcTimestampToDateKey } from "./lib/timestamps";
 const PROPOSAL_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RECENT_RESOLVED_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_NOTE_LENGTH = 500;
+const PENDING_LIMIT = 50;
+
+type PackageAssets = Pick<
+  Doc<"tradeProposals">,
+  | "proposerPlayerIds"
+  | "recipientPlayerIds"
+  | "proposerPickIds"
+  | "recipientPickIds"
+>;
+function requireBothSides(offer: PackageAssets) {
+  const {
+    proposerPlayerIds,
+    recipientPlayerIds,
+    proposerPickIds,
+    recipientPickIds,
+  } = offer;
+  if (
+    !(proposerPlayerIds.length || proposerPickIds.length) ||
+    !(recipientPlayerIds.length || recipientPickIds.length)
+  )
+    throw new Error("Include at least one asset on both sides of the trade.");
+}
+function packageKey(offer: PackageAssets) {
+  return JSON.stringify(
+    [
+      offer.proposerPlayerIds,
+      offer.recipientPlayerIds,
+      offer.proposerPickIds,
+      offer.recipientPickIds,
+    ].map((ids) => [...ids].sort()),
+  );
+}
 
 async function resolveActiveSeasonAndTeams(
   ctx: QueryCtx | MutationCtx,
@@ -268,7 +300,9 @@ function proposalReader(
             .eq("status", status)
             .gte("updatedAt", since),
         );
-    return indexed.order("desc").take(status === "pending" ? 50 : 12);
+    return indexed
+      .order("desc")
+      .take(status === "pending" ? PENDING_LIMIT : 12);
   };
 }
 
@@ -410,17 +444,27 @@ export const propose = mutation({
     if (proposerOwnerId === args.recipientOwnerId) {
       throw new Error("Choose another team as your trade partner.");
     }
-    const proposerAssetCount =
-      args.proposerPlayerIds.length + args.proposerPickIds.length;
-    const recipientAssetCount =
-      args.recipientPlayerIds.length + args.recipientPickIds.length;
-    if (proposerAssetCount === 0 || recipientAssetCount === 0) {
-      throw new Error("Include at least one asset on both sides of the trade.");
-    }
+    requireBothSides(args);
+    const key = packageKey(args);
     const note = (args.note ?? "").trim().slice(0, MAX_NOTE_LENGTH);
     const now = Date.now();
     const effectiveDate = getTorontoDate(new Date(now));
 
+    const [sent, received] = await Promise.all([
+      proposalReader(ctx, proposerOwnerId, now)(false, "pending"),
+      proposalReader(ctx, args.recipientOwnerId, now)(true, "pending"),
+    ]);
+    if (
+      sent.some(
+        (p) =>
+          p.recipientOwnerId === args.recipientOwnerId && packageKey(p) === key,
+      )
+    )
+      throw new Error("This trade offer is already pending.");
+    if (sent.length >= PENDING_LIMIT || received.length >= PENDING_LIMIT)
+      throw new Error(
+        "Resolve pending offers before submitting another trade.",
+      );
     const { season, entryA, entryB } = await resolveActiveSeasonAndTeams(
       ctx,
       user.franchise,
@@ -545,6 +589,7 @@ export const accept = mutation({
     };
 
     // Re-validates ownership, keeper-pick rules, and salary-cap compliance before executing.
+    requireBothSides(proposal);
     const proposer = await activeOwnerFranchise(ctx, proposal.proposerOwnerId);
     if (!proposer)
       throw new Error("Team ownership changed. Request a new offer.");

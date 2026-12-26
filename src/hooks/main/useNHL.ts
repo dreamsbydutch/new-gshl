@@ -42,7 +42,7 @@ export function useNHLResource<T>(
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
   useEffect(() => {
     if (!url) return;
-    const controller = new AbortController();
+    let active = true;
     let pending = false;
     let lastAttempt = 0;
     async function refresh(force = false) {
@@ -60,31 +60,28 @@ export function useNHLResource<T>(
       lastAttempt = Date.now();
       pending = true;
       try {
-        let request = !force ? inFlight.get(url!) : undefined;
+        let request = inFlight.get(url!);
         if (!request) {
-          request = fetch(url!, {
-            signal: controller.signal,
-          }).then(async (response) => {
-            if (!response.ok)
-              throw new Error(
-                "NHL data is temporarily unavailable. Please try again.",
-              );
-            const parsed = schema.parse(await response.json());
-            if (cache.size >= 32) cache.delete(cache.keys().next().value!);
-            cache.set(url!, { data: parsed, checkedAt: Date.now() });
-            return parsed;
-          });
+          request = fetch(url!)
+            .then(async (response) => {
+              if (!response.ok)
+                throw new Error(
+                  "NHL data is temporarily unavailable. Please try again.",
+                );
+              const parsed = schema.parse(await response.json());
+              if (cache.size >= 32) cache.delete(cache.keys().next().value!);
+              cache.set(url!, { data: parsed, checkedAt: Date.now() });
+              return parsed;
+            })
+            .finally(() => inFlight.delete(url!));
           inFlight.set(url!, request);
-          void request.finally(() => {
-            if (inFlight.get(url!) === request) inFlight.delete(url!);
-          });
         }
         const data = (await request) as T;
-        if (!controller.signal.aborted) {
+        if (active) {
           setResult({ url: url!, data });
         }
       } catch {
-        if (!controller.signal.aborted)
+        if (active)
           setResult((previous) => ({
             url: url!,
             data: previous?.url === url ? previous.data : undefined,
@@ -102,7 +99,7 @@ export function useNHLResource<T>(
     const onFocus = () => void refresh();
     window.addEventListener("focus", onFocus);
     return () => {
-      controller.abort();
+      active = false;
       clearInterval(timer);
       window.removeEventListener("focus", onFocus);
     };

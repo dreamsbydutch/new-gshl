@@ -15,3 +15,15 @@ export function projectMarketPlayer(player: Doc<"players">) {
     seasonRank: toNullableNumber(player.seasonRk),
   };
 }
+
+// Never publish partial market results or calculate odds from a truncated pool.
+export async function readMarketRows<T>(
+  query: { take: (limit: number) => Promise<T[]> },
+  label: string,
+  limit = 5000,
+) {
+  const rows = await query.take(limit + 1);
+  if (rows.length > limit)
+    throw new Error(label + " exceeds the supported market size.");
+  return rows;
+}

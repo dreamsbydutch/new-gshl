@@ -187,7 +187,6 @@ void test("add picker sorts without losing selected players or changing their ba
   act(() => {
     renderer = create(
       React.createElement(TradeAssetDialog, {
-        mode: "add",
         candidates,
         pending: false,
         onClose: () => undefined,
@@ -283,7 +282,6 @@ void test("a player and pick selected across tabs submit together with independe
   act(() => {
     renderer = create(
       React.createElement(TradeAssetDialog, {
-        mode: "add",
         candidates,
         ratingLookup: (id) => ({
           value: id === "star" ? 51.25 : 84.25,

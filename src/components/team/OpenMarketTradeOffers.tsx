@@ -2,31 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import {
-  ArrowLeftRight,
-  Check,
-  ChevronRight,
-  Clock,
-  Inbox,
-  Send,
-  X,
-} from "lucide-react";
+import { ArrowLeftRight, ChevronRight } from "lucide-react";
 import {
   useAuthSession,
   useNHLTeams,
   useToast,
   useTradeProposals,
 } from "@gshl-hooks";
-import { setTradeCounterHandoff } from "@gshl-hooks/features/useTradeDraftHandoff";
 import { isActiveTeamManager } from "@gshl-utils/domain/auth";
 import type { TradeProposalItem } from "@gshl-types";
-import { Button } from "@gshl-ui";
-import {
-  TradeProposalAssetList,
-  TradeProposalsTray,
-  TradeScopeStrip,
-} from "./TradeProposalsTray";
+import { TradeProposalsTray } from "./TradeProposalsTray";
 
 export function OpenMarketTradeOffers({
   variant = "full",
@@ -47,7 +32,6 @@ export function OpenMarketTradeOffers({
   });
   const { toast } = useToast();
   const [busyProposalId, setBusyProposalId] = useState<string | null>(null);
-  const [confirmAcceptId, setConfirmAcceptId] = useState<string | null>(null);
 
   if (!enabled) return null;
 
@@ -69,7 +53,6 @@ export function OpenMarketTradeOffers({
       });
     } finally {
       setBusyProposalId(null);
-      setConfirmAcceptId(null);
     }
   }
 
@@ -112,25 +95,22 @@ export function OpenMarketTradeOffers({
     }
   }
 
-  if (variant === "full") {
-    return (
-      <div className="mb-3">
-        <TradeProposalsTray
-          incoming={incoming}
-          outgoing={outgoing}
-          recent={recent}
-          nhlTeams={nhlTeams}
-          busyProposalId={busyProposalId}
-          onAccept={handleAccept}
-          onDecline={handleDecline}
-          onCancel={handleCancel}
-          onCounter={(proposal) => onCounter?.(proposal)}
-        />
-      </div>
-    );
-  }
-
-  // Compact variant for Home page transaction/activity area
+  const compact = variant === "compact";
+  const tray = (
+    <TradeProposalsTray
+      compact={compact}
+      incoming={incoming}
+      outgoing={outgoing}
+      recent={compact ? [] : recent}
+      nhlTeams={nhlTeams}
+      busyProposalId={busyProposalId}
+      onAccept={handleAccept}
+      onDecline={handleDecline}
+      onCancel={handleCancel}
+      onCounter={onCounter}
+    />
+  );
+  if (!compact) return <div className="mb-3">{tray}</div>;
   if (!incoming.length && !outgoing.length) return null;
 
   return (
@@ -161,206 +141,7 @@ export function OpenMarketTradeOffers({
         </Link>
       </div>
 
-      <ul className="space-y-2.5">
-        {incoming.map((proposal) => {
-          const isBusy = busyProposalId !== null;
-          const isConfirming = confirmAcceptId === proposal.id;
-          return (
-            <li
-              key={proposal.id}
-              className="space-y-2 rounded-lg border border-emerald-200/80 bg-white p-2.5 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <Inbox
-                    size={13}
-                    className="shrink-0 text-emerald-700"
-                    aria-hidden="true"
-                  />
-                  {proposal.proposerTeamLogoUrl && (
-                    <Image
-                      src={proposal.proposerTeamLogoUrl}
-                      alt=""
-                      width={16}
-                      height={16}
-                      className="size-4 shrink-0 object-contain"
-                    />
-                  )}
-                  <span className="truncate font-semibold text-slate-900">
-                    Offer from {proposal.proposerTeamName}
-                  </span>
-                </div>
-              </div>
-
-              <TradeScopeStrip
-                compact
-                receiveAssets={proposal.proposerAssets}
-                sendAssets={proposal.recipientAssets}
-                receiveSalary={proposal.proposerSalaryTotal}
-                sendSalary={proposal.recipientSalaryTotal}
-              />
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <TradeProposalAssetList
-                  compact
-                  heading="You receive"
-                  teamLogoUrl={proposal.proposerTeamLogoUrl}
-                  salaryTotal={proposal.proposerSalaryTotal}
-                  assets={proposal.proposerAssets}
-                  nhlTeams={nhlTeams}
-                  tone="receive"
-                />
-                <TradeProposalAssetList
-                  compact
-                  heading="You send"
-                  teamLogoUrl={proposal.recipientTeamLogoUrl}
-                  salaryTotal={proposal.recipientSalaryTotal}
-                  assets={proposal.recipientAssets}
-                  nhlTeams={nhlTeams}
-                  tone="send"
-                />
-              </div>
-
-              {proposal.note && (
-                <p className="rounded bg-slate-50 px-2 py-1 text-[11px] italic text-slate-600">
-                  &ldquo;{proposal.note}&rdquo;
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                {isConfirming ? (
-                  <>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={isBusy}
-                      onClick={() => void handleAccept(proposal)}
-                      className="h-7 gap-1 bg-emerald-700 px-2 text-[11px] text-white hover:bg-emerald-800"
-                    >
-                      <Check size={12} aria-hidden="true" />
-                      {isBusy ? "Processing…" : "Confirm accept"}
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={isBusy}
-                      onClick={() => setConfirmAcceptId(null)}
-                      className="h-7 px-2 text-[11px]"
-                    >
-                      Cancel
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button
-                      type="button"
-                      size="sm"
-                      disabled={isBusy}
-                      onClick={() => setConfirmAcceptId(proposal.id)}
-                      className="h-7 gap-1 bg-emerald-700 px-2 text-[11px] text-white hover:bg-emerald-800"
-                    >
-                      <Check size={12} aria-hidden="true" />
-                      Accept
-                    </Button>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      disabled={isBusy}
-                      onClick={() => void handleDecline(proposal)}
-                      className="h-7 gap-1 px-2 text-[11px] text-rose-700 hover:bg-rose-50"
-                    >
-                      <X size={12} aria-hidden="true" />
-                      Decline
-                    </Button>
-                    <Link
-                      href="/lockerroom?view=makeTrade"
-                      onClick={() => setTradeCounterHandoff(proposal)}
-                      className="ml-auto text-[11px] font-medium text-slate-600 hover:text-slate-900 hover:underline"
-                    >
-                      Review / counter
-                    </Link>
-                  </>
-                )}
-              </div>
-            </li>
-          );
-        })}
-
-        {outgoing.map((proposal) => {
-          const isBusy = busyProposalId === proposal.id;
-          return (
-            <li
-              key={proposal.id}
-              className="space-y-2 rounded-lg border border-slate-200 bg-white p-2.5 text-xs"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <Send
-                    size={12}
-                    className="shrink-0 text-slate-500"
-                    aria-hidden="true"
-                  />
-                  {proposal.recipientTeamLogoUrl && (
-                    <Image
-                      src={proposal.recipientTeamLogoUrl}
-                      alt=""
-                      width={16}
-                      height={16}
-                      className="size-4 shrink-0 object-contain"
-                    />
-                  )}
-                  <span className="truncate font-semibold text-slate-900">
-                    Sent to {proposal.recipientTeamName}
-                  </span>
-                  <span className="py-0.25 inline-flex shrink-0 items-center gap-0.5 rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">
-                    <Clock size={9} aria-hidden="true" />
-                    Pending
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => void handleCancel(proposal)}
-                  className="shrink-0 text-[11px] font-medium text-slate-500 hover:text-rose-700 hover:underline disabled:opacity-50"
-                >
-                  {isBusy ? "…" : "Cancel"}
-                </button>
-              </div>
-
-              <TradeScopeStrip
-                compact
-                receiveAssets={proposal.recipientAssets}
-                sendAssets={proposal.proposerAssets}
-                receiveSalary={proposal.recipientSalaryTotal}
-                sendSalary={proposal.proposerSalaryTotal}
-              />
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <TradeProposalAssetList
-                  compact
-                  heading="You send"
-                  teamLogoUrl={proposal.proposerTeamLogoUrl}
-                  salaryTotal={proposal.proposerSalaryTotal}
-                  assets={proposal.proposerAssets}
-                  nhlTeams={nhlTeams}
-                  tone="send"
-                />
-                <TradeProposalAssetList
-                  compact
-                  heading="You receive"
-                  teamLogoUrl={proposal.recipientTeamLogoUrl}
-                  salaryTotal={proposal.recipientSalaryTotal}
-                  assets={proposal.recipientAssets}
-                  nhlTeams={nhlTeams}
-                  tone="receive"
-                />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      {tray}
     </div>
   );
 }

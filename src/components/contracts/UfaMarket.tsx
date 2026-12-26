@@ -66,12 +66,15 @@ export function UfaMarket({
       cell.getBoundingClientRect().left - player.getBoundingClientRect().right;
   }, [expanded]);
   const goalies = positions.includes("G");
-  const stats = ufaMarketStats(goalies);
+  const stats = useMemo(() => ufaMarketStats(goalies), [goalies]);
   const [requested, setSort] = useState<UfaMarketSort>({
     key: "salary",
     ascending: false,
   });
-  const columns: UfaMarketColumn[] = ["player", "salary", "overall", ...stats];
+  const columns = useMemo<UfaMarketColumn[]>(
+    () => ["player", "salary", "overall", ...stats],
+    [stats],
+  );
   const sort: UfaMarketSort = useMemo(
     () =>
       columns.includes(requested.key)

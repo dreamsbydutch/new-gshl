@@ -159,6 +159,7 @@ async function execute(
   requestId = "one",
 ) {
   const preview = await prepareTrade(f.ctx, request);
+  assert.match(preview.version, /^[a-f0-9]{64}$/);
   const args = { ...request, requestId, expectedVersion: preview.version };
   return { id: await invokeMutation(record, f.ctx, args), args, preview };
 }
@@ -601,4 +602,18 @@ void test("an owner cannot misrepresent a partner's unsigned player as their own
     /sending team/,
   );
   assert.equal(f.rows("tradeProposals").length, 0);
+});
+
+void test("both teams contribute and repeated offers cannot crowd out pending trades", async () => {
+  const { f, offer } = ownerFixture();
+  await assert.rejects(
+    invokeMutation(propose, f.ctx, { ...offer, recipientPlayerIds: [] }),
+    /both sides/,
+  );
+  await invokeMutation(propose, f.ctx, offer);
+  await assert.rejects(
+    invokeMutation(propose, f.ctx, { ...offer, note: "Same assets" }),
+    /already pending/,
+  );
+  assert.equal(f.rows("tradeProposals").length, 1);
 });

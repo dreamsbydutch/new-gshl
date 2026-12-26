@@ -341,6 +341,10 @@ void test("the market switches after the final day and returns to waivers on ope
   assert.equal(seasonalMarketView(seasons, "2026-05-01", false), "freeAgency");
   assert.equal(seasonalMarketView(seasons, "2026-10-01", false), "waivers");
   assert.equal(seasonalMarketView(seasons, "2026-12-01", true), "freeAgency");
+  assert.doesNotMatch(
+    buildLockerRoomNavigationHref("preview=offseason", { view: "roster" }),
+    /preview=/,
+  );
   assert.match(
     buildLockerRoomNavigationHref("preview=offseason", { view: "freeAgency" }),
     /preview=offseason/,

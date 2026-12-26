@@ -474,3 +474,18 @@ void test("UFA season selector starts with the latest populated season and exclu
   ]);
   assert.deepEqual(ufaStatSeasons(seasons, undefined), []);
 });
+
+void test("UFA weights stay finite and sum to one for large pools and extreme ratings", () => {
+  for (const n of [3, 20, 21]) {
+    const odds = calculateUfaProbabilities(
+      Array.from({ length: n }, (_, i) => ({
+        id: String(i),
+        score: i === 0 ? NaN : i === 1 ? Number.MAX_VALUE : 0,
+      })),
+    );
+    assert.ok(odds.every((o) => o.probability >= 0 && o.probability <= 1));
+    assert.ok(
+      Math.abs(odds.reduce((sum, o) => sum + o.probability, 0) - 1) < 1e-10,
+    );
+  }
+});

@@ -31,7 +31,6 @@ export function TradeAssetDialog({
   onClose,
   onSave,
 }: {
-  mode?: "add";
   candidates: TradeAsset[];
   nhlTeams?: NHLTeam[];
   ratingLookup?: TradeRatingLookup;

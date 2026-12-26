@@ -38,7 +38,16 @@ function setup() {
     const seasonId = "s" + year;
     f.put("seasons", seasonId, {
       name: "Draft " + year,
-      startDate: Date.now() + year * 365 * 86400000,
+      startDate: Date.UTC(
+        new Date().getUTCFullYear() + (year > 2 ? year - 1 : year),
+        9,
+        1,
+      ),
+      endDate: Date.UTC(
+        new Date().getUTCFullYear() + (year > 2 ? year : year + 1),
+        3,
+        1,
+      ),
       nhlOnly: year === 2,
     });
     for (const owner of ["a", "b"]) {

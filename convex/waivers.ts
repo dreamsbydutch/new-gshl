@@ -4,7 +4,7 @@ import type { Id } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireMarketOwner } from "./lib/auth";
 
-import { projectMarketPlayer } from "./lib/marketPlayer";
+import { projectMarketPlayer, readMarketRows } from "./lib/marketPlayer";
 import { utcTimestampToDateKey } from "./lib/timestamps";
 import { getTorontoDate } from "../src/lib/utils/domain/contracts";
 
@@ -37,12 +37,14 @@ export const pool = query({
       ? (
           await Promise.all(
             [null, undefined].map((ownerId) =>
-              ctx.db
-                .query("players")
-                .withIndex("by_isActive_ownerId", (q) =>
-                  q.eq("isActive", true).eq("ownerId", ownerId),
-                )
-                .collect(),
+              readMarketRows(
+                ctx.db
+                  .query("players")
+                  .withIndex("by_isActive_ownerId", (q) =>
+                    q.eq("isActive", true).eq("ownerId", ownerId),
+                  ),
+                "Waiver pool",
+              ),
             ),
           )
         ).flat()

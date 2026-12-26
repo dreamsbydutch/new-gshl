@@ -1,3 +1,4 @@
+import { readMarketRows } from "./marketPlayer";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { rebuildTeamLineup } from "./teamLineup";
@@ -146,15 +147,17 @@ export async function executePreparedTrade(
       .filter((pick) => pick.isSigning)
       .map((pick) => pick._id),
   ]);
-  const pending = await ctx.db
-    .query("tradeProposals")
-    .withIndex("by_seasonId_status_expiresAt", (q) =>
-      q
-        .eq("seasonId", request.seasonId)
-        .eq("status", "pending")
-        .gte("expiresAt", now + 1),
-    )
-    .collect();
+  const pending = await readMarketRows(
+    ctx.db
+      .query("tradeProposals")
+      .withIndex("by_seasonId_status_expiresAt", (q) =>
+        q
+          .eq("seasonId", request.seasonId)
+          .eq("status", "pending")
+          .gte("expiresAt", now + 1),
+      ),
+    "Pending trade offers",
+  );
   for (const offer of pending) {
     if (offer._id === acceptedProposalId) continue;
     const assets = [

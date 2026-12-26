@@ -4,7 +4,13 @@ import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import { useAuthSession, useUfaOverview } from "@gshl-hooks";
@@ -46,12 +52,19 @@ function GshlTeamLogo({ src, alt }: { src: string | null; alt: string }) {
   );
 }
 
-function Countdown({ deadlineAt }: { deadlineAt: number }) {
+const OfferTime = createContext(0);
+
+function OfferClock({ children }: { children: ReactNode }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
   }, []);
+  return <OfferTime.Provider value={now}>{children}</OfferTime.Provider>;
+}
+
+function Countdown({ deadlineAt }: { deadlineAt: number }) {
+  const now = useContext(OfferTime);
   const seconds = Math.max(0, Math.floor((deadlineAt - now) / 1_000));
   const days = Math.floor(seconds / 86_400);
   const hours = Math.floor((seconds % 86_400) / 3_600);
@@ -589,7 +602,11 @@ export function UfaHomeCard() {
             View all
           </Link>
         </div>
-        <HomeActiveOffers groups={query.data.offerGroups} />
+        {query.data.offerGroups.length > 0 && (
+          <OfferClock>
+            <HomeActiveOffers groups={query.data.offerGroups} />
+          </OfferClock>
+        )}
         {query.data.window.isOpen ? (
           previewFreeAgents.length > 0 ? (
             showOwnerFreeAgentTable ? null : (
@@ -635,10 +652,12 @@ export function UfaLeagueOffice({
           <summary className="cursor-pointer py-2 text-sm font-semibold">
             Active UFA negotiations ({offerGroups.length})
           </summary>
-          <ActiveOffers
-            groups={offerGroups}
-            canShare={canShareOwnerContent(session?.user.role)}
-          />
+          <OfferClock>
+            <ActiveOffers
+              groups={offerGroups}
+              canShare={canShareOwnerContent(session?.user.role)}
+            />
+          </OfferClock>
         </details>
       )}
       {window.isOpen || preview ? (

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { coerceDate } from "./date";
+import { addDaysToIsoDate, coerceDate, formatRelativeTime } from "./date";
 
 void test("coerceDate makes date-only normalization an explicit choice", () => {
   assert.equal(
@@ -35,4 +35,11 @@ void test("coerceDate preserves native instant parsing and rejects invalid value
 void test("coerceDate preserves valid Date instances", () => {
   const date = new Date("2026-09-07T14:30:00.000Z");
   assert.equal(coerceDate({ value: date, mode: "instant" }), date);
+});
+
+void test("market dates cross leap days and reject invalid offsets", () => {
+  assert.equal(addDaysToIsoDate("2024-03-01", -1), "2024-02-29");
+  assert.equal(addDaysToIsoDate("2026-01-01", Number.MAX_VALUE), null);
+  assert.equal(formatRelativeTime(0, 3600000), "1h ago");
+  assert.equal(formatRelativeTime(NaN), "");
 });

@@ -605,7 +605,7 @@ export async function prepareTrade(
   const pickChanges = [...pickById.values()].filter(
     (p) => JSON.stringify(p) !== JSON.stringify(originalPicks.get(p._id)),
   );
-  const version = JSON.stringify({
+  const snapshot = JSON.stringify({
     request: tradeFingerprint(request),
     franchises: [franchiseA, franchiseB],
     players: playerDocs,
@@ -616,6 +616,13 @@ export async function prepareTrade(
     teams,
     seasons,
   });
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(snapshot),
+  );
+  const version = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
   return {
     source,
     transferredPlayers,

@@ -24,8 +24,8 @@ function setup() {
     name: "2026-27",
     isActive: true,
     nhlOnly: false,
-    startDate: "2000-01-01",
-    endDate: "2099-12-31",
+    startDate: Date.UTC(2000, 0, 1),
+    endDate: Date.UTC(2099, 11, 31),
   });
   f.put("teams", "ta", {
     seasonId: "s1",

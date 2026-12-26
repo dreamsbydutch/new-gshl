@@ -187,6 +187,8 @@ export function buildContextualNavigationHref(
   values: ContextualQueryValues,
 ): string {
   const params = toSearchParams(currentSearch);
+  if (values.view !== "freeAgency" && params.get("preview") === "offseason")
+    params.delete("preview");
   for (const key of CONTEXTUAL_QUERY_KEYS) params.delete(key);
 
   for (const key of CONTEXTUAL_QUERY_KEYS) {

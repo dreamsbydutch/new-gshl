@@ -266,3 +266,49 @@ void test("schedule waits 15 minutes between refreshes and keeps the last timest
   });
   assert.equal(request.mock.callCount(), 3);
 });
+
+void test("unmounting the first subscriber keeps a shared NHL request alive", async (t) => {
+  const { restore } = browser(t);
+  let resolve!: (response: Response) => void;
+  const pending = new Promise<Response>((done) => {
+    resolve = done;
+  });
+  const request = t.mock.method(
+    globalThis,
+    "fetch",
+    (_url: unknown, options?: RequestInit) => {
+      options?.signal?.addEventListener("abort", () =>
+        resolve(new Response(null, { status: 503 })),
+      );
+      return pending;
+    },
+  );
+  let latest: ReturnType<typeof useNHLStandings> | undefined;
+  function Probe() {
+    latest = useNHLStandings(20242025);
+    return null;
+  }
+  let first!: ReactTestRenderer;
+  let second!: ReactTestRenderer;
+  t.after(() => {
+    act(() => second.unmount());
+    restore();
+  });
+  act(() => {
+    first = create(createElement(Probe));
+    second = create(createElement(Probe));
+  });
+  act(() => first.unmount());
+  await act(async () => {
+    resolve(
+      Response.json({
+        standings: [],
+        updatedAt: Date.now(),
+        seasonId: 20242025,
+        isPreseason: false,
+      }),
+    );
+  });
+  assert.equal(request.mock.callCount(), 1);
+  assert.equal(latest?.data?.seasonId, 20242025);
+});

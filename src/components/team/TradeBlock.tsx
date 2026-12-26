@@ -261,7 +261,6 @@ export function TradeBlock({
       )}
       {addDialogOpen && canManage && (
         <TradeAssetDialog
-          mode="add"
           candidates={candidates}
           nhlTeams={nhlTeams}
           ratingLookup={ratingLookup}

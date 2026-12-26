@@ -24,6 +24,7 @@ type QueryBuilder = {
     applyRange: (range: IndexRange) => IndexRange,
   ) => QueryBuilder;
   collect: () => Promise<Row[]>;
+  take: (limit: number) => Promise<Row[]>;
 };
 
 const INDEX_REQUIREMENTS: Record<string, { index: string; field: string }> = {
@@ -69,6 +70,9 @@ function createStrictFakeDb(tables: Record<string, Row[]>) {
           };
           applyRange(range);
           return builder;
+        },
+        async take(limit) {
+          return (await builder.collect()).slice(0, limit);
         },
         async collect() {
           if (collected) throw new Error(`collect called twice for ${table}`);
@@ -292,6 +296,10 @@ void test("loads shared UFA odds inputs once and narrows selective reads", async
   }
 
   assert.deepEqual(fake.gets, []);
+  assert.ok(
+    data.playerById.has("active-peer"),
+    "unrelated peers must contribute to league percentiles",
+  );
   assert.equal(
     data.playerById.get("inactive-group-player")?._id,
     "inactive-group-player",

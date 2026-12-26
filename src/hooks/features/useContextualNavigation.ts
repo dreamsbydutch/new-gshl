@@ -563,6 +563,8 @@ export function useLockerRoomContextNavigation(synchronizeRoute = true) {
   );
   const today = useLeagueToday();
   const previewOffseason =
+    process.env.NEXT_PUBLIC_VERCEL_ENV !== "production" &&
+    query.view === "freeAgency" &&
     new URLSearchParams(navigation.search).get("preview") === "offseason";
   const marketView = seasonalMarketView(
     teamCatalog.seasons,
@@ -570,7 +572,8 @@ export function useLockerRoomContextNavigation(synchronizeRoute = true) {
     previewOffseason,
   );
   const requestedView = resolveContextualSelection({
-    explicitValue: query.view === "draftInventory" ? "draftSeasons" : query.view,
+    explicitValue:
+      query.view === "draftInventory" ? "draftSeasons" : query.view,
     persistedValue: persistedView,
     validValues: LOCKER_ROOM_NAVIGATION_VIEWS,
     fallbackValue: "roster",

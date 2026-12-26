@@ -39,20 +39,12 @@ export function isBuyoutContract(
   return types.some((t) => String(t).trim().toUpperCase() === "BUYOUT");
 }
 
-export function transferableContractKind(contract: {
-  contractType: string | readonly string[];
-  expiryStatus?: string | null;
-}) {
-  const types = Array.isArray(contract.contractType)
-    ? contract.contractType
-    : [contract.contractType];
+export function transferableContractKind(
+  contract: Parameters<typeof isPlayingContract>[0],
+) {
   return (
-    types.some((t) =>
-      ["STANDARD", "EXTENSION"].includes(String(t).trim().toUpperCase()),
-    ) &&
-    !["Buyout", "Trade", "Retired", "Injured"].includes(
-      contract.expiryStatus ?? "",
-    )
+    contract.expiryStatus !== ContractStatus.TRADE &&
+    isPlayingContract(contract)
   );
 }
 
@@ -285,21 +277,21 @@ export function contractCapLimit(
 }
 
 /** Identifies contracts that represent a player occupying a roster spot. */
-export function isPlayingContract(
-  contract: Pick<Contract, "contractType" | "expiryStatus">,
-): boolean {
+export function isPlayingContract(contract: {
+  contractType: string | readonly string[];
+  expiryStatus?: string | null;
+}): boolean {
   if (NON_PLAYING_CONTRACT_STATUSES.has(String(contract.expiryStatus))) {
     return false;
   }
 
   const types = Array.isArray(contract.contractType)
-    ? contract.contractType.map(String)
-    : [String(contract.contractType)];
-  return types.some(
-    (type) =>
-      type === String(ContractType.STANDARD) ||
-      type === String(ContractType.EXTENSION),
-  );
+    ? contract.contractType
+    : [contract.contractType];
+  return types.some((value) => {
+    const type = String(value).trim().toUpperCase();
+    return type === ContractType.STANDARD || type === ContractType.EXTENSION;
+  });
 }
 
 /** Checks whether a prior playing contract covers the new signing season. */

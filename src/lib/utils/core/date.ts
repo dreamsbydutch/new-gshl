@@ -164,7 +164,8 @@ function resolveDateValue(
 
   if (typeof input === "number") {
     if (!Number.isFinite(input) || input <= 1) return null;
-    return formatResolvedDateOutput(convertInputDate(input), output);
+    const date = convertInputDate(input);
+    return Number.isFinite(date.getTime()) ? formatResolvedDateOutput(date, output) : null;
   }
 
   if (typeof input !== "string") {
@@ -438,7 +439,7 @@ export function addDaysToIsoDate(isoDate: string, days: number): string | null {
   const cursor = new Date(`${normalized}T00:00:00Z`);
   if (Number.isNaN(cursor.getTime())) return null;
   cursor.setUTCDate(cursor.getUTCDate() + Math.trunc(days));
-  return cursor.toISOString().slice(0, 10);
+  return normalizeDateOnlyValue(cursor);
 }
 
 /** Formats an epoch-ms timestamp as a compact relative time label (e.g. "5m ago"). */
