@@ -70,7 +70,7 @@ const SALARY_ROUNDING_INCREMENT = 50_000;
  */
 export function getDisplayedRosterSalary(
   salary: number,
-  contract?: Contract,
+  contract?: { expiryStatus?: string | null },
 ): number {
   if (contract?.expiryStatus !== ContractStatus.RFA) {
     return salary;

@@ -32,7 +32,11 @@ export function isUfaOfferWindowOpen(
   draftStartAt: string | number | null | undefined,
   now = Date.now(),
 ): boolean {
-  const signingEnd = normalizeDateOnlyValue(signingEndDate);
+  const signingEnd = normalizeDateOnlyValue(
+    typeof signingEndDate === "number"
+      ? coerceDate({ value: signingEndDate })
+      : signingEndDate,
+  );
   const draftStart = coerceDate({ value: draftStartAt });
   const today = leagueDay(now);
   return Boolean(

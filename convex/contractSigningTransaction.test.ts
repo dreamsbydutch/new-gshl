@@ -42,7 +42,8 @@ function signingFixture() {
     seasonId: "signing",
     franchiseId: "franchise",
   });
-  f.put("franchises", "franchise", { ownerId: "owner" });
+  f.put("owners", "owner", { isActive: true });
+  f.put("franchises", "franchise", { ownerId: "owner", isActive: true });
   f.put("players", "player", {
     fullName: "Signing Player",
     isActive: true,

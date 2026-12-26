@@ -12,6 +12,7 @@ import {
   getAffordableUfaTerms,
   getUfaWindow,
   indexLatestUfaNhlStats,
+  ufaStatSeasons,
   isEligibleUfaRank,
   rankUfas,
   resolveUfaViewerContext,
@@ -459,4 +460,32 @@ void test("fit scoring rewards term and changes roster preference with player pe
   assert.ok(Math.abs(developing.rosterFit - 0.65) < 1e-12);
   assert.ok(Math.abs(elite.rosterFit - 0.65) < 1e-12);
   assert.ok(elite.score > developing.score);
+});
+
+void test("UFA season selector starts with the latest populated season and excludes future drafts", () => {
+  const seasons = [
+    { id: "old", year: 2025 },
+    { id: "future", year: 2030 },
+    { id: "current", year: 2027 },
+  ];
+  assert.deepEqual(ufaStatSeasons(seasons, "current"), [
+    { id: "current", label: "2026-27" },
+    { id: "old", label: "2024-25" },
+  ]);
+  assert.deepEqual(ufaStatSeasons(seasons, undefined), []);
+});
+
+void test("UFA weights stay finite and sum to one for large pools and extreme ratings", () => {
+  for (const n of [3, 20, 21]) {
+    const odds = calculateUfaProbabilities(
+      Array.from({ length: n }, (_, i) => ({
+        id: String(i),
+        score: i === 0 ? NaN : i === 1 ? Number.MAX_VALUE : 0,
+      })),
+    );
+    assert.ok(odds.every((o) => o.probability >= 0 && o.probability <= 1));
+    assert.ok(
+      Math.abs(odds.reduce((sum, o) => sum + o.probability, 0) - 1) < 1e-10,
+    );
+  }
 });

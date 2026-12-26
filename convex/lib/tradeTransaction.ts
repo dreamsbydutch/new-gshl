@@ -37,6 +37,25 @@ export function tradeCalendar(seasons: Doc<"seasons">[]) {
     })
     .filter((s) => s.startDate && s.endDate);
 }
+export function isTradeablePick(
+  pick: Pick<
+    Doc<"draftPicks">,
+    | "playerId"
+    | "isSigning"
+    | "onClockStartedAt"
+    | "onClockExpiresAt"
+    | "onClockEndedAt"
+  >,
+): boolean {
+  return (
+    !pick.playerId &&
+    !pick.isSigning &&
+    pick.onClockStartedAt == null &&
+    pick.onClockExpiresAt == null &&
+    pick.onClockEndedAt == null
+  );
+}
+
 export function pendingTradeDrafts(seasons: Doc<"seasons">[], date: string) {
   const window = tradeDraftWindow(
     tradeCalendar(seasons),
@@ -194,7 +213,16 @@ export async function tradeSources(
 }
 
 /** All ownership, cap, and keeper-pick checks finish before the caller writes. */
-export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
+export async function prepareTrade(
+  ctx: Ctx,
+  request: TradeRequest,
+  // Commissioner records can describe transfers already reflected on a roster.
+  // Owner offers must match both original franchises and the sending roster.
+  offer?: {
+    proposerFranchiseId: Id<"franchises">;
+    recipientFranchiseId: Id<"franchises">;
+  },
+) {
   const ids = [...request.playerIdsA, ...request.playerIdsB];
   const pickIds = [...request.pickIdsA, ...request.pickIdsB];
   if (!ids.length && !pickIds.length)
@@ -236,6 +264,13 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
     futureSeasons,
     ownerByFranchise,
   } = source;
+  if (
+    offer &&
+    (franchiseA._id !== offer.proposerFranchiseId ||
+      franchiseB._id !== offer.recipientFranchiseId)
+  ) {
+    throw new Error("Team ownership changed. Request a new offer.");
+  }
   const teamOwner = (team: Doc<"teams">) =>
     ownerByFranchise.get(team.franchiseId)!;
   const receivingTeam = (seasonId: Id<"seasons">, ownerId: Id<"owners">) => {
@@ -270,6 +305,13 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
       throw Error(`${player.fullName} belongs to a third team`);
     if (player.gshlTeamId && ![from._id, to._id].includes(player.gshlTeamId))
       throw Error(`${player.fullName} is assigned to a third team`);
+    if (
+      offer &&
+      ((player.ownerId && player.ownerId !== teamOwner(from)) ||
+        (player.gshlTeamId && player.gshlTeamId !== from._id))
+    ) {
+      throw new Error("A player no longer belongs to the sending team.");
+    }
     const playerContracts = bounded(
       await ctx.db
         .query("contracts")
@@ -311,14 +353,9 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
         throw Error(
           `${player.fullName}'s contract salary and term must be resolved first`,
         );
-      if (
-        !day(contract.startDate) ||
-        !day(contract.expiryDate) ||
-        Number(day(contract.expiryDate)!.slice(0, 4)) >
-          Math.max(...futureSeasons.map((s) => Number(s.year)))
-      )
+      if (!day(contract.startDate) || !day(contract.expiryDate))
         throw Error(
-          "Configure every remaining contract season before recording the trade",
+          `${player.fullName}'s contract dates must be resolved first`,
         );
       allContracts.set(contract._id, contract);
       contractOwners.set(contract._id, teamOwner(to));
@@ -332,17 +369,6 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
           day(right.startDate)! <= day(left.expiryDate)!
         )
           throw Error(`${player.fullName} has overlapping contracts`);
-      }
-    for (const contract of moving)
-      for (
-        let year = Number(source.season.year);
-        year <= Number(day(contract.expiryDate)!.slice(0, 4));
-        year++
-      ) {
-        if (!futureSeasons.some((season) => Number(season.year) === year))
-          throw Error(
-            "Configure every remaining contract season before recording the trade",
-          );
       }
     if (!moving.length && !player.ownerId)
       throw Error(`${player.fullName} has no team or transferable contract`);
@@ -377,15 +403,7 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
       throw Error("A selected pick no longer belongs to the sending team");
     if (season && pendingDraft(season) && !tradeDrafts.includes(season))
       throw Error("Only picks in the next two drafts can be traded");
-    if (
-      !season ||
-      !pendingDraft(season) ||
-      pick.playerId ||
-      pick.isSigning ||
-      pick.onClockStartedAt != null ||
-      pick.onClockExpiresAt != null ||
-      pick.onClockEndedAt != null
-    )
+    if (!season || !pendingDraft(season) || !isTradeablePick(pick))
       throw Error(
         "Only unused, unreserved picks from drafts that have not started can be traded",
       );
@@ -466,11 +484,7 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
           (p) =>
             p.seasonId === season._id &&
             p.gshlTeamId === destination._id &&
-            !p.playerId &&
-            !p.isSigning &&
-            p.onClockStartedAt == null &&
-            p.onClockExpiresAt == null &&
-            p.onClockEndedAt == null,
+            isTradeablePick(p),
         )
         .sort(
           (a, b) =>
@@ -509,15 +523,50 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
       }
     }
   }
+  const capCheckSeasons: Array<{
+    year: number;
+    name: string;
+    startDate: string;
+    endDate: string;
+  }> = futureSeasons.map((season) => ({
+    year: Number(season.year),
+    name: season.name,
+    startDate: day(season.startDate) ?? "",
+    endDate: day(season.endDate) ?? "",
+  }));
+  const maxContractYear = Math.max(
+    ...capCheckSeasons.map((s) => s.year),
+    ...[...allContracts.values()]
+      .map((c) =>
+        Number((day(c.capHitEndDate ?? c.expiryDate) ?? "").slice(0, 4)),
+      )
+      .filter((y) => Number.isFinite(y) && y > 0),
+  );
+  for (
+    let year = Number(source.season.year);
+    year <= maxContractYear;
+    year += 1
+  ) {
+    if (!capCheckSeasons.some((s) => s.year === year)) {
+      capCheckSeasons.push({
+        year,
+        name: `${year - 1}-${String(year).slice(-2)}`,
+        startDate: `${year - 1}-09-01`,
+        endDate: `${year}-06-30`,
+      });
+    }
+  }
+  capCheckSeasons.sort((a, b) => a.year - b.year);
+
   const caps: Array<{
     teamName: string;
     seasonName: string;
     committed: number;
   }> = [];
   for (const owner of [franchiseA.ownerId, franchiseB.ownerId]) {
-    for (const season of futureSeasons) {
-      const start = day(season.startDate),
-        end = day(season.endDate);
+    for (const season of capCheckSeasons) {
+      const start = season.startDate,
+        end = season.endDate;
       if (!start || !end)
         throw Error("Season dates are required for cap checks");
       let committed = 0;
@@ -526,9 +575,10 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
           continue;
         const from = day(contract.startDate),
           through = day(contract.capHitEndDate ?? contract.expiryDate);
+        if (through && through < start) continue;
+        if (from && from > end) continue;
         if (!from || !through)
           throw Error("Contract dates are required for cap checks");
-        if (from > end || through < start) continue;
         const rawSalary = contract.capHit ?? contract.contractSalary;
         const salary = Number(rawSalary);
         if (
@@ -555,7 +605,7 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
   const pickChanges = [...pickById.values()].filter(
     (p) => JSON.stringify(p) !== JSON.stringify(originalPicks.get(p._id)),
   );
-  const version = JSON.stringify({
+  const snapshot = JSON.stringify({
     request: tradeFingerprint(request),
     franchises: [franchiseA, franchiseB],
     players: playerDocs,
@@ -566,6 +616,13 @@ export async function prepareTrade(ctx: Ctx, request: TradeRequest) {
     teams,
     seasons,
   });
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(snapshot),
+  );
+  const version = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, "0"),
+  ).join("");
   return {
     source,
     transferredPlayers,

@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireCommissioner } from "./lib/auth";
 import {
+  isTradeablePick,
   prepareTrade,
   tradeFingerprint,
   tradePickLabel,
@@ -10,7 +11,7 @@ import {
   playingTradeContract,
   pendingTradeDrafts,
 } from "./lib/tradeTransaction";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 
 import { utcTimestampToDateKey as day } from "./lib/timestamps";
 
@@ -19,7 +20,7 @@ import { franchiseDraftInventory } from "../src/lib/utils/features/projected-fra
 import { getTorontoDate } from "../src/lib/utils/domain/contracts";
 import type { Contract } from "../src/lib/types/database";
 
-import { rebuildTeamLineup } from "./lib/teamLineup";
+import { executePreparedTrade } from "./lib/tradeExecution";
 import { projectTrade } from "./lib/tradeProjection";
 
 const tradeArgs = {
@@ -83,15 +84,20 @@ export const catalog = query({
     const contracts = source.contracts.filter((c) =>
       playingTradeContract(c, args.effectiveDate),
     );
-    const ids = [
-      ...new Set([
-        ...roster.map((p) => p._id),
-        ...contracts.map((c) => c.playerId),
-      ]),
+    const rosterById = new Map(roster.map((p) => [p._id, p]));
+    const extraPlayerIds = [
+      ...new Set(
+        contracts
+          .map((c) => c.playerId)
+          .filter((id) => !rosterById.has(id)),
+      ),
     ];
-    const players = (await Promise.all(ids.map((id) => ctx.db.get(id))))
+    const extraPlayers = (
+      await Promise.all(extraPlayerIds.map((id) => ctx.db.get(id)))
+    ).filter((p): p is Doc<"players"> => p !== null);
+    const players = [...roster, ...extraPlayers]
       .flatMap((p) =>
-        p?.isActive
+        p.isActive
           ? [
               {
                 id: p._id,
@@ -114,13 +120,7 @@ export const catalog = query({
     const picks = source.picks.flatMap((p) => {
       const season = drafts.find((s) => s._id === p.seasonId);
       const team = source.teams.find((t) => t._id === p.gshlTeamId);
-      return season &&
-        team &&
-        !p.playerId &&
-        !p.isSigning &&
-        p.onClockStartedAt == null &&
-        p.onClockExpiresAt == null &&
-        p.onClockEndedAt == null
+      return season && team && isTradeablePick(p)
         ? [
             {
               id: p._id,
@@ -179,99 +179,14 @@ export const record = mutation({
       throw Error(
         "Trade assets changed. Review the trade again before recording it.",
       );
-    const now = Date.now();
-    const { franchiseA, franchiseB } = plan.source;
-    const contractTransfers = plan.transferredPlayers.flatMap((move) =>
-      move.contracts.map((contract) => ({
-        contractId: contract._id,
-        fromOwnerId: contract.ownerId,
-        toOwnerId: plan.contractOwners.get(contract._id)!,
-        before: JSON.stringify(contract),
-      })),
-    );
-    const id = await ctx.db.insert("trades", {
-      seasonId: args.seasonId,
-      effectiveDate: args.effectiveDate,
+    return executePreparedTrade(ctx, {
+      request,
       requestId,
       fingerprint,
-      teamAId: args.teamAId,
-      teamBId: args.teamBId,
-      teamAName: franchiseA.name,
-      teamBName: franchiseB.name,
-      teamALogoUrl: franchiseA.logoUrl ?? null,
-      teamBLogoUrl: franchiseB.logoUrl ?? null,
-      players: plan.preview.players.map(
-        ({ contracts: _contracts, ...player }) => player,
-      ),
-      picks: plan.preview.picks,
-      contractTransfers,
-      pickChanges: plan.pickChanges.map((pick) => ({
-        pickId: pick._id,
-        before: JSON.stringify(
-          plan.source.picks.find((source) => source._id === pick._id),
-        ),
-        after: JSON.stringify(pick),
-      })),
-      notes: args.notes.trim(),
-      createdBy: user._id,
-      createdAt: now,
+      plan,
+      actorUserId: user._id,
+      now: Date.now(),
     });
-    for (const transfer of contractTransfers)
-      await ctx.db.patch(transfer.contractId, {
-        ownerId: transfer.toOwnerId,
-        updatedAt: now,
-      });
-    for (const pick of plan.pickChanges)
-      await ctx.db.patch(pick._id, {
-        gshlTeamId: pick.gshlTeamId,
-        originalTeamId: pick.originalTeamId,
-        isTraded: pick.isTraded,
-        playerId: pick.playerId,
-        isSigning: pick.isSigning,
-        updatedAt: now,
-      });
-    for (const move of plan.transferredPlayers) {
-      const ownerId =
-        move.to._id === args.teamAId ? franchiseA.ownerId : franchiseB.ownerId;
-      if (
-        move.player.ownerId !== ownerId ||
-        move.player.gshlTeamId !== move.to._id
-      )
-        await ctx.db.patch(move.player._id, {
-          ownerId,
-          gshlTeamId: move.to._id,
-          lineupPos: null,
-          updatedAt: now,
-        });
-      const listings = await ctx.db
-        .query("tradeBlockEntries")
-        .withIndex("by_ownerId_playerId", (q) =>
-          q
-            .eq(
-              "ownerId",
-              move.from._id === args.teamAId
-                ? franchiseA.ownerId
-                : franchiseB.ownerId,
-            )
-            .eq("playerId", move.player._id),
-        )
-        .take(11);
-      if (listings.length > 10)
-        throw Error("Too many trade-block listings for the player");
-      for (const listing of listings) await ctx.db.delete(listing._id);
-    }
-    if (plan.transferredPlayers.length)
-      for (const [ownerId, teamId] of [
-        [franchiseA.ownerId, args.teamAId],
-        [franchiseB.ownerId, args.teamBId],
-      ] as const)
-        await rebuildTeamLineup(ctx, {
-          policy: "signing",
-          ownerId,
-          teamId,
-          updatedAt: now,
-        });
-    return id;
   },
 });
 

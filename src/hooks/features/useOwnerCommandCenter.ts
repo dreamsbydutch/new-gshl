@@ -142,7 +142,14 @@ export function useOwnerCommandCenter(mode: "full" | "home" = "full") {
     seasonId: operationalSeason?.id,
     enabled: isLinkedOwner && Boolean(operationalSeason?.id),
   });
-  const tradeQuery = useTradeBlockMarket(isLinkedOwner && mode === "full");
+  const tradeQuery = useTradeBlockMarket(
+    Boolean(
+      isLinkedOwner &&
+        currentTeam?.ownerIsActive &&
+        currentTeam.isActive &&
+        mode === "full",
+    ),
+  );
   const ufaQuery = useUfaOverview("home", isLinkedOwner && mode === "full");
 
   const rawData = useMemo<OwnerCommandCenterData | null>(() => {

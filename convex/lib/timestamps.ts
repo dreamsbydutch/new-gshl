@@ -92,6 +92,8 @@ export const UTC_TIMESTAMP_TABLE_FIELDS = {
   weeklyEditionRevisions: ["createdAt"],
   ufaOfferGroups: ["deadlineAt", "createdAt", "resolvedAt", "updatedAt"],
   ufaOffers: ["submittedAt", "updatedAt"],
+  trades: ["createdAt"],
+  tradeProposals: ["createdAt", "updatedAt", "expiresAt"],
   jobRuns: ["createdAt", "startedAt", "heartbeatAt", "finishedAt"],
   jobEvents: ["createdAt"],
   jobSchedules: ["nextRunAt", "lastRunAt", "createdAt", "updatedAt"],

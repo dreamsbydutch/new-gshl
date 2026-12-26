@@ -568,6 +568,7 @@ export default defineSchema({
       "nhlApiId",
       "birthday",
       "fullName",
+      ["isActive", "ownerId"],
       ["isActive", "overallRk"],
       ["isActive", "overallRating"],
       ["isActive", "isSignable", "isResignable"],
@@ -712,14 +713,60 @@ export default defineSchema({
 
   tradeBlockEntries: defineTable({
     ownerId: v.id("owners"),
-    playerId: v.id("players"),
+    playerId: v.optional(v.id("players")),
+    pickId: v.optional(v.id("draftPicks")),
     note: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_ownerId", ["ownerId"])
     .index("by_playerId", ["playerId"])
+    .index("by_pickId", ["pickId"])
     .index("by_ownerId_playerId", ["ownerId", "playerId"]),
+
+  tradeProposals: defineTable({
+    seasonId: v.id("seasons"),
+    proposerOwnerId: v.id("owners"),
+    recipientOwnerId: v.id("owners"),
+    proposerTeamId: v.id("teams"),
+    recipientTeamId: v.id("teams"),
+    proposerTeamName: v.string(),
+    recipientTeamName: v.string(),
+    proposerTeamLogoUrl: v.union(v.string(), v.null()),
+    recipientTeamLogoUrl: v.union(v.string(), v.null()),
+    proposerPlayerIds: v.array(v.id("players")),
+    recipientPlayerIds: v.array(v.id("players")),
+    proposerPickIds: v.array(v.id("draftPicks")),
+    recipientPickIds: v.array(v.id("draftPicks")),
+    proposerAssetsSummary: v.array(v.string()),
+    recipientAssetsSummary: v.array(v.string()),
+    note: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("accepted"),
+      v.literal("declined"),
+      v.literal("cancelled"),
+      v.literal("expired"),
+    ),
+    tradeId: v.optional(v.id("trades")),
+    responseNote: v.optional(v.string()),
+    createdBy: v.id("authUsers"),
+    respondedBy: v.optional(v.id("authUsers")),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    expiresAt: v.number(),
+  })
+    .index("by_proposerOwnerId_status_updatedAt", [
+      "proposerOwnerId",
+      "status",
+      "updatedAt",
+    ])
+    .index("by_recipientOwnerId_status_updatedAt", [
+      "recipientOwnerId",
+      "status",
+      "updatedAt",
+    ])
+    .index("by_seasonId_status_expiresAt", ["seasonId", "status", "expiresAt"]),
 
   ufaOfferGroups: defineTable({
     playerId: v.id("players"),

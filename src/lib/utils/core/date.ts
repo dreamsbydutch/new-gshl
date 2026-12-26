@@ -164,7 +164,8 @@ function resolveDateValue(
 
   if (typeof input === "number") {
     if (!Number.isFinite(input) || input <= 1) return null;
-    return formatResolvedDateOutput(convertInputDate(input), output);
+    const date = convertInputDate(input);
+    return Number.isFinite(date.getTime()) ? formatResolvedDateOutput(date, output) : null;
   }
 
   if (typeof input !== "string") {
@@ -429,4 +430,25 @@ export function convertInputDate(excelSerialDate: number): Date {
  */
 export function safeParseDate(input: DateInput): Date | null {
   return coerceDate({ value: input, mode: "date-only" });
+}
+
+/** Shifts a YYYY-MM-DD calendar key by `days` in UTC, returning null on invalid input. */
+export function addDaysToIsoDate(isoDate: string, days: number): string | null {
+  const normalized = normalizeDateOnlyValue(isoDate);
+  if (!normalized || !Number.isFinite(days)) return null;
+  const cursor = new Date(`${normalized}T00:00:00Z`);
+  if (Number.isNaN(cursor.getTime())) return null;
+  cursor.setUTCDate(cursor.getUTCDate() + Math.trunc(days));
+  return normalizeDateOnlyValue(cursor);
+}
+
+/** Formats an epoch-ms timestamp as a compact relative time label (e.g. "5m ago"). */
+export function formatRelativeTime(timestamp: number, now = Date.now()): string {
+  if (!Number.isFinite(timestamp)) return "";
+  const minutes = Math.max(0, Math.floor((now - timestamp) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return `${Math.floor(hours / 24)}d ago`;
 }

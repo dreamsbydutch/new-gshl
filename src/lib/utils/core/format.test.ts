@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { abbreviatePlayerName } from "./format";
+import { abbreviatePlayerName, formatCompactMoney } from "./format";
 
 void test("compact player names preserve surnames and punctuation", () => {
   assert.equal(abbreviatePlayerName("Sidney Crosby"), "S. Crosby");
@@ -15,4 +15,10 @@ void test("compact player names handle whitespace and missing name parts", () =>
   assert.equal(abbreviatePlayerName("Crosby"), "Crosby");
   assert.equal(abbreviatePlayerName(""), "");
   assert.equal(abbreviatePlayerName("   "), "");
+});
+
+void test("compact market amounts round across the million boundary", () => {
+  assert.equal(formatCompactMoney(999999), "$1.00M");
+  assert.equal(formatCompactMoney(-999999), "-$1.00M");
+  assert.equal(formatCompactMoney(NaN), "$0");
 });

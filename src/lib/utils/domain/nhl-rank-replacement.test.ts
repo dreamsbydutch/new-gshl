@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import averageJson from "../../data/nhl-average-talent.json";
-import type { NhlAverageTalentArtifact } from "../../types/nhl-average-talent";
 import type { NhlOrganizations } from "../../types/nhl-organizations";
 import {
   parseAverageNhlTalentArtifact,
@@ -87,10 +86,8 @@ void test("exact positional replacement ordinals are zero; physical goal gaps an
 });
 
 void test("any common positional goal-rate offset cancels without quotas or position multipliers", () => {
-  const { organizations } = fixture();
-  const base: NhlAverageTalentArtifact = structuredClone(
-    averageJson,
-  ) as NhlAverageTalentArtifact;
+  const { average, organizations } = fixture();
+  const base = structuredClone(average);
   for (const ref of base.references) {
     if (ref.deploymentCalibration) {
       ref.deploymentCalibration.selectedRidge = 0;
@@ -160,8 +157,8 @@ void test("unrated and position-conflicting organization members stay unknown an
 });
 
 void test("equal-ability ties share replacement zero instead of enforcing a quota of positive players", () => {
-  const { organizations } = fixture();
-  const average = structuredClone(averageJson) as NhlAverageTalentArtifact;
+  const { average: source, organizations } = fixture();
+  const average = structuredClone(source);
   for (const ref of average.references) {
     ref.rateSignalWeight = 0;
     ref.aging = [0, 0];

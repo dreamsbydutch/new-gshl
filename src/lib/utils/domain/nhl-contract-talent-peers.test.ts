@@ -94,6 +94,7 @@ function profiles(
       ).length;
       return {
         peerAging: null,
+        peerGroup: null,
         nhlPlayerId: p.nhlPlayerId,
         position: p.position,
         originYear: s.year,

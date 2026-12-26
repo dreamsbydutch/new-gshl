@@ -7,6 +7,8 @@ export type NotificationCategory =
   | "draft_complete"
   | "announcement"
   | "press_box"
-  | "trade_block";
+  | "trade_block"
+  | "trade_proposal"
+  | "trade_completed";
 
 export type NotificationChoice = { inbox: boolean; push: boolean };

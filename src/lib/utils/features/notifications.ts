@@ -86,6 +86,18 @@ export const NOTIFICATION_OPTIONS: readonly {
     description: "When another owner lists a player on the trade block.",
     defaultPush: false,
   },
+  {
+    key: "trade_proposal",
+    label: "Trade offers",
+    description: "When another owner sends or responds to a trade proposal.",
+    defaultPush: true,
+  },
+  {
+    key: "trade_completed",
+    label: "Completed trades",
+    description: "When a trade is accepted and processed in the league.",
+    defaultPush: true,
+  },
 ];
 
 export function notificationChoice(

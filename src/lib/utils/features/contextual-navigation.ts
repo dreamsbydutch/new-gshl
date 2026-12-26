@@ -1,3 +1,5 @@
+import { normalizeDateOnlyValue } from "../core/date";
+import { selectSeasonScope } from "../domain/season-scope";
 import type {
   AdminNavigationContext,
   AdminNavigationView,
@@ -185,6 +187,8 @@ export function buildContextualNavigationHref(
   values: ContextualQueryValues,
 ): string {
   const params = toSearchParams(currentSearch);
+  if (values.view !== "freeAgency" && params.get("preview") === "offseason")
+    params.delete("preview");
   for (const key of CONTEXTUAL_QUERY_KEYS) params.delete(key);
 
   for (const key of CONTEXTUAL_QUERY_KEYS) {
@@ -404,4 +408,65 @@ export function resolveLockerRoomOwnerId(
   return persistedOwnerId && validOwnerIds.includes(persistedOwnerId)
     ? persistedOwnerId
     : fallback;
+}
+
+export function seasonalMarketView(
+  seasons: readonly {
+    startDate?: string | number | null;
+    endDate?: string | number | null;
+  }[],
+  today: string,
+  preview: boolean,
+) {
+  if (preview) return "freeAgency";
+  const latest = selectSeasonScope(seasons)
+    .map((season) => ({
+      start: normalizeDateOnlyValue(season.startDate),
+      end: normalizeDateOnlyValue(season.endDate),
+    }))
+    .filter(({ start }) => start && start <= today)
+    .sort((a, b) => (b.start ?? "").localeCompare(a.start ?? ""))[0];
+  return latest?.end && today > latest.end ? "freeAgency" : "waivers";
+}
+
+export function isMarketView(view: LockerRoomNavigationView) {
+  return (
+    view === "tradeBlock" ||
+    view === "myBlock" ||
+    view === "makeTrade" ||
+    view === "waivers" ||
+    view === "freeAgency"
+  );
+}
+
+export function lockerRoomMarketOwner(
+  user: { role?: string; status?: string; ownerId?: string | null } | undefined,
+  teams: readonly {
+    ownerId?: string | null;
+    ownerIsActive?: boolean | null;
+    isActive?: boolean | null;
+  }[],
+) {
+  if (
+    user?.status !== "active" ||
+    (user.role !== "owner" && user.role !== "commissioner") ||
+    !user.ownerId
+  )
+    return null;
+  return teams.some(
+    (t) => t.ownerId === user.ownerId && t.ownerIsActive && t.isActive,
+  )
+    ? user.ownerId
+    : null;
+}
+
+export function resolveMarketAccess(
+  view: LockerRoomNavigationView,
+  selectedOwner: string | null,
+  marketOwner: string | null,
+) {
+  if (!isMarketView(view)) return { view, ownerId: selectedOwner };
+  return marketOwner
+    ? { view, ownerId: marketOwner }
+    : { view: "roster" as const, ownerId: selectedOwner };
 }

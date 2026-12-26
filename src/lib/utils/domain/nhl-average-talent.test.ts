@@ -140,7 +140,7 @@ void test("artifact parser rejects mixed units, forged baselines, workload suppo
       a.baseline = "percentile";
     },
   ]) {
-    const a: Record<string, unknown> = structuredClone(artifact);
+    const a: Record<string, unknown> = { ...artifact };
     mutate(a);
     assert.throws(() => parseAverageNhlTalentArtifact(a));
   }

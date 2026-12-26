@@ -9,11 +9,18 @@ import {
   playingTradeContract,
   type TradeRequest,
 } from "./lib/tradeTransaction";
+import {
+  accept,
+  cancel,
+  decline,
+  incomingCount,
+  list,
+  propose,
+} from "./tradeProposals";
 import { issueFuturePicks, recent, record } from "./trades";
 import { getTorontoDate } from "../src/lib/utils/domain/contracts";
 import { projectTrade } from "./lib/tradeProjection";
 import type { Doc } from "./_generated/dataModel";
-import type { LeagueTradeSummary } from "../src/lib/types/trades";
 
 function fixture() {
   const f = mutationFixture();
@@ -152,6 +159,7 @@ async function execute(
   requestId = "one",
 ) {
   const preview = await prepareTrade(f.ctx, request);
+  assert.match(preview.version, /^[a-f0-9]{64}$/);
   const args = { ...request, requestId, expectedVersion: preview.version };
   return { id: await invokeMutation(record, f.ctx, args), args, preview };
 }
@@ -445,10 +453,10 @@ void test("issuance checks NHL reference collisions against the season's canonic
 void test("recent returns recorded season trades for commissioners and rejects non-commissioners", async () => {
   const { f, request } = fixture();
   await execute(f, request);
-  const rows = (await invokeMutation(recent, f.ctx, {
+  const rows = await invokeMutation(recent, f.ctx, {
     seasonId: "current",
     limit: 10,
-  })) as LeagueTradeSummary[];
+  });
   assert.equal(rows.length, 1);
   assert.equal(rows[0]!.teamA.id, "currentA");
   assert.equal(rows[0]!.teamB.id, "currentB");
@@ -462,4 +470,150 @@ void test("recent returns recorded season trades for commissioners and rejects n
     invokeMutation(recent, f.ctx, { seasonId: "current" }),
     /Forbidden/,
   );
+});
+
+function ownerFixture() {
+  const { f } = fixture();
+  for (const side of ["A", "B"]) {
+    f.put("owners", "owner" + side, { isActive: true });
+    f.put("authUsers", "user" + side, {
+      status: "active",
+      role: "owner",
+      ownerId: "owner" + side,
+    });
+    f.get("franchise" + side)!.isActive = true;
+  }
+  f.signIn("userA");
+  const offer = {
+    recipientOwnerId: "ownerB",
+    proposerPlayerIds: ["playerA"],
+    recipientPlayerIds: ["playerB"],
+    proposerPickIds: ["A1"],
+    recipientPickIds: [],
+  };
+  return { f, offer };
+}
+
+void test("offers are private, recipient-only, and settle once with overlapping offers expired", async () => {
+  const { f, offer } = ownerFixture();
+  const proposalId = await invokeMutation(propose, f.ctx, offer);
+  const other = await invokeMutation(propose, f.ctx, {
+    ...offer,
+    proposerPickIds: [],
+  });
+  await assert.rejects(
+    invokeMutation(accept, f.ctx, { proposalId }),
+    /receiving owner/,
+  );
+  await assert.rejects(
+    invokeMutation(decline, f.ctx, { proposalId }),
+    /receiving owner/,
+  );
+  f.signIn("commissioner");
+  assert.deepEqual(await invokeMutation(list, f.ctx, {}), {
+    incoming: [],
+    outgoing: [],
+    recent: [],
+  });
+  await assert.rejects(
+    invokeMutation(accept, f.ctx, { proposalId }),
+    /Forbidden/,
+  );
+  f.signIn("userB");
+  await assert.rejects(
+    invokeMutation(cancel, f.ctx, { proposalId }),
+    /proposing owner/,
+  );
+  assert.equal(await invokeMutation(incomingCount, f.ctx, {}), 2);
+  const { incoming } = await invokeMutation(list, f.ctx, {});
+  assert.equal(incoming.length, 2);
+  assert.equal(incoming[0]?.proposerSalaryTotal, 5000000);
+  await invokeMutation(accept, f.ctx, { proposalId });
+  assert.equal(f.get(other)?.status, "expired");
+  assert.equal(f.get("playerA")?.ownerId, "ownerB");
+  assert.equal(f.get("A1")?.gshlTeamId, "futureB");
+  await assert.rejects(
+    invokeMutation(accept, f.ctx, { proposalId }),
+    /already accepted/,
+  );
+  assert.equal(f.rows("trades").length, 1);
+  assert.equal(await invokeMutation(incomingCount, f.ctx, {}), 0);
+});
+
+void test("a pending offer cannot transfer assets after an owner becomes inactive", async () => {
+  const { f, offer } = ownerFixture();
+  const proposalId = await invokeMutation(propose, f.ctx, offer);
+  f.signIn("userB");
+  f.get("ownerA")!.isActive = false;
+  await assert.rejects(
+    invokeMutation(accept, f.ctx, { proposalId }),
+    /ownership changed/,
+  );
+  assert.equal(f.rows("trades").length, 0);
+  assert.equal(f.get("playerA")?.ownerId, "ownerA");
+});
+
+void test("expired offers cannot hide current offers or be accepted", async () => {
+  const { f, offer } = ownerFixture();
+  const proposalId = await invokeMutation(propose, f.ctx, offer);
+  const old = Date.now() - 8 * 86400000;
+  for (let i = 0; i < 55; i++)
+    f.put("tradeProposals", "old" + i, {
+      ...f.get(proposalId),
+      createdAt: old,
+      updatedAt: old,
+      expiresAt: old + 7 * 86400000,
+    });
+  f.signIn("userB");
+  assert.equal(await invokeMutation(incomingCount, f.ctx, {}), 1);
+  assert.deepEqual(
+    (await invokeMutation(list, f.ctx, {})).incoming.map((p) => p.id),
+    [proposalId],
+  );
+  await assert.rejects(
+    invokeMutation(accept, f.ctx, { proposalId: "old0" }),
+    /expired/,
+  );
+  await assert.rejects(
+    invokeMutation(decline, f.ctx, { proposalId: "old0" }),
+    /expired/,
+  );
+  f.signIn("userA");
+  await assert.rejects(
+    invokeMutation(cancel, f.ctx, { proposalId: "old0" }),
+    /expired/,
+  );
+  assert.equal(f.rows("trades").length, 0);
+});
+
+void test("an owner cannot misrepresent a partner's unsigned player as their own", async () => {
+  const { f, offer } = ownerFixture();
+  f.put("players", "unsigned", {
+    isActive: true,
+    ownerId: "ownerB",
+    gshlTeamId: "currentB",
+    fullName: "Unsigned",
+  });
+  await assert.rejects(
+    invokeMutation(propose, f.ctx, {
+      ...offer,
+      proposerPlayerIds: ["unsigned"],
+    }),
+    /sending team/,
+  );
+  assert.equal(f.rows("tradeProposals").length, 0);
+});
+
+void test("both teams contribute and repeated offers cannot crowd out pending trades", async () => {
+  const { f, offer } = ownerFixture();
+  await assert.rejects(
+    invokeMutation(propose, f.ctx, { ...offer, recipientPlayerIds: [] }),
+    /both sides/,
+  );
+  await invokeMutation(propose, f.ctx, offer);
+  await assert.rejects(
+    invokeMutation(propose, f.ctx, { ...offer, note: "Same assets" }),
+    /already pending/,
+  );
+  assert.equal(f.rows("tradeProposals").length, 1);
 });

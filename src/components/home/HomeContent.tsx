@@ -23,6 +23,7 @@ import { PowerRankingsHomeCard } from "./PowerRankingsHomeCard";
 import { FreeAgencyNotice } from "./FreeAgencyNotice";
 import { LineupShameCard } from "./LineupShameCard";
 import { OwnerBriefing } from "./OwnerBriefing";
+import { OpenMarketTradeOffers } from "@gshl-components/team/OpenMarketTradeOffers";
 
 /** Keep a measured slot in the masonry grid until the card is near the viewport. */
 function DeferredCard({
@@ -142,6 +143,7 @@ export function HomeContent() {
             href="/activity"
             action="View all"
           />
+          <OpenMarketTradeOffers variant="compact" />
           {view.activityLoading ? (
             <p role="status" className="py-5 text-sm text-slate-500">
               Loading updates…

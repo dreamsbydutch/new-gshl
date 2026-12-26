@@ -138,14 +138,14 @@ function selectWeek(referenceDate: string, fallback?: "first" | "none") {
 }
 
 void test("selects the week containing the reference date inclusively", () => {
-  assert.equal(selectWeek("2026-10-07T12:00:00").id, "week-1");
-  assert.equal(selectWeek("2026-10-08T12:00:00").id, "week-2");
+  assert.equal(selectWeek("2026-10-07T12:00:00")?.id, "week-1");
+  assert.equal(selectWeek("2026-10-08T12:00:00")?.id, "week-2");
 });
 
 void test("selects the closest upcoming or completed week across date gaps", () => {
-  assert.equal(selectWeek("2026-09-20T12:00:00").id, "week-1");
-  assert.equal(selectWeek("2026-10-10T12:00:00").id, "week-2");
-  assert.equal(selectWeek("2026-11-01T12:00:00").id, "week-3");
+  assert.equal(selectWeek("2026-09-20T12:00:00")?.id, "week-1");
+  assert.equal(selectWeek("2026-10-10T12:00:00")?.id, "week-2");
+  assert.equal(selectWeek("2026-11-01T12:00:00")?.id, "week-3");
 });
 
 void test("returns no selection for an empty week list", () => {

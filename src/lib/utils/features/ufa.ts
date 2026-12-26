@@ -1,3 +1,5 @@
+import { groupByKey } from "../core/array";
+import { getSeasonString, normalizeDateOnlyValue } from "../core/date";
 import type {
   Contract,
   Franchise,
@@ -9,7 +11,7 @@ import type {
   UfaStatView,
 } from "@gshl-types";
 import {
-  checkContractCapSpace,
+  contractCapLimit,
   getContractCoveredSeasonIds,
   hasContractContinuity,
   isDraftBoundAfterSecondContract,
@@ -27,7 +29,8 @@ export function calculateUfaSalary(baseSalary: unknown): number {
 }
 
 export function formatUfaSigningDate(date: string): string {
-  const parsed = new Date(`${date}T12:00:00.000Z`);
+  const normalized = normalizeDateOnlyValue(date) ?? date;
+  const parsed = new Date(`${normalized}T12:00:00.000Z`);
   return Number.isNaN(parsed.getTime())
     ? date
     : new Intl.DateTimeFormat("en-US", {
@@ -55,45 +58,10 @@ export function getUfaWindow(
   };
 }
 
-export function calculateUfaProbabilities(
-  entries: Array<{ id: string; score: number }>,
-) {
-  if (entries.length === 0) return [];
-  if (entries.length === 1) return [{ id: entries[0]!.id, probability: 1 }];
-  const max = Math.max(...entries.map((entry) => entry.score * 3));
-  const weights = entries.map((entry) => Math.exp(entry.score * 3 - max));
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
-  const remainder = Math.max(0, 1 - entries.length * 0.05);
-  return entries.map((entry, index) => ({
-    id: entry.id,
-    probability: 0.05 + remainder * ((weights[index] ?? 0) / total),
-  }));
-}
-
-export function calculateUfaFitScore(input: {
-  years: 1 | 2 | 3;
-  franchisePerformance: number;
-  ownerLadder: number;
-  draftCapital: number;
-  playerPerformance: number;
-  rosterQuality: number;
-  positionalOpportunity: number;
-}) {
-  const p = Math.max(0, Math.min(1, input.playerPerformance));
-  const term = (input.years - 1) / 2;
-  const rosterFit =
-    (0.35 + 0.3 * p) * input.rosterQuality +
-    (0.65 - 0.3 * p) * input.positionalOpportunity;
-  return {
-    rosterFit,
-    score:
-      0.25 * term +
-      (0.1 + 0.1 * p) * input.franchisePerformance +
-      0.25 * rosterFit +
-      0.15 * input.ownerLadder +
-      (0.25 - 0.1 * p) * input.draftCapital,
-  };
-}
+export {
+  calculateUfaProbabilities,
+  calculateUfaFitScore,
+} from "../domain/ufa-odds";
 
 export function selectUfaOffer(
   probabilities: Array<{ id: string; probability: number }>,
@@ -161,13 +129,7 @@ export function resolveUfaViewerContext<
   };
 }
 
-export function buildUfaCatalogCandidates<
-  TPlayer extends Pick<
-    Player,
-    "id" | "fullName" | "isActive" | "overallRk" | "overallRating" | "salary"
-  >,
->(options: {
-  players: TPlayer[];
+interface UfaCapOptions {
   signingSeason: Season | null;
   seasons: Season[];
   contracts: Contract[];
@@ -179,25 +141,33 @@ export function buildUfaCatalogCandidates<
       "contractLength" | "groupId" | "isMine" | "salary" | "status"
     >
   >;
-}): Array<{
+}
+
+export function buildUfaCatalogCandidates<
+  TPlayer extends Pick<
+    Player,
+    "id" | "fullName" | "isActive" | "overallRk" | "overallRating" | "salary"
+  >,
+>(
+  options: UfaCapOptions & {
+    players: TPlayer[];
+  },
+): Array<{
   player: TPlayer;
   salary: number;
   affordableTerms: Array<1 | 2 | 3>;
   nextContractExpiryStatus: "RFA" | "UFA";
 }> {
-  const {
-    players,
-    signingSeason,
-    seasons,
-    contracts,
-    ownerId,
-    groups,
-    offers,
-  } = options;
+  const { players, signingSeason, seasons } = options;
   if (!signingSeason) return [];
+  const contractsByPlayer = groupByKey(options.contracts, (contract) =>
+    String(contract.playerId),
+  );
+  const affordableTerms = ufaTermSelector(options);
 
   return rankUfas(
     players.flatMap((player) => {
+      const contracts = contractsByPlayer.get(String(player.id)) ?? [];
       const salary = calculateUfaSalary(player.salary);
       if (
         !player.isActive ||
@@ -232,15 +202,7 @@ export function buildUfaCatalogCandidates<
           )
             ? ("UFA" as const)
             : ("RFA" as const),
-          affordableTerms: getAffordableUfaTerms({
-            ownerId,
-            salary,
-            signingSeason,
-            seasons,
-            contracts,
-            groups,
-            offers,
-          }),
+          affordableTerms: affordableTerms(salary),
         },
       ];
     }),
@@ -299,26 +261,20 @@ export function formatUfaStat(
   if (!Number.isFinite(gamesPlayed) || gamesPlayed <= 0) return "—";
 
   const value = stats?.[key];
-  return value === undefined || value === "" ? "—" : String(value);
+  return value == null || value === "" ? "—" : String(value);
 }
 
-export function getAffordableUfaTerms(options: {
-  ownerId: string | undefined;
-  salary: number;
-  signingSeason: Season | null;
-  seasons: Season[];
-  contracts: Contract[];
-  groups: Array<Pick<UfaPublicGroup, "id" | "seasonId">>;
-  offers: Array<
-    Pick<
-      UfaPublicOffer,
-      "contractLength" | "groupId" | "isMine" | "salary" | "status"
-    >
-  >;
-}): Array<1 | 2 | 3> {
-  const { ownerId, salary, signingSeason, seasons, contracts, groups, offers } =
+export function getAffordableUfaTerms(
+  options: UfaCapOptions & { salary: number },
+) {
+  return ufaTermSelector(options)(options.salary);
+}
+
+// All candidates share the same commitments and pending offers.
+function ufaTermSelector(options: UfaCapOptions) {
+  const { ownerId, signingSeason, seasons, contracts, groups, offers } =
     options;
-  if (!ownerId || !signingSeason || salary <= 0) return [];
+  if (!ownerId || !signingSeason) return () => [];
 
   const orderedSeasons = orderContractSeasons(seasons);
   const groupById = new Map(groups.map((group) => [group.id, group]));
@@ -343,18 +299,23 @@ export function getAffordableUfaTerms(options: {
       });
     });
 
-  return ([1, 2, 3] as const).filter(
-    (contractLength) =>
-      checkContractCapSpace({
-        ownerId,
-        signingSeasonId: String(signingSeason.id),
-        contractLength,
-        contractSalary: salary,
-        contracts,
-        seasons: orderedSeasons,
-        reservedCapBySeasonId,
-      }).affordable,
-  );
+  const limits = ([1, 2, 3] as const).flatMap((contractLength) => {
+    const { coveredSeasonIds, availableCapSpace } = contractCapLimit({
+      ownerId,
+      signingSeasonId: String(signingSeason.id),
+      contractLength,
+      contracts,
+      seasons: orderedSeasons,
+      reservedCapBySeasonId,
+    });
+    return coveredSeasonIds.length === contractLength
+      ? [{ contractLength, availableCapSpace }]
+      : [];
+  });
+  return (salary: number) =>
+    limits
+      .filter((limit) => salary > 0 && salary <= limit.availableCapSpace)
+      .map((limit) => limit.contractLength);
 }
 
 export function indexLatestUfaNhlStats<
@@ -379,14 +340,29 @@ export function indexLatestUfaNhlStats<
     }
     return [{ row, year }];
   });
-  const latestYear = Math.max(
-    Number.NEGATIVE_INFINITY,
-    ...eligible.map(({ year }) => year),
-  );
+  let latestYear = Number.NEGATIVE_INFINITY;
+  for (const entry of eligible) {
+    if (entry.year > latestYear) latestYear = entry.year;
+  }
 
   return new Map(
     eligible
       .filter(({ year }) => year === latestYear)
       .map(({ row }) => [String(row.playerId), row]),
   );
+}
+
+export function ufaStatSeasons(
+  seasons: readonly Pick<Season, "id" | "year">[],
+  latestId: string | undefined,
+) {
+  const latestYear = Number(seasons.find((s) => s.id === latestId)?.year);
+  if (!Number.isFinite(latestYear)) return [];
+  return seasons
+    .filter((s) => Number(s.year) <= latestYear)
+    .sort((a, b) => Number(b.year) - Number(a.year))
+    .map(({ id, year }) => ({
+      id,
+      label: getSeasonString(Number(year) - 1),
+    }));
 }

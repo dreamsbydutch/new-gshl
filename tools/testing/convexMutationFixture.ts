@@ -1,3 +1,10 @@
+import type {
+  DefaultFunctionArgs,
+  FunctionVisibility,
+  RegisteredAction,
+  RegisteredMutation,
+  RegisteredQuery,
+} from "convex/server";
 import type { MutationCtx } from "../../convex/_generated/server";
 
 type Row = Record<string, unknown> & { _id: string; _creationTime: number };
@@ -172,6 +179,18 @@ export function mutationFixture() {
   };
 }
 
+export function invokeMutation<
+  Visibility extends FunctionVisibility,
+  Args extends DefaultFunctionArgs,
+  Result,
+>(
+  fn:
+    | RegisteredMutation<Visibility, Args, Result>
+    | RegisteredQuery<Visibility, Args, Result>
+    | RegisteredAction<Visibility, Args, Result>,
+  ctx: MutationCtx,
+  args: Record<string, unknown>,
+): Promise<Awaited<Result>>;
 export async function invokeMutation(
   fn: unknown,
   ctx: MutationCtx,

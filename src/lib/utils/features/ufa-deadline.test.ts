@@ -21,6 +21,10 @@ void test("offer window respects the Toronto 3 a.m. rollover, the draft instant,
       expected,
     );
   }
+  assert.equal(
+    isUfaOfferWindowOpen(Date.UTC(2026, 5, 30), draft, Date.UTC(2026, 6, 2)),
+    true,
+  );
   assert.equal(isUfaOfferWindowOpen("2026-06-30", null), false);
   assert.equal(isUfaOfferWindowOpen(null, draft), false);
   assert.equal(isUfaOfferWindowOpen("2026-06-30", "invalid"), false);

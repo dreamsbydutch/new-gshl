@@ -19,4 +19,6 @@ export const notificationCategory = v.union(
   v.literal("announcement"),
   v.literal("press_box"),
   v.literal("trade_block"),
+  v.literal("trade_proposal"),
+  v.literal("trade_completed"),
 );

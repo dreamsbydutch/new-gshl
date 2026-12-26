@@ -1,3 +1,14 @@
+import type { ContractLength } from "./contracts";
+import type {
+  Contract,
+  Franchise,
+  GSHLTeam,
+  NHLTeam,
+  Player,
+  PlayerNHLStatLine,
+  Season,
+} from "./database";
+
 export interface UfaStatView {
   GP?: string;
   G?: string;
@@ -31,8 +42,9 @@ export interface UfaFreeAgentView {
   nextContractExpiryStatus: "RFA" | "UFA";
   seasonRating: number;
   overallRating: number;
+  overallRank?: number;
   stats: UfaStatView | null;
-  affordableTerms: Array<1 | 2 | 3>;
+  affordableTerms: ContractLength[];
   existingOffer: { years: number; status: string } | null;
   canOffer: boolean;
   disabledReason: string | null;
@@ -96,6 +108,7 @@ export interface UfaPublicState {
 }
 
 export interface UfaOverviewData {
+  statSeasons: { id: string; label: string }[];
   window: {
     isOpen: boolean;
     signingEndDate: string | null;
@@ -118,15 +131,6 @@ export interface UseUfaOverviewResult {
   data: UfaOverviewData | undefined;
   isLoading: boolean;
 }
-import type {
-  Contract,
-  Franchise,
-  GSHLTeam,
-  NHLTeam,
-  Player,
-  PlayerNHLStatLine,
-  Season,
-} from "./database";
 
 export interface UfaCatalog {
   players: Player[];
@@ -137,3 +141,10 @@ export interface UfaCatalog {
   seasons: Season[];
   contracts: Contract[];
 }
+
+export type UfaMarketColumn =
+  | "player"
+  | "salary"
+  | "overall"
+  | keyof UfaStatView;
+export type UfaMarketSort = { key: UfaMarketColumn; ascending: boolean };

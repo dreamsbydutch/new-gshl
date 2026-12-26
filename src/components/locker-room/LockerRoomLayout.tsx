@@ -1,7 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { ArrowLeftRight, History, ListOrdered, Shirt } from "lucide-react";
-import { useLockerRoomContextNavigation } from "@gshl-hooks";
+import {
+  useLockerRoomContextNavigation,
+  useIncomingTradeCount,
+} from "@gshl-hooks";
 import { PageContextNavigation } from "@gshl-nav";
 import { LockerRoomSkeleton } from "@gshl-skeletons";
 import { cn } from "@gshl-utils";
@@ -26,9 +30,9 @@ const ROSTER_TABS = [
 const OPEN_MARKET_TABS = [
   { key: "tradeBlock", label: "Trade Block" },
   { key: "waivers", label: "Waivers" },
+  { key: "freeAgency", label: "Free Agency" },
   { key: "myBlock", label: "My Block" },
   { key: "makeTrade", label: "Make Trade" },
-  { key: "freeAgency", label: "Free Agency" },
 ] as const;
 
 const HISTORY_TABS = [
@@ -38,8 +42,17 @@ const HISTORY_TABS = [
   { key: "recordbook", label: "Records" },
 ] as const;
 
-export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
+export function LockerRoomLayout({
+  children,
+  showPreviewLink,
+}: {
+  children: React.ReactNode;
+  showPreviewLink: boolean;
+}) {
   const navigation = useLockerRoomContextNavigation();
+  const { incomingTradeCount } = useIncomingTradeCount(
+    navigation.canAccessMarket,
+  );
   const normalizedView =
     navigation.selectedView === "overview" ? "roster" : navigation.selectedView;
   const isRoster = ROSTER_TABS.some(({ key }) => key === normalizedView);
@@ -51,7 +64,11 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
   const subTabs = isRoster
     ? ROSTER_TABS
     : isOpenMarket
-      ? OPEN_MARKET_TABS
+      ? OPEN_MARKET_TABS.filter(
+          ({ key }) =>
+            (key !== "waivers" && key !== "freeAgency") ||
+            key === navigation.marketView,
+        )
       : isHistory
         ? HISTORY_TABS
         : isDraft
@@ -66,8 +83,15 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
         className="border-b border-slate-200/90 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur"
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1 sm:px-3">
-          <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 rounded-lg bg-slate-100/90 p-0.5 lg:max-w-lg">
+          <div
+            className={cn(
+              "grid min-w-0 flex-1 gap-0.5 rounded-lg bg-slate-100/90 p-0.5 lg:max-w-lg",
+              navigation.canAccessMarket ? "grid-cols-4" : "grid-cols-3",
+            )}
+          >
             {SECTIONS.map(({ key, label, icon: Icon }) => {
+              if (key === "tradeBlock" && !navigation.canAccessMarket)
+                return null;
               const active =
                 key === "roster"
                   ? isRoster
@@ -96,7 +120,15 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                     )}
                     aria-hidden="true"
                   />
-                  <span className="truncate">{label}</span>
+                  <span className="whitespace-nowrap">{label}</span>
+                  {key === "tradeBlock" && incomingTradeCount > 0 && (
+                    <span
+                      aria-label={`${incomingTradeCount} incoming trade offers`}
+                      className="py-0.25 shrink-0 rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold leading-none text-white"
+                    >
+                      {incomingTradeCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -133,6 +165,14 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
                     )}
                   >
                     {label}
+                    {key === "makeTrade" && incomingTradeCount > 0 && (
+                      <span
+                        aria-label={`${incomingTradeCount} incoming trade offers`}
+                        className="py-0.25 ml-1 rounded-full bg-emerald-600 px-1.5 text-[10px] font-bold leading-none text-white"
+                      >
+                        {incomingTradeCount}
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -144,6 +184,32 @@ export function LockerRoomLayout({ children }: { children: React.ReactNode }) {
         <h1 id="locker-room-page-heading" className="sr-only">
           Team
         </h1>
+        {navigation.isReady &&
+          navigation.canAccessMarket &&
+          (normalizedView === "waivers" || normalizedView === "freeAgency") &&
+          (navigation.previewOffseason ? (
+            <div className="mb-2 flex items-center justify-between gap-2 border-b py-2 text-xs">
+              <span>
+                <strong>Offseason preview</strong> &middot; Projected UFAs.
+                Offers cannot be submitted.
+              </span>
+              <Link
+                className="shrink-0 underline"
+                href="/lockerroom?view=waivers"
+              >
+                Exit preview
+              </Link>
+            </div>
+          ) : (
+            showPreviewLink && (
+              <Link
+                className="inline-block py-2 text-xs underline"
+                href="/lockerroom?view=freeAgency&preview=offseason"
+              >
+                Preview offseason
+              </Link>
+            )
+          ))}
         {navigation.isReady ? children : <LockerRoomSkeleton />}
       </main>
     </div>

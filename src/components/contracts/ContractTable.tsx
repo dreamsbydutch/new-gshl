@@ -20,6 +20,7 @@
  */
 
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
+import { PlayerTradeBlockBadge } from "@gshl-components/player/PlayerTradeBlockBadge";
 import { useMemo } from "react";
 import { CompactPlayerName } from "@gshl-components/player/CompactPlayerName";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
@@ -237,9 +238,12 @@ const PlayerContractRow = ({
         scope="row"
         className={`sticky left-0 z-20 w-28 min-w-28 max-w-28 whitespace-nowrap border-b border-t border-gray-300 text-center text-xs font-normal lg:w-32 lg:min-w-32 lg:max-w-32 ${stickyCellPadding} ${isGhost ? "bg-gray-100" : "bg-gray-50"}`}
       >
-        <PlayerProfileTrigger playerId={player.id} name={player.fullName}>
-          <CompactPlayerName name={player.fullName} />
-        </PlayerProfileTrigger>
+        <span className="flex min-w-0 items-center justify-center gap-1">
+          <PlayerProfileTrigger playerId={player.id} name={player.fullName}>
+            <CompactPlayerName name={player.fullName} />
+          </PlayerProfileTrigger>
+          <PlayerTradeBlockBadge playerId={player.id} />
+        </span>
         {note ? (
           <span className="block text-[9px] font-normal text-slate-500">
             {note}

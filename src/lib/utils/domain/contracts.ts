@@ -29,15 +29,22 @@ type ContractComparableValue = Date | number | string | null | undefined;
 
 type ReservedCapBySeason = ReadonlyMap<string, number>;
 
-export function transferableContractKind(contract: {
-  contractType: string | readonly string[];
-  expiryStatus?: string | null;
-}) {
+export function isBuyoutContract(
+  contract: Pick<Contract, "contractType" | "expiryStatus">,
+): boolean {
+  if (contract.expiryStatus === ContractStatus.BUYOUT) return true;
+  const types = Array.isArray(contract.contractType)
+    ? contract.contractType
+    : [contract.contractType];
+  return types.some((t) => String(t).trim().toUpperCase() === "BUYOUT");
+}
+
+export function transferableContractKind(
+  contract: Parameters<typeof isPlayingContract>[0],
+) {
   return (
-    ["STANDARD", "EXTENSION"].includes(String(contract.contractType)) &&
-    !["Buyout", "Trade", "Retired", "Injured"].includes(
-      contract.expiryStatus ?? "",
-    )
+    contract.expiryStatus !== ContractStatus.TRADE &&
+    isPlayingContract(contract)
   );
 }
 
@@ -209,11 +216,23 @@ export function checkContractCapSpace(options: {
   salaryCap?: number;
   reservedCapBySeasonId?: ReservedCapBySeason;
 }): ContractCapCheck {
+  const limit = contractCapLimit(options);
+  return {
+    ...limit,
+    requiredSalary: options.contractSalary,
+    affordable:
+      limit.coveredSeasonIds.length === options.contractLength &&
+      options.contractSalary <= limit.availableCapSpace,
+  };
+}
+
+export function contractCapLimit(
+  options: Omit<Parameters<typeof checkContractCapSpace>[0], "contractSalary">,
+) {
   const {
     ownerId,
     signingSeasonId,
     contractLength,
-    contractSalary,
     contracts,
     seasons,
     salaryCap = SALARY_CAP,
@@ -251,32 +270,28 @@ export function checkContractCapSpace(options: {
   }
 
   return {
-    affordable:
-      coveredSeasonIds.length === contractLength &&
-      contractSalary <= availableCapSpace,
     coveredSeasonIds,
     limitingSeasonId,
     availableCapSpace,
-    requiredSalary: contractSalary,
   };
 }
 
 /** Identifies contracts that represent a player occupying a roster spot. */
-export function isPlayingContract(
-  contract: Pick<Contract, "contractType" | "expiryStatus">,
-): boolean {
+export function isPlayingContract(contract: {
+  contractType: string | readonly string[];
+  expiryStatus?: string | null;
+}): boolean {
   if (NON_PLAYING_CONTRACT_STATUSES.has(String(contract.expiryStatus))) {
     return false;
   }
 
   const types = Array.isArray(contract.contractType)
-    ? contract.contractType.map(String)
-    : [String(contract.contractType)];
-  return types.some(
-    (type) =>
-      type === String(ContractType.STANDARD) ||
-      type === String(ContractType.EXTENSION),
-  );
+    ? contract.contractType
+    : [contract.contractType];
+  return types.some((value) => {
+    const type = String(value).trim().toUpperCase();
+    return type === ContractType.STANDARD || type === ContractType.EXTENSION;
+  });
 }
 
 /** Checks whether a prior playing contract covers the new signing season. */

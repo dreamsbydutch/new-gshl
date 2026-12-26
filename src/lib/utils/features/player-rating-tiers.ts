@@ -1,9 +1,34 @@
 export const RATING_RANGES = [
-  { range: "Superstar", class: "bg-emerald-400", subtle: "bg-emerald-400/25" },
-  { range: "Star", class: "bg-emerald-200", subtle: "bg-emerald-200/25" },
-  { range: "Starter", class: "bg-yellow-200", subtle: "bg-yellow-200/25" },
-  { range: "Bench", class: "bg-orange-200", subtle: "bg-orange-200/25" },
-  { range: "Waivers", class: "bg-rose-200", subtle: "bg-rose-200/25" },
+  {
+    range: "Superstar",
+    class: "bg-emerald-400",
+    subtle: "bg-emerald-400/25",
+    accent: "border-emerald-500",
+  },
+  {
+    range: "Star",
+    class: "bg-emerald-200",
+    subtle: "bg-emerald-200/25",
+    accent: "border-emerald-400",
+  },
+  {
+    range: "Starter",
+    class: "bg-yellow-200",
+    subtle: "bg-yellow-200/25",
+    accent: "border-yellow-400",
+  },
+  {
+    range: "Bench",
+    class: "bg-orange-200",
+    subtle: "bg-orange-200/25",
+    accent: "border-orange-400",
+  },
+  {
+    range: "Waivers",
+    class: "bg-rose-200",
+    subtle: "bg-rose-200/25",
+    accent: "border-rose-400",
+  },
 ] as const;
 
 const perTeam = {
@@ -18,7 +43,15 @@ export function playerRatingTier(
   pool: Pool = "overall",
   teams = 14,
 ) {
-  if (rank == null || !Number.isInteger(rank) || rank < 1) return undefined;
+  if (
+    rank == null ||
+    !Number.isInteger(rank) ||
+    rank < 1 ||
+    !Number.isFinite(teams) ||
+    teams <= 0
+  ) {
+    return undefined;
+  }
   let cumulative = 0;
   for (let i = 0; i < perTeam.F.length; i++) {
     cumulative +=

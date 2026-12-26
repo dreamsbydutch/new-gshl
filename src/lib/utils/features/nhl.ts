@@ -22,16 +22,20 @@ export function countGshlPlayersByNhlTeam(
 export const NHL_STANDINGS_REFRESH_SECONDS = 24 * 60 * 60;
 export const NHL_SCHEDULE_REFRESH_SECONDS = 15 * 60;
 
+/** NHL season IDs roll over on July 1 of the league calendar. */
+export function nhlSeasonForDay(day: Date) {
+  const end = day.getUTCFullYear() + (day.getUTCMonth() >= 6 ? 1 : 0);
+  return (end - 1) * 10000 + end;
+}
+
 export function getNHLHomeScheduleDays(now: Date) {
   const today = leagueDay(now);
   return (["Yesterday", "Today", "Tomorrow"] as const).map((label, index) => {
     const day = new Date(Date.parse(today) + (index - 1) * 86400000);
-    const year = day.getUTCFullYear();
-    const endingYear = year + (day.getUTCMonth() >= 6 ? 1 : 0);
     return {
       label,
       date: day.toISOString().slice(0, 10),
-      seasonId: (endingYear - 1) * 10000 + endingYear,
+      seasonId: nhlSeasonForDay(day),
       dateLabel: new Intl.DateTimeFormat("en-US", {
         weekday: "short",
         month: "short",

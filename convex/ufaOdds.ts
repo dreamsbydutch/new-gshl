@@ -1,3 +1,4 @@
+import { readMarketRows } from "./lib/marketPlayer";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { DatabaseReader } from "./_generated/server";
 
@@ -92,7 +93,7 @@ export async function loadUfaOddsData(
     }
   }
 
-  const [contractPages, teams, franchises, matchups, teamAwards] =
+  const [contractPages, teams, franchises, matchups, teamAwards, players] =
     await Promise.all([
       Promise.all(
         [...pendingOwners.values()].map((ownerId) =>
@@ -106,20 +107,10 @@ export async function loadUfaOddsData(
       db.query("franchises").collect(),
       collectMatchupsBySeason(db, orderedSeasons),
       collectTeamAwardsBySeason(db, orderedSeasons),
+      // Percentiles must use the same league population for one group or many.
+      readMarketRows(db.query("players"), "UFA rating population"),
     ]);
   const contracts = contractPages.flat();
-  const referencedPlayerIds = new Map<string, Id<"players">>();
-  for (const group of groups) {
-    referencedPlayerIds.set(String(group.playerId), group.playerId);
-  }
-  for (const contract of contracts) {
-    referencedPlayerIds.set(String(contract.playerId), contract.playerId);
-  }
-  const players = (
-    await Promise.all(
-      [...referencedPlayerIds.values()].map((playerId) => db.get(playerId)),
-    )
-  ).filter((player): player is Doc<"players"> => player !== null);
   const playerById = new Map<string, Doc<"players">>(
     players.map((player) => [String(player._id), player]),
   );

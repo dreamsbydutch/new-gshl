@@ -29,9 +29,9 @@ const player = {
   fullName: "Example Player",
   firstName: "Example",
   lastName: "Player",
-  nhlPos: ["C"],
+  nhlPos: ["C" as const],
   posGroup: "F" as const,
-  nhlTeam: ["MTL"],
+  nhlTeam: "MTL",
   gshlTeamId: "new-team",
 };
 
@@ -41,7 +41,7 @@ void test("upcoming table groups use lineup positions even when bench and injure
     teams,
     days: [],
     allowCurrentRoster: true,
-    players: ["BN", "C", "IR", "IR+", "IRplus", "NA", "G", null].map(
+    players: (["BN", "C", "IR", "IR+", "IRplus", "NA", "G", null] as const).map(
       (position, index) => ({
         ...player,
         id: String(index),
@@ -82,7 +82,7 @@ void test("recorded starters keep a historical label and empty table groups are 
         gshlTeamId: "old-team",
         date: game.gameDate,
         dailyPos: "C",
-        nhlTeam: ["TOR"],
+        nhlTeam: "TOR",
       },
     ],
   });
@@ -104,7 +104,7 @@ void test("NHL matchup uses game-day GSHL team and position instead of current o
         gshlTeamId: "old-team",
         date: "2026-01-05",
         dailyPos: "C",
-        nhlTeam: ["TOR"],
+        nhlTeam: "TOR",
       },
     ],
     allowCurrentRoster: false,
@@ -130,8 +130,8 @@ void test("bench status is retained and free agents never appear", () => {
         playerId: "p1",
         gshlTeamId: "old-team",
         date: "2026-01-05",
-        dailyPos: "BN",
-        nhlTeam: ["TOR"],
+        dailyPos: "BN" as const,
+        nhlTeam: "TOR",
       },
     ],
     allowCurrentRoster: true,
@@ -173,7 +173,7 @@ void test("records from another day cannot supply the GSHL lineup", () => {
         gshlTeamId: "old-team",
         date: "2026-01-04",
         dailyPos: "C",
-        nhlTeam: ["TOR"],
+        nhlTeam: "TOR",
       },
     ],
     allowCurrentRoster: true,
@@ -185,7 +185,7 @@ void test("current lineup is only a plan, never proof of a start", () => {
   const rows = buildNHLMatchupPlayers({
     game,
     teams,
-    players: [{ ...player, lineupPos: "C" }],
+    players: [{ ...player, lineupPos: "C" as const }],
     days: [],
     allowCurrentRoster: true,
   });
@@ -197,14 +197,14 @@ void test("an existing day record never borrows missing ownership or position fr
   const input = {
     game,
     teams,
-    players: [{ ...player, lineupPos: "C" }],
+    players: [{ ...player, lineupPos: "C" as const }],
     days: [
       {
         playerId: "p1",
         date: game.gameDate,
         gshlTeamId: null,
         dailyPos: null,
-        nhlTeam: ["TOR"],
+        nhlTeam: "TOR",
       },
     ],
     allowCurrentRoster: true,
