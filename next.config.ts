@@ -16,11 +16,13 @@ const config: NextConfig = {
     optimizePackageImports: ["lucide-react", "recharts"],
   },
   images: {
+    // Serve originals directly to avoid Vercel image transformations.
+    unoptimized: true,
     remotePatterns: [
       { protocol: "https", hostname: "qzcw4d2n1l.ufs.sh" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
-    ], // replace with your image domain(s)
+    ],
   },
   webpack: (
     webpackConfig: { resolve?: { fallback?: Record<string, boolean> } },

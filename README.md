@@ -69,6 +69,10 @@ through `convex/frontend.ts`; atomic workflows such as draft, UFA, and weekly
 editions live in focused Convex modules. The official league rules are
 `src/content/rulebook.ts` and render at `/rulebook`.
 
+Next.js serves original image URLs directly to avoid Vercel image transformations.
+Compress logos and icons before adding them to `public/` because display dimensions
+do not reduce download size.
+
 ## Development expectations
 
 Production builds run cached runtime-source lint before compilation, keeping
