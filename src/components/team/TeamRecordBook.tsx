@@ -496,7 +496,10 @@ function PlayerHistoryTable({
                   playerId={row.playerId}
                   name={row.playerName}
                 >
-                  <CompactPlayerName name={row.playerName} />
+                  <CompactPlayerName
+                    name={row.playerName}
+                    className="max-w-24 text-left lg:max-w-none"
+                  />
                 </PlayerProfileTrigger>
               </th>
               {hasSeasonColumn ? (
