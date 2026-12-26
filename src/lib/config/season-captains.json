@@ -1,0 +1,990 @@
+{
+  "ms755c3nyve3mfx347yjhrj2ts8an4te": {
+    "id": "m578aa2s2w613vw96nayq0qn1h8an4zc",
+    "fullName": "Sidney Crosby",
+    "role": "C"
+  },
+  "ms705fxxdj124w567vywvs5g358amhsk": {
+    "id": "m57b65wt5q1c0nprbr38vys0gn8anexj",
+    "fullName": "Shea Weber",
+    "role": "C"
+  },
+  "ms7405qse6150frc9q9daq005h8amhx7": {
+    "id": "m577djxwcnm5acyferjqznzht58anfav",
+    "fullName": "Max Pacioretty",
+    "role": "A"
+  },
+  "ms7attvxx61p0jbmb8m88xsc318ankb1": {
+    "id": "m578q9f5cx44nvg46dv25ze28x8anejg",
+    "fullName": "Jamie Benn",
+    "role": "C"
+  },
+  "ms749c9e9h89g49j1dpqftr5zh8amrwk": {
+    "id": "m574501by3eer34vjceswaxwvh8amhp5",
+    "fullName": "Nicklas Backstrom",
+    "role": "A"
+  },
+  "ms723s3c1ymb6me58b5mw9918d8angtt": {
+    "id": "m572sj7rtpf3g2y9c3xxkqhwz98an70s",
+    "fullName": "Andrew Ladd",
+    "role": "C"
+  },
+  "ms7229cxn1kdwssdd3fvy8z1th8ambzc": {
+    "id": "m57cqx3nrex7x557tedj1sdjs18amg0a",
+    "fullName": "David Backes",
+    "role": "C"
+  },
+  "ms7e7e6h8t6qebpajga31y3fg58amq0t": {
+    "id": "m5743225v9bn3rd092xs0dddzd8amtge",
+    "fullName": "Jarome Iginla",
+    "role": "A"
+  },
+  "ms70x2n8vy94ezvef1sa6zrpgh8amyb5": {
+    "id": "m574ms3td9rexfvgnzj6cwtd1x8anm7c",
+    "fullName": "Steven Stamkos",
+    "role": "C"
+  },
+  "ms779j0mr2r13mdgxbqzy8x8cx8amjn0": {
+    "id": "m570fr8skgg21051gakydwjewx8am7f8",
+    "fullName": "Alex Ovechkin",
+    "role": "C"
+  },
+  "ms79n9gxq7fhwsz9n6za5ptz9n8anray": {
+    "id": "m57bvp8hpqbfm2est0qx0dsctd8anz0p",
+    "fullName": "Claude Giroux",
+    "role": "C"
+  },
+  "ms70bdtyvhz8dv2jhte0j2tmxh8an93p": {
+    "id": "m57cytd7dwcn8cx3kjkdfwyzvn8amgkd",
+    "fullName": "Ryan Getzlaf",
+    "role": "C"
+  },
+  "ms7dafrbaa69x24bc7430pfwtn8am7t2": {
+    "id": "m57fstms7heaxg7t87g1mtz20h8anx1d",
+    "fullName": "Henrik Zetterberg",
+    "role": "C"
+  },
+  "ms7b4mbzd5qr1na65d1s1yjtbh8an4dh": {
+    "id": "m57cqx3nrex7x557tedj1sdjs18amg0a",
+    "fullName": "David Backes",
+    "role": "C"
+  },
+  "ms76eyrfm66ntk391b8vg0my5n8amzvc": {
+    "id": "m574f66zyn9nb98ykv74tsy3418am2mz",
+    "fullName": "Jonathan Toews",
+    "role": "C"
+  },
+  "ms7ev9snc6y95dc5megxfgdznx8antnw": {
+    "id": "m57bvp8hpqbfm2est0qx0dsctd8anz0p",
+    "fullName": "Claude Giroux",
+    "role": "C"
+  },
+  "ms7869zqkss7qdnzz8yy40wng58anga6": {
+    "id": "m572sj7rtpf3g2y9c3xxkqhwz98an70s",
+    "fullName": "Andrew Ladd",
+    "role": "C"
+  },
+  "ms71qxn714hddyvh5bsrqe85vx8amp7b": {
+    "id": "m57byxwgn7v67m1gy74sh54q1s8amf62",
+    "fullName": "Erik Karlsson",
+    "role": "C"
+  },
+  "ms72zqjgtjc9q1evmvj3mr9wp98anhcv": {
+    "id": "m57be431121v4zzaegcvchcxhh8amt6y",
+    "fullName": "Dustin Brown",
+    "role": "C"
+  },
+  "ms7d014nvn67r8tdgd7r0jgzj98anecv": {
+    "id": "m578q9f5cx44nvg46dv25ze28x8anejg",
+    "fullName": "Jamie Benn",
+    "role": "C"
+  },
+  "ms78hwmrshdq8ajh6r0s0p7y1d8amfh3": {
+    "id": "m5728k7mpdeec6p7cxhbbq81ch8anry7",
+    "fullName": "Duncan Keith",
+    "role": "A"
+  },
+  "ms76h5n9nj22drrff1vhcwm96n8am4h1": {
+    "id": "m57e9j2vsseapaqxn4rwyb162h8anywd",
+    "fullName": "Patrice Bergeron",
+    "role": "A"
+  },
+  "ms7dhtacp1yy5f2dec3vq45k7d8anhkt": {
+    "id": "m57b65wt5q1c0nprbr38vys0gn8anexj",
+    "fullName": "Shea Weber",
+    "role": "C"
+  },
+  "ms76w75kg5n6vwb53m6fgf10nx8am1b2": {
+    "id": "m574ms3td9rexfvgnzj6cwtd1x8anm7c",
+    "fullName": "Steven Stamkos",
+    "role": "C"
+  },
+  "ms722bz7rx5ndzd1g3k1bq4e158am6et": {
+    "id": "m570fr8skgg21051gakydwjewx8am7f8",
+    "fullName": "Alex Ovechkin",
+    "role": "C"
+  },
+  "ms7enx3t3gkvn8p8fa388hrx258an9qj": {
+    "id": "m579f56hc5mj71qdhsd616hrg98anred",
+    "fullName": "Daniel Sedin",
+    "role": "A"
+  },
+  "ms71h0sa4pte6km8b43e8yqd6s8am9c5": {
+    "id": "m573a6djwvt6xdr28p9z6gvtes8ant6n",
+    "fullName": "Victor Hedman"
+  },
+  "ms73z6c2700p6pws53e458vjrx8anyjq": {
+    "id": "m577djxwcnm5acyferjqznzht58anfav",
+    "fullName": "Max Pacioretty",
+    "role": "C"
+  },
+  "ms7fbvpbas53by0k7hsv5rt77x8amhkh": {
+    "id": "m571h56f5aks99q2w031tffbfd8anxse",
+    "fullName": "T.J. Oshie"
+  },
+  "ms7fhdbgwfwr6waj0amdbhrddx8anvw9": {
+    "id": "m57f55jxq02fw3mnwf6wjva7598an0h9",
+    "fullName": "Kyle Okposo",
+    "role": "A"
+  },
+  "ms7dazbj08xx1ahx1fc832f14x8an6w6": {
+    "id": "m573xnpajfs5z1sdkz794mwj298amn92",
+    "fullName": "Roman Josi",
+    "role": "A"
+  },
+  "ms7e0tspd4p5s3t362c4qvgpjd8anq68": {
+    "id": "m57byxwgn7v67m1gy74sh54q1s8amf62",
+    "fullName": "Erik Karlsson",
+    "role": "C"
+  },
+  "ms7cnqns9pkws4h11cer48r4758ank6v": {
+    "id": "m5742hwpc5vq4zz5zcs39fc4v98amcay",
+    "fullName": "John Klingberg"
+  },
+  "ms740a1529h24re22bms6kv5ed8antff": {
+    "id": "m577165wez472sp39q3he26v2d8an9t7",
+    "fullName": "Vladimir Tarasenko",
+    "role": "A"
+  },
+  "ms74t1gsf4kyfj3efpsqm8nwrn8ams6j": {
+    "id": "m57dh1g4js0ct0gfr8pmxcb5rh8am5pr",
+    "fullName": "Joe Pavelski",
+    "role": "C"
+  },
+  "ms7fnmgkdk8kvx2yysj8j3xc6h8amtrj": {
+    "id": "m570fr8skgg21051gakydwjewx8am7f8",
+    "fullName": "Alex Ovechkin",
+    "role": "C"
+  },
+  "ms7azbtyccrz95zbhecj8sbtyd8ankma": {
+    "id": "m578aa2s2w613vw96nayq0qn1h8an4zc",
+    "fullName": "Sidney Crosby",
+    "role": "C"
+  },
+  "ms7ejq6xpgvpqbaqnzqc2hn1nx8amqnz": {
+    "id": "m57f8enbnwbxtqrt6pnvbj8zv18amcv4",
+    "fullName": "John Tavares",
+    "role": "C"
+  },
+  "ms73a8k3gqxqqfrgxfszfhe24n8anwy7": {
+    "id": "m57bptmjsdah5gkygf3dbv27a98andfd",
+    "fullName": "Filip Forsberg"
+  },
+  "ms7br798gcx2t7zs73ywmv9jxs8amz96": {
+    "id": "m57cytd7dwcn8cx3kjkdfwyzvn8amgkd",
+    "fullName": "Ryan Getzlaf",
+    "role": "C"
+  },
+  "ms78wq02cs3v9a33z4w8m9wtp18amwmm": {
+    "id": "m57cr082t2ayh2jy4xjem4zmzn8amsm1",
+    "fullName": "Anze Kopitar",
+    "role": "C"
+  },
+  "ms7a231b9r0wspdfx9bzrfx1wd8amtda": {
+    "id": "m57efeqe652x75hda6j90qymzs8ameq8",
+    "fullName": "Blake Wheeler",
+    "role": "C"
+  },
+  "ms72m9q9nn7hkq921nd36kn8458anv5s": {
+    "id": "m572s8jqxhydfkcbb6snjad9md8amzyn",
+    "fullName": "Kyle Turris",
+    "role": "A"
+  },
+  "ms7esyr319h77pwh12j7m5pttx8am438": {
+    "id": "m57b65wt5q1c0nprbr38vys0gn8anexj",
+    "fullName": "Shea Weber",
+    "role": "A"
+  },
+  "ms7fzxascy8ntdc6j040t5q7bd8amj1w": {
+    "id": "m573am1phgp7mkpcdc3xq568sd8ams3g",
+    "fullName": "Darnell Nurse"
+  },
+  "ms7c2gnd46r7gnf0enqkymb9318am4bv": {
+    "id": "m57ea072dmaggf9vms49hpmfr18amr9y",
+    "fullName": "Derek Stepan",
+    "role": "A"
+  },
+  "ms75c8yrf7b873sha8zefv7hj18and9t": {
+    "id": "m570fbwryj5jqy7r100ba3xd6d8amz8a",
+    "fullName": "Aleksander Barkov",
+    "role": "A"
+  },
+  "ms7fkvq49jh4rxp8r6ppmejran8anw1t": {
+    "id": "m577aw1f2xz5z1c4j9qh7tvc4h8an2fr",
+    "fullName": "Mikko Koivu",
+    "role": "C"
+  },
+  "ms70vkdxk4e2smz2mvx36ce80s8anven": {
+    "id": "m572maa8xfcvj2bh1y3yk3c4ys8am0bm",
+    "fullName": "Dion Phaneuf",
+    "role": "A"
+  },
+  "ms7b2a7m4tmbb12m1f0vd7vtgn8amdga": {
+    "id": "m571np4s8bsxqaavnj8d5wch0n8am7d8",
+    "fullName": "Nathan MacKinnon",
+    "role": "A"
+  },
+  "ms70c70jbqrvmz6gyz0nb7kgr18ammb2": {
+    "id": "m57dbpt10chnkctc6edr6pc4ex8anzey",
+    "fullName": "Jordan Staal",
+    "role": "C"
+  },
+  "ms7czvc7ff9kdergftbkw3fard8an3b3": {
+    "id": "m570fr8skgg21051gakydwjewx8am7f8",
+    "fullName": "Alex Ovechkin",
+    "role": "C"
+  },
+  "ms7bbtyx5cjb00rgtxd1wrq8v18anvk0": {
+    "id": "m5782ceb31xe2qn7v6x4b959718amezn",
+    "fullName": "Keith Yandle",
+    "role": "A"
+  },
+  "ms77mm2t7bs4qmvkryh47hak958anq34": {
+    "id": "m57aaf694csq4mgaqn50jkxcns8amw54",
+    "fullName": "Matt Niskanen"
+  },
+  "ms7e5wtb5qshq7fmhdp5kxct7n8anxkh": {
+    "id": "m572059d35kyt7w3wafwqq44bx8ams9r",
+    "fullName": "Morgan Rielly",
+    "role": "A"
+  },
+  "ms7cjg2b6satfyvhm1jc1v5w718an15c": {
+    "id": "m574ms3td9rexfvgnzj6cwtd1x8anm7c",
+    "fullName": "Steven Stamkos",
+    "role": "C"
+  },
+  "ms7cbxv443m56r543543p4nqn98amz2g": {
+    "id": "m57d6srze0kzpn42tar7hevzhd8amtag",
+    "fullName": "Mark Giordano",
+    "role": "C"
+  },
+  "ms73bk483am53d52x8b7mwb7ks8anm5g": {
+    "id": "m57bj151k3xmd0srkcanv070vn8am998",
+    "fullName": "Connor McDavid",
+    "role": "C"
+  },
+  "ms7eft0kfgapmj8xbbwc87n6898amk8f": {
+    "id": "m5749j8gpnwbnh4jeyx9dkvka58an7b6",
+    "fullName": "Nick Foligno",
+    "role": "C"
+  },
+  "ms7f9n1j83t4bxyjfh62ajb3jn8amp65": {
+    "id": "m57dh1g4js0ct0gfr8pmxcb5rh8am5pr",
+    "fullName": "Joe Pavelski",
+    "role": "C"
+  },
+  "ms7f757ezed6174a2y6t4wx9s18ana57": {
+    "id": "m571np4s8bsxqaavnj8d5wch0n8am7d8",
+    "fullName": "Nathan MacKinnon",
+    "role": "A"
+  },
+  "ms7514dcrfqaqbmsth91syc76x8am5y4": {
+    "id": "m57b5xeqjs2sjhbk1en1wqt1g58an1t5",
+    "fullName": "Nikolaj Ehlers"
+  },
+  "ms72bfqcf7y294d59qzqsg8wfn8anbkb": {
+    "id": "m5728k7mpdeec6p7cxhbbq81ch8anry7",
+    "fullName": "Duncan Keith",
+    "role": "A"
+  },
+  "ms70gwegkagp2hpztkds8emwns8anfvg": {
+    "id": "m574ms3td9rexfvgnzj6cwtd1x8anm7c",
+    "fullName": "Steven Stamkos",
+    "role": "C"
+  },
+  "ms77n87rzmghbhqnptnkms50z58an1kh": {
+    "id": "m575pj3rvv3na7k34azys53vwd8amfkm",
+    "fullName": "Kyle Palmieri"
+  },
+  "ms7b7t0xjpx977s1cjcby2g7298am9p1": {
+    "id": "m57dh1g4js0ct0gfr8pmxcb5rh8am5pr",
+    "fullName": "Joe Pavelski",
+    "role": "C"
+  },
+  "ms77359twq1gxcxzrd04b0mhm98ammts": {
+    "id": "m574k9fpcm64cd0vsf5q35b43d8anvkw",
+    "fullName": "J.T. Miller"
+  },
+  "ms7bp6dsm86sbbs9m0cvbsk3rd8am49d": {
+    "id": "m570n3c29hamkas4nwn1mgsnw18am1nk",
+    "fullName": "Chris Kreider",
+    "role": "A"
+  },
+  "ms71cmr5aep4jwq6ebbqf520th8ams1p": {
+    "id": "m576fdtyk5a5405yb7e6gq493n8am0c3",
+    "fullName": "Jack Eichel",
+    "role": "C"
+  },
+  "ms741erase8zyw8dhpnd225ngh8am58g": {
+    "id": "m5775k39k4tyxrx1zjkc589fc98amsmv",
+    "fullName": "Anders Lee",
+    "role": "C"
+  },
+  "ms70jf3b9328wyc5ejjyxsf6xx8anxr0": {
+    "id": "m5761ybw978cph0rh19e4fx4sd8amt6d",
+    "fullName": "Kris Letang",
+    "role": "A"
+  },
+  "ms722w79xe2sre3hx0jzte7n4x8amyrw": {
+    "id": "m577zht4b985wjwq5trcqvxpc18am2ts",
+    "fullName": "Ryan Johansen"
+  },
+  "ms7epp5f9fbgt67jqz1qsg8x9h8amge4": {
+    "id": "m57d6srze0kzpn42tar7hevzhd8amtag",
+    "fullName": "Mark Giordano",
+    "role": "C"
+  },
+  "ms7bacq0prtxm5fkd9qbt8bymn8ampv3": {
+    "id": "m572zg5yq4t1xxx6mzx7cp67gs8anyhh",
+    "fullName": "Bo Horvat",
+    "role": "A"
+  },
+  "ms7fqqeencj860kwx1rt4f0ar18ams9j": {
+    "id": "m570fr8skgg21051gakydwjewx8am7f8",
+    "fullName": "Alex Ovechkin",
+    "role": "C"
+  },
+  "ms74803pwk5f8m1yznzv4pxppn8ank7s": {
+    "id": "m57f50ka2bgfn9cd2jp1pxsf8x8anbdx",
+    "fullName": "Matthew Tkachuk",
+    "role": "A"
+  },
+  "ms78wp8kd52vsnd9tzsr8hv1mn8amtvr": {
+    "id": "m57cr082t2ayh2jy4xjem4zmzn8amsm1",
+    "fullName": "Anze Kopitar",
+    "role": "C"
+  },
+  "ms7cwpy6yc454spz6ewjsnne518amcta": {
+    "id": "m5782ceb31xe2qn7v6x4b959718amezn",
+    "fullName": "Keith Yandle",
+    "role": "A"
+  },
+  "ms787rrk3etw18egjakk65qet18ana29": {
+    "id": "m573xnpajfs5z1sdkz794mwj298amn92",
+    "fullName": "Roman Josi",
+    "role": "C"
+  },
+  "ms7601h58ybbkv74ejr502tq458annmw": {
+    "id": "m57ftcrms6fxvs4bmy7sjgrr8h8amkym",
+    "fullName": "Mike Hoffman"
+  },
+  "ms7eex3kfw1j0ptpbnp0m7ddw98an3hr": {
+    "id": "m570fbwryj5jqy7r100ba3xd6d8amz8a",
+    "fullName": "Aleksander Barkov",
+    "role": "C"
+  },
+  "ms70zrdchdzt5ph3ssybq43zas8an7b7": {
+    "id": "m571xs45xs9nst1jybbq7r13p98am61h",
+    "fullName": "Seth Jones",
+    "role": "A"
+  },
+  "ms7brzrrevh760xka6gyeb3kvh8am5ha": {
+    "id": "m57ee3x22v9aax0ke7hqm5wzjx8anc44",
+    "fullName": "Auston Matthews",
+    "role": "A"
+  },
+  "ms7aknspcm9p4q9axw5btjpcj58amrgs": {
+    "id": "m573am1phgp7mkpcdc3xq568sd8ams3g",
+    "fullName": "Darnell Nurse",
+    "role": "A"
+  },
+  "ms73vhvrk6cv45kk3b3pngzva18amc0k": {
+    "id": "m573a6djwvt6xdr28p9z6gvtes8ant6n",
+    "fullName": "Victor Hedman",
+    "role": "A"
+  },
+  "ms7b55xxxvx4vnjd317k3v1jxd8anven": {
+    "id": "m577zafdd5aw4qeh9atbgrp77n8anj42",
+    "fullName": "Leon Draisaitl",
+    "role": "A"
+  },
+  "ms79rr2fcx3t3z914wygsf3hed8andjf": {
+    "id": "m571np4s8bsxqaavnj8d5wch0n8am7d8",
+    "fullName": "Nathan MacKinnon",
+    "role": "A"
+  },
+  "ms76dmx7rhpx8fjcxz3h5a52y18amqsw": {
+    "id": "m579j07ve27nfpypv0260dagjn8anpkd",
+    "fullName": "Josh Bailey",
+    "role": "A"
+  },
+  "ms7e117gczqc9ng21ep5szhvq18amdvv": {
+    "id": "m576fdtyk5a5405yb7e6gq493n8am0c3",
+    "fullName": "Jack Eichel",
+    "role": "C"
+  },
+  "ms79pyhpec2mt37vzznn7bxpfh8am8x9": {
+    "id": "m576k7wc6a41xrhznne45gtces8amhkb",
+    "fullName": "Ryan Nugent-Hopkins",
+    "role": "A"
+  },
+  "ms7597fwq5b7g74e1fwme3bq5d8am1ks": {
+    "id": "m5742413v7y68mvd7c4vw2btnx8an2mn",
+    "fullName": "Reilly Smith",
+    "role": "A"
+  },
+  "ms79g2rdh7wgr5be546wpnd5bx8am2ck": {
+    "id": "m57a43x0a2pqbna2s8yj1m22558am9dg",
+    "fullName": "Jake Muzzin"
+  },
+  "ms70szzhbb9hwjq07aft4rcb018anhmd": {
+    "id": "m57ee3x22v9aax0ke7hqm5wzjx8anc44",
+    "fullName": "Auston Matthews",
+    "role": "A"
+  },
+  "ms76f74wmyzct6sbxdd4atab398amqfp": {
+    "id": "m570fbwryj5jqy7r100ba3xd6d8amz8a",
+    "fullName": "Aleksander Barkov",
+    "role": "C"
+  },
+  "ms7ajbk3mwz9nd3sztfh61yh458amzcz": {
+    "id": "m57cr082t2ayh2jy4xjem4zmzn8amsm1",
+    "fullName": "Anze Kopitar",
+    "role": "C"
+  },
+  "ms76q1c6arqhbr2tn95e7xkhx98amr2e": {
+    "id": "m57e9j2vsseapaqxn4rwyb162h8anywd",
+    "fullName": "Patrice Bergeron",
+    "role": "C"
+  },
+  "ms7fm8kjdzcykz4szec1ywe4px8anr1d": {
+    "id": "m572zg5yq4t1xxx6mzx7cp67gs8anyhh",
+    "fullName": "Bo Horvat",
+    "role": "C"
+  },
+  "ms77hr99ng6h994eaa9xsgxtbd8am21g": {
+    "id": "m57bj151k3xmd0srkcanv070vn8am998",
+    "fullName": "Connor McDavid",
+    "role": "C"
+  },
+  "ms787p1z3npqfaebkshvrms0w98am3xf": {
+    "id": "m5742hwpc5vq4zz5zcs39fc4v98amcay",
+    "fullName": "John Klingberg",
+    "role": "A"
+  },
+  "ms7dymx2bkab6kyrny2de96fs58an4hh": {
+    "id": "m577eb2jpja9jkftqbc5rpyn8h8amt44",
+    "fullName": "Brad Marchand",
+    "role": "A"
+  },
+  "ms790wz5nqyyjdyadfvq4p1jn18amw4c": {
+    "id": "m579sa806ypf3b0kce6kmgbjtn8amwz5",
+    "fullName": "Sebastian Aho",
+    "role": "A"
+  },
+  "ms797tmbfz52fbw5tf7qgke2qn8an04g": {
+    "id": "m57aghpkfmvv5ajdd2kyn9fmvd8amx61",
+    "fullName": "Patrick Kane",
+    "role": "A"
+  },
+  "ms7bdkdt8gfwje5mpmy7xb7rts8amb60": {
+    "id": "m57e9nwqt5dkvdn94rewwc3gyx8anayp",
+    "fullName": "Mikko Rantanen",
+    "role": "A"
+  },
+  "ms78bjrycyphdvatbdptjeep9h8an6em": {
+    "id": "m570d486pg62e0njtkxjvm79nx8an180",
+    "fullName": "Logan Couture",
+    "role": "C"
+  },
+  "ms780ed3hk5rd461e6zwcb92es8amcv0": {
+    "id": "m57e32k2bdg9r9f6ktvb9cjb6s8ammrh",
+    "fullName": "Gabriel Landeskog",
+    "role": "C"
+  },
+  "ms7c18p1errhab3jwew7ee6tdn8anz6c": {
+    "id": "m571np4s8bsxqaavnj8d5wch0n8am7d8",
+    "fullName": "Nathan MacKinnon",
+    "role": "A"
+  },
+  "ms76dm5h3w0z3sjbmjxmptrvhd8anmgy": {
+    "id": "m57297epbdvrhhncfpq14m0qq18ana7e",
+    "fullName": "Ryan O'Reilly",
+    "role": "C"
+  },
+  "ms7c6953g8jyjt4m42rbh37nw58anvja": {
+    "id": "m573a6djwvt6xdr28p9z6gvtes8ant6n",
+    "fullName": "Victor Hedman",
+    "role": "A"
+  },
+  "ms70h3gb51306jx1jmf7ybd1en8amreg": {
+    "id": "m574k9fpcm64cd0vsf5q35b43d8anvkw",
+    "fullName": "J.T. Miller",
+    "role": "A"
+  },
+  "ms7ek55jy3z9geepezmgrfkw1n8ans98": {
+    "id": "m573a6djwvt6xdr28p9z6gvtes8ant6n",
+    "fullName": "Victor Hedman",
+    "role": "A"
+  },
+  "ms7c384dz8mk7ev7mb9r645v118am7t1": {
+    "id": "m570n3c29hamkas4nwn1mgsnw18am1nk",
+    "fullName": "Chris Kreider",
+    "role": "A"
+  },
+  "ms7axr87t4rnhbjfsvkfzyjk2h8anvzq": {
+    "id": "m57aghpkfmvv5ajdd2kyn9fmvd8amx61",
+    "fullName": "Patrick Kane",
+    "role": "A"
+  },
+  "ms72y3n3fprs01rys5sgvrb1xd8am9ty": {
+    "id": "m57c32a29p8az962cpx8emn11n8am3cj",
+    "fullName": "Artemi Panarin",
+    "role": "A"
+  },
+  "ms7c6vr3czsf5972dxcr3ng28s8ampt7": {
+    "id": "m570fbwryj5jqy7r100ba3xd6d8amz8a",
+    "fullName": "Aleksander Barkov",
+    "role": "C"
+  },
+  "ms7bk4yxqpn08zcxaxcchj855d8am36x": {
+    "id": "m570fr8skgg21051gakydwjewx8am7f8",
+    "fullName": "Alex Ovechkin",
+    "role": "C"
+  },
+  "ms75b9errd2wm08kd0sjp3j7n98amtvw": {
+    "id": "m577zafdd5aw4qeh9atbgrp77n8anj42",
+    "fullName": "Leon Draisaitl",
+    "role": "A"
+  },
+  "ms7a7wkt2ee2dms5amwazac4p18anrts": {
+    "id": "m574ms3td9rexfvgnzj6cwtd1x8anm7c",
+    "fullName": "Steven Stamkos",
+    "role": "C"
+  },
+  "ms75njn8693gyyt1bq05ws2ryn8amaqk": {
+    "id": "m57e9nwqt5dkvdn94rewwc3gyx8anayp",
+    "fullName": "Mikko Rantanen",
+    "role": "A"
+  },
+  "ms74nwz36bmagedaf3jrbmr6e58anqzc": {
+    "id": "m57bj151k3xmd0srkcanv070vn8am998",
+    "fullName": "Connor McDavid",
+    "role": "C"
+  },
+  "ms79gm8nbzzp4jtptmbhcaakhx8ampgd": {
+    "id": "m57dj3jb6zp7f75gkyvsm2pcqs8an1dq",
+    "fullName": "Nico Hischier",
+    "role": "C"
+  },
+  "ms71wtff0r3mz31j2g06zx2t098ammfa": {
+    "id": "m5729rp2wsk7dkr5pw0wpdfpy58ansq4",
+    "fullName": "Adam Fox"
+  },
+  "ms790btrh2d6fxxd2t3n2q2g258anqc3": {
+    "id": "m579kd1dym0d8t7r3z0ck16kwx8amwhm",
+    "fullName": "Nazem Kadri",
+    "role": "A"
+  },
+  "ms7896bh9jy6kbvmcyahdnhx6n8amthj": {
+    "id": "m57ee3x22v9aax0ke7hqm5wzjx8anc44",
+    "fullName": "Auston Matthews",
+    "role": "A"
+  },
+  "ms78efp9gqpzja6xb8gvgn2mt18an5w4": {
+    "id": "m57cr082t2ayh2jy4xjem4zmzn8amsm1",
+    "fullName": "Anze Kopitar",
+    "role": "C"
+  },
+  "ms73vwyneqqjtx0rg1jz2tg0w98amckc": {
+    "id": "m57e3qm89tma02xhwbk88f5e4s8anqkh",
+    "fullName": "Dylan Larkin",
+    "role": "C"
+  },
+  "ms79s1c089crvhfnc4g9m8xrjd8anyjz": {
+    "id": "m57c32a29p8az962cpx8emn11n8am3cj",
+    "fullName": "Artemi Panarin",
+    "role": "A"
+  },
+  "ms72jxy5qaxcy3rkdwnxasxx618amyzd": {
+    "id": "m574k9fpcm64cd0vsf5q35b43d8anvkw",
+    "fullName": "J.T. Miller",
+    "role": "A"
+  },
+  "ms7e8sz7ngt7f5rvdvsk4vmctx8an3ad": {
+    "id": "m57ad67nk8mwy0ax5kg8x955rx8andjv",
+    "fullName": "Elias Lindholm",
+    "role": "A"
+  },
+  "ms7b1cwhd9c6sqpkf6djhn7y0s8annff": {
+    "id": "m57c8hf8ke061vvy9a72mkkyps8amhjp",
+    "fullName": "Nick Suzuki",
+    "role": "C"
+  },
+  "ms7ac35fn58cx3cft5dtpwvbd18amkxc": {
+    "id": "m570fbwryj5jqy7r100ba3xd6d8amz8a",
+    "fullName": "Aleksander Barkov",
+    "role": "C"
+  },
+  "ms79v0prkk7byyxws5pn9ffjdh8antmd": {
+    "id": "m579w3ay8h87xmfyby09hfyy1n8anx59",
+    "fullName": "Brady Tkachuk",
+    "role": "C"
+  },
+  "ms781syma81ygdxbtezcxvhn398ans0t": {
+    "id": "m574ms3td9rexfvgnzj6cwtd1x8anm7c",
+    "fullName": "Steven Stamkos",
+    "role": "C"
+  },
+  "ms783phq8md63wk44befphs39s8amhx7": {
+    "id": "m570fr8skgg21051gakydwjewx8am7f8",
+    "fullName": "Alex Ovechkin",
+    "role": "C"
+  },
+  "ms700kxnwg8gv0x9w37eq4gw8d8anaq0": {
+    "id": "m57f8enbnwbxtqrt6pnvbj8zv18amcv4",
+    "fullName": "John Tavares",
+    "role": "C"
+  },
+  "ms7azzc8hayjzbnkxaqn6xc3h58amsjc": {
+    "id": "m57bdxg1r1v0b1ybswnjbgms0d8an824",
+    "fullName": "Mitch Marner"
+  },
+  "ms7dgcnvzx5s12qr79apsgmhc98anfve": {
+    "id": "m570s6esevpg9kd3pe9p68gyz98am8b1",
+    "fullName": "Boone Jenner",
+    "role": "C"
+  },
+  "ms7dkdk9rwc5kqn63e9rbm7h3x8ander": {
+    "id": "m57bj151k3xmd0srkcanv070vn8am998",
+    "fullName": "Connor McDavid",
+    "role": "C"
+  },
+  "ms768fxkp0sgq7x76spkw1gwsh8amhyj": {
+    "id": "m574yd2xjsv0xqsex9q6bswta98an041",
+    "fullName": "Rasmus Dahlin",
+    "role": "A"
+  },
+  "ms72xypr6ct6swej5y6hhaw0a18anmrv": {
+    "id": "m57etjqmvhh2ctz6hnvpfexrhd8amchd",
+    "fullName": "Brock Nelson",
+    "role": "A"
+  },
+  "ms7b558bnn575wyydvbrjc7q4d8an4p8": {
+    "id": "m572zg5yq4t1xxx6mzx7cp67gs8anyhh",
+    "fullName": "Bo Horvat",
+    "role": "C"
+  },
+  "ms7dzzy0nv0mewxscnqbm21bq58anszr": {
+    "id": "m57c8hf8ke061vvy9a72mkkyps8amhjp",
+    "fullName": "Nick Suzuki",
+    "role": "C"
+  },
+  "ms7bq7zrq63h62t2wyjp3ttdsd8anm1c": {
+    "id": "m578aa2s2w613vw96nayq0qn1h8an4zc",
+    "fullName": "Sidney Crosby",
+    "role": "C"
+  },
+  "ms79d13ndxw5mn203qm1nb273x8an0r0": {
+    "id": "m57e4qwh25fzqes8y91stzjg398angtg",
+    "fullName": "Mathew Barzal"
+  },
+  "ms78m93b5qe8k7kddtk8809kb58anj95": {
+    "id": "m573a6djwvt6xdr28p9z6gvtes8ant6n",
+    "fullName": "Victor Hedman",
+    "role": "A"
+  },
+  "ms7a8eev4kmqzxyqjjrqddjzms8amxjp": {
+    "id": "m577zafdd5aw4qeh9atbgrp77n8anj42",
+    "fullName": "Leon Draisaitl",
+    "role": "A"
+  },
+  "ms7afhwetm8nq0zxh82n8h87zh8annjy": {
+    "id": "m573xnpajfs5z1sdkz794mwj298amn92",
+    "fullName": "Roman Josi",
+    "role": "C"
+  },
+  "ms7d4939msw9twn5h32mfmkngx8an0fw": {
+    "id": "m570fr8skgg21051gakydwjewx8am7f8",
+    "fullName": "Alex Ovechkin",
+    "role": "C"
+  },
+  "ms7f9cybrtnm62seahjs0dv2c58an43v": {
+    "id": "m57cr082t2ayh2jy4xjem4zmzn8amsm1",
+    "fullName": "Anze Kopitar",
+    "role": "C"
+  },
+  "ms711pr299b5vgfbqgxf7cgjqn8anvpc": {
+    "id": "m57bj151k3xmd0srkcanv070vn8am998",
+    "fullName": "Connor McDavid",
+    "role": "C"
+  },
+  "ms70r33r6dtjsjzmm6mmegpbe18am7xr": {
+    "id": "m57aqjtsxdk9tn5y0sk2h303a18amatb",
+    "fullName": "Nikita Kucherov",
+    "role": "A"
+  },
+  "ms7ehsw6nsp32cr0cnwcbhwjqx8amyzp": {
+    "id": "m5729rp2wsk7dkr5pw0wpdfpy58ansq4",
+    "fullName": "Adam Fox",
+    "role": "A"
+  },
+  "ms78akemkdpk4qg1yfs80rzg858am9gd": {
+    "id": "m570fbwryj5jqy7r100ba3xd6d8amz8a",
+    "fullName": "Aleksander Barkov",
+    "role": "C"
+  },
+  "ms7earp3snxya7p7dq8t04sbm98anj6v": {
+    "id": "m5723863t232rwmktzbsrfhetx8an0fk",
+    "fullName": "Elias Pettersson",
+    "role": "A"
+  },
+  "ms7cy99sgwgcjfest1exqkh9pn8amnam": {
+    "id": "m579w3ay8h87xmfyby09hfyy1n8anx59",
+    "fullName": "Brady Tkachuk",
+    "role": "C"
+  },
+  "ms7b951e74901sjgdaf49jbfqd8am91h": {
+    "id": "m57ee3x22v9aax0ke7hqm5wzjx8anc44",
+    "fullName": "Auston Matthews",
+    "role": "A"
+  },
+  "ms78bsvm0xeg40m28xgrk13xvs8anj7z": {
+    "id": "m579w064pesnzadrcbhxhqxzyd8am7w9",
+    "fullName": "Sam Reinhart",
+    "role": "A"
+  },
+  "ms7dzd0pra4hvmwbzz4pb94d758anx32": {
+    "id": "m577zafdd5aw4qeh9atbgrp77n8anj42",
+    "fullName": "Leon Draisaitl",
+    "role": "A"
+  },
+  "ms721cpgddpc57vj7pefv02fzd8anpp6": {
+    "id": "m579w3ay8h87xmfyby09hfyy1n8anx59",
+    "fullName": "Brady Tkachuk",
+    "role": "C"
+  },
+  "ms78tbwmva0am1r3h4vbw1hcyd8anvkb": {
+    "id": "m576sgnkkn3qv8h7kvhk6nxfyx8an9dw",
+    "fullName": "Zach Werenski",
+    "role": "A"
+  },
+  "ms7ejrref8m561ve1h2fhxge498am844": {
+    "id": "m573a6djwvt6xdr28p9z6gvtes8ant6n",
+    "fullName": "Victor Hedman",
+    "role": "C"
+  },
+  "ms72r1t20g4sweyvd15e6c9gk18anck9": {
+    "id": "m57dj3jb6zp7f75gkyvsm2pcqs8an1dq",
+    "fullName": "Nico Hischier",
+    "role": "C"
+  },
+  "ms73106rxvg8hs3sz5v0ysmkjh8amd3d": {
+    "id": "m57f50ka2bgfn9cd2jp1pxsf8x8anbdx",
+    "fullName": "Matthew Tkachuk",
+    "role": "A"
+  },
+  "ms739p9xfz8eg7gwhc31ftcrq58an2z8": {
+    "id": "m574k9fpcm64cd0vsf5q35b43d8anvkw",
+    "fullName": "J.T. Miller",
+    "role": "A"
+  },
+  "ms7dvra9awsasmag12xxzw71h98amj5b": {
+    "id": "m571yr03jzphhxt1r5m90qyjjh8anfb1",
+    "fullName": "Cale Makar",
+    "role": "A"
+  },
+  "ms70hjsd8jn8cg4m3kczmzx4yd8amevg": {
+    "id": "m578aa2s2w613vw96nayq0qn1h8an4zc",
+    "fullName": "Sidney Crosby",
+    "role": "C"
+  },
+  "ms70f3v8rm5ycz94q2k0hj0m498an9ta": {
+    "id": "m5745yh53pwzaxg5avwyhzh2s58anc6k",
+    "fullName": "Clayton Keller",
+    "role": "C"
+  },
+  "ms7cn3k3wn0d8jqcvyt6wdpgzx8anqhg": {
+    "id": "m57drpvq1gnxdhxxws6fqe6tj18amxvm",
+    "fullName": "Roope Hintz",
+    "role": "A"
+  },
+  "ms7cd523vnkq8gvyhs806z96y18amy3t": {
+    "id": "m57ee3x22v9aax0ke7hqm5wzjx8anc44",
+    "fullName": "Auston Matthews",
+    "role": "C"
+  },
+  "ms70nn98qrgt0bwqngh37mkmg98am0wp": {
+    "id": "m57b9genbxzk9w3pkzjjmkwvgn8anj25",
+    "fullName": "Brayden Schenn",
+    "role": "C"
+  },
+  "ms7enndvdjgrcmgt2ndbr67gx58an0yt": {
+    "id": "m57bj151k3xmd0srkcanv070vn8am998",
+    "fullName": "Connor McDavid",
+    "role": "C"
+  },
+  "ms7b51vt1tmheraq7pqsmf90b18amrjq": {
+    "id": "m577zafdd5aw4qeh9atbgrp77n8anj42",
+    "fullName": "Leon Draisaitl",
+    "role": "A"
+  },
+  "ms779n5n2ndw20kvegvfcwwqvs8am8eg": {
+    "id": "m573xnpajfs5z1sdkz794mwj298amn92",
+    "fullName": "Roman Josi",
+    "role": "C"
+  },
+  "ms74c7322dtfw449g61bawbxhd8am0f4": {
+    "id": "m57c8hf8ke061vvy9a72mkkyps8amhjp",
+    "fullName": "Nick Suzuki",
+    "role": "C"
+  },
+  "ms7frxjv3wnq7cxkgwdddpgmch8an9t9": {
+    "id": "m579a3azby7g4w4p10wy7kjjh98anbjz",
+    "fullName": "Quinn Hughes",
+    "role": "C"
+  },
+  "ms7cqy4nqhhy6zfp4hgzdvek018anxkk": {
+    "id": "m576a037jq7hsya6xm3shsxzes8am73f",
+    "fullName": "Moritz Seider",
+    "role": "A"
+  },
+  "ms7cf1wn4359rv8v99ytz1cbt58amdnh": {
+    "id": "m574yd2xjsv0xqsex9q6bswta98an041",
+    "fullName": "Rasmus Dahlin",
+    "role": "C"
+  },
+  "ms704v2d1q4q1b7ad982zg9gxd8amjm5": {
+    "id": "m5745yh53pwzaxg5avwyhzh2s58anc6k",
+    "fullName": "Clayton Keller",
+    "role": "C"
+  },
+  "ms79exc7s97jb0zqdve8n3tht98anfv0": {
+    "id": "m575h7bq17d8vnnz3w9jny8nj98amnhe",
+    "fullName": "David Pastrnak",
+    "role": "A"
+  },
+  "ms7e434wxx7vmjscd6vsvcshen8anzb8": {
+    "id": "m573v99wdxnw0apjbnhxh76r4h8ankfz",
+    "fullName": "Macklin Celebrini",
+    "role": "A"
+  },
+  "ms71xrd34g4xt5xw55811mhax98anq5p": {
+    "id": "m576fdtyk5a5405yb7e6gq493n8am0c3",
+    "fullName": "Jack Eichel",
+    "role": "A"
+  },
+  "ms772hr35nd53vvvrrvnnsnm858am78a": {
+    "id": "m571yr03jzphhxt1r5m90qyjjh8anfb1",
+    "fullName": "Cale Makar",
+    "role": "A"
+  },
+  "ms7fhx06m0rf94h3zr63fvpmed8ankzc": {
+    "id": "m57c0hckg6d412y6w7z00w9v758anwce",
+    "fullName": "Miro Heiskanen",
+    "role": "A"
+  },
+  "ms73mxvc3jnbv5eh8t6xb9syf18anyfz": {
+    "id": "m57bj151k3xmd0srkcanv070vn8am998",
+    "fullName": "Connor McDavid",
+    "role": "C"
+  },
+  "ms7brfkzwgwmmtmdrsrx5wrbz98anhgb": {
+    "id": "m57fds7gqx5v9v3783k0s9w1p98anm2z",
+    "fullName": "Tyler Toffoli",
+    "role": "A"
+  },
+  "ms74b7ncxcdm02gan89ssebg0x8amr5y": {
+    "id": "m577zafdd5aw4qeh9atbgrp77n8anj42",
+    "fullName": "Leon Draisaitl",
+    "role": "A",
+    "through": "2026-12-21"
+  },
+  "ms70tfqqttq2765p8cgd694js18anp9k": {
+    "id": "m57c4cqcxrfrq7rer70z4hnvs58amk4q",
+    "fullName": "Mark Scheifele",
+    "role": "A",
+    "through": "2026-12-21"
+  },
+  "ms71msfkhzxeqdkd7n4ydyfq218amrsj": {
+    "id": "m573aatmkgmt26ftjh9fnevd1h8amaqq",
+    "fullName": "Evan Bouchard",
+    "role": "A",
+    "through": "2026-12-21"
+  },
+  "ms7dp8vyyajdxhpxt17rm0vas98amre4": {
+    "id": "m57egkqa58qj5emq2t17213z458an0jy",
+    "fullName": "Mark Stone",
+    "role": "C",
+    "through": "2026-12-21"
+  },
+  "ms76x9gs7hkf49veb14c45hych8amqmg": {
+    "id": "m57732ey3r527w31br1t29xhws8am7ah",
+    "fullName": "Tage Thompson",
+    "role": "A",
+    "through": "2026-12-21"
+  },
+  "ms7c9sjz72k745zd401z7pn7ys8anp2r": {
+    "id": "m574yd2xjsv0xqsex9q6bswta98an041",
+    "fullName": "Rasmus Dahlin",
+    "role": "C",
+    "through": "2026-12-21"
+  },
+  "ms73w6xep9qagmz0r96bec3pxx8amjn8": {
+    "id": "m5773h75cwf5r0t0pecb9tdgc58am81s",
+    "fullName": "Shayne Gostisbehere",
+    "through": "2026-12-21"
+  },
+  "ms7askwsyadcvms7m6ks9ymxk58amrc3": {
+    "id": "m57ee3x22v9aax0ke7hqm5wzjx8anc44",
+    "fullName": "Auston Matthews",
+    "role": "C",
+    "through": "2026-12-21"
+  },
+  "ms79v94wzxqrh0q91xfp53pnpd8am4qc": {
+    "id": "m573v99wdxnw0apjbnhxh76r4h8ankfz",
+    "fullName": "Macklin Celebrini",
+    "role": "C",
+    "through": "2026-12-21"
+  },
+  "ms7fwb4trydnmby828jxbg9mns8am52f": {
+    "id": "m57dj3jb6zp7f75gkyvsm2pcqs8an1dq",
+    "fullName": "Nico Hischier",
+    "role": "C",
+    "through": "2026-12-21"
+  },
+  "ms74ag4a6g2wq2ckw1nz4335k58ams0j": {
+    "id": "m57ed56krfgmvyg2r2cpvgj2c18amkd7",
+    "fullName": "Kirill Kaprizov",
+    "role": "A",
+    "through": "2026-12-21"
+  },
+  "ms714xdg6xt2hvj90w7kkrph058amchq": {
+    "id": "m570d6rwyk0bprnjm3bvq8kga58anfka",
+    "fullName": "Jackson LaCombe",
+    "role": "A",
+    "through": "2026-12-21"
+  },
+  "ms75fn5thngxwz62qgkff8ydd98an43a": {
+    "id": "m57bj151k3xmd0srkcanv070vn8am998",
+    "fullName": "Connor McDavid",
+    "role": "C",
+    "through": "2026-12-21"
+  },
+  "ms78t4n21eybf4bpk2dgcy5sks8anf11": {
+    "id": "m572ab40agaysh8vae5zff1dkx8amk13",
+    "fullName": "Mika Zibanejad",
+    "role": "A",
+    "through": "2026-12-21"
+  }
+}

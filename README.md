@@ -103,6 +103,24 @@ Proposals are discussion material, not implemented behavior or active rules.
 History follows the selected owner across teams. Seasons links to league
 standings and stacks playoff games by round with the opponent logo and the
 selected team's score first. Future seasons are hidden.
+
+Captain shows an estimated choice from the last recorded roster. Skaters need at least half the longest roster tenure. The score
+weights roster days (35), games (15), game-weighted GSHL rating (35) and NHL
+captain or alternate experience (15 or 9). A regular-season add costs five
+points. Repeated regular-season adds and any recorded drop by that team
+disqualify a player, even after a return. A trade requires later roster evidence.
+NHL letters come from the first 30 regular-season games per year in the
+[NHL roster reports](https://www.nhl.com/scores/htmlreports/20262027/RO020001.HTM)
+for 2014–15 through 2026–27. Injuries and rotating letters can leave gaps.
+
+With a verified production `CONVEX_PROD_URL`, run
+`node --import tsx tools/season-captains.mjs` to refresh the local snapshot
+from public queries. Review the season counts and diff before committing.
+Previews use the production snapshot because development history is incomplete.
+Production follows active roster updates. After each season, refresh the
+snapshot to archive its final selections and update the NHL letters for the
+new season.
+
 Row colors prioritize Cup wins, finals, the Presidents' Trophy and conference
 titles in that order. Trophies under the year show each award won. A silver medal marks the Cup runner-up. Cup wins include archived awards. When game results are missing, final standings determine whether a team
 qualified (Qualified\*) or missed the playoffs (DNP). Trophies lists awards by season.

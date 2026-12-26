@@ -1,3 +1,5 @@
+import { useSeasonCaptain } from "../src/hooks/features/useSeasonCaptain";
+import captainSnapshot from "../src/lib/config/season-captains.json";
 import { useOwnerSeasons } from "../src/hooks/features/useOwnerSeasons";
 import { useRecordBookPlayers } from "../src/hooks/features/useRecordBookPlayers";
 import type { GSHLTeam, Season } from "../src/lib/types";
@@ -436,3 +438,12 @@ for (const view of ["season", "career"] as const) {
     },
   );
 }
+
+void test("archived captain profiles require no roster or transaction reads", (t) => {
+  const [teamId, expected] = Object.entries(captainSnapshot).find(
+    ([, row]) => !("through" in row),
+  )!;
+  const h = mount(t, () => useSeasonCaptain(teamId, recordSeasons[0]!));
+  assert.deepEqual(h.current.captain, expected);
+  assert.equal(h.subscriptions.size, 0);
+});

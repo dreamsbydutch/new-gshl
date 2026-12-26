@@ -1,6 +1,11 @@
 "use client";
 
 import { AWARD_CATALOG_BY_KEY } from "@gshl-lib/config/awards";
+import {
+  useSeasonCaptain,
+  useCaptainEligibility,
+} from "@gshl-hooks/features/useSeasonCaptain";
+import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import Link from "next/link";
 import { useOwnerSeasons } from "@gshl-hooks/features/useOwnerSeasons";
@@ -62,6 +67,76 @@ function FinalistMedal() {
   );
 }
 
+function CaptainName({
+  captain,
+}: {
+  captain: { id: string; fullName: string; role?: string };
+}) {
+  const role =
+    captain.role === "C"
+      ? "NHL captain"
+      : captain.role === "A"
+        ? "NHL alternate captain"
+        : undefined;
+  return (
+    <span title={role ? "GSHL selection · " + role : "GSHL selection"}>
+      <PlayerProfileTrigger playerId={captain.id} name={captain.fullName}>
+        {captain.fullName}
+      </PlayerProfileTrigger>
+    </span>
+  );
+}
+
+// Check the next candidate only if a transaction rules out the leader.
+function CheckCaptain({
+  teamId,
+  seasonId,
+  first,
+  rest,
+}: {
+  teamId: string;
+  seasonId: string;
+  first: ReturnType<typeof useSeasonCaptain>["candidates"][number];
+  rest: ReturnType<typeof useSeasonCaptain>["candidates"];
+}) {
+  const { eligible, loading, failed } = useCaptainEligibility(
+    teamId,
+    seasonId,
+    first,
+  );
+  if (loading) return "…";
+  if (failed) return "—";
+  if (eligible) return <CaptainName captain={first} />;
+  const [next, ...remaining] = rest;
+  return next ? (
+    <CheckCaptain
+      teamId={teamId}
+      seasonId={seasonId}
+      first={next}
+      rest={remaining}
+    />
+  ) : (
+    "—"
+  );
+}
+
+function SeasonCaptain({ teamId, season }: { teamId: string; season: Season }) {
+  const { captain, candidates, loading } = useSeasonCaptain(teamId, season);
+  if (captain) return <CaptainName captain={captain} />;
+  if (loading) return "…";
+  const [first, ...rest] = candidates;
+  return first ? (
+    <CheckCaptain
+      teamId={teamId}
+      seasonId={season.id}
+      first={first}
+      rest={rest}
+    />
+  ) : (
+    "—"
+  );
+}
+
 export function TeamSeasonsHistory({
   currentTeam,
   allTeams,
@@ -89,8 +164,8 @@ export function TeamSeasonsHistory({
       ) : (
         <>
           <TableViewport
-            ariaLabel="Season standings and postseason results"
-            scrollHint="Scroll for playoff results"
+            ariaLabel="Season standings, postseason results and captains"
+            scrollHint="Scroll for playoff results and captain"
           >
             <table className="w-full whitespace-nowrap text-center text-xs tabular-nums [&_td]:px-2 [&_th]:px-2 [&_th]:py-2">
               <thead className="bg-slate-100 text-slate-600">
@@ -100,6 +175,14 @@ export function TeamSeasonsHistory({
                     Regular season
                   </th>
                   <th>Postseason</th>
+                  <th
+                    scope="col"
+                    rowSpan={2}
+                    className="border-l"
+                    title="Selected from the latest roster using tenure, performance and NHL leadership"
+                  >
+                    Captain
+                  </th>
                 </tr>
                 <tr className="border-y bg-slate-50">
                   {[
@@ -274,6 +357,9 @@ export function TeamSeasonsHistory({
                           <strong>{playoffs?.label ?? "-"}</strong>
                         )}
                       </td>
+                      <td className="border-l">
+                        <SeasonCaptain teamId={team.id} season={season} />
+                      </td>
                     </tr>
                   ),
                 )}
@@ -288,6 +374,7 @@ export function TeamSeasonsHistory({
                   )}
                   <td colSpan={3} />
                   <td>{totals.cups} Cups</td>
+                  <td />
                 </tr>
               </tfoot>
             </table>
