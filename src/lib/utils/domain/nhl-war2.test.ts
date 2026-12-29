@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import historyJson from "../../data/nhl-conditional-talent.json";
 import current from "../../data/nhl-current-talent.json";
-import production from "../../data/nhl-war2.json";
+import baseline from "../../data/nhl-war2.json";
+import production from "../../data/nhl-war21.json";
 import {
   parseConditionalNhlTalentArtifact,
   predictConditionalNhlTalent,
@@ -17,35 +18,44 @@ import { predictNhlWar2 } from "./nhl-war2";
 
 const history = parseConditionalNhlTalentArtifact(historyJson);
 
-function replay(path: string, column: string) {
-  const [header, ...rows] = readFileSync("docs/product/war2/" + path, "utf8")
+void test("WAR 2.1 matches the recalibrated forward blend and retains all other rates", () => {
+  const [header, ...rows] = readFileSync(
+    "docs/product/war21/forecast.csv",
+    "utf8",
+  )
     .trim()
     .split(/\r?\n/);
-  const index = header!.split(",").indexOf(column);
-  return new Map(
-    rows.map((row) => {
-      const cells = row.split(",");
-      return [Number(cells[0]), Number(cells[index])];
-    }),
-  );
-}
-
-void test("all preseason WAR 2.0 rates match the calibrated replay at published precision", () => {
-  const hybrid = replay("forecast.csv", "hybrid_war60");
-  const goalies = replay("goalies/forecast.csv", "mean3");
-  assert.equal(hybrid.size, 893);
-  assert.equal(goalies.size, 84);
-  assert.equal(production.rows.length, hybrid.size);
-  for (const [id, baseline] of hybrid) {
+  const columns = header!.split(",");
+  const previous = new Map(baseline.rows.map((r) => [r.nhlPlayerId, r]));
+  assert.equal(production.sourceSha256, baseline.sourceSha256);
+  assert.equal(rows.length, 893);
+  assert.equal(production.rows.length, rows.length);
+  let forwards = 0;
+  for (const row of rows) {
+    const cells = row.split(",");
+    const id = Number(cells[0]);
+    const before = previous.get(id)!;
+    assert.equal(before.position, cells[1]);
+    previous.delete(id);
     const prediction = predictNhlWar2(history, id, 2027);
-    assert.equal(prediction.position === "G", goalies.has(id));
-    const actual = nhlWar(prediction.ratePer60);
+    assert.equal(prediction.position, before.position);
+    const actual = nhlWar(prediction.ratePer60)!;
+    const rate = (column: string) =>
+      Number(cells[columns.indexOf(column + "_war60")]);
     assert.ok(
-      actual !== null &&
-        Math.abs(actual - (goalies.get(id) ?? baseline)) < 5.01e-9,
+      Math.abs(actual - rate("forward_split_blend")) < 5.01e-9,
       String(id),
     );
+    if (before.position === "F") {
+      forwards++;
+      assert.ok(
+        Math.abs(actual - (rate("recenter") + rate("v21")) / 2) < 5.01e-9,
+        String(id),
+      );
+    } else assert.equal(prediction.ratePer60, before.ratePer60);
   }
+  assert.equal(previous.size, 0);
+  assert.equal(forwards, 526);
 });
 
 void test("missing seasons preserve career estimates and unknowns remain unrated", () => {
@@ -61,10 +71,10 @@ void test("missing seasons preserve career estimates and unknowns remain unrated
   );
 });
 
-void test("nightly observations update the frozen hybrid prior once", () => {
+void test("nightly observations update the blended forward prior once", () => {
   const row = current.rows.find(
     (r) =>
-      r.position === "G" &&
+      r.position === "F" &&
       production.rows.some((p) => p.nhlPlayerId === r.nhlPlayerId),
   )!;
   const observation = currentTalentObservation(

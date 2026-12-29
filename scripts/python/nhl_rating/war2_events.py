@@ -10,8 +10,7 @@ def digest(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def extract(year):
-    root, out = map(Path, sys.argv[1:3])
+def verified_games(root, year):
     y = year - 1
     base = root / "expanded-joint-2018-anchor-20261025-v1/prepared"
     audit = json.loads((base / f"stints-{year}-audit.json").read_bytes())
@@ -36,13 +35,6 @@ def extract(year):
     decoder = json.JSONDecoder()
     idx = 1
     games = set()
-    players = defaultdict(Counter)
-    teams = defaultdict(Counter)
-    minutes = defaultdict(Counter)
-    partners = defaultdict(Counter)
-    opp = defaultdict(Counter)
-    last = {}
-    eligible = 0
     while idx < len(text) - 1:
         g, idx = decoder.raw_decode(text, idx)
         idx += 1
@@ -62,6 +54,23 @@ def extract(year):
         ):
             raise ValueError(gid)
         games.add(gid)
+        yield g, a
+    if len(games) != audit["expectedGames"]:
+        raise ValueError(year)
+
+
+def extract(year):
+    root, out = map(Path, sys.argv[1:3])
+    games = set()
+    players = defaultdict(Counter)
+    teams = defaultdict(Counter)
+    minutes = defaultdict(Counter)
+    partners = defaultdict(Counter)
+    opp = defaultdict(Counter)
+    last = {}
+    eligible = 0
+    for g, a in verified_games(root, year):
+        games.add(g["gameId"])
         sides = [a[k + "Team"] for k in ("home", "away")]
         clubs = {s["id"]: s["abbrev"] for s in sides}
         for i, s in enumerate(sides):
@@ -166,8 +175,6 @@ def extract(year):
                     goalie["rebx"] += x
                     goalie["rebg"] += int(s["kind"] == "GOAL")
             prev = s
-    if len(games) != audit["expectedGames"]:
-        raise ValueError(year)
     for pid, starts in last.items():
         starts.sort()
         for (d, _), (day, m) in zip(starts, starts[1:]):

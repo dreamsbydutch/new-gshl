@@ -64,9 +64,11 @@ export function NhlRosterTalentRankings({
       <div className="overflow-x-auto rounded-lg border">
         {basis === "conditional" ? (
           <p className="mb-3 text-xs text-muted-foreground">
-            WAR 2.0 uses positional depth for skaters and a three-season goalie
-            baseline. Players who missed last season retain their earlier career
-            estimates. Negative contributions count in team totals.
+            WAR 2.1 averages recalibrated WAR 2.0 and separate offensive,
+            defensive and penalty projections for forwards. Defensemen and
+            goalies keep WAR 2.0 rates. Players who missed last season retain
+            their earlier career estimates. Negative contributions count in team
+            totals.
           </p>
         ) : (
           <p className="mb-3 text-xs text-muted-foreground">

@@ -57,10 +57,11 @@ export function NhlProjectedTalentRankings() {
           do not become poor-play observations.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          WAR 2.0 uses three seasons of positional depth for skaters and a
-          three-season replacement baseline for goalies. Players who missed last
-          season retain their earlier career estimates. Unrated players remain
-          blank.
+          WAR 2.1 gives equal weight to two forward estimates. One uses the
+          recalibrated WAR 2.0 rate. The other projects offense, defense and
+          penalties separately. Defensemen and goalies retain WAR 2.0 rates.
+          Players who missed last season retain their earlier career estimates.
+          Unrated players remain blank.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Preseason {season(view.cutoffYear + 1)} estimate using completed

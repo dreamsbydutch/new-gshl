@@ -1837,6 +1837,32 @@ dataset of starts, game rosters and minutes. The same offline test suite
 covers the depth study.
 
 The goalie replay also exports the full 2026-27 hybrid to
-`$work/goalies/nhl-war2.json` in goals per 60. To refresh the bundled forecast,
-copy it to `src/lib/data/nhl-war2.json` and run the WAR 2.0 parity test against
-the reviewed skater and goalie CSVs. Nightly observations stay separate.
+`$work/goalies/nhl-war2.json` in goals per 60. To reproduce the frozen WAR 2.0 comparison baseline,
+copy it to `src/lib/data/nhl-war2.json` and verify it against the reviewed skater and goalie CSVs. Nightly observations stay separate.
+
+For the [defenseman calibration replay](../docs/product/war2/defense/README.md),
+reuse the prepared origins and features. Run
+`python "$py/war2_defense.py" $root $work "$work/defense"` with a new output
+directory. The replay checks the bundled defense forecasts before reporting.
+
+For the [defenseman feature replay](../docs/product/war2/defense/features/README.md),
+run `python "$py/war2_defense_features.py" $root $work "$work/defense-features"`
+with the same prepared inputs and a fresh output directory.
+
+For the [defensive measurement replay](../docs/product/war2/defense/metrics/README.md)
+use the same local archives, prepared features and Python environment including
+SciPy. The first command creates new season files and refuses to overwrite them.
+
+```powershell
+python "$py/war2_defense_events.py" $root $work (2019..2026)
+python "$py/war2_defense_metrics.py" $root $work "$work/defense-metrics"
+```
+
+For [WAR 2.1 research](../docs/product/war21/README.md) use the same prepared
+origins, event, pair and defensive measurement files. Run
+`python "$py/war21.py" $root $work "$work/war21"` with a new destination.
+This reads the bundled WAR 2.0 forecasts for parity and writes only local reports.
+
+The WAR 2.1 replay exports the selected forward_split_blend at full precision
+to `$work/war21/nhl-war21.json`. Refresh `src/lib/data/nhl-war21.json` from it
+and run the NHL WAR parity tests. Keep the WAR 2.0 file as the replay input.

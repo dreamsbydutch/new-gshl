@@ -25,8 +25,11 @@ Official NHL standings snapshots used for the fit are
 
 ## Projected replacement policy
 
-The 2026-27 player and team projections use [WAR 2.0](war2/README.md).
-Both skater positions use the combined model with dynamic positional depth.
+The 2026-27 player and team projections use [WAR 2.1](war21/README.md).
+Forward rates average the recentered WAR 2.0 rate and the sum of independently
+projected offense, defense and penalties. Both estimates use the prior three
+seasons' average annual forward GAR/60 as their reference. Defensemen retain
+the [WAR 2.0](war2/README.md) combined model with dynamic positional depth.
 Goalies use the quality model with the [three-season reference](war2/goalies/README.md)
 and no [depth penalty](war2/goalies/depth/README.md). Lineup minutes and
 goalie usage remain separate from ability. Players absent last season retain
