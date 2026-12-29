@@ -1,42 +1,47 @@
 import type { DatabaseRecord } from "../../integrations/data/records";
-import {
-  rankRowsWithRankingEngine,
-  type RankingEngineDataContext,
-} from "./ranking-engine";
+import type { RankingEngineDataContext } from "./ranking-engine";
+import { draftScores } from "./team-publication";
 
 export type CalderPatch = {
   id: string;
   seasonId: string;
   teamId: string;
   before: { calderRating: unknown; calderRk: unknown };
-  data: { calderRating: number; calderRk: number | null };
+  data: { calderRating: number | null; calderRk: number | null };
 };
 
 /** Recompute in the full season cohort; persist only the requested Calder fields. */
 export async function planCalderBackfill(
   rows: DatabaseRecord[],
   context: RankingEngineDataContext,
+  opening = new Map<string, Set<string>>(),
 ): Promise<CalderPatch[]> {
   const regular = rows.filter((row) => row.seasonType === "RS");
-  const ranked = await rankRowsWithRankingEngine(regular, {
-    dataModelName: "TeamSeasonStatLine",
-    // Award-only replay must bypass the main contribution profile. The legacy
-    // scorer builds private PT/PS benchmark clones and leaves Rating untouched.
-    outputField: "__legacyCalderPreviewRating",
-    mutate: false,
-    dataContext: context,
+  if (!regular.length) return [];
+  const scores = draftScores(
+    context.draftPickRows ?? [],
+    context.playerTotalRows ?? [],
+    context.playerSplitRows ?? [],
+    opening,
+    regular.length,
+  );
+  const cohort = regular.map((row) => {
+    const values = scores(String(row.gshlTeamId));
+    return {
+      row,
+      rating: values.length
+        ? values.reduce((v, n) => v + n, 0) / values.length
+        : null,
+    };
   });
-  const originals = new Map(regular.map((row) => [row.id, row]));
-  return ranked.flatMap((row) => {
-    const before = originals.get(row.id);
-    if (!before) throw new Error("Calder calculation returned an unknown row");
-    const rating = Number(row.calderRating);
+  return cohort.flatMap(({ row, rating }) => {
+    const before = row;
     const rank =
-      row.calderRk === null || row.calderRk === "" || row.calderRk === undefined
+      rating === null
         ? null
-        : Number(row.calderRk);
-    if (!Number.isFinite(rating) || (rank !== null && !Number.isFinite(rank)))
-      throw new Error("Calder calculation returned invalid ratings");
+        : 1 +
+          cohort.filter((t) => t.rating != null && t.rating > rating + 1e-9)
+            .length;
     if (before.calderRating === rating && before.calderRk === rank) return [];
     return [
       {

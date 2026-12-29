@@ -102,7 +102,7 @@ void test("a regular opponent does not excuse inconsistent goalie counting input
 });
 
 void test("officially corroborated count discrepancies retain their exact native tuples", () => {
-  assert.equal(OFFICIAL_GOALIE_ACCOUNTING_EXCEPTIONS.length, 10);
+  assert.equal(OFFICIAL_GOALIE_ACCOUNTING_EXCEPTIONS.length, 32);
   for (const fact of OFFICIAL_GOALIE_ACCOUNTING_EXCEPTIONS) {
     assert.notEqual(fact.tuple.GA + fact.tuple.SV, fact.tuple.SA);
     assert.equal(fact.sources.length, 3);
@@ -144,6 +144,28 @@ void test("officially corroborated count discrepancies retain their exact native
   );
 });
 
+void test("reviewed NHL games recognize Yahoo club abbreviations", () => {
+  const jones = {
+    ...common,
+    playerId: "jones",
+    nhlPlayerId: 8474889,
+    gameId: 2022020905,
+    date: "2023-02-20",
+    nhlTeam: ["SEA"],
+    opp: "@SJ",
+    W: 0,
+    GA: 4,
+    SV: 20,
+    SA: 23,
+    TOI: 60,
+  };
+  assert.doesNotThrow(() => assertLeagueGameSourceDays([jones]));
+  assert.throws(
+    () => assertLeagueGameSourceDays([{ ...jones, opp: "@LA" }]),
+    /SV \+ GA/,
+  );
+});
+
 void test("official exceptions never excuse a changed tuple, game context or known NHL identity", () => {
   for (const fact of OFFICIAL_GOALIE_ACCOUNTING_EXCEPTIONS) {
     const row = {
@@ -169,6 +191,7 @@ void test("official exceptions never excuse a changed tuple, game context or kno
       { nhlTeam: [] },
       { opp: "XXX" },
       { nhlPlayerId: 1 },
+      { gameId: fact.gameId + 1 },
       { W: null },
       { W: true },
       { W: " " },

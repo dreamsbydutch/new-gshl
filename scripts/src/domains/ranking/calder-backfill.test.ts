@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { planCalderBackfill } from "./calder-backfill";
 
-void test("v3 team rows replay legacy Calder locally without invoking the main live profile or changing published ratings", async () => {
+void test("v3 team rows replay cohort draft merit locally without invoking the main live profile or changing published ratings", async () => {
   const teams = ["a", "b"].map((gshlTeamId) => ({
     id: gshlTeamId,
     gshlTeamId,
@@ -52,9 +52,9 @@ void test("v3 team rows replay legacy Calder locally without invoking the main l
   const patches = await planCalderBackfill(teams, context);
   assert.equal(patches.length, 2);
   assert.ok(patches.every((p) => Number.isFinite(p.data.calderRating)));
-  assert.ok(
-    patches.find((p) => p.id === "b")!.data.calderRating >
-      patches.find((p) => p.id === "a")!.data.calderRating,
+  assert.deepEqual(
+    patches.map((p) => p.data.calderRating),
+    [50, 50],
   );
   assert.ok(
     patches.every(
@@ -64,7 +64,7 @@ void test("v3 team rows replay legacy Calder locally without invoking the main l
   assert.deepEqual({ teams, context }, before);
 });
 
-void test("Calder rewards equal production more at a later slot and patches only Calder fields", async () => {
+void test("Calder ties equal production against the same peers and patches only Calder fields", async () => {
   const rows = ["a", "b"].map((team) => ({
     id: team,
     seasonId: "s",
@@ -102,9 +102,9 @@ void test("Calder rewards equal production more at a later slot and patches only
   const original = structuredClone(rows);
   const patches = await planCalderBackfill(rows, context);
   assert.equal(patches.length, 2);
-  assert.ok(
-    patches.find((row) => row.id === "b")!.data.calderRating >
-      patches.find((row) => row.id === "a")!.data.calderRating,
+  assert.deepEqual(
+    patches.map((p) => p.data.calderRating),
+    [50, 50],
   );
   assert.equal(patches.find((row) => row.id === "b")!.data.calderRk, 1);
   assert.deepEqual(Object.keys(patches[0]!.data).sort(), [
@@ -143,29 +143,30 @@ void test("Calder rewards equal production more at a later slot and patches only
     }),
     patches,
   );
-  assert.deepEqual(
-    await planCalderBackfill(rows, {
-      ...context,
-      draftPickRows: [
-        ...context.draftPickRows,
-        {
-          playerId: "playoffs-only",
-          gshlTeamId: "a",
-          seasonId: "s",
-          pick: 50,
-          isSigning: false,
-        },
-      ],
-      playerTotalRows: [
-        ...context.playerTotalRows,
-        {
-          playerId: "playoffs-only",
-          seasonId: "s",
-          seasonType: "PO",
-          Rating: 125,
-        },
-      ],
-    }),
-    patches,
+  const unused = await planCalderBackfill(rows, {
+    ...context,
+    draftPickRows: [
+      ...context.draftPickRows,
+      {
+        playerId: "playoffs-only",
+        gshlTeamId: "a",
+        seasonId: "s",
+        pick: 50,
+        isSigning: false,
+      },
+    ],
+    playerTotalRows: [
+      ...context.playerTotalRows,
+      {
+        playerId: "playoffs-only",
+        seasonId: "s",
+        seasonType: "PO",
+        Rating: 125,
+      },
+    ],
+  });
+  assert.ok(
+    unused.find((p) => p.id === "a")!.data.calderRating! <
+      unused.find((p) => p.id === "b")!.data.calderRating!,
   );
 });

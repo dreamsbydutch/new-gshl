@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import test from "node:test";
 import reference from "./gshl-performance-rating-reference.json";
+import teamDays from "./team-day-rating-reference.json";
 import {
   compactGshlPerformanceRating,
   gshlPerformanceRating,
   MARKET_RATING_VERSION,
+  teamDayImpactVersion,
   projectGshlPerformanceRating,
   isGshlRatingPeriod,
 } from "./gshl-performance-rating";
@@ -129,7 +132,120 @@ void test("regular-season workload normalization uses only counted starts and ea
   }
 });
 
-void test("all GSHL player/team periods share bounded, monotone, versioned historical scales", () => {
+void test("the v1 team-day scale stays fixed across past, current and future seasons", () => {
+  assert.equal(teamDays.version, "gshl-team-day-percentile-v1");
+  assert.equal(
+    createHash("sha256").update(JSON.stringify(teamDays.knots)).digest("hex"),
+    "a2e4097c78665d041852094e7e20cf8645abab74c68b9f02bb1694db5f59c2b6",
+  );
+  for (const year of [2015, 2027, 2035]) {
+    const grade = (Rating: number) =>
+      gshlPerformanceRating(
+        { Rating, ratingVersion: MARKET_RATING_VERSION, GS: 3 },
+        "teamDayStatLines",
+        year,
+      );
+    assert.equal(grade(6.71027), 75);
+    assert.ok(grade(40)! > 100);
+    assert.equal(grade(6.71027), 75);
+  }
+});
+
+void test("strong goalie team days use the frozen league format and preserve raw impact", () => {
+  for (const [year, Rating, grade] of [
+    [2015, 0.17351, 50],
+    [2016, 7, 82.53],
+    [2016, 8.0482, 86.34],
+    [2016, 26.50514, 104.24],
+    [2019, 28.5547, 104.31],
+    [2024, 2.719, 50],
+    [2027, 2.271225, 50],
+  ] as const) {
+    const row = { Rating, ratingVersion: teamDayImpactVersion(year), GS: 10 };
+    const result = projectGshlPerformanceRating(row, "teamDayStatLines");
+    assert.equal(result.Rating, grade);
+    assert.equal(result.categoryImpact, Rating);
+    assert.deepEqual(
+      projectGshlPerformanceRating(result, "teamDayStatLines"),
+      result,
+    );
+    assert.equal(gshlPerformanceRating(row, "teamWeekStatLines"), null);
+    assert.equal(
+      gshlPerformanceRating({ ...row, GS: 0 }, "teamDayStatLines"),
+      null,
+    );
+  }
+  assert.equal(
+    gshlPerformanceRating(
+      {
+        Rating: 26.50514,
+        GS: 10,
+        ratingVersion: "gshl-category-impact-v3-team-day-v2-2016",
+      },
+      "teamDayStatLines",
+    ),
+    106.46,
+  );
+  assert.equal(teamDayImpactVersion(2035), teamDayImpactVersion(2027));
+  const previous = {
+    ratingVersion: "gshl-category-impact-v3-team-day-v1-2017",
+    Rating: 28.5547,
+    GS: 10,
+  };
+  assert.equal(gshlPerformanceRating(previous, "teamDayStatLines"), 104.14);
+  assert.equal(
+    gshlPerformanceRating(
+      {
+        ...previous,
+        ratingVersion: teamDayImpactVersion(2019),
+        Rating: 30.99892,
+      },
+      "teamDayStatLines",
+    ),
+    105.95,
+  );
+});
+
+void test("team days grade counted category impact against frozen historical percentiles", () => {
+  const period = "teamDayStatLines";
+  const row = { ratingVersion: MARKET_RATING_VERSION, GS: 1, Rating: 6.71027 };
+  assert.equal(teamDays.knots.length, 100);
+  for (const [p, Rating] of teamDays.knots.entries()) {
+    assert.equal(gshlPerformanceRating({ ...row, Rating }, period), p);
+  }
+  assert.equal(gshlPerformanceRating(row, period), 75);
+  assert.equal(gshlPerformanceRating({ ...row, GS: 12 }, period), 75);
+  assert.equal(gshlPerformanceRating({ ...row, GS: 0 }, period), null);
+  assert.equal(gshlPerformanceRating({ ...row, Rating: -30 }, period), 0);
+  assert.equal(gshlPerformanceRating({ ...row, Rating: 2.16407 }, period), 50);
+  assert.equal(gshlPerformanceRating({ ...row, Rating: 0 }, period), 33.69);
+  const high = projectGshlPerformanceRating(
+    { ...row, Rating: 32.88944 },
+    period,
+  );
+  assert.equal(high.Rating, 107.21);
+  assert.equal(high.ratingVersion, teamDays.version);
+  assert.equal(high.categoryImpact, 32.88944);
+  assert.deepEqual(projectGshlPerformanceRating(high, period), high);
+  assert.deepEqual(
+    projectGshlPerformanceRating(
+      { ...high, Rating: 96.39, ratingVersion: reference.version },
+      period,
+    ),
+    high,
+  );
+  assert.equal(gshlPerformanceRating(high, "teamWeekStatLines"), null);
+  assert.equal(
+    gshlPerformanceRating({ ...row, Rating: 48 }, "teamWeekStatLines"),
+    90,
+  );
+  assert.equal(
+    gshlPerformanceRating({ ...row, Rating: 650 }, "teamSeasonStatLines"),
+    90,
+  );
+});
+
+void test("legacy GSHL player/team periods share bounded, monotone, versioned historical scales", () => {
   for (const name of Object.keys(reference.periods)) {
     if (!isGshlRatingPeriod(name)) throw Error("Unknown reference period");
     const period = reference.periods[name];
@@ -250,4 +366,21 @@ void test("all positions use the NHL schedule share at the GSHL cutoff", () => {
       }
     }
   }
+});
+
+void test("team grades preserve the signed source, exceptional scores and explicit exclusions", () => {
+  const row = {
+    Rating: -3,
+    ratingVersion: MARKET_RATING_VERSION,
+    GS: 18,
+    teamGrade: 107.5,
+  };
+  const projected = projectGshlPerformanceRating(row, "teamWeekStatLines");
+  assert.equal(projected.categoryImpact, -3);
+  assert.equal(gshlPerformanceRating(projected, "teamWeekStatLines"), 107.5);
+  assert.equal(
+    gshlPerformanceRating({ ...row, teamGrade: null }, "teamSeasonStatLines"),
+    null,
+  );
+  assert.notEqual(gshlPerformanceRating(row, "playerWeekStatLines"), 107.5);
 });

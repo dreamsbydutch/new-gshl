@@ -186,13 +186,98 @@ function goaliePeriod(p: Goalie, market: Market, whole: boolean) {
   );
 }
 
+// Weight each category's marginal impact after the matchup simulation. Averaging
+// across all category orders (Shapley values) shares joint matchup swings and
+// keeps fractional weights out of the league's win and qualification rules.
+const teamDayGoalieWeights = {
+  wins: 0.75,
+  gaa: 0.6,
+  svp: 0.6,
+  saves: 1,
+  shutouts: 1,
+} as const;
+
+function teamDayGoalieValue(player: Goalie, market: Market) {
+  const keys = (
+    Object.keys(teamDayGoalieWeights) as (keyof typeof teamDayGoalieWeights)[]
+  ).filter((key) => market.rules[key]);
+  const n = keys.length;
+  const factorial = [1, 1, 2, 6, 24, 120];
+  const subsets = Array.from({ length: 1 << n }, (_, mask) => {
+    const rules = { ...market.rules, count: 0 };
+    keys.forEach((key, i) => {
+      rules[key] = (mask >> i) & 1;
+      rules.count += rules[key];
+    });
+    return {
+      size: rules.count,
+      value: mask ? goaliePeriod(player, { ...market, rules }, false) : 0,
+    };
+  });
+  let total = 0;
+  keys.forEach((key, i) => {
+    const bit = 1 << i;
+    for (const [mask, subset] of subsets.entries()) {
+      if (mask & bit) continue;
+      const orders = factorial[subset.size]! * factorial[n - subset.size - 1]!;
+      const marginal = subsets[mask | bit]!.value - subset.value;
+      total += (teamDayGoalieWeights[key] * marginal * orders) / factorial[n]!;
+    }
+  });
+  return total;
+}
+
+const teamDayRecovery = { G: 0.75, A: 0.5, P: 0.5, PPP: 0.25 };
+
+// Compare each scoring surplus with the value it would have earned if credit
+// continued linearly beyond a typical weekly margin. Keep the joint matchup
+// simulation intact and restore only a fraction of the isolated shortfall.
+function buildScoringCurves(market: Market) {
+  const { sample, model } = market;
+  return Object.entries(teamDayRecovery).flatMap(([key, share]) => {
+    if (!market.enabled.has(key)) return [];
+    const index = skaterKeys.findIndex((k) => k === key);
+    const margin =
+      sample.reduce((sum, row) => sum + Math.abs(row.margins[index]!), 0) /
+      sample.length;
+    if (!(margin > 0)) return [];
+    function isolated(surplus: number) {
+      const line = Array<number>(sample[0]!.margins.length).fill(0);
+      line[index] = surplus;
+      return value(skaterImpact(line, sample), model.leverage) / policy.weeks;
+    }
+    const slope = isolated(margin) / margin;
+    return [{ index, margin, share, isolated, slope }];
+  });
+}
+
+const scoringCurves = new WeakMap<
+  Market,
+  ReturnType<typeof buildScoringCurves>
+>();
+
+function teamDayScoringCredit(adjusted: number[], market: Market) {
+  let curves = scoringCurves.get(market);
+  if (!curves) {
+    curves = buildScoringCurves(market);
+    scoringCurves.set(market, curves);
+  }
+  let credit = 0;
+  for (const { index, margin, share, isolated, slope } of curves) {
+    const surplus = adjusted[index]!;
+    if (surplus > margin)
+      credit += share * Math.max(0, slope * surplus - isolated(surplus));
+  }
+  return credit;
+}
+
 export function periodValue(
   raw: Record<string, number>,
   forwards: number,
   defense: number,
   goalies: number,
   market: Market,
-  scope: "day" | "week" | "season" | "teamWeek",
+  scope: "day" | "week" | "season" | "teamDay" | "teamWeek",
 ) {
   const { sample, model } = market;
   let total = 0;
@@ -214,6 +299,7 @@ export function periodValue(
         );
     const impact = skaterImpact(adjusted, sample);
     total += (value(impact, model.leverage) * weeks) / policy.weeks;
+    if (scope === "teamDay") total += teamDayScoringCredit(adjusted, market);
   }
   if (goalies || scope === "teamWeek") {
     const player: Goalie = {
@@ -238,7 +324,9 @@ export function periodValue(
             ),
             model.leverage,
           )
-        : goaliePeriod(player, market, scope === "teamWeek");
+        : scope === "teamDay"
+          ? teamDayGoalieValue(player, market)
+          : goaliePeriod(player, market, scope === "teamWeek");
   }
   return total;
 }

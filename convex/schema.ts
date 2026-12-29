@@ -1255,6 +1255,8 @@ export default defineSchema({
 
   teamWeekStatLines: table(
     {
+      teamGrade: optionalNullableNumber,
+      teamWeeklyImpact: optionalNullableNumber,
       seasonId: id("seasons"),
       gshlTeamId: id("teams"),
       weekId: id("weeks"),
@@ -1303,6 +1305,7 @@ export default defineSchema({
 
   teamSeasonStatLines: table(
     {
+      teamGrade: optionalNullableNumber,
       seasonId: id("seasons"),
       seasonType: stringValue,
       gshlTeamId: id("teams"),

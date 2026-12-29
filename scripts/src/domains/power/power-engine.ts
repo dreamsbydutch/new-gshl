@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import vm from "node:vm";
+import { ratePowerUpdates } from "./team-power";
 import { fileURLToPath } from "node:url";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
 import {
@@ -30,6 +31,9 @@ type PowerRankingsAlgoApi = {
 };
 
 type PowerRankingsContext = vm.Context & {
+  LeagueRuntime: {
+    preseasonProjections: ReturnType<typeof buildPreseasonStandingsProjections>;
+  };
   PowerRankingsAlgo?: PowerRankingsAlgoApi;
 };
 
@@ -346,6 +350,12 @@ function createPowerEngineContext(
   }) as PowerRankingsContext;
 }
 
+export async function openingProjections(seasonId: string) {
+  const cache = await loadModelCache(seasonId);
+  return createPowerEngineContext(cache, seasonId).LeagueRuntime
+    .preseasonProjections;
+}
+
 async function loadPowerRankingsAlgo(
   seasonId: string,
   inputOverrides: PowerRankingInputOverrides = {},
@@ -362,7 +372,30 @@ async function loadPowerRankingsAlgo(
   if (!api || typeof api.updatePowerRankingsForSeason !== "function") {
     throw new Error("[power-engine] Failed to load local power engine.");
   }
-  return api;
+  const scoped = (name: string) =>
+    (modelCache.get(name) ?? []).filter((t) => t.seasonId === seasonId);
+  return {
+    updatePowerRankingsForSeason(id, opts) {
+      const result = api.updatePowerRankingsForSeason(id, {
+        ...opts,
+        returnRows: true,
+      });
+      const rated = ratePowerUpdates(result, {
+        season: modelCache.get("Season")!.find((t) => t.id === id)!,
+        weeks: scoped("Week"),
+        teams: scoped("Team"),
+        teamWeeks: scoped("TeamWeekStatLine"),
+        matchups: scoped("Matchup"),
+        projections: context.LeagueRuntime.preseasonProjections,
+      });
+      if (opts?.returnRows === false) {
+        delete rated.weekUpdates;
+        delete rated.seasonUpdates;
+        delete rated.matchupUpdates;
+      }
+      return rated;
+    },
+  };
 }
 
 function buildFixtureModelCache(

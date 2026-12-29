@@ -1131,6 +1131,18 @@ npm run ratings:rebuild-team -- --season-id 3 --week-num 22 --team-id 108 --appl
 
 For scoped rating runs, the rating comparison is calculated using every row in
 the selected week, but only the selected team's existing rows are updated.
+For a reviewed team publication, run `src/commands/ratings/publish-team-ratings.ts`
+with `--help` from the operator package using tsx. The input contains the
+deployment and seasons, each with its ending year, season ID and tables of
+rows with an ID, complete expected document and changed fields in `next`.
+Review the dry-run counts and SHA-256 before applying. A changed source
+stops publication. Earlier batches may already be committed, so check drift
+before retrying. An identical completed patch is safe to replay. Keep live
+forecasts separate from closed periods. The regular team and power rebuilds
+use the same grade functions as daily refreshes and weekly rollover.
+Nightly season publication updates award scores and ranks after the final
+day refresh. It leaves entering forecasts and awarded trophies intact.
+
 Scoped team ratings update TeamDay and TeamWeek ratings and intentionally skip
 season-wide team ratings and power refreshes.
 
@@ -1245,8 +1257,8 @@ SV% are recomputed from pooled underlying counts and unrounded source minutes.
 
 Source validation rejects identified exhibition opponents, multiple-game daily
 appearances and inconsistent goalie save/shot/goal counts before calculation.
-Seven exact, independently corroborated official NHL accounting discrepancies
-are permitted through source-bound fixtures; changed tuples still fail validation.
+Reviewed NHL accounting discrepancies must match the recorded game context
+and exact counts. Changed counts or conflicting NHL game or player IDs fail validation.
 The October 19 rebuild was rolled back after Yahoo evidence exposed All-Star
 source contamination; see [the rollback diagnosis](../docs/operations/season-rollup-rollback.md).
 The subsequent cleaned-source rebuild passed independent sums, full production
@@ -1488,8 +1500,8 @@ Finally, frequent aggregation refreshes player-day contribution ratings, player
 weeks, team days and team weeks for the affected matchup. Overnight aggregation
 also refreshes player splits/totals, team seasons and native/rated careers using
 the complete season. Contribution totals, averages and appearance counts are
-published together. Power, awards and ranks are preserved; no stale rows are
-deleted. The aggregate mode is explicit in command help. Preview counts use planned roster metadata
+published together. Nightly runs refresh award scores and ranks. Entering
+power is preserved until rollover. No stale rows are deleted. Preview counts use planned roster metadata
 with currently stored NHL statistics; live NHL updates can change the result.
 The stages are resumable, not one database transaction. If a later stage fails,
 rerun the dry run and apply; existing buyouts are not charged again.

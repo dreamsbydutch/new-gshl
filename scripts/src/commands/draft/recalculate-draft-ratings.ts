@@ -1,3 +1,5 @@
+import { teamSourceDays } from "../../integrations/ranking/team-publication";
+import { openingRosters } from "../../domains/ranking/team-publication";
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -75,16 +77,6 @@ async function main() {
     )
     .sort((a, b) => Number(a.year) - Number(b.year));
   if (!selected.length) throw new Error("No started seasons matched");
-  const nhlRows: DatabaseRecord[] = [];
-  for (const season of seasons) {
-    if (Date.parse(String(season.startDate)) <= Date.now())
-      nhlRows.push(
-        ...(await store.fetchAggregateRows<DatabaseRecord>(
-          "PlayerNHLStatLine",
-          String(season.id),
-        )),
-      );
-  }
   const patches: CalderPatch[] = [];
   const reports = [];
   for (const season of selected) {
@@ -103,14 +95,28 @@ async function main() {
       });
       continue;
     }
-    const changes = await planCalderBackfill(teams, {
-      seasonRows: seasons,
-      teamSeasonRows: teams,
-      playerTotalRows: totals,
-      playerSplitRows: splits,
-      playerNhlRows: nhlRows,
-      draftPickRows: draft,
-    });
+    const weeks = await store.fetchSeasonModel<DatabaseRecord>(
+      "Week",
+      seasonId,
+    );
+    const opening = weeks
+      .filter((w) => w.weekType === "RS")
+      .sort((a, b) => Number(a.weekNum) - Number(b.weekNum))[0];
+    const roster = openingRosters(
+      opening ? await teamSourceDays(seasonId, [String(opening.id)]) : [],
+    );
+    const changes = await planCalderBackfill(
+      teams,
+      {
+        seasonRows: seasons,
+        teamSeasonRows: teams,
+        playerTotalRows: totals,
+        playerSplitRows: splits,
+
+        draftPickRows: draft,
+      },
+      roster,
+    );
     patches.push(...changes);
     const performance = (row: DatabaseRecord) => ({
       playerId: String(row.playerId),

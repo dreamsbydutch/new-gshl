@@ -28,10 +28,39 @@ authorized data operation.
 
 ## Ranking behavior
 
+### Published team ratings
+
+The reviewed team publication uses `team-period-grades.ts` and
+`team-rating-study.ts` under `scripts/src/domains/ranking`. Its fixed
+references do not absorb new observations. Weekly grades use fantasy category
+contributions against a common field, independent of the scheduled opponent.
+Season grades blend weekly impact (75%) with aggregate production (25%).
+Short regular seasons regress toward 50. Championship runs use 70%, 85% and
+100% of the standardized score for one, two and three rounds. They have no
+aggregate offensive recovery. Consolation games do not earn championship grades.
+
+Power enters each week with a four-week half-life, 95% form and 5% roster
+talent. The opening estimate gives equal weight to roster and owner and carries
+half a week of weight. Most displayed scores fall between 20 and 80.
+Official results control matchup ratings. Category replays are diagnostic.
+
+GM of the Year weights impact from players outside the opening roster at
+56%, draft merit at 17%, team production at 17% and standings at 10%.
+A team with no draft picks gets 50 for that component. Award ratings and
+ranks describe the race and leave awarded trophies intact. Brophy follows
+last place in the regular season.
+
+Daily and full-season aggregation share the team publication adapter.
+Nightly jobs update award races from the same cohort as season grades.
+Standings refreshes replace the standings credit in Hart and GM scores.
+Power rebuild and rollover use the same entering-week calculation.
+The legacy runtime supplies diagnostics and eligible periods.
+
 ### Rating purpose and comparison contract
 
 Every player, team and franchise stat line must have a performance rating on a
-strict **0–100 scale**. Its purpose is to express both how much the complete
+**0–100 scale**, with exceptional team days allowed above 100. Its purpose
+is to express both how much the complete
 stat line contributed to the team's results over its recorded time span and
 how good that performance was compared with peer stat lines for the same kind
 of time span. Team and franchise ratings assess their combined contribution
@@ -48,7 +77,7 @@ The rating follows the scope of the stat line:
 | Player career split                                | The player's accumulated contribution to one franchise over the recorded career scope                                | Equivalent player/franchise career performances                    |
 | Player career total                                | The player's complete recorded career contribution across franchises                                                 | Player-career performances across franchises and eras              |
 | Team day                                           | The team's combined counted contributions for that day                                                               | Team-day performances across dates, teams, franchises and seasons  |
-| Team week                                          | The team's combined counted contributions and matchup performance for that week                                      | Team-week performances across weeks, teams, franchises and seasons |
+| Team week                                          | The team's combined counted contributions for that week                                                              | Team-week performances across weeks, teams, franchises and seasons |
 | Team season                                        | The team's combined performance over the recorded season                                                             | Team-season performances across teams, franchises and seasons      |
 | Other stat-line scopes, including NHL season lines | The complete performance and contribution represented by that row                                                    | Peer performances with equivalent scope and scoring meaning        |
 
@@ -104,12 +133,65 @@ evaluated year. Later profiles use earlier matchups. Years after 2025?26
 reuse its frozen profile until a new calibration is published. Historical
 GSHL rules use their own matchup margins through 2019?20.
 
+Team stat-line grades measure fantasy production independent of the scheduled
+opponent. Estimate how much the production would help across a frozen sample
+of weekly matchups. The actual opponent, live category margins, home advantage
+in the scheduled game and final matchup result must never change the grade.
+Keep actual wins and losses in the matchup and standings records.
+
 Days and weeks score observed workloads against the distribution of matchup
 margins. Weeks pool counted starts and goalie workload before scoring. Player
 seasons spread production over a 26-week reference schedule. Team seasons
-combine weekly contributions. Each scope maps signed impact to a 0?100 grade
-with a fixed logistic scale and replacement at 50. A grade of 90 is a fixed
-impact threshold, not a live percentile. Unplayed GSHL lines are unrated.
+combine weekly contributions and aggregate production. Unplayed GSHL lines
+are unrated. Team grades use the frozen period-specific curves above.
+The signed contribution remains separate from the displayed grade.
+
+Team days use the frozen `gshl-team-day-percentile-v1` scale. The reference
+contains 29,367 market team days with counted starts across all seasons and
+stages through December 27, 2026. Sort signed category impacts numerically.
+For percentile p from 0 through 99, take index floor(p × (N − 1) / 100).
+The reference hash covers the sorted array serialized with JSON.stringify.
+Interpolate between adjacent thresholds, floor at zero and continue above
+99 using the slope from 95 to 99. Round only the final grade to two decimals.
+The reference median earns 50. Starts affect the underlying category
+calculation and earn no separate volume bonus.
+
+New team days use `gshl-category-impact-v3-team-day-v3-<format>`. Version 3
+keeps the version 1 goalie weights and version 2 exceptional scoring credit.
+For each enabled scoring category, use the mean absolute weekly matchup
+margin in the frozen sample as its threshold. When the adjusted surplus
+exceeds it, compare the category's isolated value with the straight line
+from zero through its value at the threshold. Restore only the positive
+shortfall, at 75% for goals, 50% for assists and points, and 25% for
+power-play points. Add this credit to the joint skater simulation before
+format normalization. Existing version 1 records retain their stored impact.
+
+After simulating the matchup, average each goalie category's marginal contribution
+across every ordering of the enabled goalie categories. Count 75% of wins,
+60% of GAA and 60% of save percentage impact, including negative impact.
+Historical saves and shutouts retain full value. Player lines, team weeks
+and team seasons retain their own scoring. Keep the signed team-day result
+in `Rating` and expose it as `categoryImpact` when projecting the grade.
+
+The format suffix identifies the first season ending year of each league
+format (2015, 2016, 2017, 2021 or 2025). Apply the latest format to future
+seasons until a new one is explicitly calibrated. For each format we froze
+the mean of the regular-season medians and the mean of the interquartile
+ranges, weighting each completed season through 2025–26 equally. These are
+the pre-adjustment market baselines used in the goalie experiment. Subtract
+the format median, scale by the reference interquartile range divided by
+the format interquartile range, then add the reference median. Convert that
+adjusted impact through the common percentile scale. Starting in version 3,
+scale only up to one format interquartile range above the median. Add any
+excess one for one before converting to a grade. The lower side and versions
+1 and 2 retain the full adjustment. Original market-v1
+team days keep their original impact and skip the format adjustment.
+
+Use these same thresholds for past, current and future seasons. The season's
+scoring rules determine what contributes to impact. Equal adjusted impact earns
+the same grade. New results never refit the reference. A within-season
+percentile describes where the grade stands that season and can move as games
+are played. It must never feed back into the grade or rewrite earlier results.
 
 The stored version gshl-category-impact-v3-market-v1 uses hundredths of an
 expected matchup win. Public queries expose the grade and preserve raw impact
@@ -767,22 +849,8 @@ It is a fixed retrospective benchmark fitted to eight recorded drafts, rather
 than a scale stretched between each season's strongest and weakest selections.
 See [the research](product/draft-slot-quality-curve.md) for coverage and validation.
 
-For 2021–22 onward, the Draft Hub, trade evaluator and Calder share the
-first-season points model in `scripts/src/runtime/draft-pick-values.ts`.
-Calder reconstructs the pool from the preceding NHL season's overall ratings
-and the target draft's signing slots. This is a draft-time proxy. Rookies
-without prior ratings and differences between offseason and prior-season
-ratings can make it differ from the live board. With insufficient rated
-depth the model uses its contract-era historical curve. Earlier drafts use
-the fixed retrospective benchmark above.
+The published Calder rating averages draft merit across each team?s eligible picks. Each selection combines the percentile of its surplus against nearby slots (50%), production retained by the drafting team (30%) and total regular-season contribution (20%). Signings are excluded. Known unused picks contribute zero raw production. A contested pick needs a unique opening-roster match. The draft board and trade evaluator retain their separate projections.
 
-Calder converts points to legacy regular-season rating units with
-`draftSlot.floor + draftSlot.span * points / 1000` before subtracting the
-expectation from the player's actual legacy regular-season rating. The
-undiscounted chart supplies the points independently of trade date. The percentile combination
-and weights remain: over-slot value 31.5%, NHL value 24.5%, GSHL total 14%, and
-team production 30%, followed by the existing first-eight/later-picks weighting.
-Signings and selections missing regular-season ratings do not receive draft grades.
 Recalculating Calder scores/ranks does not rewrite recorded award recipients.
 When award reassignment is requested, the focused
 `scripts/src/commands/awards/reconcile-calder-winners.ts` operator reconciles
@@ -809,13 +877,7 @@ appearance minimum. Unproven players receive conservative position priors rather
 than disappearing from the roster average. Only the selected season's configured
 categories count, including plus/minus when configured.
 
-The fixed opening projection counts as one-quarter of a completed week of prior
-evidence. After N completed weeks with team evidence, its weight is
-`0.25 / (N + 0.25)`: 100% before any results, 20% after one week, 11.1% after
-two, and 2.4% after ten. Empty weeks do not consume confidence. Projected roster
-strength and seeded Elo retain smaller supporting contributions. These weights
-are a responsiveness policy, not a fitted reliability estimate. The projection's
-score uses the same `50 + 25 × standardized composite` display scale as weekly power.
+The opening projection receives half a week of prior weight. After N played weeks its share is `0.5 / (N + 0.5)`. Byes add no observations. The preseason preview and entering-week scores share the fixed percentile display curve.
 
 See [the preseason evaluation](product/preseason-power-projections.md) for
 historical comparison, current coverage, assumptions, and limitations.
@@ -828,13 +890,7 @@ limits. That report describes the earlier in-season policy.
 
 Elo starts each season at `1500 + 75 * opening roster talent Z + 35 * historical power Z`.
 
-The standard in-season composite is:
-
-| Signal                                               | Weight |
-| ---------------------------------------------------- | -----: |
-| Recency-weighted completed-week performance          |    75% |
-| Matchup Elo through the previous week                |    10% |
-| Projected roster category strength entering the week |    15% |
+Completed-week form carries 95% of the in-season composite. Projected roster category strength carries the remaining 5%. Elo remains a diagnostic.
 
 `gmLadderRating` and `powerGmScore` retain the absolute and league-standardized
 career ladder snapshots for diagnostics. The ladder no longer contributes
@@ -907,28 +963,7 @@ previously published entering-week snapshots remain unchanged.
 
 ### Completed-week form
 
-The legacy `powerStatEwma` field holds the normalized recency-weighted mean of
-completed-week performance. Weights use a **four-week half-life**: a performance
-from four weeks earlier has half the weight of the latest completed week, and
-one from eight weeks earlier has one-quarter. All observed weeks in the current
-season remain in the calculation; there is no rolling-window cutoff. Normalize
-the weights by their sum so the opening week is not an oversized EWMA seed.
-After four completed weeks, newest-to-oldest weights are approximately
-31.8%, 26.8%, 22.5%, and 18.9%. After ten weeks, the latest week still supplies
-19.3% of the performance signal instead of shrinking to 10%. A week's
-performance blends league-relative category strength (50%), matchup points
-(25%) and category margin (25%); the latest week is counted once. Active and
-empty weeks add no observations; gaps still age older evidence relative to the
-next observed performance. Explicitly forfeited goalie categories
-remain losses in category strength rather than disappearing from its average.
-Missing fields alone do not imply forfeiture. The earlier fixed-alpha model's
-[refinement evidence](product/power-ranking-refinement.md) remains a historical
-evaluation, not validation of this responsiveness policy.
-
-This recency policy applies to future published snapshots from the next weekly
-rollover after October 26, 2026 (entering Week 6 of 2026–27). Weeks 1–5 retain
-their published ratings and ranks. No historical recomputation accompanies
-this change; the rollover write boundary preserves earlier entering snapshots.
+The operator averages unrounded weekly impact with a four-week half-life. The current week never contributes to its own entering forecast. A dated opening roster takes precedence over an older projection. Published historical projections preserve their original observation cutoff.
 
 ## Offensive and defensive NHL value
 

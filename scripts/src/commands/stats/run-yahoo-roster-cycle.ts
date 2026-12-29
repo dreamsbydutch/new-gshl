@@ -442,6 +442,7 @@ async function main() {
         ) {
           if (!refreshedDates.has(gameDay))
             run(gameDay, ["--nhl-only", "--aggregate-mode", "frequent"]);
+          run(gameDay, ["--season-periods-only"]);
           if (values.apply) {
             checkpoint.nightlyGameDayThrough = gameDay;
             save();

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DatabaseRecord } from "../../integrations/data/records";
+import { projectGshlPerformanceRating } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import { loadPeriodImpact } from "./period-impact";
 import { HISTORICAL_DAY_IMPACT_POLICY } from "./player-day-impact";
 import { rankUniformImpactSets } from "../../integrations/ranking/uniform-impact";
@@ -365,6 +366,117 @@ test("team blocks keep skater time and goalie offense out of team goalie/skater 
   assert.deepEqual(
     dirty.scores.get("teamWeekStatLines")!.get("tw"),
     clean.scores.get("teamWeekStatLines")!.get("tw"),
+  );
+});
+
+test("team day, week and season impact are independent of the actual opponent", async () => {
+  const calculate = async (opponent: string, goals: number) => {
+    const date = "2025-01-01";
+    const team = { gshlTeamId: "t", weekId: "w1", date, GS: 2 };
+    const { scores } = await scoreSeasonImpact({
+      marketYear: 2026,
+      season: {
+        _id: "s",
+        categories: [
+          "G",
+          "A",
+          "P",
+          "PPP",
+          "SOG",
+          "HIT",
+          "BLK",
+          "W",
+          "GAA",
+          "SVP",
+        ],
+      },
+      weeks,
+      days: [
+        { ...day("s", "w1", date, "t", 2), A: 3, PPP: 2, SOG: 6 },
+        {
+          ...day("g", "w1", date, "t", 0, "G"),
+          playerId: "goalie",
+          posGroup: "G",
+          W: 1,
+          GA: 1,
+          SV: 29,
+          SA: 30,
+          TOI: 60,
+        },
+        {
+          ...day("other", "w1", date, opponent, goals),
+          playerId: "opposing-skater",
+          SOG: goals + 1,
+        },
+      ],
+      tables: {
+        teamDayStatLines: [{ ...team, _id: "td" }],
+        teamWeekStatLines: [{ ...team, _id: "tw" }],
+        teamSeasonStatLines: [
+          { _id: "ts", gshlTeamId: "t", seasonType: "RS", GS: 2 },
+        ],
+      },
+    });
+    return [
+      scores.get("teamDayStatLines")!.get("td")!,
+      scores.get("teamWeekStatLines")!.get("tw")!,
+      scores.get("teamSeasonStatLines")!.get("ts")!,
+    ];
+  };
+  const ahead = await calculate("opponent-a", 0);
+  assert.ok(
+    ahead.every((row) => row.ratingAppearances === 2 && row.Rating !== 0),
+  );
+  assert.deepEqual(await calculate("opponent-a", 4), ahead);
+  assert.deepEqual(await calculate("opponent-b", 3), ahead);
+});
+
+test("one goalie gets distinct team-day and player-day scores in the same run", async () => {
+  const goalie = {
+    ...day("g", "w1", "2025-01-01", "t", 0, "G"),
+    posGroup: "G",
+    W: 1,
+    GA: 0,
+    TOI: 60,
+    SV: 29,
+    SA: 29,
+  };
+  const { scores } = await scoreSeasonImpact({
+    marketYear: 2026,
+    season: {
+      _id: "s",
+      categories: [
+        "G",
+        "A",
+        "P",
+        "PPP",
+        "SOG",
+        "HIT",
+        "BLK",
+        "W",
+        "GAA",
+        "SVP",
+      ],
+    },
+    weeks,
+    days: [goalie],
+    tables: {
+      playerDayStatLines: [goalie],
+      teamDayStatLines: [{ ...goalie, _id: "team" }],
+      teamWeekStatLines: [{ _id: "week", weekId: "w1", gshlTeamId: "t" }],
+    },
+  });
+  const team = scores.get("teamDayStatLines")!.get("team")!;
+  assert.ok(Math.abs(team.Rating - 6.638308081946999) < 1e-10);
+  assert.equal(team.averageRating, 6.63831);
+  assert.equal(team.ratingVersion, "gshl-category-impact-v3-team-day-v3-2025");
+  assert.equal(scores.get("playerDayStatLines")!.get("g")!.Rating, 10.57371);
+  assert.equal(scores.get("teamWeekStatLines")!.get("week")!.Rating, -15.82941);
+  const projected = projectGshlPerformanceRating(team, "teamDayStatLines");
+  assert.equal(projected.categoryImpact, team.Rating);
+  assert.deepEqual(
+    projectGshlPerformanceRating(projected, "teamDayStatLines"),
+    projected,
   );
 });
 

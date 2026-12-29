@@ -311,6 +311,87 @@ test("goalie category masks are independent of the appearance minimum", async ()
   assert.equal(marketForYear(2015, ["W"], 1).rules.minimum, 1);
 });
 
+test("team days recover exceptional offense without changing player or weekly scoring", async () => {
+  const { marketForYear, periodValue } = await import(
+    "../../runtime/fantasy-market"
+  );
+  const market = marketForYear(2019, [
+    "G",
+    "A",
+    "P",
+    "PM",
+    "PPP",
+    "SOG",
+    "HIT",
+    "BLK",
+    "W",
+    "GAA",
+    "SVP",
+  ]);
+  const line = { G: 11, A: 7, P: 18, PPP: 6, PM: 9, SOG: 32, HIT: 9, BLK: 3 };
+  const score = (scope: Parameters<typeof periodValue>[5]) =>
+    100 * periodValue(line, 7, 2, 0, market, scope);
+  assert.ok(Math.abs(score("teamDay") - 26.71077946) < 1e-7);
+  assert.ok(Math.abs(score("day") - 24.26655863) < 1e-7);
+  assert.ok(Math.abs(score("teamWeek") - 10.2264879) < 1e-7);
+  const typical = { ...line, G: 2, A: 3, P: 5, PPP: 1 };
+  assert.equal(
+    periodValue(typical, 7, 2, 0, market, "teamDay"),
+    periodValue(typical, 7, 2, 0, market, "day"),
+  );
+  const historical = marketForYear(2016, [
+    "G",
+    "A",
+    "PM",
+    "PIM",
+    "PPP",
+    "SOG",
+    "HIT",
+    "BLK",
+    "W",
+    "GAA",
+    "SVP",
+  ]);
+  const assistLine = {
+    G: 4,
+    A: 11,
+    P: 15,
+    PPP: 5,
+    PM: 6,
+    PIM: 14,
+    SOG: 36,
+    HIT: 18,
+    BLK: 6,
+  };
+  const team = (P: number) =>
+    100 * periodValue({ ...assistLine, P }, 8, 4, 0, historical, "teamDay");
+  assert.ok(Math.abs(team(15) - 19.69604933) < 1e-7);
+  assert.equal(team(15), team(0));
+});
+
+test("team-day goalie weights preserve historical saves and shutouts", async () => {
+  const { marketForYear, periodValue } = await import(
+    "../../runtime/fantasy-market"
+  );
+  const line = { W: 1, GA: 0, SV: 29, SA: 29, SO: 1, TOI: 60 };
+  for (const [category, weight] of [
+    ["W", 0.75],
+    ["GAA", 0.6],
+    ["SVP", 0.6],
+    ["SV", 1],
+    ["SO", 1],
+  ] as const) {
+    const market = marketForYear(2015, [category], 1);
+    const original = periodValue(line, 0, 0, 1, market, "day");
+    assert.ok(original > 0);
+    assert.ok(
+      Math.abs(
+        periodValue(line, 0, 0, 1, market, "teamDay") - original * weight,
+      ) < 1e-10,
+    );
+  }
+});
+
 test("scheduled writes refresh player display fields alongside market contributions", async () => {
   const { compactRatedRecord } = await import(
     "../../integrations/data/convex-store"

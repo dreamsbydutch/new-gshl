@@ -1,0 +1,706 @@
+[
+  {
+    "name": "Martin Jones",
+    "nhlPlayerId": 8474889,
+    "date": "2023-02-20",
+    "team": "SEA",
+    "opponent": "SJS",
+    "gameId": 2022020905,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 4,
+      "SV": 20,
+      "SA": 23,
+      "TOI": 60
+    },
+    "officialTOISeconds": 3600,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8474889/game-log/20222023/2",
+        "sha256": "99ff75f5619769f8b42af28b9ba7aedf8b36b52c18b379c145cb0fa8589c12e0"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2022020905/boxscore",
+        "sha256": "9317d240cf57cf93160717c00b519544c92a3ed8177fa4055f21c18ff6a9564f"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20222023%20and%20seasonId%3E%3D20222023",
+        "sha256": "038ceca4cd65188a005e3f715a29184bc1809ccd110817e800df5889d2ec0877"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Jake Oettinger",
+    "nhlPlayerId": 8479979,
+    "date": "2023-03-06",
+    "team": "DAL",
+    "opponent": "CGY",
+    "gameId": 2022021008,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 5,
+      "SV": 33,
+      "SA": 37,
+      "TOI": 59.88
+    },
+    "officialTOISeconds": 3593,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8479979/game-log/20222023/2",
+        "sha256": "2278f710d208bd4f2149771b4348aabc9dd9cf59ab65c3fe7d7f43922bb702b3"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2022021008/boxscore",
+        "sha256": "236e9dfda33775823ee0fd56f2286d870c507d22918277e54dc10ca562b1f797"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20222023%20and%20seasonId%3E%3D20222023",
+        "sha256": "c05c0b33dce0bf519cae232d1fd4537d020b5aa8cec098b5dad4c0defc954272"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Alexandar Georgiev",
+    "nhlPlayerId": 8480382,
+    "date": "2023-11-30",
+    "team": "COL",
+    "opponent": "ARI",
+    "gameId": 2023020350,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 4,
+      "SV": 29,
+      "SA": 32,
+      "TOI": 64.65
+    },
+    "officialTOISeconds": 3879,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8480382/game-log/20232024/2",
+        "sha256": "4551a5638baa1e27586db1d36d1c4875eff66c932a00e84d22bb0761c5e703dd"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2023020350/boxscore",
+        "sha256": "8cc4933928140ffca5dd3e10f0126976ffd186f1ce02c3ebd25fc54ab52c6f39"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20232024%20and%20seasonId%3E%3D20232024",
+        "sha256": "333dd1554a4cf08b7efd3883ed970f8aa6ab920551d9d61784fae38c7ef7fbfb"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Ilya Sorokin",
+    "nhlPlayerId": 8478009,
+    "date": "2024-02-18",
+    "team": "NYI",
+    "opponent": "NYR",
+    "gameId": 2023020863,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 6,
+      "SV": 32,
+      "SA": 37,
+      "TOI": 60.17
+    },
+    "officialTOISeconds": 3610,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8478009/game-log/20232024/2",
+        "sha256": "bf4b1a4a10b64c9eaaab16490399cb2eb51165c546745858fcade39a3da2bc1c"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2023020863/boxscore",
+        "sha256": "47dd38bb2b31cfe0d094db47e096534cf47e7514606dc2f3f6324b1417128c86"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20232024%20and%20seasonId%3E%3D20232024",
+        "sha256": "501ee0f36ae19cfb38152f82f66c7565039bb7076e32ebe989614a4dfc70bef3"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Igor Shesterkin",
+    "nhlPlayerId": 8478048,
+    "date": "2024-03-28",
+    "team": "NYR",
+    "opponent": "COL",
+    "gameId": 2023021159,
+    "tuple": {
+      "GP": 1,
+      "W": 1,
+      "GA": 2,
+      "SV": 39,
+      "SA": 40,
+      "TOI": 64.85
+    },
+    "officialTOISeconds": 3891,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8478048/game-log/20232024/2",
+        "sha256": "74b51f307b2a71f43d48599e32d417b41b4cbe7164124283c85fb476d34e6298"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2023021159/boxscore",
+        "sha256": "36d95bf0eac42c88066c2af04af241ed7e2d4b4300ab930ec88289ed6f273afd"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20232024%20and%20seasonId%3E%3D20232024",
+        "sha256": "2d1531eafb2b11a97113c8ca70fb6447792713d15fa9a179648435daef7225a2"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Andrei Vasilevskiy",
+    "nhlPlayerId": 8476883,
+    "date": "2024-12-10",
+    "team": "TBL",
+    "opponent": "EDM",
+    "gameId": 2024020453,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 2,
+      "SV": 24,
+      "SA": 25,
+      "TOI": 57.77
+    },
+    "officialTOISeconds": 3466,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8476883/game-log/20242025/2",
+        "sha256": "8c535cd031e9b5c364079df99307c76215a9931d79a9bb2dae07c76ff6306268"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2024020453/boxscore",
+        "sha256": "371fc9c873853e49a59e56fab0bee2c41fa4daabd0accbcaec02134031f650b8"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20242025%20and%20seasonId%3E%3D20242025",
+        "sha256": "5c663c2038aaaea5549f43ea6e9cae6327a7373de82d432ca5ce71cf430760c5"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Juuse Saros",
+    "nhlPlayerId": 8477424,
+    "date": "2025-01-07",
+    "team": "NSH",
+    "opponent": "WPG",
+    "gameId": 2024020647,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 4,
+      "SV": 26,
+      "SA": 29,
+      "TOI": 59.23
+    },
+    "officialTOISeconds": 3554,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8477424/game-log/20242025/2",
+        "sha256": "5b6fc552b6cba1c4e271c97b9ff04cbed50f3e45712014adbef12227d71a595d"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2024020647/boxscore",
+        "sha256": "fc584c8ecda86bf8d78effd2c5e8abefd9086aaaf70bb533b3f076f4d5132576"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20242025%20and%20seasonId%3E%3D20242025",
+        "sha256": "c9b67bdd94da193d69c3468f95c119e15627f4b7e85c3938ccb09169847e168a"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Ilya Sorokin",
+    "nhlPlayerId": 8478009,
+    "date": "2025-02-08",
+    "team": "NYI",
+    "opponent": "MIN",
+    "gameId": 2024020886,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 5,
+      "SV": 28,
+      "SA": 32,
+      "TOI": 59.23
+    },
+    "officialTOISeconds": 3554,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8478009/game-log/20242025/2",
+        "sha256": "145bed8d4a2b3ae3d66d3eb872abfb157027b8130d8a0347d1f5e3261197f1b4"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2024020886/boxscore",
+        "sha256": "be56eaef15efece56ac856e2da84ee93e3802870bdccda484f4b069080efa900"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20242025%20and%20seasonId%3E%3D20242025",
+        "sha256": "ceea32f621136dead943a492072bd01a5d72f6c1130104ad5bd2a1cd91096a11"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Pyotr Kochetkov",
+    "nhlPlayerId": 8481611,
+    "date": "2025-02-22",
+    "team": "CAR",
+    "opponent": "TOR",
+    "gameId": 2024020900,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 4,
+      "SV": 18,
+      "SA": 21,
+      "TOI": 57.28
+    },
+    "officialTOISeconds": 3437,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8481611/game-log/20242025/2",
+        "sha256": "c98d8ee7ac5d4ef374bccc38fbfb661c4a37c591becd4845dac40210aaad7639"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2024020900/boxscore",
+        "sha256": "d0c5b52192b21843da72d6483c759a38ef3b7b7ebd066856c18599384e9db31e"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20242025%20and%20seasonId%3E%3D20242025",
+        "sha256": "e227be85f0e70302a38ee161261824d942486392cb4af9d67e9cf5501ccee145"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Linus Ullmark",
+    "nhlPlayerId": 8476999,
+    "date": "2025-02-26",
+    "team": "OTT",
+    "opponent": "WPG",
+    "gameId": 2024020930,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 3,
+      "SV": 36,
+      "SA": 38,
+      "TOI": 59.23
+    },
+    "officialTOISeconds": 3554,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8476999/game-log/20242025/2",
+        "sha256": "00719bb1182f9df678a00eb5f461723d1718c2310e2cde90d1b639cc624d272e"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2024020930/boxscore",
+        "sha256": "9e718f045826b130e782746c855bbe933cee9ec42b31d3a882c10ab957664ec9"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20242025%20and%20seasonId%3E%3D20242025",
+        "sha256": "cfb5d2b37ad13a3a040938b916fea7234192a841bf011c91017533f2f5ebf550"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Andrei Vasilevskiy",
+    "nhlPlayerId": 8476883,
+    "date": "2025-11-08",
+    "team": "TBL",
+    "opponent": "WSH",
+    "gameId": 2025020236,
+    "tuple": {
+      "GP": 1,
+      "W": 1,
+      "GA": 2,
+      "SV": 29,
+      "SA": 30,
+      "TOI": 59.57
+    },
+    "officialTOISeconds": 3574,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8476883/game-log/20252026/2",
+        "sha256": "14e6823b294be074a866072090449f0f8c439e1073428c8664b9d80e48daad94"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025020236/boxscore",
+        "sha256": "f9d761dae4f6a7df7cf8493a5a83b2aee9d3779d56bb592ed1bbc894fc018a52"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "8674f2a57bcc361c196d1cc6fa5b7f68989bcfafc20d97402645cf2bc6e7876d"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Joseph Woll",
+    "nhlPlayerId": 8479361,
+    "date": "2025-11-18",
+    "team": "TOR",
+    "opponent": "STL",
+    "gameId": 2025020307,
+    "tuple": {
+      "GP": 1,
+      "W": 1,
+      "GA": 2,
+      "SV": 28,
+      "SA": 29,
+      "TOI": 64.1
+    },
+    "officialTOISeconds": 3846,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8479361/game-log/20252026/2",
+        "sha256": "f52fa19cf041627bb379c496fbe937bb4e72f33b15f7dff96cd258ec54f026db"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025020307/boxscore",
+        "sha256": "2bf1f3c906967a6cfcf54f29896cf28d52b548cb3cd6e783b047358c6f18ec40"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "053e53e3d462b946f55949824d9fc2cb5af5d9ca03ed82c892006a0ae9d2066a"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Dennis Hildeby",
+    "nhlPlayerId": 8483710,
+    "date": "2025-12-13",
+    "team": "TOR",
+    "opponent": "EDM",
+    "gameId": 2025020499,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 6,
+      "SV": 27,
+      "SA": 32,
+      "TOI": 49.47
+    },
+    "officialTOISeconds": 2968,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8483710/game-log/20252026/2",
+        "sha256": "6035bc11c8950a8a97bc6568d91879f2b7f8845c3529d3a265a50041c9efac2e"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025020499/boxscore",
+        "sha256": "04661b64165ae8c86e601558e24eedfd5ca2f8d333831f5c0c377c0f129280ea"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "f8b9f7b2ace0b3719656ca62d02fc59ec61562edbd247eb6d768abc44c54c5a4"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Thatcher Demko",
+    "nhlPlayerId": 8477967,
+    "date": "2025-12-27",
+    "team": "VAN",
+    "opponent": "SJS",
+    "gameId": 2025020599,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 5,
+      "SV": 32,
+      "SA": 36,
+      "TOI": 59.93
+    },
+    "officialTOISeconds": 3596,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8477967/game-log/20252026/2",
+        "sha256": "208197276a98e96a5908d05138dccb73330eba93bec9fd90f214578c0650d403"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025020599/boxscore",
+        "sha256": "311781c618b269c013e76c92eeb9b21c043814e19dea5c07e57b51b08c13144a"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "c5e583873f3242a2c2cbc6a5f61186a8e95d0bde73c293becdae505173598ee0"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Jeremy Swayman",
+    "nhlPlayerId": 8480280,
+    "date": "2025-12-29",
+    "team": "BOS",
+    "opponent": "CGY",
+    "gameId": 2025020613,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 2,
+      "SV": 19,
+      "SA": 20,
+      "TOI": 61.88
+    },
+    "officialTOISeconds": 3713,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8480280/game-log/20252026/2",
+        "sha256": "4d01955eecc4528386eb59775e02ee9221b914d45886209147039818ed1532fe"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025020613/boxscore",
+        "sha256": "badd4c59237c2ebb60aaf2d73b4cc891f0cde68f11aa44df1caaa00b175030a7"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "49ca6da85d74b024822acdd8151336f7097cfb585e7baeb7bf2c0d87a1ac2843"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Dustin Wolf",
+    "nhlPlayerId": 8481692,
+    "date": "2025-12-31",
+    "team": "CGY",
+    "opponent": "PHI",
+    "gameId": 2025020630,
+    "tuple": {
+      "GP": 1,
+      "W": 1,
+      "GA": 1,
+      "SV": 26,
+      "SA": 26,
+      "TOI": 60
+    },
+    "officialTOISeconds": 3600,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8481692/game-log/20252026/2",
+        "sha256": "bd8cca59b04fc07279e5677d5784259dcc873af1e49c273d0dab6fca32a5a700"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025020630/boxscore",
+        "sha256": "a5c92427e19c5dbaca53f0320a32d74817b14736ff8add68318cb01f9b144e9a"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "92301ab9ef8dfa70cf66dad6e630a59e22842e2d7c2d086a90fa96ec29a4cdf9"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Jesper Wallstedt",
+    "nhlPlayerId": 8482661,
+    "date": "2026-01-03",
+    "team": "MIN",
+    "opponent": "LAK",
+    "gameId": 2025020655,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 4,
+      "SV": 35,
+      "SA": 38,
+      "TOI": 64.18
+    },
+    "officialTOISeconds": 3851,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8482661/game-log/20252026/2",
+        "sha256": "c455a135cb57cbe4d07e0f2b7f8f948a5aeadb8ee6d6823ae71016d91a930666"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025020655/boxscore",
+        "sha256": "4e5a3848b5775ee851d7816684f77ba904d5031f152c57d7bc40390c7c2fe7ed"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "76c78e2399413b0a9b183af93f34152daae36259bba93559d2a0979d261aec1a"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Jake Allen",
+    "nhlPlayerId": 8474596,
+    "date": "2026-01-04",
+    "team": "NJD",
+    "opponent": "CAR",
+    "gameId": 2025020660,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 3,
+      "SV": 27,
+      "SA": 29,
+      "TOI": 55.73
+    },
+    "officialTOISeconds": 3344,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8474596/game-log/20252026/2",
+        "sha256": "2f77d441f034ff51ff0240f7b799619d4059dec9c168d40db674ccaa68fab4a3"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025020660/boxscore",
+        "sha256": "bfb579d19ef2368da19bcb29fb70c2559d0ef4afdd88630ced993260f640379f"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "d4f81c4f87be38e2f971bb9da766e062b4f704bccc29e385435a9067b03dbc94"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Filip Gustavsson",
+    "nhlPlayerId": 8479406,
+    "date": "2026-01-10",
+    "team": "MIN",
+    "opponent": "NYI",
+    "gameId": 2025020708,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 4,
+      "SV": 24,
+      "SA": 27,
+      "TOI": 61.1
+    },
+    "officialTOISeconds": 3666,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8479406/game-log/20252026/2",
+        "sha256": "f5e621e8fcfb2d340ac49767cf51b54387dfe3e3811ac6587d7ece4d29f0ee73"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025020708/boxscore",
+        "sha256": "6ff2e99201a250d088b49e8f25de30f244bf91088f85c6f3a12388838b8fbc8e"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "d9393d73609824627a4a4cfb64e5be5fedf9d1acc6da2ccdf7d9e58ae83c70aa"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Alex Lyon",
+    "nhlPlayerId": 8479312,
+    "date": "2026-02-27",
+    "team": "BUF",
+    "opponent": "FLA",
+    "gameId": 2025020930,
+    "tuple": {
+      "GP": 1,
+      "W": 1,
+      "GA": 2,
+      "SV": 28,
+      "SA": 29,
+      "TOI": 60
+    },
+    "officialTOISeconds": 3600,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8479312/game-log/20252026/2",
+        "sha256": "16655e3bf9a9a09a3e670accf8125fc730fabd461815663a5303324fcd7c9388"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025020930/boxscore",
+        "sha256": "c2f2ef2e0db1abe3e91e5b3cc43c3c1194019bba59c48aa16ee60dcb9d443071"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "b1fec6f648f0cb039bde95f42166578033c20ee92ab492a23a87bccb7f5a4bc4"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Andrei Vasilevskiy",
+    "nhlPlayerId": 8476883,
+    "date": "2026-03-21",
+    "team": "TBL",
+    "opponent": "EDM",
+    "gameId": 2025021109,
+    "tuple": {
+      "GP": 1,
+      "W": 1,
+      "GA": 2,
+      "SV": 26,
+      "SA": 27,
+      "TOI": 60
+    },
+    "officialTOISeconds": 3600,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8476883/game-log/20252026/2",
+        "sha256": "c67258c0062ae02ae0ef265592b632ae7aa441c621d868689e64812e61207e24"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2025021109/boxscore",
+        "sha256": "15ec413f22ccd7fa0875a0b59a7534c94cb84037a69e850870b6d3e0bbb00201"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20252026%20and%20seasonId%3E%3D20252026",
+        "sha256": "4ae4468dc0794277a88d0b629d330adf72e80e1c79a6fe957916051c6effb553"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  },
+  {
+    "name": "Sergei Bobrovsky",
+    "nhlPlayerId": 8475683,
+    "date": "2026-12-13",
+    "team": "TOR",
+    "opponent": "ANA",
+    "gameId": 2026020529,
+    "tuple": {
+      "GP": 1,
+      "W": 0,
+      "GA": 4,
+      "SV": 30,
+      "SA": 33,
+      "TOI": 57.88
+    },
+    "officialTOISeconds": 3473,
+    "sources": [
+      {
+        "url": "https://api-web.nhle.com/v1/player/8475683/game-log/20262027/2",
+        "sha256": "67a1d14380c0c09ebe7dc9827cb582c3f931c10b6dce3c391c673dfba9bb23dc"
+      },
+      {
+        "url": "https://api-web.nhle.com/v1/gamecenter/2026020529/boxscore",
+        "sha256": "0525f8815a7a9f07252d1b9e9ea5969f87ab8e9bea04b25e51d284324ed446df"
+      },
+      {
+        "url": "https://api.nhle.com/stats/rest/en/goalie/summary?isGame=true&cayenneExp=gameTypeId%3D2%20and%20seasonId%3C%3D20262027%20and%20seasonId%3E%3D20262027",
+        "sha256": "cec5a85b0746df155f4d66d951b2042ff17157d9e62aaf4a6e52ff5419f5f0f5"
+      }
+    ],
+    "reason": "NHL game log, game summary and Gamecenter box score reviewed. Hashes cover the individual source records."
+  }
+]

@@ -33,6 +33,7 @@ import {
 } from "@gshl-lib/ranking/ranking-engine";
 import { getAllSeasonIds } from "@gshl-lib/ranking/player-rating-backfill";
 import { runLocalPowerRankingsSeason } from "../../domains/power/power-engine";
+import { teamRatingFields } from "../../domains/ranking/team-publication";
 import {
   getArgValue,
   hasFlag,
@@ -294,6 +295,7 @@ async function executeTeamRatingModel(
           id,
           data: {
             ...ratingOutputFields(row),
+            ...teamRatingFields(row),
             updatedAt: new Date(),
           },
         };
@@ -337,7 +339,11 @@ async function executeTeamRatingModel(
         throw new Error(`[ratings:rebuild-team] Missing ${modelName} id.`);
       return {
         id,
-        data: { ...ratingOutputFields(row), updatedAt: new Date() },
+        data: {
+          ...ratingOutputFields(row),
+          ...teamRatingFields(row),
+          updatedAt: new Date(),
+        },
       };
     });
     await updateRowsById(modelName, patches);

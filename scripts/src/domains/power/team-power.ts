@@ -1,0 +1,175 @@
+import type { DatabaseRecord as Row } from "../../integrations/data/records";
+import { openingSignals } from "../ranking/team-publication";
+import { matchupMerit, projectTeamPower } from "../ranking/team-rating-study";
+import { impactDate, impactId } from "../ranking/uniform-impact";
+import type { PowerRankingEngineResult } from "./power-engine";
+
+/** Keep the runtime's eligible weeks and diagnostic Elo/GM ladder. Compute
+ * every published forecast using only evidence available entering that week. */
+export function ratePowerUpdates(
+  result: PowerRankingEngineResult,
+  source: {
+    season: Row;
+    weeks: Row[];
+    teams: Row[];
+    teamWeeks: Row[];
+    matchups: Row[];
+    projections: Parameters<typeof openingSignals>[1];
+  },
+) {
+  const { season, weeks, teams, teamWeeks, matchups, projections } = source;
+  const ids = teams.map(impactId),
+    categories = (season.categories as string[]).length;
+  const history = new Map(ids.map((id) => [id, [] as (number | null)[]]));
+  const latest = new Map<string, number>();
+  const patches = result.weekUpdates ?? [],
+    games = result.matchupUpdates ?? [];
+  const processed = new Set<Row>();
+  for (const week of [...weeks].sort(
+    (a, b) => Number(a.weekNum) - Number(b.weekNum),
+  )) {
+    const wid = impactId(week),
+      rs = week.weekType === "RS";
+    const rows = teamWeeks.filter((t) => t.weekId === wid),
+      updates = patches.filter((t) => t.weekId === wid);
+    const fixtures = matchups.filter((t) => t.weekId === wid);
+    const selected = games.filter((g) =>
+      fixtures.some((m) => impactId(m) === g.id),
+    );
+    const row = (id: string) => rows.find((t) => t.gshlTeamId === id);
+    if (updates.length || selected.length) {
+      const projected = projectTeamPower(
+        ids.map((id) => {
+          const update = updates.find((t) => t.gshlTeamId === id),
+            stored = row(id);
+          const details = (r?: Row) => r?.powerTalentDetails as Row | undefined;
+          const fresh = details(update),
+            saved = details(stored);
+          // An archived snapshot records the as-of projection. A missing dated
+          // roster must never replace it with a later roster or a draft fallback.
+          const cutoff = impactDate(week.startDate);
+          const useSaved =
+            saved &&
+            saved.snapshotDate &&
+            String(saved.snapshotDate) <= cutoff &&
+            saved.expectedCategoryPoints != null &&
+            (saved.snapshotDate === cutoff ||
+              !fresh?.snapshotDate ||
+              String(fresh.snapshotDate) <= String(saved.snapshotDate));
+          if (update && useSaved && stored) {
+            for (const field of [
+              "powerTalentDetails",
+              "powerTalentModel",
+              "powerTalent",
+            ])
+              update[field] = stored[field];
+          }
+          const points = (useSaved ? saved : fresh)?.expectedCategoryPoints;
+          return {
+            id,
+            ...openingSignals(id, projections),
+            impact: history.get(id)!,
+            expectedCategoryPoints:
+              Number(week.weekNum) === 1 || points == null
+                ? null
+                : Number(points),
+          };
+        }),
+      );
+      const get = (id: unknown) => {
+        const p = projected.find((t) => t.id === id);
+        if (!p) throw Error("Unknown team in power cohort");
+        return {
+          ...p,
+          rank: 1 + projected.filter((t) => t.grade > p.grade).length,
+        };
+      };
+      for (const update of updates) {
+        const p = get(update.gshlTeamId);
+        Object.assign(update, {
+          powerRating: p.grade,
+          powerRk: p.rank,
+          powerComposite: (p.index - 50) / 25,
+          powerStatEwma: p.form,
+          powerStatScore: p.formScore,
+        });
+        processed.add(update);
+        if (
+          rs ||
+          fixtures.some((m) => [m.homeTeamId, m.awayTeamId].includes(p.id))
+        )
+          latest.set(p.id + "|" + week.weekType, p.rank);
+      }
+      for (const patch of selected) {
+        const m = fixtures.find((t) => impactId(t) === patch.id)!,
+          home = get(m.homeTeamId),
+          away = get(m.awayTeamId);
+        const importance = rs
+          ? 55
+          : ({ LT: 48, QF: 68, SF: 74, F: 80 } as Record<string, number>)[
+              String(m.gameType)
+            ]!;
+        const actual = (id: string) => {
+          const grade = row(id)?.teamGrade;
+          if (typeof grade !== "number")
+            throw Error("Missing completed team week grade");
+          return grade;
+        };
+        const outcome =
+          m.isComplete === true
+            ? {
+                homeGrade: actual(home.id),
+                awayGrade: actual(away.id),
+                margin: Number(m.homeScore) - Number(m.awayScore),
+                categories,
+              }
+            : undefined;
+        const g = matchupMerit(
+          home.percentile,
+          away.percentile,
+          importance,
+          outcome,
+        );
+        Object.assign(patch, {
+          homeRank: home.rank,
+          awayRank: away.rank,
+          rating: g.grade,
+          ratingPre: g.pre,
+          ratingRealized: g.realized,
+          ratingCompetitive: outcome
+            ? 100 * (1 - Math.abs(outcome.margin) / categories)
+            : Math.max(0, 100 - Math.abs(home.percentile - away.percentile)),
+          ratingImportance: importance,
+          ratingRosterStrength: (home.percentile + away.percentile) / 2,
+        });
+        processed.add(patch);
+      }
+    }
+    for (const id of ids) {
+      const t = row(id);
+      if (
+        t &&
+        Number(t.GS) > 0 &&
+        t.teamWeeklyImpact == null &&
+        fixtures.some(
+          (m) =>
+            m.isComplete === true && [m.homeTeamId, m.awayTeamId].includes(id),
+        )
+      )
+        throw Error("Rebuild team weekly impact before power");
+      history
+        .get(id)!
+        .push(t?.teamWeeklyImpact == null ? null : Number(t.teamWeeklyImpact));
+    }
+  }
+  if (processed.size !== patches.length + games.length)
+    throw Error("Unknown week or matchup in power updates");
+  result.seasonUpdates = (result.seasonUpdates ?? []).filter((t) => {
+    const rank = latest.get(t.gshlTeamId + "|" + t.seasonType);
+    if (rank === undefined) return false;
+    t.powerRk = rank;
+    return true;
+  });
+  result.updatedSeasonRows = result.seasonUpdates.length;
+  return result;
+}

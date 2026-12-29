@@ -114,10 +114,19 @@ function fixture(source: DatabaseRecord[] = [day()]) {
           });
           if (table === "teamWeekStatLines")
             Object.assign(row, {
+              teamGrade: 102,
+              teamWeeklyImpact: 0.88,
               powerRating: 99,
               powerRk: 1,
               gmLadderRating: 44,
               overallRating: 12,
+            });
+          if (table === "teamSeasonStatLines")
+            Object.assign(row, {
+              teamGrade: 67,
+              GMOYRating: 76,
+              GMOYRk: 2,
+              overallRk: 5,
             });
         }
       return true;
@@ -223,6 +232,13 @@ test("overnight includes all six rollups and careers from bounded historical pub
     ),
     false,
   );
+  const weekly = f.writes.find((w) => w.model === "TeamWeekStatLine")!.rows[0]!;
+  assert.equal(weekly.teamGrade, 102);
+  assert.equal(weekly.teamWeeklyImpact, 0.88);
+  const race = f.writes.find((w) => w.model === "TeamSeasonStatLine")!.rows[0]!;
+  assert.equal(race.GMOYRating, 76);
+  assert.equal(race.GMOYRk, 2);
+  assert.equal(race.overallRk, undefined);
   const careers = f.writes.find(
     (w) => w.model === "PlayerCareerTotalStatLine",
   )!.rows;

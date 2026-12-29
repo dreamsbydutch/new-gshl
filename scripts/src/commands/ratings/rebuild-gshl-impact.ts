@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
+import { isTeamDayImpactVersion } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import type { DatabaseRecord } from "../../integrations/data/records";
 import {
   careerImpactKey,
@@ -425,7 +426,9 @@ async function runPlan(
         const ratingVersion = patch.next.ratingVersion;
         if (
           ratingVersion !== UNIFORM_IMPACT_VERSION ||
-          (mode === "apply" && expected.ratingVersion === MARKET_VERSION)
+          (mode === "apply" &&
+            (expected.ratingVersion === MARKET_VERSION ||
+              isTeamDayImpactVersion(expected.ratingVersion)))
         )
           throw Error("Legacy rebuild cannot publish over market ratings");
         return {

@@ -28,8 +28,19 @@ export function scopePowerRolloverUpdates(
     weekUpdates: updates.weekUpdates.filter((row) =>
       future.has(String(row.weekId)),
     ),
-    matchupUpdates: updates.matchupUpdates.filter((row) =>
-      future.has(matchupWeeks.get(String(row.id))!),
-    ),
+    matchupUpdates: updates.matchupUpdates.flatMap((row) => {
+      const week = matchupWeeks.get(String(row.id))!;
+      if (future.has(week)) return [row];
+      if (week !== afterWeekId || row.ratingRealized == null) return [];
+      // Complete the ended matchup without touching its entering snapshot.
+      return [
+        {
+          id: row.id,
+          rating: row.rating,
+          ratingRealized: row.ratingRealized,
+          ratingCompetitive: row.ratingCompetitive,
+        },
+      ];
+    }),
   };
 }

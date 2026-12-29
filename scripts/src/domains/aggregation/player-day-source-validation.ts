@@ -12,6 +12,13 @@ const EXHIBITION_OPPONENTS = new Set([
   "TOE",
 ]);
 
+const CLUB_ALIASES = new Map([
+  ["TB", "TBL"],
+  ["NJ", "NJD"],
+  ["LA", "LAK"],
+  ["SJ", "SJS"],
+]);
+
 function matchesReviewedOfficialCounts(
   row: DatabaseRecord,
   opponent: string,
@@ -22,12 +29,15 @@ function matchesReviewedOfficialCounts(
       ? row.nhlTeam.split(",")
       : [];
   if (clubs.length !== 1 || typeof clubs[0] !== "string") return false;
-  const team = clubs[0].trim().toUpperCase();
+  const club = clubs[0].trim().toUpperCase();
+  const team = CLUB_ALIASES.get(club) ?? club;
+  const opponentClub = CLUB_ALIASES.get(opponent) ?? opponent;
   return OFFICIAL_GOALIE_ACCOUNTING_EXCEPTIONS.some(
     (entry) =>
       row.date === entry.date &&
       team === entry.team &&
-      opponent === entry.opponent &&
+      opponentClub === entry.opponent &&
+      (row.gameId === undefined || Number(row.gameId) === entry.gameId) &&
       (row.nhlPlayerId === undefined ||
         Number(row.nhlPlayerId) === entry.nhlPlayerId) &&
       Object.entries(entry.tuple).every(

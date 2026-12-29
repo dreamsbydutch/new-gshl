@@ -1,0 +1,190 @@
+import { getLineupBuilder } from "../../domains/lineup/lineup-builder";
+import { replayLineupDecisions } from "../../domains/aggregation/replay-lineup-decisions";
+import {
+  impactId,
+  impactDate,
+  type ImpactTable,
+} from "../../domains/ranking/uniform-impact";
+import {
+  rateTeamPeriods,
+  frozenExposure,
+  type TeamInputs,
+} from "../../domains/ranking/team-publication";
+import type { DatabaseRecord as Row } from "../data/records";
+import * as store from "../data/convex-store";
+import { ensureTargetCalendarExposure } from "./target-calendar-exposure";
+import { parsePlayerDayCalendarExposure } from "../../domains/ranking/player-day-calendar-exposure";
+import {
+  resolveArchiveDbPath,
+  sha256,
+} from "../data/sqlite-player-day-archive";
+import { existsSync } from "node:fs";
+
+export async function teamSourceDays(seasonId: string, weeks: string[]) {
+  const live = await store.fetchWeekScopedModel<Row>(
+    "PlayerDayStatLine",
+    seasonId,
+    weeks,
+  );
+  const path = resolveArchiveDbPath();
+  if (!existsSync(path)) return live;
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(path, { readOnly: true });
+  try {
+    if (
+      !db
+        .prepare(
+          "SELECT 1 FROM sqlite_master WHERE name='effective_player_day_stat_lines'",
+        )
+        .get()
+    )
+      return live;
+    const present = new Set(live.map((r) => String(r.weekId))),
+      wanted = new Set(weeks.filter((w) => !present.has(w)));
+    if (!wanted.size) return live;
+    for (const record of db
+      .prepare(
+        "SELECT effective_json,effective_checksum FROM effective_player_day_stat_lines WHERE season_id=?",
+      )
+      .iterate(seasonId)) {
+      const raw = String(record.effective_json);
+      if (sha256(raw) !== record.effective_checksum)
+        throw Error("Invalid archived team source checksum");
+      const day = JSON.parse(raw) as Row;
+      if (day.seasonId !== seasonId) throw Error("Archive season mismatch");
+      if (wanted.has(String(day.weekId))) live.push(day);
+    }
+    return live;
+  } finally {
+    db.close();
+  }
+}
+export async function lineupEvidence(season: Row, weeks: Row[], days: Row[]) {
+  const builder = await getLineupBuilder();
+  const slots = builder.buildLineupStructureFromRosterSpots!(
+    season.rosterSpots as string[],
+  );
+  const regular = new Set(
+    weeks.filter((w) => w.weekType === "RS").map(impactId),
+  );
+  const groups = new Map<string, Row[]>(),
+    decisions: TeamInputs["decisions"] = new Map();
+  for (const r of days) {
+    if (!regular.has(String(r.weekId)) || Number(r.GP) !== 1) continue;
+    const key = r.gshlTeamId + "|" + impactDate(r.date);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(r);
+  }
+  for (const [key, group] of groups) {
+    if (group.some((r) => r.lineupAccountingFinalized === false)) {
+      decisions.set(key, { bad: 0, alternatives: 0 });
+      continue;
+    }
+    const result = replayLineupDecisions(
+      group,
+      slots,
+      builder.internals!.isEligibleForPosition!,
+    );
+    decisions.set(key, {
+      bad: result.bad.length,
+      alternatives: result.alternatives,
+    });
+  }
+  return decisions;
+}
+export async function rateTeamSets(
+  season: Row,
+  weeks: Row[],
+  days: Row[],
+  sets: Partial<Record<ImpactTable, Row[]>>,
+) {
+  const id = impactId(season),
+    seasons = sets.teamSeasonStatLines ?? [],
+    full = !!seasons.length;
+  const read = (m: Parameters<typeof store.fetchSeasonModel>[0]) =>
+    store.fetchSeasonModel<Row>(m, id);
+  const [
+    teamDays,
+    teamWeeks,
+    fixtures,
+    splits,
+    totals,
+    picks,
+    standings,
+    decisions,
+  ] = await Promise.all([
+    sets.teamDayStatLines?.length
+      ? sets.teamDayStatLines
+      : read("TeamDayStatLine"),
+    sets.teamWeekStatLines?.length
+      ? sets.teamWeekStatLines
+      : full
+        ? read("TeamWeekStatLine")
+        : [],
+    full ? read("Matchup") : [],
+    full
+      ? sets.playerSplitStatLines?.length
+        ? sets.playerSplitStatLines
+        : read("PlayerSplitStatLine")
+      : [],
+    full
+      ? sets.playerTotalStatLines?.length
+        ? sets.playerTotalStatLines
+        : read("PlayerTotalStatLine")
+      : [],
+    full ? store.fetchSeasonDraftPicks<Row>(id) : [],
+    full ? read("TeamSeasonStatLine") : [],
+    lineupEvidence(season, weeks, days),
+  ]);
+  const needed = new Set(
+    teamWeeks.filter((t) => Number(t.GS) > 0).map((t) => String(t.weekId)),
+  );
+  const known = weeks.flatMap((w) => {
+    const exposure = frozenExposure(w);
+    return exposure
+      ? [
+          {
+            weekId: impactId(w),
+            startDate: impactDate(w.startDate),
+            endDate: impactDate(w.endDate),
+            meanGamesPerNhlTeam: exposure,
+          },
+        ]
+      : [];
+  });
+  const calendar = await ensureTargetCalendarExposure(
+    { version: "owner-independent-nhl-calendar-exposure-v1", weeks: known },
+    weeks,
+    [season],
+    days.filter((d) => needed.has(String(d.weekId))),
+  );
+  const exposure = new Map(
+    parsePlayerDayCalendarExposure(calendar).map((w) => [
+      w.weekId,
+      w.meanGamesPerNhlTeam,
+    ]),
+  );
+  const projections =
+    full && Number(season.year) > 2027
+      ? await (
+          await import("../../domains/power/power-engine")
+        ).openingProjections(id)
+      : [];
+  rateTeamPeriods({
+    year: Number(season.year),
+    cats: season.categories as string[],
+    weeks,
+    days,
+    teamDays,
+    teamWeeks,
+    seasons,
+    fixtures,
+    splits,
+    totals,
+    picks,
+    standings,
+    decisions,
+    exposure,
+    projections,
+  });
+}

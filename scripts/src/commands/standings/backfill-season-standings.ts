@@ -18,6 +18,7 @@
  *   --help                 Print the built-in help text and exit.
  */
 import { pathToFileURL } from "node:url";
+import { refreshStandingsCredit } from "../../domains/ranking/team-publication";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
 import {
   fetchModel,
@@ -1093,6 +1094,13 @@ export async function rebuildSeasonStandingsForSeasonId(
 
   const matchupUpdates: MatchupUpdate[] = [];
   for (const matchup of seasonMatchups) {
+    // Final scores include commissioner decisions. A replay is diagnostic only.
+    if (
+      toBooleanFlag(matchup.isComplete) &&
+      matchup.homeScore != null &&
+      matchup.awayScore != null
+    )
+      continue;
     const weekId = normalizeRecordId(matchup.weekId);
     const status = weekStatusMap.get(weekId);
     if (!weekId || !status || (!status.isActive && !status.isComplete)) {
@@ -1250,7 +1258,9 @@ export async function rebuildSeasonStandingsForSeasonId(
           weekOrderById.get(leftWeekId) ?? Number.MAX_SAFE_INTEGER;
         const rightWeekNum =
           weekOrderById.get(rightWeekId) ?? Number.MAX_SAFE_INTEGER;
-        return leftWeekNum - rightWeekNum || leftWeekId.localeCompare(rightWeekId);
+        return (
+          leftWeekNum - rightWeekNum || leftWeekId.localeCompare(rightWeekId)
+        );
       });
 
     let teamW = 0;
@@ -1428,6 +1438,10 @@ export async function rebuildSeasonStandingsForSeasonId(
     }
   }
 
+  refreshStandingsCredit(
+    seasonTeamSeasons as DatabaseRecord[],
+    standingsUpdates as DatabaseRecord[],
+  );
   async function applyUpdates(
     model: "Matchup" | "TeamSeasonStatLine",
     rows: DatabaseRecord[],

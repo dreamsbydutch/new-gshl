@@ -14,6 +14,8 @@ import {
 } from "@gshl-lib/data/convex-store";
 import { rankRowsWithRankingEngine } from "@gshl-lib/ranking/ranking-engine";
 import { rankUniformImpactSets } from "../../integrations/ranking/uniform-impact";
+import { teamSourceDays } from "../../integrations/ranking/team-publication";
+import { awardFields } from "../ranking/team-publication";
 import { SeasonType } from "@gshl-lib/types/enums";
 import { toNumber } from "@gshl-lib/utils/core/data";
 import { applyPlayerDayDerivedColumns } from "@gshl-lib/stats/player-day-flags";
@@ -268,6 +270,10 @@ type TeamSeasonBucket = {
 } & Record<(typeof TEAM_STAT_FIELDS)[number], number>;
 
 const TEAM_WEEK_MANAGED_FIELDS = new Set<string>([
+  "teamGrade",
+  "teamWeeklyImpact",
+  "powerTalentModel",
+  "powerTalentDetails",
   "averageRating",
   "ratingVersion",
   "ratingAppearances",
@@ -297,6 +303,8 @@ const TEAM_WEEK_MANAGED_FIELDS = new Set<string>([
 ]);
 
 const TEAM_SEASON_STAT_FIELDS = new Set<string>([
+  "teamGrade",
+  ...awardFields,
   "averageRating",
   "ratingVersion",
   "ratingAppearances",
@@ -746,8 +754,11 @@ function normalizeSeasonType(value: unknown): string | null {
 }
 
 function normalizeDateKey(value: unknown): string {
-  if (value instanceof Date) {
-    return value.toISOString().slice(0, 10);
+  if (value instanceof Date || typeof value === "number") {
+    const date = value instanceof Date ? value : new Date(value);
+    return Number.isFinite(date.getTime())
+      ? date.toISOString().slice(0, 10)
+      : "";
   }
 
   const text = toTrimmedString(value);
@@ -1983,7 +1994,12 @@ export function prepareSeasonAggregateWriteRow(
   const managedFields = getManagedFieldsForModel(modelName);
   const next = managedFields
     ? Object.fromEntries(
-        Object.entries(row).filter(([field]) => managedFields.has(field)),
+        Object.entries(row).filter(
+          ([field, value]) =>
+            managedFields.has(field) &&
+            (!awardFields.includes(field) ||
+              (row.teamGrade != null && value !== "")),
+        ),
       )
     : { ...row };
   if (isCareerPlayerStatModel(modelName)) {
@@ -2264,11 +2280,7 @@ export async function aggregateSeasonStats(
     .map((week) => toTrimmedString(week.id))
     .filter(Boolean);
   const [loadedPlayerDays, publishedCareerPeriods] = await Promise.all([
-    fetchWeekScopedModel<DatabaseRecord>(
-      "PlayerDayStatLine",
-      seasonId,
-      seasonWeekIds,
-    ),
+    teamSourceDays(seasonId, seasonWeekIds),
     (async () => {
       const seasonSplits: DatabaseRecord[] = [];
       const seasonTotals: DatabaseRecord[] = [];
@@ -2320,17 +2332,20 @@ export async function aggregateSeasonStats(
     currentSeason: { seasonId, splits, totals },
   });
 
-  const impactRated = await rankUniformImpactSets({
-    playerDayStatLines: playerDays,
-    playerWeekStatLines: playerWeeks,
-    playerSplitStatLines: splits,
-    playerTotalStatLines: totals,
-    playerCareerSplitStatLines: careerSplits,
-    playerCareerTotalStatLines: careerTotals,
-    teamDayStatLines: teamDays,
-    teamWeekStatLines: teamWeeks,
-    teamSeasonStatLines: teamSeasons,
-  });
+  const impactRated = await rankUniformImpactSets(
+    {
+      playerDayStatLines: playerDays,
+      playerWeekStatLines: playerWeeks,
+      playerSplitStatLines: splits,
+      playerTotalStatLines: totals,
+      playerCareerSplitStatLines: careerSplits,
+      playerCareerTotalStatLines: careerTotals,
+      teamDayStatLines: teamDays,
+      teamWeekStatLines: teamWeeks,
+      teamSeasonStatLines: teamSeasons,
+    },
+    { daysBySeason: new Map([[seasonId, playerDays]]) },
+  );
   if (!impactRated) {
     await rankBaseStatRows(
       playerDays,
@@ -2485,6 +2500,8 @@ function mergePowerResultIntoAggregates(
     for (const field of TEAM_WEEK_POWER_FIELDS) {
       target[field] = normalizeOptionalPowerNumber(update[field]);
     }
+    for (const field of ["powerTalentDetails", "powerTalentModel"])
+      if (update[field] !== undefined) target[field] = update[field];
   }
 
   const seasonByKey = new Map(

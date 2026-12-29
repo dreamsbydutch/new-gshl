@@ -545,3 +545,91 @@ export const publishKeeperBatch = mutation({
     };
   },
 });
+
+const teamRatingFields: Record<string, readonly string[]> = {
+  teamDayStatLines: [...FIELDS, "BS"],
+  teamWeekStatLines: [
+    "BS",
+    "teamGrade",
+    "teamWeeklyImpact",
+    "powerRating",
+    "powerRk",
+    "powerComposite",
+    "powerStatScore",
+    "powerStatEwma",
+    "powerTalent",
+    "powerTalentModel",
+    "powerTalentDetails",
+  ],
+  teamSeasonStatLines: [
+    "BS",
+    "teamGrade",
+    "powerRk",
+    ...["hart", "norris", "vezina", "calder", "jackAdams", "GMOY"].flatMap(
+      (key) => [key + "Rating", key + "Rk"],
+    ),
+  ],
+  matchups: [
+    "homeRank",
+    "awayRank",
+    "rating",
+    "ratingPre",
+    "ratingRealized",
+    "ratingCompetitive",
+    "ratingImportance",
+    "ratingRosterStrength",
+  ],
+};
+
+/** Publish reviewed ratings only if the entire source document is unchanged.
+ * Replaying a committed batch is safe even after an interrupted run. */
+export const publishTeamBatch = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    table: v.string(),
+    apply: v.optional(v.boolean()),
+    rows: v.array(
+      v.object({
+        id: v.string(),
+        expected: v.record(v.string(), v.any()),
+        next: v.record(v.string(), v.any()),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    authorizeBatch(
+      args.serverSecret,
+      args.rows.map((r) => r.id),
+    );
+    if (!Object.hasOwn(teamRatingFields, args.table))
+      throw Error("Invalid team table");
+    const allowed = teamRatingFields[args.table]!;
+    const changes: { id: string; patch: Row }[] = [];
+    for (const { id, expected, next } of args.rows) {
+      expectedIdentity(expected, id);
+      if (
+        !Object.keys(next).length ||
+        Object.entries(next).some(
+          ([key, value]) =>
+            !allowed.includes(key) ||
+            (typeof value === "number" && !Number.isFinite(value)),
+        )
+      )
+        throw Error("Invalid team rating patch");
+      const normalized = ctx.db.normalizeId(args.table as never, id);
+      if (!normalized) throw Error("Invalid team rating identity");
+      const current: unknown = await ctx.db.get(normalized);
+      if (equal(current, { ...expected, ...next })) continue;
+      if (!equal(current, expected)) throw Error("Team rating source changed");
+      changes.push({ id, patch: next });
+    }
+    if (args.apply === true) {
+      for (const { id, patch } of changes)
+        await ctx.db.patch(id as never, patch);
+    }
+    return {
+      changed: changes.length,
+      already: args.rows.length - changes.length,
+    };
+  },
+});

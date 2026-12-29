@@ -127,6 +127,8 @@ if (values.help) {
     "scripts/src/domains/aggregation/player-day-flags.ts",
     "scripts/src/domains/aggregation/player-day-source-validation.ts",
     "scripts/src/domains/aggregation/official-goalie-accounting-exceptions.ts",
+    "scripts/src/domains/aggregation/current-goalie-accounting-exceptions.json",
+    "scripts/src/domains/aggregation/reviewed-goalie-games.json",
     "scripts/src/integrations/data/production-operator-cli.ts",
     "scripts/src/integrations/data/records.ts",
     "scripts/src/utils/data.ts",

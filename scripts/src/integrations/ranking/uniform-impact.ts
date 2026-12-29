@@ -17,6 +17,7 @@ import {
   type UniformImpactInputs,
 } from "../../domains/ranking/uniform-impact";
 import { composePublishedCareerImpacts } from "../../domains/ranking/career-impact";
+import { rateTeamSets, teamSourceDays } from "./team-publication";
 
 export async function readUniformImpactInputs(
   configPath: string,
@@ -150,11 +151,13 @@ export async function rankUniformImpactSets(
       suppliedDays ??
       (onlyDays
         ? (scoped.playerDayStatLines ?? [])
-        : await store.fetchWeekScopedModel<DatabaseRecord>(
-            "PlayerDayStatLine",
-            seasonId,
-            sw.map(impactId),
-          ));
+        : Object.keys(sets).some((k) => k.startsWith("team"))
+          ? await teamSourceDays(seasonId, sw.map(impactId))
+          : await store.fetchWeekScopedModel<DatabaseRecord>(
+              "PlayerDayStatLine",
+              seasonId,
+              sw.map(impactId),
+            ));
     const result = await scoreSeasonImpact({
       season,
       weeks: sw,
@@ -170,6 +173,17 @@ export async function rankUniformImpactSets(
         if (!fields) throw Error("Missing uniform rating output");
         Object.assign(row, fields);
       }
+    if (
+      scoped.teamDayStatLines?.length ||
+      scoped.teamWeekStatLines?.length ||
+      scoped.teamSeasonStatLines?.length
+    )
+      await rateTeamSets(
+        season,
+        sw,
+        scoped.playerDayStatLines?.length ? scoped.playerDayStatLines : days,
+        scoped,
+      );
     // Quantize once at the season publication boundary, exactly as stored PS/PT.
     if (careers) {
       for (const [split, values, destination] of [

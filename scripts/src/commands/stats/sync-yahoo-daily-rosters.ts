@@ -52,6 +52,7 @@ Yahoo supplies team membership, eligibility and daily slot; NHL supplies stats.
   --current-rosters               Refresh today's ownership, eligibility, optimizer and buyouts.
   --aggregate                     Rebuild season rollups after this date's import (also for backfills).
   --aggregate-mode frequent|overnight  Frequent: day/week stats and ratings. Overnight: season and career totals too.
+  --season-periods-only           Refresh season grades, award races and careers from stored days.
   --summary                       Print counts and conflicts instead of all roster-day payloads.
   --daily-pipeline                Run NHL sync, current rosters, optimizer, buyouts and six season rollups.
                                   Current Toronto date only; includes --sync-nhl.
@@ -79,6 +80,7 @@ async function main() {
       "superseded-backup-dir": { type: "string" },
       "sync-nhl": { type: "boolean" },
       "nhl-only": { type: "boolean" },
+      "season-periods-only": { type: "boolean" },
       "refresh-open-weeks": { type: "boolean" },
       "correction-week-limit": { type: "string" },
       "daily-pipeline": { type: "boolean" },
@@ -165,6 +167,28 @@ async function main() {
       `Expected one GSHL season for ${date}; found ${selected.length}. Supply --season-id to use its existing week calendar.`,
     );
   const season = selected[0]!;
+  if (values["season-periods-only"]) {
+    if (
+      values["season-id"] !== season.id ||
+      values["nhl-only"] ||
+      values["daily-pipeline"] ||
+      values["sync-nhl"] ||
+      values["refresh-open-weeks"] ||
+      values["current-rosters"] ||
+      values.aggregate
+    )
+      throw Error(
+        "Season publication requires a canonical season and no other stages",
+      );
+    const result = await refreshDailySeasonAggregates(
+      season as DatabaseRecord & { id: string },
+      !!values.apply,
+      undefined,
+      { mode: "overnight", publishSeasonOnly: true },
+    );
+    console.log(JSON.stringify(result));
+    return;
+  }
   const [teams, weeks] = await Promise.all([
     fetchSeasonModel<
       Record<string, unknown> & { id: string; yahooId?: string }
@@ -467,7 +491,7 @@ async function main() {
       );
     if (values.aggregate || values["daily-pipeline"]) {
       console.log(
-        "Aggregate preview uses planned Yahoo metadata and currently stored NHL stats; apply refreshes NHL first. Contribution ratings refresh with the selected periods; awards and power are preserved.",
+        "Preview uses planned Yahoo metadata and stored NHL stats. Apply refreshes NHL first. Overnight runs update team award races. Entering power refreshes at weekly rollover.",
       );
       console.log(
         JSON.stringify(

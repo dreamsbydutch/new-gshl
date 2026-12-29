@@ -14,11 +14,15 @@ import type { RosterMetadata } from "../yahoo/daily-roster";
 import { normalizeDateOnlyValue } from "../../utils/date";
 import { buildCareerStatLines } from "./career-stat-aggregation";
 import { ratingOutputFields } from "../ranking/rating-output-fields";
+import { awardFields } from "../ranking/team-publication";
 import {
   rankUniformImpactSets,
   type UniformImpactRankingOptions,
 } from "../../integrations/ranking/uniform-impact";
-import { isUniformImpactVersion, type ImpactTable } from "../ranking/uniform-impact";
+import {
+  isUniformImpactVersion,
+  type ImpactTable,
+} from "../ranking/uniform-impact";
 import { shiftYahooDate } from "../yahoo/sync-cycle";
 
 export type DailyAggregationMode = "frequent" | "overnight";
@@ -78,7 +82,11 @@ function writableStats(row: DatabaseRecord): DatabaseRecord {
   return Object.fromEntries(
     Object.entries(row).filter(
       ([field]) =>
-        ratingKeys.has(field) || !/rating$|rk$|^power|^gmLadder/i.test(field),
+        ratingKeys.has(field) ||
+        (awardFields.includes(field) &&
+          row.teamGrade != null &&
+          row[field] !== "") ||
+        !/rating$|rk$|^power|^gmLadder/i.test(field),
     ),
   );
 }

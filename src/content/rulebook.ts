@@ -651,7 +651,7 @@ export const rulebookSections: RulebookSection[] = [
             "President’s Trophy — Best Regular-Season Record",
             "Two-Seven-Six Trophy — Sunview Regular-Season Title",
             "Unit 4 Trophy — Hickory Hotel Regular-Season Title",
-            "Adam Brophy Award — Loser’s Tournament Winner",
+            "Adam Brophy Award — Last Place in the Regular Season",
           ]),
         ],
       },

@@ -1,4 +1,9 @@
 import { marketForYear, periodValue } from "../../runtime/fantasy-market";
+import {
+  isTeamDayImpactVersion,
+  teamDayImpactVersion,
+  type TeamDayImpactVersion,
+} from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import type { DatabaseRecord } from "../../integrations/data/records";
 import {
   attachPlayerDayCalendarExposure,
@@ -13,7 +18,11 @@ import { loadPeriodImpact, type PeriodImpactReference } from "./period-impact";
 export const UNIFORM_IMPACT_VERSION = "gshl-category-impact-v3";
 export const MARKET_VERSION = "gshl-category-impact-v3-market-v1";
 export function isUniformImpactVersion(version: unknown): boolean {
-  return version === UNIFORM_IMPACT_VERSION || version === MARKET_VERSION;
+  return (
+    version === UNIFORM_IMPACT_VERSION ||
+    version === MARKET_VERSION ||
+    isTeamDayImpactVersion(version)
+  );
 }
 export const IMPACT_TABLES = [
   "playerDayStatLines",
@@ -30,7 +39,10 @@ export type ImpactTable = (typeof IMPACT_TABLES)[number];
 export type ImpactFields = {
   Rating: number;
   averageRating: number;
-  ratingVersion: typeof UNIFORM_IMPACT_VERSION | typeof MARKET_VERSION;
+  ratingVersion:
+    | typeof UNIFORM_IMPACT_VERSION
+    | typeof MARKET_VERSION
+    | TeamDayImpactVersion;
   ratingAppearances: number;
 };
 export type ImpactTotals = { value: number; appearances: number };
@@ -252,13 +264,17 @@ export async function scoreSeasonImpact(options: {
       const b = block(days, team);
       if (market.enabled.has("P")) b.raw.P = (b.raw.G ?? 0) + (b.raw.A ?? 0);
       const defense = days.filter((d) => d.posGroup === "D").length;
+      const period = wholeWeek
+        ? "teamWeek"
+        : team && scope === "day"
+          ? "teamDay"
+          : scope;
       const signature = JSON.stringify([
         b.raw,
         defense,
         b.skaterAppearances,
         b.goalieAppearances,
-        scope,
-        wholeWeek,
+        period,
       ]);
       const previous = cache.get(signature);
       if (previous) return previous;
@@ -271,10 +287,25 @@ export async function scoreSeasonImpact(options: {
             defense,
             b.goalieAppearances,
             market,
-            wholeWeek ? "teamWeek" : scope,
+            period,
           ),
         appearances: days.length,
       };
+      if (period === "teamDay") {
+        // The published day model starts with the five-decimal contribution,
+        // then adds the unrounded goalie and offensive adjustments.
+        const base =
+          100 *
+          periodValue(
+            b.raw,
+            b.skaterAppearances - defense,
+            defense,
+            b.goalieAppearances,
+            market,
+            "day",
+          );
+        total.value = round(base) + (total.value - base);
+      }
       cache.set(signature, total);
       return total;
     }
@@ -512,7 +543,12 @@ export async function scoreSeasonImpact(options: {
         !value.appearances
       )
         throw Error("Started stat line has no counted player days");
-      scores.get(table)!.set(impactRowKey(table, row), fields(value));
+      const result = fields(value);
+      if (table === "teamDayStatLines" && options.marketYear) {
+        result.ratingVersion = teamDayImpactVersion(options.marketYear);
+        result.Rating = value.value;
+      }
+      scores.get(table)!.set(impactRowKey(table, row), result);
     }
   return { scores, careerSplits: splitTotals, careerTotals: playerTotals };
 }

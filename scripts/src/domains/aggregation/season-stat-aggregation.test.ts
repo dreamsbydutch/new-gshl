@@ -328,6 +328,37 @@ void test("active weeks count only elapsed Toronto dates and ignore future playe
   assert.equal(result.teamWeeks[0]?.G, "2");
 });
 
+void test("raw Convex week timestamps produce the same team rollups as hydrated dates", () => {
+  const build = (startDate: string | number, endDate: string | number) =>
+    buildSeasonStatLines(
+      "s",
+      [
+        {
+          seasonId: "s",
+          weekId: "w",
+          gshlTeamId: "t",
+          playerId: "p",
+          date: "2026-10-06",
+          dailyPos: "C",
+          posGroup: "F",
+          GP: 1,
+          G: 2,
+        },
+      ],
+      { id: "s", categories: ["G"] },
+      [{ id: "w", seasonId: "s", weekType: "RS", startDate, endDate }],
+      [{ id: "t", seasonId: "s" }],
+      new Date("2026-10-12T12:00:00Z"),
+    );
+  const raw = build(Date.UTC(2026, 9, 5), Date.UTC(2026, 9, 11));
+  const hydrated = build("2026-10-05", "2026-10-11");
+  assert.equal(raw.teamDays.length, 7);
+  assert.equal(raw.teamSeasons[0]?.G, "2");
+  assert.deepEqual(raw.teamDays, hydrated.teamDays);
+  assert.deepEqual(raw.teamWeeks, hydrated.teamWeeks);
+  assert.deepEqual(raw.teamSeasons, hydrated.teamSeasons);
+});
+
 void test("postseason scaffolding respects roster participation and includes the losers tournament", () => {
   const result = buildSeasonStatLines(
     "s",

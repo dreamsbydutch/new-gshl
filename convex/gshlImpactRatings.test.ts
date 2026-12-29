@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { upsertAggregateRows } from "./maintenanceScope";
 import {
+  publishTeamBatch,
   applyBatch,
   publishKeeperBatch,
   applyMarketBatch,
@@ -118,11 +119,12 @@ void test("career identity populations above Convex's array limit paginate into 
       pages = 0;
     const seen = new Set<string>();
     while (!done) {
-      const page = (await invokeMutation(readScopeIds, f.ctx, {
-        serverSecret: secret,
-        table: "playerCareerSplitStatLines",
-        cursor,
-      })) as { ids: string[]; continueCursor: string; isDone: boolean };
+      const page: { ids: string[]; continueCursor: string; isDone: boolean } =
+        await invokeMutation(readScopeIds, f.ctx, {
+          serverSecret: secret,
+          table: "playerCareerSplitStatLines",
+          cursor,
+        });
       assert.ok(page.ids.length <= 2000);
       for (const id of page.ids) {
         assert.ok(!seen.has(id));
@@ -166,13 +168,14 @@ void test("indexed player-day scope above8192 returns complete bounded pages wit
       done = false,
       pages = 0;
     while (!done) {
-      const result = (await invokeMutation(readScopeIds, f.ctx, {
-        serverSecret: secret,
-        table: "playerDayStatLines",
-        field: "weekId",
-        id: "long-week",
-        cursor,
-      })) as { ids: string[]; continueCursor: string; isDone: boolean };
+      const result: { ids: string[]; continueCursor: string; isDone: boolean } =
+        await invokeMutation(readScopeIds, f.ctx, {
+          serverSecret: secret,
+          table: "playerDayStatLines",
+          field: "weekId",
+          id: "long-week",
+          cursor,
+        });
       assert.ok(result.ids.length <= 2000);
       ids.push(...result.ids);
       cursor = result.continueCursor;
@@ -639,4 +642,28 @@ void test("keeper publication pairs profile and current line and preserves contr
       wouldUpdate: 0,
       updated: 0,
     });
+  }));
+
+void test("team publication protects official results, rejects drift and retries safely", async () =>
+  authenticated(async () => {
+    const f = fixture("matchups");
+    const run = (next: Record<string, unknown>, apply = false) =>
+      invokeMutation(publishTeamBatch, f.ctx, {
+        serverSecret: secret,
+        table: "matchups",
+        apply,
+        rows: [{ id: "line", expected: f.expected, next }],
+      });
+    await assert.rejects(
+      run({ homeScore: 7 }, true),
+      /Invalid team rating patch/,
+    );
+    assert.deepEqual(await run({ rating: 72 }), { changed: 1, already: 0 });
+    assert.deepEqual(f.get("line"), f.expected);
+    await run({ rating: 72 }, true);
+    assert.deepEqual(await run({ rating: 72 }, true), {
+      changed: 0,
+      already: 1,
+    });
+    await assert.rejects(run({ rating: 74 }, true), /source changed/);
   }));

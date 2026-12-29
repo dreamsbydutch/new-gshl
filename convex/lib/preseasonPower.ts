@@ -1,6 +1,7 @@
 import type { QueryCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
 import { buildPreseasonStandingsProjections } from "../../scripts/src/runtime/preseason-projection";
+import { powerGrade } from "../../scripts/src/domains/ranking/team-rating-study";
 import { OWNER_PROJECTION_CONFIG } from "../../scripts/src/runtime/owner-projection";
 import {
   isFantasySeason,
@@ -85,5 +86,5 @@ export async function preseasonPower(ctx: QueryCtx, seasonId: Id<"seasons">) {
     historicalTeams: historicalTeams.flat(),
     teamSeasons: teamSeasons.flat(),
     franchises,
-  });
+  }).map((row) => ({ ...row, rating: powerGrade(row.rating, 0) }));
 }
