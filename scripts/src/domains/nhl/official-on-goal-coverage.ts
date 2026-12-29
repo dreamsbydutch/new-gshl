@@ -1,3 +1,4 @@
+import { goalWithoutShot } from "./game-value-input";
 import type { GameValueData } from "./game-value-input";
 import type { SeasonPlayerReference } from "../../runtime/nhl-game-season-value";
 import type { NhlRatingSource } from "./season-rating-input";
@@ -162,6 +163,7 @@ export function summarizeOfficialOnGoalCoverage(
         verifiedOnGoalAttempts += game.shots.filter(
           (s) =>
             (s.kind === "SHOT" || s.kind === "GOAL") &&
+            !goalWithoutShot(game.gameId, s.eventId) &&
             (p.position === "G"
               ? s.goalie === p.playerId
               : s.shooter === p.playerId),
@@ -296,8 +298,10 @@ export function assertOfficialOnGoalQualification(
  * stays in physical attempt exposure, but cannot cancel another skater's gap. */
 export function countObservedSkaterOnGoalAttempts(raw: unknown): number {
   const value = raw as {
+    id: number;
     rosterSpots?: Array<{ playerId: number; positionCode: string }>;
     plays?: Array<{
+      eventId: number;
       typeDescKey?: string;
       periodDescriptor?: { periodType?: string };
       details?: { shootingPlayerId?: number; scoringPlayerId?: number };
@@ -317,6 +321,7 @@ export function countObservedSkaterOnGoalAttempts(raw: unknown): number {
   return value.plays.filter(
     (p) =>
       p.periodDescriptor?.periodType !== "SO" &&
+      !goalWithoutShot(value.id, p.eventId) &&
       ["shot-on-goal", "goal"].includes(p.typeDescKey ?? "") &&
       !goalies.has(
         Number(p.details?.shootingPlayerId ?? p.details?.scoringPlayerId),

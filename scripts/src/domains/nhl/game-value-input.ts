@@ -967,10 +967,34 @@ export function buildGameValueData(
       penalty.homeBefore = null;
       penalty.awayBefore = null;
     }
+  if (nonShotGoals.has(gameId)) {
+    const shot = result.shots.find((s) => goalWithoutShot(gameId, s.eventId));
+    if (!shot || shot.kind !== "GOAL")
+      throw Error("Expected credited goal missing " + gameId);
+    const lines = Object.values(stats).flatMap((side) =>
+      Object.values(object(side)).flatMap((group) => array(group).map(object)),
+    );
+    for (const id of [shot.shooter, shot.goalie].filter(Boolean)) {
+      const player = lines.find((p) => p.playerId === id);
+      const own = result.shots.filter((s) =>
+        id === shot.shooter ? s.shooter === id : s.goalie === id,
+      );
+      if (
+        !player ||
+        own.filter((s) => s.kind === "GOAL").length !==
+          (player.goals ?? player.goalsAgainst) ||
+        own.filter((s) => s.kind === "SHOT" || s.kind === "GOAL").length !==
+          1 + Number(player.sog ?? player.shotsAgainst)
+      )
+        throw Error("Unreconciled shooting ledger " + gameId + " " + id);
+    }
+  }
   for (const goalie of players.filter((p) => p.position === "G")) {
     const events = result.shots.filter((s) => s.goalie === goalie.id);
-    const verifiedShots = events.filter((s) =>
-      ["SHOT", "GOAL"].includes(s.kind),
+    const verifiedShots = events.filter(
+      (s) =>
+        ["SHOT", "GOAL"].includes(s.kind) &&
+        !goalWithoutShot(gameId, s.eventId),
     ).length;
     const verifiedGoals = events.filter((s) => s.kind === "GOAL").length;
     if (
@@ -1061,6 +1085,7 @@ export function buildGameValueData(
       count.expected++;
       if (
         (p.kind === "shot-on-goal" || p.kind === "goal") &&
+        !goalWithoutShot(gameId, p.id) &&
         (roster.get(id)?.position === "G" ? id === goalie : id === shooter)
       )
         count.expectedOnGoal = (count.expectedOnGoal ?? 0) + 1;
@@ -1090,3 +1115,21 @@ export function buildGameValueData(
     );
   return result;
 }
+
+// The 2026-27 game reports and box totals separate goal credit from SOG.
+const nonShotGoals = new Map<number, number>([
+  [2026020015, 312],
+  [2026020134, 44],
+  [2026020176, 351],
+  [2026020177, 134],
+  [2026020326, 242],
+  [2026020349, 939],
+  [2026020490, 211],
+  [2026020491, 202],
+  [2026020502, 753],
+  [2026020529, 395],
+  [2026020530, 656],
+  [2026020572, 303],
+]);
+export const goalWithoutShot = (gameId: number, eventId: number) =>
+  nonShotGoals.has(gameId) && nonShotGoals.get(gameId) === eventId;

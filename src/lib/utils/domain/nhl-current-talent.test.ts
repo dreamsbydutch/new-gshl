@@ -7,6 +7,7 @@ import {
 } from "./nhl-conditional-talent";
 import {
   currentTalentObservation,
+  parseNightlyTalent,
   snapshotCurrentNhlTalent,
 } from "./nhl-current-talent";
 import reviewed from "../../data/nhl-current-talent.json";
@@ -190,4 +191,25 @@ void test("rejects stale references, incompatible identities, future rows and in
       () => snapshotCurrentNhlTalent(artifact, id, year, bad),
       /scope/,
     );
+});
+
+void test("nightly data must be complete, compatible and at least as recent as the bundle", () => {
+  const next = { ...reviewed, sourceFetchedAt: reviewed.sourceFetchedAt + 1 };
+  const snapshot = parseNightlyTalent(next);
+  assert.ok(snapshot);
+  const player = { ...next.rows[0]!, id: "canonical" };
+  assert.equal(
+    currentTalentObservation(player, 2026, undefined, snapshot)
+      ?.sourceFetchedAt,
+    next.sourceFetchedAt,
+  );
+  for (const bad of [
+    null,
+    { ...next, through: "2026-12-27" },
+    { ...next, modelVersion: "other" },
+    { ...next, rows: next.rows.slice(1) },
+    { ...next, rows: [...next.rows, player] },
+  ]) {
+    assert.equal(parseNightlyTalent(bad), undefined);
+  }
 });

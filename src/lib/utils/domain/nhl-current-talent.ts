@@ -4,13 +4,53 @@ import type { NhlContractTalentSeason } from "../../types/nhl-contract-talent";
 import { predictConditionalNhlTalent } from "./nhl-conditional-talent";
 import reviewed from "../../data/nhl-current-talent.json";
 
-const byId = new Map(reviewed.rows.map((r) => [r.nhlPlayerId, r]));
+function indexed(snapshot: typeof reviewed) {
+  return {
+    ...snapshot,
+    byId: new Map(snapshot.rows.map((r) => [r.nhlPlayerId, r])),
+  };
+}
+export const bundledTalent = indexed(reviewed);
+
+export function parseNightlyTalent(input: unknown) {
+  const s = input as typeof reviewed;
+  if (
+    s?.seasonStartYear !== reviewed.seasonStartYear ||
+    s.modelVersion !== reviewed.modelVersion ||
+    typeof s.through !== "string" ||
+    !/^\d{4}-\d\d-\d\d$/.test(s.through) ||
+    s.through < reviewed.through ||
+    !Number.isSafeInteger(s.sourceFetchedAt) ||
+    s.sourceFetchedAt < reviewed.sourceFetchedAt ||
+    !(Date.parse(s.through) <= s.sourceFetchedAt) ||
+    typeof s.sourceHash !== "string" ||
+    !/^[a-f0-9]{64}$/.test(s.sourceHash) ||
+    !Array.isArray(s.rows) ||
+    s.rows.length < reviewed.rows.length ||
+    !s.rows.every(
+      (r) =>
+        r &&
+        Number.isSafeInteger(r.nhlPlayerId) &&
+        r.nhlPlayerId > 0 &&
+        ["F", "D", "G"].includes(r.position) &&
+        Number.isSafeInteger(r.games) &&
+        r.games > 0 &&
+        Number.isFinite(r.minutes) &&
+        r.minutes > 0 &&
+        Number.isFinite(r.goalsAboveReplacement),
+    )
+  )
+    return;
+  const result = indexed(s);
+  if (result.byId.size === s.rows.length) return result;
+}
 
 /** Use one reviewed measurement at a time, never a mixture of two cutoffs. */
 export function currentTalentObservation(
   player: { id: string; nhlPlayerId: number | null; position: string },
   seasonStartYear: number,
   live?: NhlContractTalentSeason & { nhlPlayerId: number | null },
+  snapshot = bundledTalent,
 ): (NhlContractTalentSeason & { nhlPlayerId: number | null }) | undefined {
   if (!player.nhlPlayerId) return;
   const row =
@@ -20,20 +60,20 @@ export function currentTalentObservation(
     live.seasonStartYear === seasonStartYear
       ? live
       : undefined;
-  const saved = byId.get(player.nhlPlayerId);
+  const saved = snapshot.byId.get(player.nhlPlayerId);
   if (
     !saved ||
-    seasonStartYear !== reviewed.seasonStartYear ||
+    seasonStartYear !== snapshot.seasonStartYear ||
     saved.position !== player.position ||
     (saved.position !== "F" && saved.position !== "D" && saved.position !== "G")
   )
     return row;
   if (
     row?.qualification === "ranked" &&
-    row.modelVersion === reviewed.modelVersion &&
+    row.modelVersion === snapshot.modelVersion &&
     row.goalsAboveReplacement !== null &&
     row.minutes > 0 &&
-    (row.sourceFetchedAt ?? 0) >= reviewed.sourceFetchedAt
+    (row.sourceFetchedAt ?? 0) >= snapshot.sourceFetchedAt
   )
     return row;
   return {
@@ -44,9 +84,9 @@ export function currentTalentObservation(
     complete: false,
     teamGames: null,
     qualification: "ranked",
-    modelVersion: reviewed.modelVersion,
-    sourceFetchedAt: reviewed.sourceFetchedAt,
-    sourceHash: reviewed.sourceHash,
+    modelVersion: snapshot.modelVersion,
+    sourceFetchedAt: snapshot.sourceFetchedAt,
+    sourceHash: snapshot.sourceHash,
   };
 }
 

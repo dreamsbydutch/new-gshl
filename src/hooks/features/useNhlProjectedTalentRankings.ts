@@ -6,7 +6,7 @@ import {
   currentTalentObservation,
   snapshotCurrentNhlTalent,
 } from "../../lib/utils/domain/nhl-current-talent";
-import reviewed from "../../lib/data/nhl-current-talent.json";
+import { useNightlyTalent } from "../main/useNightlyTalent";
 import { parseConditionalNhlTalentArtifact } from "../../lib/utils/domain/nhl-conditional-talent";
 import {
   parseNhlTalentForecastArtifact,
@@ -40,6 +40,7 @@ const usage = parseNhlLineupUsageArtifact(usageJson);
 const goalieUsage = parseNhlGoalieUsageArtifact(goalieUsageJson);
 export function useNhlProjectedTalentRankings() {
   const data = useNhlTalentPlayers();
+  const reviewed = useNightlyTalent();
   const [search, setSearch] = useState("");
   const [position, setPosition] = useState("all");
   const [page, setPage] = useState(0);
@@ -108,6 +109,7 @@ export function useNhlProjectedTalentRankings() {
             player,
             data.seasonStartYear,
             currentByPlayer.get(player.id),
+            reviewed,
           );
           const currentTalent =
             data.seasonStartYear === rate.cutoffYear &&
@@ -213,6 +215,7 @@ export function useNhlProjectedTalentRankings() {
     [
       data.players,
       currentByPlayer,
+      reviewed,
       data.seasonStartYear,
       search,
       position,

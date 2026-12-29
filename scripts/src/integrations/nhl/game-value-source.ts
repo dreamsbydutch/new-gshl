@@ -393,10 +393,22 @@ export type OfficialGame = {
   homeScore: number;
   visitingScore: number;
 };
+type ScheduleTeam = { id: number; abbrev: string; score: number };
+type ClubGame = {
+  id: number;
+  season: number;
+  gameType: number;
+  gameDate: string;
+  gameState: string;
+  gameScheduleState: string;
+  homeTeam: ScheduleTeam;
+  awayTeam: ScheduleTeam;
+};
 export async function fetchSeasonGames(
   cache: HockeyDataCache,
   season: number,
   gameType: 2 | 3,
+  nightly?: { today: string; counts: Map<string, number> },
 ) {
   if (
     !Number.isInteger(season) ||
@@ -404,6 +416,73 @@ export async function fetchSeasonGames(
     ![2, 3].includes(gameType)
   )
     throw new Error("Invalid game scope");
+  if (season === 20262027 && gameType === 2) {
+    const clubs =
+      "NJD NYI NYR PHI PIT BOS BUF MTL OTT TOR CAR FLA TBL WSH CHI DET NSH STL CGY COL EDM VAN ANA DAL LAK SJS CBJ MIN WPG VGK SEA UTA".split(
+        " ",
+      );
+    const games = new Map<number, OfficialGame>();
+    const seen = new Map<number, Set<string>>();
+    for (const club of clubs) {
+      const report: { games: ClubGame[] } = await cache.json(
+        `https://api-web.nhle.com/v1/club-schedule-season/${club}/${season}`,
+      );
+      let completed = 0;
+      for (const g of report.games) {
+        if (
+          nightly &&
+          g.gameType === 2 &&
+          g.gameDate < nightly.today &&
+          g.gameScheduleState === "OK" &&
+          g.gameState !== "OFF"
+        )
+          throw Error("Unfinished NHL game");
+
+        if (g.gameType !== 2 || g.gameState !== "OFF") continue;
+        if (
+          g.season !== season ||
+          ![g.homeTeam.abbrev, g.awayTeam.abbrev].includes(club)
+        )
+          throw Error("schedule identity");
+        if (
+          ![
+            g.id,
+            g.homeTeam.id,
+            g.awayTeam.id,
+            g.homeTeam.score,
+            g.awayTeam.score,
+          ].every(Number.isSafeInteger) ||
+          !/^\d{4}-\d\d-\d\d$/.test(g.gameDate)
+        )
+          throw Error("Invalid final game");
+        completed++;
+        const row = {
+          id: g.id,
+          season,
+          gameType,
+          gameStateId: 7,
+          gameDate: g.gameDate,
+          homeTeamId: g.homeTeam.id,
+          visitingTeamId: g.awayTeam.id,
+          homeScore: g.homeTeam.score,
+          visitingScore: g.awayTeam.score,
+        };
+        if (
+          games.has(g.id) &&
+          JSON.stringify(games.get(g.id)) !== JSON.stringify(row)
+        )
+          throw Error("schedule disagreement");
+        games.set(g.id, row);
+        seen.set(g.id, (seen.get(g.id) ?? new Set<string>()).add(club));
+      }
+      nightly?.counts.set(club, completed);
+    }
+    if ([...seen.values()].some((set) => set.size !== 2))
+      throw Error("incomplete schedule");
+    return [...games.values()].sort(
+      (a, b) => a.gameDate.localeCompare(b.gameDate) || a.id - b.id,
+    );
+  }
   const page = await cache.json<{ total: number; data: OfficialGame[] }>(
     `https://api.nhle.com/stats/rest/en/game?cayenneExp=season=${season}%20and%20gameType=${gameType}&limit=2000`,
   );
@@ -687,6 +766,7 @@ export async function prefetchSeasonSupport(
   cache: HockeyDataCache,
   games: OfficialGame[],
 ) {
+  if (games.length && games.every((g) => g.season === 20262027)) return;
   const ordered = [...games].sort((a, b) => a.id - b.id);
   for (let offset = 0; offset < ordered.length; offset += 100) {
     const batch = ordered.slice(offset, offset + 100);

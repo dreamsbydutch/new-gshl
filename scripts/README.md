@@ -1774,3 +1774,30 @@ season grades and prior lines stay untouched. After interruption, repeat
 preflight with the same plan and resume only if it passes. Verify again
 against a fresh snapshot. A changed source requires a new review. Routine
 season rating backfills leave the price snapshot alone.
+
+### Nightly 2026-27 ratings
+
+Run from the repository root with Node, Python and the same dependencies
+as the reviewed hockey rebuild. The operator account needs authenticated
+Convex and GitHub CLIs. Use a private local state directory outside Git.
+
+```powershell
+$env:NODE_OPTIONS = '--use-system-ca'
+node --import tsx scripts/src/commands/ratings/nightly-ratings.ts --state "$env:LOCALAPPDATA/GSHL-nightly/state"
+```
+
+Preview checks the 32 club schedules, keeper preflight and current published
+hockey cutoff. Add `--apply` for the nightly job. Schedule at 05:00 Toronto
+after the native stats import. Ignore overlapping runs and retry failures
+four times at 45-minute intervals. Check `status.log` in the state directory.
+The job stops at July 2027 pending the next preseason calibration.
+
+Keeper changes require matching team games, backup under the operator home
+directory in GSHL-backups/nightly-keepers, source recheck and batch verification.
+Hockey runs independently when the completed game date advances. It reuses
+older final reports and prior penalty history from the completed cache,
+refreshes the last two dates, rebuilds the reviewed model and replays the
+source audit. Only ranked public observations go to nhl-current-talent.json
+on ratings-data via a file SHA check. No automatic changes go to main.
+If source reconciliation fails, review the official reports before adding
+any further exceptions. Never bypass the audit or publish a partial run.

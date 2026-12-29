@@ -33,8 +33,10 @@ The table uses the latest reviewed measurement. The bundled
 `nhl-current-talent.json` snapshot covers games through December 28, 2026.
 It contains only ranked rows from the verified hockey publication plan.
 A newer ranked live measurement for the same player, position, model and
-season supersedes it. The table shows the cutoff for bundled measurements.
-Refresh the artifact from a newly verified plan when the live source lags.
+season supersedes it. The table checks the public ratings-data branch on load and hourly.
+It accepts only compatible, complete snapshots with a newer timestamp and
+a non-regressing cutoff. Offline or invalid responses leave the last good
+snapshot in place. The app bundles the December snapshot for cold starts.
 
 The December snapshot reconciled 625 games from both teams' schedules
 using individual box scores and shift reports. Twelve credited goals had
