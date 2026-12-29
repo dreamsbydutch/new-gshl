@@ -12,7 +12,7 @@ import {
 } from "./nhl-average-talent";
 import { nhlOrganizationsSchema } from "../features/nhl-organizations";
 
-export const NHL_REPLACEMENT_RANKS = Object.freeze({ F: 350, D: 175, G: 55 });
+export const NHL_REPLACEMENT_RANKS = Object.freeze({ F: 350, D: 200, G: 55 });
 const positions = ["F", "D", "G"] as const;
 const predictionIndexes = new WeakMap<
   NhlRankReplacementCalibration,
@@ -146,7 +146,7 @@ export function fitNhlRankReplacement(
   const calibration: NhlRankReplacementCalibration = Object.freeze({
     version: "nhl-ranked-replacement-v1",
     units: "goals-above-replacement-per-60-minutes",
-    policy: "current-organizations-playing-ability-350F-175D-55G-v1",
+    policy: "current-organizations-playing-ability-350F-200D-55G-v2",
     cutoffYear: a.cutoffYear,
     targetYear,
     sourceSha256: a.sourceSha256,

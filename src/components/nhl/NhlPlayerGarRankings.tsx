@@ -1,14 +1,15 @@
 "use client";
 
+import {
+  formatNhlWar as war,
+  NHL_GOALS_PER_WIN,
+} from "../../lib/utils/domain/nhl-war";
 import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Button, ErrorBoundary } from "@gshl-ui";
-import {
-  formatNhlSeasonSpan as season,
-  formatSignedScore as score,
-} from "@gshl-utils";
+import { formatNhlSeasonSpan as season } from "@gshl-utils";
 import { useNhlPlayerGarRankings } from "../../hooks/features/useNhlPlayerGarRankings";
 
 const ProjectedTalent = dynamic(
@@ -66,10 +67,10 @@ function PlayerGarTable() {
   return (
     <section className="mx-auto max-w-7xl space-y-5">
       <div>
-        <h2 className="text-2xl font-bold">Recorded NHL player GAR</h2>
+        <h2 className="text-2xl font-bold">Recorded NHL player WAR</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Recorded season contribution estimated in goals above replacement.
-          Forwards, defensemen, and goalies share the same scale. Zero is
+          Recorded season contribution estimated in wins above replacement. One
+          win equals {NHL_GOALS_PER_WIN} goals across all positions. Zero is
           replacement level; players without a qualified rating remain unrated.
         </p>
       </div>
@@ -132,7 +133,7 @@ function PlayerGarTable() {
             <table className="w-full whitespace-nowrap text-sm">
               <caption className="sr-only">
                 {view.selected ? season(view.selected.seasonStartYear) : "NHL"}{" "}
-                player contribution ranked by total GAR
+                player contribution ranked by total WAR
               </caption>
               <thead className="bg-muted">
                 <tr>
@@ -142,13 +143,13 @@ function PlayerGarTable() {
                     "Pos",
                     "Team",
                     "GP",
-                    "GAR",
-                    "Observed GAR/60",
-                    "GAR/82",
+                    "WAR",
+                    "Observed WAR/60",
+                    "WAR/82",
                   ].map((label) => (
                     <th
                       data-stat-group={
-                        label.includes("GAR") ? "rating" : statGroup(label)
+                        label.includes("WAR") ? "rating" : statGroup(label)
                       }
                       key={label}
                       scope="col"
@@ -185,19 +186,19 @@ function PlayerGarTable() {
                       data-stat-group="rating"
                       className="px-4 py-3 font-semibold tabular-nums"
                     >
-                      {score(row.goalsAboveReplacement)}
+                      {war(row.goalsAboveReplacement)}
                     </td>
                     <td
                       data-stat-group="rating"
                       className="px-4 py-3 tabular-nums"
                     >
-                      {score(row.gar60)}
+                      {war(row.gar60, 4)}
                     </td>
                     <td
                       data-stat-group="rating"
                       className="px-4 py-3 tabular-nums"
                     >
-                      {score(row.gar82)}
+                      {war(row.gar82)}
                     </td>
                   </tr>
                 ))}
@@ -237,7 +238,7 @@ function PlayerGarTable() {
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            GAR/82 adjusts for the NHL season’s schedule length, not the
+            WAR/82 adjusts for the NHL season’s schedule length, not the
             player’s games played.
           </p>
         </>

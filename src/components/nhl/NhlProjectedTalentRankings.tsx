@@ -1,4 +1,8 @@
 "use client";
+import {
+  formatNhlWar as war,
+  NHL_GOALS_PER_WIN,
+} from "../../lib/utils/domain/nhl-war";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Button } from "@gshl-ui";
 import { formatNhlSeasonSpan, formatSignedScore as score } from "@gshl-utils";
@@ -40,21 +44,22 @@ export function NhlProjectedTalentRankings() {
       <div>
         <h2 className="text-2xl font-bold">NHL talent and fantasy value</h2>
         <p className="mt-2 text-sm">
-          Compare current hockey ability within each position in goals above
-          replacement per 60 minutes (GAR/60). Fantasy value is the published
-          keeper rating out of 100 used for base salary rankings.
+          Compare current hockey ability within each position in wins above
+          replacement per 60 minutes (WAR/60). One win equals{" "}
+          {NHL_GOALS_PER_WIN} goals. Fantasy value is the published keeper
+          rating out of 100 used for base salary rankings.
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          Projected GAR estimates total goals contributed above a replacement
+          Projected WAR estimates total wins contributed above a replacement
           player, including offense, defensive chance prevention and
           goaltending. It uses the same healthy-season lineup scenario as the
-          team rankings. Recorded GAR shows what actually happened; missed games
+          team rankings. Recorded WAR shows what actually happened; missed games
           do not become poor-play observations.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Replacement is the projected playing ability of forward #350,
-          defenseman #175 and goalie #55 across current NHL organizations.
-          Players below those levels have negative GAR. References use players
+          defenseman #200 and goalie #55 across current NHL organizations.
+          Players below those levels have negative WAR. References use players
           with NHL ability estimates; unmeasured prospects remain unknown.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
@@ -72,7 +77,7 @@ export function NhlProjectedTalentRankings() {
             value={view.ordering}
             onChange={(e) => view.changeOrdering(e.target.value)}
           >
-            <option value="gar">Projected lineup GAR</option>
+            <option value="gar">Projected lineup WAR</option>
             <option value="current">Current hockey ability by position</option>
             <option value="fantasy">Published fantasy value</option>
             <option value="average">Value above average</option>
@@ -126,9 +131,9 @@ export function NhlProjectedTalentRankings() {
                   : view.ordering === "fantasy"
                     ? "published fantasy value"
                     : view.ordering === "gar"
-                      ? "projected total GAR"
+                      ? "projected total WAR"
                       : "value above average"}
-                , with recorded GAR and separate participation-adjusted output
+                , with recorded WAR and separate participation-adjusted output
               </caption>
               <thead className="bg-muted">
                 <tr>
@@ -136,18 +141,18 @@ export function NhlProjectedTalentRankings() {
                     ["Player"],
                     ["Pos"],
                     ["Team"],
-                    ["Current GAR/60", "rating"],
+                    ["Current WAR/60", "rating"],
                     ["Fantasy value", "rating"],
                     [
                       view.ordering === "gar"
-                        ? "Projected lineup GAR"
-                        : "Value above average",
+                        ? "Projected lineup WAR"
+                        : "Goals above average",
                       "rating",
                     ],
                     ["Last rated season", "record"],
-                    ["Recorded GAR", "record"],
+                    ["Recorded WAR", "record"],
                     ["Rated-season TOI", "record"],
-                    ["Prior-model season GAR", "usage"],
+                    ["Prior-model season WAR", "usage"],
                     [
                       view.ordering === "gar"
                         ? "Lineup workload"
@@ -185,11 +190,11 @@ export function NhlProjectedTalentRankings() {
                       data-stat-group="rating"
                       title={
                         row.currentTalent?.basis === "current-season-update"
-                          ? `Goals above replacement per 60 minutes. Current season has ${(row.currentTalent.currentSeasonWeight * 100).toFixed(1)}% weight from ${Math.round(row.currentTalent.currentMinutes)} verified minutes. ${row.currentTalent.status === "limited-history" ? "Uses the position average because no preseason estimate was available." : "Uses the player's preseason estimate."}`
-                          : "Preseason career estimate in goals above replacement per 60 minutes; no verified current-season update. Compare within position. No availability or fantasy-category multiplier."
+                          ? `Wins above replacement per 60 minutes. Current season has ${(row.currentTalent.currentSeasonWeight * 100).toFixed(1)}% weight from ${Math.round(row.currentTalent.currentMinutes)} verified minutes. ${row.currentTalent.status === "limited-history" ? "Uses the position average because no preseason estimate was available." : "Uses the player's preseason estimate."}`
+                          : "Preseason career estimate in wins above replacement per 60 minutes; no verified current-season update. Compare within position. No availability or fantasy-category multiplier."
                       }
                     >
-                      {score(row.currentTalent?.ratePer60)}
+                      {war(row.currentTalent?.ratePer60, 4)}
                       <span className="block text-xs text-muted-foreground">
                         {row.currentTalent?.ratePer60 == null
                           ? "Unrated"
@@ -220,16 +225,14 @@ export function NhlProjectedTalentRankings() {
                       title={
                         view.ordering === "gar"
                           ? row.projected?.selected
-                            ? `Total GAR in the team lineup scenario. ${row.projected.roleBasis === "projected" ? "Estimated deployment when available" : "Standard role fallback"}; ${row.projected.minutesPerTeamGame.toFixed(1)} minutes per team game. Goalie roles use starts when dressed and the selected tandem's shared ice budget.`
+                            ? `Total WAR in the team lineup scenario. ${row.projected.roleBasis === "projected" ? "Estimated deployment when available" : "Standard role fallback"}; ${row.projected.minutesPerTeamGame.toFixed(1)} minutes per team game. Goalie roles use starts when dressed and the selected tandem's shared ice budget.`
                             : "No selected role in the organization's 14F/8D/2G lineup. An unavailable contribution is not zero."
-                          : "Projected goals above the same-position average over a standard role season. This is a separate comparison from GAR."
+                          : "Projected goals above the same-position average over a standard role season. This is a separate comparison from WAR."
                       }
                     >
-                      {score(
-                        view.ordering === "gar"
-                          ? row.projected?.gar
-                          : row.value?.standardSeasonGoalsAboveAverage,
-                      )}
+                      {view.ordering === "gar"
+                        ? war(row.projected?.gar)
+                        : score(row.value?.standardSeasonGoalsAboveAverage)}
                     </td>
                     <td data-stat-group="record" className="px-4 py-3">
                       {row.last ? season(row.last.year) : "—"}
@@ -237,9 +240,9 @@ export function NhlProjectedTalentRankings() {
                     <td
                       data-stat-group="record"
                       className="px-4 py-3 tabular-nums"
-                      title="Recorded historical GAR retains its original season-specific replacement reference."
+                      title="Recorded historical WAR retains its original season-specific replacement reference."
                     >
-                      {score(row.last?.gar)}
+                      {war(row.last?.gar)}
                     </td>
                     <td
                       data-stat-group="record"
@@ -250,9 +253,9 @@ export function NhlProjectedTalentRankings() {
                     <td
                       data-stat-group="usage"
                       className="px-4 py-3 tabular-nums"
-                      title="Participation-adjusted forecast from the prior replacement model; it has not been recalibrated to the 350F/175D/55G reference."
+                      title="Participation-adjusted forecast from the prior replacement model; it has not been recalibrated to the 350F/200D/55G reference."
                     >
-                      {score(row.expected?.valuePer82)}
+                      {war(row.expected?.valuePer82)}
                     </td>
                     <td
                       data-stat-group="usage"
@@ -358,13 +361,13 @@ export function NhlProjectedTalentRankings() {
       <p className="text-xs text-muted-foreground">
         {view.ordering === "gar" ? (
           <>
-            Projected GAR totals one 82-game team season at full availability,
+            Projected WAR totals one 82-game team season at full availability,
             sharing a fixed ice-time budget across 14 forwards, 8 defensemen and
             2 goalies. Goalie roles use starts when dressed, adjusted to the
             selected tandem; unused backup appearances describe role, not poor
             play. These are lineup scenarios, not medical forecasts. Unassigned
             roles remain unavailable; missing usage estimates use marked
-            standard slot shares. Prior-model season GAR separately includes
+            standard slot shares. Prior-model season WAR separately includes
             participation and workload risk under its original reference.
           </>
         ) : (
@@ -378,8 +381,8 @@ export function NhlProjectedTalentRankings() {
               .join(" · ")}
             . These use recent regular-role workloads on an 82-team-game basis,
             with no position quotas or percentile conversion. Value above
-            average is a separate baseline from recorded GAR. Prior-model season
-            GAR includes projected participation and workload; standard role
+            average is a separate baseline from recorded WAR. Prior-model season
+            WAR includes projected participation and workload; standard role
             value does not.
           </>
         )}{" "}

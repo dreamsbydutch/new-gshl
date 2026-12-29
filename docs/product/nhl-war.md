@@ -1,0 +1,115 @@
+# NHL wins above replacement
+
+## Unit conversion
+
+The UI divides recorded, projected and expected goals above replacement by
+6.08. Rates, schedule-adjusted values and interval endpoints use the same
+factor. Add and sort before rounding. Unrated players remain blank. Fantasy
+keeper grades, salaries and goals above average retain their original units.
+
+I estimated the conversion using all 160 completed NHL team-seasons from
+2021-22 through 2025-26. For each team let d be final goal differential and
+w be regular-season wins including overtime and shootouts. The slope of wins
+on differential is sum(d * (w - 41)) / sum(d * d). Each 32-team season has
+82 games per club and a zero-sum differential. The inverse slope is 6.08122
+goals per win, with single-season values from 5.77 to 6.54. This is an
+empirical scale for contributions, not a prediction of a team's record.
+Hold the factor fixed across seasons and positions for comparability.
+
+Official NHL standings snapshots used for the fit are
+[2022](https://api-web.nhle.com/v1/standings/2022-05-01),
+[2023](https://api-web.nhle.com/v1/standings/2023-04-14),
+[2024](https://api-web.nhle.com/v1/standings/2024-04-18),
+[2025](https://api-web.nhle.com/v1/standings/2025-04-17) and
+[2026](https://api-web.nhle.com/v1/standings/2026-04-16).
+
+## Projected replacement policy
+
+Player and team lineup projections share the #350 forward, #200 defenseman
+and #55 goalie thresholds. Recorded seasons retain their original baselines.
+The earlier forecasts below used #175 for defense.
+
+## Position audit on December 29, 2026
+
+Historical rows are rated observations from the conditional talent artifact
+for season ending years 2022 through 2026. Current results are the 707
+reviewed players through December 28. Projections use the 32 organizations
+returned by the app on December 29, the positional replacement calibration,
+and the same healthy lineup allocator as the app. 718 of 768 lineup slots
+have numeric projections. Missing slots are excluded throughout.
+
+Positive share sums max(WAR, 0) across players and divides by the league
+total of those positive values. Negative contributions still count in team
+totals. Ice time provides a comparison, not a target distribution.
+
+| Measure | F | D | G |
+| --- | ---: | ---: | ---: |
+| Historical player-seasons | 2,343 | 1,267 | 395 |
+| Historical minutes | 50.5% | 32.7% | 16.9% |
+| Historical positive WAR | 59.9% | 18.0% | 22.1% |
+| Historical top 50 places across five seasons | 134 | 19 | 97 |
+| Current minutes | 50.1% | 32.9% | 17.0% |
+| Current positive WAR | 61.0% | 15.6% | 23.4% |
+| Current top 50 places | 22 | 5 | 23 |
+| Projected positive WAR | 64.4% | 24.7% | 10.9% |
+| Projected top 50 places | 35 | 9 | 6 |
+| Standard workload positive WAR | 65.0% | 24.3% | 10.7% |
+
+Changing deployment to standard workloads moves each share by less than
+one percentage point. The projected replacement thresholds sit 0.186,
+0.092 and 0.112 goals per 60 below the respective positional averages.
+Defensemen therefore get about half the forward replacement margin per
+minute at average ability. The historical model uses its own references.
+
+Holding lineup selection, ability and allocated minutes fixed, moving only
+the defense threshold from rank 175 to 192 (six per club) increases the
+defense share from 24.7% to 27.6%. Rank 200 gives 28.5%. The number of
+defensemen in the projected top 50 moves from nine to nine and ten
+respectively. This sensitivity test cannot establish which threshold is
+accurate. Test readily available call-ups against each baseline in held-out
+seasons before changing production weights.
+
+Within-position Pearson correlations of recorded WAR/60 in consecutive
+seasons were 0.39, 0.36 and -0.08 for F, D and G (1,580, 856 and 262
+pairs). Requiring 800 skater minutes or 1,200 goalie minutes in both
+seasons produced 0.42, 0.41 and -0.07. These comparisons include returning
+rated players only. Goalie season results have little persistence here.
+Keep recorded saves separate from forecasts of sustainable ability.
+Do not infer a goalie multiplier from the current leaderboard.
+
+## Historical replay of positional changes
+
+The adjacent nhl-war-backtest.csv contains the December 29 offline results.
+The backtest-nhl-position-war command refits on completed seasons from 2009
+through each forecast origin and scores the following season, ending years
+2022 through 2026. Years are ending years throughout. The source matches the
+production artifact digest. The two splits are diagnostic since the candidate
+choices were informed by an earlier look at the same five seasons.
+
+Historical organization snapshots were unavailable. Each test name ends
+with a pool window (1 or 2 prior seasons with an NHL appearance and a rated
+history) and the candidate rank or fraction pulled toward average. Forecast
+errors use rated returners and actual minutes to isolate rate error. They
+do not evaluate projected availability or team standings. Bias is forecast
+minus recorded WAR. Only depth rows use goals per 60.
+
+- D changes the defense replacement rank. In 1,097 player-seasons rank
+  200 reduced RMSE from 0.869 to 0.861 and bias from -0.080 to +0.004 WAR.
+  Rank 192 reached 0.862. The two-year pool also favored 200.
+- depth compares the preseason threshold against the next season's
+  minutes-weighted rate relative to average for defensemen ranked 193-224
+  by actual minutes. These five observations are a proxy for seventh
+  defensemen. The rank 200 RMSE was 0.055 versus 0.073 at rank 175.
+- G moves both goalie ability and the #55 baseline toward average. All
+  tested nonzero adjustments increased pooled error. At 50 percent, RMSE
+  rose from 2.826 to 2.980 WAR in 335 player-seasons.
+- fixed holds #55 constant while shrinking individuals. The best pooled
+  result removed all player differentiation and still had -1.20 WAR bias.
+  This points to a reference mismatch with recorded WAR.
+- centered evaluates goalie skill against the realized position mean.
+  prior instead tests the separate conditional preseason rate moving toward
+  its training prior. The latter gained 0.44 percent at 50 percent shrinkage
+  overall but worsened in both final seasons. No nightly updates were tested.
+
+Rank 200 merits a prospective test. The small margin over 192 and the proxy
+pool do not establish an optimal threshold. Keep goalie settings unchanged.

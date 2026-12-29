@@ -1,12 +1,12 @@
 "use client";
 
+import { formatNhlWar as war } from "../../lib/utils/domain/nhl-war";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Fragment } from "react";
 import { useNormalizedNhlContracts } from "../../hooks/features/useNormalizedNhlContracts";
 import { Button, ErrorBoundary } from "@gshl-ui";
 import {
   formatNhlSeasonSpan as season,
-  formatSignedScore as talentScore,
   formatUsdDollars as dollars,
 } from "@gshl-utils";
 import { NhlExplorerError } from "../nhl/NhlExplorerError";
@@ -216,9 +216,9 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                     }
                     className="px-1.5 py-1.5 text-right"
                   >
-                    Recorded GAR {view.sortBy === "actual" ? "↓" : ""}
+                    Recorded WAR {view.sortBy === "actual" ? "↓" : ""}
                     <br />
-                    <span className="font-normal">GAR/82 per year</span>
+                    <span className="font-normal">WAR/82 per year</span>
                   </th>
                   <th
                     data-stat-group="rating"
@@ -228,10 +228,10 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                     }
                     className="px-1.5 py-1.5 text-right"
                   >
-                    Expected GAR {view.sortBy === "forecast" ? "↓" : ""}
+                    Expected WAR {view.sortBy === "forecast" ? "↓" : ""}
                     <br />
                     <span className="font-normal">
-                      Remaining years · GAR/82
+                      Remaining years · WAR/82
                     </span>
                   </th>
                   <th scope="col" className="px-1.5 py-1.5 text-right">
@@ -281,13 +281,13 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                         data-stat-group="rating"
                         className="px-1.5 py-1.5 text-right font-semibold tabular-nums"
                       >
-                        {talentScore(row.actualTalent)}
+                        {war(row.actualTalent)}
                       </td>
                       <td
                         data-stat-group="rating"
                         className="px-1.5 py-1.5 text-right font-semibold tabular-nums"
                       >
-                        {talentScore(row.forecastTalent)}
+                        {war(row.forecastTalent)}
                       </td>
                       <td className="px-1.5 py-1.5 text-right tabular-nums">
                         {percent(row.averageCapShare)}
@@ -355,14 +355,14 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                               {row.talent.actual ? (
                                 <>
                                   <p className="text-sm">
-                                    Completed-year delivered goals above
+                                    Completed-year delivered wins above
                                     replacement:{" "}
-                                    {talentScore(
+                                    {war(
                                       row.talent.actual
                                         .completedDeliveredGoalsAboveReplacement,
                                     )}
                                     . Current-season observed contribution:{" "}
-                                    {talentScore(
+                                    {war(
                                       row.talent.actual.currentSeason
                                         ?.goalsAboveReplacement,
                                     )}
@@ -488,14 +488,14 @@ function ContractSeasonTable({
                   scope="col"
                   className="whitespace-nowrap p-2"
                 >
-                  Observed GAR
+                  Observed WAR
                 </th>
                 <th
                   data-stat-group="rating"
                   scope="col"
                   className="whitespace-nowrap p-2"
                 >
-                  Observed GAR/82
+                  Observed WAR/82
                 </th>
               </>
             ) : null}
@@ -506,7 +506,7 @@ function ContractSeasonTable({
                   scope="col"
                   className="whitespace-nowrap p-2"
                 >
-                  Expected GAR/82
+                  Expected WAR/82
                 </th>
                 <th data-stat-group="rating" scope="col" className="p-2">
                   Historical 80% residual range
@@ -540,32 +540,30 @@ function ContractSeasonTable({
                   {season(year.seasonStartYear)}
                 </th>
                 {hasForecast ? (
-                  <td className="p-2">
-                    {prediction?.targetAge ?? talentScore(null)}
-                  </td>
+                  <td className="p-2">{prediction?.targetAge ?? war(null)}</td>
                 ) : null}
                 {hasActual ? (
                   <>
                     <td data-stat-group="rating" className="p-2">
-                      {talentScore(actual?.goalsAboveReplacement)}
+                      {war(actual?.goalsAboveReplacement)}
                     </td>
                     <td data-stat-group="rating" className="p-2">
-                      {talentScore(actual?.gar82)}
+                      {war(actual?.gar82)}
                     </td>
                   </>
                 ) : null}
                 {hasForecast ? (
                   <>
                     <td data-stat-group="rating" className="p-2">
-                      {talentScore(prediction?.valuePer82)}
+                      {war(prediction?.valuePer82)}
                     </td>
                     <td
                       data-stat-group="rating"
                       className="whitespace-nowrap p-2"
                     >
                       {prediction?.interval
-                        ? `${talentScore(prediction.interval.low)} to ${talentScore(prediction.interval.high)}`
-                        : talentScore(null)}
+                        ? `${war(prediction.interval.low)} to ${war(prediction.interval.high)}`
+                        : war(null)}
                     </td>
                   </>
                 ) : null}

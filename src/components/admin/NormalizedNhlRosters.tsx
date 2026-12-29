@@ -87,7 +87,7 @@ function RosterContent() {
             aria-pressed={view.projectionBasis === "conditional"}
             onClick={() => view.setProjectionBasis("conditional")}
           >
-            Projected GAR
+            Projected WAR
           </Button>
           <Button
             variant={

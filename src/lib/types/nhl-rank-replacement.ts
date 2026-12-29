@@ -24,7 +24,7 @@ export interface NhlRankReplacementPrediction
 export interface NhlRankReplacementCalibration {
   version: "nhl-ranked-replacement-v1";
   units: "goals-above-replacement-per-60-minutes";
-  policy: "current-organizations-playing-ability-350F-175D-55G-v1";
+  policy: "current-organizations-playing-ability-350F-200D-55G-v2";
   cutoffYear: number;
   targetYear: number;
   sourceSha256: string;

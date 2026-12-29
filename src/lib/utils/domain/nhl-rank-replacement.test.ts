@@ -48,6 +48,7 @@ void test("exact positional replacement ordinals are zero; physical goal gaps an
   assert.equal(calibration.cutoffYear, 2026);
   assert.equal(calibration.organizationSeasonId, organizations.seasonId);
   assert.equal(calibration.organizationUpdatedAt, 1234);
+  assert.deepEqual(NHL_REPLACEMENT_RANKS, { F: 350, D: 200, G: 55 });
   for (const position of ["F", "D", "G"] as const) {
     const ref = calibration.references[position];
     const ordered = organizations.teams
@@ -72,11 +73,11 @@ void test("exact positional replacement ordinals are zero; physical goal gaps an
     );
     assert.ok(top.ratePer60! > 0);
     assert.ok(bottom.ratePer60! < 0);
-    assert.equal(
-      top.ratePer60! - bottom.ratePer60!,
+    // Subtracting the common reference can round either rate by one ulp.
+    const gap =
       ordered[0]!.rateAboveAveragePer60! -
-        ordered.at(-1)!.rateAboveAveragePer60!,
-    );
+      ordered.at(-1)!.rateAboveAveragePer60!;
+    assert.ok(Math.abs(top.ratePer60! - bottom.ratePer60! - gap) < 1e-12);
     // Applying a single workload converts goal rates to actual seasonal goals.
     assert.equal((top.ratePer60! * 1200) / 60, top.ratePer60! * 20);
   }
