@@ -57,10 +57,10 @@ export function NhlProjectedTalentRankings() {
           do not become poor-play observations.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Replacement is the projected playing ability of forward #350,
-          defenseman #200 and goalie #55 across current NHL organizations.
-          Players below those levels have negative WAR. References use players
-          with NHL ability estimates; unmeasured prospects remain unknown.
+          WAR 2.0 uses three seasons of positional depth for skaters and a
+          three-season replacement baseline for goalies. Players who missed last
+          season retain their earlier career estimates. Unrated players remain
+          blank.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Preseason {season(view.cutoffYear + 1)} estimate using completed
@@ -253,7 +253,7 @@ export function NhlProjectedTalentRankings() {
                     <td
                       data-stat-group="usage"
                       className="px-4 py-3 tabular-nums"
-                      title="Participation-adjusted forecast from the prior replacement model; it has not been recalibrated to the 350F/200D/55G reference."
+                      title="Separate participation-adjusted forecast using the earlier replacement model."
                     >
                       {war(row.expected?.valuePer82)}
                     </td>

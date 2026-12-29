@@ -28,10 +28,9 @@ import {
   predictAverageNhlTalent,
 } from "../../lib/utils/domain/nhl-average-talent";
 import {
-  fitNhlRankReplacement,
-  projectNhlRankReplacement,
-} from "../../lib/utils/domain/nhl-rank-replacement";
-
+  predictNhlWar2,
+  supportsNhlWar2,
+} from "../../lib/utils/domain/nhl-war2";
 const rate = parseConditionalNhlTalentArtifact(rateJson);
 const profiles = new Map(rate.profiles.map((p) => [p.nhlPlayerId, p]));
 const annual = parseNhlTalentForecastArtifact(annualJson);
@@ -46,6 +45,7 @@ export function useNhlProjectedTalentRankings() {
   const [page, setPage] = useState(0);
   const [ordering, setOrdering] = useState("gar");
   const stale =
+    !supportsNhlWar2(rate) ||
     data.seasonStartYear !== rate.cutoffYear ||
     data.seasonStartYear !== usage.cutoffYear ||
     data.seasonStartYear !== average.cutoffYear ||
@@ -53,29 +53,10 @@ export function useNhlProjectedTalentRankings() {
   const organizations = useNhlOrganizations(
     stale ? null : data.seasonStartYear,
   );
-  const replacementState = useMemo(() => {
-    if (stale || !organizations.data) return { calibration: null, error: null };
-    try {
-      return {
-        calibration: fitNhlRankReplacement(
-          organizations.data,
-          average,
-          data.seasonStartYear + 1,
-        ),
-        error: null,
-      };
-    } catch {
-      return {
-        calibration: null,
-        error:
-          "The replacement baseline needs complete NHL organization coverage and enough rated players at each position.",
-      };
-    }
-  }, [stale, organizations.data, data.seasonStartYear]);
   const projectedPlayers = useMemo(
     () =>
       indexProjectedNhlLineupGar(
-        !stale && organizations.data && replacementState.calibration
+        !stale && organizations.data
           ? buildProjectedNhlLineupGar(
               organizations.data,
               rate,
@@ -83,16 +64,11 @@ export function useNhlProjectedTalentRankings() {
               data.seasonStartYear + 1,
               "projected",
               goalieUsage,
-              replacementState.calibration,
+              "war2",
             )
           : [],
       ),
-    [
-      stale,
-      organizations.data,
-      data.seasonStartYear,
-      replacementState.calibration,
-    ],
+    [stale, organizations.data, data.seasonStartYear],
   );
   const currentByPlayer = useMemo(
     () => new Map(data.currentTalent?.observations.map((r) => [r.playerId, r])),
@@ -112,6 +88,7 @@ export function useNhlProjectedTalentRankings() {
             reviewed,
           );
           const currentTalent =
+            supportsNhlWar2(rate) &&
             data.seasonStartYear === rate.cutoffYear &&
             player.nhlPlayerId &&
             (!profile || profile.position === player.position)
@@ -120,6 +97,7 @@ export function useNhlProjectedTalentRankings() {
                   player.nhlPlayerId,
                   data.seasonStartYear + 1,
                   currentRow,
+                  "war2",
                 )
               : null;
           const published = player.fantasyValue;
@@ -130,10 +108,11 @@ export function useNhlProjectedTalentRankings() {
               ? Number(published)
               : null;
           const ratePrediction =
-            replacementState.calibration && player.nhlPlayerId
-              ? projectNhlRankReplacement(
-                  replacementState.calibration,
+            !stale && player.nhlPlayerId
+              ? predictNhlWar2(
+                  rate,
                   player.nhlPlayerId,
+                  data.seasonStartYear + 1,
                 )
               : null;
           const forecast =
@@ -221,7 +200,7 @@ export function useNhlProjectedTalentRankings() {
       position,
       ordering,
       projectedPlayers,
-      replacementState.calibration,
+      stale,
     ],
   );
   const pages = Math.max(1, Math.ceil(rows.length / 50)),
@@ -234,15 +213,11 @@ export function useNhlProjectedTalentRankings() {
       ordering === "fantasy"
         ? false
         : ordering === "current"
-          ? data.seasonStartYear !== rate.cutoffYear
+          ? !supportsNhlWar2(rate) || data.seasonStartYear !== rate.cutoffYear
           : ordering === "average"
             ? data.seasonStartYear !== average.cutoffYear
             : stale,
-    organizationError:
-      ordering === "gar"
-        ? (organizations.error ?? replacementState.error)
-        : null,
-    replacementReferences: replacementState.calibration?.references ?? null,
+    organizationError: ordering === "gar" ? organizations.error : null,
     retryOrganizations: organizations.retry,
     cutoffYear: rate.cutoffYear,
     rows: rows.slice(currentPage * 50, (currentPage + 1) * 50),

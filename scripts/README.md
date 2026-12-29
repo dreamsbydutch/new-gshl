@@ -1801,3 +1801,42 @@ source audit. Only ranked public observations go to nhl-current-talent.json
 on ratings-data via a file SHA check. No automatic changes go to main.
 If source reconciliation fails, review the official reports before adding
 any further exceptions. Never bypass the audit or publish a partial run.
+
+### WAR 2.0 offline replay
+
+Use the verified local NHL research archive and an empty work directory.
+The extraction and fitting steps need Python 3.12 with NumPy, pandas and
+scikit-learn. Run from the repository root. These commands only read local
+history and write research files. The work directory holds player-level data.
+
+```powershell
+$root = '.local-data/nhl-rating'
+$work = Join-Path $env:LOCALAPPDATA ('GSHL-war2-' + [guid]::NewGuid())
+New-Item -ItemType Directory $work | Out-Null
+$py = 'scripts/python/nhl_rating'
+node --import tsx scripts/src/commands/ratings/war2-origins.ts "$root/nhl-adaptation-20261023/dataset.json" $work
+python "$py/war2_events.py" $root $work (2019..2026)
+python "$py/war2_pairs.py" $root $work (2019..2026)
+python "$py/war2_research.py" $root $work "$work/results"
+python "$py/test_war2_research.py"
+```
+
+The [research report](../docs/product/war2/README.md) explains the columns,
+historical proxy populations and limits on interpreting each result.
+
+For the [goalie calibration replay](../docs/product/war2/goalies/README.md)
+reuse the same prepared origins and game features. Run
+`python "$py/war2_goalie.py" $root $work "$work/goalies"` with a new output
+directory. Run `python -m unittest discover -s $py -p "test_war2*.py"`
+for both synthetic suites. All runs are offline.
+
+For the [depth goalie replay](../docs/product/war2/goalies/depth/README.md)
+run `python "$py/war2_depth.py" $root $work "$work/depth"` after preparing
+the WAR inputs. The additional source is the archived goalie-workload-20261024
+dataset of starts, game rosters and minutes. The same offline test suite
+covers the depth study.
+
+The goalie replay also exports the full 2026-27 hybrid to
+`$work/goalies/nhl-war2.json` in goals per 60. To refresh the bundled forecast,
+copy it to `src/lib/data/nhl-war2.json` and run the WAR 2.0 parity test against
+the reviewed skater and goalie CSVs. Nightly observations stay separate.

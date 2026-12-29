@@ -64,10 +64,9 @@ export function NhlRosterTalentRankings({
       <div className="overflow-x-auto rounded-lg border">
         {basis === "conditional" ? (
           <p className="mb-3 text-xs text-muted-foreground">
-            Replacement levels: forward #350, defenseman #200 and goalie #55 by
-            projected playing ability across the full current organization pool.
-            References require NHL ability evidence; unmeasured prospects remain
-            unknown. Negative player contributions count in team totals.
+            WAR 2.0 uses positional depth for skaters and a three-season goalie
+            baseline. Players who missed last season retain their earlier career
+            estimates. Negative contributions count in team totals.
           </p>
         ) : (
           <p className="mb-3 text-xs text-muted-foreground">

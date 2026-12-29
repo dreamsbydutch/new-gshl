@@ -25,9 +25,18 @@ Official NHL standings snapshots used for the fit are
 
 ## Projected replacement policy
 
-Player and team lineup projections share the #350 forward, #200 defenseman
-and #55 goalie thresholds. Recorded seasons retain their original baselines.
-The earlier forecasts below used #175 for defense.
+The 2026-27 player and team projections use [WAR 2.0](war2/README.md).
+Both skater positions use the combined model with dynamic positional depth.
+Goalies use the quality model with the [three-season reference](war2/goalies/README.md)
+and no [depth penalty](war2/goalies/depth/README.md). Lineup minutes and
+goalie usage remain separate from ability. Players absent last season retain
+their conditional career estimate. Unmeasured prospects have no preseason rate.
+
+The same preseason rate initializes current WAR/60. The nightly update still
+uses verified observations and the conditional model's uncertainty and minute
+weights. The replay evaluates the preseason rates, not this in-season blend.
+Recorded results, participation-adjusted forecasts and keeper grades are unchanged.
+Earlier audits below describe the retired fixed-rank projections.
 
 ## Position audit on December 29, 2026
 

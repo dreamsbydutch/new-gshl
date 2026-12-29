@@ -1,3 +1,4 @@
+import { predictNhlWar2 } from "./nhl-war2";
 import type { NhlOrganizations } from "../../types/nhl-organizations";
 import type { NhlConditionalTalentArtifact } from "../../types/nhl-conditional-talent";
 import type { NhlLineupUsageArtifact } from "../../types/nhl-lineup-usage";
@@ -32,7 +33,7 @@ export function buildProjectedNhlLineupGar(
   targetYear: number,
   mode: "projected" | "standard" = "projected",
   goalieUsage?: NhlGoalieUsageArtifact,
-  replacement?: NhlRankReplacementCalibration,
+  replacement?: NhlRankReplacementCalibration | "war2",
 ) {
   if (
     !Number.isSafeInteger(targetYear) ||
@@ -51,7 +52,7 @@ export function buildProjectedNhlLineupGar(
   if (mode === "projected") parseNhlLineupUsageArtifact(usage);
   if (mode === "projected" && goalieUsage)
     parseNhlGoalieUsageArtifact(goalieUsage);
-  if (replacement) {
+  if (replacement && replacement !== "war2") {
     if (replacement.sourceSha256 !== conditional.sourceSha256)
       throw Error(
         "NHL replacement and recorded models must use the same source",
@@ -65,13 +66,16 @@ export function buildProjectedNhlLineupGar(
       abbr: team.abbr,
       selectionPolicy: "nhl-first" as const,
       roster: team.roster.map((player) => {
-        const ability = replacement
-          ? projectNhlRankReplacement(replacement, player.nhlPlayerId)
-          : predictConditionalNhlTalent(
-              conditional,
-              player.nhlPlayerId,
-              targetYear,
-            );
+        const ability =
+          replacement === "war2"
+            ? predictNhlWar2(conditional, player.nhlPlayerId, targetYear)
+            : replacement
+              ? projectNhlRankReplacement(replacement, player.nhlPlayerId)
+              : predictConditionalNhlTalent(
+                  conditional,
+                  player.nhlPlayerId,
+                  targetYear,
+                );
         const matches = ability.position === player.position;
         const deployment =
           mode === "projected" && player.position !== "G"

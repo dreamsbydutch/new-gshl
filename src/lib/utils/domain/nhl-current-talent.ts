@@ -1,3 +1,4 @@
+import { predictNhlWar2 } from "./nhl-war2";
 import type { NhlConditionalTalentArtifact } from "../../types/nhl-conditional-talent";
 import type { NhlCurrentTalentSnapshot } from "../../types/nhl-current-talent";
 import type { NhlContractTalentSeason } from "../../types/nhl-contract-talent";
@@ -99,14 +100,13 @@ export function snapshotCurrentNhlTalent(
   nhlPlayerId: number,
   targetYear: number,
   current?: NhlContractTalentSeason & { nhlPlayerId: number | null },
+  model: "conditional" | "war2" = "conditional",
 ): NhlCurrentTalentSnapshot {
   if (targetYear !== artifact.cutoffYear + 1)
     throw Error("Current talent needs the current preseason reference");
-  const prediction = predictConditionalNhlTalent(
-    artifact,
-    nhlPlayerId,
-    targetYear,
-  );
+  const prediction = (
+    model === "war2" ? predictNhlWar2 : predictConditionalNhlTalent
+  )(artifact, nhlPlayerId, targetYear);
   const result: NhlCurrentTalentSnapshot = {
     version: "nhl-current-talent-v1",
     units: "goals-above-replacement-per-60-minutes",
