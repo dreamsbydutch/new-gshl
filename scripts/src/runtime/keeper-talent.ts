@@ -2,7 +2,8 @@ import { relaunchAnnualSalary } from "./relaunch-salary-curve";
 import { seasonAnchor } from "./fantasy-market";
 import { rating } from "./nhl-fantasy-impact";
 
-export const keeperVersion = "nhl-keeper-v1";
+export const keeperVersion = "nhl-keeper-v2";
+export const keeperHorizonWeights = Object.freeze([0.75, 0.18, 0.07]);
 type Position = "F" | "D" | "G";
 type Stat =
   | "G"
@@ -52,7 +53,7 @@ type Example = { f: number[]; pos: Position; year: number; target: number[] };
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0),
   avg = (a: number[]) => sum(a) / a.length,
   clip = (a: number, l: number, h: number) => Math.min(h, Math.max(l, a)),
-  dot = (a: number[], b: number[]) => sum(a.map((x, i) => x * b[i]));
+  dot = (a: number[], b: readonly number[]) => sum(a.map((x, i) => x * b[i]));
 const length = (y: number) =>
   y === 2013 ? 48 : y === 2020 ? 70 : y === 2021 ? 56 : 82;
 const priorWeights = [1, 0.55, 0.55 ** 2, 0.55 ** 3, 0.55 ** 4];
@@ -209,7 +210,7 @@ function ridge(train: Example[], horizon: number) {
 export function keeperValue(years: number[]) {
   if (years.length !== 3 || years.some((x) => !Number.isFinite(x)))
     throw Error("Three keeper forecasts required");
-  return Math.max(0.9 * years[0], dot(years, [0.65, 0.25, 0.1]));
+  return Math.max(0.9 * years[0], dot(years, keeperHorizonWeights));
 }
 const wings = ["C", "LW", "RW"];
 const mask = (positions: string[]) =>

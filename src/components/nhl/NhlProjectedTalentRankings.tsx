@@ -38,7 +38,12 @@ export function NhlProjectedTalentRankings() {
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="text-2xl font-bold">Projected NHL lineup GAR</h2>
+        <h2 className="text-2xl font-bold">NHL talent and fantasy value</h2>
+        <p className="mt-2 text-sm">
+          Compare current hockey ability within each position in goals above
+          replacement per 60 minutes (GAR/60). Fantasy value is the published
+          keeper rating out of 100 used for base salary rankings.
+        </p>
         <p className="mt-2 text-sm text-muted-foreground">
           Projected GAR estimates total goals contributed above a replacement
           player, including offense, defensive chance prevention and
@@ -54,8 +59,9 @@ export function NhlProjectedTalentRankings() {
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Preseason {season(view.cutoffYear + 1)} estimate using completed
-          seasons through {season(view.cutoffYear)}. Current-season play and
-          medical recovery forecasts are not included.
+          seasons through {season(view.cutoffYear)}. Current hockey rate
+          separately updates that career estimate with verified current-season
+          play, weighted by minutes. Medical recovery is not predicted.
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
@@ -67,6 +73,8 @@ export function NhlProjectedTalentRankings() {
             onChange={(e) => view.changeOrdering(e.target.value)}
           >
             <option value="gar">Projected lineup GAR</option>
+            <option value="current">Current hockey ability by position</option>
+            <option value="fantasy">Published fantasy value</option>
             <option value="average">Value above average</option>
           </select>
         </label>
@@ -113,9 +121,13 @@ export function NhlProjectedTalentRankings() {
             <table className="w-full whitespace-nowrap text-sm">
               <caption className="sr-only">
                 Players ordered by{" "}
-                {view.ordering === "gar"
-                  ? "projected total GAR"
-                  : "value above average"}
+                {view.ordering === "current"
+                  ? "current hockey ability within position"
+                  : view.ordering === "fantasy"
+                    ? "published fantasy value"
+                    : view.ordering === "gar"
+                      ? "projected total GAR"
+                      : "value above average"}
                 , with recorded GAR and separate participation-adjusted output
               </caption>
               <thead className="bg-muted">
@@ -124,6 +136,8 @@ export function NhlProjectedTalentRankings() {
                     ["Player"],
                     ["Pos"],
                     ["Team"],
+                    ["Current GAR/60", "rating"],
+                    ["Fantasy value", "rating"],
                     [
                       view.ordering === "gar"
                         ? "Projected lineup GAR"
@@ -165,6 +179,35 @@ export function NhlProjectedTalentRankings() {
                     <td className="px-4 py-3">{row.position}</td>
                     <td className="px-4 py-3">
                       {row.displayTeams.join(" / ")}
+                    </td>
+                    <td
+                      className="px-4 py-3 tabular-nums"
+                      data-stat-group="rating"
+                      title={
+                        row.currentTalent?.basis === "current-season-update"
+                          ? `Goals above replacement per 60 minutes. Current season has ${(row.currentTalent.currentSeasonWeight * 100).toFixed(1)}% weight from ${Math.round(row.currentTalent.currentMinutes)} verified minutes. ${row.currentTalent.status === "limited-history" ? "Uses the position average because no preseason estimate was available." : "Uses the player's preseason estimate."}`
+                          : "Preseason career estimate in goals above replacement per 60 minutes; no verified current-season update. Compare within position. No availability or fantasy-category multiplier."
+                      }
+                    >
+                      {score(row.currentTalent?.ratePer60)}
+                      <span className="block text-xs text-muted-foreground">
+                        {row.currentTalent?.ratePer60 == null
+                          ? "Unrated"
+                          : row.currentTalent.basis === "current-season-update"
+                            ? `${row.currentTalent.status === "limited-history" ? "Limited history · " : ""}${(row.currentTalent.currentSeasonWeight * 100).toFixed(1)}% current`
+                            : row.currentTalent?.basis === "current-unrated"
+                              ? "Current play unrated"
+                              : "Preseason evidence"}
+                      </span>
+                    </td>
+                    <td
+                      className="px-4 py-3 tabular-nums"
+                      data-stat-group="rating"
+                    >
+                      {row.fantasyValue?.toFixed(2) ?? "—"}
+                      <span className="block text-xs text-muted-foreground">
+                        {row.fantasyValue == null ? "Unrated" : "Published"}
+                      </span>
                     </td>
                     <td
                       data-stat-group="rating"
@@ -215,7 +258,7 @@ export function NhlProjectedTalentRankings() {
                           : "Standard position workload used for the above-average comparison, separate from individual lineup deployment."
                       }
                     >
-                      {view.ordering === "average"
+                      {view.ordering !== "gar"
                         ? row.value?.standardMinutes == null
                           ? "—"
                           : `${row.value.standardMinutes.toFixed(0)} min`
@@ -275,7 +318,7 @@ export function NhlProjectedTalentRankings() {
                 ))}
                 {!view.rows.length && (
                   <tr>
-                    <td colSpan={10} className="p-6 text-center">
+                    <td colSpan={12} className="p-6 text-center">
                       No players match these filters.
                     </td>
                   </tr>

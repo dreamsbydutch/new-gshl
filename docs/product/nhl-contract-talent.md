@@ -11,6 +11,28 @@ not wins or percentiles. Zero denotes replacement and negative values remain
 negative. All positions use the same final units. This estimates contribution
 given skill, deployment and availability; it is not a pure causal talent trait.
 
+## Current hockey ability
+
+The player talent table ranks current GAR/60 within position. Each update
+starts from the preseason conditional forecast, which already includes aging
+and career history. It uses the latest verified cumulative regular-season GAR
+and minutes once. The update weight is the fitted position signal weight
+times prior variance divided by the sum of prior variance and observation
+noise per minute (`observationNoise / minutes`). Players without history
+start from their position prior only after a verified observation.
+
+Missing or provisional measurements preserve the preseason estimate.
+The 2018–19 through 2022–23 replay refit production shot quality separately
+on each side of the 25%, 50% and 75% schedule cutoffs. Across 6,980 paired
+forecasts for 927 players, the update reduced minute-weighted GAR/60 RMSE
+from 0.38477 to 0.37802, improving 12 of 15 checkpoints. Both shortened
+seasons showed small regressions. Players without preseason estimates were
+outside this comparison and carry a limited-history flag.
+
+Current ability does not change lineup projections or keeper salaries.
+The fantasy column reads the
+published keeper overall, which changes when a pricing snapshot is published.
+
 ## Delivered contract average
 
 For each complete supported contract season:

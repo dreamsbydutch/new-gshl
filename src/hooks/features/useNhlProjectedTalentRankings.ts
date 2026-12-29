@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { useNhlTalentPlayers } from "../main/useNhlTalentPlayers";
 import { useNhlOrganizations } from "../main/useNhlOrganizations";
+import { snapshotCurrentNhlTalent } from "../../lib/utils/domain/nhl-current-talent";
 import { parseConditionalNhlTalentArtifact } from "../../lib/utils/domain/nhl-conditional-talent";
 import {
   parseNhlTalentForecastArtifact,
@@ -28,6 +29,7 @@ import {
 } from "../../lib/utils/domain/nhl-rank-replacement";
 
 const rate = parseConditionalNhlTalentArtifact(rateJson);
+const profiles = new Map(rate.profiles.map((p) => [p.nhlPlayerId, p]));
 const annual = parseNhlTalentForecastArtifact(annualJson);
 const average = parseAverageNhlTalentArtifact(averageJson);
 const usage = parseNhlLineupUsageArtifact(usageJson);
@@ -87,10 +89,39 @@ export function useNhlProjectedTalentRankings() {
       replacementState.calibration,
     ],
   );
+  const currentByPlayer = useMemo(
+    () => new Map(data.currentTalent?.observations.map((r) => [r.playerId, r])),
+    [data.currentTalent],
+  );
   const rows = useMemo(
     () =>
       data.players
         .map((player) => {
+          const profile = player.nhlPlayerId
+            ? profiles.get(player.nhlPlayerId)
+            : undefined;
+          const currentRow = currentByPlayer.get(player.id);
+          const currentTalent =
+            data.seasonStartYear === rate.cutoffYear &&
+            player.nhlPlayerId &&
+            (!profile || profile.position === player.position)
+              ? snapshotCurrentNhlTalent(
+                  rate,
+                  player.nhlPlayerId,
+                  data.seasonStartYear + 1,
+                  currentRow?.nhlPlayerId === player.nhlPlayerId &&
+                    currentRow.position === player.position
+                    ? currentRow
+                    : undefined,
+                )
+              : null;
+          const published = player.fantasyValue;
+          const fantasyValue =
+            published != null &&
+            String(published).trim() &&
+            Number.isFinite(Number(published))
+              ? Number(published)
+              : null;
           const ratePrediction =
             replacementState.calibration && player.nhlPlayerId
               ? projectNhlRankReplacement(
@@ -125,9 +156,7 @@ export function useNhlProjectedTalentRankings() {
             outputPrediction?.position === player.position
               ? outputPrediction
               : null;
-          const last = rate.profiles
-            .find((p) => p.nhlPlayerId === player.nhlPlayerId)
-            ?.observations.at(-1);
+          const last = profile?.observations.at(-1);
           const lineup = player.nhlPlayerId
             ? projectedPlayers.get(player.nhlPlayerId)
             : null;
@@ -135,6 +164,16 @@ export function useNhlProjectedTalentRankings() {
             lineup?.position === player.position ? lineup : null;
           return {
             ...player,
+            currentTalent,
+            fantasyValue,
+            sortValue:
+              ordering === "current"
+                ? currentTalent?.ratePer60
+                : ordering === "fantasy"
+                  ? fantasyValue
+                  : ordering === "average"
+                    ? value?.standardSeasonGoalsAboveAverage
+                    : projected?.gar,
             forecast,
             value,
             projected,
@@ -142,18 +181,17 @@ export function useNhlProjectedTalentRankings() {
               ordering === "gar" && projected
                 ? [projected.teamAbbr]
                 : player.nhlTeam,
-            evidence: ordering === "average" ? value : forecast,
+            evidence: ordering === "gar" ? forecast : value,
             expected,
             last,
           };
         })
         .sort(
           (a, b) =>
-            (ordering === "average"
-              ? (b.value?.standardSeasonGoalsAboveAverage ?? -Infinity) -
-                (a.value?.standardSeasonGoalsAboveAverage ?? -Infinity)
-              : (b.projected?.gar ?? -Infinity) -
-                (a.projected?.gar ?? -Infinity)) ||
+            (ordering === "current"
+              ? a.position.localeCompare(b.position)
+              : 0) ||
+            (b.sortValue ?? -Infinity) - (a.sortValue ?? -Infinity) ||
             a.playerName.localeCompare(b.playerName),
         )
         .filter(
@@ -165,6 +203,7 @@ export function useNhlProjectedTalentRankings() {
         ),
     [
       data.players,
+      currentByPlayer,
       data.seasonStartYear,
       search,
       position,
@@ -180,9 +219,13 @@ export function useNhlProjectedTalentRankings() {
     isLoading:
       data.isLoading || (ordering === "gar" && organizations.isLoading),
     stale:
-      ordering === "average"
-        ? data.seasonStartYear !== average.cutoffYear
-        : stale,
+      ordering === "fantasy"
+        ? false
+        : ordering === "current"
+          ? data.seasonStartYear !== rate.cutoffYear
+          : ordering === "average"
+            ? data.seasonStartYear !== average.cutoffYear
+            : stale,
     organizationError:
       ordering === "gar"
         ? (organizations.error ?? replacementState.error)
@@ -208,7 +251,9 @@ export function useNhlProjectedTalentRankings() {
       setPage(0);
     },
     changeOrdering: (value: string) => {
-      setOrdering(value === "average" ? "average" : "gar");
+      setOrdering(
+        ["average", "current", "fantasy"].includes(value) ? value : "gar",
+      );
       setPage(0);
     },
   };

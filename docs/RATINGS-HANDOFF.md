@@ -44,7 +44,7 @@ Older research sections in that file include experiments that never shipped.
   replacement. A missing future season counts as zero. The current season’s
   raw NHL stats enter the features. Its grade is excluded as a training outcome.
   A change to historical grades can therefore change every forecast on refit.
-- **Term and flexibility.** Blend the three adjusted forecasts at 65/25/10
+- **Term and flexibility.** Blend the three adjusted forecasts at 75/18/7
   with a floor of 90% of first-year impact before ranking. This floor applies
   to value, not dollars. C, LW and RW share a forward forecast. Replacement
   supply and simulated extra starts are separate adjustments. Eligibility

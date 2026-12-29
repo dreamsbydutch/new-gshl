@@ -1811,7 +1811,7 @@ Multi-club lines use league-average elapsed games because stint dates are unavai
 Separate forward, defense and goalie models forecast three seasons. Only
 completed outcomes enter training. Departures contribute zero and the two
 pandemic-shortened seasons are excluded as targets. The annual price uses
-65%, 25% and 10% of those forecasts with a floor of 90% of first-year value
+75%, 18% and 7% of those forecasts with a floor of 90% of first-year value
 before ranking. This protects immediate production in the common price for
 all contract terms. It does not guarantee a dollar floor relative to a
 previous quote.

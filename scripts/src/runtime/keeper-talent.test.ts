@@ -25,7 +25,8 @@ test("workload uses comparable seasons and traded players use league elapsed gam
 
 test("immediate value is protected while breakouts earn future credit", () => {
   assert.equal(keeperValue([1, 0, 0]), 0.9);
-  assert.equal(keeperValue([1, 2, 3]), 1.45);
+  assert.ok(Math.abs(keeperValue([1, 2, 3]) - 1.32) < 1e-12);
+  assert.ok(Math.abs(keeperValue([100, 80, 60]) - 93.6) < 1e-12);
   assert.throws(() => keeperValue([1, 2]));
   assert.throws(() => keeperValue([1, 2, NaN]));
 });
