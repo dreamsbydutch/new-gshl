@@ -18,7 +18,7 @@ import { predictNhlWar21, predictNhlWar2 } from "./nhl-war2";
 
 const history = parseConditionalNhlTalentArtifact(historyJson);
 
-void test("WAR 2.1 matches the recalibrated forward blend and retains all other rates", () => {
+void test("WAR 2.2 applies 50% to goalie forecasts and 80% to skaters over the verified WAR 2.1 rates", () => {
   const [header, ...rows] = readFileSync(
     "docs/product/war21/forecast.csv",
     "utf8",
@@ -48,9 +48,11 @@ void test("WAR 2.1 matches the recalibrated forward blend and retains all other 
     const delta =
       before.position === "G" ? 0.12072193516847736 - 0.3011983245959406 : 0;
     const raw = prediction.ratePer60!;
+    const strength = before.position === "G" ? 0.5 : 0.8;
     assert.ok(
       Math.abs(
-        projected.ratePer60! - (0.2 * raw + 0.8 * factor * (raw + delta)),
+        projected.ratePer60! -
+          ((1 - strength) * raw + strength * factor * (raw + delta)),
       ) < 1e-12,
     );
     assert.equal(prediction.position, before.position);
@@ -138,8 +140,8 @@ void test("goalies combine separate preseason and nightly references at the orig
   );
   const raw = (row.goalsAboveReplacement * 60) / row.minutes;
   const adjusted =
-    0.2 * raw +
-    0.8 *
+    0.5 * raw +
+    0.5 *
       0.9651258695994736 *
       (raw + 0.12072193516847736 - current.goalieSavingPer60);
   assert.ok(update.currentSeasonWeight > 0);

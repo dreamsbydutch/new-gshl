@@ -57,10 +57,11 @@ export function NhlProjectedTalentRankings() {
           do not become poor-play observations.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          WAR 2.2 gives 80% weight to position-adjusted rates and 20% to the
-          original talent estimate. Preseason goalie rates use the previous
-          three seasons to estimate replacement level. Current goalie rates also
-          use the nightly league saving rate. Unrated players remain blank.
+          Projected WAR 2.2 gives the position adjustment 80% weight for skaters
+          and 50% for goalies. The remaining weight goes to the original talent
+          estimate. Preseason goalie rates use the previous three seasons to
+          estimate replacement level. Current goalie rates also use the nightly
+          league saving rate. Unrated players remain blank.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Preseason {season(view.cutoffYear + 1)} estimate using completed

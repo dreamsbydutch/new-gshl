@@ -41,13 +41,17 @@ Official NHL standings snapshots used for the fit are
 
 ## Projected replacement policy
 
-The 2026-27 player and team projections apply the 80% WAR 2.2 blend to
+The 2026-27 player and team projections apply 80% of the WAR 2.2 adjustment
+for skaters and 50% for all goalies, regardless of workload, to the
 [WAR 2.1](war21/README.md) rates before allocating minutes. For goalie
 forecasts, subtract the mean of the last three completed seasons' saving
 rates (0.301198 goals per hour) and add the reserve rate (0.120722) inside
 the adjusted portion only. This matches the three-season window of the
-original goalie reference without changing non-saving components. This
-extension has not been independently backtested for forecast accuracy.
+original goalie reference without changing non-saving components.
+In the five-season replay, the flat 50% setting reduced goalie RMSE from
+1.954 to 1.926 WAR versus 80% across 335 paired goalie-seasons. The
+season-level uncertainty interval included zero. Recorded WAR stays at
+80% for every position.
 
 Forward rates average the recentered WAR 2.0 rate and the sum of independently
 projected offense, defense and penalties. Both estimates use the prior three

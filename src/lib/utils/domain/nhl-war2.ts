@@ -4,6 +4,7 @@ import artifact from "../../data/nhl-war21.json";
 import type { NhlConditionalTalentArtifact } from "../../types/nhl-conditional-talent";
 import { predictConditionalNhlTalent } from "./nhl-conditional-talent";
 
+const PROJECTED_GOALIE_STRENGTH = 0.5;
 const rates = new Map(artifact.rows.map((row) => [row.nhlPlayerId, row]));
 if (
   artifact.version !== "nhl-war-v2.1" ||
@@ -52,13 +53,19 @@ export function projectedNhlWarRate(
   rate: number,
   savingPer60 = calibration.current.preseasonSavingPer60,
 ) {
-  return recordedNhlWarGoals(
+  const recordedRate = recordedNhlWarGoals(
     calibration.current.seasonStartYear,
     position,
     60,
     rate,
     savingPer60,
   )!;
+  // Match the replay by scaling only the change from the WAR 2.1 rate.
+  if (position !== "G") return recordedRate;
+  return (
+    rate +
+    (PROJECTED_GOALIE_STRENGTH / calibration.strength) * (recordedRate - rate)
+  );
 }
 
 export function predictNhlWar2(
