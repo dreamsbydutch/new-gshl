@@ -249,6 +249,7 @@ def build(root, folder):
         dict(
             seasonStartYear=2026,
             reservePer60=reserve_gap(reserves, gap),
+            preseasonSavingPer60=float(np.mean(past[-3:])),
             **dict(zip("FDG", weights(history))),
         ),
     )

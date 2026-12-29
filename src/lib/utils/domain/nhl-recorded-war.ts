@@ -11,6 +11,7 @@ if (
   calibration.strength !== 0.8 ||
   current.seasonStartYear !== 2026 ||
   !Number.isFinite(current.reservePer60) ||
+  !Number.isFinite(current.preseasonSavingPer60) ||
   ![current.F, current.D, current.G].every((n) => n >= 0.5 && n <= 1.5) ||
   seasons.size !== 18 ||
   calibration.seasons.some(

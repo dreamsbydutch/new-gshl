@@ -14,7 +14,7 @@ import {
   snapshotCurrentNhlTalent,
 } from "./nhl-current-talent";
 import { nhlWar } from "./nhl-war";
-import { predictNhlWar2 } from "./nhl-war2";
+import { predictNhlWar21, predictNhlWar2 } from "./nhl-war2";
 
 const history = parseConditionalNhlTalentArtifact(historyJson);
 
@@ -37,7 +37,22 @@ void test("WAR 2.1 matches the recalibrated forward blend and retains all other 
     const before = previous.get(id)!;
     assert.equal(before.position, cells[1]);
     previous.delete(id);
-    const prediction = predictNhlWar2(history, id, 2027);
+    const prediction = predictNhlWar21(history, id, 2027);
+    const projected = predictNhlWar2(history, id, 2027);
+    const factor =
+      before.position === "G"
+        ? 0.9651258695994736
+        : before.position === "D"
+          ? 1.2666338651972735
+          : 1.1044949488687674;
+    const delta =
+      before.position === "G" ? 0.12072193516847736 - 0.3011983245959406 : 0;
+    const raw = prediction.ratePer60!;
+    assert.ok(
+      Math.abs(
+        projected.ratePer60! - (0.2 * raw + 0.8 * factor * (raw + delta)),
+      ) < 1e-12,
+    );
     assert.equal(prediction.position, before.position);
     const actual = nhlWar(prediction.ratePer60)!;
     const rate = (column: string) =>
@@ -61,7 +76,7 @@ void test("WAR 2.1 matches the recalibrated forward blend and retains all other 
 void test("missing seasons preserve career estimates and unknowns remain unrated", () => {
   for (const p of history.profiles.filter((p) => p.latestAppearanceYear < 2026))
     assert.deepEqual(
-      predictNhlWar2(history, p.nhlPlayerId, 2027),
+      predictNhlWar21(history, p.nhlPlayerId, 2027),
       predictConditionalNhlTalent(history, p.nhlPlayerId, 2027),
     );
   assert.equal(predictNhlWar2(history, 1, 2027).ratePer60, null);
@@ -91,12 +106,57 @@ void test("nightly observations update the blended forward prior once", () => {
     observation,
     "war2",
   );
-  assert.equal(snapshot.prediction.ratePer60, prior);
-  assert.ok(snapshot.currentSeasonWeight > 0);
-  assert.equal(
-    snapshot.ratePer60,
-    prior +
-      snapshot.currentSeasonWeight *
-        ((row.goalsAboveReplacement * 60) / row.minutes - prior),
+  const multiplier = 0.2 + 0.8 * 1.1044949488687674;
+  assert.ok(
+    Math.abs(snapshot.prediction.ratePer60! - prior * multiplier) < 1e-12,
   );
+  assert.ok(snapshot.currentSeasonWeight > 0);
+  const raw =
+    prior +
+    snapshot.currentSeasonWeight *
+      ((row.goalsAboveReplacement * 60) / row.minutes - prior);
+  assert.ok(Math.abs(snapshot.ratePer60! - raw * multiplier) < 1e-12);
+});
+
+void test("goalies combine separate preseason and nightly references at the original minute weight", () => {
+  const row = current.rows.find(
+    (r) =>
+      r.position === "G" &&
+      production.rows.some((p) => p.nhlPlayerId === r.nhlPlayerId),
+  )!;
+  const observation = currentTalentObservation(
+    { ...row, id: "canonical" },
+    2026,
+  )!;
+  const forecast = predictNhlWar2(history, row.nhlPlayerId, 2027);
+  const update = snapshotCurrentNhlTalent(
+    history,
+    row.nhlPlayerId,
+    2027,
+    observation,
+    "war2",
+  );
+  const raw = (row.goalsAboveReplacement * 60) / row.minutes;
+  const adjusted =
+    0.2 * raw +
+    0.8 *
+      0.9651258695994736 *
+      (raw + 0.12072193516847736 - current.goalieSavingPer60);
+  assert.ok(update.currentSeasonWeight > 0);
+  assert.ok(
+    Math.abs(
+      update.ratePer60! -
+        (forecast.ratePer60! +
+          update.currentSeasonWeight * (adjusted - forecast.ratePer60!)),
+    ) < 1e-12,
+  );
+  const mismatch = snapshotCurrentNhlTalent(
+    history,
+    row.nhlPlayerId,
+    2027,
+    { ...observation, sourceHash: "different" },
+    "war2",
+  );
+  assert.equal(mismatch.ratePer60, forecast.ratePer60);
+  assert.equal(mismatch.currentSeasonWeight, 0);
 });

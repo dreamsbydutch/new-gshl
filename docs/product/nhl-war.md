@@ -19,8 +19,8 @@ season has no final team game count, so WAR/82 remains blank.
 The app applies this calculation to recorded player, team, contract and
 last-season comparisons before ranking or aggregation. Source ratings in
 Convex stay intact. The display divides resulting goal equivalents by 6.08.
-Projected WAR, nightly ability and participation forecasts use their existing
-inputs and conversion. Add and sort before rounding. Unrated players remain blank. Fantasy
+Projected WAR and nightly ability use the calibration below. Add and sort before
+rounding. Unrated players remain blank. Fantasy
 keeper grades, salaries and goals above average retain their original units.
 
 I estimated the conversion using all 160 completed NHL team-seasons from
@@ -41,7 +41,14 @@ Official NHL standings snapshots used for the fit are
 
 ## Projected replacement policy
 
-The 2026-27 player and team projections use [WAR 2.1](war21/README.md).
+The 2026-27 player and team projections apply the 80% WAR 2.2 blend to
+[WAR 2.1](war21/README.md) rates before allocating minutes. For goalie
+forecasts, subtract the mean of the last three completed seasons' saving
+rates (0.301198 goals per hour) and add the reserve rate (0.120722) inside
+the adjusted portion only. This matches the three-season window of the
+original goalie reference without changing non-saving components. This
+extension has not been independently backtested for forecast accuracy.
+
 Forward rates average the recentered WAR 2.0 rate and the sum of independently
 projected offense, defense and penalties. Both estimates use the prior three
 seasons' average annual forward GAR/60 as their reference. Defensemen retain
@@ -51,9 +58,10 @@ and no [depth penalty](war2/goalies/depth/README.md). Lineup minutes and
 goalie usage remain separate from ability. Players absent last season retain
 their conditional career estimate. Unmeasured prospects have no preseason rate.
 
-The same preseason rate initializes current WAR/60. The nightly update still
-uses verified observations and the conditional model's uncertainty and minute
-weights. The replay evaluates the preseason rates, not this in-season blend.
+The same preseason rate initializes current WAR/60. The nightly update
+applies the blend once to each verified observation before combining it
+with the adjusted prior. Goalies require the matching nightly saving rate.
+The conditional model's uncertainty and minute weights are unchanged. The WAR 2.1 replay evaluates the underlying preseason rates.
 Participation-adjusted forecasts and keeper grades are unchanged.
 Earlier audits below describe the retired fixed-rank projections.
 

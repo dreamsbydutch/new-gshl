@@ -1,4 +1,4 @@
-import { predictNhlWar2 } from "./nhl-war2";
+import { predictNhlWar2, projectedNhlWarRate } from "./nhl-war2";
 import type { NhlConditionalTalentArtifact } from "../../types/nhl-conditional-talent";
 import type { NhlCurrentTalentSnapshot } from "../../types/nhl-current-talent";
 import type { NhlContractTalentSeason } from "../../types/nhl-contract-talent";
@@ -106,6 +106,7 @@ export function snapshotCurrentNhlTalent(
   targetYear: number,
   current?: NhlContractTalentSeason & { nhlPlayerId: number | null },
   model: "conditional" | "war2" = "conditional",
+  snapshot = bundledTalent,
 ): NhlCurrentTalentSnapshot {
   if (targetYear !== artifact.cutoffYear + 1)
     throw Error("Current talent needs the current preseason reference");
@@ -151,14 +152,35 @@ export function snapshotCurrentNhlTalent(
   // The completed-history forecast already advances age to this season and
   // includes the fitted deployment/trend corrections. Do not age it again.
   // A rookie starts at the position prior, but needs real minutes to be rated.
-  const prior = prediction.ratePer60 ?? ref.priorMean;
+  // A goalie observation and the league saving rate must share a cutoff.
+  if (
+    model === "war2" &&
+    current.position === "G" &&
+    (current.sourceHash !== snapshot.sourceHash ||
+      current.sourceFetchedAt !== snapshot.sourceFetchedAt ||
+      current.seasonStartYear !== snapshot.seasonStartYear)
+  )
+    return result;
+  const prior =
+    prediction.ratePer60 ??
+    (model === "war2"
+      ? projectedNhlWarRate(current.position, ref.priorMean)
+      : ref.priorMean);
   const variance =
     prediction.latentStandardDeviation === null
       ? ref.priorVariance
       : prediction.latentStandardDeviation ** 2;
   const noise = ref.observationNoise / current.minutes;
   const gain = (ref.rateSignalWeight * variance) / (variance + noise);
-  const observed = (current.goalsAboveReplacement * 60) / current.minutes;
+  const rawRate = (current.goalsAboveReplacement * 60) / current.minutes;
+  const observed =
+    model === "war2"
+      ? projectedNhlWarRate(
+          current.position,
+          rawRate,
+          snapshot.goalieSavingPer60,
+        )
+      : rawRate;
   const updated = prior + gain * (observed - prior);
   if (!Number.isFinite(updated)) throw Error("Current NHL talent overflow");
   return {

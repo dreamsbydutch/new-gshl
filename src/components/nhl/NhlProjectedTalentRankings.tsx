@@ -57,11 +57,10 @@ export function NhlProjectedTalentRankings() {
           do not become poor-play observations.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          WAR 2.1 gives equal weight to two forward estimates. One uses the
-          recalibrated WAR 2.0 rate. The other projects offense, defense and
-          penalties separately. Defensemen and goalies retain WAR 2.0 rates.
-          Players who missed last season retain their earlier career estimates.
-          Unrated players remain blank.
+          WAR 2.2 gives 80% weight to position-adjusted rates and 20% to the
+          original talent estimate. Preseason goalie rates use the previous
+          three seasons to estimate replacement level. Current goalie rates also
+          use the nightly league saving rate. Unrated players remain blank.
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
           Preseason {season(view.cutoffYear + 1)} estimate using completed

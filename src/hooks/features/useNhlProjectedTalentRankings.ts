@@ -85,7 +85,9 @@ export function useNhlProjectedTalentRankings() {
           const currentRow = currentTalentObservation(
             player,
             data.seasonStartYear,
-            currentByPlayer.get(player.id),
+            player.position === "G"
+              ? undefined
+              : currentByPlayer.get(player.id),
             reviewed,
           );
           const currentTalent =
@@ -99,6 +101,7 @@ export function useNhlProjectedTalentRankings() {
                   data.seasonStartYear + 1,
                   currentRow,
                   "war2",
+                  reviewed,
                 )
               : null;
           const published = player.fantasyValue;
