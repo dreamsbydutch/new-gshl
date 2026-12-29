@@ -2,7 +2,11 @@
 import { useMemo, useState } from "react";
 import { useNhlTalentPlayers } from "../main/useNhlTalentPlayers";
 import { useNhlOrganizations } from "../main/useNhlOrganizations";
-import { snapshotCurrentNhlTalent } from "../../lib/utils/domain/nhl-current-talent";
+import {
+  currentTalentObservation,
+  snapshotCurrentNhlTalent,
+} from "../../lib/utils/domain/nhl-current-talent";
+import reviewed from "../../lib/data/nhl-current-talent.json";
 import { parseConditionalNhlTalentArtifact } from "../../lib/utils/domain/nhl-conditional-talent";
 import {
   parseNhlTalentForecastArtifact,
@@ -100,7 +104,11 @@ export function useNhlProjectedTalentRankings() {
           const profile = player.nhlPlayerId
             ? profiles.get(player.nhlPlayerId)
             : undefined;
-          const currentRow = currentByPlayer.get(player.id);
+          const currentRow = currentTalentObservation(
+            player,
+            data.seasonStartYear,
+            currentByPlayer.get(player.id),
+          );
           const currentTalent =
             data.seasonStartYear === rate.cutoffYear &&
             player.nhlPlayerId &&
@@ -109,10 +117,7 @@ export function useNhlProjectedTalentRankings() {
                   rate,
                   player.nhlPlayerId,
                   data.seasonStartYear + 1,
-                  currentRow?.nhlPlayerId === player.nhlPlayerId &&
-                    currentRow.position === player.position
-                    ? currentRow
-                    : undefined,
+                  currentRow,
                 )
               : null;
           const published = player.fantasyValue;
@@ -165,6 +170,10 @@ export function useNhlProjectedTalentRankings() {
           return {
             ...player,
             currentTalent,
+            reviewedThrough:
+              currentTalent?.sourceFetchedAt === reviewed.sourceFetchedAt
+                ? reviewed.through
+                : null,
             fantasyValue,
             sortValue:
               ordering === "current"

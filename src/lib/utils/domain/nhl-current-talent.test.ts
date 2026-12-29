@@ -5,10 +5,44 @@ import {
   parseConditionalNhlTalentArtifact,
   predictConditionalNhlTalent,
 } from "./nhl-conditional-talent";
-import { snapshotCurrentNhlTalent } from "./nhl-current-talent";
+import {
+  currentTalentObservation,
+  snapshotCurrentNhlTalent,
+} from "./nhl-current-talent";
+import reviewed from "../../data/nhl-current-talent.json";
 import type { NhlContractTalentSeason } from "../../types/nhl-contract-talent";
 
 const artifact = parseConditionalNhlTalentArtifact(promoted);
+void test("reviewed measurements respect the season, position and newer live evidence", () => {
+  assert.equal(
+    new Set(reviewed.rows.map((r) => r.nhlPlayerId)).size,
+    reviewed.rows.length,
+  );
+  for (const r of reviewed.rows) {
+    const player = { ...r, id: "canonical" };
+    const season = reviewed.seasonStartYear;
+    const saved = currentTalentObservation(player, season)!;
+    assert.equal(saved.goalsAboveReplacement, r.goalsAboveReplacement);
+    assert.equal(currentTalentObservation(player, season + 1), undefined);
+    assert.equal(
+      currentTalentObservation({ ...player, position: "other" }, season),
+      undefined,
+    );
+    const newer = { ...saved, sourceFetchedAt: reviewed.sourceFetchedAt + 1 };
+    assert.equal(currentTalentObservation(player, season, newer), newer);
+    assert.deepEqual(
+      currentTalentObservation(player, season, {
+        ...newer,
+        qualification: "provisional",
+      }),
+      saved,
+    );
+    assert.deepEqual(
+      currentTalentObservation(player, season, { ...newer, playerId: "other" }),
+      saved,
+    );
+  }
+});
 const profile = artifact.profiles.find(
   (p) =>
     p.position === "F" && p.observations.at(-1)?.year === artifact.cutoffYear,

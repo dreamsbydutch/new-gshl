@@ -1,0 +1,4958 @@
+{
+  "seasonStartYear": 2026,
+  "through": "2026-12-28",
+  "modelVersion": "nhl-hockey-overall-reviewed-v1",
+  "sourceFetchedAt": 1798563449501,
+  "sourceHash": "853cf28f4a7d3a86b18690b4d3fe0a128260ddb0ef6817a4037ee0086a16ae13",
+  "rows": [
+    {
+      "nhlPlayerId": 8470613,
+      "position": "D",
+      "games": 37,
+      "minutes": 583.98,
+      "goalsAboveReplacement": -4.594325598075085
+    },
+    {
+      "nhlPlayerId": 8470621,
+      "position": "F",
+      "games": 27,
+      "minutes": 305.23,
+      "goalsAboveReplacement": 0.08442289950736685
+    },
+    {
+      "nhlPlayerId": 8471214,
+      "position": "F",
+      "games": 36,
+      "minutes": 467.83,
+      "goalsAboveReplacement": -2.1552994709384325
+    },
+    {
+      "nhlPlayerId": 8471215,
+      "position": "F",
+      "games": 31,
+      "minutes": 555.53,
+      "goalsAboveReplacement": 4.886212670261326
+    },
+    {
+      "nhlPlayerId": 8471675,
+      "position": "F",
+      "games": 38,
+      "minutes": 736.97,
+      "goalsAboveReplacement": 2.519037181385236
+    },
+    {
+      "nhlPlayerId": 8471724,
+      "position": "D",
+      "games": 38,
+      "minutes": 758.32,
+      "goalsAboveReplacement": -0.08912746421554174
+    },
+    {
+      "nhlPlayerId": 8473419,
+      "position": "F",
+      "games": 17,
+      "minutes": 234.03,
+      "goalsAboveReplacement": -0.4610613671584899
+    },
+    {
+      "nhlPlayerId": 8473422,
+      "position": "F",
+      "games": 25,
+      "minutes": 260.33,
+      "goalsAboveReplacement": 1.869520482262802
+    },
+    {
+      "nhlPlayerId": 8473512,
+      "position": "F",
+      "games": 39,
+      "minutes": 641.58,
+      "goalsAboveReplacement": 6.370188725064843
+    },
+    {
+      "nhlPlayerId": 8473533,
+      "position": "F",
+      "games": 24,
+      "minutes": 369.65,
+      "goalsAboveReplacement": -0.47874284280469986
+    },
+    {
+      "nhlPlayerId": 8473575,
+      "position": "G",
+      "games": 16,
+      "minutes": 851.48,
+      "goalsAboveReplacement": 10.558538226295253
+    },
+    {
+      "nhlPlayerId": 8473986,
+      "position": "F",
+      "games": 40,
+      "minutes": 656.78,
+      "goalsAboveReplacement": 2.286853648010177
+    },
+    {
+      "nhlPlayerId": 8473994,
+      "position": "F",
+      "games": 37,
+      "minutes": 489.32,
+      "goalsAboveReplacement": 5.856188213117842
+    },
+    {
+      "nhlPlayerId": 8474013,
+      "position": "D",
+      "games": 37,
+      "minutes": 739.2,
+      "goalsAboveReplacement": 2.0907378393935963
+    },
+    {
+      "nhlPlayerId": 8474102,
+      "position": "F",
+      "games": 21,
+      "minutes": 240.8,
+      "goalsAboveReplacement": -1.1115535155951473
+    },
+    {
+      "nhlPlayerId": 8474141,
+      "position": "F",
+      "games": 23,
+      "minutes": 414.18,
+      "goalsAboveReplacement": -4.327043177222201
+    },
+    {
+      "nhlPlayerId": 8474150,
+      "position": "F",
+      "games": 37,
+      "minutes": 685.17,
+      "goalsAboveReplacement": -0.4910389909320006
+    },
+    {
+      "nhlPlayerId": 8474151,
+      "position": "D",
+      "games": 39,
+      "minutes": 692.92,
+      "goalsAboveReplacement": 0.6666378197400578
+    },
+    {
+      "nhlPlayerId": 8474189,
+      "position": "F",
+      "games": 37,
+      "minutes": 527.58,
+      "goalsAboveReplacement": 0.4908718612275429
+    },
+    {
+      "nhlPlayerId": 8474563,
+      "position": "D",
+      "games": 36,
+      "minutes": 789.7,
+      "goalsAboveReplacement": -1.926283177431717
+    },
+    {
+      "nhlPlayerId": 8474564,
+      "position": "F",
+      "games": 39,
+      "minutes": 710.6,
+      "goalsAboveReplacement": 9.20889591547453
+    },
+    {
+      "nhlPlayerId": 8474567,
+      "position": "D",
+      "games": 39,
+      "minutes": 571.18,
+      "goalsAboveReplacement": 2.930292206109322
+    },
+    {
+      "nhlPlayerId": 8474568,
+      "position": "D",
+      "games": 29,
+      "minutes": 366.02,
+      "goalsAboveReplacement": -0.7370410406765027
+    },
+    {
+      "nhlPlayerId": 8474574,
+      "position": "D",
+      "games": 30,
+      "minutes": 459.08,
+      "goalsAboveReplacement": -2.002594134490051
+    },
+    {
+      "nhlPlayerId": 8474578,
+      "position": "D",
+      "games": 38,
+      "minutes": 871.65,
+      "goalsAboveReplacement": -4.993731490837043
+    },
+    {
+      "nhlPlayerId": 8474586,
+      "position": "F",
+      "games": 36,
+      "minutes": 603.08,
+      "goalsAboveReplacement": 6.094951308746847
+    },
+    {
+      "nhlPlayerId": 8474590,
+      "position": "D",
+      "games": 39,
+      "minutes": 772.67,
+      "goalsAboveReplacement": 3.2008797864754213
+    },
+    {
+      "nhlPlayerId": 8474593,
+      "position": "G",
+      "games": 24,
+      "minutes": 1405.05,
+      "goalsAboveReplacement": 13.230769507944348
+    },
+    {
+      "nhlPlayerId": 8474596,
+      "position": "G",
+      "games": 15,
+      "minutes": 889.67,
+      "goalsAboveReplacement": -4.2051403801279985
+    },
+    {
+      "nhlPlayerId": 8474600,
+      "position": "D",
+      "games": 39,
+      "minutes": 979.32,
+      "goalsAboveReplacement": 4.187237715421526
+    },
+    {
+      "nhlPlayerId": 8474716,
+      "position": "D",
+      "games": 32,
+      "minutes": 628.33,
+      "goalsAboveReplacement": 1.8852137711390986
+    },
+    {
+      "nhlPlayerId": 8475151,
+      "position": "F",
+      "games": 23,
+      "minutes": 370.82,
+      "goalsAboveReplacement": 0.012047484302404154
+    },
+    {
+      "nhlPlayerId": 8475158,
+      "position": "F",
+      "games": 39,
+      "minutes": 791.3,
+      "goalsAboveReplacement": 6.959970378321459
+    },
+    {
+      "nhlPlayerId": 8475166,
+      "position": "F",
+      "games": 30,
+      "minutes": 497.12,
+      "goalsAboveReplacement": -0.8801929387592061
+    },
+    {
+      "nhlPlayerId": 8475167,
+      "position": "D",
+      "games": 34,
+      "minutes": 512.85,
+      "goalsAboveReplacement": 3.7790162220395223
+    },
+    {
+      "nhlPlayerId": 8475170,
+      "position": "F",
+      "games": 39,
+      "minutes": 640.98,
+      "goalsAboveReplacement": -1.7481147196574836
+    },
+    {
+      "nhlPlayerId": 8475171,
+      "position": "D",
+      "games": 35,
+      "minutes": 657.17,
+      "goalsAboveReplacement": -2.701386794655736
+    },
+    {
+      "nhlPlayerId": 8475172,
+      "position": "F",
+      "games": 37,
+      "minutes": 665.23,
+      "goalsAboveReplacement": 3.596919577406075
+    },
+    {
+      "nhlPlayerId": 8475179,
+      "position": "D",
+      "games": 38,
+      "minutes": 553.75,
+      "goalsAboveReplacement": -3.078601620514077
+    },
+    {
+      "nhlPlayerId": 8475184,
+      "position": "F",
+      "games": 22,
+      "minutes": 297.08,
+      "goalsAboveReplacement": -1.0942524845138053
+    },
+    {
+      "nhlPlayerId": 8475188,
+      "position": "D",
+      "games": 40,
+      "minutes": 818.5,
+      "goalsAboveReplacement": 0.6416633007355781
+    },
+    {
+      "nhlPlayerId": 8475200,
+      "position": "D",
+      "games": 42,
+      "minutes": 730.75,
+      "goalsAboveReplacement": -0.08584471428762247
+    },
+    {
+      "nhlPlayerId": 8475208,
+      "position": "D",
+      "games": 37,
+      "minutes": 644.58,
+      "goalsAboveReplacement": 1.0920011645165997
+    },
+    {
+      "nhlPlayerId": 8475218,
+      "position": "D",
+      "games": 39,
+      "minutes": 813.4,
+      "goalsAboveReplacement": -0.4375439426836105
+    },
+    {
+      "nhlPlayerId": 8475220,
+      "position": "F",
+      "games": 27,
+      "minutes": 296.58,
+      "goalsAboveReplacement": 1.3893493596570576
+    },
+    {
+      "nhlPlayerId": 8475231,
+      "position": "F",
+      "games": 39,
+      "minutes": 475.58,
+      "goalsAboveReplacement": 1.0742786913277258
+    },
+    {
+      "nhlPlayerId": 8475279,
+      "position": "D",
+      "games": 36,
+      "minutes": 716.52,
+      "goalsAboveReplacement": -3.0282586794452384
+    },
+    {
+      "nhlPlayerId": 8475287,
+      "position": "F",
+      "games": 37,
+      "minutes": 575.97,
+      "goalsAboveReplacement": 0.43328359162350083
+    },
+    {
+      "nhlPlayerId": 8475311,
+      "position": "G",
+      "games": 21,
+      "minutes": 1193.22,
+      "goalsAboveReplacement": -0.6622285768921673
+    },
+    {
+      "nhlPlayerId": 8475314,
+      "position": "F",
+      "games": 40,
+      "minutes": 565.35,
+      "goalsAboveReplacement": -0.33874090519363464
+    },
+    {
+      "nhlPlayerId": 8475343,
+      "position": "F",
+      "games": 39,
+      "minutes": 426.3,
+      "goalsAboveReplacement": -2.264259447548075
+    },
+    {
+      "nhlPlayerId": 8475455,
+      "position": "D",
+      "games": 27,
+      "minutes": 399.62,
+      "goalsAboveReplacement": -0.7991426319856694
+    },
+    {
+      "nhlPlayerId": 8475462,
+      "position": "D",
+      "games": 22,
+      "minutes": 287.1,
+      "goalsAboveReplacement": -2.418872750116166
+    },
+    {
+      "nhlPlayerId": 8475660,
+      "position": "G",
+      "games": 21,
+      "minutes": 1208.62,
+      "goalsAboveReplacement": 6.537330859015697
+    },
+    {
+      "nhlPlayerId": 8475683,
+      "position": "G",
+      "games": 20,
+      "minutes": 1196.38,
+      "goalsAboveReplacement": 0.6542433850369396
+    },
+    {
+      "nhlPlayerId": 8475690,
+      "position": "D",
+      "games": 17,
+      "minutes": 298.55,
+      "goalsAboveReplacement": 0.4604826945307111
+    },
+    {
+      "nhlPlayerId": 8475692,
+      "position": "F",
+      "games": 28,
+      "minutes": 456,
+      "goalsAboveReplacement": 3.0452266776228165
+    },
+    {
+      "nhlPlayerId": 8475722,
+      "position": "F",
+      "games": 26,
+      "minutes": 325.83,
+      "goalsAboveReplacement": -1.1662973949158852
+    },
+    {
+      "nhlPlayerId": 8475726,
+      "position": "F",
+      "games": 41,
+      "minutes": 538.75,
+      "goalsAboveReplacement": 9.421776727654956
+    },
+    {
+      "nhlPlayerId": 8475745,
+      "position": "F",
+      "games": 38,
+      "minutes": 768.98,
+      "goalsAboveReplacement": 5.598787533582014
+    },
+    {
+      "nhlPlayerId": 8475753,
+      "position": "D",
+      "games": 39,
+      "minutes": 837.7,
+      "goalsAboveReplacement": 1.6059187501174539
+    },
+    {
+      "nhlPlayerId": 8475754,
+      "position": "F",
+      "games": 37,
+      "minutes": 699.85,
+      "goalsAboveReplacement": 9.58415999860199
+    },
+    {
+      "nhlPlayerId": 8475764,
+      "position": "D",
+      "games": 40,
+      "minutes": 812.32,
+      "goalsAboveReplacement": -1.9971631023428036
+    },
+    {
+      "nhlPlayerId": 8475768,
+      "position": "F",
+      "games": 37,
+      "minutes": 521.78,
+      "goalsAboveReplacement": 6.064578849709028
+    },
+    {
+      "nhlPlayerId": 8475786,
+      "position": "F",
+      "games": 14,
+      "minutes": 241.25,
+      "goalsAboveReplacement": -0.42249531189924017
+    },
+    {
+      "nhlPlayerId": 8475790,
+      "position": "D",
+      "games": 26,
+      "minutes": 367.47,
+      "goalsAboveReplacement": -1.7434687181005524
+    },
+    {
+      "nhlPlayerId": 8475791,
+      "position": "F",
+      "games": 29,
+      "minutes": 412.43,
+      "goalsAboveReplacement": 0.6288158214394317
+    },
+    {
+      "nhlPlayerId": 8475794,
+      "position": "F",
+      "games": 33,
+      "minutes": 489.05,
+      "goalsAboveReplacement": -2.1660237649443923
+    },
+    {
+      "nhlPlayerId": 8475798,
+      "position": "F",
+      "games": 39,
+      "minutes": 805.17,
+      "goalsAboveReplacement": 4.197698184494305
+    },
+    {
+      "nhlPlayerId": 8475809,
+      "position": "G",
+      "games": 13,
+      "minutes": 754.62,
+      "goalsAboveReplacement": -1.5644914722940324
+    },
+    {
+      "nhlPlayerId": 8475810,
+      "position": "F",
+      "games": 19,
+      "minutes": 343.58,
+      "goalsAboveReplacement": -1.9953252083689517
+    },
+    {
+      "nhlPlayerId": 8475831,
+      "position": "G",
+      "games": 20,
+      "minutes": 1079.98,
+      "goalsAboveReplacement": 3.462904531811273
+    },
+    {
+      "nhlPlayerId": 8475842,
+      "position": "F",
+      "games": 28,
+      "minutes": 240.72,
+      "goalsAboveReplacement": -0.9572843888717656
+    },
+    {
+      "nhlPlayerId": 8475848,
+      "position": "F",
+      "games": 27,
+      "minutes": 277.08,
+      "goalsAboveReplacement": -1.2452131437486564
+    },
+    {
+      "nhlPlayerId": 8475913,
+      "position": "F",
+      "games": 36,
+      "minutes": 687.63,
+      "goalsAboveReplacement": 3.6328980132957893
+    },
+    {
+      "nhlPlayerId": 8476278,
+      "position": "F",
+      "games": 22,
+      "minutes": 230.43,
+      "goalsAboveReplacement": 0.6255447864765096
+    },
+    {
+      "nhlPlayerId": 8476292,
+      "position": "F",
+      "games": 39,
+      "minutes": 520.18,
+      "goalsAboveReplacement": 5.236550941943037
+    },
+    {
+      "nhlPlayerId": 8476316,
+      "position": "G",
+      "games": 8,
+      "minutes": 474.97,
+      "goalsAboveReplacement": 0.558801952924546
+    },
+    {
+      "nhlPlayerId": 8476331,
+      "position": "D",
+      "games": 21,
+      "minutes": 399.83,
+      "goalsAboveReplacement": -0.8483300866043222
+    },
+    {
+      "nhlPlayerId": 8476341,
+      "position": "G",
+      "games": 17,
+      "minutes": 966.88,
+      "goalsAboveReplacement": 8.39120698628015
+    },
+    {
+      "nhlPlayerId": 8476372,
+      "position": "D",
+      "games": 37,
+      "minutes": 626.88,
+      "goalsAboveReplacement": -2.088656723855712
+    },
+    {
+      "nhlPlayerId": 8476374,
+      "position": "F",
+      "games": 21,
+      "minutes": 254.48,
+      "goalsAboveReplacement": 2.2338824724148996
+    },
+    {
+      "nhlPlayerId": 8476389,
+      "position": "F",
+      "games": 40,
+      "minutes": 749.77,
+      "goalsAboveReplacement": 6.453234945425035
+    },
+    {
+      "nhlPlayerId": 8476392,
+      "position": "F",
+      "games": 41,
+      "minutes": 624.87,
+      "goalsAboveReplacement": 5.992412136714693
+    },
+    {
+      "nhlPlayerId": 8476393,
+      "position": "F",
+      "games": 35,
+      "minutes": 349.13,
+      "goalsAboveReplacement": 1.5230236515147788
+    },
+    {
+      "nhlPlayerId": 8476399,
+      "position": "F",
+      "games": 41,
+      "minutes": 668.82,
+      "goalsAboveReplacement": 5.621582750041688
+    },
+    {
+      "nhlPlayerId": 8476412,
+      "position": "G",
+      "games": 12,
+      "minutes": 665.12,
+      "goalsAboveReplacement": -13.695814817342974
+    },
+    {
+      "nhlPlayerId": 8476419,
+      "position": "F",
+      "games": 36,
+      "minutes": 560.15,
+      "goalsAboveReplacement": -1.2031179668495104
+    },
+    {
+      "nhlPlayerId": 8476422,
+      "position": "D",
+      "games": 17,
+      "minutes": 209.78,
+      "goalsAboveReplacement": -0.3776672155555268
+    },
+    {
+      "nhlPlayerId": 8476429,
+      "position": "D",
+      "games": 17,
+      "minutes": 226.33,
+      "goalsAboveReplacement": 0.0028274039525060246
+    },
+    {
+      "nhlPlayerId": 8476432,
+      "position": "F",
+      "games": 31,
+      "minutes": 480.48,
+      "goalsAboveReplacement": 10.915374190512631
+    },
+    {
+      "nhlPlayerId": 8476434,
+      "position": "G",
+      "games": 19,
+      "minutes": 1013.2,
+      "goalsAboveReplacement": -6.744441528451506
+    },
+    {
+      "nhlPlayerId": 8476441,
+      "position": "D",
+      "games": 37,
+      "minutes": 632.8,
+      "goalsAboveReplacement": -0.26958970612956507
+    },
+    {
+      "nhlPlayerId": 8476448,
+      "position": "F",
+      "games": 40,
+      "minutes": 714.82,
+      "goalsAboveReplacement": 4.123170336099191
+    },
+    {
+      "nhlPlayerId": 8476453,
+      "position": "F",
+      "games": 32,
+      "minutes": 669.15,
+      "goalsAboveReplacement": 8.236217098544802
+    },
+    {
+      "nhlPlayerId": 8476454,
+      "position": "F",
+      "games": 27,
+      "minutes": 493.08,
+      "goalsAboveReplacement": -0.025093381717723684
+    },
+    {
+      "nhlPlayerId": 8476455,
+      "position": "F",
+      "games": 37,
+      "minutes": 607.88,
+      "goalsAboveReplacement": 3.787553464113607
+    },
+    {
+      "nhlPlayerId": 8476457,
+      "position": "D",
+      "games": 36,
+      "minutes": 730.6,
+      "goalsAboveReplacement": -2.359891312597004
+    },
+    {
+      "nhlPlayerId": 8476458,
+      "position": "F",
+      "games": 39,
+      "minutes": 560.62,
+      "goalsAboveReplacement": -0.8696178961474924
+    },
+    {
+      "nhlPlayerId": 8476459,
+      "position": "F",
+      "games": 38,
+      "minutes": 780.45,
+      "goalsAboveReplacement": 4.919032342596488
+    },
+    {
+      "nhlPlayerId": 8476460,
+      "position": "F",
+      "games": 41,
+      "minutes": 886.82,
+      "goalsAboveReplacement": 5.760796077921144
+    },
+    {
+      "nhlPlayerId": 8476461,
+      "position": "F",
+      "games": 40,
+      "minutes": 636.75,
+      "goalsAboveReplacement": 1.7046121975147384
+    },
+    {
+      "nhlPlayerId": 8476462,
+      "position": "D",
+      "games": 40,
+      "minutes": 831.67,
+      "goalsAboveReplacement": 1.1065729772131314
+    },
+    {
+      "nhlPlayerId": 8476463,
+      "position": "D",
+      "games": 39,
+      "minutes": 850.68,
+      "goalsAboveReplacement": -0.3353576231538983
+    },
+    {
+      "nhlPlayerId": 8476467,
+      "position": "D",
+      "games": 39,
+      "minutes": 686.83,
+      "goalsAboveReplacement": -2.966255193958788
+    },
+    {
+      "nhlPlayerId": 8476468,
+      "position": "F",
+      "games": 39,
+      "minutes": 773.08,
+      "goalsAboveReplacement": 5.557584533060683
+    },
+    {
+      "nhlPlayerId": 8476469,
+      "position": "F",
+      "games": 37,
+      "minutes": 490.68,
+      "goalsAboveReplacement": 5.669604030422386
+    },
+    {
+      "nhlPlayerId": 8476473,
+      "position": "D",
+      "games": 41,
+      "minutes": 857.32,
+      "goalsAboveReplacement": -5.526372642065713
+    },
+    {
+      "nhlPlayerId": 8476474,
+      "position": "F",
+      "games": 20,
+      "minutes": 210.1,
+      "goalsAboveReplacement": 1.7070591844408445
+    },
+    {
+      "nhlPlayerId": 8476479,
+      "position": "F",
+      "games": 40,
+      "minutes": 654.57,
+      "goalsAboveReplacement": -0.2911981737085758
+    },
+    {
+      "nhlPlayerId": 8476483,
+      "position": "F",
+      "games": 34,
+      "minutes": 652.23,
+      "goalsAboveReplacement": 1.7415444816982348
+    },
+    {
+      "nhlPlayerId": 8476539,
+      "position": "F",
+      "games": 32,
+      "minutes": 512.65,
+      "goalsAboveReplacement": 0.7182021140223185
+    },
+    {
+      "nhlPlayerId": 8476624,
+      "position": "F",
+      "games": 41,
+      "minutes": 464.22,
+      "goalsAboveReplacement": -2.5233704438460713
+    },
+    {
+      "nhlPlayerId": 8476822,
+      "position": "F",
+      "games": 17,
+      "minutes": 209.77,
+      "goalsAboveReplacement": -0.8964734066147122
+    },
+    {
+      "nhlPlayerId": 8476826,
+      "position": "F",
+      "games": 17,
+      "minutes": 256.73,
+      "goalsAboveReplacement": 0.6414112825730115
+    },
+    {
+      "nhlPlayerId": 8476853,
+      "position": "D",
+      "games": 36,
+      "minutes": 704.55,
+      "goalsAboveReplacement": -2.282087445620036
+    },
+    {
+      "nhlPlayerId": 8476854,
+      "position": "D",
+      "games": 31,
+      "minutes": 631.87,
+      "goalsAboveReplacement": 6.07379166409531
+    },
+    {
+      "nhlPlayerId": 8476869,
+      "position": "D",
+      "games": 39,
+      "minutes": 769.55,
+      "goalsAboveReplacement": -1.5025273515927902
+    },
+    {
+      "nhlPlayerId": 8476872,
+      "position": "F",
+      "games": 34,
+      "minutes": 428.6,
+      "goalsAboveReplacement": -3.083460297877674
+    },
+    {
+      "nhlPlayerId": 8476873,
+      "position": "F",
+      "games": 34,
+      "minutes": 473.1,
+      "goalsAboveReplacement": 4.819859726707589
+    },
+    {
+      "nhlPlayerId": 8476874,
+      "position": "D",
+      "games": 25,
+      "minutes": 449.25,
+      "goalsAboveReplacement": -0.4359213496973922
+    },
+    {
+      "nhlPlayerId": 8476875,
+      "position": "D",
+      "games": 17,
+      "minutes": 406.12,
+      "goalsAboveReplacement": 1.4322826996224043
+    },
+    {
+      "nhlPlayerId": 8476878,
+      "position": "F",
+      "games": 34,
+      "minutes": 520.33,
+      "goalsAboveReplacement": 1.4349427652839588
+    },
+    {
+      "nhlPlayerId": 8476879,
+      "position": "D",
+      "games": 19,
+      "minutes": 295.2,
+      "goalsAboveReplacement": -0.9186827948706534
+    },
+    {
+      "nhlPlayerId": 8476880,
+      "position": "F",
+      "games": 36,
+      "minutes": 637.7,
+      "goalsAboveReplacement": -2.7844002002814823
+    },
+    {
+      "nhlPlayerId": 8476881,
+      "position": "F",
+      "games": 40,
+      "minutes": 634.07,
+      "goalsAboveReplacement": 1.920034952974445
+    },
+    {
+      "nhlPlayerId": 8476882,
+      "position": "F",
+      "games": 33,
+      "minutes": 485.78,
+      "goalsAboveReplacement": 4.620005260096029
+    },
+    {
+      "nhlPlayerId": 8476883,
+      "position": "G",
+      "games": 28,
+      "minutes": 1610.22,
+      "goalsAboveReplacement": 15.790800304509059
+    },
+    {
+      "nhlPlayerId": 8476885,
+      "position": "D",
+      "games": 38,
+      "minutes": 834.4,
+      "goalsAboveReplacement": -2.513255604387062
+    },
+    {
+      "nhlPlayerId": 8476887,
+      "position": "F",
+      "games": 39,
+      "minutes": 792.78,
+      "goalsAboveReplacement": 6.255280108483168
+    },
+    {
+      "nhlPlayerId": 8476889,
+      "position": "F",
+      "games": 23,
+      "minutes": 264.5,
+      "goalsAboveReplacement": -0.7913906762055473
+    },
+    {
+      "nhlPlayerId": 8476892,
+      "position": "D",
+      "games": 38,
+      "minutes": 794.73,
+      "goalsAboveReplacement": -0.3803754887676929
+    },
+    {
+      "nhlPlayerId": 8476902,
+      "position": "D",
+      "games": 32,
+      "minutes": 722.82,
+      "goalsAboveReplacement": 1.172101167662754
+    },
+    {
+      "nhlPlayerId": 8476905,
+      "position": "F",
+      "games": 36,
+      "minutes": 654.23,
+      "goalsAboveReplacement": 0.6885007793571642
+    },
+    {
+      "nhlPlayerId": 8476906,
+      "position": "D",
+      "games": 38,
+      "minutes": 680.05,
+      "goalsAboveReplacement": 6.957334819542998
+    },
+    {
+      "nhlPlayerId": 8476914,
+      "position": "G",
+      "games": 13,
+      "minutes": 761.73,
+      "goalsAboveReplacement": 5.4711723579361164
+    },
+    {
+      "nhlPlayerId": 8476917,
+      "position": "D",
+      "games": 39,
+      "minutes": 779.42,
+      "goalsAboveReplacement": -5.22229020704877
+    },
+    {
+      "nhlPlayerId": 8476921,
+      "position": "F",
+      "games": 38,
+      "minutes": 539.2,
+      "goalsAboveReplacement": 6.016689126554988
+    },
+    {
+      "nhlPlayerId": 8476923,
+      "position": "D",
+      "games": 36,
+      "minutes": 805.2,
+      "goalsAboveReplacement": 1.058940000159938
+    },
+    {
+      "nhlPlayerId": 8476925,
+      "position": "F",
+      "games": 33,
+      "minutes": 481.87,
+      "goalsAboveReplacement": 2.863898797489172
+    },
+    {
+      "nhlPlayerId": 8476927,
+      "position": "F",
+      "games": 40,
+      "minutes": 525.27,
+      "goalsAboveReplacement": -0.15732938028519047
+    },
+    {
+      "nhlPlayerId": 8476931,
+      "position": "D",
+      "games": 40,
+      "minutes": 821.8,
+      "goalsAboveReplacement": -2.512242714318717
+    },
+    {
+      "nhlPlayerId": 8476932,
+      "position": "G",
+      "games": 20,
+      "minutes": 1205.2,
+      "goalsAboveReplacement": 10.392216373776398
+    },
+    {
+      "nhlPlayerId": 8476945,
+      "position": "G",
+      "games": 22,
+      "minutes": 1271.87,
+      "goalsAboveReplacement": 13.050389256494418
+    },
+    {
+      "nhlPlayerId": 8476958,
+      "position": "D",
+      "games": 38,
+      "minutes": 806.02,
+      "goalsAboveReplacement": 0.7831192985624924
+    },
+    {
+      "nhlPlayerId": 8476967,
+      "position": "D",
+      "games": 37,
+      "minutes": 699.95,
+      "goalsAboveReplacement": 0.6301944587727155
+    },
+    {
+      "nhlPlayerId": 8476979,
+      "position": "D",
+      "games": 24,
+      "minutes": 466.38,
+      "goalsAboveReplacement": 1.249648983399805
+    },
+    {
+      "nhlPlayerId": 8476981,
+      "position": "F",
+      "games": 31,
+      "minutes": 434.1,
+      "goalsAboveReplacement": 1.4497615972398246
+    },
+    {
+      "nhlPlayerId": 8476999,
+      "position": "G",
+      "games": 24,
+      "minutes": 1406.62,
+      "goalsAboveReplacement": 25.08700932068822
+    },
+    {
+      "nhlPlayerId": 8477015,
+      "position": "F",
+      "games": 32,
+      "minutes": 544.8,
+      "goalsAboveReplacement": 6.645011678067078
+    },
+    {
+      "nhlPlayerId": 8477018,
+      "position": "D",
+      "games": 24,
+      "minutes": 376.25,
+      "goalsAboveReplacement": 0.9050865812471577
+    },
+    {
+      "nhlPlayerId": 8477021,
+      "position": "F",
+      "games": 39,
+      "minutes": 606.55,
+      "goalsAboveReplacement": 5.461060018981487
+    },
+    {
+      "nhlPlayerId": 8477149,
+      "position": "F",
+      "games": 23,
+      "minutes": 218.92,
+      "goalsAboveReplacement": 0.1910951534104404
+    },
+    {
+      "nhlPlayerId": 8477220,
+      "position": "D",
+      "games": 25,
+      "minutes": 475.13,
+      "goalsAboveReplacement": 3.607803630372798
+    },
+    {
+      "nhlPlayerId": 8477335,
+      "position": "D",
+      "games": 17,
+      "minutes": 212.92,
+      "goalsAboveReplacement": -1.4054485835096595
+    },
+    {
+      "nhlPlayerId": 8477346,
+      "position": "D",
+      "games": 40,
+      "minutes": 872.2,
+      "goalsAboveReplacement": 3.5121425786265412
+    },
+    {
+      "nhlPlayerId": 8477365,
+      "position": "D",
+      "games": 25,
+      "minutes": 445.87,
+      "goalsAboveReplacement": -1.861065531979929
+    },
+    {
+      "nhlPlayerId": 8477402,
+      "position": "F",
+      "games": 35,
+      "minutes": 607.68,
+      "goalsAboveReplacement": 2.6369145352147223
+    },
+    {
+      "nhlPlayerId": 8477404,
+      "position": "F",
+      "games": 39,
+      "minutes": 813.57,
+      "goalsAboveReplacement": 9.76452551333857
+    },
+    {
+      "nhlPlayerId": 8477407,
+      "position": "F",
+      "games": 26,
+      "minutes": 343.52,
+      "goalsAboveReplacement": 2.645506018171697
+    },
+    {
+      "nhlPlayerId": 8477409,
+      "position": "F",
+      "games": 39,
+      "minutes": 701.55,
+      "goalsAboveReplacement": 8.921294633574043
+    },
+    {
+      "nhlPlayerId": 8477416,
+      "position": "F",
+      "games": 22,
+      "minutes": 257.1,
+      "goalsAboveReplacement": 5.303257156658452
+    },
+    {
+      "nhlPlayerId": 8477424,
+      "position": "G",
+      "games": 29,
+      "minutes": 1726.02,
+      "goalsAboveReplacement": 17.737277101790262
+    },
+    {
+      "nhlPlayerId": 8477426,
+      "position": "F",
+      "games": 40,
+      "minutes": 636.18,
+      "goalsAboveReplacement": -0.27390402153885324
+    },
+    {
+      "nhlPlayerId": 8477429,
+      "position": "F",
+      "games": 39,
+      "minutes": 742.5,
+      "goalsAboveReplacement": 0.8927667245830222
+    },
+    {
+      "nhlPlayerId": 8477444,
+      "position": "F",
+      "games": 20,
+      "minutes": 238.2,
+      "goalsAboveReplacement": 1.932819234620974
+    },
+    {
+      "nhlPlayerId": 8477446,
+      "position": "F",
+      "games": 40,
+      "minutes": 563.92,
+      "goalsAboveReplacement": 4.277047271459161
+    },
+    {
+      "nhlPlayerId": 8477447,
+      "position": "D",
+      "games": 40,
+      "minutes": 893.72,
+      "goalsAboveReplacement": 7.740100765805309
+    },
+    {
+      "nhlPlayerId": 8477450,
+      "position": "F",
+      "games": 31,
+      "minutes": 404.67,
+      "goalsAboveReplacement": 0.1710685263264492
+    },
+    {
+      "nhlPlayerId": 8477451,
+      "position": "F",
+      "games": 41,
+      "minutes": 577.32,
+      "goalsAboveReplacement": -0.9318442957695952
+    },
+    {
+      "nhlPlayerId": 8477456,
+      "position": "F",
+      "games": 32,
+      "minutes": 497.3,
+      "goalsAboveReplacement": 3.958458984827432
+    },
+    {
+      "nhlPlayerId": 8477465,
+      "position": "G",
+      "games": 15,
+      "minutes": 912.18,
+      "goalsAboveReplacement": 12.036582886010013
+    },
+    {
+      "nhlPlayerId": 8477476,
+      "position": "F",
+      "games": 37,
+      "minutes": 710.45,
+      "goalsAboveReplacement": 11.219804535580952
+    },
+    {
+      "nhlPlayerId": 8477478,
+      "position": "F",
+      "games": 38,
+      "minutes": 482.62,
+      "goalsAboveReplacement": 0.3845734688578966
+    },
+    {
+      "nhlPlayerId": 8477479,
+      "position": "F",
+      "games": 33,
+      "minutes": 564.27,
+      "goalsAboveReplacement": 3.0490960146930255
+    },
+    {
+      "nhlPlayerId": 8477488,
+      "position": "D",
+      "games": 28,
+      "minutes": 591.85,
+      "goalsAboveReplacement": 2.6717355388783908
+    },
+    {
+      "nhlPlayerId": 8477492,
+      "position": "F",
+      "games": 22,
+      "minutes": 448.37,
+      "goalsAboveReplacement": 7.767112715878213
+    },
+    {
+      "nhlPlayerId": 8477493,
+      "position": "F",
+      "games": 17,
+      "minutes": 330.62,
+      "goalsAboveReplacement": 2.6826023907790657
+    },
+    {
+      "nhlPlayerId": 8477495,
+      "position": "D",
+      "games": 39,
+      "minutes": 954.5,
+      "goalsAboveReplacement": 4.547353218595711
+    },
+    {
+      "nhlPlayerId": 8477496,
+      "position": "F",
+      "games": 26,
+      "minutes": 440.63,
+      "goalsAboveReplacement": 6.095946039445704
+    },
+    {
+      "nhlPlayerId": 8477497,
+      "position": "F",
+      "games": 33,
+      "minutes": 528.57,
+      "goalsAboveReplacement": -2.6367744558686743
+    },
+    {
+      "nhlPlayerId": 8477498,
+      "position": "D",
+      "games": 41,
+      "minutes": 875.43,
+      "goalsAboveReplacement": -7.03609607318998
+    },
+    {
+      "nhlPlayerId": 8477499,
+      "position": "D",
+      "games": 24,
+      "minutes": 474.75,
+      "goalsAboveReplacement": 3.2371733322425382
+    },
+    {
+      "nhlPlayerId": 8477500,
+      "position": "F",
+      "games": 35,
+      "minutes": 728.95,
+      "goalsAboveReplacement": 2.037624621847105
+    },
+    {
+      "nhlPlayerId": 8477501,
+      "position": "F",
+      "games": 38,
+      "minutes": 690.7,
+      "goalsAboveReplacement": 1.6110307613795585
+    },
+    {
+      "nhlPlayerId": 8477504,
+      "position": "D",
+      "games": 26,
+      "minutes": 619.22,
+      "goalsAboveReplacement": -1.671781912975044
+    },
+    {
+      "nhlPlayerId": 8477505,
+      "position": "F",
+      "games": 30,
+      "minutes": 589.62,
+      "goalsAboveReplacement": -0.45634314089373884
+    },
+    {
+      "nhlPlayerId": 8477506,
+      "position": "D",
+      "games": 17,
+      "minutes": 298.82,
+      "goalsAboveReplacement": -0.8381735597520279
+    },
+    {
+      "nhlPlayerId": 8477507,
+      "position": "D",
+      "games": 29,
+      "minutes": 552.63,
+      "goalsAboveReplacement": -0.816892673803894
+    },
+    {
+      "nhlPlayerId": 8477511,
+      "position": "F",
+      "games": 25,
+      "minutes": 335.65,
+      "goalsAboveReplacement": 2.32655448617163
+    },
+    {
+      "nhlPlayerId": 8477527,
+      "position": "F",
+      "games": 26,
+      "minutes": 226.55,
+      "goalsAboveReplacement": -1.0492804070266195
+    },
+    {
+      "nhlPlayerId": 8477541,
+      "position": "D",
+      "games": 16,
+      "minutes": 224.85,
+      "goalsAboveReplacement": -0.5382510369455218
+    },
+    {
+      "nhlPlayerId": 8477810,
+      "position": "D",
+      "games": 21,
+      "minutes": 350,
+      "goalsAboveReplacement": -0.7647133813490627
+    },
+    {
+      "nhlPlayerId": 8477845,
+      "position": "D",
+      "games": 17,
+      "minutes": 316.97,
+      "goalsAboveReplacement": 0.23440732657585367
+    },
+    {
+      "nhlPlayerId": 8477903,
+      "position": "F",
+      "games": 33,
+      "minutes": 317.32,
+      "goalsAboveReplacement": 0.08371117116692484
+    },
+    {
+      "nhlPlayerId": 8477919,
+      "position": "F",
+      "games": 36,
+      "minutes": 601.83,
+      "goalsAboveReplacement": 2.025831449964019
+    },
+    {
+      "nhlPlayerId": 8477932,
+      "position": "D",
+      "games": 37,
+      "minutes": 796.08,
+      "goalsAboveReplacement": 0.20180089713406246
+    },
+    {
+      "nhlPlayerId": 8477933,
+      "position": "F",
+      "games": 39,
+      "minutes": 794.13,
+      "goalsAboveReplacement": 2.145530302625605
+    },
+    {
+      "nhlPlayerId": 8477934,
+      "position": "F",
+      "games": 41,
+      "minutes": 921.62,
+      "goalsAboveReplacement": 17.81260097551495
+    },
+    {
+      "nhlPlayerId": 8477935,
+      "position": "F",
+      "games": 39,
+      "minutes": 668.63,
+      "goalsAboveReplacement": 8.529528332216856
+    },
+    {
+      "nhlPlayerId": 8477938,
+      "position": "D",
+      "games": 18,
+      "minutes": 251.68,
+      "goalsAboveReplacement": -3.2223714609181107
+    },
+    {
+      "nhlPlayerId": 8477939,
+      "position": "F",
+      "games": 40,
+      "minutes": 752.03,
+      "goalsAboveReplacement": 1.566992200680036
+    },
+    {
+      "nhlPlayerId": 8477940,
+      "position": "F",
+      "games": 30,
+      "minutes": 480.73,
+      "goalsAboveReplacement": 3.561035454798319
+    },
+    {
+      "nhlPlayerId": 8477942,
+      "position": "F",
+      "games": 20,
+      "minutes": 329.93,
+      "goalsAboveReplacement": 2.3413371019593487
+    },
+    {
+      "nhlPlayerId": 8477946,
+      "position": "F",
+      "games": 25,
+      "minutes": 479.8,
+      "goalsAboveReplacement": 2.871679389259557
+    },
+    {
+      "nhlPlayerId": 8477948,
+      "position": "D",
+      "games": 40,
+      "minutes": 967.78,
+      "goalsAboveReplacement": 0.7344256399170868
+    },
+    {
+      "nhlPlayerId": 8477949,
+      "position": "F",
+      "games": 36,
+      "minutes": 697.13,
+      "goalsAboveReplacement": 11.039435163807331
+    },
+    {
+      "nhlPlayerId": 8477950,
+      "position": "D",
+      "games": 34,
+      "minutes": 624.23,
+      "goalsAboveReplacement": -0.39258665108879415
+    },
+    {
+      "nhlPlayerId": 8477951,
+      "position": "F",
+      "games": 27,
+      "minutes": 467.43,
+      "goalsAboveReplacement": 4.934730845915541
+    },
+    {
+      "nhlPlayerId": 8477953,
+      "position": "F",
+      "games": 41,
+      "minutes": 749.15,
+      "goalsAboveReplacement": 3.7570399867555375
+    },
+    {
+      "nhlPlayerId": 8477955,
+      "position": "F",
+      "games": 14,
+      "minutes": 229.02,
+      "goalsAboveReplacement": 1.8270270003779492
+    },
+    {
+      "nhlPlayerId": 8477956,
+      "position": "F",
+      "games": 33,
+      "minutes": 649.22,
+      "goalsAboveReplacement": 6.23413162826672
+    },
+    {
+      "nhlPlayerId": 8477960,
+      "position": "F",
+      "games": 36,
+      "minutes": 700.53,
+      "goalsAboveReplacement": 6.014472682762794
+    },
+    {
+      "nhlPlayerId": 8477964,
+      "position": "F",
+      "games": 40,
+      "minutes": 620.63,
+      "goalsAboveReplacement": 7.0037728188781605
+    },
+    {
+      "nhlPlayerId": 8477968,
+      "position": "G",
+      "games": 18,
+      "minutes": 1058.13,
+      "goalsAboveReplacement": 9.103427994500443
+    },
+    {
+      "nhlPlayerId": 8477969,
+      "position": "D",
+      "games": 39,
+      "minutes": 837.23,
+      "goalsAboveReplacement": -3.1522466320810354
+    },
+    {
+      "nhlPlayerId": 8477971,
+      "position": "D",
+      "games": 27,
+      "minutes": 383.25,
+      "goalsAboveReplacement": 1.399786422771456
+    },
+    {
+      "nhlPlayerId": 8477986,
+      "position": "D",
+      "games": 35,
+      "minutes": 858.45,
+      "goalsAboveReplacement": 3.347001528971412
+    },
+    {
+      "nhlPlayerId": 8477987,
+      "position": "F",
+      "games": 37,
+      "minutes": 488.45,
+      "goalsAboveReplacement": -3.9554798362298635
+    },
+    {
+      "nhlPlayerId": 8477989,
+      "position": "F",
+      "games": 40,
+      "minutes": 706.73,
+      "goalsAboveReplacement": 3.1476983858132783
+    },
+    {
+      "nhlPlayerId": 8478009,
+      "position": "G",
+      "games": 26,
+      "minutes": 1491.35,
+      "goalsAboveReplacement": 24.890128554622823
+    },
+    {
+      "nhlPlayerId": 8478010,
+      "position": "F",
+      "games": 36,
+      "minutes": 688.78,
+      "goalsAboveReplacement": -2.561826543892802
+    },
+    {
+      "nhlPlayerId": 8478013,
+      "position": "D",
+      "games": 20,
+      "minutes": 277.07,
+      "goalsAboveReplacement": -1.1261681486437365
+    },
+    {
+      "nhlPlayerId": 8478020,
+      "position": "F",
+      "games": 39,
+      "minutes": 660.48,
+      "goalsAboveReplacement": 5.970948237324603
+    },
+    {
+      "nhlPlayerId": 8478024,
+      "position": "G",
+      "games": 17,
+      "minutes": 875.68,
+      "goalsAboveReplacement": 3.071374482721895
+    },
+    {
+      "nhlPlayerId": 8478038,
+      "position": "D",
+      "games": 37,
+      "minutes": 853.18,
+      "goalsAboveReplacement": 12.994661946276446
+    },
+    {
+      "nhlPlayerId": 8478042,
+      "position": "F",
+      "games": 37,
+      "minutes": 658.22,
+      "goalsAboveReplacement": -3.5443302360106657
+    },
+    {
+      "nhlPlayerId": 8478047,
+      "position": "F",
+      "games": 24,
+      "minutes": 295.77,
+      "goalsAboveReplacement": -0.8737307733834023
+    },
+    {
+      "nhlPlayerId": 8478055,
+      "position": "D",
+      "games": 38,
+      "minutes": 820.1,
+      "goalsAboveReplacement": 3.0467456550519345
+    },
+    {
+      "nhlPlayerId": 8478057,
+      "position": "F",
+      "games": 22,
+      "minutes": 234.83,
+      "goalsAboveReplacement": 3.05889508503748
+    },
+    {
+      "nhlPlayerId": 8478109,
+      "position": "F",
+      "games": 21,
+      "minutes": 331.02,
+      "goalsAboveReplacement": 8.826692500488614
+    },
+    {
+      "nhlPlayerId": 8478133,
+      "position": "F",
+      "games": 40,
+      "minutes": 642.65,
+      "goalsAboveReplacement": 6.76336219800826
+    },
+    {
+      "nhlPlayerId": 8478136,
+      "position": "D",
+      "games": 39,
+      "minutes": 754.93,
+      "goalsAboveReplacement": -0.02748255244930875
+    },
+    {
+      "nhlPlayerId": 8478147,
+      "position": "F",
+      "games": 34,
+      "minutes": 251.37,
+      "goalsAboveReplacement": -1.454121990700744
+    },
+    {
+      "nhlPlayerId": 8478178,
+      "position": "D",
+      "games": 40,
+      "minutes": 950.58,
+      "goalsAboveReplacement": -2.745217985182104
+    },
+    {
+      "nhlPlayerId": 8478233,
+      "position": "F",
+      "games": 23,
+      "minutes": 285.87,
+      "goalsAboveReplacement": 3.2789221828456943
+    },
+    {
+      "nhlPlayerId": 8478396,
+      "position": "D",
+      "games": 28,
+      "minutes": 556.07,
+      "goalsAboveReplacement": -0.6893977206159667
+    },
+    {
+      "nhlPlayerId": 8478397,
+      "position": "D",
+      "games": 37,
+      "minutes": 732.4,
+      "goalsAboveReplacement": -1.013085001937523
+    },
+    {
+      "nhlPlayerId": 8478398,
+      "position": "F",
+      "games": 41,
+      "minutes": 897.67,
+      "goalsAboveReplacement": 11.484146545155884
+    },
+    {
+      "nhlPlayerId": 8478399,
+      "position": "D",
+      "games": 40,
+      "minutes": 803.97,
+      "goalsAboveReplacement": -2.32103876448733
+    },
+    {
+      "nhlPlayerId": 8478401,
+      "position": "F",
+      "games": 38,
+      "minutes": 731.7,
+      "goalsAboveReplacement": -3.8330632490066723
+    },
+    {
+      "nhlPlayerId": 8478402,
+      "position": "F",
+      "games": 41,
+      "minutes": 979.28,
+      "goalsAboveReplacement": 22.894439375689288
+    },
+    {
+      "nhlPlayerId": 8478403,
+      "position": "F",
+      "games": 40,
+      "minutes": 848.28,
+      "goalsAboveReplacement": 8.81373843614928
+    },
+    {
+      "nhlPlayerId": 8478406,
+      "position": "G",
+      "games": 20,
+      "minutes": 1166.88,
+      "goalsAboveReplacement": 11.195625634434217
+    },
+    {
+      "nhlPlayerId": 8478407,
+      "position": "D",
+      "games": 36,
+      "minutes": 797.33,
+      "goalsAboveReplacement": 2.8941794648007337
+    },
+    {
+      "nhlPlayerId": 8478413,
+      "position": "F",
+      "games": 29,
+      "minutes": 358.57,
+      "goalsAboveReplacement": -1.0546683168495325
+    },
+    {
+      "nhlPlayerId": 8478414,
+      "position": "F",
+      "games": 40,
+      "minutes": 690.52,
+      "goalsAboveReplacement": 5.269233642191034
+    },
+    {
+      "nhlPlayerId": 8478416,
+      "position": "D",
+      "games": 30,
+      "minutes": 543.88,
+      "goalsAboveReplacement": 1.805953866034355
+    },
+    {
+      "nhlPlayerId": 8478420,
+      "position": "F",
+      "games": 34,
+      "minutes": 670.1,
+      "goalsAboveReplacement": 13.67809219684709
+    },
+    {
+      "nhlPlayerId": 8478421,
+      "position": "F",
+      "games": 23,
+      "minutes": 268.9,
+      "goalsAboveReplacement": 1.880841147462841
+    },
+    {
+      "nhlPlayerId": 8478427,
+      "position": "F",
+      "games": 38,
+      "minutes": 744.98,
+      "goalsAboveReplacement": 9.384653112588968
+    },
+    {
+      "nhlPlayerId": 8478434,
+      "position": "F",
+      "games": 39,
+      "minutes": 430.72,
+      "goalsAboveReplacement": 0.44810676761341983
+    },
+    {
+      "nhlPlayerId": 8478435,
+      "position": "G",
+      "games": 15,
+      "minutes": 902.53,
+      "goalsAboveReplacement": 1.8891014862365778
+    },
+    {
+      "nhlPlayerId": 8478438,
+      "position": "F",
+      "games": 38,
+      "minutes": 612.8,
+      "goalsAboveReplacement": 7.5286191623528085
+    },
+    {
+      "nhlPlayerId": 8478439,
+      "position": "F",
+      "games": 30,
+      "minutes": 520.9,
+      "goalsAboveReplacement": 1.365154814663667
+    },
+    {
+      "nhlPlayerId": 8478440,
+      "position": "F",
+      "games": 36,
+      "minutes": 576.9,
+      "goalsAboveReplacement": 0.49996507763369535
+    },
+    {
+      "nhlPlayerId": 8478443,
+      "position": "D",
+      "games": 37,
+      "minutes": 659.3,
+      "goalsAboveReplacement": 1.7458797230470549
+    },
+    {
+      "nhlPlayerId": 8478444,
+      "position": "F",
+      "games": 41,
+      "minutes": 808.1,
+      "goalsAboveReplacement": -0.47813348160385616
+    },
+    {
+      "nhlPlayerId": 8478445,
+      "position": "F",
+      "games": 21,
+      "minutes": 384.6,
+      "goalsAboveReplacement": 1.3187047812472228
+    },
+    {
+      "nhlPlayerId": 8478449,
+      "position": "F",
+      "games": 37,
+      "minutes": 608.73,
+      "goalsAboveReplacement": 3.5835996498687352
+    },
+    {
+      "nhlPlayerId": 8478450,
+      "position": "D",
+      "games": 27,
+      "minutes": 478.15,
+      "goalsAboveReplacement": 1.526321455528482
+    },
+    {
+      "nhlPlayerId": 8478454,
+      "position": "D",
+      "games": 25,
+      "minutes": 303.12,
+      "goalsAboveReplacement": -2.6259993525616507
+    },
+    {
+      "nhlPlayerId": 8478458,
+      "position": "F",
+      "games": 37,
+      "minutes": 639.27,
+      "goalsAboveReplacement": 2.840490206890332
+    },
+    {
+      "nhlPlayerId": 8478460,
+      "position": "D",
+      "games": 38,
+      "minutes": 1039.57,
+      "goalsAboveReplacement": 2.3628205016758606
+    },
+    {
+      "nhlPlayerId": 8478462,
+      "position": "F",
+      "games": 31,
+      "minutes": 414.18,
+      "goalsAboveReplacement": 2.2469077756795754
+    },
+    {
+      "nhlPlayerId": 8478463,
+      "position": "F",
+      "games": 35,
+      "minutes": 432.3,
+      "goalsAboveReplacement": -0.8038595495946073
+    },
+    {
+      "nhlPlayerId": 8478468,
+      "position": "D",
+      "games": 40,
+      "minutes": 687.98,
+      "goalsAboveReplacement": 2.6381222602371075
+    },
+    {
+      "nhlPlayerId": 8478469,
+      "position": "D",
+      "games": 35,
+      "minutes": 806.07,
+      "goalsAboveReplacement": -2.06033077501759
+    },
+    {
+      "nhlPlayerId": 8478472,
+      "position": "F",
+      "games": 41,
+      "minutes": 531.3,
+      "goalsAboveReplacement": 5.446536162861267
+    },
+    {
+      "nhlPlayerId": 8478474,
+      "position": "F",
+      "games": 40,
+      "minutes": 611.88,
+      "goalsAboveReplacement": 0.07621706059697508
+    },
+    {
+      "nhlPlayerId": 8478483,
+      "position": "F",
+      "games": 38,
+      "minutes": 800.17,
+      "goalsAboveReplacement": 3.897055972747491
+    },
+    {
+      "nhlPlayerId": 8478493,
+      "position": "F",
+      "games": 41,
+      "minutes": 797.5,
+      "goalsAboveReplacement": -1.063158325778936
+    },
+    {
+      "nhlPlayerId": 8478498,
+      "position": "F",
+      "games": 29,
+      "minutes": 489.83,
+      "goalsAboveReplacement": 0.6714990156967648
+    },
+    {
+      "nhlPlayerId": 8478499,
+      "position": "G",
+      "games": 20,
+      "minutes": 1168.38,
+      "goalsAboveReplacement": 11.50188077429537
+    },
+    {
+      "nhlPlayerId": 8478500,
+      "position": "D",
+      "games": 27,
+      "minutes": 610.62,
+      "goalsAboveReplacement": -3.69418984536025
+    },
+    {
+      "nhlPlayerId": 8478507,
+      "position": "D",
+      "games": 17,
+      "minutes": 341,
+      "goalsAboveReplacement": 3.4433062345980296
+    },
+    {
+      "nhlPlayerId": 8478508,
+      "position": "F",
+      "games": 30,
+      "minutes": 385.22,
+      "goalsAboveReplacement": -3.719582406077218
+    },
+    {
+      "nhlPlayerId": 8478519,
+      "position": "F",
+      "games": 31,
+      "minutes": 531.62,
+      "goalsAboveReplacement": 5.676341980075315
+    },
+    {
+      "nhlPlayerId": 8478542,
+      "position": "F",
+      "games": 38,
+      "minutes": 586.28,
+      "goalsAboveReplacement": 1.2798918891214055
+    },
+    {
+      "nhlPlayerId": 8478550,
+      "position": "F",
+      "games": 33,
+      "minutes": 675.6,
+      "goalsAboveReplacement": 11.376192052287992
+    },
+    {
+      "nhlPlayerId": 8478569,
+      "position": "F",
+      "games": 37,
+      "minutes": 488.1,
+      "goalsAboveReplacement": -1.118051236614854
+    },
+    {
+      "nhlPlayerId": 8478831,
+      "position": "F",
+      "games": 40,
+      "minutes": 540.05,
+      "goalsAboveReplacement": 1.760811487711023
+    },
+    {
+      "nhlPlayerId": 8478840,
+      "position": "D",
+      "games": 33,
+      "minutes": 626.2,
+      "goalsAboveReplacement": -0.579331995050004
+    },
+    {
+      "nhlPlayerId": 8478851,
+      "position": "D",
+      "games": 40,
+      "minutes": 807.25,
+      "goalsAboveReplacement": 0.48691498515274856
+    },
+    {
+      "nhlPlayerId": 8478854,
+      "position": "D",
+      "games": 41,
+      "minutes": 944,
+      "goalsAboveReplacement": 3.2481510421597912
+    },
+    {
+      "nhlPlayerId": 8478856,
+      "position": "F",
+      "games": 24,
+      "minutes": 314.75,
+      "goalsAboveReplacement": -0.8167730241628434
+    },
+    {
+      "nhlPlayerId": 8478859,
+      "position": "D",
+      "games": 39,
+      "minutes": 779.08,
+      "goalsAboveReplacement": 1.2409241797837056
+    },
+    {
+      "nhlPlayerId": 8478864,
+      "position": "F",
+      "games": 38,
+      "minutes": 816.02,
+      "goalsAboveReplacement": 12.402187084651057
+    },
+    {
+      "nhlPlayerId": 8478872,
+      "position": "G",
+      "games": 28,
+      "minutes": 1632.6,
+      "goalsAboveReplacement": 4.687654224881636
+    },
+    {
+      "nhlPlayerId": 8478874,
+      "position": "F",
+      "games": 22,
+      "minutes": 255.22,
+      "goalsAboveReplacement": 0.018818679933666788
+    },
+    {
+      "nhlPlayerId": 8478882,
+      "position": "D",
+      "games": 39,
+      "minutes": 827.25,
+      "goalsAboveReplacement": 1.766577490106173
+    },
+    {
+      "nhlPlayerId": 8478911,
+      "position": "D",
+      "games": 30,
+      "minutes": 652,
+      "goalsAboveReplacement": 3.3265928079716383
+    },
+    {
+      "nhlPlayerId": 8478916,
+      "position": "G",
+      "games": 19,
+      "minutes": 895.17,
+      "goalsAboveReplacement": -2.882704867303763
+    },
+    {
+      "nhlPlayerId": 8478970,
+      "position": "D",
+      "games": 38,
+      "minutes": 776.27,
+      "goalsAboveReplacement": 3.294757576725817
+    },
+    {
+      "nhlPlayerId": 8478975,
+      "position": "F",
+      "games": 40,
+      "minutes": 645.6,
+      "goalsAboveReplacement": 0.8413028005003569
+    },
+    {
+      "nhlPlayerId": 8479193,
+      "position": "G",
+      "games": 10,
+      "minutes": 531.42,
+      "goalsAboveReplacement": -2.6205762836339694
+    },
+    {
+      "nhlPlayerId": 8479292,
+      "position": "G",
+      "games": 8,
+      "minutes": 438.05,
+      "goalsAboveReplacement": -3.5337106558805584
+    },
+    {
+      "nhlPlayerId": 8479314,
+      "position": "F",
+      "games": 37,
+      "minutes": 667.93,
+      "goalsAboveReplacement": 5.3840830263582315
+    },
+    {
+      "nhlPlayerId": 8479318,
+      "position": "F",
+      "games": 40,
+      "minutes": 827.02,
+      "goalsAboveReplacement": 7.960452272270588
+    },
+    {
+      "nhlPlayerId": 8479323,
+      "position": "D",
+      "games": 38,
+      "minutes": 869.18,
+      "goalsAboveReplacement": 2.4783885867169526
+    },
+    {
+      "nhlPlayerId": 8479324,
+      "position": "D",
+      "games": 23,
+      "minutes": 344.95,
+      "goalsAboveReplacement": -1.1712295627032194
+    },
+    {
+      "nhlPlayerId": 8479325,
+      "position": "D",
+      "games": 33,
+      "minutes": 808.92,
+      "goalsAboveReplacement": -0.5005244187457596
+    },
+    {
+      "nhlPlayerId": 8479337,
+      "position": "F",
+      "games": 39,
+      "minutes": 742.75,
+      "goalsAboveReplacement": 5.097672265558317
+    },
+    {
+      "nhlPlayerId": 8479343,
+      "position": "F",
+      "games": 39,
+      "minutes": 741.78,
+      "goalsAboveReplacement": -1.377824166399599
+    },
+    {
+      "nhlPlayerId": 8479345,
+      "position": "D",
+      "games": 25,
+      "minutes": 583.13,
+      "goalsAboveReplacement": -2.3456745621985493
+    },
+    {
+      "nhlPlayerId": 8479351,
+      "position": "F",
+      "games": 34,
+      "minutes": 537,
+      "goalsAboveReplacement": -2.6916415727840253
+    },
+    {
+      "nhlPlayerId": 8479353,
+      "position": "F",
+      "games": 34,
+      "minutes": 492.98,
+      "goalsAboveReplacement": 0.3816542860419586
+    },
+    {
+      "nhlPlayerId": 8479359,
+      "position": "F",
+      "games": 39,
+      "minutes": 425.98,
+      "goalsAboveReplacement": 2.480315370578639
+    },
+    {
+      "nhlPlayerId": 8479361,
+      "position": "G",
+      "games": 24,
+      "minutes": 1436.22,
+      "goalsAboveReplacement": 7.798804080615021
+    },
+    {
+      "nhlPlayerId": 8479365,
+      "position": "F",
+      "games": 33,
+      "minutes": 297.35,
+      "goalsAboveReplacement": -2.3264050463557027
+    },
+    {
+      "nhlPlayerId": 8479369,
+      "position": "D",
+      "games": 40,
+      "minutes": 746.22,
+      "goalsAboveReplacement": 2.5204327800544335
+    },
+    {
+      "nhlPlayerId": 8479371,
+      "position": "D",
+      "games": 26,
+      "minutes": 382.82,
+      "goalsAboveReplacement": -0.591748032793137
+    },
+    {
+      "nhlPlayerId": 8479372,
+      "position": "D",
+      "games": 32,
+      "minutes": 449.33,
+      "goalsAboveReplacement": -1.1021316159104653
+    },
+    {
+      "nhlPlayerId": 8479378,
+      "position": "D",
+      "games": 36,
+      "minutes": 752.33,
+      "goalsAboveReplacement": -0.15432666683295237
+    },
+    {
+      "nhlPlayerId": 8479385,
+      "position": "F",
+      "games": 24,
+      "minutes": 342.67,
+      "goalsAboveReplacement": 3.256845842188281
+    },
+    {
+      "nhlPlayerId": 8479394,
+      "position": "G",
+      "games": 21,
+      "minutes": 1269.33,
+      "goalsAboveReplacement": 3.0752716869511345
+    },
+    {
+      "nhlPlayerId": 8479398,
+      "position": "D",
+      "games": 33,
+      "minutes": 654.3,
+      "goalsAboveReplacement": 5.303958698458315
+    },
+    {
+      "nhlPlayerId": 8479400,
+      "position": "F",
+      "games": 31,
+      "minutes": 518.77,
+      "goalsAboveReplacement": 4.071174444054007
+    },
+    {
+      "nhlPlayerId": 8479406,
+      "position": "G",
+      "games": 7,
+      "minutes": 345.65,
+      "goalsAboveReplacement": -6.442867271327738
+    },
+    {
+      "nhlPlayerId": 8479407,
+      "position": "F",
+      "games": 35,
+      "minutes": 582.15,
+      "goalsAboveReplacement": 2.5642335581605336
+    },
+    {
+      "nhlPlayerId": 8479410,
+      "position": "D",
+      "games": 32,
+      "minutes": 766.77,
+      "goalsAboveReplacement": 5.72289743704898
+    },
+    {
+      "nhlPlayerId": 8479420,
+      "position": "F",
+      "games": 39,
+      "minutes": 786.68,
+      "goalsAboveReplacement": 13.058356679007305
+    },
+    {
+      "nhlPlayerId": 8479425,
+      "position": "D",
+      "games": 41,
+      "minutes": 1117.48,
+      "goalsAboveReplacement": -3.8345501735844376
+    },
+    {
+      "nhlPlayerId": 8479442,
+      "position": "D",
+      "games": 40,
+      "minutes": 762.93,
+      "goalsAboveReplacement": 5.721043832291895
+    },
+    {
+      "nhlPlayerId": 8479520,
+      "position": "F",
+      "games": 40,
+      "minutes": 460.85,
+      "goalsAboveReplacement": 2.380645624052392
+    },
+    {
+      "nhlPlayerId": 8479525,
+      "position": "F",
+      "games": 39,
+      "minutes": 497.5,
+      "goalsAboveReplacement": 5.142291189862134
+    },
+    {
+      "nhlPlayerId": 8479542,
+      "position": "F",
+      "games": 23,
+      "minutes": 458.68,
+      "goalsAboveReplacement": 6.337106367383345
+    },
+    {
+      "nhlPlayerId": 8479576,
+      "position": "D",
+      "games": 21,
+      "minutes": 382.85,
+      "goalsAboveReplacement": 0.49490913438132156
+    },
+    {
+      "nhlPlayerId": 8479639,
+      "position": "D",
+      "games": 26,
+      "minutes": 375.33,
+      "goalsAboveReplacement": -1.5698937800689936
+    },
+    {
+      "nhlPlayerId": 8479661,
+      "position": "F",
+      "games": 38,
+      "minutes": 435.33,
+      "goalsAboveReplacement": -0.6561399527848493
+    },
+    {
+      "nhlPlayerId": 8479671,
+      "position": "F",
+      "games": 22,
+      "minutes": 335.33,
+      "goalsAboveReplacement": -0.4289110942438764
+    },
+    {
+      "nhlPlayerId": 8479675,
+      "position": "F",
+      "games": 35,
+      "minutes": 534,
+      "goalsAboveReplacement": 2.7821188010419786
+    },
+    {
+      "nhlPlayerId": 8479705,
+      "position": "F",
+      "games": 36,
+      "minutes": 372.7,
+      "goalsAboveReplacement": -1.5999946135104173
+    },
+    {
+      "nhlPlayerId": 8479772,
+      "position": "F",
+      "games": 24,
+      "minutes": 212.52,
+      "goalsAboveReplacement": 1.5822256995191724
+    },
+    {
+      "nhlPlayerId": 8479973,
+      "position": "G",
+      "games": 28,
+      "minutes": 1555.72,
+      "goalsAboveReplacement": 12.942930222887078
+    },
+    {
+      "nhlPlayerId": 8479977,
+      "position": "F",
+      "games": 29,
+      "minutes": 445.18,
+      "goalsAboveReplacement": 0.4339548386227729
+    },
+    {
+      "nhlPlayerId": 8479979,
+      "position": "G",
+      "games": 29,
+      "minutes": 1703.42,
+      "goalsAboveReplacement": 22.602272994548855
+    },
+    {
+      "nhlPlayerId": 8479980,
+      "position": "D",
+      "games": 31,
+      "minutes": 522.27,
+      "goalsAboveReplacement": -1.0681931849173112
+    },
+    {
+      "nhlPlayerId": 8479982,
+      "position": "D",
+      "games": 24,
+      "minutes": 428.32,
+      "goalsAboveReplacement": -1.017211421866694
+    },
+    {
+      "nhlPlayerId": 8479983,
+      "position": "D",
+      "games": 41,
+      "minutes": 786,
+      "goalsAboveReplacement": -0.28771160002717466
+    },
+    {
+      "nhlPlayerId": 8479987,
+      "position": "F",
+      "games": 39,
+      "minutes": 657.1,
+      "goalsAboveReplacement": 4.050756817813539
+    },
+    {
+      "nhlPlayerId": 8479992,
+      "position": "F",
+      "games": 30,
+      "minutes": 413.33,
+      "goalsAboveReplacement": -1.418846394995741
+    },
+    {
+      "nhlPlayerId": 8479996,
+      "position": "F",
+      "games": 33,
+      "minutes": 392.7,
+      "goalsAboveReplacement": 1.8094382487281773
+    },
+    {
+      "nhlPlayerId": 8479998,
+      "position": "D",
+      "games": 36,
+      "minutes": 714.58,
+      "goalsAboveReplacement": 1.8674982996127327
+    },
+    {
+      "nhlPlayerId": 8479999,
+      "position": "F",
+      "games": 39,
+      "minutes": 584.37,
+      "goalsAboveReplacement": 9.763638472062375
+    },
+    {
+      "nhlPlayerId": 8480002,
+      "position": "F",
+      "games": 40,
+      "minutes": 738.65,
+      "goalsAboveReplacement": 11.187986481510956
+    },
+    {
+      "nhlPlayerId": 8480003,
+      "position": "F",
+      "games": 38,
+      "minutes": 425.25,
+      "goalsAboveReplacement": 6.7412484682273455
+    },
+    {
+      "nhlPlayerId": 8480009,
+      "position": "F",
+      "games": 30,
+      "minutes": 366.87,
+      "goalsAboveReplacement": 0.6581730428979549
+    },
+    {
+      "nhlPlayerId": 8480012,
+      "position": "F",
+      "games": 27,
+      "minutes": 539.45,
+      "goalsAboveReplacement": 6.290457454722429
+    },
+    {
+      "nhlPlayerId": 8480014,
+      "position": "F",
+      "games": 39,
+      "minutes": 719.03,
+      "goalsAboveReplacement": -2.6143230668608766
+    },
+    {
+      "nhlPlayerId": 8480015,
+      "position": "F",
+      "games": 29,
+      "minutes": 438.12,
+      "goalsAboveReplacement": 2.2137416430721393
+    },
+    {
+      "nhlPlayerId": 8480018,
+      "position": "F",
+      "games": 34,
+      "minutes": 694.65,
+      "goalsAboveReplacement": 13.589760577849539
+    },
+    {
+      "nhlPlayerId": 8480022,
+      "position": "G",
+      "games": 14,
+      "minutes": 776.85,
+      "goalsAboveReplacement": 15.689396934092427
+    },
+    {
+      "nhlPlayerId": 8480023,
+      "position": "F",
+      "games": 38,
+      "minutes": 750.22,
+      "goalsAboveReplacement": 4.014602646603658
+    },
+    {
+      "nhlPlayerId": 8480027,
+      "position": "F",
+      "games": 36,
+      "minutes": 695.15,
+      "goalsAboveReplacement": 11.124135685395663
+    },
+    {
+      "nhlPlayerId": 8480028,
+      "position": "F",
+      "games": 38,
+      "minutes": 583.75,
+      "goalsAboveReplacement": -2.2062736966645162
+    },
+    {
+      "nhlPlayerId": 8480029,
+      "position": "F",
+      "games": 41,
+      "minutes": 515.43,
+      "goalsAboveReplacement": -0.643920454505647
+    },
+    {
+      "nhlPlayerId": 8480036,
+      "position": "D",
+      "games": 32,
+      "minutes": 820.33,
+      "goalsAboveReplacement": 10.090694593527807
+    },
+    {
+      "nhlPlayerId": 8480039,
+      "position": "F",
+      "games": 33,
+      "minutes": 657.07,
+      "goalsAboveReplacement": 9.388862187960328
+    },
+    {
+      "nhlPlayerId": 8480043,
+      "position": "D",
+      "games": 32,
+      "minutes": 534.02,
+      "goalsAboveReplacement": 1.5365375380872122
+    },
+    {
+      "nhlPlayerId": 8480045,
+      "position": "G",
+      "games": 21,
+      "minutes": 1189.02,
+      "goalsAboveReplacement": 7.2857370314965975
+    },
+    {
+      "nhlPlayerId": 8480049,
+      "position": "D",
+      "games": 41,
+      "minutes": 903.75,
+      "goalsAboveReplacement": 7.106150580896717
+    },
+    {
+      "nhlPlayerId": 8480064,
+      "position": "F",
+      "games": 37,
+      "minutes": 514.07,
+      "goalsAboveReplacement": 3.742601063302281
+    },
+    {
+      "nhlPlayerId": 8480068,
+      "position": "F",
+      "games": 18,
+      "minutes": 261.3,
+      "goalsAboveReplacement": 4.495924803425361
+    },
+    {
+      "nhlPlayerId": 8480069,
+      "position": "D",
+      "games": 33,
+      "minutes": 793.65,
+      "goalsAboveReplacement": 9.378601104916223
+    },
+    {
+      "nhlPlayerId": 8480074,
+      "position": "F",
+      "games": 39,
+      "minutes": 532.08,
+      "goalsAboveReplacement": -1.512762851234541
+    },
+    {
+      "nhlPlayerId": 8480078,
+      "position": "F",
+      "games": 15,
+      "minutes": 276.27,
+      "goalsAboveReplacement": 0.06716488493686941
+    },
+    {
+      "nhlPlayerId": 8480084,
+      "position": "D",
+      "games": 16,
+      "minutes": 214.85,
+      "goalsAboveReplacement": -0.05900440081269745
+    },
+    {
+      "nhlPlayerId": 8480113,
+      "position": "F",
+      "games": 38,
+      "minutes": 523.2,
+      "goalsAboveReplacement": 6.0072852970708785
+    },
+    {
+      "nhlPlayerId": 8480145,
+      "position": "D",
+      "games": 41,
+      "minutes": 964.72,
+      "goalsAboveReplacement": -5.100516314639197
+    },
+    {
+      "nhlPlayerId": 8480185,
+      "position": "F",
+      "games": 39,
+      "minutes": 621.7,
+      "goalsAboveReplacement": 4.239171048831748
+    },
+    {
+      "nhlPlayerId": 8480188,
+      "position": "F",
+      "games": 39,
+      "minutes": 523.93,
+      "goalsAboveReplacement": -0.5270892861548997
+    },
+    {
+      "nhlPlayerId": 8480193,
+      "position": "G",
+      "games": 16,
+      "minutes": 854.15,
+      "goalsAboveReplacement": 8.582725141603975
+    },
+    {
+      "nhlPlayerId": 8480208,
+      "position": "F",
+      "games": 39,
+      "minutes": 672.35,
+      "goalsAboveReplacement": 9.316550830152751
+    },
+    {
+      "nhlPlayerId": 8480220,
+      "position": "F",
+      "games": 40,
+      "minutes": 557.98,
+      "goalsAboveReplacement": 4.29200474780526
+    },
+    {
+      "nhlPlayerId": 8480246,
+      "position": "D",
+      "games": 33,
+      "minutes": 594.18,
+      "goalsAboveReplacement": -1.85039973394809
+    },
+    {
+      "nhlPlayerId": 8480280,
+      "position": "G",
+      "games": 27,
+      "minutes": 1564.7,
+      "goalsAboveReplacement": 7.34286489383333
+    },
+    {
+      "nhlPlayerId": 8480281,
+      "position": "F",
+      "games": 30,
+      "minutes": 376.43,
+      "goalsAboveReplacement": -0.6749025339553789
+    },
+    {
+      "nhlPlayerId": 8480289,
+      "position": "F",
+      "games": 41,
+      "minutes": 629.47,
+      "goalsAboveReplacement": 3.9358273727261053
+    },
+    {
+      "nhlPlayerId": 8480313,
+      "position": "G",
+      "games": 29,
+      "minutes": 1642.42,
+      "goalsAboveReplacement": 11.597097306861865
+    },
+    {
+      "nhlPlayerId": 8480336,
+      "position": "D",
+      "games": 38,
+      "minutes": 784.95,
+      "goalsAboveReplacement": 4.367677481527826
+    },
+    {
+      "nhlPlayerId": 8480355,
+      "position": "F",
+      "games": 39,
+      "minutes": 426,
+      "goalsAboveReplacement": 1.1994994069892773
+    },
+    {
+      "nhlPlayerId": 8480426,
+      "position": "D",
+      "games": 38,
+      "minutes": 678.17,
+      "goalsAboveReplacement": 0.32717967666772774
+    },
+    {
+      "nhlPlayerId": 8480434,
+      "position": "D",
+      "games": 31,
+      "minutes": 618.27,
+      "goalsAboveReplacement": -0.23657508325961296
+    },
+    {
+      "nhlPlayerId": 8480448,
+      "position": "F",
+      "games": 37,
+      "minutes": 487.92,
+      "goalsAboveReplacement": 2.918831439228554
+    },
+    {
+      "nhlPlayerId": 8480459,
+      "position": "F",
+      "games": 40,
+      "minutes": 562.25,
+      "goalsAboveReplacement": 3.4230475774343843
+    },
+    {
+      "nhlPlayerId": 8480727,
+      "position": "D",
+      "games": 39,
+      "minutes": 833.77,
+      "goalsAboveReplacement": -2.1058810525408402
+    },
+    {
+      "nhlPlayerId": 8480748,
+      "position": "F",
+      "games": 34,
+      "minutes": 540.85,
+      "goalsAboveReplacement": 3.5071904712530175
+    },
+    {
+      "nhlPlayerId": 8480762,
+      "position": "F",
+      "games": 36,
+      "minutes": 428.53,
+      "goalsAboveReplacement": 3.1210526440452835
+    },
+    {
+      "nhlPlayerId": 8480796,
+      "position": "D",
+      "games": 36,
+      "minutes": 747.65,
+      "goalsAboveReplacement": -1.8463700751759493
+    },
+    {
+      "nhlPlayerId": 8480797,
+      "position": "F",
+      "games": 39,
+      "minutes": 730.33,
+      "goalsAboveReplacement": 2.153893282171034
+    },
+    {
+      "nhlPlayerId": 8480800,
+      "position": "D",
+      "games": 35,
+      "minutes": 983,
+      "goalsAboveReplacement": 13.927195173556942
+    },
+    {
+      "nhlPlayerId": 8480801,
+      "position": "F",
+      "games": 39,
+      "minutes": 649.45,
+      "goalsAboveReplacement": 9.616692367357214
+    },
+    {
+      "nhlPlayerId": 8480802,
+      "position": "F",
+      "games": 35,
+      "minutes": 519.02,
+      "goalsAboveReplacement": 2.1078811252242486
+    },
+    {
+      "nhlPlayerId": 8480803,
+      "position": "D",
+      "games": 41,
+      "minutes": 1048.22,
+      "goalsAboveReplacement": 13.71194561698591
+    },
+    {
+      "nhlPlayerId": 8480807,
+      "position": "D",
+      "games": 28,
+      "minutes": 655.6,
+      "goalsAboveReplacement": 1.8484161202858023
+    },
+    {
+      "nhlPlayerId": 8480817,
+      "position": "D",
+      "games": 37,
+      "minutes": 782.43,
+      "goalsAboveReplacement": 3.6192087331555234
+    },
+    {
+      "nhlPlayerId": 8480829,
+      "position": "F",
+      "games": 25,
+      "minutes": 287.58,
+      "goalsAboveReplacement": 3.7128561191234297
+    },
+    {
+      "nhlPlayerId": 8480830,
+      "position": "F",
+      "games": 36,
+      "minutes": 617.7,
+      "goalsAboveReplacement": 7.869390413767303
+    },
+    {
+      "nhlPlayerId": 8480834,
+      "position": "D",
+      "games": 34,
+      "minutes": 419.85,
+      "goalsAboveReplacement": -2.0743831709995195
+    },
+    {
+      "nhlPlayerId": 8480835,
+      "position": "F",
+      "games": 39,
+      "minutes": 632.63,
+      "goalsAboveReplacement": 4.598488798184979
+    },
+    {
+      "nhlPlayerId": 8480839,
+      "position": "D",
+      "games": 36,
+      "minutes": 896.8,
+      "goalsAboveReplacement": 3.6833933699050783
+    },
+    {
+      "nhlPlayerId": 8480840,
+      "position": "F",
+      "games": 19,
+      "minutes": 226.2,
+      "goalsAboveReplacement": 0.4611389477892891
+    },
+    {
+      "nhlPlayerId": 8480843,
+      "position": "G",
+      "games": 20,
+      "minutes": 1025.58,
+      "goalsAboveReplacement": -8.096288540486633
+    },
+    {
+      "nhlPlayerId": 8480848,
+      "position": "F",
+      "games": 28,
+      "minutes": 347.78,
+      "goalsAboveReplacement": -2.431791162743199
+    },
+    {
+      "nhlPlayerId": 8480849,
+      "position": "F",
+      "games": 40,
+      "minutes": 584.38,
+      "goalsAboveReplacement": 1.8349122692322533
+    },
+    {
+      "nhlPlayerId": 8480855,
+      "position": "F",
+      "games": 40,
+      "minutes": 517.47,
+      "goalsAboveReplacement": -0.4371442997904691
+    },
+    {
+      "nhlPlayerId": 8480860,
+      "position": "D",
+      "games": 16,
+      "minutes": 350.82,
+      "goalsAboveReplacement": 0.700948554215976
+    },
+    {
+      "nhlPlayerId": 8480865,
+      "position": "D",
+      "games": 40,
+      "minutes": 837.2,
+      "goalsAboveReplacement": -5.6591361766176345
+    },
+    {
+      "nhlPlayerId": 8480878,
+      "position": "D",
+      "games": 37,
+      "minutes": 670.5,
+      "goalsAboveReplacement": -1.6599209894200133
+    },
+    {
+      "nhlPlayerId": 8480891,
+      "position": "D",
+      "games": 41,
+      "minutes": 783.68,
+      "goalsAboveReplacement": -0.373590776651066
+    },
+    {
+      "nhlPlayerId": 8480893,
+      "position": "F",
+      "games": 28,
+      "minutes": 489.87,
+      "goalsAboveReplacement": 3.5962234802521174
+    },
+    {
+      "nhlPlayerId": 8480947,
+      "position": "G",
+      "games": 16,
+      "minutes": 808.97,
+      "goalsAboveReplacement": -12.931686904658166
+    },
+    {
+      "nhlPlayerId": 8480980,
+      "position": "F",
+      "games": 38,
+      "minutes": 514.03,
+      "goalsAboveReplacement": 3.4582143148774076
+    },
+    {
+      "nhlPlayerId": 8480981,
+      "position": "G",
+      "games": 29,
+      "minutes": 1741.38,
+      "goalsAboveReplacement": 25.572944201256767
+    },
+    {
+      "nhlPlayerId": 8480990,
+      "position": "D",
+      "games": 37,
+      "minutes": 524.58,
+      "goalsAboveReplacement": 0.2538221338902549
+    },
+    {
+      "nhlPlayerId": 8480995,
+      "position": "F",
+      "games": 24,
+      "minutes": 348.15,
+      "goalsAboveReplacement": 2.2474489358898877
+    },
+    {
+      "nhlPlayerId": 8481013,
+      "position": "F",
+      "games": 37,
+      "minutes": 510.72,
+      "goalsAboveReplacement": 4.087537825732049
+    },
+    {
+      "nhlPlayerId": 8481020,
+      "position": "G",
+      "games": 12,
+      "minutes": 584.5,
+      "goalsAboveReplacement": 0.5143194992302563
+    },
+    {
+      "nhlPlayerId": 8481024,
+      "position": "F",
+      "games": 41,
+      "minutes": 598.67,
+      "goalsAboveReplacement": 1.721349383045194
+    },
+    {
+      "nhlPlayerId": 8481028,
+      "position": "F",
+      "games": 36,
+      "minutes": 482.03,
+      "goalsAboveReplacement": 4.11551493419663
+    },
+    {
+      "nhlPlayerId": 8481030,
+      "position": "D",
+      "games": 22,
+      "minutes": 325.45,
+      "goalsAboveReplacement": -0.9498045192944168
+    },
+    {
+      "nhlPlayerId": 8481032,
+      "position": "F",
+      "games": 40,
+      "minutes": 540.77,
+      "goalsAboveReplacement": -2.5561542053322928
+    },
+    {
+      "nhlPlayerId": 8481033,
+      "position": "G",
+      "games": 15,
+      "minutes": 886.02,
+      "goalsAboveReplacement": 7.143998779543189
+    },
+    {
+      "nhlPlayerId": 8481035,
+      "position": "G",
+      "games": 14,
+      "minutes": 722.5,
+      "goalsAboveReplacement": 0.5962923664565607
+    },
+    {
+      "nhlPlayerId": 8481043,
+      "position": "F",
+      "games": 33,
+      "minutes": 295.38,
+      "goalsAboveReplacement": 2.2591476676420905
+    },
+    {
+      "nhlPlayerId": 8481056,
+      "position": "D",
+      "games": 26,
+      "minutes": 459.45,
+      "goalsAboveReplacement": 1.8365727728763952
+    },
+    {
+      "nhlPlayerId": 8481068,
+      "position": "F",
+      "games": 39,
+      "minutes": 659.7,
+      "goalsAboveReplacement": -0.557813410457238
+    },
+    {
+      "nhlPlayerId": 8481122,
+      "position": "D",
+      "games": 24,
+      "minutes": 345.97,
+      "goalsAboveReplacement": -0.5243144783209861
+    },
+    {
+      "nhlPlayerId": 8481161,
+      "position": "D",
+      "games": 31,
+      "minutes": 434.58,
+      "goalsAboveReplacement": 1.1892934854378154
+    },
+    {
+      "nhlPlayerId": 8481186,
+      "position": "F",
+      "games": 22,
+      "minutes": 288.82,
+      "goalsAboveReplacement": -0.02327849699368989
+    },
+    {
+      "nhlPlayerId": 8481219,
+      "position": "D",
+      "games": 16,
+      "minutes": 285.23,
+      "goalsAboveReplacement": -0.12732952589213054
+    },
+    {
+      "nhlPlayerId": 8481477,
+      "position": "F",
+      "games": 26,
+      "minutes": 273.72,
+      "goalsAboveReplacement": -1.3368433878812256
+    },
+    {
+      "nhlPlayerId": 8481481,
+      "position": "F",
+      "games": 34,
+      "minutes": 462.35,
+      "goalsAboveReplacement": 0.19744070408602366
+    },
+    {
+      "nhlPlayerId": 8481519,
+      "position": "G",
+      "games": 27,
+      "minutes": 1518.28,
+      "goalsAboveReplacement": 6.689836399240908
+    },
+    {
+      "nhlPlayerId": 8481522,
+      "position": "F",
+      "games": 39,
+      "minutes": 569.12,
+      "goalsAboveReplacement": -0.27882601072905344
+    },
+    {
+      "nhlPlayerId": 8481523,
+      "position": "F",
+      "games": 38,
+      "minutes": 468.67,
+      "goalsAboveReplacement": -2.110875556200702
+    },
+    {
+      "nhlPlayerId": 8481525,
+      "position": "D",
+      "games": 15,
+      "minutes": 219.03,
+      "goalsAboveReplacement": -1.591138332006223
+    },
+    {
+      "nhlPlayerId": 8481527,
+      "position": "D",
+      "games": 38,
+      "minutes": 702.3,
+      "goalsAboveReplacement": 1.5591332239052516
+    },
+    {
+      "nhlPlayerId": 8481528,
+      "position": "F",
+      "games": 39,
+      "minutes": 670.32,
+      "goalsAboveReplacement": 1.4986369029372846
+    },
+    {
+      "nhlPlayerId": 8481532,
+      "position": "F",
+      "games": 20,
+      "minutes": 205.63,
+      "goalsAboveReplacement": 1.6198691500309421
+    },
+    {
+      "nhlPlayerId": 8481533,
+      "position": "F",
+      "games": 40,
+      "minutes": 704.62,
+      "goalsAboveReplacement": -2.5322023907295206
+    },
+    {
+      "nhlPlayerId": 8481534,
+      "position": "F",
+      "games": 25,
+      "minutes": 268.15,
+      "goalsAboveReplacement": 2.794445433798859
+    },
+    {
+      "nhlPlayerId": 8481535,
+      "position": "F",
+      "games": 39,
+      "minutes": 466.3,
+      "goalsAboveReplacement": 3.0432629054238527
+    },
+    {
+      "nhlPlayerId": 8481538,
+      "position": "F",
+      "games": 38,
+      "minutes": 556.23,
+      "goalsAboveReplacement": 0.9876625185911923
+    },
+    {
+      "nhlPlayerId": 8481540,
+      "position": "F",
+      "games": 40,
+      "minutes": 740.75,
+      "goalsAboveReplacement": 1.3265720025148706
+    },
+    {
+      "nhlPlayerId": 8481542,
+      "position": "D",
+      "games": 39,
+      "minutes": 998.58,
+      "goalsAboveReplacement": 1.0413240855929993
+    },
+    {
+      "nhlPlayerId": 8481546,
+      "position": "D",
+      "games": 32,
+      "minutes": 632.6,
+      "goalsAboveReplacement": 1.121384809382994
+    },
+    {
+      "nhlPlayerId": 8481551,
+      "position": "G",
+      "games": 16,
+      "minutes": 886.1,
+      "goalsAboveReplacement": 4.1393796206465865
+    },
+    {
+      "nhlPlayerId": 8481553,
+      "position": "F",
+      "games": 41,
+      "minutes": 557.5,
+      "goalsAboveReplacement": 6.205239607181636
+    },
+    {
+      "nhlPlayerId": 8481554,
+      "position": "F",
+      "games": 36,
+      "minutes": 553.5,
+      "goalsAboveReplacement": 2.4377383065374914
+    },
+    {
+      "nhlPlayerId": 8481557,
+      "position": "F",
+      "games": 41,
+      "minutes": 873.05,
+      "goalsAboveReplacement": 8.640646832144862
+    },
+    {
+      "nhlPlayerId": 8481559,
+      "position": "F",
+      "games": 40,
+      "minutes": 829.15,
+      "goalsAboveReplacement": 8.973115576338056
+    },
+    {
+      "nhlPlayerId": 8481563,
+      "position": "D",
+      "games": 32,
+      "minutes": 578.55,
+      "goalsAboveReplacement": -1.739907057001217
+    },
+    {
+      "nhlPlayerId": 8481567,
+      "position": "D",
+      "games": 17,
+      "minutes": 234.57,
+      "goalsAboveReplacement": -0.0586368918035203
+    },
+    {
+      "nhlPlayerId": 8481568,
+      "position": "D",
+      "games": 37,
+      "minutes": 826.08,
+      "goalsAboveReplacement": -4.995674615804816
+    },
+    {
+      "nhlPlayerId": 8481580,
+      "position": "F",
+      "games": 35,
+      "minutes": 526.18,
+      "goalsAboveReplacement": 1.6685426882049321
+    },
+    {
+      "nhlPlayerId": 8481581,
+      "position": "D",
+      "games": 37,
+      "minutes": 921.95,
+      "goalsAboveReplacement": 1.8169867970007347
+    },
+    {
+      "nhlPlayerId": 8481582,
+      "position": "F",
+      "games": 27,
+      "minutes": 354.77,
+      "goalsAboveReplacement": 6.694773473854928
+    },
+    {
+      "nhlPlayerId": 8481593,
+      "position": "D",
+      "games": 38,
+      "minutes": 641.25,
+      "goalsAboveReplacement": 1.7260281258874732
+    },
+    {
+      "nhlPlayerId": 8481596,
+      "position": "F",
+      "games": 39,
+      "minutes": 783.02,
+      "goalsAboveReplacement": 1.1175958172803466
+    },
+    {
+      "nhlPlayerId": 8481598,
+      "position": "D",
+      "games": 40,
+      "minutes": 1013.35,
+      "goalsAboveReplacement": 5.827776445862602
+    },
+    {
+      "nhlPlayerId": 8481601,
+      "position": "F",
+      "games": 39,
+      "minutes": 720.25,
+      "goalsAboveReplacement": 8.289345470969398
+    },
+    {
+      "nhlPlayerId": 8481604,
+      "position": "F",
+      "games": 25,
+      "minutes": 412.93,
+      "goalsAboveReplacement": 1.3724027765638582
+    },
+    {
+      "nhlPlayerId": 8481605,
+      "position": "D",
+      "games": 40,
+      "minutes": 1024.8,
+      "goalsAboveReplacement": -5.6627753642686205
+    },
+    {
+      "nhlPlayerId": 8481606,
+      "position": "D",
+      "games": 39,
+      "minutes": 777.87,
+      "goalsAboveReplacement": 3.1766823516388905
+    },
+    {
+      "nhlPlayerId": 8481607,
+      "position": "D",
+      "games": 28,
+      "minutes": 494.13,
+      "goalsAboveReplacement": 2.295880982836883
+    },
+    {
+      "nhlPlayerId": 8481611,
+      "position": "G",
+      "games": 23,
+      "minutes": 1382.63,
+      "goalsAboveReplacement": 19.164623251130415
+    },
+    {
+      "nhlPlayerId": 8481617,
+      "position": "F",
+      "games": 41,
+      "minutes": 755.9,
+      "goalsAboveReplacement": 9.909727359163673
+    },
+    {
+      "nhlPlayerId": 8481618,
+      "position": "F",
+      "games": 40,
+      "minutes": 659.4,
+      "goalsAboveReplacement": -1.3973785408733603
+    },
+    {
+      "nhlPlayerId": 8481624,
+      "position": "F",
+      "games": 39,
+      "minutes": 616.42,
+      "goalsAboveReplacement": 3.0980994831741464
+    },
+    {
+      "nhlPlayerId": 8481641,
+      "position": "F",
+      "games": 29,
+      "minutes": 334.07,
+      "goalsAboveReplacement": 1.4280203373508347
+    },
+    {
+      "nhlPlayerId": 8481656,
+      "position": "F",
+      "games": 36,
+      "minutes": 597.88,
+      "goalsAboveReplacement": 1.8225910550839304
+    },
+    {
+      "nhlPlayerId": 8481668,
+      "position": "G",
+      "games": 22,
+      "minutes": 1309.17,
+      "goalsAboveReplacement": -3.498986265624848
+    },
+    {
+      "nhlPlayerId": 8481692,
+      "position": "G",
+      "games": 24,
+      "minutes": 1384.12,
+      "goalsAboveReplacement": 4.016182222770888
+    },
+    {
+      "nhlPlayerId": 8481708,
+      "position": "D",
+      "games": 17,
+      "minutes": 273.57,
+      "goalsAboveReplacement": 2.713555674869313
+    },
+    {
+      "nhlPlayerId": 8481711,
+      "position": "F",
+      "games": 30,
+      "minutes": 441.83,
+      "goalsAboveReplacement": 1.979913009834989
+    },
+    {
+      "nhlPlayerId": 8481716,
+      "position": "F",
+      "games": 23,
+      "minutes": 235.87,
+      "goalsAboveReplacement": -0.908429058402263
+    },
+    {
+      "nhlPlayerId": 8481719,
+      "position": "D",
+      "games": 28,
+      "minutes": 550.62,
+      "goalsAboveReplacement": -1.1259660432822427
+    },
+    {
+      "nhlPlayerId": 8481721,
+      "position": "F",
+      "games": 40,
+      "minutes": 634.85,
+      "goalsAboveReplacement": 10.596298696708228
+    },
+    {
+      "nhlPlayerId": 8481726,
+      "position": "F",
+      "games": 39,
+      "minutes": 563.12,
+      "goalsAboveReplacement": 0.3038098818065147
+    },
+    {
+      "nhlPlayerId": 8481732,
+      "position": "F",
+      "games": 35,
+      "minutes": 378.62,
+      "goalsAboveReplacement": 2.119264461905247
+    },
+    {
+      "nhlPlayerId": 8481754,
+      "position": "F",
+      "games": 38,
+      "minutes": 417.73,
+      "goalsAboveReplacement": 3.4411643637776095
+    },
+    {
+      "nhlPlayerId": 8481789,
+      "position": "F",
+      "games": 39,
+      "minutes": 674.08,
+      "goalsAboveReplacement": 1.0372095495198428
+    },
+    {
+      "nhlPlayerId": 8481806,
+      "position": "D",
+      "games": 28,
+      "minutes": 334.07,
+      "goalsAboveReplacement": -3.761220592542826
+    },
+    {
+      "nhlPlayerId": 8482055,
+      "position": "F",
+      "games": 41,
+      "minutes": 653.25,
+      "goalsAboveReplacement": 0.0027632564302281226
+    },
+    {
+      "nhlPlayerId": 8482062,
+      "position": "F",
+      "games": 37,
+      "minutes": 525.97,
+      "goalsAboveReplacement": -2.6868675002051137
+    },
+    {
+      "nhlPlayerId": 8482070,
+      "position": "F",
+      "games": 20,
+      "minutes": 203.63,
+      "goalsAboveReplacement": 1.2401580897844842
+    },
+    {
+      "nhlPlayerId": 8482073,
+      "position": "D",
+      "games": 39,
+      "minutes": 739.17,
+      "goalsAboveReplacement": -1.1015823414580916
+    },
+    {
+      "nhlPlayerId": 8482076,
+      "position": "G",
+      "games": 16,
+      "minutes": 854.48,
+      "goalsAboveReplacement": 11.056648506017565
+    },
+    {
+      "nhlPlayerId": 8482077,
+      "position": "F",
+      "games": 40,
+      "minutes": 695.12,
+      "goalsAboveReplacement": 7.281905121820361
+    },
+    {
+      "nhlPlayerId": 8482078,
+      "position": "F",
+      "games": 39,
+      "minutes": 762.25,
+      "goalsAboveReplacement": 12.166485848361841
+    },
+    {
+      "nhlPlayerId": 8482079,
+      "position": "F",
+      "games": 39,
+      "minutes": 667.73,
+      "goalsAboveReplacement": 5.762332712668944
+    },
+    {
+      "nhlPlayerId": 8482087,
+      "position": "D",
+      "games": 24,
+      "minutes": 512.9,
+      "goalsAboveReplacement": 0.9257444259522869
+    },
+    {
+      "nhlPlayerId": 8482088,
+      "position": "F",
+      "games": 34,
+      "minutes": 460.15,
+      "goalsAboveReplacement": 4.502111352862447
+    },
+    {
+      "nhlPlayerId": 8482089,
+      "position": "F",
+      "games": 40,
+      "minutes": 654.53,
+      "goalsAboveReplacement": 1.902220606986662
+    },
+    {
+      "nhlPlayerId": 8482092,
+      "position": "F",
+      "games": 35,
+      "minutes": 629.55,
+      "goalsAboveReplacement": 0.8446925181663527
+    },
+    {
+      "nhlPlayerId": 8482093,
+      "position": "F",
+      "games": 27,
+      "minutes": 454.73,
+      "goalsAboveReplacement": 4.673681959031722
+    },
+    {
+      "nhlPlayerId": 8482094,
+      "position": "D",
+      "games": 27,
+      "minutes": 354.18,
+      "goalsAboveReplacement": -2.2642360573379157
+    },
+    {
+      "nhlPlayerId": 8482095,
+      "position": "D",
+      "games": 38,
+      "minutes": 672.77,
+      "goalsAboveReplacement": -0.5801191135526778
+    },
+    {
+      "nhlPlayerId": 8482097,
+      "position": "F",
+      "games": 39,
+      "minutes": 740.22,
+      "goalsAboveReplacement": 7.4192912060272445
+    },
+    {
+      "nhlPlayerId": 8482100,
+      "position": "D",
+      "games": 19,
+      "minutes": 307,
+      "goalsAboveReplacement": 0.9157397415808222
+    },
+    {
+      "nhlPlayerId": 8482105,
+      "position": "D",
+      "games": 31,
+      "minutes": 731.73,
+      "goalsAboveReplacement": 2.7176173823646463
+    },
+    {
+      "nhlPlayerId": 8482109,
+      "position": "F",
+      "games": 39,
+      "minutes": 727.83,
+      "goalsAboveReplacement": 8.188093908292949
+    },
+    {
+      "nhlPlayerId": 8482110,
+      "position": "F",
+      "games": 41,
+      "minutes": 659.12,
+      "goalsAboveReplacement": 1.5601939961688351
+    },
+    {
+      "nhlPlayerId": 8482111,
+      "position": "D",
+      "games": 37,
+      "minutes": 631.63,
+      "goalsAboveReplacement": 3.667019030925963
+    },
+    {
+      "nhlPlayerId": 8482113,
+      "position": "F",
+      "games": 38,
+      "minutes": 650.5,
+      "goalsAboveReplacement": 5.450779570954784
+    },
+    {
+      "nhlPlayerId": 8482116,
+      "position": "F",
+      "games": 39,
+      "minutes": 823.52,
+      "goalsAboveReplacement": 13.643666844943901
+    },
+    {
+      "nhlPlayerId": 8482118,
+      "position": "F",
+      "games": 26,
+      "minutes": 269.32,
+      "goalsAboveReplacement": -1.2923499167416397
+    },
+    {
+      "nhlPlayerId": 8482122,
+      "position": "D",
+      "games": 20,
+      "minutes": 523.65,
+      "goalsAboveReplacement": -0.9551476694040786
+    },
+    {
+      "nhlPlayerId": 8482123,
+      "position": "G",
+      "games": 8,
+      "minutes": 424.4,
+      "goalsAboveReplacement": 3.698927571382926
+    },
+    {
+      "nhlPlayerId": 8482124,
+      "position": "F",
+      "games": 33,
+      "minutes": 658.97,
+      "goalsAboveReplacement": 4.876127480758618
+    },
+    {
+      "nhlPlayerId": 8482137,
+      "position": "G",
+      "games": 27,
+      "minutes": 1486.13,
+      "goalsAboveReplacement": 9.099527901550141
+    },
+    {
+      "nhlPlayerId": 8482142,
+      "position": "D",
+      "games": 40,
+      "minutes": 899.43,
+      "goalsAboveReplacement": -3.0581168616854946
+    },
+    {
+      "nhlPlayerId": 8482145,
+      "position": "F",
+      "games": 33,
+      "minutes": 517.6,
+      "goalsAboveReplacement": -2.4414021842456597
+    },
+    {
+      "nhlPlayerId": 8482146,
+      "position": "F",
+      "games": 37,
+      "minutes": 631.47,
+      "goalsAboveReplacement": 5.478602252230035
+    },
+    {
+      "nhlPlayerId": 8482148,
+      "position": "F",
+      "games": 31,
+      "minutes": 392,
+      "goalsAboveReplacement": 3.001846258815271
+    },
+    {
+      "nhlPlayerId": 8482149,
+      "position": "F",
+      "games": 41,
+      "minutes": 714.15,
+      "goalsAboveReplacement": 2.7192265799473945
+    },
+    {
+      "nhlPlayerId": 8482155,
+      "position": "F",
+      "games": 37,
+      "minutes": 727.98,
+      "goalsAboveReplacement": 2.7473357148896116
+    },
+    {
+      "nhlPlayerId": 8482157,
+      "position": "F",
+      "games": 39,
+      "minutes": 662.53,
+      "goalsAboveReplacement": 0.08693485137628199
+    },
+    {
+      "nhlPlayerId": 8482159,
+      "position": "F",
+      "games": 39,
+      "minutes": 664.32,
+      "goalsAboveReplacement": 3.203840313027995
+    },
+    {
+      "nhlPlayerId": 8482165,
+      "position": "D",
+      "games": 38,
+      "minutes": 661.82,
+      "goalsAboveReplacement": -0.003823455743651727
+    },
+    {
+      "nhlPlayerId": 8482166,
+      "position": "D",
+      "games": 31,
+      "minutes": 451.72,
+      "goalsAboveReplacement": -1.6730008474969624
+    },
+    {
+      "nhlPlayerId": 8482171,
+      "position": "D",
+      "games": 24,
+      "minutes": 363.07,
+      "goalsAboveReplacement": 2.1256341488373836
+    },
+    {
+      "nhlPlayerId": 8482175,
+      "position": "F",
+      "games": 39,
+      "minutes": 684.93,
+      "goalsAboveReplacement": 3.3925199593693818
+    },
+    {
+      "nhlPlayerId": 8482176,
+      "position": "D",
+      "games": 34,
+      "minutes": 692.42,
+      "goalsAboveReplacement": -1.0707408473752458
+    },
+    {
+      "nhlPlayerId": 8482177,
+      "position": "F",
+      "games": 39,
+      "minutes": 560.35,
+      "goalsAboveReplacement": 3.6472565656994664
+    },
+    {
+      "nhlPlayerId": 8482178,
+      "position": "D",
+      "games": 20,
+      "minutes": 370.03,
+      "goalsAboveReplacement": 3.7391035751706
+    },
+    {
+      "nhlPlayerId": 8482193,
+      "position": "G",
+      "games": 23,
+      "minutes": 1244.45,
+      "goalsAboveReplacement": 9.786292533476633
+    },
+    {
+      "nhlPlayerId": 8482201,
+      "position": "F",
+      "games": 36,
+      "minutes": 553.48,
+      "goalsAboveReplacement": 1.5793623981334601
+    },
+    {
+      "nhlPlayerId": 8482221,
+      "position": "G",
+      "games": 24,
+      "minutes": 1446.7,
+      "goalsAboveReplacement": 20.63239389142243
+    },
+    {
+      "nhlPlayerId": 8482245,
+      "position": "D",
+      "games": 31,
+      "minutes": 610.22,
+      "goalsAboveReplacement": 1.8862171409726924
+    },
+    {
+      "nhlPlayerId": 8482259,
+      "position": "F",
+      "games": 32,
+      "minutes": 522.98,
+      "goalsAboveReplacement": -2.6102188211447324
+    },
+    {
+      "nhlPlayerId": 8482408,
+      "position": "F",
+      "games": 35,
+      "minutes": 379.88,
+      "goalsAboveReplacement": 5.1185897159049825
+    },
+    {
+      "nhlPlayerId": 8482445,
+      "position": "G",
+      "games": 17,
+      "minutes": 890.45,
+      "goalsAboveReplacement": 4.685079526243937
+    },
+    {
+      "nhlPlayerId": 8482447,
+      "position": "G",
+      "games": 28,
+      "minutes": 1548.27,
+      "goalsAboveReplacement": 2.8634430282433367
+    },
+    {
+      "nhlPlayerId": 8482459,
+      "position": "D",
+      "games": 28,
+      "minutes": 220.27,
+      "goalsAboveReplacement": -1.9886254970384287
+    },
+    {
+      "nhlPlayerId": 8482475,
+      "position": "F",
+      "games": 19,
+      "minutes": 290.37,
+      "goalsAboveReplacement": -0.6250686125099678
+    },
+    {
+      "nhlPlayerId": 8482476,
+      "position": "F",
+      "games": 39,
+      "minutes": 617.87,
+      "goalsAboveReplacement": 3.1972955071028233
+    },
+    {
+      "nhlPlayerId": 8482482,
+      "position": "D",
+      "games": 39,
+      "minutes": 802.72,
+      "goalsAboveReplacement": 4.007898988272819
+    },
+    {
+      "nhlPlayerId": 8482487,
+      "position": "G",
+      "games": 16,
+      "minutes": 951.72,
+      "goalsAboveReplacement": 4.251293905461799
+    },
+    {
+      "nhlPlayerId": 8482511,
+      "position": "D",
+      "games": 38,
+      "minutes": 686.17,
+      "goalsAboveReplacement": -0.6488169845342351
+    },
+    {
+      "nhlPlayerId": 8482516,
+      "position": "D",
+      "games": 28,
+      "minutes": 408.3,
+      "goalsAboveReplacement": -0.2645774157722677
+    },
+    {
+      "nhlPlayerId": 8482641,
+      "position": "D",
+      "games": 27,
+      "minutes": 385,
+      "goalsAboveReplacement": 1.4274517045190722
+    },
+    {
+      "nhlPlayerId": 8482655,
+      "position": "D",
+      "games": 39,
+      "minutes": 749.03,
+      "goalsAboveReplacement": -5.791991387129099
+    },
+    {
+      "nhlPlayerId": 8482657,
+      "position": "G",
+      "games": 15,
+      "minutes": 775.58,
+      "goalsAboveReplacement": -5.223111850679214
+    },
+    {
+      "nhlPlayerId": 8482659,
+      "position": "F",
+      "games": 39,
+      "minutes": 627.93,
+      "goalsAboveReplacement": -0.8021773297932566
+    },
+    {
+      "nhlPlayerId": 8482660,
+      "position": "F",
+      "games": 38,
+      "minutes": 703.27,
+      "goalsAboveReplacement": 4.3784833435458665
+    },
+    {
+      "nhlPlayerId": 8482661,
+      "position": "G",
+      "games": 33,
+      "minutes": 1947.08,
+      "goalsAboveReplacement": 19.213052380883223
+    },
+    {
+      "nhlPlayerId": 8482665,
+      "position": "F",
+      "games": 36,
+      "minutes": 674.27,
+      "goalsAboveReplacement": 8.846768877742257
+    },
+    {
+      "nhlPlayerId": 8482666,
+      "position": "D",
+      "games": 24,
+      "minutes": 346.02,
+      "goalsAboveReplacement": 1.0761623438076784
+    },
+    {
+      "nhlPlayerId": 8482671,
+      "position": "D",
+      "games": 39,
+      "minutes": 955.68,
+      "goalsAboveReplacement": 6.206442751422116
+    },
+    {
+      "nhlPlayerId": 8482679,
+      "position": "F",
+      "games": 39,
+      "minutes": 686.35,
+      "goalsAboveReplacement": 0.1750554403983473
+    },
+    {
+      "nhlPlayerId": 8482684,
+      "position": "D",
+      "games": 40,
+      "minutes": 987.65,
+      "goalsAboveReplacement": 8.53435045264672
+    },
+    {
+      "nhlPlayerId": 8482699,
+      "position": "F",
+      "games": 34,
+      "minutes": 592.82,
+      "goalsAboveReplacement": 0.9834812238208456
+    },
+    {
+      "nhlPlayerId": 8482700,
+      "position": "D",
+      "games": 17,
+      "minutes": 278.57,
+      "goalsAboveReplacement": 1.5366989005362368
+    },
+    {
+      "nhlPlayerId": 8482702,
+      "position": "F",
+      "games": 37,
+      "minutes": 610.92,
+      "goalsAboveReplacement": 5.978627298194754
+    },
+    {
+      "nhlPlayerId": 8482703,
+      "position": "F",
+      "games": 34,
+      "minutes": 474.65,
+      "goalsAboveReplacement": 0.9846622042654364
+    },
+    {
+      "nhlPlayerId": 8482705,
+      "position": "F",
+      "games": 38,
+      "minutes": 573.35,
+      "goalsAboveReplacement": 3.7700935782812
+    },
+    {
+      "nhlPlayerId": 8482713,
+      "position": "F",
+      "games": 28,
+      "minutes": 437.82,
+      "goalsAboveReplacement": 4.082087543119558
+    },
+    {
+      "nhlPlayerId": 8482720,
+      "position": "F",
+      "games": 38,
+      "minutes": 724.63,
+      "goalsAboveReplacement": 10.314106626029899
+    },
+    {
+      "nhlPlayerId": 8482730,
+      "position": "D",
+      "games": 37,
+      "minutes": 754.1,
+      "goalsAboveReplacement": 2.06634129064651
+    },
+    {
+      "nhlPlayerId": 8482731,
+      "position": "D",
+      "games": 17,
+      "minutes": 259.55,
+      "goalsAboveReplacement": -0.05018836022315665
+    },
+    {
+      "nhlPlayerId": 8482733,
+      "position": "D",
+      "games": 23,
+      "minutes": 405.68,
+      "goalsAboveReplacement": -0.5097986457733474
+    },
+    {
+      "nhlPlayerId": 8482737,
+      "position": "F",
+      "games": 33,
+      "minutes": 469.3,
+      "goalsAboveReplacement": 9.61866448115922
+    },
+    {
+      "nhlPlayerId": 8482740,
+      "position": "F",
+      "games": 35,
+      "minutes": 684.85,
+      "goalsAboveReplacement": 6.421780250238948
+    },
+    {
+      "nhlPlayerId": 8482745,
+      "position": "F",
+      "games": 40,
+      "minutes": 618.53,
+      "goalsAboveReplacement": 2.6471452746652724
+    },
+    {
+      "nhlPlayerId": 8482751,
+      "position": "F",
+      "games": 36,
+      "minutes": 498.75,
+      "goalsAboveReplacement": 5.272285390853519
+    },
+    {
+      "nhlPlayerId": 8482758,
+      "position": "F",
+      "games": 34,
+      "minutes": 466.63,
+      "goalsAboveReplacement": 1.4519707332367244
+    },
+    {
+      "nhlPlayerId": 8482762,
+      "position": "D",
+      "games": 9,
+      "minutes": 209.52,
+      "goalsAboveReplacement": 0.753392501856847
+    },
+    {
+      "nhlPlayerId": 8482765,
+      "position": "F",
+      "games": 28,
+      "minutes": 308.12,
+      "goalsAboveReplacement": -0.8469976771511939
+    },
+    {
+      "nhlPlayerId": 8482768,
+      "position": "F",
+      "games": 33,
+      "minutes": 385.67,
+      "goalsAboveReplacement": 0.13662320467824074
+    },
+    {
+      "nhlPlayerId": 8482775,
+      "position": "F",
+      "games": 33,
+      "minutes": 383.23,
+      "goalsAboveReplacement": 4.338650679753901
+    },
+    {
+      "nhlPlayerId": 8482802,
+      "position": "F",
+      "games": 27,
+      "minutes": 262.27,
+      "goalsAboveReplacement": -1.170569471655011
+    },
+    {
+      "nhlPlayerId": 8482803,
+      "position": "D",
+      "games": 38,
+      "minutes": 692.97,
+      "goalsAboveReplacement": 2.1796680585378527
+    },
+    {
+      "nhlPlayerId": 8482807,
+      "position": "D",
+      "games": 26,
+      "minutes": 348.82,
+      "goalsAboveReplacement": -1.0567903670981287
+    },
+    {
+      "nhlPlayerId": 8482809,
+      "position": "F",
+      "games": 38,
+      "minutes": 686.13,
+      "goalsAboveReplacement": 12.88219302654149
+    },
+    {
+      "nhlPlayerId": 8482858,
+      "position": "D",
+      "games": 36,
+      "minutes": 793.98,
+      "goalsAboveReplacement": 4.494816039111327
+    },
+    {
+      "nhlPlayerId": 8482859,
+      "position": "F",
+      "games": 37,
+      "minutes": 376.4,
+      "goalsAboveReplacement": -0.7415210630181298
+    },
+    {
+      "nhlPlayerId": 8482877,
+      "position": "F",
+      "games": 31,
+      "minutes": 311.07,
+      "goalsAboveReplacement": -0.2892180665542903
+    },
+    {
+      "nhlPlayerId": 8482896,
+      "position": "F",
+      "games": 24,
+      "minutes": 266.63,
+      "goalsAboveReplacement": -0.4975049734734927
+    },
+    {
+      "nhlPlayerId": 8482964,
+      "position": "D",
+      "games": 39,
+      "minutes": 536.55,
+      "goalsAboveReplacement": -1.6953493739553132
+    },
+    {
+      "nhlPlayerId": 8482982,
+      "position": "G",
+      "games": 20,
+      "minutes": 1085.48,
+      "goalsAboveReplacement": 4.14074004463551
+    },
+    {
+      "nhlPlayerId": 8483017,
+      "position": "D",
+      "games": 24,
+      "minutes": 407.13,
+      "goalsAboveReplacement": 0.2112388525029158
+    },
+    {
+      "nhlPlayerId": 8483395,
+      "position": "F",
+      "games": 21,
+      "minutes": 236.08,
+      "goalsAboveReplacement": 1.3195171489024573
+    },
+    {
+      "nhlPlayerId": 8483398,
+      "position": "D",
+      "games": 33,
+      "minutes": 597.28,
+      "goalsAboveReplacement": -0.24074673377307942
+    },
+    {
+      "nhlPlayerId": 8483424,
+      "position": "F",
+      "games": 24,
+      "minutes": 221.85,
+      "goalsAboveReplacement": 0.4967351462804884
+    },
+    {
+      "nhlPlayerId": 8483425,
+      "position": "D",
+      "games": 21,
+      "minutes": 318.08,
+      "goalsAboveReplacement": -1.9700989719292397
+    },
+    {
+      "nhlPlayerId": 8483431,
+      "position": "F",
+      "games": 35,
+      "minutes": 659.43,
+      "goalsAboveReplacement": 10.735062200138945
+    },
+    {
+      "nhlPlayerId": 8483432,
+      "position": "F",
+      "games": 29,
+      "minutes": 367.73,
+      "goalsAboveReplacement": 5.160180118262209
+    },
+    {
+      "nhlPlayerId": 8483445,
+      "position": "F",
+      "games": 39,
+      "minutes": 746.67,
+      "goalsAboveReplacement": 15.710152927784302
+    },
+    {
+      "nhlPlayerId": 8483447,
+      "position": "F",
+      "games": 20,
+      "minutes": 228.92,
+      "goalsAboveReplacement": 2.1517736442396633
+    },
+    {
+      "nhlPlayerId": 8483450,
+      "position": "F",
+      "games": 34,
+      "minutes": 490.3,
+      "goalsAboveReplacement": 0.1768314195208534
+    },
+    {
+      "nhlPlayerId": 8483457,
+      "position": "D",
+      "games": 40,
+      "minutes": 1018.42,
+      "goalsAboveReplacement": 9.048261063312488
+    },
+    {
+      "nhlPlayerId": 8483463,
+      "position": "F",
+      "games": 29,
+      "minutes": 402.35,
+      "goalsAboveReplacement": 0.6232186480615312
+    },
+    {
+      "nhlPlayerId": 8483464,
+      "position": "F",
+      "games": 22,
+      "minutes": 314.03,
+      "goalsAboveReplacement": 1.6759975792618786
+    },
+    {
+      "nhlPlayerId": 8483467,
+      "position": "D",
+      "games": 12,
+      "minutes": 204.25,
+      "goalsAboveReplacement": 0.5800138119622815
+    },
+    {
+      "nhlPlayerId": 8483468,
+      "position": "F",
+      "games": 29,
+      "minutes": 437.67,
+      "goalsAboveReplacement": 0.4195511051732184
+    },
+    {
+      "nhlPlayerId": 8483476,
+      "position": "F",
+      "games": 41,
+      "minutes": 634.3,
+      "goalsAboveReplacement": 4.001273455796211
+    },
+    {
+      "nhlPlayerId": 8483482,
+      "position": "D",
+      "games": 40,
+      "minutes": 805.65,
+      "goalsAboveReplacement": 8.054044603236363
+    },
+    {
+      "nhlPlayerId": 8483485,
+      "position": "D",
+      "games": 34,
+      "minutes": 696.55,
+      "goalsAboveReplacement": 4.585953073476405
+    },
+    {
+      "nhlPlayerId": 8483487,
+      "position": "F",
+      "games": 22,
+      "minutes": 284.32,
+      "goalsAboveReplacement": 3.379905827232686
+    },
+    {
+      "nhlPlayerId": 8483489,
+      "position": "F",
+      "games": 39,
+      "minutes": 642.43,
+      "goalsAboveReplacement": 5.215234156134939
+    },
+    {
+      "nhlPlayerId": 8483490,
+      "position": "D",
+      "games": 36,
+      "minutes": 653.3,
+      "goalsAboveReplacement": 1.669446014120876
+    },
+    {
+      "nhlPlayerId": 8483493,
+      "position": "F",
+      "games": 35,
+      "minutes": 652.57,
+      "goalsAboveReplacement": 9.099864536079567
+    },
+    {
+      "nhlPlayerId": 8483495,
+      "position": "D",
+      "games": 39,
+      "minutes": 824.22,
+      "goalsAboveReplacement": -3.959100182914247
+    },
+    {
+      "nhlPlayerId": 8483499,
+      "position": "F",
+      "games": 40,
+      "minutes": 625.32,
+      "goalsAboveReplacement": 3.349610463094029
+    },
+    {
+      "nhlPlayerId": 8483500,
+      "position": "F",
+      "games": 25,
+      "minutes": 445.2,
+      "goalsAboveReplacement": 0.9267290400259138
+    },
+    {
+      "nhlPlayerId": 8483505,
+      "position": "F",
+      "games": 33,
+      "minutes": 365.28,
+      "goalsAboveReplacement": 5.447102187590458
+    },
+    {
+      "nhlPlayerId": 8483506,
+      "position": "D",
+      "games": 36,
+      "minutes": 714.48,
+      "goalsAboveReplacement": -0.6175211678018233
+    },
+    {
+      "nhlPlayerId": 8483510,
+      "position": "D",
+      "games": 23,
+      "minutes": 428.27,
+      "goalsAboveReplacement": -1.9098059535965473
+    },
+    {
+      "nhlPlayerId": 8483513,
+      "position": "F",
+      "games": 26,
+      "minutes": 288.63,
+      "goalsAboveReplacement": 1.8359133450689193
+    },
+    {
+      "nhlPlayerId": 8483515,
+      "position": "F",
+      "games": 39,
+      "minutes": 704.82,
+      "goalsAboveReplacement": -3.10683181586674
+    },
+    {
+      "nhlPlayerId": 8483516,
+      "position": "F",
+      "games": 37,
+      "minutes": 665.2,
+      "goalsAboveReplacement": 12.968350402556634
+    },
+    {
+      "nhlPlayerId": 8483521,
+      "position": "D",
+      "games": 23,
+      "minutes": 357.67,
+      "goalsAboveReplacement": -3.1633959729434995
+    },
+    {
+      "nhlPlayerId": 8483524,
+      "position": "F",
+      "games": 39,
+      "minutes": 552.05,
+      "goalsAboveReplacement": 0.08245888773208548
+    },
+    {
+      "nhlPlayerId": 8483525,
+      "position": "F",
+      "games": 35,
+      "minutes": 535.4,
+      "goalsAboveReplacement": 4.114451012893936
+    },
+    {
+      "nhlPlayerId": 8483532,
+      "position": "G",
+      "games": 6,
+      "minutes": 325.98,
+      "goalsAboveReplacement": 0.1810542282704471
+    },
+    {
+      "nhlPlayerId": 8483548,
+      "position": "G",
+      "games": 15,
+      "minutes": 903.95,
+      "goalsAboveReplacement": 10.860075784994338
+    },
+    {
+      "nhlPlayerId": 8483553,
+      "position": "F",
+      "games": 37,
+      "minutes": 369.3,
+      "goalsAboveReplacement": -1.892973640759657
+    },
+    {
+      "nhlPlayerId": 8483570,
+      "position": "F",
+      "games": 34,
+      "minutes": 415.02,
+      "goalsAboveReplacement": -1.5067044845846131
+    },
+    {
+      "nhlPlayerId": 8483609,
+      "position": "F",
+      "games": 39,
+      "minutes": 488.48,
+      "goalsAboveReplacement": -3.83488259752452
+    },
+    {
+      "nhlPlayerId": 8483676,
+      "position": "F",
+      "games": 39,
+      "minutes": 448.98,
+      "goalsAboveReplacement": -1.9876960832273272
+    },
+    {
+      "nhlPlayerId": 8483678,
+      "position": "D",
+      "games": 40,
+      "minutes": 754.37,
+      "goalsAboveReplacement": 0.062392134904103225
+    },
+    {
+      "nhlPlayerId": 8483679,
+      "position": "D",
+      "games": 37,
+      "minutes": 493.7,
+      "goalsAboveReplacement": -4.614921675922401
+    },
+    {
+      "nhlPlayerId": 8483686,
+      "position": "D",
+      "games": 25,
+      "minutes": 313.77,
+      "goalsAboveReplacement": -0.02669371148251637
+    },
+    {
+      "nhlPlayerId": 8483690,
+      "position": "F",
+      "games": 39,
+      "minutes": 536.72,
+      "goalsAboveReplacement": -3.417711050000873
+    },
+    {
+      "nhlPlayerId": 8483695,
+      "position": "F",
+      "games": 32,
+      "minutes": 338.62,
+      "goalsAboveReplacement": -4.380843205126199
+    },
+    {
+      "nhlPlayerId": 8483703,
+      "position": "G",
+      "games": 16,
+      "minutes": 965.67,
+      "goalsAboveReplacement": 0.9762867061705451
+    },
+    {
+      "nhlPlayerId": 8483710,
+      "position": "G",
+      "games": 12,
+      "minutes": 681.02,
+      "goalsAboveReplacement": 2.882029665185272
+    },
+    {
+      "nhlPlayerId": 8483766,
+      "position": "D",
+      "games": 18,
+      "minutes": 222.5,
+      "goalsAboveReplacement": -0.6059020278297838
+    },
+    {
+      "nhlPlayerId": 8483771,
+      "position": "F",
+      "games": 35,
+      "minutes": 408.82,
+      "goalsAboveReplacement": 2.3175321732407177
+    },
+    {
+      "nhlPlayerId": 8483787,
+      "position": "F",
+      "games": 25,
+      "minutes": 303.9,
+      "goalsAboveReplacement": 5.434693094824852
+    },
+    {
+      "nhlPlayerId": 8483890,
+      "position": "F",
+      "games": 39,
+      "minutes": 499.92,
+      "goalsAboveReplacement": 2.4675424097889693
+    },
+    {
+      "nhlPlayerId": 8484136,
+      "position": "F",
+      "games": 40,
+      "minutes": 481.72,
+      "goalsAboveReplacement": 5.564723785652706
+    },
+    {
+      "nhlPlayerId": 8484142,
+      "position": "F",
+      "games": 36,
+      "minutes": 550.57,
+      "goalsAboveReplacement": 5.607034865675324
+    },
+    {
+      "nhlPlayerId": 8484144,
+      "position": "F",
+      "games": 15,
+      "minutes": 302.1,
+      "goalsAboveReplacement": 1.5094908580480006
+    },
+    {
+      "nhlPlayerId": 8484145,
+      "position": "F",
+      "games": 37,
+      "minutes": 768.1,
+      "goalsAboveReplacement": 5.620864473870082
+    },
+    {
+      "nhlPlayerId": 8484148,
+      "position": "D",
+      "games": 27,
+      "minutes": 454.13,
+      "goalsAboveReplacement": -1.208118291856632
+    },
+    {
+      "nhlPlayerId": 8484152,
+      "position": "D",
+      "games": 24,
+      "minutes": 425.75,
+      "goalsAboveReplacement": 0.32743630816534836
+    },
+    {
+      "nhlPlayerId": 8484153,
+      "position": "F",
+      "games": 35,
+      "minutes": 692.02,
+      "goalsAboveReplacement": 8.804700556818943
+    },
+    {
+      "nhlPlayerId": 8484154,
+      "position": "F",
+      "games": 36,
+      "minutes": 445.4,
+      "goalsAboveReplacement": 1.4396619141755345
+    },
+    {
+      "nhlPlayerId": 8484158,
+      "position": "F",
+      "games": 40,
+      "minutes": 651.17,
+      "goalsAboveReplacement": 4.107080234170298
+    },
+    {
+      "nhlPlayerId": 8484160,
+      "position": "F",
+      "games": 23,
+      "minutes": 256.25,
+      "goalsAboveReplacement": -1.3417123103758888
+    },
+    {
+      "nhlPlayerId": 8484164,
+      "position": "F",
+      "games": 27,
+      "minutes": 320.97,
+      "goalsAboveReplacement": 4.101148548087732
+    },
+    {
+      "nhlPlayerId": 8484166,
+      "position": "F",
+      "games": 35,
+      "minutes": 689.97,
+      "goalsAboveReplacement": 3.055188195271322
+    },
+    {
+      "nhlPlayerId": 8484170,
+      "position": "G",
+      "games": 24,
+      "minutes": 1456.82,
+      "goalsAboveReplacement": 20.29436800137489
+    },
+    {
+      "nhlPlayerId": 8484186,
+      "position": "F",
+      "games": 36,
+      "minutes": 528.68,
+      "goalsAboveReplacement": 6.015515951240994
+    },
+    {
+      "nhlPlayerId": 8484197,
+      "position": "F",
+      "games": 35,
+      "minutes": 449.03,
+      "goalsAboveReplacement": 3.0180074727793995
+    },
+    {
+      "nhlPlayerId": 8484210,
+      "position": "F",
+      "games": 27,
+      "minutes": 451.25,
+      "goalsAboveReplacement": 4.349608825720286
+    },
+    {
+      "nhlPlayerId": 8484227,
+      "position": "F",
+      "games": 42,
+      "minutes": 778.87,
+      "goalsAboveReplacement": 6.208870381808428
+    },
+    {
+      "nhlPlayerId": 8484234,
+      "position": "F",
+      "games": 31,
+      "minutes": 393.2,
+      "goalsAboveReplacement": 1.2884688691282387
+    },
+    {
+      "nhlPlayerId": 8484240,
+      "position": "D",
+      "games": 36,
+      "minutes": 706.12,
+      "goalsAboveReplacement": 0.7333701694089376
+    },
+    {
+      "nhlPlayerId": 8484241,
+      "position": "F",
+      "games": 36,
+      "minutes": 485.97,
+      "goalsAboveReplacement": 0.9015726916892434
+    },
+    {
+      "nhlPlayerId": 8484242,
+      "position": "F",
+      "games": 19,
+      "minutes": 202.67,
+      "goalsAboveReplacement": -1.145727971041921
+    },
+    {
+      "nhlPlayerId": 8484258,
+      "position": "D",
+      "games": 36,
+      "minutes": 682.83,
+      "goalsAboveReplacement": 1.6163158041041166
+    },
+    {
+      "nhlPlayerId": 8484304,
+      "position": "D",
+      "games": 22,
+      "minutes": 303.72,
+      "goalsAboveReplacement": -1.6905259003158215
+    },
+    {
+      "nhlPlayerId": 8484305,
+      "position": "D",
+      "games": 27,
+      "minutes": 348.23,
+      "goalsAboveReplacement": -0.21596964725297477
+    },
+    {
+      "nhlPlayerId": 8484321,
+      "position": "D",
+      "games": 36,
+      "minutes": 542.3,
+      "goalsAboveReplacement": 1.9333248165581298
+    },
+    {
+      "nhlPlayerId": 8484386,
+      "position": "D",
+      "games": 40,
+      "minutes": 750.8,
+      "goalsAboveReplacement": 4.280516803522263
+    },
+    {
+      "nhlPlayerId": 8484387,
+      "position": "F",
+      "games": 37,
+      "minutes": 596.7,
+      "goalsAboveReplacement": 10.066120689945379
+    },
+    {
+      "nhlPlayerId": 8484388,
+      "position": "F",
+      "games": 25,
+      "minutes": 258.48,
+      "goalsAboveReplacement": -0.257356497194995
+    },
+    {
+      "nhlPlayerId": 8484390,
+      "position": "F",
+      "games": 37,
+      "minutes": 673.93,
+      "goalsAboveReplacement": 7.02165627313869
+    },
+    {
+      "nhlPlayerId": 8484406,
+      "position": "F",
+      "games": 17,
+      "minutes": 268.4,
+      "goalsAboveReplacement": -1.827967905725087
+    },
+    {
+      "nhlPlayerId": 8484471,
+      "position": "F",
+      "games": 39,
+      "minutes": 713.47,
+      "goalsAboveReplacement": 6.152423197442917
+    },
+    {
+      "nhlPlayerId": 8484759,
+      "position": "D",
+      "games": 16,
+      "minutes": 280.03,
+      "goalsAboveReplacement": -2.0398479352782313
+    },
+    {
+      "nhlPlayerId": 8484762,
+      "position": "F",
+      "games": 36,
+      "minutes": 728.93,
+      "goalsAboveReplacement": 5.897934897178759
+    },
+    {
+      "nhlPlayerId": 8484768,
+      "position": "D",
+      "games": 36,
+      "minutes": 676.12,
+      "goalsAboveReplacement": -2.510519482862414
+    },
+    {
+      "nhlPlayerId": 8484770,
+      "position": "F",
+      "games": 16,
+      "minutes": 219.97,
+      "goalsAboveReplacement": 1.7010918705520874
+    },
+    {
+      "nhlPlayerId": 8484783,
+      "position": "D",
+      "games": 36,
+      "minutes": 701.87,
+      "goalsAboveReplacement": -3.3496582915753166
+    },
+    {
+      "nhlPlayerId": 8484790,
+      "position": "D",
+      "games": 20,
+      "minutes": 306.53,
+      "goalsAboveReplacement": -2.9544029792319484
+    },
+    {
+      "nhlPlayerId": 8484794,
+      "position": "F",
+      "games": 39,
+      "minutes": 567.87,
+      "goalsAboveReplacement": -0.3778870456999829
+    },
+    {
+      "nhlPlayerId": 8484797,
+      "position": "F",
+      "games": 24,
+      "minutes": 328.78,
+      "goalsAboveReplacement": 1.4846813734611843
+    },
+    {
+      "nhlPlayerId": 8484798,
+      "position": "D",
+      "games": 29,
+      "minutes": 642.2,
+      "goalsAboveReplacement": -3.694951245591182
+    },
+    {
+      "nhlPlayerId": 8484800,
+      "position": "F",
+      "games": 24,
+      "minutes": 359.03,
+      "goalsAboveReplacement": 5.231423394274402
+    },
+    {
+      "nhlPlayerId": 8484801,
+      "position": "F",
+      "games": 40,
+      "minutes": 884.37,
+      "goalsAboveReplacement": 11.311718109216878
+    },
+    {
+      "nhlPlayerId": 8484803,
+      "position": "F",
+      "games": 40,
+      "minutes": 608.87,
+      "goalsAboveReplacement": 6.461338992191883
+    },
+    {
+      "nhlPlayerId": 8484806,
+      "position": "D",
+      "games": 38,
+      "minutes": 728.9,
+      "goalsAboveReplacement": 0.7699295857945966
+    },
+    {
+      "nhlPlayerId": 8484829,
+      "position": "F",
+      "games": 37,
+      "minutes": 575.8,
+      "goalsAboveReplacement": 0.0970329063303158
+    },
+    {
+      "nhlPlayerId": 8484859,
+      "position": "D",
+      "games": 18,
+      "minutes": 346.28,
+      "goalsAboveReplacement": 1.7433682361840868
+    },
+    {
+      "nhlPlayerId": 8484860,
+      "position": "F",
+      "games": 39,
+      "minutes": 644.87,
+      "goalsAboveReplacement": 5.41834187083942
+    },
+    {
+      "nhlPlayerId": 8484873,
+      "position": "D",
+      "games": 36,
+      "minutes": 711.05,
+      "goalsAboveReplacement": 11.033123112101057
+    },
+    {
+      "nhlPlayerId": 8484901,
+      "position": "F",
+      "games": 20,
+      "minutes": 237.25,
+      "goalsAboveReplacement": -0.25197344696535834
+    },
+    {
+      "nhlPlayerId": 8484911,
+      "position": "F",
+      "games": 40,
+      "minutes": 637.97,
+      "goalsAboveReplacement": -2.1099178379667127
+    },
+    {
+      "nhlPlayerId": 8484938,
+      "position": "F",
+      "games": 37,
+      "minutes": 553.83,
+      "goalsAboveReplacement": 2.5761345552465014
+    },
+    {
+      "nhlPlayerId": 8484958,
+      "position": "F",
+      "games": 20,
+      "minutes": 215.7,
+      "goalsAboveReplacement": 0.6378861877960322
+    },
+    {
+      "nhlPlayerId": 8484987,
+      "position": "D",
+      "games": 16,
+      "minutes": 259.6,
+      "goalsAboveReplacement": -0.6189771681332792
+    },
+    {
+      "nhlPlayerId": 8484996,
+      "position": "G",
+      "games": 5,
+      "minutes": 300.52,
+      "goalsAboveReplacement": 0.8832091870721626
+    },
+    {
+      "nhlPlayerId": 8484999,
+      "position": "F",
+      "games": 36,
+      "minutes": 483.07,
+      "goalsAboveReplacement": 3.7537772514069028
+    },
+    {
+      "nhlPlayerId": 8485366,
+      "position": "D",
+      "games": 39,
+      "minutes": 1065.02,
+      "goalsAboveReplacement": 7.052404456510289
+    },
+    {
+      "nhlPlayerId": 8485388,
+      "position": "F",
+      "games": 39,
+      "minutes": 580.62,
+      "goalsAboveReplacement": 1.2402731424597462
+    },
+    {
+      "nhlPlayerId": 8485391,
+      "position": "F",
+      "games": 36,
+      "minutes": 598.07,
+      "goalsAboveReplacement": 0.8743706074568244
+    },
+    {
+      "nhlPlayerId": 8485395,
+      "position": "F",
+      "games": 31,
+      "minutes": 411.38,
+      "goalsAboveReplacement": 4.5135383448444415
+    },
+    {
+      "nhlPlayerId": 8485400,
+      "position": "F",
+      "games": 23,
+      "minutes": 287.9,
+      "goalsAboveReplacement": -0.12438178352626883
+    },
+    {
+      "nhlPlayerId": 8485402,
+      "position": "F",
+      "games": 40,
+      "minutes": 596.22,
+      "goalsAboveReplacement": -2.4098993591752755
+    },
+    {
+      "nhlPlayerId": 8485406,
+      "position": "F",
+      "games": 37,
+      "minutes": 520.87,
+      "goalsAboveReplacement": -0.796643454550809
+    },
+    {
+      "nhlPlayerId": 8485414,
+      "position": "F",
+      "games": 35,
+      "minutes": 624.28,
+      "goalsAboveReplacement": 0.7081945732112882
+    },
+    {
+      "nhlPlayerId": 8485469,
+      "position": "F",
+      "games": 24,
+      "minutes": 280.43,
+      "goalsAboveReplacement": -0.6017583578858682
+    },
+    {
+      "nhlPlayerId": 8485512,
+      "position": "F",
+      "games": 31,
+      "minutes": 457,
+      "goalsAboveReplacement": -0.4083722054815696
+    },
+    {
+      "nhlPlayerId": 8485545,
+      "position": "G",
+      "games": 9,
+      "minutes": 462.1,
+      "goalsAboveReplacement": 14.388460086559967
+    },
+    {
+      "nhlPlayerId": 8485702,
+      "position": "F",
+      "games": 40,
+      "minutes": 606,
+      "goalsAboveReplacement": 6.378793482167026
+    },
+    {
+      "nhlPlayerId": 8485957,
+      "position": "D",
+      "games": 17,
+      "minutes": 246.15,
+      "goalsAboveReplacement": -2.1054262679936198
+    },
+    {
+      "nhlPlayerId": 8486025,
+      "position": "F",
+      "games": 41,
+      "minutes": 614.63,
+      "goalsAboveReplacement": 2.1762946251660384
+    },
+    {
+      "nhlPlayerId": 8486067,
+      "position": "F",
+      "games": 38,
+      "minutes": 550.6,
+      "goalsAboveReplacement": 2.8150819899379504
+    },
+    {
+      "nhlPlayerId": 8486103,
+      "position": "F",
+      "games": 41,
+      "minutes": 706.77,
+      "goalsAboveReplacement": 6.158427368250531
+    },
+    {
+      "nhlPlayerId": 8486161,
+      "position": "F",
+      "games": 41,
+      "minutes": 417.55,
+      "goalsAboveReplacement": 0.08294064297937881
+    },
+    {
+      "nhlPlayerId": 8486171,
+      "position": "F",
+      "games": 37,
+      "minutes": 581.23,
+      "goalsAboveReplacement": -1.0454113536733276
+    }
+  ]
+}

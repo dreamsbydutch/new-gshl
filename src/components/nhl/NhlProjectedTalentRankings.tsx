@@ -198,6 +198,11 @@ export function NhlProjectedTalentRankings() {
                             : row.currentTalent?.basis === "current-unrated"
                               ? "Current play unrated"
                               : "Preseason evidence"}
+                        {row.reviewedThrough && (
+                          <span className="block">
+                            Through {row.reviewedThrough}
+                          </span>
+                        )}
                       </span>
                     </td>
                     <td

@@ -2,10 +2,57 @@ import type { NhlConditionalTalentArtifact } from "../../types/nhl-conditional-t
 import type { NhlCurrentTalentSnapshot } from "../../types/nhl-current-talent";
 import type { NhlContractTalentSeason } from "../../types/nhl-contract-talent";
 import { predictConditionalNhlTalent } from "./nhl-conditional-talent";
+import reviewed from "../../data/nhl-current-talent.json";
+
+const byId = new Map(reviewed.rows.map((r) => [r.nhlPlayerId, r]));
+
+/** Use one reviewed measurement at a time, never a mixture of two cutoffs. */
+export function currentTalentObservation(
+  player: { id: string; nhlPlayerId: number | null; position: string },
+  seasonStartYear: number,
+  live?: NhlContractTalentSeason & { nhlPlayerId: number | null },
+): (NhlContractTalentSeason & { nhlPlayerId: number | null }) | undefined {
+  if (!player.nhlPlayerId) return;
+  const row =
+    live?.playerId === player.id &&
+    live.nhlPlayerId === player.nhlPlayerId &&
+    live.position === player.position &&
+    live.seasonStartYear === seasonStartYear
+      ? live
+      : undefined;
+  const saved = byId.get(player.nhlPlayerId);
+  if (
+    !saved ||
+    seasonStartYear !== reviewed.seasonStartYear ||
+    saved.position !== player.position ||
+    (saved.position !== "F" && saved.position !== "D" && saved.position !== "G")
+  )
+    return row;
+  if (
+    row?.qualification === "ranked" &&
+    row.modelVersion === reviewed.modelVersion &&
+    row.goalsAboveReplacement !== null &&
+    row.minutes > 0 &&
+    (row.sourceFetchedAt ?? 0) >= reviewed.sourceFetchedAt
+  )
+    return row;
+  return {
+    ...saved,
+    position: saved.position,
+    seasonStartYear,
+    playerId: player.id,
+    complete: false,
+    teamGames: null,
+    qualification: "ranked",
+    modelVersion: reviewed.modelVersion,
+    sourceFetchedAt: reviewed.sourceFetchedAt,
+    sourceHash: reviewed.sourceHash,
+  };
+}
 
 /** A fresh cumulative line replaces the previous snapshot; never feed the
  * previous posterior back as a prior, or the same season is counted twice.
- * Only source-verified rows from the existing talentSeason adapter belong here.
+ * Use only reviewed season measurements.
  */
 export function snapshotCurrentNhlTalent(
   artifact: NhlConditionalTalentArtifact,

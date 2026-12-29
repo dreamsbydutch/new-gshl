@@ -29,9 +29,22 @@ from 0.38477 to 0.37802, improving 12 of 15 checkpoints. Both shortened
 seasons showed small regressions. Players without preseason estimates were
 outside this comparison and carry a limited-history flag.
 
+The table uses the latest reviewed measurement. The bundled
+`nhl-current-talent.json` snapshot covers games through December 28, 2026.
+It contains only ranked rows from the verified hockey publication plan.
+A newer ranked live measurement for the same player, position, model and
+season supersedes it. The table shows the cutoff for bundled measurements.
+Refresh the artifact from a newly verified plan when the live source lags.
+
+The December snapshot reconciled 625 games from both teams' schedules
+using individual box scores and shift reports. Twelve credited goals had
+no corresponding shot credit in the official game totals. These goals
+remain in the goal and valuation ledgers. The shot-count audit treated
+them separately after checking the scorer and affected goalie box totals.
+
 Current ability does not change lineup projections or keeper salaries.
-The fantasy column reads the
-published keeper overall, which changes when a pricing snapshot is published.
+The fantasy column reads the published keeper overall, which changes when
+a pricing snapshot is published.
 
 ## Delivered contract average
 
