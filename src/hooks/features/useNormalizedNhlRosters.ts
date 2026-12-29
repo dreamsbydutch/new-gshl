@@ -1,4 +1,5 @@
 "use client";
+import { recordedWarRow } from "../../lib/utils/domain/nhl-recorded-war";
 import { leagueDay } from "@gshl-utils/core/league-day";
 import { useMemo, useState } from "react";
 import { useNhlRosterAnalytics } from "../main/useNhlRosterAnalytics";
@@ -74,11 +75,11 @@ export function useNormalizedNhlRosters() {
   const talentTeams = useMemo(() => {
     if (seasonStartYear < data.currentYear)
       return data.talentPopulation
-        ? buildHistoricalNhlRosterTalent(
-            teams,
-            data.players,
-            data.talentPopulation,
-          )
+        ? buildHistoricalNhlRosterTalent(teams, data.players, {
+            ...data.talentPopulation,
+            observations:
+              data.talentPopulation.observations.map(recordedWarRow),
+          })
         : [];
     if (
       seasonStartYear !== data.currentYear ||

@@ -2,9 +2,18 @@
 
 ## Unit conversion
 
-The UI divides recorded, projected and expected goals above replacement by
-6.08. Rates, schedule-adjusted values and interval endpoints use the same
-factor. Add and sort before rounding. Unrated players remain blank. Fantasy
+Recorded WAR for 2008-09 through 2025-26 uses the [80% WAR 2.2 blend](war22/blends/README.md).
+Each annual entry in nhl-war22.json is keyed by season start. For goalies
+add the reserve minus original gap times hours played to raw GAR. For all
+positions multiply that adjusted value by the position coefficient. Blend
+80% of this result with 20% of raw GAR. The first three seasons are unchanged
+during model warmup. Seasons outside the calibration keep raw GAR.
+
+The app applies this calculation to recorded player, team, contract and
+last-season comparisons before ranking or aggregation. Source ratings in
+Convex stay intact. The display divides resulting goal equivalents by 6.08.
+Projected WAR, nightly ability and participation forecasts use their existing
+inputs and conversion. Add and sort before rounding. Unrated players remain blank. Fantasy
 keeper grades, salaries and goals above average retain their original units.
 
 I estimated the conversion using all 160 completed NHL team-seasons from
@@ -38,7 +47,7 @@ their conditional career estimate. Unmeasured prospects have no preseason rate.
 The same preseason rate initializes current WAR/60. The nightly update still
 uses verified observations and the conditional model's uncertainty and minute
 weights. The replay evaluates the preseason rates, not this in-season blend.
-Recorded results, participation-adjusted forecasts and keeper grades are unchanged.
+Participation-adjusted forecasts and keeper grades are unchanged.
 Earlier audits below describe the retired fixed-rank projections.
 
 ## Position audit on December 29, 2026

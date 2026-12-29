@@ -1,4 +1,5 @@
 "use client";
+import { recordedNhlWarGoals } from "../../lib/utils/domain/nhl-recorded-war";
 import { useMemo, useState } from "react";
 import { useNhlTalentPlayers } from "../main/useNhlTalentPlayers";
 import { useNhlOrganizations } from "../main/useNhlOrganizations";
@@ -173,7 +174,18 @@ export function useNhlProjectedTalentRankings() {
                 : player.nhlTeam,
             evidence: ordering === "gar" ? forecast : value,
             expected,
-            last,
+            last:
+              last && profile
+                ? {
+                    ...last,
+                    gar: recordedNhlWarGoals(
+                      last.year - 1,
+                      profile.position,
+                      last.minutes,
+                      last.gar,
+                    ),
+                  }
+                : undefined,
           };
         })
         .sort(

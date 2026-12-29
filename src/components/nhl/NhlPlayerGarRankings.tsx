@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  formatNhlWar as war,
-  NHL_GOALS_PER_WIN,
-} from "../../lib/utils/domain/nhl-war";
+import { formatNhlWar as war } from "../../lib/utils/domain/nhl-war";
 import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useState } from "react";
@@ -69,9 +66,10 @@ function PlayerGarTable() {
       <div>
         <h2 className="text-2xl font-bold">Recorded NHL player WAR</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Recorded season contribution estimated in wins above replacement. One
-          win equals {NHL_GOALS_PER_WIN} goals across all positions. Zero is
-          replacement level; players without a qualified rating remain unrated.
+          Recorded WAR 2.2 gives 80% weight to position-adjusted wins and 20% to
+          the original estimate for 2008?09 through 2025?26. The adjustment uses
+          three prior seasons of reserve goalie results when available. Other
+          seasons keep their original ratings. Unrated players remain blank.
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">

@@ -1,4 +1,5 @@
 "use client";
+import { recordedWarRow } from "../../lib/utils/domain/nhl-recorded-war";
 
 import { useMemo, useState } from "react";
 import { useNhlContractAnalytics } from "../main/useNhlContractAnalytics";
@@ -44,7 +45,10 @@ export function useNormalizedNhlContracts() {
       forecastReference.cutoffYear;
     return buildNhlContractTalentViews(
       data.contracts,
-      talent.populations,
+      talent.populations.map((p) => ({
+        ...p,
+        observations: p.observations.map(recordedWarRow),
+      })),
       forecastReference,
       current,
     );

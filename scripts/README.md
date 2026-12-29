@@ -1866,3 +1866,30 @@ This reads the bundled WAR 2.0 forecasts for parity and writes only local report
 The WAR 2.1 replay exports the selected forward_split_blend at full precision
 to `$work/war21/nhl-war21.json`. Refresh `src/lib/data/nhl-war21.json` from it
 and run the NHL WAR parity tests. Keep the WAR 2.0 file as the replay input.
+
+For the [WAR 2.2 recorded-value study](../docs/product/war22/README.md)
+run from repository root with the same Python environment and verified
+local archive. The workload source manifest and component provenance must
+resolve to the original local game and annual files. Use new directories.
+
+```powershell
+$root = '.local-data/nhl-rating'
+$work = Join-Path $env:LOCALAPPDATA ('GSHL-war22-' + [guid]::NewGuid())
+New-Item -ItemType Directory $work | Out-Null
+$py = 'scripts/python/nhl_rating'
+python "$py/war22_games.py" $root "$work/games"
+python "$py/war22.py" $root "$work/games" "$work/reports"
+python -m unittest discover -s $py -p 'test_war2*.py'
+```
+
+The extractor skips existing season files on restart. Use a fresh directory
+if inputs change. Neither step reads live services or publishes ratings.
+
+For the [recorded WAR strength grid](../docs/product/war22/blends/README.md)
+reuse the verified game extracts above and run
+`python "$py/war22_blends.py" $root "$work/games" "$work/blends"` with a
+fresh destination. The report checks the prior 0%, 50% and 100% results.
+
+The recorded-value study exports `$work/reports/nhl-war22.json` at full
+precision. The checked-in copy in `src/lib/data/nhl-war22.json` serves the
+historical views. Verify changes with the recorded WAR replay parity test.

@@ -1,4 +1,5 @@
 "use client";
+import { recordedWarRow } from "../../lib/utils/domain/nhl-recorded-war";
 
 import { useMemo, useState } from "react";
 import { useNhlPlayerTalent } from "../main/useNhlPlayerTalent";
@@ -15,6 +16,7 @@ export function useNhlPlayerGarRankings() {
       data.population?.players?.map((player) => [player.playerId, player]),
     );
     const ranked = (data.population?.observations ?? [])
+      .map(recordedWarRow)
       .map((row) => ({
         ...row,
         name: people.get(row.playerId)?.name ?? "Unknown player",

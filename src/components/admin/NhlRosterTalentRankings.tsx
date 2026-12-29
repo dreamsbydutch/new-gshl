@@ -72,8 +72,9 @@ export function NhlRosterTalentRankings({
           </p>
         ) : (
           <p className="mb-3 text-xs text-muted-foreground">
-            This view retains its original season-specific replacement
-            reference.
+            {basis === "historical"
+              ? "Recorded WAR uses the 80% WAR 2.2 adjustment for 2008?09 through 2025?26."
+              : "This view retains its original season-specific replacement reference."}
           </p>
         )}
         <table className="w-full min-w-[650px] text-sm tabular-nums">
