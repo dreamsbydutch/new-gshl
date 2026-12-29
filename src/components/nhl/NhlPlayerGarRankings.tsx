@@ -67,7 +67,7 @@ function PlayerGarTable() {
         <h2 className="text-2xl font-bold">Recorded NHL player WAR</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           Recorded WAR 2.2 gives 80% weight to position-adjusted wins and 20% to
-          the original estimate for 2008?09 through 2025?26. The adjustment uses
+          the original estimate for 2008-09 through 2026-27. The adjustment uses
           three prior seasons of reserve goalie results when available. Other
           seasons keep their original ratings. Unrated players remain blank.
         </p>
@@ -121,12 +121,20 @@ function PlayerGarTable() {
         </p>
       ) : (
         <>
-          {view.population && !view.population.populationComplete && (
+          {view.through && (
             <p className="text-sm text-muted-foreground">
-              This season’s coverage is incomplete. Available ratings are shown;
-              missing ratings are not treated as zero.
+              Ranked players through {view.through}. WAR/82 is available after
+              the season.
             </p>
           )}
+          {!view.through &&
+            view.population &&
+            !view.population.populationComplete && (
+              <p className="text-sm text-muted-foreground">
+                This season’s coverage is incomplete. Available ratings are
+                shown; missing ratings are not treated as zero.
+              </p>
+            )}
           <div className="overflow-x-auto rounded-xl border">
             <table className="w-full whitespace-nowrap text-sm">
               <caption className="sr-only">
@@ -166,7 +174,9 @@ function PlayerGarTable() {
                     </td>
                     <th scope="row" className="px-4 py-3 text-left font-medium">
                       <PlayerProfileTrigger
-                        playerId={row.playerId}
+                        {...(row.playerId.startsWith("nhl:")
+                          ? { nhlId: Number(row.playerId.slice(4)) }
+                          : { playerId: row.playerId })}
                         name={row.name}
                       />
                     </th>

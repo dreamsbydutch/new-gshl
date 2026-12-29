@@ -241,7 +241,7 @@ export function NhlProjectedTalentRankings() {
                     <td
                       data-stat-group="record"
                       className="px-4 py-3 tabular-nums"
-                      title="Recorded WAR uses the 80% WAR 2.2 adjustment for 2008?09 through 2025?26."
+                      title="Recorded WAR uses the 80% WAR 2.2 adjustment for 2008-09 through 2026-27."
                     >
                       {war(row.last?.gar)}
                     </td>

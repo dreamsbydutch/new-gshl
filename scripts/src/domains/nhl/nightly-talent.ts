@@ -30,6 +30,8 @@ export function publicTalent(plan: Plan, through: string) {
     !(Date.parse(through) <= sourceFetchedAt)
   )
     throw Error("Unexpected reviewed model");
+  let saving = 0,
+    goalieMinutes = 0;
   const rows = plan.results
     .filter((x) => x.hockeyOverall.qualification === "ranked")
     .map((x) => {
@@ -37,6 +39,8 @@ export function publicTalent(plan: Plan, through: string) {
         Math.round(x.minutes * x.hockeyOverall.coverage.officialMinutes * 100) /
         100;
       if (
+        !x.name.trim() ||
+        !x.team.trim() ||
         x.status !== "rated" ||
         x.hockeyOverall.sourceStatus !== "rated" ||
         x.seasonValue === null ||
@@ -50,7 +54,16 @@ export function publicTalent(plan: Plan, through: string) {
         minutes <= 0
       )
         throw Error("Invalid ranked player");
+      if (x.position === "G") {
+        const value = x.hockeyOverall.components?.saving;
+        if (typeof value !== "number" || !Number.isFinite(value))
+          throw Error("Missing goalie saving component");
+        saving += value;
+        goalieMinutes += x.minutes * x.hockeyOverall.coverage.officialMinutes;
+      }
       return {
+        name: x.name,
+        team: x.team,
         nhlPlayerId: x.nhlPlayerId,
         position: x.position,
         games: x.games,
@@ -60,13 +73,15 @@ export function publicTalent(plan: Plan, through: string) {
     })
     .sort((a, b) => a.nhlPlayerId - b.nhlPlayerId);
   if (
-    !rows.length ||
+    !goalieMinutes ||
+    !Number.isFinite(saving) ||
     new Set(rows.map((r) => r.nhlPlayerId)).size !== rows.length
   )
     throw Error("Invalid ranked population");
   return {
     seasonStartYear: 2026,
     through,
+    goalieSavingPer60: (saving * 60) / goalieMinutes,
     modelVersion,
     sourceFetchedAt,
     sourceHash,

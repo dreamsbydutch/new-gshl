@@ -356,7 +356,7 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                                 <>
                                   <p className="text-sm">
                                     Recorded WAR uses the 80% WAR 2.2 adjustment
-                                    for 2008?09 through 2025?26. Completed-year
+                                    for 2008-09 through 2026-27. Completed-year
                                     delivered wins above replacement:{" "}
                                     {war(
                                       row.talent.actual

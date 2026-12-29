@@ -1882,6 +1882,10 @@ python "$py/war22.py" $root "$work/games" "$work/reports"
 python -m unittest discover -s $py -p 'test_war2*.py'
 ```
 
+The generated calibration includes the following season's position weights
+and reserve rate. The nightly exporter supplies the current goalie saving
+rate and player identities alongside the unadjusted measurements.
+
 The extractor skips existing season files on restart. Use a fresh directory
 if inputs change. Neither step reads live services or publishes ratings.
 

@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { recordedNhlWarGoals, recordedWarRow } from "./nhl-recorded-war";
+import { bundledTalent, parseNightlyTalent } from "./nhl-current-talent";
+import {
+  currentRecordedWar,
+  recordedContractSeasons,
+  recordedNhlWarGoals,
+  recordedWarRow,
+} from "./nhl-recorded-war";
 import { nhlWar, NHL_GOALS_PER_WIN } from "./nhl-war";
 
 function rows(file: string) {
@@ -69,4 +75,59 @@ void test("current, unsupported, missing and unqualified observations keep their
     goalsAboveReplacement: 10,
   };
   assert.equal(recordedWarRow(row), row);
+});
+
+void test("current player and contract WAR use one live baseline without altering projections", () => {
+  const snapshot = bundledTalent;
+  const before = JSON.stringify(snapshot.rows);
+  const players = currentRecordedWar(snapshot);
+  const updated = currentRecordedWar({
+    ...snapshot,
+    goalieSavingPer60: snapshot.goalieSavingPer60 + 0.1,
+  });
+  const factors = {
+    F: 1.1044949488687674,
+    D: 1.2666338651972735,
+    G: 0.9651258695994736,
+  };
+  for (const [i, row] of players.entries()) {
+    const raw = snapshot.rows[i]!.goalsAboveReplacement;
+    const hours = row.position === "G" ? row.minutes / 60 : 0;
+    const expected =
+      0.2 * raw +
+      0.8 *
+        factors[row.position] *
+        (raw + (0.12072193516847736 - snapshot.goalieSavingPer60) * hours);
+    assert.ok(Math.abs(row.goalsAboveReplacement! - expected) < 1e-10);
+    assert.ok(
+      Math.abs(
+        updated[i]!.goalsAboveReplacement! -
+          expected +
+          0.08 * factors.G * hours,
+      ) < 1e-10,
+    );
+  }
+  const goalie = players.find((r) => r.position === "G")!;
+  const contract = { playerId: "canonical", nhlPlayerId: goalie.nhlPlayerId };
+  const [population] = recordedContractSeasons(
+    [
+      {
+        seasonStartYear: 2026,
+        currentSeasonStartYear: 2026,
+        populationComplete: false,
+        teamGames: null,
+        observations: [],
+      },
+    ],
+    [contract, contract],
+    snapshot,
+  );
+  assert.deepEqual(population?.observations, [
+    { ...goalie, playerId: "canonical" },
+  ]);
+  assert.equal(JSON.stringify(snapshot.rows), before);
+  assert.equal(
+    parseNightlyTalent({ ...snapshot, goalieSavingPer60: undefined }),
+    undefined,
+  );
 });

@@ -1,6 +1,13 @@
 {
   "version": "nhl-war-v2.2",
   "strength": 0.8,
+  "current": {
+    "seasonStartYear": 2026,
+    "reservePer60": 0.12072193516847736,
+    "F": 1.1044949488687674,
+    "D": 1.2666338651972735,
+    "G": 0.9651258695994736
+  },
   "seasons": [
     {
       "seasonStartYear": 2008,

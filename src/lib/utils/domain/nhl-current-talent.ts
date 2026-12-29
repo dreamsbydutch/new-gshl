@@ -17,6 +17,7 @@ export function parseNightlyTalent(input: unknown) {
   const s = input as typeof reviewed;
   if (
     s?.seasonStartYear !== reviewed.seasonStartYear ||
+    !Number.isFinite(s.goalieSavingPer60) ||
     s.modelVersion !== reviewed.modelVersion ||
     typeof s.through !== "string" ||
     !/^\d{4}-\d\d-\d\d$/.test(s.through) ||
@@ -31,6 +32,10 @@ export function parseNightlyTalent(input: unknown) {
     !s.rows.every(
       (r) =>
         r &&
+        typeof r.name === "string" &&
+        r.name.trim() &&
+        typeof r.team === "string" &&
+        r.team.trim() &&
         Number.isSafeInteger(r.nhlPlayerId) &&
         r.nhlPlayerId > 0 &&
         ["F", "D", "G"].includes(r.position) &&

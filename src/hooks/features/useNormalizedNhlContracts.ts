@@ -1,5 +1,6 @@
 "use client";
-import { recordedWarRow } from "../../lib/utils/domain/nhl-recorded-war";
+import { useNightlyTalent } from "../main/useNightlyTalent";
+import { recordedContractSeasons } from "../../lib/utils/domain/nhl-recorded-war";
 
 import { useMemo, useState } from "react";
 import { useNhlContractAnalytics } from "../main/useNhlContractAnalytics";
@@ -21,6 +22,7 @@ export function useNormalizedNhlContracts() {
   const data = useNhlContractAnalytics();
   const talent = useNhlContractTalent();
   const [sortBy, setSortBy] = useState<NhlContractSort>("salary");
+  const snapshot = useNightlyTalent();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -45,14 +47,17 @@ export function useNormalizedNhlContracts() {
       forecastReference.cutoffYear;
     return buildNhlContractTalentViews(
       data.contracts,
-      talent.populations.map((p) => ({
-        ...p,
-        observations: p.observations.map(recordedWarRow),
-      })),
+      recordedContractSeasons(talent.populations, data.contracts, snapshot),
       forecastReference,
       current,
     );
-  }, [data.contracts, talent.isLoading, talent.error, talent.populations]);
+  }, [
+    snapshot,
+    data.contracts,
+    talent.isLoading,
+    talent.error,
+    talent.populations,
+  ]);
   const ranked = useMemo(
     () =>
       salaryRanked

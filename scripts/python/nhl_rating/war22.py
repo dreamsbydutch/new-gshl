@@ -246,6 +246,11 @@ def build(root, folder):
         pd.concat(players, ignore_index=True),
         pd.concat(clubs, ignore_index=True),
         pd.DataFrame(audit),
+        dict(
+            seasonStartYear=2026,
+            reservePer60=reserve_gap(reserves, gap),
+            **dict(zip("FDG", weights(history))),
+        ),
     )
 
 
@@ -402,13 +407,14 @@ def summarize(players, clubs, arms=ARMS):
 
 if __name__ == "__main__":
     root, folder, dest = map(Path, sys.argv[1:])
-    players, clubs, audit = build(root, folder)
+    players, clubs, audit, current = build(root, folder)
     if len(audit) != 18 or not np.isfinite(players[ARMS].to_numpy()).all():
         raise ValueError("Incomplete replay")
     results = summarize(players, clubs)
     calibration = {
         "version": "nhl-war-v2.2",
         "strength": 0.8,
+        "current": current,
         "seasons": [
             dict(
                 seasonStartYear=int(r.year) - 1,

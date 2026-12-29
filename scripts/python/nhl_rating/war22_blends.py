@@ -64,7 +64,7 @@ def diagnostic(clubs, annual):
 
 
 def replay(root, folder):
-    players, clubs, audit = build(root, folder)
+    players, clubs, audit, _ = build(root, folder)
     if len(audit) != 18:
         raise ValueError("Incomplete archive")
     p, c = blend(players), blend(clubs)

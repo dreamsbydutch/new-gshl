@@ -2,12 +2,19 @@
 
 ## Unit conversion
 
-Recorded WAR for 2008-09 through 2025-26 uses the [80% WAR 2.2 blend](war22/blends/README.md).
+Recorded WAR for 2008-09 through 2026-27 uses the [80% WAR 2.2 blend](war22/blends/README.md).
 Each annual entry in nhl-war22.json is keyed by season start. For goalies
 add the reserve minus original gap times hours played to raw GAR. For all
 positions multiply that adjusted value by the position coefficient. Blend
 80% of this result with 20% of raw GAR. The first three seasons are unchanged
 during model warmup. Seasons outside the calibration keep raw GAR.
+
+For 2026-27 the position coefficients and reserve reference are frozen
+from completed seasons. The nightly export divides the ranked goalies'
+total saving component by their total official hours at the same cutoff.
+This rate replaces the original gap in the formula above. The player
+leaderboard and contract views use that snapshot together. The partial
+season has no final team game count, so WAR/82 remains blank.
 
 The app applies this calculation to recorded player, team, contract and
 last-season comparisons before ranking or aggregation. Source ratings in

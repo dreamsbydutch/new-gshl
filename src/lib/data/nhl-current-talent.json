@@ -1,11 +1,14 @@
 {
   "seasonStartYear": 2026,
   "through": "2026-12-28",
+  "goalieSavingPer60": 0.3816882252060526,
   "modelVersion": "nhl-hockey-overall-reviewed-v1",
   "sourceFetchedAt": 1798563449501,
   "sourceHash": "853cf28f4a7d3a86b18690b4d3fe0a128260ddb0ef6817a4037ee0086a16ae13",
   "rows": [
     {
+      "name": "Brent Burns",
+      "team": "COL",
       "nhlPlayerId": 8470613,
       "position": "D",
       "games": 37,
@@ -13,6 +16,8 @@
       "goalsAboveReplacement": -4.594325598075085
     },
     {
+      "name": "Corey Perry",
+      "team": "LAK",
       "nhlPlayerId": 8470621,
       "position": "F",
       "games": 27,
@@ -20,6 +25,8 @@
       "goalsAboveReplacement": 0.08442289950736685
     },
     {
+      "name": "Alex Ovechkin",
+      "team": "WSH",
       "nhlPlayerId": 8471214,
       "position": "F",
       "games": 36,
@@ -27,6 +34,8 @@
       "goalsAboveReplacement": -2.1552994709384325
     },
     {
+      "name": "Evgeni Malkin",
+      "team": "PIT",
       "nhlPlayerId": 8471215,
       "position": "F",
       "games": 31,
@@ -34,6 +43,8 @@
       "goalsAboveReplacement": 4.886212670261326
     },
     {
+      "name": "Sidney Crosby",
+      "team": "PIT",
       "nhlPlayerId": 8471675,
       "position": "F",
       "games": 38,
@@ -41,6 +52,8 @@
       "goalsAboveReplacement": 2.519037181385236
     },
     {
+      "name": "Kris Letang",
+      "team": "PIT",
       "nhlPlayerId": 8471724,
       "position": "D",
       "games": 38,
@@ -48,6 +61,8 @@
       "goalsAboveReplacement": -0.08912746421554174
     },
     {
+      "name": "Brad Marchand",
+      "team": "FLA",
       "nhlPlayerId": 8473419,
       "position": "F",
       "games": 17,
@@ -55,6 +70,8 @@
       "goalsAboveReplacement": -0.4610613671584899
     },
     {
+      "name": "Nick Foligno",
+      "team": "MIN",
       "nhlPlayerId": 8473422,
       "position": "F",
       "games": 25,
@@ -62,6 +79,8 @@
       "goalsAboveReplacement": 1.869520482262802
     },
     {
+      "name": "Claude Giroux",
+      "team": "OTT",
       "nhlPlayerId": 8473512,
       "position": "F",
       "games": 39,
@@ -69,6 +88,8 @@
       "goalsAboveReplacement": 6.370188725064843
     },
     {
+      "name": "Jordan Staal",
+      "team": "CAR",
       "nhlPlayerId": 8473533,
       "position": "F",
       "games": 24,
@@ -76,6 +97,8 @@
       "goalsAboveReplacement": -0.47874284280469986
     },
     {
+      "name": "Semyon Varlamov",
+      "team": "NYI",
       "nhlPlayerId": 8473575,
       "position": "G",
       "games": 16,
@@ -83,6 +106,8 @@
       "goalsAboveReplacement": 10.558538226295253
     },
     {
+      "name": "Alex Killorn",
+      "team": "ANA",
       "nhlPlayerId": 8473986,
       "position": "F",
       "games": 40,
@@ -90,6 +115,8 @@
       "goalsAboveReplacement": 2.286853648010177
     },
     {
+      "name": "Jamie Benn",
+      "team": "DAL",
       "nhlPlayerId": 8473994,
       "position": "F",
       "games": 37,
@@ -97,6 +124,8 @@
       "goalsAboveReplacement": 5.856188213117842
     },
     {
+      "name": "Ian Cole",
+      "team": "CHI",
       "nhlPlayerId": 8474013,
       "position": "D",
       "games": 37,
@@ -104,6 +133,8 @@
       "goalsAboveReplacement": 2.0907378393935963
     },
     {
+      "name": "David Perron",
+      "team": "DAL",
       "nhlPlayerId": 8474102,
       "position": "F",
       "games": 21,
@@ -111,6 +142,8 @@
       "goalsAboveReplacement": -1.1115535155951473
     },
     {
+      "name": "Patrick Kane",
+      "team": "CHI",
       "nhlPlayerId": 8474141,
       "position": "F",
       "games": 23,
@@ -118,6 +151,8 @@
       "goalsAboveReplacement": -4.327043177222201
     },
     {
+      "name": "Mikael Backlund",
+      "team": "CGY",
       "nhlPlayerId": 8474150,
       "position": "F",
       "games": 37,
@@ -125,6 +160,8 @@
       "goalsAboveReplacement": -0.4910389909320006
     },
     {
+      "name": "Ryan McDonagh",
+      "team": "TBL",
       "nhlPlayerId": 8474151,
       "position": "D",
       "games": 39,
@@ -132,6 +169,8 @@
       "goalsAboveReplacement": 0.6666378197400578
     },
     {
+      "name": "Lars Eller",
+      "team": "FLA",
       "nhlPlayerId": 8474189,
       "position": "F",
       "games": 37,
@@ -139,6 +178,8 @@
       "goalsAboveReplacement": 0.4908718612275429
     },
     {
+      "name": "Drew Doughty",
+      "team": "LAK",
       "nhlPlayerId": 8474563,
       "position": "D",
       "games": 36,
@@ -146,6 +187,8 @@
       "goalsAboveReplacement": -1.926283177431717
     },
     {
+      "name": "Steven Stamkos",
+      "team": "NSH",
       "nhlPlayerId": 8474564,
       "position": "F",
       "games": 39,
@@ -153,6 +196,8 @@
       "goalsAboveReplacement": 9.20889591547453
     },
     {
+      "name": "Zach Bogosian",
+      "team": "MIN",
       "nhlPlayerId": 8474567,
       "position": "D",
       "games": 39,
@@ -160,6 +205,8 @@
       "goalsAboveReplacement": 2.930292206109322
     },
     {
+      "name": "Luke Schenn",
+      "team": "VAN",
       "nhlPlayerId": 8474568,
       "position": "D",
       "games": 29,
@@ -167,6 +214,8 @@
       "goalsAboveReplacement": -0.7370410406765027
     },
     {
+      "name": "Tyler Myers",
+      "team": "DAL",
       "nhlPlayerId": 8474574,
       "position": "D",
       "games": 30,
@@ -174,6 +223,8 @@
       "goalsAboveReplacement": -2.002594134490051
     },
     {
+      "name": "Erik Karlsson",
+      "team": "PIT",
       "nhlPlayerId": 8474578,
       "position": "D",
       "games": 38,
@@ -181,6 +232,8 @@
       "goalsAboveReplacement": -4.993731490837043
     },
     {
+      "name": "Jordan Eberle",
+      "team": "SEA",
       "nhlPlayerId": 8474586,
       "position": "F",
       "games": 36,
@@ -188,6 +241,8 @@
       "goalsAboveReplacement": 6.094951308746847
     },
     {
+      "name": "John Carlson",
+      "team": "TBL",
       "nhlPlayerId": 8474590,
       "position": "D",
       "games": 39,
@@ -195,6 +250,8 @@
       "goalsAboveReplacement": 3.2008797864754213
     },
     {
+      "name": "Jacob Markstrom",
+      "team": "FLA",
       "nhlPlayerId": 8474593,
       "position": "G",
       "games": 24,
@@ -202,6 +259,8 @@
       "goalsAboveReplacement": 13.230769507944348
     },
     {
+      "name": "Jake Allen",
+      "team": "NJD",
       "nhlPlayerId": 8474596,
       "position": "G",
       "games": 15,
@@ -209,6 +268,8 @@
       "goalsAboveReplacement": -4.2051403801279985
     },
     {
+      "name": "Roman Josi",
+      "team": "NSH",
       "nhlPlayerId": 8474600,
       "position": "D",
       "games": 39,
@@ -216,6 +277,8 @@
       "goalsAboveReplacement": 4.187237715421526
     },
     {
+      "name": "Jared Spurgeon",
+      "team": "MIN",
       "nhlPlayerId": 8474716,
       "position": "D",
       "games": 32,
@@ -223,6 +286,8 @@
       "goalsAboveReplacement": 1.8852137711390986
     },
     {
+      "name": "Kyle Palmieri",
+      "team": "NYI",
       "nhlPlayerId": 8475151,
       "position": "F",
       "games": 23,
@@ -230,6 +295,8 @@
       "goalsAboveReplacement": 0.012047484302404154
     },
     {
+      "name": "Ryan O'Reilly",
+      "team": "NSH",
       "nhlPlayerId": 8475158,
       "position": "F",
       "games": 39,
@@ -237,6 +304,8 @@
       "goalsAboveReplacement": 6.959970378321459
     },
     {
+      "name": "John Tavares",
+      "team": "TOR",
       "nhlPlayerId": 8475166,
       "position": "F",
       "games": 30,
@@ -244,6 +313,8 @@
       "goalsAboveReplacement": -0.8801929387592061
     },
     {
+      "name": "Victor Hedman",
+      "team": "TBL",
       "nhlPlayerId": 8475167,
       "position": "D",
       "games": 34,
@@ -251,6 +322,8 @@
       "goalsAboveReplacement": 3.7790162220395223
     },
     {
+      "name": "Brayden Schenn",
+      "team": "NYI",
       "nhlPlayerId": 8475170,
       "position": "F",
       "games": 39,
@@ -258,6 +331,8 @@
       "goalsAboveReplacement": -1.7481147196574836
     },
     {
+      "name": "Oliver Ekman-Larsson",
+      "team": "TOR",
       "nhlPlayerId": 8475171,
       "position": "D",
       "games": 35,
@@ -265,6 +340,8 @@
       "goalsAboveReplacement": -2.701386794655736
     },
     {
+      "name": "Nazem Kadri",
+      "team": "COL",
       "nhlPlayerId": 8475172,
       "position": "F",
       "games": 37,
@@ -272,6 +349,8 @@
       "goalsAboveReplacement": 3.596919577406075
     },
     {
+      "name": "Dmitry Kulikov",
+      "team": "FLA",
       "nhlPlayerId": 8475179,
       "position": "D",
       "games": 38,
@@ -279,6 +358,8 @@
       "goalsAboveReplacement": -3.078601620514077
     },
     {
+      "name": "Chris Kreider",
+      "team": "MTL",
       "nhlPlayerId": 8475184,
       "position": "F",
       "games": 22,
@@ -286,6 +367,8 @@
       "goalsAboveReplacement": -1.0942524845138053
     },
     {
+      "name": "Brayden McNabb",
+      "team": "VGK",
       "nhlPlayerId": 8475188,
       "position": "D",
       "games": 40,
@@ -293,6 +376,8 @@
       "goalsAboveReplacement": 0.6416633007355781
     },
     {
+      "name": "Dmitry Orlov",
+      "team": "SJS",
       "nhlPlayerId": 8475200,
       "position": "D",
       "games": 42,
@@ -300,6 +385,8 @@
       "goalsAboveReplacement": -0.08584471428762247
     },
     {
+      "name": "Brian Dumoulin",
+      "team": "LAK",
       "nhlPlayerId": 8475208,
       "position": "D",
       "games": 37,
@@ -307,6 +394,8 @@
       "goalsAboveReplacement": 1.0920011645165997
     },
     {
+      "name": "Mattias Ekholm",
+      "team": "EDM",
       "nhlPlayerId": 8475218,
       "position": "D",
       "games": 39,
@@ -314,6 +403,8 @@
       "goalsAboveReplacement": -0.4375439426836105
     },
     {
+      "name": "Marcus Foligno",
+      "team": "MIN",
       "nhlPlayerId": 8475220,
       "position": "F",
       "games": 27,
@@ -321,6 +412,8 @@
       "goalsAboveReplacement": 1.3893493596570576
     },
     {
+      "name": "Casey Cizikas",
+      "team": "NYI",
       "nhlPlayerId": 8475231,
       "position": "F",
       "games": 39,
@@ -328,6 +421,8 @@
       "goalsAboveReplacement": 1.0742786913277258
     },
     {
+      "name": "Ben Chiarot",
+      "team": "DET",
       "nhlPlayerId": 8475279,
       "position": "D",
       "games": 36,
@@ -335,6 +430,8 @@
       "goalsAboveReplacement": -3.0282586794452384
     },
     {
+      "name": "Erik Haula",
+      "team": "LAK",
       "nhlPlayerId": 8475287,
       "position": "F",
       "games": 37,
@@ -342,6 +439,8 @@
       "goalsAboveReplacement": 0.43328359162350083
     },
     {
+      "name": "Darcy Kuemper",
+      "team": "LAK",
       "nhlPlayerId": 8475311,
       "position": "G",
       "games": 21,
@@ -349,6 +448,8 @@
       "goalsAboveReplacement": -0.6622285768921673
     },
     {
+      "name": "Anders Lee",
+      "team": "UTA",
       "nhlPlayerId": 8475314,
       "position": "F",
       "games": 40,
@@ -356,6 +457,8 @@
       "goalsAboveReplacement": -0.33874090519363464
     },
     {
+      "name": "Nic Dowd",
+      "team": "VGK",
       "nhlPlayerId": 8475343,
       "position": "F",
       "games": 39,
@@ -363,6 +466,8 @@
       "goalsAboveReplacement": -2.264259447548075
     },
     {
+      "name": "Brenden Dillon",
+      "team": "NJD",
       "nhlPlayerId": 8475455,
       "position": "D",
       "games": 27,
@@ -370,6 +475,8 @@
       "goalsAboveReplacement": -0.7991426319856694
     },
     {
+      "name": "Radko Gudas",
+      "team": "FLA",
       "nhlPlayerId": 8475462,
       "position": "D",
       "games": 22,
@@ -377,6 +484,8 @@
       "goalsAboveReplacement": -2.418872750116166
     },
     {
+      "name": "Cam Talbot",
+      "team": "CBJ",
       "nhlPlayerId": 8475660,
       "position": "G",
       "games": 21,
@@ -384,6 +493,8 @@
       "goalsAboveReplacement": 6.537330859015697
     },
     {
+      "name": "Sergei Bobrovsky",
+      "team": "TOR",
       "nhlPlayerId": 8475683,
       "position": "G",
       "games": 20,
@@ -391,6 +502,8 @@
       "goalsAboveReplacement": 0.6542433850369396
     },
     {
+      "name": "Chris Tanev",
+      "team": "TOR",
       "nhlPlayerId": 8475690,
       "position": "D",
       "games": 17,
@@ -398,6 +511,8 @@
       "goalsAboveReplacement": 0.4604826945307111
     },
     {
+      "name": "Mats Zuccarello",
+      "team": "LAK",
       "nhlPlayerId": 8475692,
       "position": "F",
       "games": 28,
@@ -405,6 +520,8 @@
       "goalsAboveReplacement": 3.0452266776228165
     },
     {
+      "name": "Jason Zucker",
+      "team": "BUF",
       "nhlPlayerId": 8475722,
       "position": "F",
       "games": 26,
@@ -412,6 +529,8 @@
       "goalsAboveReplacement": -1.1662973949158852
     },
     {
+      "name": "Tyler Toffoli",
+      "team": "SJS",
       "nhlPlayerId": 8475726,
       "position": "F",
       "games": 41,
@@ -419,6 +538,8 @@
       "goalsAboveReplacement": 9.421776727654956
     },
     {
+      "name": "Charlie Coyle",
+      "team": "CBJ",
       "nhlPlayerId": 8475745,
       "position": "F",
       "games": 38,
@@ -426,6 +547,8 @@
       "goalsAboveReplacement": 5.598787533582014
     },
     {
+      "name": "Justin Faulk",
+      "team": "DET",
       "nhlPlayerId": 8475753,
       "position": "D",
       "games": 39,
@@ -433,6 +556,8 @@
       "goalsAboveReplacement": 1.6059187501174539
     },
     {
+      "name": "Brock Nelson",
+      "team": "COL",
       "nhlPlayerId": 8475754,
       "position": "F",
       "games": 37,
@@ -440,6 +565,8 @@
       "goalsAboveReplacement": 9.58415999860199
     },
     {
+      "name": "Cam Fowler",
+      "team": "STL",
       "nhlPlayerId": 8475764,
       "position": "D",
       "games": 40,
@@ -447,6 +574,8 @@
       "goalsAboveReplacement": -1.9971631023428036
     },
     {
+      "name": "Jaden Schwartz",
+      "team": "COL",
       "nhlPlayerId": 8475768,
       "position": "F",
       "games": 37,
@@ -454,6 +583,8 @@
       "goalsAboveReplacement": 6.064578849709028
     },
     {
+      "name": "Zach Hyman",
+      "team": "EDM",
       "nhlPlayerId": 8475786,
       "position": "F",
       "games": 14,
@@ -461,6 +592,8 @@
       "goalsAboveReplacement": -0.42249531189924017
     },
     {
+      "name": "Erik Gudbranson",
+      "team": "CBJ",
       "nhlPlayerId": 8475790,
       "position": "D",
       "games": 26,
@@ -468,6 +601,8 @@
       "goalsAboveReplacement": -1.7434687181005524
     },
     {
+      "name": "Taylor Hall",
+      "team": "CAR",
       "nhlPlayerId": 8475791,
       "position": "F",
       "games": 29,
@@ -475,6 +610,8 @@
       "goalsAboveReplacement": 0.6288158214394317
     },
     {
+      "name": "Tyler Seguin",
+      "team": "DAL",
       "nhlPlayerId": 8475794,
       "position": "F",
       "games": 33,
@@ -482,6 +619,8 @@
       "goalsAboveReplacement": -2.1660237649443923
     },
     {
+      "name": "Mikael Granlund",
+      "team": "ANA",
       "nhlPlayerId": 8475798,
       "position": "F",
       "games": 39,
@@ -489,6 +628,8 @@
       "goalsAboveReplacement": 4.197698184494305
     },
     {
+      "name": "Scott Wedgewood",
+      "team": "COL",
       "nhlPlayerId": 8475809,
       "position": "G",
       "games": 13,
@@ -496,6 +637,8 @@
       "goalsAboveReplacement": -1.5644914722940324
     },
     {
+      "name": "Bryan Rust",
+      "team": "PIT",
       "nhlPlayerId": 8475810,
       "position": "F",
       "games": 19,
@@ -503,6 +646,8 @@
       "goalsAboveReplacement": -1.9953252083689517
     },
     {
+      "name": "Philipp Grubauer",
+      "team": "SEA",
       "nhlPlayerId": 8475831,
       "position": "G",
       "games": 20,
@@ -510,6 +655,8 @@
       "goalsAboveReplacement": 3.462904531811273
     },
     {
+      "name": "Sam Carrick",
+      "team": "BUF",
       "nhlPlayerId": 8475842,
       "position": "F",
       "games": 28,
@@ -517,6 +664,8 @@
       "goalsAboveReplacement": -0.9572843888717656
     },
     {
+      "name": "Brendan Gallagher",
+      "team": "VAN",
       "nhlPlayerId": 8475848,
       "position": "F",
       "games": 27,
@@ -524,6 +673,8 @@
       "goalsAboveReplacement": -1.2452131437486564
     },
     {
+      "name": "Mark Stone",
+      "team": "VGK",
       "nhlPlayerId": 8475913,
       "position": "F",
       "games": 36,
@@ -531,6 +682,8 @@
       "goalsAboveReplacement": 3.6328980132957893
     },
     {
+      "name": "Colin Blackwell",
+      "team": "DAL",
       "nhlPlayerId": 8476278,
       "position": "F",
       "games": 22,
@@ -538,6 +691,8 @@
       "goalsAboveReplacement": 0.6255447864765096
     },
     {
+      "name": "Ondrej Palat",
+      "team": "NYI",
       "nhlPlayerId": 8476292,
       "position": "F",
       "games": 39,
@@ -545,6 +700,8 @@
       "goalsAboveReplacement": 5.236550941943037
     },
     {
+      "name": "Laurent Brossoit",
+      "team": "ANA",
       "nhlPlayerId": 8476316,
       "position": "G",
       "games": 8,
@@ -552,6 +709,8 @@
       "goalsAboveReplacement": 0.558801952924546
     },
     {
+      "name": "Dylan DeMelo",
+      "team": "WPG",
       "nhlPlayerId": 8476331,
       "position": "D",
       "games": 21,
@@ -559,6 +718,8 @@
       "goalsAboveReplacement": -0.8483300866043222
     },
     {
+      "name": "Anton Forsberg",
+      "team": "LAK",
       "nhlPlayerId": 8476341,
       "position": "G",
       "games": 17,
@@ -566,6 +727,8 @@
       "goalsAboveReplacement": 8.39120698628015
     },
     {
+      "name": "Nick Seeler",
+      "team": "PHI",
       "nhlPlayerId": 8476372,
       "position": "D",
       "games": 37,
@@ -573,6 +736,8 @@
       "goalsAboveReplacement": -2.088656723855712
     },
     {
+      "name": "Sean Kuraly",
+      "team": "BOS",
       "nhlPlayerId": 8476374,
       "position": "F",
       "games": 21,
@@ -580,6 +745,8 @@
       "goalsAboveReplacement": 2.2338824724148996
     },
     {
+      "name": "Vincent Trocheck",
+      "team": "UTA",
       "nhlPlayerId": 8476389,
       "position": "F",
       "games": 40,
@@ -587,6 +754,8 @@
       "goalsAboveReplacement": 6.453234945425035
     },
     {
+      "name": "Adam Lowry",
+      "team": "WPG",
       "nhlPlayerId": 8476392,
       "position": "F",
       "games": 41,
@@ -594,6 +763,8 @@
       "goalsAboveReplacement": 5.992412136714693
     },
     {
+      "name": "Nick Cousins",
+      "team": "OTT",
       "nhlPlayerId": 8476393,
       "position": "F",
       "games": 35,
@@ -601,6 +772,8 @@
       "goalsAboveReplacement": 1.5230236515147788
     },
     {
+      "name": "Blake Coleman",
+      "team": "MIN",
       "nhlPlayerId": 8476399,
       "position": "F",
       "games": 41,
@@ -608,6 +781,8 @@
       "goalsAboveReplacement": 5.621582750041688
     },
     {
+      "name": "Jordan Binnington",
+      "team": "STL",
       "nhlPlayerId": 8476412,
       "position": "G",
       "games": 12,
@@ -615,6 +790,8 @@
       "goalsAboveReplacement": -13.695814817342974
     },
     {
+      "name": "Jean-Gabriel Pageau",
+      "team": "NYI",
       "nhlPlayerId": 8476419,
       "position": "F",
       "games": 36,
@@ -622,6 +799,8 @@
       "goalsAboveReplacement": -1.2031179668495104
     },
     {
+      "name": "Mike Reilly",
+      "team": "CAR,COL",
       "nhlPlayerId": 8476422,
       "position": "D",
       "games": 17,
@@ -629,6 +808,8 @@
       "goalsAboveReplacement": -0.3776672155555268
     },
     {
+      "name": "Scott Mayfield",
+      "team": "NYI",
       "nhlPlayerId": 8476429,
       "position": "D",
       "games": 17,
@@ -636,6 +817,8 @@
       "goalsAboveReplacement": 0.0028274039525060246
     },
     {
+      "name": "Boone Jenner",
+      "team": "WSH",
       "nhlPlayerId": 8476432,
       "position": "F",
       "games": 31,
@@ -643,6 +826,8 @@
       "goalsAboveReplacement": 10.915374190512631
     },
     {
+      "name": "John Gibson",
+      "team": "DET",
       "nhlPlayerId": 8476434,
       "position": "G",
       "games": 19,
@@ -650,6 +835,8 @@
       "goalsAboveReplacement": -6.744441528451506
     },
     {
+      "name": "Joel Edmundson",
+      "team": "LAK",
       "nhlPlayerId": 8476441,
       "position": "D",
       "games": 37,
@@ -657,6 +844,8 @@
       "goalsAboveReplacement": -0.26958970612956507
     },
     {
+      "name": "William Karlsson",
+      "team": "VGK",
       "nhlPlayerId": 8476448,
       "position": "F",
       "games": 40,
@@ -664,6 +853,8 @@
       "goalsAboveReplacement": 4.123170336099191
     },
     {
+      "name": "Nikita Kucherov",
+      "team": "TBL",
       "nhlPlayerId": 8476453,
       "position": "F",
       "games": 32,
@@ -671,6 +862,8 @@
       "goalsAboveReplacement": 8.236217098544802
     },
     {
+      "name": "Ryan Nugent-Hopkins",
+      "team": "EDM",
       "nhlPlayerId": 8476454,
       "position": "F",
       "games": 27,
@@ -678,6 +871,8 @@
       "goalsAboveReplacement": -0.025093381717723684
     },
     {
+      "name": "Gabriel Landeskog",
+      "team": "COL",
       "nhlPlayerId": 8476455,
       "position": "F",
       "games": 37,
@@ -685,6 +880,8 @@
       "goalsAboveReplacement": 3.787553464113607
     },
     {
+      "name": "Adam Larsson",
+      "team": "SEA",
       "nhlPlayerId": 8476457,
       "position": "D",
       "games": 36,
@@ -692,6 +889,8 @@
       "goalsAboveReplacement": -2.359891312597004
     },
     {
+      "name": "Ryan Strome",
+      "team": "CGY",
       "nhlPlayerId": 8476458,
       "position": "F",
       "games": 39,
@@ -699,6 +898,8 @@
       "goalsAboveReplacement": -0.8696178961474924
     },
     {
+      "name": "Mika Zibanejad",
+      "team": "NYR",
       "nhlPlayerId": 8476459,
       "position": "F",
       "games": 38,
@@ -706,6 +907,8 @@
       "goalsAboveReplacement": 4.919032342596488
     },
     {
+      "name": "Mark Scheifele",
+      "team": "WPG",
       "nhlPlayerId": 8476460,
       "position": "F",
       "games": 41,
@@ -713,6 +916,8 @@
       "goalsAboveReplacement": 5.760796077921144
     },
     {
+      "name": "Sean Couturier",
+      "team": "PHI",
       "nhlPlayerId": 8476461,
       "position": "F",
       "games": 40,
@@ -720,6 +925,8 @@
       "goalsAboveReplacement": 1.7046121975147384
     },
     {
+      "name": "Dougie Hamilton",
+      "team": "NJD",
       "nhlPlayerId": 8476462,
       "position": "D",
       "games": 40,
@@ -727,6 +934,8 @@
       "goalsAboveReplacement": 1.1065729772131314
     },
     {
+      "name": "Jonas Brodin",
+      "team": "MIN",
       "nhlPlayerId": 8476463,
       "position": "D",
       "games": 39,
@@ -734,6 +943,8 @@
       "goalsAboveReplacement": -0.3353576231538983
     },
     {
+      "name": "Jamie Oleksiak",
+      "team": "VAN",
       "nhlPlayerId": 8476467,
       "position": "D",
       "games": 39,
@@ -741,6 +952,8 @@
       "goalsAboveReplacement": -2.966255193958788
     },
     {
+      "name": "J.T. Miller",
+      "team": "NYR",
       "nhlPlayerId": 8476468,
       "position": "F",
       "games": 39,
@@ -748,6 +961,8 @@
       "goalsAboveReplacement": 5.557584533060683
     },
     {
+      "name": "Joel Armia",
+      "team": "LAK",
       "nhlPlayerId": 8476469,
       "position": "F",
       "games": 37,
@@ -755,6 +970,8 @@
       "goalsAboveReplacement": 5.669604030422386
     },
     {
+      "name": "Connor Murphy",
+      "team": "EDM",
       "nhlPlayerId": 8476473,
       "position": "D",
       "games": 41,
@@ -762,6 +979,8 @@
       "goalsAboveReplacement": -5.526372642065713
     },
     {
+      "name": "Stefan Noesen",
+      "team": "NJD",
       "nhlPlayerId": 8476474,
       "position": "F",
       "games": 20,
@@ -769,6 +988,8 @@
       "goalsAboveReplacement": 1.7070591844408445
     },
     {
+      "name": "Phillip Danault",
+      "team": "MTL",
       "nhlPlayerId": 8476479,
       "position": "F",
       "games": 40,
@@ -776,6 +997,8 @@
       "goalsAboveReplacement": -0.2911981737085758
     },
     {
+      "name": "Rickard Rakell",
+      "team": "PIT",
       "nhlPlayerId": 8476483,
       "position": "F",
       "games": 34,
@@ -783,6 +1006,8 @@
       "goalsAboveReplacement": 1.7415444816982348
     },
     {
+      "name": "Jonathan Marchessault",
+      "team": "NSH",
       "nhlPlayerId": 8476539,
       "position": "F",
       "games": 32,
@@ -790,6 +1015,8 @@
       "goalsAboveReplacement": 0.7182021140223185
     },
     {
+      "name": "Barclay Goodrow",
+      "team": "SJS",
       "nhlPlayerId": 8476624,
       "position": "F",
       "games": 41,
@@ -797,6 +1024,8 @@
       "goalsAboveReplacement": -2.5233704438460713
     },
     {
+      "name": "Luke Glendening",
+      "team": "NYR,CHI",
       "nhlPlayerId": 8476822,
       "position": "F",
       "games": 17,
@@ -804,6 +1033,8 @@
       "goalsAboveReplacement": -0.8964734066147122
     },
     {
+      "name": "Yanni Gourde",
+      "team": "TBL",
       "nhlPlayerId": 8476826,
       "position": "F",
       "games": 17,
@@ -811,6 +1042,8 @@
       "goalsAboveReplacement": 0.6414112825730115
     },
     {
+      "name": "Morgan Rielly",
+      "team": "TOR",
       "nhlPlayerId": 8476853,
       "position": "D",
       "games": 36,
@@ -818,6 +1051,8 @@
       "goalsAboveReplacement": -2.282087445620036
     },
     {
+      "name": "Hampus Lindholm",
+      "team": "BOS",
       "nhlPlayerId": 8476854,
       "position": "D",
       "games": 31,
@@ -825,6 +1060,8 @@
       "goalsAboveReplacement": 6.07379166409531
     },
     {
+      "name": "Brady Skjei",
+      "team": "NSH",
       "nhlPlayerId": 8476869,
       "position": "D",
       "games": 39,
@@ -832,6 +1069,8 @@
       "goalsAboveReplacement": -1.5025273515927902
     },
     {
+      "name": "Scott Laughton",
+      "team": "LAK",
       "nhlPlayerId": 8476872,
       "position": "F",
       "games": 34,
@@ -839,6 +1078,8 @@
       "goalsAboveReplacement": -3.083460297877674
     },
     {
+      "name": "Mark Jankowski",
+      "team": "CAR",
       "nhlPlayerId": 8476873,
       "position": "F",
       "games": 34,
@@ -846,6 +1087,8 @@
       "goalsAboveReplacement": 4.819859726707589
     },
     {
+      "name": "Olli Maatta",
+      "team": "MIN",
       "nhlPlayerId": 8476874,
       "position": "D",
       "games": 25,
@@ -853,6 +1096,8 @@
       "goalsAboveReplacement": -0.4359213496973922
     },
     {
+      "name": "Mike Matheson",
+      "team": "MTL",
       "nhlPlayerId": 8476875,
       "position": "D",
       "games": 17,
@@ -860,6 +1105,8 @@
       "goalsAboveReplacement": 1.4322826996224043
     },
     {
+      "name": "Zemgus Girgensons",
+      "team": "TBL",
       "nhlPlayerId": 8476878,
       "position": "F",
       "games": 34,
@@ -867,6 +1114,8 @@
       "goalsAboveReplacement": 1.4349427652839588
     },
     {
+      "name": "Cody Ceci",
+      "team": "LAK",
       "nhlPlayerId": 8476879,
       "position": "D",
       "games": 19,
@@ -874,6 +1123,8 @@
       "goalsAboveReplacement": -0.9186827948706534
     },
     {
+      "name": "Tom Wilson",
+      "team": "WSH",
       "nhlPlayerId": 8476880,
       "position": "F",
       "games": 36,
@@ -881,6 +1132,8 @@
       "goalsAboveReplacement": -2.7844002002814823
     },
     {
+      "name": "Tomas Hertl",
+      "team": "VGK",
       "nhlPlayerId": 8476881,
       "position": "F",
       "games": 40,
@@ -888,6 +1141,8 @@
       "goalsAboveReplacement": 1.920034952974445
     },
     {
+      "name": "Teuvo Teravainen",
+      "team": "CHI",
       "nhlPlayerId": 8476882,
       "position": "F",
       "games": 33,
@@ -895,6 +1150,8 @@
       "goalsAboveReplacement": 4.620005260096029
     },
     {
+      "name": "Andrei Vasilevskiy",
+      "team": "TBL",
       "nhlPlayerId": 8476883,
       "position": "G",
       "games": 28,
@@ -902,6 +1159,8 @@
       "goalsAboveReplacement": 15.790800304509059
     },
     {
+      "name": "Jacob Trouba",
+      "team": "SJS",
       "nhlPlayerId": 8476885,
       "position": "D",
       "games": 38,
@@ -909,6 +1168,8 @@
       "goalsAboveReplacement": -2.513255604387062
     },
     {
+      "name": "Filip Forsberg",
+      "team": "NSH",
       "nhlPlayerId": 8476887,
       "position": "F",
       "games": 39,
@@ -916,6 +1177,8 @@
       "goalsAboveReplacement": 6.255280108483168
     },
     {
+      "name": "Radek Faksa",
+      "team": "DAL",
       "nhlPlayerId": 8476889,
       "position": "F",
       "games": 23,
@@ -923,6 +1186,8 @@
       "goalsAboveReplacement": -0.7913906762055473
     },
     {
+      "name": "Colton Parayko",
+      "team": "STL",
       "nhlPlayerId": 8476892,
       "position": "D",
       "games": 38,
@@ -930,6 +1195,8 @@
       "goalsAboveReplacement": -0.3803754887676929
     },
     {
+      "name": "Esa Lindell",
+      "team": "DAL",
       "nhlPlayerId": 8476902,
       "position": "D",
       "games": 32,
@@ -937,6 +1204,8 @@
       "goalsAboveReplacement": 1.172101167662754
     },
     {
+      "name": "Chandler Stephenson",
+      "team": "SEA",
       "nhlPlayerId": 8476905,
       "position": "F",
       "games": 36,
@@ -944,6 +1213,8 @@
       "goalsAboveReplacement": 0.6885007793571642
     },
     {
+      "name": "Shayne Gostisbehere",
+      "team": "CAR",
       "nhlPlayerId": 8476906,
       "position": "D",
       "games": 38,
@@ -951,6 +1222,8 @@
       "goalsAboveReplacement": 6.957334819542998
     },
     {
+      "name": "Joonas Korpisalo",
+      "team": "NYR",
       "nhlPlayerId": 8476914,
       "position": "G",
       "games": 13,
@@ -958,6 +1231,8 @@
       "goalsAboveReplacement": 5.4711723579361164
     },
     {
+      "name": "Adam Pelech",
+      "team": "NYI",
       "nhlPlayerId": 8476917,
       "position": "D",
       "games": 39,
@@ -965,6 +1240,8 @@
       "goalsAboveReplacement": -5.22229020704877
     },
     {
+      "name": "Jordan Martinook",
+      "team": "CAR",
       "nhlPlayerId": 8476921,
       "position": "F",
       "games": 38,
@@ -972,6 +1249,8 @@
       "goalsAboveReplacement": 6.016689126554988
     },
     {
+      "name": "Damon Severson",
+      "team": "CBJ",
       "nhlPlayerId": 8476923,
       "position": "D",
       "games": 36,
@@ -979,6 +1258,8 @@
       "goalsAboveReplacement": 1.058940000159938
     },
     {
+      "name": "Colton Sissons",
+      "team": "TOR",
       "nhlPlayerId": 8476925,
       "position": "F",
       "games": 33,
@@ -986,6 +1267,8 @@
       "goalsAboveReplacement": 2.863898797489172
     },
     {
+      "name": "Teddy Blueger",
+      "team": "TOR",
       "nhlPlayerId": 8476927,
       "position": "F",
       "games": 40,
@@ -993,6 +1276,8 @@
       "goalsAboveReplacement": -0.15732938028519047
     },
     {
+      "name": "Jake McCabe",
+      "team": "TOR",
       "nhlPlayerId": 8476931,
       "position": "D",
       "games": 40,
@@ -1000,6 +1285,8 @@
       "goalsAboveReplacement": -2.512242714318717
     },
     {
+      "name": "Anthony Stolarz",
+      "team": "TOR",
       "nhlPlayerId": 8476932,
       "position": "G",
       "games": 20,
@@ -1007,6 +1294,8 @@
       "goalsAboveReplacement": 10.392216373776398
     },
     {
+      "name": "Connor Hellebuyck",
+      "team": "NJD",
       "nhlPlayerId": 8476945,
       "position": "G",
       "games": 22,
@@ -1014,6 +1303,8 @@
       "goalsAboveReplacement": 13.050389256494418
     },
     {
+      "name": "Jaccob Slavin",
+      "team": "CAR",
       "nhlPlayerId": 8476958,
       "position": "D",
       "games": 38,
@@ -1021,6 +1312,8 @@
       "goalsAboveReplacement": 0.7831192985624924
     },
     {
+      "name": "Brett Kulak",
+      "team": "COL",
       "nhlPlayerId": 8476967,
       "position": "D",
       "games": 37,
@@ -1028,6 +1321,8 @@
       "goalsAboveReplacement": 0.6301944587727155
     },
     {
+      "name": "Erik Gustafsson",
+      "team": "LAK",
       "nhlPlayerId": 8476979,
       "position": "D",
       "games": 24,
@@ -1035,6 +1330,8 @@
       "goalsAboveReplacement": 1.249648983399805
     },
     {
+      "name": "Josh Anderson",
+      "team": "MTL",
       "nhlPlayerId": 8476981,
       "position": "F",
       "games": 31,
@@ -1042,6 +1339,8 @@
       "goalsAboveReplacement": 1.4497615972398246
     },
     {
+      "name": "Linus Ullmark",
+      "team": "OTT",
       "nhlPlayerId": 8476999,
       "position": "G",
       "games": 24,
@@ -1049,6 +1348,8 @@
       "goalsAboveReplacement": 25.08700932068822
     },
     {
+      "name": "Connor Brown",
+      "team": "NJD",
       "nhlPlayerId": 8477015,
       "position": "F",
       "games": 32,
@@ -1056,6 +1357,8 @@
       "goalsAboveReplacement": 6.645011678067078
     },
     {
+      "name": "Ben Hutton",
+      "team": "NYI",
       "nhlPlayerId": 8477018,
       "position": "D",
       "games": 24,
@@ -1063,6 +1366,8 @@
       "goalsAboveReplacement": 0.9050865812471577
     },
     {
+      "name": "Alexander Kerfoot",
+      "team": "NSH",
       "nhlPlayerId": 8477021,
       "position": "F",
       "games": 39,
@@ -1070,6 +1375,8 @@
       "goalsAboveReplacement": 5.461060018981487
     },
     {
+      "name": "Scott Sabourin",
+      "team": "TBL",
       "nhlPlayerId": 8477149,
       "position": "F",
       "games": 23,
@@ -1077,6 +1384,8 @@
       "goalsAboveReplacement": 0.1910951534104404
     },
     {
+      "name": "Nate Schmidt",
+      "team": "UTA",
       "nhlPlayerId": 8477220,
       "position": "D",
       "games": 25,
@@ -1084,6 +1393,8 @@
       "goalsAboveReplacement": 3.607803630372798
     },
     {
+      "name": "Kyle Burroughs",
+      "team": "DAL",
       "nhlPlayerId": 8477335,
       "position": "D",
       "games": 17,
@@ -1091,6 +1402,8 @@
       "goalsAboveReplacement": -1.4054485835096595
     },
     {
+      "name": "MacKenzie Weegar",
+      "team": "UTA",
       "nhlPlayerId": 8477346,
       "position": "D",
       "games": 40,
@@ -1098,6 +1411,8 @@
       "goalsAboveReplacement": 3.5121425786265412
     },
     {
+      "name": "Connor Clifton",
+      "team": "BOS",
       "nhlPlayerId": 8477365,
       "position": "D",
       "games": 25,
@@ -1105,6 +1420,8 @@
       "goalsAboveReplacement": -1.861065531979929
     },
     {
+      "name": "Pavel Buchnevich",
+      "team": "STL",
       "nhlPlayerId": 8477402,
       "position": "F",
       "games": 35,
@@ -1112,6 +1429,8 @@
       "goalsAboveReplacement": 2.6369145352147223
     },
     {
+      "name": "Jake Guentzel",
+      "team": "TBL",
       "nhlPlayerId": 8477404,
       "position": "F",
       "games": 39,
@@ -1119,6 +1438,8 @@
       "goalsAboveReplacement": 9.76452551333857
     },
     {
+      "name": "Anthony Duclair",
+      "team": "NYI",
       "nhlPlayerId": 8477407,
       "position": "F",
       "games": 26,
@@ -1126,6 +1447,8 @@
       "goalsAboveReplacement": 2.645506018171697
     },
     {
+      "name": "Carter Verhaeghe",
+      "team": "FLA",
       "nhlPlayerId": 8477409,
       "position": "F",
       "games": 39,
@@ -1133,6 +1456,8 @@
       "goalsAboveReplacement": 8.921294633574043
     },
     {
+      "name": "Oliver Bjorkstrand",
+      "team": "NYR",
       "nhlPlayerId": 8477416,
       "position": "F",
       "games": 22,
@@ -1140,6 +1465,8 @@
       "goalsAboveReplacement": 5.303257156658452
     },
     {
+      "name": "Juuse Saros",
+      "team": "NSH",
       "nhlPlayerId": 8477424,
       "position": "G",
       "games": 29,
@@ -1147,6 +1474,8 @@
       "goalsAboveReplacement": 17.737277101790262
     },
     {
+      "name": "Nick Paul",
+      "team": "TOR",
       "nhlPlayerId": 8477426,
       "position": "F",
       "games": 40,
@@ -1154,6 +1483,8 @@
       "goalsAboveReplacement": -0.27390402153885324
     },
     {
+      "name": "Andrew Copp",
+      "team": "DET",
       "nhlPlayerId": 8477429,
       "position": "F",
       "games": 39,
@@ -1161,6 +1492,8 @@
       "goalsAboveReplacement": 0.8927667245830222
     },
     {
+      "name": "Andre Burakovsky",
+      "team": "OTT",
       "nhlPlayerId": 8477444,
       "position": "F",
       "games": 20,
@@ -1168,6 +1501,8 @@
       "goalsAboveReplacement": 1.932819234620974
     },
     {
+      "name": "Michael McCarron",
+      "team": "MIN",
       "nhlPlayerId": 8477446,
       "position": "F",
       "games": 40,
@@ -1175,6 +1510,8 @@
       "goalsAboveReplacement": 4.277047271459161
     },
     {
+      "name": "Shea Theodore",
+      "team": "VGK",
       "nhlPlayerId": 8477447,
       "position": "D",
       "games": 40,
@@ -1182,6 +1519,8 @@
       "goalsAboveReplacement": 7.740100765805309
     },
     {
+      "name": "Jason Dickinson",
+      "team": "EDM",
       "nhlPlayerId": 8477450,
       "position": "F",
       "games": 31,
@@ -1189,6 +1528,8 @@
       "goalsAboveReplacement": 0.1710685263264492
     },
     {
+      "name": "Ryan Hartman",
+      "team": "MIN",
       "nhlPlayerId": 8477451,
       "position": "F",
       "games": 41,
@@ -1196,6 +1537,8 @@
       "goalsAboveReplacement": -0.9318442957695952
     },
     {
+      "name": "J.T. Compher",
+      "team": "DET",
       "nhlPlayerId": 8477456,
       "position": "F",
       "games": 32,
@@ -1203,6 +1546,8 @@
       "goalsAboveReplacement": 3.958458984827432
     },
     {
+      "name": "Tristan Jarry",
+      "team": "EDM",
       "nhlPlayerId": 8477465,
       "position": "G",
       "games": 15,
@@ -1210,6 +1555,8 @@
       "goalsAboveReplacement": 12.036582886010013
     },
     {
+      "name": "Artturi Lehkonen",
+      "team": "COL",
       "nhlPlayerId": 8477476,
       "position": "F",
       "games": 37,
@@ -1217,6 +1564,8 @@
       "goalsAboveReplacement": 11.219804535580952
     },
     {
+      "name": "William Carrier",
+      "team": "CAR",
       "nhlPlayerId": 8477478,
       "position": "F",
       "games": 38,
@@ -1224,6 +1573,8 @@
       "goalsAboveReplacement": 0.3845734688578966
     },
     {
+      "name": "Tyler Bertuzzi",
+      "team": "CHI",
       "nhlPlayerId": 8477479,
       "position": "F",
       "games": 33,
@@ -1231,6 +1582,8 @@
       "goalsAboveReplacement": 3.0490960146930255
     },
     {
+      "name": "Brett Pesce",
+      "team": "NJD",
       "nhlPlayerId": 8477488,
       "position": "D",
       "games": 28,
@@ -1238,6 +1591,8 @@
       "goalsAboveReplacement": 2.6717355388783908
     },
     {
+      "name": "Nathan MacKinnon",
+      "team": "COL",
       "nhlPlayerId": 8477492,
       "position": "F",
       "games": 22,
@@ -1245,6 +1600,8 @@
       "goalsAboveReplacement": 7.767112715878213
     },
     {
+      "name": "Aleksander Barkov",
+      "team": "FLA",
       "nhlPlayerId": 8477493,
       "position": "F",
       "games": 17,
@@ -1252,6 +1609,8 @@
       "goalsAboveReplacement": 2.6826023907790657
     },
     {
+      "name": "Seth Jones",
+      "team": "FLA",
       "nhlPlayerId": 8477495,
       "position": "D",
       "games": 39,
@@ -1259,6 +1618,8 @@
       "goalsAboveReplacement": 4.547353218595711
     },
     {
+      "name": "Elias Lindholm",
+      "team": "BOS",
       "nhlPlayerId": 8477496,
       "position": "F",
       "games": 26,
@@ -1266,6 +1627,8 @@
       "goalsAboveReplacement": 6.095946039445704
     },
     {
+      "name": "Sean Monahan",
+      "team": "CBJ",
       "nhlPlayerId": 8477497,
       "position": "F",
       "games": 33,
@@ -1273,6 +1636,8 @@
       "goalsAboveReplacement": -2.6367744558686743
     },
     {
+      "name": "Darnell Nurse",
+      "team": "SJS",
       "nhlPlayerId": 8477498,
       "position": "D",
       "games": 41,
@@ -1280,6 +1645,8 @@
       "goalsAboveReplacement": -7.03609607318998
     },
     {
+      "name": "Rasmus Ristolainen",
+      "team": "PHI",
       "nhlPlayerId": 8477499,
       "position": "D",
       "games": 24,
@@ -1287,6 +1654,8 @@
       "goalsAboveReplacement": 3.2371733322425382
     },
     {
+      "name": "Bo Horvat",
+      "team": "NYI",
       "nhlPlayerId": 8477500,
       "position": "F",
       "games": 35,
@@ -1294,6 +1663,8 @@
       "goalsAboveReplacement": 2.037624621847105
     },
     {
+      "name": "Valeri Nichushkin",
+      "team": "CBJ",
       "nhlPlayerId": 8477501,
       "position": "F",
       "games": 38,
@@ -1301,6 +1672,8 @@
       "goalsAboveReplacement": 1.6110307613795585
     },
     {
+      "name": "Josh Morrissey",
+      "team": "WPG",
       "nhlPlayerId": 8477504,
       "position": "D",
       "games": 26,
@@ -1308,6 +1681,8 @@
       "goalsAboveReplacement": -1.671781912975044
     },
     {
+      "name": "Alexander Wennberg",
+      "team": "SJS",
       "nhlPlayerId": 8477505,
       "position": "F",
       "games": 30,
@@ -1315,6 +1690,8 @@
       "goalsAboveReplacement": -0.45634314089373884
     },
     {
+      "name": "Ryan Pulock",
+      "team": "NYI",
       "nhlPlayerId": 8477506,
       "position": "D",
       "games": 17,
@@ -1322,6 +1699,8 @@
       "goalsAboveReplacement": -0.8381735597520279
     },
     {
+      "name": "Nikita Zadorov",
+      "team": "BOS",
       "nhlPlayerId": 8477507,
       "position": "D",
       "games": 29,
@@ -1329,6 +1708,8 @@
       "goalsAboveReplacement": -0.816892673803894
     },
     {
+      "name": "Anthony Mantha",
+      "team": "NJD",
       "nhlPlayerId": 8477511,
       "position": "F",
       "games": 25,
@@ -1336,6 +1717,8 @@
       "goalsAboveReplacement": 2.32655448617163
     },
     {
+      "name": "Ross Johnston",
+      "team": "STL",
       "nhlPlayerId": 8477527,
       "position": "F",
       "games": 26,
@@ -1343,6 +1726,8 @@
       "goalsAboveReplacement": -1.0492804070266195
     },
     {
+      "name": "Dakota Mermis",
+      "team": "TOR",
       "nhlPlayerId": 8477541,
       "position": "D",
       "games": 16,
@@ -1350,6 +1735,8 @@
       "goalsAboveReplacement": -0.5382510369455218
     },
     {
+      "name": "Joel Hanley",
+      "team": "CGY",
       "nhlPlayerId": 8477810,
       "position": "D",
       "games": 21,
@@ -1357,6 +1744,8 @@
       "goalsAboveReplacement": -0.7647133813490627
     },
     {
+      "name": "Trevor van Riemsdyk",
+      "team": "PIT",
       "nhlPlayerId": 8477845,
       "position": "D",
       "games": 17,
@@ -1364,6 +1753,8 @@
       "goalsAboveReplacement": 0.23440732657585367
     },
     {
+      "name": "Garnet Hathaway",
+      "team": "FLA",
       "nhlPlayerId": 8477903,
       "position": "F",
       "games": 33,
@@ -1371,6 +1762,8 @@
       "goalsAboveReplacement": 0.08371117116692484
     },
     {
+      "name": "Freddy Gaudreau",
+      "team": "SEA",
       "nhlPlayerId": 8477919,
       "position": "F",
       "games": 36,
@@ -1378,6 +1771,8 @@
       "goalsAboveReplacement": 2.025831449964019
     },
     {
+      "name": "Aaron Ekblad",
+      "team": "FLA",
       "nhlPlayerId": 8477932,
       "position": "D",
       "games": 37,
@@ -1385,6 +1780,8 @@
       "goalsAboveReplacement": 0.20180089713406246
     },
     {
+      "name": "Sam Reinhart",
+      "team": "FLA",
       "nhlPlayerId": 8477933,
       "position": "F",
       "games": 39,
@@ -1392,6 +1789,8 @@
       "goalsAboveReplacement": 2.145530302625605
     },
     {
+      "name": "Leon Draisaitl",
+      "team": "EDM",
       "nhlPlayerId": 8477934,
       "position": "F",
       "games": 41,
@@ -1399,6 +1798,8 @@
       "goalsAboveReplacement": 17.81260097551495
     },
     {
+      "name": "Sam Bennett",
+      "team": "FLA",
       "nhlPlayerId": 8477935,
       "position": "F",
       "games": 39,
@@ -1406,6 +1807,8 @@
       "goalsAboveReplacement": 8.529528332216856
     },
     {
+      "name": "Haydn Fleury",
+      "team": "WPG",
       "nhlPlayerId": 8477938,
       "position": "D",
       "games": 18,
@@ -1413,6 +1816,8 @@
       "goalsAboveReplacement": -3.2223714609181107
     },
     {
+      "name": "William Nylander",
+      "team": "TOR",
       "nhlPlayerId": 8477939,
       "position": "F",
       "games": 40,
@@ -1420,6 +1825,8 @@
       "goalsAboveReplacement": 1.566992200680036
     },
     {
+      "name": "Nikolaj Ehlers",
+      "team": "CAR",
       "nhlPlayerId": 8477940,
       "position": "F",
       "games": 30,
@@ -1427,6 +1834,8 @@
       "goalsAboveReplacement": 3.561035454798319
     },
     {
+      "name": "Kevin Fiala",
+      "team": "LAK",
       "nhlPlayerId": 8477942,
       "position": "F",
       "games": 20,
@@ -1434,6 +1843,8 @@
       "goalsAboveReplacement": 2.3413371019593487
     },
     {
+      "name": "Dylan Larkin",
+      "team": "DET,MTL",
       "nhlPlayerId": 8477946,
       "position": "F",
       "games": 25,
@@ -1441,6 +1852,8 @@
       "goalsAboveReplacement": 2.871679389259557
     },
     {
+      "name": "Travis Sanheim",
+      "team": "PHI",
       "nhlPlayerId": 8477948,
       "position": "D",
       "games": 40,
@@ -1448,6 +1861,8 @@
       "goalsAboveReplacement": 0.7344256399170868
     },
     {
+      "name": "Alex Tuch",
+      "team": "WSH",
       "nhlPlayerId": 8477949,
       "position": "F",
       "games": 36,
@@ -1455,6 +1870,8 @@
       "goalsAboveReplacement": 11.039435163807331
     },
     {
+      "name": "Tony DeAngelo",
+      "team": "NYI",
       "nhlPlayerId": 8477950,
       "position": "D",
       "games": 34,
@@ -1462,6 +1879,8 @@
       "goalsAboveReplacement": -0.39258665108879415
     },
     {
+      "name": "Nick Schmaltz",
+      "team": "UTA",
       "nhlPlayerId": 8477951,
       "position": "F",
       "games": 27,
@@ -1469,6 +1888,8 @@
       "goalsAboveReplacement": 4.934730845915541
     },
     {
+      "name": "Kasperi Kapanen",
+      "team": "EDM",
       "nhlPlayerId": 8477953,
       "position": "F",
       "games": 41,
@@ -1476,6 +1897,8 @@
       "goalsAboveReplacement": 3.7570399867555375
     },
     {
+      "name": "Jared McCann",
+      "team": "SEA",
       "nhlPlayerId": 8477955,
       "position": "F",
       "games": 14,
@@ -1483,6 +1906,8 @@
       "goalsAboveReplacement": 1.8270270003779492
     },
     {
+      "name": "David Pastrnak",
+      "team": "BOS",
       "nhlPlayerId": 8477956,
       "position": "F",
       "games": 33,
@@ -1490,6 +1915,8 @@
       "goalsAboveReplacement": 6.23413162826672
     },
     {
+      "name": "Adrian Kempe",
+      "team": "LAK",
       "nhlPlayerId": 8477960,
       "position": "F",
       "games": 36,
@@ -1497,6 +1924,8 @@
       "goalsAboveReplacement": 6.014472682762794
     },
     {
+      "name": "Ivan Barbashev",
+      "team": "VGK",
       "nhlPlayerId": 8477964,
       "position": "F",
       "games": 40,
@@ -1504,6 +1933,8 @@
       "goalsAboveReplacement": 7.0037728188781605
     },
     {
+      "name": "Alex Nedeljkovic",
+      "team": "SJS",
       "nhlPlayerId": 8477968,
       "position": "G",
       "games": 18,
@@ -1511,6 +1942,8 @@
       "goalsAboveReplacement": 9.103427994500443
     },
     {
+      "name": "Marcus Pettersson",
+      "team": "NYR",
       "nhlPlayerId": 8477969,
       "position": "D",
       "games": 39,
@@ -1518,6 +1951,8 @@
       "goalsAboveReplacement": -3.1522466320810354
     },
     {
+      "name": "Andreas Englund",
+      "team": "DET,CGY",
       "nhlPlayerId": 8477971,
       "position": "D",
       "games": 27,
@@ -1525,6 +1960,8 @@
       "goalsAboveReplacement": 1.399786422771456
     },
     {
+      "name": "Brandon Montour",
+      "team": "SEA",
       "nhlPlayerId": 8477986,
       "position": "D",
       "games": 35,
@@ -1532,6 +1969,8 @@
       "goalsAboveReplacement": 3.347001528971412
     },
     {
+      "name": "Ryan Donato",
+      "team": "CHI",
       "nhlPlayerId": 8477987,
       "position": "F",
       "games": 37,
@@ -1539,6 +1978,8 @@
       "goalsAboveReplacement": -3.9554798362298635
     },
     {
+      "name": "Christian Dvorak",
+      "team": "PHI",
       "nhlPlayerId": 8477989,
       "position": "F",
       "games": 40,
@@ -1546,6 +1987,8 @@
       "goalsAboveReplacement": 3.1476983858132783
     },
     {
+      "name": "Ilya Sorokin",
+      "team": "NYI",
       "nhlPlayerId": 8478009,
       "position": "G",
       "games": 26,
@@ -1553,6 +1996,8 @@
       "goalsAboveReplacement": 24.890128554622823
     },
     {
+      "name": "Brayden Point",
+      "team": "TBL",
       "nhlPlayerId": 8478010,
       "position": "F",
       "games": 36,
@@ -1560,6 +2005,8 @@
       "goalsAboveReplacement": -2.561826543892802
     },
     {
+      "name": "Jake Walman",
+      "team": "EDM",
       "nhlPlayerId": 8478013,
       "position": "D",
       "games": 20,
@@ -1567,6 +2014,8 @@
       "goalsAboveReplacement": -1.1261681486437365
     },
     {
+      "name": "Michael Amadio",
+      "team": "OTT",
       "nhlPlayerId": 8478020,
       "position": "F",
       "games": 39,
@@ -1574,6 +2023,8 @@
       "goalsAboveReplacement": 5.970948237324603
     },
     {
+      "name": "Ville Husso",
+      "team": "ANA",
       "nhlPlayerId": 8478024,
       "position": "G",
       "games": 17,
@@ -1581,6 +2032,8 @@
       "goalsAboveReplacement": 3.071374482721895
     },
     {
+      "name": "Devon Toews",
+      "team": "COL",
       "nhlPlayerId": 8478038,
       "position": "D",
       "games": 37,
@@ -1588,6 +2041,8 @@
       "goalsAboveReplacement": 12.994661946276446
     },
     {
+      "name": "Viktor Arvidsson",
+      "team": "DET",
       "nhlPlayerId": 8478042,
       "position": "F",
       "games": 37,
@@ -1595,6 +2050,8 @@
       "goalsAboveReplacement": -3.5443302360106657
     },
     {
+      "name": "Michael Bunting",
+      "team": "PHI",
       "nhlPlayerId": 8478047,
       "position": "F",
       "games": 24,
@@ -1602,6 +2059,8 @@
       "goalsAboveReplacement": -0.8737307733834023
     },
     {
+      "name": "Gustav Forsling",
+      "team": "FLA",
       "nhlPlayerId": 8478055,
       "position": "D",
       "games": 38,
@@ -1609,6 +2068,8 @@
       "goalsAboveReplacement": 3.0467456550519345
     },
     {
+      "name": "Dakota Joshua",
+      "team": "TOR",
       "nhlPlayerId": 8478057,
       "position": "F",
       "games": 22,
@@ -1616,6 +2077,8 @@
       "goalsAboveReplacement": 3.05889508503748
     },
     {
+      "name": "Victor Olofsson",
+      "team": "VGK",
       "nhlPlayerId": 8478109,
       "position": "F",
       "games": 21,
@@ -1623,6 +2086,8 @@
       "goalsAboveReplacement": 8.826692500488614
     },
     {
+      "name": "Jake Evans",
+      "team": "MTL",
       "nhlPlayerId": 8478133,
       "position": "F",
       "games": 40,
@@ -1630,6 +2095,8 @@
       "goalsAboveReplacement": 6.76336219800826
     },
     {
+      "name": "Jacob Middleton",
+      "team": "CGY",
       "nhlPlayerId": 8478136,
       "position": "D",
       "games": 39,
@@ -1637,6 +2104,8 @@
       "goalsAboveReplacement": -0.02748255244930875
     },
     {
+      "name": "Bokondji Imama",
+      "team": "FLA",
       "nhlPlayerId": 8478147,
       "position": "F",
       "games": 34,
@@ -1644,6 +2113,8 @@
       "goalsAboveReplacement": -1.454121990700744
     },
     {
+      "name": "Darren Raddysh",
+      "team": "TOR",
       "nhlPlayerId": 8478178,
       "position": "D",
       "games": 40,
@@ -1651,6 +2122,8 @@
       "goalsAboveReplacement": -2.745217985182104
     },
     {
+      "name": "Andrew Mangiapane",
+      "team": "CHI",
       "nhlPlayerId": 8478233,
       "position": "F",
       "games": 23,
@@ -1658,6 +2131,8 @@
       "goalsAboveReplacement": 3.2789221828456943
     },
     {
+      "name": "Noah Hanifin",
+      "team": "VGK",
       "nhlPlayerId": 8478396,
       "position": "D",
       "games": 28,
@@ -1665,6 +2140,8 @@
       "goalsAboveReplacement": -0.6893977206159667
     },
     {
+      "name": "Rasmus Andersson",
+      "team": "VGK",
       "nhlPlayerId": 8478397,
       "position": "D",
       "games": 37,
@@ -1672,6 +2149,8 @@
       "goalsAboveReplacement": -1.013085001937523
     },
     {
+      "name": "Kyle Connor",
+      "team": "WPG",
       "nhlPlayerId": 8478398,
       "position": "F",
       "games": 41,
@@ -1679,6 +2158,8 @@
       "goalsAboveReplacement": 11.484146545155884
     },
     {
+      "name": "Jonas Siegenthaler",
+      "team": "NJD",
       "nhlPlayerId": 8478399,
       "position": "D",
       "games": 40,
@@ -1686,6 +2167,8 @@
       "goalsAboveReplacement": -2.32103876448733
     },
     {
+      "name": "Pavel Zacha",
+      "team": "BOS",
       "nhlPlayerId": 8478401,
       "position": "F",
       "games": 38,
@@ -1693,6 +2176,8 @@
       "goalsAboveReplacement": -3.8330632490066723
     },
     {
+      "name": "Connor McDavid",
+      "team": "EDM",
       "nhlPlayerId": 8478402,
       "position": "F",
       "games": 41,
@@ -1700,6 +2185,8 @@
       "goalsAboveReplacement": 22.894439375689288
     },
     {
+      "name": "Jack Eichel",
+      "team": "VGK",
       "nhlPlayerId": 8478403,
       "position": "F",
       "games": 40,
@@ -1707,6 +2194,8 @@
       "goalsAboveReplacement": 8.81373843614928
     },
     {
+      "name": "Mackenzie Blackwood",
+      "team": "COL",
       "nhlPlayerId": 8478406,
       "position": "G",
       "games": 20,
@@ -1714,6 +2203,8 @@
       "goalsAboveReplacement": 11.195625634434217
     },
     {
+      "name": "Vince Dunn",
+      "team": "SEA",
       "nhlPlayerId": 8478407,
       "position": "D",
       "games": 36,
@@ -1721,6 +2212,8 @@
       "goalsAboveReplacement": 2.8941794648007337
     },
     {
+      "name": "Jordan Greenway",
+      "team": "CHI",
       "nhlPlayerId": 8478413,
       "position": "F",
       "games": 29,
@@ -1728,6 +2221,8 @@
       "goalsAboveReplacement": -1.0546683168495325
     },
     {
+      "name": "Timo Meier",
+      "team": "NJD",
       "nhlPlayerId": 8478414,
       "position": "F",
       "games": 40,
@@ -1735,6 +2230,8 @@
       "goalsAboveReplacement": 5.269233642191034
     },
     {
+      "name": "Erik Cernak",
+      "team": "TBL",
       "nhlPlayerId": 8478416,
       "position": "D",
       "games": 30,
@@ -1742,6 +2239,8 @@
       "goalsAboveReplacement": 1.805953866034355
     },
     {
+      "name": "Mikko Rantanen",
+      "team": "DAL",
       "nhlPlayerId": 8478420,
       "position": "F",
       "games": 34,
@@ -1749,6 +2248,8 @@
       "goalsAboveReplacement": 13.67809219684709
     },
     {
+      "name": "A.J. Greer",
+      "team": "ANA",
       "nhlPlayerId": 8478421,
       "position": "F",
       "games": 23,
@@ -1756,6 +2257,8 @@
       "goalsAboveReplacement": 1.880841147462841
     },
     {
+      "name": "Sebastian Aho",
+      "team": "CAR",
       "nhlPlayerId": 8478427,
       "position": "F",
       "games": 38,
@@ -1763,6 +2266,8 @@
       "goalsAboveReplacement": 9.384653112588968
     },
     {
+      "name": "Keegan Kolesar",
+      "team": "DET",
       "nhlPlayerId": 8478434,
       "position": "F",
       "games": 39,
@@ -1770,6 +2275,8 @@
       "goalsAboveReplacement": 0.44810676761341983
     },
     {
+      "name": "Dan Vladar",
+      "team": "PHI",
       "nhlPlayerId": 8478435,
       "position": "G",
       "games": 15,
@@ -1777,6 +2284,8 @@
       "goalsAboveReplacement": 1.8891014862365778
     },
     {
+      "name": "Tommy Novak",
+      "team": "PIT",
       "nhlPlayerId": 8478438,
       "position": "F",
       "games": 38,
@@ -1784,6 +2293,8 @@
       "goalsAboveReplacement": 7.5286191623528085
     },
     {
+      "name": "Travis Konecny",
+      "team": "PHI",
       "nhlPlayerId": 8478439,
       "position": "F",
       "games": 30,
@@ -1791,6 +2302,8 @@
       "goalsAboveReplacement": 1.365154814663667
     },
     {
+      "name": "Dylan Strome",
+      "team": "WSH",
       "nhlPlayerId": 8478440,
       "position": "F",
       "games": 36,
@@ -1798,6 +2311,8 @@
       "goalsAboveReplacement": 0.49996507763369535
     },
     {
+      "name": "Brandon Carlo",
+      "team": "STL",
       "nhlPlayerId": 8478443,
       "position": "D",
       "games": 37,
@@ -1805,6 +2320,8 @@
       "goalsAboveReplacement": 1.7458797230470549
     },
     {
+      "name": "Brock Boeser",
+      "team": "VAN",
       "nhlPlayerId": 8478444,
       "position": "F",
       "games": 41,
@@ -1812,6 +2329,8 @@
       "goalsAboveReplacement": -0.47813348160385616
     },
     {
+      "name": "Mathew Barzal",
+      "team": "NYI",
       "nhlPlayerId": 8478445,
       "position": "F",
       "games": 21,
@@ -1819,6 +2338,8 @@
       "goalsAboveReplacement": 1.3187047812472228
     },
     {
+      "name": "Roope Hintz",
+      "team": "DAL",
       "nhlPlayerId": 8478449,
       "position": "F",
       "games": 37,
@@ -1826,6 +2347,8 @@
       "goalsAboveReplacement": 3.5835996498687352
     },
     {
+      "name": "Parker Wotherspoon",
+      "team": "VGK",
       "nhlPlayerId": 8478450,
       "position": "D",
       "games": 27,
@@ -1833,6 +2356,8 @@
       "goalsAboveReplacement": 1.526321455528482
     },
     {
+      "name": "Noah Juulsen",
+      "team": "COL",
       "nhlPlayerId": 8478454,
       "position": "D",
       "games": 25,
@@ -1840,6 +2365,8 @@
       "goalsAboveReplacement": -2.6259993525616507
     },
     {
+      "name": "Jack Roslovic",
+      "team": "TOR",
       "nhlPlayerId": 8478458,
       "position": "F",
       "games": 37,
@@ -1847,6 +2374,8 @@
       "goalsAboveReplacement": 2.840490206890332
     },
     {
+      "name": "Zach Werenski",
+      "team": "CBJ",
       "nhlPlayerId": 8478460,
       "position": "D",
       "games": 38,
@@ -1854,6 +2383,8 @@
       "goalsAboveReplacement": 2.3628205016758606
     },
     {
+      "name": "Nicolas Roy",
+      "team": "COL",
       "nhlPlayerId": 8478462,
       "position": "F",
       "games": 31,
@@ -1861,6 +2392,8 @@
       "goalsAboveReplacement": 2.2469077756795754
     },
     {
+      "name": "Anthony Beauvillier",
+      "team": "WSH",
       "nhlPlayerId": 8478463,
       "position": "F",
       "games": 35,
@@ -1868,6 +2401,8 @@
       "goalsAboveReplacement": -0.8038595495946073
     },
     {
+      "name": "Jeremy Lauzon",
+      "team": "VGK",
       "nhlPlayerId": 8478468,
       "position": "D",
       "games": 40,
@@ -1875,6 +2410,8 @@
       "goalsAboveReplacement": 2.6381222602371075
     },
     {
+      "name": "Thomas Chabot",
+      "team": "OTT",
       "nhlPlayerId": 8478469,
       "position": "D",
       "games": 35,
@@ -1882,6 +2419,8 @@
       "goalsAboveReplacement": -2.06033077501759
     },
     {
+      "name": "Mathieu Joseph",
+      "team": "EDM",
       "nhlPlayerId": 8478472,
       "position": "F",
       "games": 41,
@@ -1889,6 +2428,8 @@
       "goalsAboveReplacement": 5.446536162861267
     },
     {
+      "name": "Lawson Crouse",
+      "team": "UTA",
       "nhlPlayerId": 8478474,
       "position": "F",
       "games": 40,
@@ -1896,6 +2437,8 @@
       "goalsAboveReplacement": 0.07621706059697508
     },
     {
+      "name": "Mitch Marner",
+      "team": "VGK",
       "nhlPlayerId": 8478483,
       "position": "F",
       "games": 38,
@@ -1903,6 +2446,8 @@
       "goalsAboveReplacement": 3.897055972747491
     },
     {
+      "name": "Joel Eriksson Ek",
+      "team": "MIN",
       "nhlPlayerId": 8478493,
       "position": "F",
       "games": 41,
@@ -1910,6 +2455,8 @@
       "goalsAboveReplacement": -1.063158325778936
     },
     {
+      "name": "Jake DeBrusk",
+      "team": "VAN",
       "nhlPlayerId": 8478498,
       "position": "F",
       "games": 29,
@@ -1917,6 +2464,8 @@
       "goalsAboveReplacement": 0.6714990156967648
     },
     {
+      "name": "Adin Hill",
+      "team": "VGK",
       "nhlPlayerId": 8478499,
       "position": "G",
       "games": 20,
@@ -1924,6 +2473,8 @@
       "goalsAboveReplacement": 11.50188077429537
     },
     {
+      "name": "Ivan Provorov",
+      "team": "CBJ",
       "nhlPlayerId": 8478500,
       "position": "D",
       "games": 27,
@@ -1931,6 +2482,8 @@
       "goalsAboveReplacement": -3.69418984536025
     },
     {
+      "name": "John Marino",
+      "team": "UTA",
       "nhlPlayerId": 8478507,
       "position": "D",
       "games": 17,
@@ -1938,6 +2491,8 @@
       "goalsAboveReplacement": 3.4433062345980296
     },
     {
+      "name": "Yakov Trenin",
+      "team": "MIN",
       "nhlPlayerId": 8478508,
       "position": "F",
       "games": 30,
@@ -1945,6 +2500,8 @@
       "goalsAboveReplacement": -3.719582406077218
     },
     {
+      "name": "Anthony Cirelli",
+      "team": "TBL",
       "nhlPlayerId": 8478519,
       "position": "F",
       "games": 31,
@@ -1952,6 +2509,8 @@
       "goalsAboveReplacement": 5.676341980075315
     },
     {
+      "name": "Evan Rodrigues",
+      "team": "NJD",
       "nhlPlayerId": 8478542,
       "position": "F",
       "games": 38,
@@ -1959,6 +2518,8 @@
       "goalsAboveReplacement": 1.2798918891214055
     },
     {
+      "name": "Artemi Panarin",
+      "team": "LAK",
       "nhlPlayerId": 8478550,
       "position": "F",
       "games": 33,
@@ -1966,6 +2527,8 @@
       "goalsAboveReplacement": 11.376192052287992
     },
     {
+      "name": "Noel Acciari",
+      "team": "PHI",
       "nhlPlayerId": 8478569,
       "position": "F",
       "games": 37,
@@ -1973,6 +2536,8 @@
       "goalsAboveReplacement": -1.118051236614854
     },
     {
+      "name": "Kevin Stenlund",
+      "team": "UTA",
       "nhlPlayerId": 8478831,
       "position": "F",
       "games": 40,
@@ -1980,6 +2545,8 @@
       "goalsAboveReplacement": 1.760811487711023
     },
     {
+      "name": "William Borgen",
+      "team": "BOS",
       "nhlPlayerId": 8478840,
       "position": "D",
       "games": 33,
@@ -1987,6 +2554,8 @@
       "goalsAboveReplacement": -0.579331995050004
     },
     {
+      "name": "Alexandre Carrier",
+      "team": "MTL",
       "nhlPlayerId": 8478851,
       "position": "D",
       "games": 40,
@@ -1994,6 +2563,8 @@
       "goalsAboveReplacement": 0.48691498515274856
     },
     {
+      "name": "Ryan Shea",
+      "team": "EDM",
       "nhlPlayerId": 8478854,
       "position": "D",
       "games": 41,
@@ -2001,6 +2572,8 @@
       "goalsAboveReplacement": 3.2481510421597912
     },
     {
+      "name": "Conor Garland",
+      "team": "CBJ",
       "nhlPlayerId": 8478856,
       "position": "F",
       "games": 24,
@@ -2008,6 +2581,8 @@
       "goalsAboveReplacement": -0.8167730241628434
     },
     {
+      "name": "Niko Mikkola",
+      "team": "FLA",
       "nhlPlayerId": 8478859,
       "position": "D",
       "games": 39,
@@ -2015,6 +2590,8 @@
       "goalsAboveReplacement": 1.2409241797837056
     },
     {
+      "name": "Kirill Kaprizov",
+      "team": "MIN",
       "nhlPlayerId": 8478864,
       "position": "F",
       "games": 38,
@@ -2022,6 +2599,8 @@
       "goalsAboveReplacement": 12.402187084651057
     },
     {
+      "name": "Karel Vejmelka",
+      "team": "UTA",
       "nhlPlayerId": 8478872,
       "position": "G",
       "games": 28,
@@ -2029,6 +2608,8 @@
       "goalsAboveReplacement": 4.687654224881636
     },
     {
+      "name": "Adam Gaudette",
+      "team": "SJS",
       "nhlPlayerId": 8478874,
       "position": "F",
       "games": 22,
@@ -2036,6 +2617,8 @@
       "goalsAboveReplacement": 0.018818679933666788
     },
     {
+      "name": "Vladislav Gavrikov",
+      "team": "NYR",
       "nhlPlayerId": 8478882,
       "position": "D",
       "games": 39,
@@ -2043,6 +2626,8 @@
       "goalsAboveReplacement": 1.766577490106173
     },
     {
+      "name": "Matt Roy",
+      "team": "WSH",
       "nhlPlayerId": 8478911,
       "position": "D",
       "games": 30,
@@ -2050,6 +2635,8 @@
       "goalsAboveReplacement": 3.3265928079716383
     },
     {
+      "name": "Joey Daccord",
+      "team": "SEA",
       "nhlPlayerId": 8478916,
       "position": "G",
       "games": 19,
@@ -2057,6 +2644,8 @@
       "goalsAboveReplacement": -2.882704867303763
     },
     {
+      "name": "Jalen Chatfield",
+      "team": "CAR",
       "nhlPlayerId": 8478970,
       "position": "D",
       "games": 38,
@@ -2064,6 +2653,8 @@
       "goalsAboveReplacement": 3.294757576725817
     },
     {
+      "name": "Mason Marchment",
+      "team": "SJS",
       "nhlPlayerId": 8478975,
       "position": "F",
       "games": 40,
@@ -2071,6 +2662,8 @@
       "goalsAboveReplacement": 0.8413028005003569
     },
     {
+      "name": "Casey DeSmith",
+      "team": "DAL",
       "nhlPlayerId": 8479193,
       "position": "G",
       "games": 10,
@@ -2078,6 +2671,8 @@
       "goalsAboveReplacement": -2.6205762836339694
     },
     {
+      "name": "Charlie Lindgren",
+      "team": "WSH",
       "nhlPlayerId": 8479292,
       "position": "G",
       "games": 8,
@@ -2085,6 +2680,8 @@
       "goalsAboveReplacement": -3.5337106558805584
     },
     {
+      "name": "Matthew Tkachuk",
+      "team": "FLA",
       "nhlPlayerId": 8479314,
       "position": "F",
       "games": 37,
@@ -2092,6 +2689,8 @@
       "goalsAboveReplacement": 5.3840830263582315
     },
     {
+      "name": "Auston Matthews",
+      "team": "TOR",
       "nhlPlayerId": 8479318,
       "position": "F",
       "games": 40,
@@ -2099,6 +2698,8 @@
       "goalsAboveReplacement": 7.960452272270588
     },
     {
+      "name": "Adam Fox",
+      "team": "NYR",
       "nhlPlayerId": 8479323,
       "position": "D",
       "games": 38,
@@ -2106,6 +2707,8 @@
       "goalsAboveReplacement": 2.4783885867169526
     },
     {
+      "name": "Ryan Lindgren",
+      "team": "SEA",
       "nhlPlayerId": 8479324,
       "position": "D",
       "games": 23,
@@ -2113,6 +2716,8 @@
       "goalsAboveReplacement": -1.1712295627032194
     },
     {
+      "name": "Charlie McAvoy",
+      "team": "BOS",
       "nhlPlayerId": 8479325,
       "position": "D",
       "games": 33,
@@ -2120,6 +2725,8 @@
       "goalsAboveReplacement": -0.5005244187457596
     },
     {
+      "name": "Alex DeBrincat",
+      "team": "DET",
       "nhlPlayerId": 8479337,
       "position": "F",
       "games": 39,
@@ -2127,6 +2734,8 @@
       "goalsAboveReplacement": 5.097672265558317
     },
     {
+      "name": "Clayton Keller",
+      "team": "UTA",
       "nhlPlayerId": 8479343,
       "position": "F",
       "games": 39,
@@ -2134,6 +2743,8 @@
       "goalsAboveReplacement": -1.377824166399599
     },
     {
+      "name": "Jakob Chychrun",
+      "team": "WSH",
       "nhlPlayerId": 8479345,
       "position": "D",
       "games": 25,
@@ -2141,6 +2752,8 @@
       "goalsAboveReplacement": -2.3456745621985493
     },
     {
+      "name": "Sam Steel",
+      "team": "DAL",
       "nhlPlayerId": 8479351,
       "position": "F",
       "games": 34,
@@ -2148,6 +2761,8 @@
       "goalsAboveReplacement": -2.6916415727840253
     },
     {
+      "name": "Brett Howden",
+      "team": "VGK",
       "nhlPlayerId": 8479353,
       "position": "F",
       "games": 34,
@@ -2155,6 +2770,8 @@
       "goalsAboveReplacement": 0.3816542860419586
     },
     {
+      "name": "Beck Malenstyn",
+      "team": "BUF",
       "nhlPlayerId": 8479359,
       "position": "F",
       "games": 39,
@@ -2162,6 +2779,8 @@
       "goalsAboveReplacement": 2.480315370578639
     },
     {
+      "name": "Joseph Woll",
+      "team": "PHI",
       "nhlPlayerId": 8479361,
       "position": "G",
       "games": 24,
@@ -2169,6 +2788,8 @@
       "goalsAboveReplacement": 7.798804080615021
     },
     {
+      "name": "Trent Frederic",
+      "team": "EDM",
       "nhlPlayerId": 8479365,
       "position": "F",
       "games": 33,
@@ -2176,6 +2797,8 @@
       "goalsAboveReplacement": -2.3264050463557027
     },
     {
+      "name": "Andrew Peeke",
+      "team": "UTA",
       "nhlPlayerId": 8479369,
       "position": "D",
       "games": 40,
@@ -2183,6 +2806,8 @@
       "goalsAboveReplacement": 2.5204327800544335
     },
     {
+      "name": "Dante Fabbro",
+      "team": "CBJ",
       "nhlPlayerId": 8479371,
       "position": "D",
       "games": 26,
@@ -2190,6 +2815,8 @@
       "goalsAboveReplacement": -0.591748032793137
     },
     {
+      "name": "Josh Mahura",
+      "team": "SEA",
       "nhlPlayerId": 8479372,
       "position": "D",
       "games": 32,
@@ -2197,6 +2824,8 @@
       "goalsAboveReplacement": -1.1021316159104653
     },
     {
+      "name": "Logan Stanley",
+      "team": "NYI",
       "nhlPlayerId": 8479378,
       "position": "D",
       "games": 36,
@@ -2204,6 +2833,8 @@
       "goalsAboveReplacement": -0.15432666683295237
     },
     {
+      "name": "Jordan Kyrou",
+      "team": "WSH",
       "nhlPlayerId": 8479385,
       "position": "F",
       "games": 24,
@@ -2211,6 +2842,8 @@
       "goalsAboveReplacement": 3.256845842188281
     },
     {
+      "name": "Carter Hart",
+      "team": "VGK",
       "nhlPlayerId": 8479394,
       "position": "G",
       "games": 21,
@@ -2218,6 +2851,8 @@
       "goalsAboveReplacement": 3.0752716869511345
     },
     {
+      "name": "Samuel Girard",
+      "team": "PIT",
       "nhlPlayerId": 8479398,
       "position": "D",
       "games": 33,
@@ -2225,6 +2860,8 @@
       "goalsAboveReplacement": 5.303958698458315
     },
     {
+      "name": "Pierre-Luc Dubois",
+      "team": "WSH",
       "nhlPlayerId": 8479400,
       "position": "F",
       "games": 31,
@@ -2232,6 +2869,8 @@
       "goalsAboveReplacement": 4.071174444054007
     },
     {
+      "name": "Filip Gustavsson",
+      "team": "MIN",
       "nhlPlayerId": 8479406,
       "position": "G",
       "games": 7,
@@ -2239,6 +2878,8 @@
       "goalsAboveReplacement": -6.442867271327738
     },
     {
+      "name": "Jesper Bratt",
+      "team": "NJD",
       "nhlPlayerId": 8479407,
       "position": "F",
       "games": 35,
@@ -2246,6 +2887,8 @@
       "goalsAboveReplacement": 2.5642335581605336
     },
     {
+      "name": "Mikhail Sergachev",
+      "team": "UTA",
       "nhlPlayerId": 8479410,
       "position": "D",
       "games": 32,
@@ -2253,6 +2896,8 @@
       "goalsAboveReplacement": 5.72289743704898
     },
     {
+      "name": "Tage Thompson",
+      "team": "BUF",
       "nhlPlayerId": 8479420,
       "position": "F",
       "games": 39,
@@ -2260,6 +2905,8 @@
       "goalsAboveReplacement": 13.058356679007305
     },
     {
+      "name": "Filip Hronek",
+      "team": "VAN",
       "nhlPlayerId": 8479425,
       "position": "D",
       "games": 41,
@@ -2267,6 +2914,8 @@
       "goalsAboveReplacement": -3.8345501735844376
     },
     {
+      "name": "Troy Stecher",
+      "team": "TOR",
       "nhlPlayerId": 8479442,
       "position": "D",
       "games": 40,
@@ -2274,6 +2923,8 @@
       "goalsAboveReplacement": 5.721043832291895
     },
     {
+      "name": "Brandon Duhaime",
+      "team": "TOR",
       "nhlPlayerId": 8479520,
       "position": "F",
       "games": 40,
@@ -2281,6 +2932,8 @@
       "goalsAboveReplacement": 2.380645624052392
     },
     {
+      "name": "Ross Colton",
+      "team": "NSH",
       "nhlPlayerId": 8479525,
       "position": "F",
       "games": 39,
@@ -2288,6 +2941,8 @@
       "goalsAboveReplacement": 5.142291189862134
     },
     {
+      "name": "Brandon Hagel",
+      "team": "TBL",
       "nhlPlayerId": 8479542,
       "position": "F",
       "games": 23,
@@ -2295,6 +2950,8 @@
       "goalsAboveReplacement": 6.337106367383345
     },
     {
+      "name": "Vincent Desharnais",
+      "team": "WSH",
       "nhlPlayerId": 8479576,
       "position": "D",
       "games": 21,
@@ -2302,6 +2959,8 @@
       "goalsAboveReplacement": 0.49490913438132156
     },
     {
+      "name": "Dylan Coghlan",
+      "team": "VGK",
       "nhlPlayerId": 8479639,
       "position": "D",
       "games": 26,
@@ -2309,6 +2968,8 @@
       "goalsAboveReplacement": -1.5698937800689936
     },
     {
+      "name": "Tanner Jeannot",
+      "team": "BOS",
       "nhlPlayerId": 8479661,
       "position": "F",
       "games": 38,
@@ -2316,6 +2977,8 @@
       "goalsAboveReplacement": -0.6561399527848493
     },
     {
+      "name": "Mathieu Olivier",
+      "team": "CBJ",
       "nhlPlayerId": 8479671,
       "position": "F",
       "games": 22,
@@ -2323,6 +2986,8 @@
       "goalsAboveReplacement": -0.4289110942438764
     },
     {
+      "name": "Trevor Moore",
+      "team": "LAK",
       "nhlPlayerId": 8479675,
       "position": "F",
       "games": 35,
@@ -2330,6 +2995,8 @@
       "goalsAboveReplacement": 2.7821188010419786
     },
     {
+      "name": "Jeff Viel",
+      "team": "TBL",
       "nhlPlayerId": 8479705,
       "position": "F",
       "games": 36,
@@ -2337,6 +3004,8 @@
       "goalsAboveReplacement": -1.5999946135104173
     },
     {
+      "name": "Zack MacEwen",
+      "team": "TOR",
       "nhlPlayerId": 8479772,
       "position": "F",
       "games": 24,
@@ -2344,6 +3013,8 @@
       "goalsAboveReplacement": 1.5822256995191724
     },
     {
+      "name": "Stuart Skinner",
+      "team": "WPG",
       "nhlPlayerId": 8479973,
       "position": "G",
       "games": 28,
@@ -2351,6 +3022,8 @@
       "goalsAboveReplacement": 12.942930222887078
     },
     {
+      "name": "Kailer Yamamoto",
+      "team": "UTA",
       "nhlPlayerId": 8479977,
       "position": "F",
       "games": 29,
@@ -2358,6 +3031,8 @@
       "goalsAboveReplacement": 0.4339548386227729
     },
     {
+      "name": "Jake Oettinger",
+      "team": "DAL",
       "nhlPlayerId": 8479979,
       "position": "G",
       "games": 29,
@@ -2365,6 +3040,8 @@
       "goalsAboveReplacement": 22.602272994548855
     },
     {
+      "name": "Nicolas Hague",
+      "team": "NSH",
       "nhlPlayerId": 8479980,
       "position": "D",
       "games": 31,
@@ -2372,6 +3049,8 @@
       "goalsAboveReplacement": -1.0681931849173112
     },
     {
+      "name": "Conor Timmins",
+      "team": "BUF",
       "nhlPlayerId": 8479982,
       "position": "D",
       "games": 24,
@@ -2379,6 +3058,8 @@
       "goalsAboveReplacement": -1.017211421866694
     },
     {
+      "name": "Mario Ferraro",
+      "team": "WPG",
       "nhlPlayerId": 8479983,
       "position": "D",
       "games": 41,
@@ -2386,6 +3067,8 @@
       "goalsAboveReplacement": -0.28771160002717466
     },
     {
+      "name": "Morgan Geekie",
+      "team": "BOS",
       "nhlPlayerId": 8479987,
       "position": "F",
       "games": 39,
@@ -2393,6 +3076,8 @@
       "goalsAboveReplacement": 4.050756817813539
     },
     {
+      "name": "Michael Rasmussen",
+      "team": "DET",
       "nhlPlayerId": 8479992,
       "position": "F",
       "games": 30,
@@ -2400,6 +3085,8 @@
       "goalsAboveReplacement": -1.418846394995741
     },
     {
+      "name": "Cody Glass",
+      "team": "NJD",
       "nhlPlayerId": 8479996,
       "position": "F",
       "games": 33,
@@ -2407,6 +3094,8 @@
       "goalsAboveReplacement": 1.8094382487281773
     },
     {
+      "name": "Mikey Anderson",
+      "team": "LAK",
       "nhlPlayerId": 8479998,
       "position": "D",
       "games": 36,
@@ -2414,6 +3103,8 @@
       "goalsAboveReplacement": 1.8674982996127327
     },
     {
+      "name": "Casey Mittelstadt",
+      "team": "BOS",
       "nhlPlayerId": 8479999,
       "position": "F",
       "games": 39,
@@ -2421,6 +3112,8 @@
       "goalsAboveReplacement": 9.763638472062375
     },
     {
+      "name": "Nico Hischier",
+      "team": "NJD",
       "nhlPlayerId": 8480002,
       "position": "F",
       "games": 40,
@@ -2428,6 +3121,8 @@
       "goalsAboveReplacement": 11.187986481510956
     },
     {
+      "name": "Jesper Boqvist",
+      "team": "NJD",
       "nhlPlayerId": 8480003,
       "position": "F",
       "games": 38,
@@ -2435,6 +3130,8 @@
       "goalsAboveReplacement": 6.7412484682273455
     },
     {
+      "name": "Eeli Tolvanen",
+      "team": "NYR",
       "nhlPlayerId": 8480009,
       "position": "F",
       "games": 30,
@@ -2442,6 +3139,8 @@
       "goalsAboveReplacement": 0.6581730428979549
     },
     {
+      "name": "Elias Pettersson",
+      "team": "VAN",
       "nhlPlayerId": 8480012,
       "position": "F",
       "games": 27,
@@ -2449,6 +3148,8 @@
       "goalsAboveReplacement": 6.290457454722429
     },
     {
+      "name": "Gabriel Vilardi",
+      "team": "WPG",
       "nhlPlayerId": 8480014,
       "position": "F",
       "games": 39,
@@ -2456,6 +3157,8 @@
       "goalsAboveReplacement": -2.6143230668608766
     },
     {
+      "name": "Owen Tippett",
+      "team": "PHI",
       "nhlPlayerId": 8480015,
       "position": "F",
       "games": 29,
@@ -2463,6 +3166,8 @@
       "goalsAboveReplacement": 2.2137416430721393
     },
     {
+      "name": "Nick Suzuki",
+      "team": "MTL",
       "nhlPlayerId": 8480018,
       "position": "F",
       "games": 34,
@@ -2470,6 +3175,8 @@
       "goalsAboveReplacement": 13.589760577849539
     },
     {
+      "name": "Michael DiPietro",
+      "team": "BOS",
       "nhlPlayerId": 8480022,
       "position": "G",
       "games": 14,
@@ -2477,6 +3184,8 @@
       "goalsAboveReplacement": 15.689396934092427
     },
     {
+      "name": "Robert Thomas",
+      "team": "STL",
       "nhlPlayerId": 8480023,
       "position": "F",
       "games": 38,
@@ -2484,6 +3193,8 @@
       "goalsAboveReplacement": 4.014602646603658
     },
     {
+      "name": "Jason Robertson",
+      "team": "DAL",
       "nhlPlayerId": 8480027,
       "position": "F",
       "games": 36,
@@ -2491,6 +3202,8 @@
       "goalsAboveReplacement": 11.124135685395663
     },
     {
+      "name": "Morgan Frost",
+      "team": "CGY",
       "nhlPlayerId": 8480028,
       "position": "F",
       "games": 38,
@@ -2498,6 +3211,8 @@
       "goalsAboveReplacement": -2.2062736966645162
     },
     {
+      "name": "Alex Formenton",
+      "team": "EDM",
       "nhlPlayerId": 8480029,
       "position": "F",
       "games": 41,
@@ -2505,6 +3220,8 @@
       "goalsAboveReplacement": -0.643920454505647
     },
     {
+      "name": "Miro Heiskanen",
+      "team": "DAL",
       "nhlPlayerId": 8480036,
       "position": "D",
       "games": 32,
@@ -2512,6 +3229,8 @@
       "goalsAboveReplacement": 10.090694593527807
     },
     {
+      "name": "Martin Necas",
+      "team": "COL",
       "nhlPlayerId": 8480039,
       "position": "F",
       "games": 33,
@@ -2519,6 +3238,8 @@
       "goalsAboveReplacement": 9.388862187960328
     },
     {
+      "name": "Timothy Liljegren",
+      "team": "WSH",
       "nhlPlayerId": 8480043,
       "position": "D",
       "games": 32,
@@ -2526,6 +3247,8 @@
       "goalsAboveReplacement": 1.5365375380872122
     },
     {
+      "name": "Ukko-Pekka Luukkonen",
+      "team": "BUF",
       "nhlPlayerId": 8480045,
       "position": "G",
       "games": 21,
@@ -2533,6 +3256,8 @@
       "goalsAboveReplacement": 7.2857370314965975
     },
     {
+      "name": "Dylan Samberg",
+      "team": "WPG",
       "nhlPlayerId": 8480049,
       "position": "D",
       "games": 41,
@@ -2540,6 +3265,8 @@
       "goalsAboveReplacement": 7.106150580896717
     },
     {
+      "name": "Josh Norris",
+      "team": "BUF",
       "nhlPlayerId": 8480064,
       "position": "F",
       "games": 37,
@@ -2547,6 +3274,8 @@
       "goalsAboveReplacement": 3.742601063302281
     },
     {
+      "name": "Ryan Poehling",
+      "team": "ANA",
       "nhlPlayerId": 8480068,
       "position": "F",
       "games": 18,
@@ -2554,6 +3283,8 @@
       "goalsAboveReplacement": 4.495924803425361
     },
     {
+      "name": "Cale Makar",
+      "team": "COL",
       "nhlPlayerId": 8480069,
       "position": "D",
       "games": 33,
@@ -2561,6 +3292,8 @@
       "goalsAboveReplacement": 9.378601104916223
     },
     {
+      "name": "Alexandre Texier",
+      "team": "MTL",
       "nhlPlayerId": 8480074,
       "position": "F",
       "games": 39,
@@ -2568,6 +3301,8 @@
       "goalsAboveReplacement": -1.512762851234541
     },
     {
+      "name": "Filip Chytil",
+      "team": "VAN",
       "nhlPlayerId": 8480078,
       "position": "F",
       "games": 15,
@@ -2575,6 +3310,8 @@
       "goalsAboveReplacement": 0.06716488493686941
     },
     {
+      "name": "Nick DeSimone",
+      "team": "UTA",
       "nhlPlayerId": 8480084,
       "position": "D",
       "games": 16,
@@ -2582,6 +3319,8 @@
       "goalsAboveReplacement": -0.05900440081269745
     },
     {
+      "name": "Alex Iafallo",
+      "team": "WPG",
       "nhlPlayerId": 8480113,
       "position": "F",
       "games": 38,
@@ -2589,6 +3328,8 @@
       "goalsAboveReplacement": 6.0072852970708785
     },
     {
+      "name": "Neal Pionk",
+      "team": "WPG",
       "nhlPlayerId": 8480145,
       "position": "D",
       "games": 41,
@@ -2596,6 +3337,8 @@
       "goalsAboveReplacement": -5.100516314639197
     },
     {
+      "name": "Eetu Luostarinen",
+      "team": "FLA",
       "nhlPlayerId": 8480185,
       "position": "F",
       "games": 39,
@@ -2603,6 +3346,8 @@
       "goalsAboveReplacement": 4.239171048831748
     },
     {
+      "name": "Fabian Zetterlund",
+      "team": "OTT",
       "nhlPlayerId": 8480188,
       "position": "F",
       "games": 39,
@@ -2610,6 +3355,8 @@
       "goalsAboveReplacement": -0.5270892861548997
     },
     {
+      "name": "Daniil Tarasov",
+      "team": "DET",
       "nhlPlayerId": 8480193,
       "position": "G",
       "games": 16,
@@ -2617,6 +3364,8 @@
       "goalsAboveReplacement": 8.582725141603975
     },
     {
+      "name": "Drake Batherson",
+      "team": "OTT",
       "nhlPlayerId": 8480208,
       "position": "F",
       "games": 39,
@@ -2624,6 +3373,8 @@
       "goalsAboveReplacement": 9.316550830152751
     },
     {
+      "name": "Noah Cates",
+      "team": "PHI",
       "nhlPlayerId": 8480220,
       "position": "F",
       "games": 40,
@@ -2631,6 +3382,8 @@
       "goalsAboveReplacement": 4.29200474780526
     },
     {
+      "name": "Nick Perbix",
+      "team": "NSH",
       "nhlPlayerId": 8480246,
       "position": "D",
       "games": 33,
@@ -2638,6 +3391,8 @@
       "goalsAboveReplacement": -1.85039973394809
     },
     {
+      "name": "Jeremy Swayman",
+      "team": "BOS",
       "nhlPlayerId": 8480280,
       "position": "G",
       "games": 27,
@@ -2645,6 +3400,8 @@
       "goalsAboveReplacement": 7.34286489383333
     },
     {
+      "name": "Alexey Toropchenko",
+      "team": "STL",
       "nhlPlayerId": 8480281,
       "position": "F",
       "games": 30,
@@ -2652,6 +3409,8 @@
       "goalsAboveReplacement": -0.6749025339553789
     },
     {
+      "name": "Morgan Barron",
+      "team": "WPG",
       "nhlPlayerId": 8480289,
       "position": "F",
       "games": 41,
@@ -2659,6 +3418,8 @@
       "goalsAboveReplacement": 3.9358273727261053
     },
     {
+      "name": "Logan Thompson",
+      "team": "WSH",
       "nhlPlayerId": 8480313,
       "position": "G",
       "games": 29,
@@ -2666,6 +3427,8 @@
       "goalsAboveReplacement": 11.597097306861865
     },
     {
+      "name": "Sean Walker",
+      "team": "CAR",
       "nhlPlayerId": 8480336,
       "position": "D",
       "games": 38,
@@ -2673,6 +3436,8 @@
       "goalsAboveReplacement": 4.367677481527826
     },
     {
+      "name": "Mark Kastelic",
+      "team": "BOS",
       "nhlPlayerId": 8480355,
       "position": "F",
       "games": 39,
@@ -2680,6 +3445,8 @@
       "goalsAboveReplacement": 1.1994994069892773
     },
     {
+      "name": "Charle-Edouard D'Astous",
+      "team": "TBL",
       "nhlPlayerId": 8480426,
       "position": "D",
       "games": 38,
@@ -2687,6 +3454,8 @@
       "goalsAboveReplacement": 0.32717967666772774
     },
     {
+      "name": "Sean Durzi",
+      "team": "NYR",
       "nhlPlayerId": 8480434,
       "position": "D",
       "games": 31,
@@ -2694,6 +3463,8 @@
       "goalsAboveReplacement": -0.23657508325961296
     },
     {
+      "name": "Parker Kelly",
+      "team": "COL",
       "nhlPlayerId": 8480448,
       "position": "F",
       "games": 37,
@@ -2701,6 +3472,8 @@
       "goalsAboveReplacement": 2.918831439228554
     },
     {
+      "name": "Pius Suter",
+      "team": "STL",
       "nhlPlayerId": 8480459,
       "position": "F",
       "games": 40,
@@ -2708,6 +3481,8 @@
       "goalsAboveReplacement": 3.4230475774343843
     },
     {
+      "name": "Zach Whitecloud",
+      "team": "CGY",
       "nhlPlayerId": 8480727,
       "position": "D",
       "games": 39,
@@ -2715,6 +3490,8 @@
       "goalsAboveReplacement": -2.1058810525408402
     },
     {
+      "name": "Kiefer Sherwood",
+      "team": "SJS",
       "nhlPlayerId": 8480748,
       "position": "F",
       "games": 34,
@@ -2722,6 +3499,8 @@
       "goalsAboveReplacement": 3.5071904712530175
     },
     {
+      "name": "Eric Robinson",
+      "team": "CAR",
       "nhlPlayerId": 8480762,
       "position": "F",
       "games": 36,
@@ -2729,6 +3508,8 @@
       "goalsAboveReplacement": 3.1210526440452835
     },
     {
+      "name": "Martin Fehervary",
+      "team": "WSH",
       "nhlPlayerId": 8480796,
       "position": "D",
       "games": 36,
@@ -2736,6 +3517,8 @@
       "goalsAboveReplacement": -1.8463700751759493
     },
     {
+      "name": "Joel Farabee",
+      "team": "CGY",
       "nhlPlayerId": 8480797,
       "position": "F",
       "games": 39,
@@ -2743,6 +3526,8 @@
       "goalsAboveReplacement": 2.153893282171034
     },
     {
+      "name": "Quinn Hughes",
+      "team": "MIN",
       "nhlPlayerId": 8480800,
       "position": "D",
       "games": 35,
@@ -2750,6 +3535,8 @@
       "goalsAboveReplacement": 13.927195173556942
     },
     {
+      "name": "Brady Tkachuk",
+      "team": "FLA",
       "nhlPlayerId": 8480801,
       "position": "F",
       "games": 39,
@@ -2757,6 +3544,8 @@
       "goalsAboveReplacement": 9.616692367357214
     },
     {
+      "name": "Ryan McLeod",
+      "team": "BUF,NYR",
       "nhlPlayerId": 8480802,
       "position": "F",
       "games": 35,
@@ -2764,6 +3553,8 @@
       "goalsAboveReplacement": 2.1078811252242486
     },
     {
+      "name": "Evan Bouchard",
+      "team": "EDM",
       "nhlPlayerId": 8480803,
       "position": "D",
       "games": 41,
@@ -2771,6 +3562,8 @@
       "goalsAboveReplacement": 13.71194561698591
     },
     {
+      "name": "Mattias Samuelsson",
+      "team": "BUF",
       "nhlPlayerId": 8480807,
       "position": "D",
       "games": 28,
@@ -2778,6 +3571,8 @@
       "goalsAboveReplacement": 1.8484161202858023
     },
     {
+      "name": "K'Andre Miller",
+      "team": "CAR",
       "nhlPlayerId": 8480817,
       "position": "D",
       "games": 37,
@@ -2785,6 +3580,8 @@
       "goalsAboveReplacement": 3.6192087331555234
     },
     {
+      "name": "Jesperi Kotkaniemi",
+      "team": "CAR",
       "nhlPlayerId": 8480829,
       "position": "F",
       "games": 25,
@@ -2792,6 +3589,8 @@
       "goalsAboveReplacement": 3.7128561191234297
     },
     {
+      "name": "Andrei Svechnikov",
+      "team": "CAR",
       "nhlPlayerId": 8480830,
       "position": "F",
       "games": 36,
@@ -2799,6 +3598,8 @@
       "goalsAboveReplacement": 7.869390413767303
     },
     {
+      "name": "Ty Emberson",
+      "team": "EDM",
       "nhlPlayerId": 8480834,
       "position": "D",
       "games": 34,
@@ -2806,6 +3607,8 @@
       "goalsAboveReplacement": -2.0743831709995195
     },
     {
+      "name": "Jack Drury",
+      "team": "NSH",
       "nhlPlayerId": 8480835,
       "position": "F",
       "games": 39,
@@ -2813,6 +3616,8 @@
       "goalsAboveReplacement": 4.598488798184979
     },
     {
+      "name": "Rasmus Dahlin",
+      "team": "BUF",
       "nhlPlayerId": 8480839,
       "position": "D",
       "games": 36,
@@ -2820,6 +3625,8 @@
       "goalsAboveReplacement": 3.6833933699050783
     },
     {
+      "name": "Oskar Bäck",
+      "team": "DAL",
       "nhlPlayerId": 8480840,
       "position": "F",
       "games": 19,
@@ -2827,6 +3634,8 @@
       "goalsAboveReplacement": 0.4611389477892891
     },
     {
+      "name": "Lukas Dostal",
+      "team": "ANA",
       "nhlPlayerId": 8480843,
       "position": "G",
       "games": 20,
@@ -2834,6 +3643,8 @@
       "goalsAboveReplacement": -8.096288540486633
     },
     {
+      "name": "Ty Dellandrea",
+      "team": "SJS",
       "nhlPlayerId": 8480848,
       "position": "F",
       "games": 28,
@@ -2841,6 +3652,8 @@
       "goalsAboveReplacement": -2.431791162743199
     },
     {
+      "name": "Barrett Hayton",
+      "team": "UTA",
       "nhlPlayerId": 8480849,
       "position": "F",
       "games": 40,
@@ -2848,6 +3661,8 @@
       "goalsAboveReplacement": 1.8349122692322533
     },
     {
+      "name": "Jack McBain",
+      "team": "UTA",
       "nhlPlayerId": 8480855,
       "position": "F",
       "games": 40,
@@ -2855,6 +3670,8 @@
       "goalsAboveReplacement": -0.4371442997904691
     },
     {
+      "name": "Kevin Bahl",
+      "team": "CGY",
       "nhlPlayerId": 8480860,
       "position": "D",
       "games": 16,
@@ -2862,6 +3679,8 @@
       "goalsAboveReplacement": 0.700948554215976
     },
     {
+      "name": "Noah Dobson",
+      "team": "MTL",
       "nhlPlayerId": 8480865,
       "position": "D",
       "games": 40,
@@ -2869,6 +3688,8 @@
       "goalsAboveReplacement": -5.6591361766176345
     },
     {
+      "name": "Nils Lundkvist",
+      "team": "DAL",
       "nhlPlayerId": 8480878,
       "position": "D",
       "games": 37,
@@ -2876,6 +3697,8 @@
       "goalsAboveReplacement": -1.6599209894200133
     },
     {
+      "name": "Michael Kesselring",
+      "team": "SJS",
       "nhlPlayerId": 8480891,
       "position": "D",
       "games": 41,
@@ -2883,6 +3706,8 @@
       "goalsAboveReplacement": -0.373590776651066
     },
     {
+      "name": "Kirill Marchenko",
+      "team": "TOR",
       "nhlPlayerId": 8480893,
       "position": "F",
       "games": 28,
@@ -2890,6 +3715,8 @@
       "goalsAboveReplacement": 3.5962234802521174
     },
     {
+      "name": "Kevin Lankinen",
+      "team": "VAN",
       "nhlPlayerId": 8480947,
       "position": "G",
       "games": 16,
@@ -2897,6 +3724,8 @@
       "goalsAboveReplacement": -12.931686904658166
     },
     {
+      "name": "Connor Dewar",
+      "team": "PIT",
       "nhlPlayerId": 8480980,
       "position": "F",
       "games": 38,
@@ -2904,6 +3733,8 @@
       "goalsAboveReplacement": 3.4582143148774076
     },
     {
+      "name": "Joel Hofer",
+      "team": "STL",
       "nhlPlayerId": 8480981,
       "position": "G",
       "games": 29,
@@ -2911,6 +3742,8 @@
       "goalsAboveReplacement": 25.572944201256767
     },
     {
+      "name": "Declan Chisholm",
+      "team": "NJD",
       "nhlPlayerId": 8480990,
       "position": "D",
       "games": 37,
@@ -2918,6 +3751,8 @@
       "goalsAboveReplacement": 0.2538221338902549
     },
     {
+      "name": "Pontus Holmberg",
+      "team": "TBL",
       "nhlPlayerId": 8480995,
       "position": "F",
       "games": 24,
@@ -2925,6 +3760,8 @@
       "goalsAboveReplacement": 2.2474489358898877
     },
     {
+      "name": "Jonatan Berggren",
+      "team": "STL",
       "nhlPlayerId": 8481013,
       "position": "F",
       "games": 37,
@@ -2932,6 +3769,8 @@
       "goalsAboveReplacement": 4.087537825732049
     },
     {
+      "name": "Justus Annunen",
+      "team": "NSH",
       "nhlPlayerId": 8481020,
       "position": "G",
       "games": 12,
@@ -2939,6 +3778,8 @@
       "goalsAboveReplacement": 0.5143194992302563
     },
     {
+      "name": "Linus Karlsson",
+      "team": "VAN",
       "nhlPlayerId": 8481024,
       "position": "F",
       "games": 41,
@@ -2946,6 +3787,8 @@
       "goalsAboveReplacement": 1.721349383045194
     },
     {
+      "name": "Martin Pospisil",
+      "team": "CGY",
       "nhlPlayerId": 8481028,
       "position": "F",
       "games": 36,
@@ -2953,6 +3796,8 @@
       "goalsAboveReplacement": 4.11551493419663
     },
     {
+      "name": "Jack St. Ivany",
+      "team": "WPG,WSH",
       "nhlPlayerId": 8481030,
       "position": "D",
       "games": 22,
@@ -2960,6 +3805,8 @@
       "goalsAboveReplacement": -0.9498045192944168
     },
     {
+      "name": "Paul Cotter",
+      "team": "VAN",
       "nhlPlayerId": 8481032,
       "position": "F",
       "games": 40,
@@ -2967,6 +3814,8 @@
       "goalsAboveReplacement": -2.5561542053322928
     },
     {
+      "name": "Akira Schmid",
+      "team": "FLA",
       "nhlPlayerId": 8481033,
       "position": "G",
       "games": 15,
@@ -2974,6 +3823,8 @@
       "goalsAboveReplacement": 7.143998779543189
     },
     {
+      "name": "Samuel Ersson",
+      "team": "OTT",
       "nhlPlayerId": 8481035,
       "position": "G",
       "games": 14,
@@ -2981,6 +3832,8 @@
       "goalsAboveReplacement": 0.5962923664565607
     },
     {
+      "name": "Cole Koepke",
+      "team": "WPG",
       "nhlPlayerId": 8481043,
       "position": "F",
       "games": 33,
@@ -2988,6 +3841,8 @@
       "goalsAboveReplacement": 2.2591476676420905
     },
     {
+      "name": "Spencer Stastney",
+      "team": "PIT",
       "nhlPlayerId": 8481056,
       "position": "D",
       "games": 26,
@@ -2995,6 +3850,8 @@
       "goalsAboveReplacement": 1.8365727728763952
     },
     {
+      "name": "Yegor Sharangovich",
+      "team": "CGY",
       "nhlPlayerId": 8481068,
       "position": "F",
       "games": 39,
@@ -3002,6 +3859,8 @@
       "goalsAboveReplacement": -0.557813410457238
     },
     {
+      "name": "Simon Benoit",
+      "team": "PHI",
       "nhlPlayerId": 8481122,
       "position": "D",
       "games": 24,
@@ -3009,6 +3868,8 @@
       "goalsAboveReplacement": -0.5243144783209861
     },
     {
+      "name": "Jake Christiansen",
+      "team": "CBJ",
       "nhlPlayerId": 8481161,
       "position": "D",
       "games": 31,
@@ -3016,6 +3877,8 @@
       "goalsAboveReplacement": 1.1892934854378154
     },
     {
+      "name": "Logan O'Connor",
+      "team": "COL",
       "nhlPlayerId": 8481186,
       "position": "F",
       "games": 22,
@@ -3023,6 +3886,8 @@
       "goalsAboveReplacement": -0.02327849699368989
     },
     {
+      "name": "Jonathan Aspirot",
+      "team": "BOS",
       "nhlPlayerId": 8481219,
       "position": "D",
       "games": 16,
@@ -3030,6 +3895,8 @@
       "goalsAboveReplacement": -0.12732952589213054
     },
     {
+      "name": "Nico Sturm",
+      "team": "MIN",
       "nhlPlayerId": 8481477,
       "position": "F",
       "games": 26,
@@ -3037,6 +3904,8 @@
       "goalsAboveReplacement": -1.3368433878812256
     },
     {
+      "name": "Blake Lizotte",
+      "team": "PIT",
       "nhlPlayerId": 8481481,
       "position": "F",
       "games": 34,
@@ -3044,6 +3913,8 @@
       "goalsAboveReplacement": 0.19744070408602366
     },
     {
+      "name": "Spencer Knight",
+      "team": "CHI",
       "nhlPlayerId": 8481519,
       "position": "G",
       "games": 27,
@@ -3051,6 +3922,8 @@
       "goalsAboveReplacement": 6.689836399240908
     },
     {
+      "name": "Peyton Krebs",
+      "team": "BUF",
       "nhlPlayerId": 8481522,
       "position": "F",
       "games": 39,
@@ -3058,6 +3931,8 @@
       "goalsAboveReplacement": -0.27882601072905344
     },
     {
+      "name": "Kirby Dach",
+      "team": "MTL,DET",
       "nhlPlayerId": 8481523,
       "position": "F",
       "games": 38,
@@ -3065,6 +3940,8 @@
       "goalsAboveReplacement": -2.110875556200702
     },
     {
+      "name": "Matthew Robertson",
+      "team": "NYR",
       "nhlPlayerId": 8481525,
       "position": "D",
       "games": 15,
@@ -3072,6 +3949,8 @@
       "goalsAboveReplacement": -1.591138332006223
     },
     {
+      "name": "Kaedan Korczak",
+      "team": "PIT",
       "nhlPlayerId": 8481527,
       "position": "D",
       "games": 38,
@@ -3079,6 +3958,8 @@
       "goalsAboveReplacement": 1.5591332239052516
     },
     {
+      "name": "Dylan Cozens",
+      "team": "OTT",
       "nhlPlayerId": 8481528,
       "position": "F",
       "games": 39,
@@ -3086,6 +3967,8 @@
       "goalsAboveReplacement": 1.4986369029372846
     },
     {
+      "name": "Alex Turcotte",
+      "team": "LAK",
       "nhlPlayerId": 8481532,
       "position": "F",
       "games": 20,
@@ -3093,6 +3976,8 @@
       "goalsAboveReplacement": 1.6198691500309421
     },
     {
+      "name": "Trevor Zegras",
+      "team": "PHI",
       "nhlPlayerId": 8481533,
       "position": "F",
       "games": 40,
@@ -3100,6 +3985,8 @@
       "goalsAboveReplacement": -2.5322023907295206
     },
     {
+      "name": "Raphael Lavoie",
+      "team": "VGK",
       "nhlPlayerId": 8481534,
       "position": "F",
       "games": 25,
@@ -3107,6 +3994,8 @@
       "goalsAboveReplacement": 2.794445433798859
     },
     {
+      "name": "Nils Hoglander",
+      "team": "NSH",
       "nhlPlayerId": 8481535,
       "position": "F",
       "games": 39,
@@ -3114,6 +4003,8 @@
       "goalsAboveReplacement": 3.0432629054238527
     },
     {
+      "name": "Judd Caulfield",
+      "team": "ANA",
       "nhlPlayerId": 8481538,
       "position": "F",
       "games": 38,
@@ -3121,6 +4012,8 @@
       "goalsAboveReplacement": 0.9876625185911923
     },
     {
+      "name": "Cole Caufield",
+      "team": "MTL",
       "nhlPlayerId": 8481540,
       "position": "F",
       "games": 40,
@@ -3128,6 +4021,8 @@
       "goalsAboveReplacement": 1.3265720025148706
     },
     {
+      "name": "Moritz Seider",
+      "team": "DET",
       "nhlPlayerId": 8481542,
       "position": "D",
       "games": 39,
@@ -3135,6 +4030,8 @@
       "goalsAboveReplacement": 1.0413240855929993
     },
     {
+      "name": "Cam York",
+      "team": "PHI",
       "nhlPlayerId": 8481546,
       "position": "D",
       "games": 32,
@@ -3142,6 +4039,8 @@
       "goalsAboveReplacement": 1.121384809382994
     },
     {
+      "name": "Colten Ellis",
+      "team": "BUF",
       "nhlPlayerId": 8481551,
       "position": "G",
       "games": 16,
@@ -3149,6 +4048,8 @@
       "goalsAboveReplacement": 4.1393796206465865
     },
     {
+      "name": "Bobby Brink",
+      "team": "MIN",
       "nhlPlayerId": 8481553,
       "position": "F",
       "games": 41,
@@ -3156,6 +4057,8 @@
       "goalsAboveReplacement": 6.205239607181636
     },
     {
+      "name": "Kaapo Kakko",
+      "team": "SEA",
       "nhlPlayerId": 8481554,
       "position": "F",
       "games": 36,
@@ -3163,6 +4066,8 @@
       "goalsAboveReplacement": 2.4377383065374914
     },
     {
+      "name": "Matt Boldy",
+      "team": "MIN",
       "nhlPlayerId": 8481557,
       "position": "F",
       "games": 41,
@@ -3170,6 +4075,8 @@
       "goalsAboveReplacement": 8.640646832144862
     },
     {
+      "name": "Jack Hughes",
+      "team": "NJD",
       "nhlPlayerId": 8481559,
       "position": "F",
       "games": 40,
@@ -3177,6 +4084,8 @@
       "goalsAboveReplacement": 8.973115576338056
     },
     {
+      "name": "Drew Helleson",
+      "team": "ANA",
       "nhlPlayerId": 8481563,
       "position": "D",
       "games": 32,
@@ -3184,6 +4093,8 @@
       "goalsAboveReplacement": -1.739907057001217
     },
     {
+      "name": "Henry Thrun",
+      "team": "WPG",
       "nhlPlayerId": 8481567,
       "position": "D",
       "games": 17,
@@ -3191,6 +4102,8 @@
       "goalsAboveReplacement": -0.0586368918035203
     },
     {
+      "name": "Alex Vlasic",
+      "team": "CHI",
       "nhlPlayerId": 8481568,
       "position": "D",
       "games": 37,
@@ -3198,6 +4111,8 @@
       "goalsAboveReplacement": -4.995674615804816
     },
     {
+      "name": "Connor McMichael",
+      "team": "STL",
       "nhlPlayerId": 8481580,
       "position": "F",
       "games": 35,
@@ -3205,6 +4120,8 @@
       "goalsAboveReplacement": 1.6685426882049321
     },
     {
+      "name": "Thomas Harley",
+      "team": "DAL",
       "nhlPlayerId": 8481581,
       "position": "D",
       "games": 37,
@@ -3212,6 +4129,8 @@
       "goalsAboveReplacement": 1.8169867970007347
     },
     {
+      "name": "Nick Robertson",
+      "team": "PIT",
       "nhlPlayerId": 8481582,
       "position": "F",
       "games": 27,
@@ -3219,6 +4138,8 @@
       "goalsAboveReplacement": 6.694773473854928
     },
     {
+      "name": "Jayden Struble",
+      "team": "MTL,NSH",
       "nhlPlayerId": 8481593,
       "position": "D",
       "games": 38,
@@ -3226,6 +4147,8 @@
       "goalsAboveReplacement": 1.7260281258874732
     },
     {
+      "name": "Shane Pinto",
+      "team": "OTT",
       "nhlPlayerId": 8481596,
       "position": "F",
       "games": 39,
@@ -3233,6 +4156,8 @@
       "goalsAboveReplacement": 1.1175958172803466
     },
     {
+      "name": "Philip Broberg",
+      "team": "STL",
       "nhlPlayerId": 8481598,
       "position": "D",
       "games": 40,
@@ -3240,6 +4165,8 @@
       "goalsAboveReplacement": 5.827776445862602
     },
     {
+      "name": "Simon Holmstrom",
+      "team": "NYI",
       "nhlPlayerId": 8481601,
       "position": "F",
       "games": 39,
@@ -3247,6 +4174,8 @@
       "goalsAboveReplacement": 8.289345470969398
     },
     {
+      "name": "Pavel Dorofeyev",
+      "team": "NYR",
       "nhlPlayerId": 8481604,
       "position": "F",
       "games": 25,
@@ -3254,6 +4183,8 @@
       "goalsAboveReplacement": 1.3724027765638582
     },
     {
+      "name": "Jackson LaCombe",
+      "team": "ANA",
       "nhlPlayerId": 8481605,
       "position": "D",
       "games": 40,
@@ -3261,6 +4192,8 @@
       "goalsAboveReplacement": -5.6627753642686205
     },
     {
+      "name": "Jordan Spence",
+      "team": "OTT",
       "nhlPlayerId": 8481606,
       "position": "D",
       "games": 39,
@@ -3268,6 +4201,8 @@
       "goalsAboveReplacement": 3.1766823516388905
     },
     {
+      "name": "Albert Johansson",
+      "team": "DET",
       "nhlPlayerId": 8481607,
       "position": "D",
       "games": 28,
@@ -3275,6 +4210,8 @@
       "goalsAboveReplacement": 2.295880982836883
     },
     {
+      "name": "Pyotr Kochetkov",
+      "team": "CAR",
       "nhlPlayerId": 8481611,
       "position": "G",
       "games": 23,
@@ -3282,6 +4219,8 @@
       "goalsAboveReplacement": 19.164623251130415
     },
     {
+      "name": "Vasily Podkolzin",
+      "team": "EDM",
       "nhlPlayerId": 8481617,
       "position": "F",
       "games": 41,
@@ -3289,6 +4228,8 @@
       "goalsAboveReplacement": 9.909727359163673
     },
     {
+      "name": "Alex Newhook",
+      "team": "MTL",
       "nhlPlayerId": 8481618,
       "position": "F",
       "games": 40,
@@ -3296,6 +4237,8 @@
       "goalsAboveReplacement": -1.3973785408733603
     },
     {
+      "name": "Ilya Mikheyev",
+      "team": "TBL",
       "nhlPlayerId": 8481624,
       "position": "F",
       "games": 39,
@@ -3303,6 +4246,8 @@
       "goalsAboveReplacement": 3.0980994831741464
     },
     {
+      "name": "Joel Kiviranta",
+      "team": "DAL",
       "nhlPlayerId": 8481641,
       "position": "F",
       "games": 29,
@@ -3310,6 +4255,8 @@
       "goalsAboveReplacement": 1.4280203373508347
     },
     {
+      "name": "Aliaksei Protas",
+      "team": "WSH",
       "nhlPlayerId": 8481656,
       "position": "F",
       "games": 36,
@@ -3317,6 +4264,8 @@
       "goalsAboveReplacement": 1.8225910550839304
     },
     {
+      "name": "Arturs Silovs",
+      "team": "PIT",
       "nhlPlayerId": 8481668,
       "position": "G",
       "games": 22,
@@ -3324,6 +4273,8 @@
       "goalsAboveReplacement": -3.498986265624848
     },
     {
+      "name": "Dustin Wolf",
+      "team": "CGY",
       "nhlPlayerId": 8481692,
       "position": "G",
       "games": 24,
@@ -3331,6 +4282,8 @@
       "goalsAboveReplacement": 4.016182222770888
     },
     {
+      "name": "Zac Jones",
+      "team": "UTA",
       "nhlPlayerId": 8481708,
       "position": "D",
       "games": 17,
@@ -3338,6 +4291,8 @@
       "goalsAboveReplacement": 2.713555674869313
     },
     {
+      "name": "Matias Maccelli",
+      "team": "NYI",
       "nhlPlayerId": 8481711,
       "position": "F",
       "games": 30,
@@ -3345,6 +4300,8 @@
       "goalsAboveReplacement": 1.979913009834989
     },
     {
+      "name": "Dmitri Voronkov",
+      "team": "CBJ",
       "nhlPlayerId": 8481716,
       "position": "F",
       "games": 23,
@@ -3352,6 +4309,8 @@
       "goalsAboveReplacement": -0.908429058402263
     },
     {
+      "name": "Max Crozier",
+      "team": "TBL",
       "nhlPlayerId": 8481719,
       "position": "D",
       "games": 28,
@@ -3359,6 +4318,8 @@
       "goalsAboveReplacement": -1.1259660432822427
     },
     {
+      "name": "Arseny Gritsyuk",
+      "team": "NJD",
       "nhlPlayerId": 8481721,
       "position": "F",
       "games": 40,
@@ -3366,6 +4327,8 @@
       "goalsAboveReplacement": 10.596298696708228
     },
     {
+      "name": "Adam Edstrom",
+      "team": "NSH",
       "nhlPlayerId": 8481726,
       "position": "F",
       "games": 39,
@@ -3373,6 +4336,8 @@
       "goalsAboveReplacement": 0.3038098818065147
     },
     {
+      "name": "Andre Lee",
+      "team": "LAK",
       "nhlPlayerId": 8481732,
       "position": "F",
       "games": 35,
@@ -3380,6 +4345,8 @@
       "goalsAboveReplacement": 2.119264461905247
     },
     {
+      "name": "Nikita Nesterenko",
+      "team": "ANA",
       "nhlPlayerId": 8481754,
       "position": "F",
       "games": 38,
@@ -3387,6 +4354,8 @@
       "goalsAboveReplacement": 3.4411643637776095
     },
     {
+      "name": "Tye Kartye",
+      "team": "NYR",
       "nhlPlayerId": 8481789,
       "position": "F",
       "games": 39,
@@ -3394,6 +4363,8 @@
       "goalsAboveReplacement": 1.0372095495198428
     },
     {
+      "name": "Louis Crevier",
+      "team": "BUF",
       "nhlPlayerId": 8481806,
       "position": "D",
       "games": 28,
@@ -3401,6 +4372,8 @@
       "goalsAboveReplacement": -3.761220592542826
     },
     {
+      "name": "Drew O'Connor",
+      "team": "VAN",
       "nhlPlayerId": 8482055,
       "position": "F",
       "games": 41,
@@ -3408,6 +4381,8 @@
       "goalsAboveReplacement": 0.0027632564302281226
     },
     {
+      "name": "Cole Smith",
+      "team": "CHI",
       "nhlPlayerId": 8482062,
       "position": "F",
       "games": 37,
@@ -3415,6 +4390,8 @@
       "goalsAboveReplacement": -2.6868675002051137
     },
     {
+      "name": "Mitchell Chaffee",
+      "team": "NYI",
       "nhlPlayerId": 8482070,
       "position": "F",
       "games": 20,
@@ -3422,6 +4399,8 @@
       "goalsAboveReplacement": 1.2401580897844842
     },
     {
+      "name": "Braden Schneider",
+      "team": "NYR,BUF",
       "nhlPlayerId": 8482073,
       "position": "D",
       "games": 39,
@@ -3429,6 +4408,8 @@
       "goalsAboveReplacement": -1.1015823414580916
     },
     {
+      "name": "Nico Daws",
+      "team": "NJD,WPG",
       "nhlPlayerId": 8482076,
       "position": "G",
       "games": 16,
@@ -3436,6 +4417,8 @@
       "goalsAboveReplacement": 11.056648506017565
     },
     {
+      "name": "Dylan Holloway",
+      "team": "STL",
       "nhlPlayerId": 8482077,
       "position": "F",
       "games": 40,
@@ -3443,6 +4426,8 @@
       "goalsAboveReplacement": 7.281905121820361
     },
     {
+      "name": "Lucas Raymond",
+      "team": "DET",
       "nhlPlayerId": 8482078,
       "position": "F",
       "games": 39,
@@ -3450,6 +4435,8 @@
       "goalsAboveReplacement": 12.166485848361841
     },
     {
+      "name": "Marco Rossi",
+      "team": "VAN",
       "nhlPlayerId": 8482079,
       "position": "F",
       "games": 39,
@@ -3457,6 +4444,8 @@
       "goalsAboveReplacement": 5.762332712668944
     },
     {
+      "name": "Kaiden Guhle",
+      "team": "MTL",
       "nhlPlayerId": 8482087,
       "position": "D",
       "games": 24,
@@ -3464,6 +4453,8 @@
       "goalsAboveReplacement": 0.9257444259522869
     },
     {
+      "name": "Justin Sourdif",
+      "team": "WSH",
       "nhlPlayerId": 8482088,
       "position": "F",
       "games": 34,
@@ -3471,6 +4462,8 @@
       "goalsAboveReplacement": 4.502111352862447
     },
     {
+      "name": "Jake Neighbours",
+      "team": "STL",
       "nhlPlayerId": 8482089,
       "position": "F",
       "games": 40,
@@ -3478,6 +4471,8 @@
       "goalsAboveReplacement": 1.902220606986662
     },
     {
+      "name": "Ridly Greig",
+      "team": "OTT",
       "nhlPlayerId": 8482092,
       "position": "F",
       "games": 35,
@@ -3485,6 +4480,8 @@
       "goalsAboveReplacement": 0.8446925181663527
     },
     {
+      "name": "Seth Jarvis",
+      "team": "CAR",
       "nhlPlayerId": 8482093,
       "position": "F",
       "games": 27,
@@ -3492,6 +4489,8 @@
       "goalsAboveReplacement": 4.673681959031722
     },
     {
+      "name": "Daemon Hunt",
+      "team": "MIN,NSH",
       "nhlPlayerId": 8482094,
       "position": "D",
       "games": 27,
@@ -3499,6 +4498,8 @@
       "goalsAboveReplacement": -2.2642360573379157
     },
     {
+      "name": "Tyler Kleven",
+      "team": "OTT",
       "nhlPlayerId": 8482095,
       "position": "D",
       "games": 38,
@@ -3506,6 +4507,8 @@
       "goalsAboveReplacement": -0.5801191135526778
     },
     {
+      "name": "Jack Quinn",
+      "team": "BUF",
       "nhlPlayerId": 8482097,
       "position": "F",
       "games": 39,
@@ -3513,6 +4516,8 @@
       "goalsAboveReplacement": 7.4192912060272445
     },
     {
+      "name": "Alexander Nikishin",
+      "team": "CAR",
       "nhlPlayerId": 8482100,
       "position": "D",
       "games": 19,
@@ -3520,6 +4525,8 @@
       "goalsAboveReplacement": 0.9157397415808222
     },
     {
+      "name": "Jake Sanderson",
+      "team": "OTT",
       "nhlPlayerId": 8482105,
       "position": "D",
       "games": 31,
@@ -3527,6 +4534,8 @@
       "goalsAboveReplacement": 2.7176173823646463
     },
     {
+      "name": "Alexis Lafrenière",
+      "team": "NYR",
       "nhlPlayerId": 8482109,
       "position": "F",
       "games": 39,
@@ -3534,6 +4543,8 @@
       "goalsAboveReplacement": 8.188093908292949
     },
     {
+      "name": "Dawson Mercer",
+      "team": "NJD,WPG",
       "nhlPlayerId": 8482110,
       "position": "F",
       "games": 41,
@@ -3541,6 +4552,8 @@
       "goalsAboveReplacement": 1.5601939961688351
     },
     {
+      "name": "Justin Barron",
+      "team": "STL",
       "nhlPlayerId": 8482111,
       "position": "D",
       "games": 37,
@@ -3548,6 +4561,8 @@
       "goalsAboveReplacement": 3.667019030925963
     },
     {
+      "name": "Anton Lundell",
+      "team": "FLA",
       "nhlPlayerId": 8482113,
       "position": "F",
       "games": 38,
@@ -3555,6 +4570,8 @@
       "goalsAboveReplacement": 5.450779570954784
     },
     {
+      "name": "Tim Stützle",
+      "team": "OTT",
       "nhlPlayerId": 8482116,
       "position": "F",
       "games": 39,
@@ -3562,6 +4579,8 @@
       "goalsAboveReplacement": 13.643666844943901
     },
     {
+      "name": "Sam Colangelo",
+      "team": "ANA",
       "nhlPlayerId": 8482118,
       "position": "F",
       "games": 26,
@@ -3569,6 +4588,8 @@
       "goalsAboveReplacement": -1.2923499167416397
     },
     {
+      "name": "Brock Faber",
+      "team": "MIN",
       "nhlPlayerId": 8482122,
       "position": "D",
       "games": 20,
@@ -3576,6 +4597,8 @@
       "goalsAboveReplacement": -0.9551476694040786
     },
     {
+      "name": "Drew Commesso",
+      "team": "CHI",
       "nhlPlayerId": 8482123,
       "position": "G",
       "games": 8,
@@ -3583,6 +4606,8 @@
       "goalsAboveReplacement": 3.698927571382926
     },
     {
+      "name": "Quinton Byfield",
+      "team": "LAK",
       "nhlPlayerId": 8482124,
       "position": "F",
       "games": 33,
@@ -3590,6 +4615,8 @@
       "goalsAboveReplacement": 4.876127480758618
     },
     {
+      "name": "Yaroslav Askarov",
+      "team": "SJS",
       "nhlPlayerId": 8482137,
       "position": "G",
       "games": 27,
@@ -3597,6 +4624,8 @@
       "goalsAboveReplacement": 9.099527901550141
     },
     {
+      "name": "Jamie Drysdale",
+      "team": "PHI",
       "nhlPlayerId": 8482142,
       "position": "D",
       "games": 40,
@@ -3604,6 +4633,8 @@
       "goalsAboveReplacement": -3.0581168616854946
     },
     {
+      "name": "Mavrik Bourque",
+      "team": "NSH",
       "nhlPlayerId": 8482145,
       "position": "F",
       "games": 33,
@@ -3611,6 +4642,8 @@
       "goalsAboveReplacement": -2.4414021842456597
     },
     {
+      "name": "Luke Evangelista",
+      "team": "NJD",
       "nhlPlayerId": 8482146,
       "position": "F",
       "games": 37,
@@ -3618,6 +4651,8 @@
       "goalsAboveReplacement": 5.478602252230035
     },
     {
+      "name": "Hendrix Lapierre",
+      "team": "PIT",
       "nhlPlayerId": 8482148,
       "position": "F",
       "games": 31,
@@ -3625,6 +4660,8 @@
       "goalsAboveReplacement": 3.001846258815271
     },
     {
+      "name": "Cole Perfetti",
+      "team": "WPG",
       "nhlPlayerId": 8482149,
       "position": "F",
       "games": 41,
@@ -3632,6 +4669,8 @@
       "goalsAboveReplacement": 2.7192265799473945
     },
     {
+      "name": "Alex Laferriere",
+      "team": "LAK",
       "nhlPlayerId": 8482155,
       "position": "F",
       "games": 37,
@@ -3639,6 +4678,8 @@
       "goalsAboveReplacement": 2.7473357148896116
     },
     {
+      "name": "Will Cuylle",
+      "team": "NYR",
       "nhlPlayerId": 8482157,
       "position": "F",
       "games": 39,
@@ -3646,6 +4687,8 @@
       "goalsAboveReplacement": 0.08693485137628199
     },
     {
+      "name": "Tyson Foerster",
+      "team": "PHI",
       "nhlPlayerId": 8482159,
       "position": "F",
       "games": 39,
@@ -3653,6 +4696,8 @@
       "goalsAboveReplacement": 3.203840313027995
     },
     {
+      "name": "Yan Kuznetsov",
+      "team": "CGY",
       "nhlPlayerId": 8482165,
       "position": "D",
       "games": 38,
@@ -3660,6 +4705,8 @@
       "goalsAboveReplacement": -0.003823455743651727
     },
     {
+      "name": "Shakir Mukhamadullin",
+      "team": "EDM",
       "nhlPlayerId": 8482166,
       "position": "D",
       "games": 31,
@@ -3667,6 +4714,8 @@
       "goalsAboveReplacement": -1.6730008474969624
     },
     {
+      "name": "William Wallinder",
+      "team": "DET",
       "nhlPlayerId": 8482171,
       "position": "D",
       "games": 24,
@@ -3674,6 +4723,8 @@
       "goalsAboveReplacement": 2.1256341488373836
     },
     {
+      "name": "JJ Peterka",
+      "team": "BOS",
       "nhlPlayerId": 8482175,
       "position": "F",
       "games": 39,
@@ -3681,6 +4732,8 @@
       "goalsAboveReplacement": 3.3925199593693818
     },
     {
+      "name": "Wyatt Kaiser",
+      "team": "CHI",
       "nhlPlayerId": 8482176,
       "position": "D",
       "games": 34,
@@ -3688,6 +4741,8 @@
       "goalsAboveReplacement": -1.0707408473752458
     },
     {
+      "name": "Marat Khusnutdinov",
+      "team": "BOS",
       "nhlPlayerId": 8482177,
       "position": "F",
       "games": 39,
@@ -3695,6 +4750,8 @@
       "goalsAboveReplacement": 3.6472565656994664
     },
     {
+      "name": "Ian Moore",
+      "team": "ANA",
       "nhlPlayerId": 8482178,
       "position": "D",
       "games": 20,
@@ -3702,6 +4759,8 @@
       "goalsAboveReplacement": 3.7391035751706
     },
     {
+      "name": "Dylan Garand",
+      "team": "NYR",
       "nhlPlayerId": 8482193,
       "position": "G",
       "games": 23,
@@ -3709,6 +4768,8 @@
       "goalsAboveReplacement": 9.786292533476633
     },
     {
+      "name": "Gage Goncalves",
+      "team": "TBL",
       "nhlPlayerId": 8482201,
       "position": "F",
       "games": 36,
@@ -3716,6 +4777,8 @@
       "goalsAboveReplacement": 1.5793623981334601
     },
     {
+      "name": "Devon Levi",
+      "team": "EDM",
       "nhlPlayerId": 8482221,
       "position": "G",
       "games": 24,
@@ -3723,6 +4786,8 @@
       "goalsAboveReplacement": 20.63239389142243
     },
     {
+      "name": "Artem Zub",
+      "team": "OTT",
       "nhlPlayerId": 8482245,
       "position": "D",
       "games": 31,
@@ -3730,6 +4795,8 @@
       "goalsAboveReplacement": 1.8862171409726924
     },
     {
+      "name": "Bobby McMann",
+      "team": "SEA",
       "nhlPlayerId": 8482259,
       "position": "F",
       "games": 32,
@@ -3737,6 +4804,8 @@
       "goalsAboveReplacement": -2.6102188211447324
     },
     {
+      "name": "Jeff Malott",
+      "team": "ANA",
       "nhlPlayerId": 8482408,
       "position": "F",
       "games": 35,
@@ -3744,6 +4813,8 @@
       "goalsAboveReplacement": 5.1185897159049825
     },
     {
+      "name": "Devin Cooley",
+      "team": "CGY",
       "nhlPlayerId": 8482445,
       "position": "G",
       "games": 17,
@@ -3751,6 +4822,8 @@
       "goalsAboveReplacement": 4.685079526243937
     },
     {
+      "name": "Leevi Merilainen",
+      "team": "VAN",
       "nhlPlayerId": 8482447,
       "position": "G",
       "games": 28,
@@ -3758,6 +4831,8 @@
       "goalsAboveReplacement": 2.8634430282433367
     },
     {
+      "name": "Tyrel Bauer",
+      "team": "WPG",
       "nhlPlayerId": 8482459,
       "position": "D",
       "games": 28,
@@ -3765,6 +4840,8 @@
       "goalsAboveReplacement": -1.9886254970384287
     },
     {
+      "name": "Egor Chinakhov",
+      "team": "PIT",
       "nhlPlayerId": 8482475,
       "position": "F",
       "games": 19,
@@ -3772,6 +4849,8 @@
       "goalsAboveReplacement": -0.6250686125099678
     },
     {
+      "name": "Emil Heineman",
+      "team": "NYI",
       "nhlPlayerId": 8482476,
       "position": "F",
       "games": 39,
@@ -3779,6 +4858,8 @@
       "goalsAboveReplacement": 3.1972955071028233
     },
     {
+      "name": "Adam Wilsby",
+      "team": "NSH",
       "nhlPlayerId": 8482482,
       "position": "D",
       "games": 39,
@@ -3786,6 +4867,8 @@
       "goalsAboveReplacement": 4.007898988272819
     },
     {
+      "name": "Jakub Dobes",
+      "team": "MTL",
       "nhlPlayerId": 8482487,
       "position": "G",
       "games": 16,
@@ -3793,6 +4876,8 @@
       "goalsAboveReplacement": 4.251293905461799
     },
     {
+      "name": "Mason Lohrei",
+      "team": "BOS",
       "nhlPlayerId": 8482511,
       "position": "D",
       "games": 38,
@@ -3800,6 +4885,8 @@
       "goalsAboveReplacement": -0.6488169845342351
     },
     {
+      "name": "Matthew Kessel",
+      "team": "NYI",
       "nhlPlayerId": 8482516,
       "position": "D",
       "games": 28,
@@ -3807,6 +4894,8 @@
       "goalsAboveReplacement": -0.2645774157722677
     },
     {
+      "name": "Matt Kiersted",
+      "team": "MIN",
       "nhlPlayerId": 8482641,
       "position": "D",
       "games": 27,
@@ -3814,6 +4903,8 @@
       "goalsAboveReplacement": 1.4274517045190722
     },
     {
+      "name": "J.J. Moser",
+      "team": "TBL",
       "nhlPlayerId": 8482655,
       "position": "D",
       "games": 39,
@@ -3821,6 +4912,8 @@
       "goalsAboveReplacement": -5.791991387129099
     },
     {
+      "name": "Sebastian Cossa",
+      "team": "UTA",
       "nhlPlayerId": 8482657,
       "position": "G",
       "games": 15,
@@ -3828,6 +4921,8 @@
       "goalsAboveReplacement": -5.223111850679214
     },
     {
+      "name": "Josh Doan",
+      "team": "BUF",
       "nhlPlayerId": 8482659,
       "position": "F",
       "games": 39,
@@ -3835,6 +4930,8 @@
       "goalsAboveReplacement": -0.8021773297932566
     },
     {
+      "name": "Kent Johnson",
+      "team": "CBJ",
       "nhlPlayerId": 8482660,
       "position": "F",
       "games": 38,
@@ -3842,6 +4939,8 @@
       "goalsAboveReplacement": 4.3784833435458665
     },
     {
+      "name": "Jesper Wallstedt",
+      "team": "MIN",
       "nhlPlayerId": 8482661,
       "position": "G",
       "games": 33,
@@ -3849,6 +4948,8 @@
       "goalsAboveReplacement": 19.213052380883223
     },
     {
+      "name": "Matty Beniers",
+      "team": "SEA",
       "nhlPlayerId": 8482665,
       "position": "F",
       "games": 36,
@@ -3856,6 +4957,8 @@
       "goalsAboveReplacement": 8.846768877742257
     },
     {
+      "name": "Scott Morrow",
+      "team": "NYR",
       "nhlPlayerId": 8482666,
       "position": "D",
       "games": 24,
@@ -3863,6 +4966,8 @@
       "goalsAboveReplacement": 1.0761623438076784
     },
     {
+      "name": "Owen Power",
+      "team": "BUF",
       "nhlPlayerId": 8482671,
       "position": "D",
       "games": 39,
@@ -3870,6 +4975,8 @@
       "goalsAboveReplacement": 6.206442751422116
     },
     {
+      "name": "Matt Coronato",
+      "team": "CGY",
       "nhlPlayerId": 8482679,
       "position": "F",
       "games": 39,
@@ -3877,6 +4984,8 @@
       "goalsAboveReplacement": 0.1750554403983473
     },
     {
+      "name": "Luke Hughes",
+      "team": "NJD",
       "nhlPlayerId": 8482684,
       "position": "D",
       "games": 40,
@@ -3884,6 +4993,8 @@
       "goalsAboveReplacement": 8.53435045264672
     },
     {
+      "name": "Dylan Guenther",
+      "team": "UTA",
       "nhlPlayerId": 8482699,
       "position": "F",
       "games": 34,
@@ -3891,6 +5002,8 @@
       "goalsAboveReplacement": 0.9834812238208456
     },
     {
+      "name": "Nolan Allan",
+      "team": "SJS",
       "nhlPlayerId": 8482700,
       "position": "D",
       "games": 17,
@@ -3898,6 +5011,8 @@
       "goalsAboveReplacement": 1.5366989005362368
     },
     {
+      "name": "Logan Stankoven",
+      "team": "CAR",
       "nhlPlayerId": 8482702,
       "position": "F",
       "games": 37,
@@ -3905,6 +5020,8 @@
       "goalsAboveReplacement": 5.978627298194754
     },
     {
+      "name": "Colton Dach",
+      "team": "EDM",
       "nhlPlayerId": 8482703,
       "position": "F",
       "games": 34,
@@ -3912,6 +5029,8 @@
       "goalsAboveReplacement": 0.9846622042654364
     },
     {
+      "name": "Cole Sillinger",
+      "team": "CBJ",
       "nhlPlayerId": 8482705,
       "position": "F",
       "games": 38,
@@ -3919,6 +5038,8 @@
       "goalsAboveReplacement": 3.7700935782812
     },
     {
+      "name": "Mackie Samoskevich",
+      "team": "SEA",
       "nhlPlayerId": 8482713,
       "position": "F",
       "games": 28,
@@ -3926,6 +5047,8 @@
       "goalsAboveReplacement": 4.082087543119558
     },
     {
+      "name": "Matthew Knies",
+      "team": "CBJ",
       "nhlPlayerId": 8482720,
       "position": "F",
       "games": 38,
@@ -3933,6 +5056,8 @@
       "goalsAboveReplacement": 10.314106626029899
     },
     {
+      "name": "Brandt Clarke",
+      "team": "LAK",
       "nhlPlayerId": 8482730,
       "position": "D",
       "games": 37,
@@ -3940,6 +5065,8 @@
       "goalsAboveReplacement": 2.06634129064651
     },
     {
+      "name": "Tyson Hinds",
+      "team": "ANA",
       "nhlPlayerId": 8482731,
       "position": "D",
       "games": 17,
@@ -3947,6 +5074,8 @@
       "goalsAboveReplacement": -0.05018836022315665
     },
     {
+      "name": "Logan Mailloux",
+      "team": "STL",
       "nhlPlayerId": 8482733,
       "position": "D",
       "games": 23,
@@ -3954,6 +5083,8 @@
       "goalsAboveReplacement": -0.5097986457733474
     },
     {
+      "name": "Zachary Bolduc",
+      "team": "MTL",
       "nhlPlayerId": 8482737,
       "position": "F",
       "games": 33,
@@ -3961,6 +5092,8 @@
       "goalsAboveReplacement": 9.61866448115922
     },
     {
+      "name": "Wyatt Johnston",
+      "team": "DAL",
       "nhlPlayerId": 8482740,
       "position": "F",
       "games": 35,
@@ -3968,6 +5101,8 @@
       "goalsAboveReplacement": 6.421780250238948
     },
     {
+      "name": "Mason McTavish",
+      "team": "STL",
       "nhlPlayerId": 8482745,
       "position": "F",
       "games": 40,
@@ -3975,6 +5110,8 @@
       "goalsAboveReplacement": 2.6471452746652724
     },
     {
+      "name": "Ryan Winterton",
+      "team": "SEA",
       "nhlPlayerId": 8482751,
       "position": "F",
       "games": 36,
@@ -3982,6 +5119,8 @@
       "goalsAboveReplacement": 5.272285390853519
     },
     {
+      "name": "Ville Koivunen",
+      "team": "PIT",
       "nhlPlayerId": 8482758,
       "position": "F",
       "games": 34,
@@ -3989,6 +5128,8 @@
       "goalsAboveReplacement": 1.4519707332367244
     },
     {
+      "name": "Simon Edvinsson",
+      "team": "DET",
       "nhlPlayerId": 8482762,
       "position": "D",
       "games": 9,
@@ -3996,6 +5137,8 @@
       "goalsAboveReplacement": 0.753392501856847
     },
     {
+      "name": "Isak Rosén",
+      "team": "WPG",
       "nhlPlayerId": 8482765,
       "position": "F",
       "games": 28,
@@ -4003,6 +5146,8 @@
       "goalsAboveReplacement": -0.8469976771511939
     },
     {
+      "name": "Fedor Svechkov",
+      "team": "COL",
       "nhlPlayerId": 8482768,
       "position": "F",
       "games": 33,
@@ -4010,6 +5155,8 @@
       "goalsAboveReplacement": 0.13662320467824074
     },
     {
+      "name": "Oliver Kapanen",
+      "team": "MTL",
       "nhlPlayerId": 8482775,
       "position": "F",
       "games": 33,
@@ -4017,6 +5164,8 @@
       "goalsAboveReplacement": 4.338650679753901
     },
     {
+      "name": "Carter Mazur",
+      "team": "DET",
       "nhlPlayerId": 8482802,
       "position": "F",
       "games": 27,
@@ -4024,6 +5173,8 @@
       "goalsAboveReplacement": -1.170569471655011
     },
     {
+      "name": "Olen Zellweger",
+      "team": "BUF",
       "nhlPlayerId": 8482803,
       "position": "D",
       "games": 38,
@@ -4031,6 +5182,8 @@
       "goalsAboveReplacement": 2.1796680585378527
     },
     {
+      "name": "Ethan Del Mastro",
+      "team": "CHI",
       "nhlPlayerId": 8482807,
       "position": "D",
       "games": 26,
@@ -4038,6 +5191,8 @@
       "goalsAboveReplacement": -1.0567903670981287
     },
     {
+      "name": "Jackson Blake",
+      "team": "CAR",
       "nhlPlayerId": 8482809,
       "position": "F",
       "games": 38,
@@ -4045,6 +5200,8 @@
       "goalsAboveReplacement": 12.88219302654149
     },
     {
+      "name": "Ryker Evans",
+      "team": "SEA",
       "nhlPlayerId": 8482858,
       "position": "D",
       "games": 36,
@@ -4052,6 +5209,8 @@
       "goalsAboveReplacement": 4.494816039111327
     },
     {
+      "name": "Zack Ostapchuk",
+      "team": "SJS",
       "nhlPlayerId": 8482859,
       "position": "F",
       "games": 37,
@@ -4059,6 +5218,8 @@
       "goalsAboveReplacement": -0.7415210630181298
     },
     {
+      "name": "Jaroslav Chmelar",
+      "team": "NYR",
       "nhlPlayerId": 8482877,
       "position": "F",
       "games": 31,
@@ -4066,6 +5227,8 @@
       "goalsAboveReplacement": -0.2892180665542903
     },
     {
+      "name": "Tyson Kozak",
+      "team": "BUF",
       "nhlPlayerId": 8482896,
       "position": "F",
       "games": 24,
@@ -4073,6 +5236,8 @@
       "goalsAboveReplacement": -0.4975049734734927
     },
     {
+      "name": "Arber Xhekaj",
+      "team": "MTL",
       "nhlPlayerId": 8482964,
       "position": "D",
       "games": 39,
@@ -4080,6 +5245,8 @@
       "goalsAboveReplacement": -1.6953493739553132
     },
     {
+      "name": "Jet Greaves",
+      "team": "CBJ",
       "nhlPlayerId": 8482982,
       "position": "G",
       "games": 20,
@@ -4087,6 +5254,8 @@
       "goalsAboveReplacement": 4.14074004463551
     },
     {
+      "name": "Frederic Brunet",
+      "team": "BOS",
       "nhlPlayerId": 8483017,
       "position": "D",
       "games": 24,
@@ -4094,6 +5263,8 @@
       "goalsAboveReplacement": 0.2112388525029158
     },
     {
+      "name": "Arshdeep Bains",
+      "team": "VAN",
       "nhlPlayerId": 8483395,
       "position": "F",
       "games": 21,
@@ -4101,6 +5272,8 @@
       "goalsAboveReplacement": 1.3195171489024573
     },
     {
+      "name": "Declan Carlile",
+      "team": "PIT",
       "nhlPlayerId": 8483398,
       "position": "D",
       "games": 33,
@@ -4108,6 +5281,8 @@
       "goalsAboveReplacement": -0.24074673377307942
     },
     {
+      "name": "Owen Beck",
+      "team": "MTL",
       "nhlPlayerId": 8483424,
       "position": "F",
       "games": 24,
@@ -4115,6 +5290,8 @@
       "goalsAboveReplacement": 0.4967351462804884
     },
     {
+      "name": "Lian Bichsel",
+      "team": "DAL",
       "nhlPlayerId": 8483425,
       "position": "D",
       "games": 21,
@@ -4122,6 +5299,8 @@
       "goalsAboveReplacement": -1.9700989719292397
     },
     {
+      "name": "Logan Cooley",
+      "team": "UTA",
       "nhlPlayerId": 8483431,
       "position": "F",
       "games": 35,
@@ -4129,6 +5308,8 @@
       "goalsAboveReplacement": 10.735062200138945
     },
     {
+      "name": "Luca Del Bel Belluz",
+      "team": "CBJ",
       "nhlPlayerId": 8483432,
       "position": "F",
       "games": 29,
@@ -4136,6 +5317,8 @@
       "goalsAboveReplacement": 5.160180118262209
     },
     {
+      "name": "Cutter Gauthier",
+      "team": "ANA",
       "nhlPlayerId": 8483445,
       "position": "F",
       "games": 39,
@@ -4143,6 +5326,8 @@
       "goalsAboveReplacement": 15.710152927784302
     },
     {
+      "name": "Conor Geekie",
+      "team": "TBL",
       "nhlPlayerId": 8483447,
       "position": "F",
       "games": 20,
@@ -4150,6 +5335,8 @@
       "goalsAboveReplacement": 2.1517736442396633
     },
     {
+      "name": "Ryan Greene",
+      "team": "CHI",
       "nhlPlayerId": 8483450,
       "position": "F",
       "games": 34,
@@ -4157,6 +5344,8 @@
       "goalsAboveReplacement": 0.1768314195208534
     },
     {
+      "name": "Lane Hutson",
+      "team": "MTL",
       "nhlPlayerId": 8483457,
       "position": "D",
       "games": 40,
@@ -4164,6 +5353,8 @@
       "goalsAboveReplacement": 9.048261063312488
     },
     {
+      "name": "Aleksanteri Kaskimaki",
+      "team": "STL",
       "nhlPlayerId": 8483463,
       "position": "F",
       "games": 29,
@@ -4171,6 +5362,8 @@
       "goalsAboveReplacement": 0.6232186480615312
     },
     {
+      "name": "Marco Kasper",
+      "team": "DET",
       "nhlPlayerId": 8483464,
       "position": "F",
       "games": 22,
@@ -4178,6 +5371,8 @@
       "goalsAboveReplacement": 1.6759975792618786
     },
     {
+      "name": "Kirill Kudryavtsev",
+      "team": "VAN",
       "nhlPlayerId": 8483467,
       "position": "D",
       "games": 12,
@@ -4185,6 +5380,8 @@
       "goalsAboveReplacement": 0.5800138119622815
     },
     {
+      "name": "Jiri Kulich",
+      "team": "BUF",
       "nhlPlayerId": 8483468,
       "position": "F",
       "games": 29,
@@ -4192,6 +5389,8 @@
       "goalsAboveReplacement": 0.4195511051732184
     },
     {
+      "name": "Jonathan Lekkerimaki",
+      "team": "VAN",
       "nhlPlayerId": 8483476,
       "position": "F",
       "games": 41,
@@ -4199,6 +5398,8 @@
       "goalsAboveReplacement": 4.001273455796211
     },
     {
+      "name": "Tristan Luneau",
+      "team": "ANA",
       "nhlPlayerId": 8483482,
       "position": "D",
       "games": 40,
@@ -4206,6 +5407,8 @@
       "goalsAboveReplacement": 8.054044603236363
     },
     {
+      "name": "Denton Mateychuk",
+      "team": "CBJ",
       "nhlPlayerId": 8483485,
       "position": "D",
       "games": 34,
@@ -4213,6 +5416,8 @@
       "goalsAboveReplacement": 4.585953073476405
     },
     {
+      "name": "Rutger McGroarty",
+      "team": "PIT",
       "nhlPlayerId": 8483487,
       "position": "F",
       "games": 22,
@@ -4220,6 +5425,8 @@
       "goalsAboveReplacement": 3.379905827232686
     },
     {
+      "name": "Fraser Minten",
+      "team": "BOS",
       "nhlPlayerId": 8483489,
       "position": "F",
       "games": 39,
@@ -4227,6 +5434,8 @@
       "goalsAboveReplacement": 5.215234156134939
     },
     {
+      "name": "Pavel Mintyukov",
+      "team": "ANA",
       "nhlPlayerId": 8483490,
       "position": "D",
       "games": 36,
@@ -4234,6 +5443,8 @@
       "goalsAboveReplacement": 1.669446014120876
     },
     {
+      "name": "Frank Nazar",
+      "team": "CHI",
       "nhlPlayerId": 8483493,
       "position": "F",
       "games": 35,
@@ -4241,6 +5452,8 @@
       "goalsAboveReplacement": 9.099864536079567
     },
     {
+      "name": "Simon Nemec",
+      "team": "CGY",
       "nhlPlayerId": 8483495,
       "position": "D",
       "games": 39,
@@ -4248,6 +5461,8 @@
       "goalsAboveReplacement": -3.959100182914247
     },
     {
+      "name": "Liam Ohgren",
+      "team": "VAN",
       "nhlPlayerId": 8483499,
       "position": "F",
       "games": 40,
@@ -4255,6 +5470,8 @@
       "goalsAboveReplacement": 3.349610463094029
     },
     {
+      "name": "Noah Ostlund",
+      "team": "BUF",
       "nhlPlayerId": 8483500,
       "position": "F",
       "games": 25,
@@ -4262,6 +5479,8 @@
       "goalsAboveReplacement": 0.9267290400259138
     },
     {
+      "name": "Matthew Poitras",
+      "team": "BOS",
       "nhlPlayerId": 8483505,
       "position": "F",
       "games": 33,
@@ -4269,6 +5488,8 @@
       "goalsAboveReplacement": 5.447102187590458
     },
     {
+      "name": "Sam Rinzel",
+      "team": "CHI",
       "nhlPlayerId": 8483506,
       "position": "D",
       "games": 36,
@@ -4276,6 +5497,8 @@
       "goalsAboveReplacement": -0.6175211678018233
     },
     {
+      "name": "Elias Salomonsson",
+      "team": "WPG",
       "nhlPlayerId": 8483510,
       "position": "D",
       "games": 23,
@@ -4283,6 +5506,8 @@
       "goalsAboveReplacement": -1.9098059535965473
     },
     {
+      "name": "Reid Schaefer",
+      "team": "NSH",
       "nhlPlayerId": 8483513,
       "position": "F",
       "games": 26,
@@ -4290,6 +5515,8 @@
       "goalsAboveReplacement": 1.8359133450689193
     },
     {
+      "name": "Juraj Slafkovský",
+      "team": "MTL",
       "nhlPlayerId": 8483515,
       "position": "F",
       "games": 39,
@@ -4297,6 +5524,8 @@
       "goalsAboveReplacement": -3.10683181586674
     },
     {
+      "name": "Jimmy Snuggerud",
+      "team": "STL",
       "nhlPlayerId": 8483516,
       "position": "F",
       "games": 37,
@@ -4304,6 +5533,8 @@
       "goalsAboveReplacement": 12.968350402556634
     },
     {
+      "name": "Noah Warren",
+      "team": "ANA",
       "nhlPlayerId": 8483521,
       "position": "D",
       "games": 23,
@@ -4311,6 +5542,8 @@
       "goalsAboveReplacement": -3.1633959729434995
     },
     {
+      "name": "Shane Wright",
+      "team": "SEA,NSH",
       "nhlPlayerId": 8483524,
       "position": "F",
       "games": 39,
@@ -4318,6 +5551,8 @@
       "goalsAboveReplacement": 0.08245888773208548
     },
     {
+      "name": "Danila Yurov",
+      "team": "MIN",
       "nhlPlayerId": 8483525,
       "position": "F",
       "games": 35,
@@ -4325,6 +5560,8 @@
       "goalsAboveReplacement": 4.114451012893936
     },
     {
+      "name": "Clay Stevenson",
+      "team": "WPG,WSH",
       "nhlPlayerId": 8483532,
       "position": "G",
       "games": 6,
@@ -4332,6 +5569,8 @@
       "goalsAboveReplacement": 0.1810542282704471
     },
     {
+      "name": "Brandon Bussi",
+      "team": "CAR",
       "nhlPlayerId": 8483548,
       "position": "G",
       "games": 15,
@@ -4339,6 +5578,8 @@
       "goalsAboveReplacement": 10.860075784994338
     },
     {
+      "name": "Marc Gatcomb",
+      "team": "VGK",
       "nhlPlayerId": 8483553,
       "position": "F",
       "games": 37,
@@ -4346,6 +5587,8 @@
       "goalsAboveReplacement": -1.892973640759657
     },
     {
+      "name": "Ben Meyers",
+      "team": "SEA",
       "nhlPlayerId": 8483570,
       "position": "F",
       "games": 34,
@@ -4353,6 +5596,8 @@
       "goalsAboveReplacement": -1.5067044845846131
     },
     {
+      "name": "Adam Klapka",
+      "team": "CGY",
       "nhlPlayerId": 8483609,
       "position": "F",
       "games": 39,
@@ -4360,6 +5605,8 @@
       "goalsAboveReplacement": -3.83488259752452
     },
     {
+      "name": "Stephen Halliday",
+      "team": "OTT",
       "nhlPlayerId": 8483676,
       "position": "F",
       "games": 39,
@@ -4367,6 +5614,8 @@
       "goalsAboveReplacement": -1.9876960832273272
     },
     {
+      "name": "Elias Pettersson",
+      "team": "VAN",
       "nhlPlayerId": 8483678,
       "position": "D",
       "games": 40,
@@ -4374,6 +5623,8 @@
       "goalsAboveReplacement": 0.062392134904103225
     },
     {
+      "name": "Anton Johansson",
+      "team": "DET",
       "nhlPlayerId": 8483679,
       "position": "D",
       "games": 37,
@@ -4381,6 +5632,8 @@
       "goalsAboveReplacement": -4.614921675922401
     },
     {
+      "name": "Adam Engstrom",
+      "team": "MTL",
       "nhlPlayerId": 8483686,
       "position": "D",
       "games": 25,
@@ -4388,6 +5641,8 @@
       "goalsAboveReplacement": -0.02669371148251637
     },
     {
+      "name": "Noah Laba",
+      "team": "NYR",
       "nhlPlayerId": 8483690,
       "position": "F",
       "games": 39,
@@ -4395,6 +5650,8 @@
       "goalsAboveReplacement": -3.417711050000873
     },
     {
+      "name": "Amadeus Lombardi",
+      "team": "NJD",
       "nhlPlayerId": 8483695,
       "position": "F",
       "games": 32,
@@ -4402,6 +5659,8 @@
       "goalsAboveReplacement": -4.380843205126199
     },
     {
+      "name": "Sergei Murashov",
+      "team": "PIT",
       "nhlPlayerId": 8483703,
       "position": "G",
       "games": 16,
@@ -4409,6 +5668,8 @@
       "goalsAboveReplacement": 0.9762867061705451
     },
     {
+      "name": "Dennis Hildeby",
+      "team": "TBL",
       "nhlPlayerId": 8483710,
       "position": "G",
       "games": 12,
@@ -4416,6 +5677,8 @@
       "goalsAboveReplacement": 2.882029665185272
     },
     {
+      "name": "David Spacek",
+      "team": "MIN",
       "nhlPlayerId": 8483766,
       "position": "D",
       "games": 18,
@@ -4423,6 +5686,8 @@
       "goalsAboveReplacement": -0.6059020278297838
     },
     {
+      "name": "Sandis Vilmanis",
+      "team": "FLA",
       "nhlPlayerId": 8483771,
       "position": "F",
       "games": 35,
@@ -4430,6 +5695,8 @@
       "goalsAboveReplacement": 2.3175321732407177
     },
     {
+      "name": "Cole Knuble",
+      "team": "PHI",
       "nhlPlayerId": 8483787,
       "position": "F",
       "games": 25,
@@ -4437,6 +5704,8 @@
       "goalsAboveReplacement": 5.434693094824852
     },
     {
+      "name": "Braeden Bowman",
+      "team": "VGK",
       "nhlPlayerId": 8483890,
       "position": "F",
       "games": 39,
@@ -4444,6 +5713,8 @@
       "goalsAboveReplacement": 2.4675424097889693
     },
     {
+      "name": "Max Sasson",
+      "team": "VAN,NYR",
       "nhlPlayerId": 8484136,
       "position": "F",
       "games": 40,
@@ -4451,6 +5722,8 @@
       "goalsAboveReplacement": 5.564723785652706
     },
     {
+      "name": "Denver Barkey",
+      "team": "PHI",
       "nhlPlayerId": 8484142,
       "position": "F",
       "games": 36,
@@ -4458,6 +5731,8 @@
       "goalsAboveReplacement": 5.607034865675324
     },
     {
+      "name": "Connor Bedard",
+      "team": "CHI",
       "nhlPlayerId": 8484144,
       "position": "F",
       "games": 15,
@@ -4465,6 +5740,8 @@
       "goalsAboveReplacement": 1.5094908580480006
     },
     {
+      "name": "Zach Benson",
+      "team": "BUF",
       "nhlPlayerId": 8484145,
       "position": "F",
       "games": 37,
@@ -4472,6 +5749,8 @@
       "goalsAboveReplacement": 5.620864473870082
     },
     {
+      "name": "Oliver Bonk",
+      "team": "PHI",
       "nhlPlayerId": 8484148,
       "position": "D",
       "games": 27,
@@ -4479,6 +5758,8 @@
       "goalsAboveReplacement": -1.208118291856632
     },
     {
+      "name": "Luca Cagnoni",
+      "team": "SJS",
       "nhlPlayerId": 8484152,
       "position": "D",
       "games": 24,
@@ -4486,6 +5767,8 @@
       "goalsAboveReplacement": 0.32743630816534836
     },
     {
+      "name": "Leo Carlsson",
+      "team": "ANA",
       "nhlPlayerId": 8484153,
       "position": "F",
       "games": 35,
@@ -4493,6 +5776,8 @@
       "goalsAboveReplacement": 8.804700556818943
     },
     {
+      "name": "Jonathan Castagna",
+      "team": "CGY",
       "nhlPlayerId": 8484154,
       "position": "F",
       "games": 36,
@@ -4500,6 +5785,8 @@
       "goalsAboveReplacement": 1.4396619141755345
     },
     {
+      "name": "Easton Cowan",
+      "team": "TOR",
       "nhlPlayerId": 8484158,
       "position": "F",
       "games": 40,
@@ -4507,6 +5794,8 @@
       "goalsAboveReplacement": 4.107080234170298
     },
     {
+      "name": "Nate Danielson",
+      "team": "DET",
       "nhlPlayerId": 8484160,
       "position": "F",
       "games": 23,
@@ -4514,6 +5803,8 @@
       "goalsAboveReplacement": -1.3417123103758888
     },
     {
+      "name": "Dalibor Dvorsky",
+      "team": "STL",
       "nhlPlayerId": 8484164,
       "position": "F",
       "games": 27,
@@ -4521,6 +5812,8 @@
       "goalsAboveReplacement": 4.101148548087732
     },
     {
+      "name": "Adam Fantilli",
+      "team": "CBJ",
       "nhlPlayerId": 8484166,
       "position": "F",
       "games": 35,
@@ -4528,6 +5821,8 @@
       "goalsAboveReplacement": 3.055188195271322
     },
     {
+      "name": "Jacob Fowler",
+      "team": "MTL",
       "nhlPlayerId": 8484170,
       "position": "G",
       "games": 24,
@@ -4535,6 +5830,8 @@
       "goalsAboveReplacement": 20.29436800137489
     },
     {
+      "name": "Ryan Leonard",
+      "team": "WSH",
       "nhlPlayerId": 8484186,
       "position": "F",
       "games": 36,
@@ -4542,6 +5839,8 @@
       "goalsAboveReplacement": 6.015515951240994
     },
     {
+      "name": "Oliver Moore",
+      "team": "CHI",
       "nhlPlayerId": 8484197,
       "position": "F",
       "games": 35,
@@ -4549,6 +5848,8 @@
       "goalsAboveReplacement": 3.0180074727793995
     },
     {
+      "name": "Gabe Perreault",
+      "team": "NYR",
       "nhlPlayerId": 8484210,
       "position": "F",
       "games": 27,
@@ -4556,6 +5857,8 @@
       "goalsAboveReplacement": 4.349608825720286
     },
     {
+      "name": "Will Smith",
+      "team": "SJS",
       "nhlPlayerId": 8484227,
       "position": "F",
       "games": 42,
@@ -4563,6 +5866,8 @@
       "goalsAboveReplacement": 6.208870381808428
     },
     {
+      "name": "Aydar Suniev",
+      "team": "CGY",
       "nhlPlayerId": 8484234,
       "position": "F",
       "games": 31,
@@ -4570,6 +5875,8 @@
       "goalsAboveReplacement": 1.2884688691282387
     },
     {
+      "name": "Tom Willander",
+      "team": "VAN",
       "nhlPlayerId": 8484240,
       "position": "D",
       "games": 36,
@@ -4577,6 +5884,8 @@
       "goalsAboveReplacement": 0.7333701694089376
     },
     {
+      "name": "Matthew Wood",
+      "team": "NSH,SEA",
       "nhlPlayerId": 8484241,
       "position": "F",
       "games": 36,
@@ -4584,6 +5893,8 @@
       "goalsAboveReplacement": 0.9015726916892434
     },
     {
+      "name": "Brayden Yager",
+      "team": "WPG",
       "nhlPlayerId": 8484242,
       "position": "F",
       "games": 19,
@@ -4591,6 +5902,8 @@
       "goalsAboveReplacement": -1.145727971041921
     },
     {
+      "name": "Sam Malinski",
+      "team": "COL",
       "nhlPlayerId": 8484258,
       "position": "D",
       "games": 36,
@@ -4598,6 +5911,8 @@
       "goalsAboveReplacement": 1.6163158041041166
     },
     {
+      "name": "Uvis Balinskis",
+      "team": "FLA",
       "nhlPlayerId": 8484304,
       "position": "D",
       "games": 22,
@@ -4605,6 +5920,8 @@
       "goalsAboveReplacement": -1.6905259003158215
     },
     {
+      "name": "Zach Metsa",
+      "team": "BUF",
       "nhlPlayerId": 8484305,
       "position": "D",
       "games": 27,
@@ -4612,6 +5929,8 @@
       "goalsAboveReplacement": -0.21596964725297477
     },
     {
+      "name": "Nikolas Matinpalo",
+      "team": "OTT",
       "nhlPlayerId": 8484321,
       "position": "D",
       "games": 36,
@@ -4619,6 +5938,8 @@
       "goalsAboveReplacement": 1.9333248165581298
     },
     {
+      "name": "Dmitri Simashev",
+      "team": "UTA",
       "nhlPlayerId": 8484386,
       "position": "D",
       "games": 40,
@@ -4626,6 +5947,8 @@
       "goalsAboveReplacement": 4.280516803522263
     },
     {
+      "name": "Matvei Michkov",
+      "team": "PHI",
       "nhlPlayerId": 8484387,
       "position": "F",
       "games": 37,
@@ -4633,6 +5956,8 @@
       "goalsAboveReplacement": 10.066120689945379
     },
     {
+      "name": "Daniil But",
+      "team": "UTA",
       "nhlPlayerId": 8484388,
       "position": "F",
       "games": 25,
@@ -4640,6 +5965,8 @@
       "goalsAboveReplacement": -0.257356497194995
     },
     {
+      "name": "Roman Kantserov",
+      "team": "CHI",
       "nhlPlayerId": 8484390,
       "position": "F",
       "games": 37,
@@ -4647,6 +5974,8 @@
       "goalsAboveReplacement": 7.02165627313869
     },
     {
+      "name": "Ty Mueller",
+      "team": "VAN",
       "nhlPlayerId": 8484406,
       "position": "F",
       "games": 17,
@@ -4654,6 +5983,8 @@
       "goalsAboveReplacement": -1.827967905725087
     },
     {
+      "name": "Emmitt Finnie",
+      "team": "DET",
       "nhlPlayerId": 8484471,
       "position": "F",
       "games": 39,
@@ -4661,6 +5992,8 @@
       "goalsAboveReplacement": 6.152423197442917
     },
     {
+      "name": "Carter Yakemchuk",
+      "team": "OTT",
       "nhlPlayerId": 8484759,
       "position": "D",
       "games": 16,
@@ -4668,6 +6001,8 @@
       "goalsAboveReplacement": -2.0398479352782313
     },
     {
+      "name": "Beckett Sennecke",
+      "team": "ANA",
       "nhlPlayerId": 8484762,
       "position": "F",
       "games": 36,
@@ -4675,6 +6010,8 @@
       "goalsAboveReplacement": 5.897934897178759
     },
     {
+      "name": "Zayne Parekh",
+      "team": "CGY",
       "nhlPlayerId": 8484768,
       "position": "D",
       "games": 36,
@@ -4682,6 +6019,8 @@
       "goalsAboveReplacement": -2.510519482862414
     },
     {
+      "name": "Sam O'Reilly",
+      "team": "TBL",
       "nhlPlayerId": 8484770,
       "position": "F",
       "games": 16,
@@ -4689,6 +6028,8 @@
       "goalsAboveReplacement": 1.7010918705520874
     },
     {
+      "name": "Artyom Levshunov",
+      "team": "CHI",
       "nhlPlayerId": 8484783,
       "position": "D",
       "games": 36,
@@ -4696,6 +6037,8 @@
       "goalsAboveReplacement": -3.3496582915753166
     },
     {
+      "name": "Adam Jiricek",
+      "team": "STL",
       "nhlPlayerId": 8484790,
       "position": "D",
       "games": 20,
@@ -4703,6 +6046,8 @@
       "goalsAboveReplacement": -2.9544029792319484
     },
     {
+      "name": "Michael Brandsegg-Nygård",
+      "team": "DET",
       "nhlPlayerId": 8484794,
       "position": "F",
       "games": 39,
@@ -4710,6 +6055,8 @@
       "goalsAboveReplacement": -0.3778870456999829
     },
     {
+      "name": "Konsta Helenius",
+      "team": "BUF",
       "nhlPlayerId": 8484797,
       "position": "F",
       "games": 24,
@@ -4717,6 +6064,8 @@
       "goalsAboveReplacement": 1.4846813734611843
     },
     {
+      "name": "Zeev Buium",
+      "team": "VAN",
       "nhlPlayerId": 8484798,
       "position": "D",
       "games": 29,
@@ -4724,6 +6073,8 @@
       "goalsAboveReplacement": -3.694951245591182
     },
     {
+      "name": "Berkly Catton",
+      "team": "SEA",
       "nhlPlayerId": 8484800,
       "position": "F",
       "games": 24,
@@ -4731,6 +6082,8 @@
       "goalsAboveReplacement": 5.231423394274402
     },
     {
+      "name": "Macklin Celebrini",
+      "team": "SJS",
       "nhlPlayerId": 8484801,
       "position": "F",
       "games": 40,
@@ -4738,6 +6091,8 @@
       "goalsAboveReplacement": 11.311718109216878
     },
     {
+      "name": "Trevor Connelly",
+      "team": "VGK",
       "nhlPlayerId": 8484803,
       "position": "F",
       "games": 40,
@@ -4745,6 +6100,8 @@
       "goalsAboveReplacement": 6.461338992191883
     },
     {
+      "name": "Sam Dickinson",
+      "team": "SJS",
       "nhlPlayerId": 8484806,
       "position": "D",
       "games": 38,
@@ -4752,6 +6109,8 @@
       "goalsAboveReplacement": 0.7699295857945966
     },
     {
+      "name": "Justin Hryckowian",
+      "team": "DAL",
       "nhlPlayerId": 8484829,
       "position": "F",
       "games": 37,
@@ -4759,6 +6118,8 @@
       "goalsAboveReplacement": 0.0970329063303158
     },
     {
+      "name": "Stian Solberg",
+      "team": "ANA",
       "nhlPlayerId": 8484859,
       "position": "D",
       "games": 18,
@@ -4766,6 +6127,8 @@
       "goalsAboveReplacement": 1.7433682361840868
     },
     {
+      "name": "Matvei Gridin",
+      "team": "CGY",
       "nhlPlayerId": 8484860,
       "position": "F",
       "games": 39,
@@ -4773,6 +6136,8 @@
       "goalsAboveReplacement": 5.41834187083942
     },
     {
+      "name": "Cole Hutson",
+      "team": "WSH",
       "nhlPlayerId": 8484873,
       "position": "D",
       "games": 36,
@@ -4780,6 +6145,8 @@
       "goalsAboveReplacement": 11.033123112101057
     },
     {
+      "name": "Jacob Quillan",
+      "team": "VAN",
       "nhlPlayerId": 8484901,
       "position": "F",
       "games": 20,
@@ -4787,6 +6154,8 @@
       "goalsAboveReplacement": -0.25197344696535834
     },
     {
+      "name": "Collin Graf",
+      "team": "SJS",
       "nhlPlayerId": 8484911,
       "position": "F",
       "games": 40,
@@ -4794,6 +6163,8 @@
       "goalsAboveReplacement": -2.1099178379667127
     },
     {
+      "name": "Arttu Hyry",
+      "team": "DAL",
       "nhlPlayerId": 8484938,
       "position": "F",
       "games": 37,
@@ -4801,6 +6172,8 @@
       "goalsAboveReplacement": 2.5761345552465014
     },
     {
+      "name": "Maksim Tsyplakov",
+      "team": "CGY",
       "nhlPlayerId": 8484958,
       "position": "F",
       "games": 20,
@@ -4808,6 +6181,8 @@
       "goalsAboveReplacement": 0.6378861877960322
     },
     {
+      "name": "Anton Silaev",
+      "team": "NJD",
       "nhlPlayerId": 8484987,
       "position": "D",
       "games": 16,
@@ -4815,6 +6190,8 @@
       "goalsAboveReplacement": -0.6189771681332792
     },
     {
+      "name": "Ilya Nabokov",
+      "team": "COL",
       "nhlPlayerId": 8484996,
       "position": "G",
       "games": 5,
@@ -4822,6 +6199,8 @@
       "goalsAboveReplacement": 0.8832091870721626
     },
     {
+      "name": "Ilya Protas",
+      "team": "WSH",
       "nhlPlayerId": 8484999,
       "position": "F",
       "games": 36,
@@ -4829,6 +6208,8 @@
       "goalsAboveReplacement": 3.7537772514069028
     },
     {
+      "name": "Matthew Schaefer",
+      "team": "NYI",
       "nhlPlayerId": 8485366,
       "position": "D",
       "games": 39,
@@ -4836,6 +6217,8 @@
       "goalsAboveReplacement": 7.052404456510289
     },
     {
+      "name": "Victor Eklund",
+      "team": "NYI",
       "nhlPlayerId": 8485388,
       "position": "F",
       "games": 39,
@@ -4843,6 +6226,8 @@
       "goalsAboveReplacement": 1.2402731424597462
     },
     {
+      "name": "Anton Frondell",
+      "team": "CHI",
       "nhlPlayerId": 8485391,
       "position": "F",
       "games": 36,
@@ -4850,6 +6235,8 @@
       "goalsAboveReplacement": 0.8743706074568244
     },
     {
+      "name": "James Hagens",
+      "team": "BOS",
       "nhlPlayerId": 8485395,
       "position": "F",
       "games": 31,
@@ -4857,6 +6244,8 @@
       "goalsAboveReplacement": 4.5135383448444415
     },
     {
+      "name": "Roger McQueen",
+      "team": "ANA",
       "nhlPlayerId": 8485400,
       "position": "F",
       "games": 23,
@@ -4864,6 +6253,8 @@
       "goalsAboveReplacement": -0.12438178352626883
     },
     {
+      "name": "Michael Misa",
+      "team": "SJS",
       "nhlPlayerId": 8485402,
       "position": "F",
       "games": 40,
@@ -4871,6 +6262,8 @@
       "goalsAboveReplacement": -2.4098993591752755
     },
     {
+      "name": "Porter Martone",
+      "team": "PHI",
       "nhlPlayerId": 8485406,
       "position": "F",
       "games": 37,
@@ -4878,6 +6271,8 @@
       "goalsAboveReplacement": -0.796643454550809
     },
     {
+      "name": "Ben Kindel",
+      "team": "PIT",
       "nhlPlayerId": 8485414,
       "position": "F",
       "games": 35,
@@ -4885,6 +6280,8 @@
       "goalsAboveReplacement": 0.7081945732112882
     },
     {
+      "name": "Jack Williams",
+      "team": "CBJ",
       "nhlPlayerId": 8485469,
       "position": "F",
       "games": 24,
@@ -4892,6 +6289,8 @@
       "goalsAboveReplacement": -0.6017583578858682
     },
     {
+      "name": "Tim Washe",
+      "team": "ANA",
       "nhlPlayerId": 8485512,
       "position": "F",
       "games": 31,
@@ -4899,6 +6298,8 @@
       "goalsAboveReplacement": -0.4083722054815696
     },
     {
+      "name": "Michal Postava",
+      "team": "DET",
       "nhlPlayerId": 8485545,
       "position": "G",
       "games": 9,
@@ -4906,6 +6307,8 @@
       "goalsAboveReplacement": 14.388460086559967
     },
     {
+      "name": "Maxim Shabanov",
+      "team": "MIN",
       "nhlPlayerId": 8485702,
       "position": "F",
       "games": 40,
@@ -4913,6 +6316,8 @@
       "goalsAboveReplacement": 6.378793482167026
     },
     {
+      "name": "Alberts Smits",
+      "team": "NYR",
       "nhlPlayerId": 8485957,
       "position": "D",
       "games": 17,
@@ -4920,6 +6325,8 @@
       "goalsAboveReplacement": -2.1054262679936198
     },
     {
+      "name": "Viggo Björck",
+      "team": "WPG",
       "nhlPlayerId": 8486025,
       "position": "F",
       "games": 41,
@@ -4927,6 +6334,8 @@
       "goalsAboveReplacement": 2.1762946251660384
     },
     {
+      "name": "Gavin McKenna",
+      "team": "TOR",
       "nhlPlayerId": 8486067,
       "position": "F",
       "games": 38,
@@ -4934,6 +6343,8 @@
       "goalsAboveReplacement": 2.8150819899379504
     },
     {
+      "name": "Ivar Stenberg",
+      "team": "SJS",
       "nhlPlayerId": 8486103,
       "position": "F",
       "games": 41,
@@ -4941,6 +6352,8 @@
       "goalsAboveReplacement": 6.158427368250531
     },
     {
+      "name": "Owen Michaels",
+      "team": "EDM",
       "nhlPlayerId": 8486161,
       "position": "F",
       "games": 41,
@@ -4948,6 +6361,8 @@
       "goalsAboveReplacement": 0.08294064297937881
     },
     {
+      "name": "T.J. Hughes",
+      "team": "COL",
       "nhlPlayerId": 8486171,
       "position": "F",
       "games": 37,

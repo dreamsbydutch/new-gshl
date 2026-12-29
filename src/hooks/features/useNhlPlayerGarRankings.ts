@@ -1,5 +1,9 @@
 "use client";
-import { recordedWarRow } from "../../lib/utils/domain/nhl-recorded-war";
+import { useNightlyTalent } from "../main/useNightlyTalent";
+import {
+  currentRecordedWar,
+  recordedWarRow,
+} from "../../lib/utils/domain/nhl-recorded-war";
 
 import { useMemo, useState } from "react";
 import { useNhlPlayerTalent } from "../main/useNhlPlayerTalent";
@@ -7,20 +11,31 @@ import { useNhlPlayerTalent } from "../main/useNhlPlayerTalent";
 const PAGE_SIZE = 50;
 export function useNhlPlayerGarRankings() {
   const [year, setYear] = useState<number | null>(null);
+  const snapshot = useNightlyTalent();
   const [search, setSearch] = useState("");
   const [position, setPosition] = useState("all");
   const [page, setPage] = useState(0);
   const data = useNhlPlayerTalent(year);
+  const nightly =
+    data.selected?.seasonStartYear === snapshot.seasonStartYear
+      ? snapshot
+      : null;
   const rows = useMemo(() => {
     const people = new Map(
       data.population?.players?.map((player) => [player.playerId, player]),
     );
-    const ranked = (data.population?.observations ?? [])
-      .map(recordedWarRow)
+    const observations = nightly
+      ? currentRecordedWar(nightly)
+      : (data.population?.observations ?? [])
+          .map(recordedWarRow)
+          .map((row) => ({
+            ...row,
+            name: people.get(row.playerId)?.name ?? "Unknown player",
+            teams: people.get(row.playerId)?.teams ?? [],
+          }));
+    const ranked = observations
       .map((row) => ({
         ...row,
-        name: people.get(row.playerId)?.name ?? "Unknown player",
-        teams: people.get(row.playerId)?.teams ?? [],
         gar60:
           row.goalsAboveReplacement !== null && row.minutes > 0
             ? (row.goalsAboveReplacement * 60) / row.minutes
@@ -60,11 +75,12 @@ export function useNhlPlayerGarRankings() {
             .toLowerCase()
             .includes(search.trim().toLowerCase()),
       );
-  }, [data.population, position, search]);
+  }, [nightly, data.population, position, search]);
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   return {
     ...data,
+    through: nightly?.through,
     search,
     position,
     page: currentPage,
@@ -86,6 +102,8 @@ export function useNhlPlayerGarRankings() {
     },
     isLoading:
       data.seasons === undefined ||
-      (data.selected !== undefined && data.population === undefined),
+      (!nightly &&
+        data.selected !== undefined &&
+        data.population === undefined),
   };
 }
