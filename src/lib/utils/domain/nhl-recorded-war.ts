@@ -1,4 +1,5 @@
 import calibration from "../../data/nhl-war22.json";
+import goalieQuality from "../../data/nhl-goalie-quality.json";
 import type { NhlContractTalentSeason } from "../../types/nhl-contract-talent";
 
 import type { bundledTalent } from "./nhl-current-talent";
@@ -23,7 +24,57 @@ if (
 )
   throw Error("Invalid recorded WAR calibration");
 
-// Return goal equivalents so existing totals, /60, /82 and display conversion
+const goalieSeasons = new Map(
+  goalieQuality.seasons.map((s) => [s.seasonStartYear, s]),
+);
+if (
+  goalieQuality.version !== "nhl-goalie-quality-v1" ||
+  !(goalieQuality.priorMinutes > 0) ||
+  goalieQuality.current.seasonStartYear !== current.seasonStartYear ||
+  goalieSeasons.size !== seasons.size ||
+  goalieQuality.seasons.some(
+    (s) =>
+      !seasons.has(s.seasonStartYear) ||
+      ![s.savingPer60, s.reservePer60, s.G].every(Number.isFinite),
+  )
+)
+  throw Error("Invalid goalie quality calibration");
+
+/**
+ * Goal equivalents shown for a recorded season. Skaters use WAR 2.2. Goalies
+ * are scored on quality, then given the same reserve reference and wins scale:
+ * the rate above the season's average goalie is discounted by how little ice
+ * time supports it. Season totals only: never pass a per-60 rate.
+ */
+export function recordedSeasonWarGoals(
+  startYear: number,
+  position: string,
+  minutes: number,
+  gar: number | null,
+  goalieSavingPer60?: number,
+) {
+  if (position !== "G")
+    return recordedNhlWarGoals(
+      startYear,
+      position,
+      minutes,
+      gar,
+      goalieSavingPer60,
+    );
+  const season =
+    startYear === goalieQuality.current.seasonStartYear
+      ? goalieSavingPer60 !== undefined && Number.isFinite(goalieSavingPer60)
+        ? { ...goalieQuality.current, savingPer60: goalieSavingPer60 }
+        : undefined
+      : goalieSeasons.get(startYear);
+  if (!season || gar === null || !(minutes > 0)) return gar;
+  const hours = minutes / 60;
+  const aboveAverage = gar - season.savingPer60 * hours;
+  const reliability = minutes / (minutes + goalieQuality.priorMinutes);
+  return season.G * (aboveAverage * reliability + season.reservePer60 * hours);
+}
+
+// WAR 2.2 for skaters and goalie projections. Return goal equivalents so existing totals, /60, /82 and display conversion
 // operate on the same unrounded value. Never feed this back into talent fits.
 export function recordedNhlWarGoals(
   startYear: number,
@@ -61,7 +112,7 @@ export function recordedWarRow<
   if (row.qualification !== "ranked") return row;
   return {
     ...row,
-    goalsAboveReplacement: recordedNhlWarGoals(
+    goalsAboveReplacement: recordedSeasonWarGoals(
       row.seasonStartYear,
       row.position,
       row.minutes,
@@ -95,7 +146,7 @@ export function currentRecordedWar(snapshot: typeof bundledTalent) {
       teamGames: null,
       complete: false,
       qualification: "ranked",
-      goalsAboveReplacement: recordedNhlWarGoals(
+      goalsAboveReplacement: recordedSeasonWarGoals(
         seasonStartYear,
         position,
         minutes,

@@ -66,10 +66,11 @@ function PlayerGarTable() {
       <div>
         <h2 className="text-2xl font-bold">Recorded NHL player WAR</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Recorded WAR 2.2 gives 80% weight to position-adjusted wins and 20% to
-          the original estimate for 2008-09 through 2026-27. The adjustment uses
-          three prior seasons of reserve goalie results when available. Other
-          seasons keep their original ratings. Unrated players remain blank.
+          Forwards, defensemen and goalies share one wins scale for 2008-09
+          through 2026-27. Goalies are rated on quality: goals saved above the
+          average goalie, counted more fully as ice time grows, plus the value
+          of their minutes over a reserve goalie. Other seasons keep their
+          original ratings. Unrated players remain blank.
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">

@@ -1,5 +1,5 @@
 "use client";
-import { recordedNhlWarGoals } from "../../lib/utils/domain/nhl-recorded-war";
+import { recordedSeasonWarGoals } from "../../lib/utils/domain/nhl-recorded-war";
 import { useMemo, useState } from "react";
 import { useNhlTalentPlayers } from "../main/useNhlTalentPlayers";
 import { useNhlOrganizations } from "../main/useNhlOrganizations";
@@ -181,7 +181,7 @@ export function useNhlProjectedTalentRankings() {
               last && profile
                 ? {
                     ...last,
-                    gar: recordedNhlWarGoals(
+                    gar: recordedSeasonWarGoals(
                       last.year - 1,
                       profile.position,
                       last.minutes,

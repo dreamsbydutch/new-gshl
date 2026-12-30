@@ -2,7 +2,9 @@
 
 ## Unit conversion
 
-Recorded WAR for 2008-09 through 2026-27 uses the [80% WAR 2.2 blend](war22/blends/README.md).
+Recorded skater WAR for 2008-09 through 2026-27 uses the [80% WAR 2.2 blend](war22/blends/README.md).
+Recorded goalies use the [quality score](#recorded-goalie-quality) below. The
+WAR 2.2 goalie formula described here still drives goalie projections.
 Each annual entry in nhl-war22.json is keyed by season start. For goalies
 add the reserve minus original gap times hours played to raw GAR. For all
 positions multiply that adjusted value by the position coefficient. Blend
@@ -39,6 +41,45 @@ Official NHL standings snapshots used for the fit are
 [2025](https://api-web.nhle.com/v1/standings/2025-04-17) and
 [2026](https://api-web.nhle.com/v1/standings/2026-04-16).
 
+## Recorded goalie quality
+
+Skater process values are shrunk toward average when ice time is thin, but
+goalie saving was an unshrunk result, so goalies crowded the leaderboard. For
+each goalie season, `recordedSeasonWarGoals` computes:
+
+```text
+above average = GAR - season saving rate * hours
+reliability   = minutes / (minutes + 3857)
+WAR goals     = G win multiplier * (above average * reliability + reserve rate * hours)
+```
+
+- **Quality.** The 3,857 minutes come from splitting 1,233 rated goalie seasons
+  into goalie differences and shot-outcome chance. A 3,600-minute season keeps
+  48% of its gap from average and a 900-minute season keeps 19%.
+- **Roster role.** Minutes earn the gap between an average goalie and the
+  previous three seasons' third-or-lower goalies.
+- **Importance.** The multiplier is the existing WAR 2.2 regression of prior
+  seasons' team wins on forward, defense and goalie value.
+
+No leaderboard quota or matched spread was imposed. For 2011-12 through 2025-26,
+comparing the top 12 forwards, 6 defensemen and 1 goalie per team by ice time:
+
+| Score | F SD | D SD | G SD | Goalies in annual top 20 / 50 / 100 |
+|---|---:|---:|---:|---:|
+| WAR 2.2 | 1.19 | 1.15 | 2.20 | 6.7 / 12.0 / 17.5 |
+| Goalie quality | 1.19 | 1.15 | 1.12 | 1.1 / 3.1 / 7.9 |
+
+Recorded goalie WAR is defined as how well the goalie played, not what the
+results were worth that year. It therefore credits less than the results
+produced. From 2012-13, mean correlation of team value with same-season points falls from 0.930 to 0.889.
+With next-season points it rises from 0.509 to 0.528. The constant uses all 18
+seasons and these checks reuse them, so this is not an independent validation.
+Binomial chance slightly overstates noise, and team defense can still leak into
+measured saving. Skater finishing remains unshrunk.
+
+Regenerate `nhl-goalie-quality.json` with
+`scripts/python/nhl_rating/goalie_quality.py` whenever `nhl-war22.json` changes.
+
 ## Projected replacement policy
 
 The 2026-27 player and team projections apply 80% of the WAR 2.2 adjustment
@@ -50,8 +91,8 @@ the adjusted portion only. This matches the three-season window of the
 original goalie reference without changing non-saving components.
 In the five-season replay, the flat 50% setting reduced goalie RMSE from
 1.954 to 1.926 WAR versus 80% across 335 paired goalie-seasons. The
-season-level uncertainty interval included zero. Recorded WAR stays at
-80% for every position.
+season-level uncertainty interval included zero. Recorded skater WAR stays
+at 80%.
 
 Forward rates average the recentered WAR 2.0 rate and the sum of independently
 projected offense, defense and penalties. Both estimates use the prior three
