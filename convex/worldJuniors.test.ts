@@ -44,6 +44,26 @@ void test("World Juniors accept only confirmed finals in this tournament", () =>
   assert.deepEqual(newFinals(added, rows), []);
   assert.throws(() => newFinals(added, [{ ...game, ot: null }]), /Conflicting/);
 });
+void test("a stale review flag requires corroborating final statuses and clock", () => {
+  const reviewed = {
+    ...event,
+    event_status: "final",
+    box_score: {
+      ...event.box_score,
+      under_review: true,
+      progress: {
+        ...event.box_score.progress,
+        event_status: "final",
+        clock_label: "Final (OT)",
+      },
+    },
+  };
+  assert.equal(juniorFinals([reviewed]).length, 1);
+  assert.equal(
+    juniorFinals([{ ...reviewed, event_status: "in_progress" }]).length,
+    0,
+  );
+});
 void test("knockout games use the medal round and shootout indicator", () => {
   const game = juniorFinals([
     {

@@ -26,11 +26,18 @@ type EventRow = {
   game_date: string;
   game_description?: string;
   status: string;
+  event_status?: string;
   home_team: { abbreviation: string; api_uri: string };
   away_team: { abbreviation: string; api_uri: string };
   box_score?: {
     under_review: boolean;
-    progress: { status: string; overtime: boolean; shootout: boolean };
+    progress: {
+      status: string;
+      overtime: boolean;
+      shootout: boolean;
+      clock_label?: string;
+      event_status?: string;
+    };
     score: {
       home: { score: number };
       away: { score: number };
@@ -56,7 +63,11 @@ export function juniorFinals(input: unknown): Game[] {
     if (
       e.status !== "final" ||
       b?.progress?.status !== "final" ||
-      b.under_review !== false
+      // The 2026 gold game retained a stale review flag after the official final.
+      (b.under_review !== false &&
+        (e.event_status !== "final" ||
+          b.progress.event_status !== "final" ||
+          !/^Final\b/.test(b.progress.clock_label ?? "")))
     )
       continue;
     const date = Date.parse(e.game_date);
