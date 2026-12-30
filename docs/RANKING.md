@@ -44,6 +44,23 @@ talent. The opening estimate gives equal weight to roster and owner and carries
 half a week of weight. Most displayed scores fall between 20 and 80.
 Official results control matchup ratings. Category replays are diagnostic.
 
+Matchup previews measure the expected quality of a game. The preview gives
+60% to the mean entering power
+percentile, 25% to closeness (100 minus the percentile gap, floored at zero)
+and 15% to game importance. The historical replay uses these weights too.
+Only the week starting December 28, 2026 retains 55/30/15 because its seven
+games were live when the change was published. The new weights
+ensure that improving either team raises the preview. In a retrospective
+comparison of 2,129 completed games from 2014–15 through Week 13 of 2026–27,
+mean absolute error against realized quality fell from 13.87 to 13.77 points.
+The same games informed the choice of weights.
+
+Realized quality gives 65% to the mean of the two team-week grades and 35%
+to closeness based on the official margin divided by the number of distinct
+categories. A tied score earns full closeness credit regardless of the
+home-ice tiebreak. Until completion the preview stands alone. The final
+rating combines 25% of the published preview with 75% of realized quality.
+
 GM of the Year weights impact from players outside the opening roster at
 56%, draft merit at 17%, team production at 17% and standings at 10%.
 A team with no draft picks gets 50 for that component. Award ratings and

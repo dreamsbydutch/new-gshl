@@ -1,4 +1,5 @@
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
+import { seasonCategoryKey } from "../../runtime/season-category";
 import { openingSignals } from "../ranking/team-publication";
 import { matchupMerit, projectTeamPower } from "../ranking/team-rating-study";
 import { impactDate, impactId } from "../ranking/uniform-impact";
@@ -12,6 +13,24 @@ function completed(game: Row) {
   return [game.homeScore, game.awayScore].every(
     (score) => score != null && score !== "",
   );
+}
+
+function officialMargin(game: Row, categories: number) {
+  const score = (value: unknown) => {
+    if (
+      (typeof value !== "number" && typeof value !== "string") ||
+      !String(value).trim() ||
+      !Number.isSafeInteger(Number(value)) ||
+      Number(value) < 0
+    )
+      throw Error("Invalid official matchup score");
+    return Number(value);
+  };
+  const home = score(game.homeScore),
+    away = score(game.awayScore);
+  if (home + away > categories)
+    throw Error("Official matchup scores exceed available categories");
+  return home - away;
 }
 
 /** Keep the runtime's eligible weeks and diagnostic Elo/GM ladder. Compute
@@ -29,7 +48,8 @@ export function ratePowerUpdates(
 ) {
   const { season, weeks, teams, teamWeeks, matchups, projections } = source;
   const ids = teams.map(impactId),
-    categories = (season.categories as string[]).length;
+    categories = new Set((season.categories as string[]).map(seasonCategoryKey))
+      .size;
   const history = new Map(ids.map((id) => [id, [] as (number | null)[]]));
   const latest = new Map<string, number>();
   const patches = result.weekUpdates ?? [],
@@ -140,7 +160,7 @@ export function ratePowerUpdates(
           ? {
               homeGrade: actual(home.id),
               awayGrade: actual(away.id),
-              margin: Number(m.homeScore) - Number(m.awayScore),
+              margin: officialMargin(m, categories),
               categories,
             }
           : undefined;
@@ -149,6 +169,7 @@ export function ratePowerUpdates(
           away.percentile,
           importance,
           outcome,
+          impactDate(week.startDate),
         );
         Object.assign(patch, {
           homeRank: home.rank,
@@ -156,9 +177,7 @@ export function ratePowerUpdates(
           rating: g.grade,
           ratingPre: g.pre,
           ratingRealized: g.realized,
-          ratingCompetitive: outcome
-            ? 100 * (1 - Math.abs(outcome.margin) / categories)
-            : Math.max(0, 100 - Math.abs(home.percentile - away.percentile)),
+          ratingCompetitive: g.competitive,
           ratingImportance: importance,
           ratingRosterStrength: (home.percentile + away.percentile) / 2,
         });

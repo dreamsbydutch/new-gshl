@@ -1,4 +1,5 @@
 import type { DatabaseRecord } from "../../integrations/data/records";
+import { finalMatchupRating } from "../ranking/team-rating-study";
 
 /** Rollover may publish new entering snapshots, never rewrite the ended week. */
 export function scopePowerRolloverUpdates(
@@ -20,12 +21,10 @@ export function scopePowerRolloverUpdates(
       .map((week) => String(week.id)),
   );
   const knownWeeks = new Set(weeks.map((week) => String(week.id)));
-  const matchupWeeks = new Map(
-    matchups.map((row) => [String(row.id), String(row.weekId)]),
-  );
+  const games = new Map(matchups.map((row) => [String(row.id), row]));
   if (
     updates.weekUpdates.some((row) => !knownWeeks.has(String(row.weekId))) ||
-    updates.matchupUpdates.some((row) => !matchupWeeks.has(String(row.id)))
+    updates.matchupUpdates.some((row) => !games.has(String(row.id)))
   )
     throw new Error("Power rollover update has an unknown week or matchup");
   return {
@@ -33,14 +32,23 @@ export function scopePowerRolloverUpdates(
       future.has(String(row.weekId)),
     ),
     matchupUpdates: updates.matchupUpdates.flatMap((row) => {
-      const week = matchupWeeks.get(String(row.id))!;
+      const game = games.get(String(row.id))!;
+      const week = String(game.weekId);
       if (future.has(week)) return [row];
-      if (week !== afterWeekId || row.ratingRealized == null) return [];
+      if (week !== afterWeekId || typeof row.ratingRealized !== "number")
+        return [];
+      const preview =
+        typeof game.ratingPre === "string" && game.ratingPre.trim()
+          ? Number(game.ratingPre)
+          : game.ratingPre;
       // Complete the ended matchup without touching its entering snapshot.
       return [
         {
           id: row.id,
-          rating: row.rating,
+          rating:
+            typeof preview === "number"
+              ? finalMatchupRating(preview, row.ratingRealized)
+              : row.rating,
           ratingRealized: row.ratingRealized,
           ratingCompetitive: row.ratingCompetitive,
         },

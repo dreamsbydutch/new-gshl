@@ -103,6 +103,21 @@ void test("draft comparisons use pick order and refuse duplicate slots", () => {
   assert.deepEqual(draftMerit(picks, 2), draftMerit([...picks].reverse(), 2));
   assert.throws(() => draftMerit([...picks, picks[0]!], 2));
 });
+void test("historical and future previews reward stronger teams while the migration week stays frozen", () => {
+  const preview = (home: number, away: number, date = "2027-01-04") =>
+    matchupMerit(home, away, 55, undefined, date).pre;
+  assert.equal(preview(90, 50, "2026-12-28"), 64.75);
+  assert.equal(preview(90, 50, "2026-12-21"), 65.25);
+  assert.equal(preview(90, 50, "2015-03-23"), 65.25);
+  assert.equal(preview(90, 50), 65.25);
+  for (let home = 0; home <= 100; home++) {
+    for (let away = 0; away <= 100; away++) {
+      assert.equal(preview(home, away), preview(away, home));
+      if (home < 100) assert(preview(home + 1, away) > preview(home, away));
+    }
+  }
+});
+
 void test("matchup preview never changes when actual results arrive", () => {
   const { pre } = matchupMerit(80, 50, 55);
   const close = matchupMerit(50, 80, 55, {

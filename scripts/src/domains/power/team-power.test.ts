@@ -5,7 +5,11 @@ import { matchupMerit, projectTeamPower } from "../ranking/team-rating-study";
 import { refreshStandingsCredit } from "../ranking/team-publication";
 import { scopePowerRolloverUpdates } from "./rollover-scope";
 
-function replayWeek(status: boolean | null | "bye", impact: number) {
+function replayWeek(
+  status: boolean | null | "bye",
+  impact: number,
+  homeScore: number | string | null = 6,
+) {
   const teams = ["a", "b", "c", "d"].map((id) => ({ id }));
   const weeks = [1, 2].map((weekNum) => ({
     id: "w" + weekNum,
@@ -25,9 +29,16 @@ function replayWeek(status: boolean | null | "bye", impact: number) {
       expectedCategoryPoints: 4,
     },
   }));
-  const match = { weekId: "w1", homeScore: 6, awayScore: 4 };
+  const match = { weekId: "w1", homeScore, awayScore: 4 };
   const matchups = [
-    { ...match, id: "cd", homeTeamId: "c", awayTeamId: "d", isComplete: true },
+    {
+      ...match,
+      homeScore: 6,
+      id: "cd",
+      homeTeamId: "c",
+      awayTeamId: "d",
+      isComplete: true,
+    },
     ...(status === "bye"
       ? []
       : [
@@ -73,6 +84,7 @@ function replayWeek(status: boolean | null | "bye", impact: number) {
           "W",
           "GAA",
           "SVP",
+          "SV%",
         ],
       },
       teams,
@@ -87,6 +99,20 @@ function replayWeek(status: boolean | null | "bye", impact: number) {
     },
   );
 }
+
+void test("final grades require valid official category wins and count each category once", () => {
+  for (const score of [null, "", " ", -1, 2.5, 7])
+    assert.throws(() => replayWeek(true, 0.9, score), /matchup score/);
+  const grade = (score: number | string) =>
+    replayWeek(true, 0.9, score).matchupUpdates![1]!;
+  assert.equal(grade("6").ratingCompetitive, 80);
+  assert.equal(grade(4).ratingCompetitive, 100);
+  assert.equal(grade(0).ratingCompetitive, 60);
+  assert.equal(
+    replayWeek(false, 0.9, null).matchupUpdates![1]!.ratingRealized,
+    null,
+  );
+});
 
 void test("bye and unfinished stat lines cannot move the next week's power cohort", () => {
   for (const status of ["bye", false] as const) {

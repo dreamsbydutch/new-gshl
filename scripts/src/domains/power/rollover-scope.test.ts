@@ -2,6 +2,36 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { scopePowerRolloverUpdates } from "./rollover-scope";
 
+test("the final blend uses the published preview even if underlying projections changed", () => {
+  for (const ratingPre of [40, "40", 0]) {
+    const { matchupUpdates } = scopePowerRolloverUpdates(
+      "w",
+      [{ id: "w", weekNum: 1 }],
+      [{ id: "m", weekId: "w", ratingPre }],
+      {
+        weekUpdates: [],
+        matchupUpdates: [
+          {
+            id: "m",
+            ratingPre: 60,
+            ratingRealized: 80,
+            rating: 75,
+            ratingCompetitive: 90,
+          },
+        ],
+      },
+    );
+    assert.deepEqual(matchupUpdates, [
+      {
+        id: "m",
+        rating: ratingPre === 0 ? 60 : 70,
+        ratingRealized: 80,
+        ratingCompetitive: 90,
+      },
+    ]);
+  }
+});
+
 test("catch-up skips already finalized weeks and their matchup ranks", () => {
   const weeks = [
     { id: "w1", weekNum: 1 },
