@@ -16,6 +16,7 @@ import {
 } from "convex/server";
 import { ConvexError, v } from "convex/values";
 import {
+  hasPeriodGrade,
   isGshlRatingPeriod,
   gshlPerformanceRating,
   projectGshlPerformanceRating,
@@ -311,7 +312,11 @@ function list(table: TableNames) {
         const seasonFor = ratingSeason(ctx.db);
         return Promise.all(
           result.map(async (row) =>
-            projectGshlPerformanceRating(row, period, await seasonFor(row)),
+            projectGshlPerformanceRating(
+              row,
+              period,
+              hasPeriodGrade(row, period) ? undefined : await seasonFor(row),
+            ),
           ),
         );
       }
@@ -1403,7 +1408,9 @@ export const playerNhlByPlayers = query({
           .collect(),
       ),
     );
-    return pages.flat().map((row) => publicRow(row));
+    return pages
+      .flat()
+      .map((row) => pickDefinedFields(publicRow(row), PLAYER_NHL_FIELDS));
   },
 });
 

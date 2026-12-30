@@ -1355,6 +1355,51 @@ export const updateById = mutationGeneric({
   },
 });
 
+/** Publish changed NHL day stats and their grades with the same preimage. */
+export const updatePlayerDays = mutationGeneric({
+  args: {
+    serverSecret: v.string(),
+    rows: v.array(v.object({
+      id: v.id("playerDayStatLines"),
+      expected: v.record(v.string(), v.any()),
+      data: v.record(v.string(), v.any()),
+    })),
+  },
+  handler: async (ctx, { serverSecret, rows }) => {
+    requireServerSecret(serverSecret);
+    if (rows.length > 25 || new Set(rows.map(({ id }) => id)).size !== rows.length)
+      throw Error("Require at most 25 distinct player-day rows");
+    const table = "playerDayStatLines";
+    const weeks = new Map<string, boolean>();
+    const seasonFor = ratingSeason(ctx.db);
+    for (const entry of rows) {
+      const row = await ctx.db.get(entry.id);
+      const expected = normalizeDoc(table, entry.expected);
+      if (
+        !row || !expected.weekId ||
+        row.updatedAt !== expected.updatedAt ||
+        Object.entries(expected).some(([key, value]) =>
+          value !== undefined && !equals(row[key], value))
+      )
+        throw Error("Player day changed during refresh");
+      const weekId = row.weekId as Id<"weeks">;
+      if (!weeks.has(weekId)) {
+        const week = await ctx.db.get(weekId);
+        weeks.set(weekId, !!week && !week.weeklyRefreshCompletedAt);
+      }
+      if (!weeks.get(weekId)) throw Error("Player day week is finalized or missing");
+      const patch = normalizeDoc(table, entry.data);
+      if (patch.legacyId === undefined) delete patch.legacyId;
+      const graded = await withPlayerGrade(table, row, patch, seasonFor);
+      const next = { ...row, ...graded };
+      await invalidateDerivedReads(ctx.db, table, row, next);
+      await ctx.db.patch(entry.id, graded);
+      await syncPlayerDayPerformanceIndex(ctx.db, table, entry.id, next);
+    }
+    return { updated: rows.length };
+  },
+});
+
 /** Rebuild one season team's best lineup from owned active players. */
 export const rebuildTeamLineup = mutationGeneric({
   args: {

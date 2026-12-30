@@ -38,6 +38,7 @@ export function isPlayerDayGradeVersion(version: unknown): version is string {
   return playerDayGrades.has(version);
 }
 export const PLAYER_PERIOD_GRADE_VERSION = "gshl-position-v1";
+export const GOALIE_WEEK_GRADE_VERSION = "gshl-goalie-week-v2";
 
 // Signed contributions.
 export const LEGACY_IMPACT_VERSION = "gshl-category-impact-v3";
@@ -125,6 +126,7 @@ export function supportsRatingPeriod(
   if (version === MARKET_APPEARANCE_VERSION)
     return marketVersion(period) === version;
   if (isPlayerDayGradeVersion(version)) return period === "playerDayStatLines";
+  if (version === GOALIE_WEEK_GRADE_VERSION) return period === "playerWeekStatLines";
   if (version === PLAYER_PERIOD_GRADE_VERSION)
     return period.startsWith("player") && period !== "playerDayStatLines";
   return (
@@ -167,6 +169,7 @@ export function requireRatingVersions(
   if (
     (!isPlayerDayGradeVersion(grade) &&
       grade !== PLAYER_PERIOD_GRADE_VERSION &&
+      grade !== GOALIE_WEEK_GRADE_VERSION &&
       !isContributionVersion(grade)) ||
     !supportsRatingPeriod(grade, table)
   )

@@ -22,7 +22,7 @@ import { convexReader } from "@gshl-lib/data/reader";
 import {
   fetchPlayerDayWeeks,
   fetchWeekScopedModel,
-  updateById,
+  updatePlayerDays,
 } from "@gshl-lib/data/convex-store";
 import { rankRowsWithRankingEngine } from "@gshl-lib/ranking/ranking-engine";
 import {
@@ -108,6 +108,8 @@ const PLAYER_DAY_WRITE_FIELDS = [
   "averageRating",
   "ratingVersion",
   "ratingAppearances",
+  "performanceRating",
+  "performanceRatingVersion",
   "ADD",
   "MS",
   "BS",
@@ -1057,10 +1059,7 @@ function buildSeasonCategorySet(season: Season): Set<string> {
     ? season.categories
     : parseCsvList(toTrimmedString(season.categories));
   return new Set(
-    categories
-      .map(toTrimmedString)
-      .filter(Boolean)
-      .map(seasonCategoryKey),
+    categories.map(toTrimmedString).filter(Boolean).map(seasonCategoryKey),
   );
 }
 
@@ -2017,12 +2016,9 @@ export async function runDailyNhlPlayerStatSync(
   }
 
   const now = new Date();
-  const rowsToWrite = preparedRows.filter((row, index) => {
-    const changed = hasPlayerDayWriteDiff(targetPlayerDayRows[index]!, row);
-    if (changed) {
-      row.updatedAt = now;
-    }
-    return changed;
+  const rowsToWrite = preparedRows.flatMap((row, index) => {
+    const expected = targetPlayerDayRows[index]!;
+    return hasPlayerDayWriteDiff(expected, row) ? [row] : [];
   });
 
   if (options.apply && rowsToWrite.length > 0) {
@@ -2040,27 +2036,28 @@ export async function runDailyNhlPlayerStatSync(
       throw new Error(
         "Scoring week finalized during NHL fetch; no updates applied.",
       );
-    for (const row of rowsToWrite) {
-      const id = toTrimmedString(row.id);
-      if (!id) {
-        throw new Error(
-          "[stats:sync-nhl-daily] Cannot update a PlayerDayStatLine row without a Convex id.",
-        );
-      }
-      try {
-        await updateById<DatabaseRecord>(PLAYER_DAY_MODEL, id, {
-          ...Object.fromEntries(
-            PLAYER_DAY_WRITE_FIELDS.map((field) => [field, row[field]]),
-          ),
-          updatedAt: row.updatedAt,
-        });
-      } catch (error) {
-        throw new Error(
-          `[stats:sync-nhl-daily] Failed to update PlayerDayStatLine ${id} for player ${toTrimmedString(row.playerId)} on ${normalizeDateKey(row.date)}: ${error instanceof Error ? error.message : String(error)}`,
-          { cause: error },
-        );
-      }
-    }
+    const preimages = new Map(rawDays.map((row) => [row.id, row]));
+    await updatePlayerDays(
+      rowsToWrite.map((row) => {
+        const id = toTrimmedString(row.id);
+        const expected = preimages.get(id);
+        if (!id || !expected) {
+          throw new Error(
+            "[stats:sync-nhl-daily] Cannot update a PlayerDayStatLine row without a Convex id.",
+          );
+        }
+        return {
+          id,
+          expected,
+          data: {
+            ...Object.fromEntries(
+              PLAYER_DAY_WRITE_FIELDS.map((field) => [field, row[field]]),
+            ),
+            updatedAt: now,
+          },
+        };
+      }),
+    );
   }
 
   let aggregateSummary: DailyNhlPlayerStatSyncSummary["aggregateSummary"];

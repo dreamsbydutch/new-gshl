@@ -44,6 +44,7 @@ export async function runHockeyOverallDeploymentWorker(options: {
     schemaScope !== "dual-ratings" &&
     schemaScope !== "season-stat-cleanup" &&
     schemaScope !== "nightly-stats" &&
+    schemaScope !== "goalie-weeks" &&
     schemaScope !== "gshl-impact-ratings"
   )
     throw Error("Unsupported deployment schema scope");
@@ -355,7 +356,9 @@ export async function runHockeyOverallDeploymentWorker(options: {
           runtime: request.appDefinition.udfServerVersion,
         }),
         permittedSchemaField:
-          schemaScope === "nightly-stats"
+          schemaScope === "goalie-weeks"
+            ? "Schema unchanged"
+            : schemaScope === "nightly-stats"
             ? "playerNhlStatLines optional nullable nhlStatsSourceFetchedAt/nhlStatsSourceSha256; new exact nhlTeamSeasonStatLines summary; all other schema unchanged"
             : schemaScope === "gshl-impact-ratings"
               ? "averageRating/ratingVersion/ratingAppearances optional nullable metadata on nine GSHL statline tables and playerDayHighlights only; Rating unchanged"

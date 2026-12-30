@@ -1,8 +1,36 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createPeriodGrader, positionalNhlRating } from "./period-grades";
-import { gradePosition, periodGrade } from "../../runtime/player-period-grade";
+import {
+  gradePosition,
+  periodGrade,
+  periodScorer,
+} from "../../runtime/player-period-grade";
+import { MARKET_APPEARANCE_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 import reference from "../../runtime/player-period-reference.json";
+
+test("goalie weeks distinguish several relief outings from a full start", () => {
+  const observe = periodScorer(2027);
+  const row = {
+    posGroup: "G",
+    GS: 3,
+    ratingAppearances: 3,
+    Rating: 0,
+    ratingVersion: MARKET_APPEARANCE_VERSION,
+    W: 0,
+    GA: 0,
+    SV: 24,
+    SA: 24,
+    TOI: 60,
+  };
+  const original = observe(row, "week")!;
+  const relief = observe(row, "week", [20, 20, 20])!;
+  const full = observe(row, "week", [56, 2, 2])!;
+  assert.equal(full.impact, original.impact);
+  assert.equal(periodGrade(original, "week"), 92.02);
+  assert.equal(periodGrade(relief, "week"), 75.82);
+  assert.throws(() => observe(row, "week", [60]), /one duration/);
+});
 
 const categories = "G A P PPP SOG HIT BLK W GAA SVP".split(" ");
 const seasons = [

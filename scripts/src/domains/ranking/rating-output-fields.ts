@@ -1,6 +1,7 @@
 import {
   isPlayerDayGradeVersion,
   PLAYER_PERIOD_GRADE_VERSION,
+  GOALIE_WEEK_GRADE_VERSION,
   requireContributionVersion,
 } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import type { DatabaseRecord } from "../../integrations/data/records";
@@ -25,7 +26,8 @@ export function ratingOutputFields(row: DatabaseRecord): DatabaseRecord {
   return {
     ...((isPlayerDayGradeVersion(row.performanceRatingVersion) &&
       row.ratingAppearances === 1) ||
-    row.performanceRatingVersion === PLAYER_PERIOD_GRADE_VERSION
+    row.performanceRatingVersion === PLAYER_PERIOD_GRADE_VERSION ||
+    row.performanceRatingVersion === GOALIE_WEEK_GRADE_VERSION
       ? {
           performanceRating: row.performanceRating,
           performanceRatingVersion: row.performanceRatingVersion,

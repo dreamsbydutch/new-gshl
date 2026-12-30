@@ -52,7 +52,8 @@ export async function withPlayerGrade(
   seasonFor: SeasonFor,
 ): Promise<Row> {
   requireRatingVersions(table, incoming);
-  if (!table.startsWith("player") || !isGshlRatingPeriod(table)) return incoming;
+  if (!table.startsWith("player") || !isGshlRatingPeriod(table))
+    return incoming;
   // Older clients may still send a duplicate of the raw Rating.
   if ("performanceValue" in incoming) {
     incoming = { ...incoming };
@@ -75,7 +76,12 @@ export async function withPlayerGrade(
       ? row.posGroup === merged.posGroup &&
         sameNumbers(row, merged, DAY_GRADE_STATS)
       : row.ratingVersion === merged.ratingVersion &&
-        sameNumbers(row, merged, ["Rating", "ratingAppearances"]);
+        row.posGroup === merged.posGroup &&
+        row.seasonType === merged.seasonType &&
+        row.weekId === merged.weekId &&
+        sameNumbers(row, merged, ["Rating", "ratingAppearances", "GS"]) &&
+        (merged.posGroup !== "G" ||
+          sameNumbers(row, merged, ["W", "GA", "SV", "SA", "SO", "TOI"]));
   const source = calibrated(incoming)
     ? incoming
     : stored && calibrated(stored) && unchanged(stored)

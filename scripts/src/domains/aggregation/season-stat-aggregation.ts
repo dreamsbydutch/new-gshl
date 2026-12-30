@@ -8,6 +8,7 @@ import {
 import {
   deleteAggregateRows,
   fetchAggregateRows,
+  fetchCachedCareerRows,
   fetchModel,
   fetchWeekScopedModel,
   upsertAggregateRows,
@@ -2209,7 +2210,7 @@ export async function aggregateSeasonStats(
       seasonRows
         .map((row) => toTrimmedString(row._id ?? row.id))
         .filter((id) => id !== seasonId),
-      (model, id) => fetchAggregateRows<DatabaseRecord>(model, id),
+      fetchCachedCareerRows,
     ),
   ]);
 

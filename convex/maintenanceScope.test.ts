@@ -6,6 +6,7 @@ import {
 } from "../tools/testing/convexMutationFixture";
 import {
   deleteAggregateRows,
+  historicalSeasonRows,
   patchRowsById,
   upsertAggregateRows,
 } from "./maintenanceScope";
@@ -14,6 +15,31 @@ import {
   PLAYOFF_RATING_VERSION,
   PLAYER_DAY_GRADE_VERSION,
 } from "../src/lib/utils/domain/gshl-performance-rating";
+
+void test("historical reads send only a digest on a hit and detect in-place corrections", async () => {
+  const previous = process.env.CONVEX_SERVER_SECRET;
+  const serverSecret = crypto.randomUUID();
+  process.env.CONVEX_SERVER_SECRET = serverSecret;
+  try {
+    const f = mutationFixture();
+    f.put("seasons", "season", { isActive: false });
+    f.put("playerTotalStatLines", "line", { seasonId: "season", GP: 8 });
+    const args = { serverSecret, seasonId: "season", table: "playerTotalStatLines" };
+    const before = await invokeMutation(historicalSeasonRows, f.ctx, args);
+    assert.ok(before.digest && before.payload);
+    const warm = { ...args, knownDigest: before.digest };
+    assert.deepEqual(await invokeMutation(historicalSeasonRows, f.ctx, warm), { digest: before.digest });
+    f.put("playerTotalStatLines", "line", { seasonId: "season", GP: 9 });
+    const corrected = await invokeMutation(historicalSeasonRows, f.ctx, warm);
+    assert.notEqual(corrected.digest, before.digest);
+    assert.ok(corrected.payload?.includes('"GP":9'));
+    f.put("seasons", "season", { isActive: true });
+    assert.ok((await invokeMutation(historicalSeasonRows, f.ctx, { ...args, knownDigest: corrected.digest })).payload);
+  } finally {
+    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
+    else process.env.CONVEX_SERVER_SECRET = previous;
+  }
+});
 
 void test("split backfill can only fill a missing roster date", async () => {
   const previous = process.env.CONVEX_SERVER_SECRET;

@@ -2,6 +2,7 @@ import { parseArgs } from "node:util";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createHash } from "node:crypto";
+import { NIGHTLY_NHL_ATOMIC_LIMIT } from "../../../../src/lib/utils/domain/nightly-nhl-refresh";
 import { prepareNightlyIdentities } from "../../integrations/nhl/nightly-identities";
 import { fetchNightlyNhlSnapshot } from "../../integrations/nhl/nightly-season-source";
 import {
@@ -174,14 +175,27 @@ async function main() {
   let matched = 0,
     changed = 0,
     updated = 0;
-  // All batches preflight without writes against the original complete rating-cohort snapshot.
-  const batches = Array.from(
-    { length: Math.max(Math.ceil(plan.players.length / 64), 1) },
-    (_, i) => ({
-      players: plan.players.slice(i * 64, (i + 1) * 64),
-      teams: i === 0 ? plan.teams : [],
-    }),
-  );
+  const completeSeason =
+    plan.players.length + plan.teams.length <= NIGHTLY_NHL_ATOMIC_LIMIT;
+  // The complete season is validated and committed in one transaction. Larger
+  // cohorts retain the existing all-batch preflight and per-batch checks.
+  const batches = completeSeason
+    ? [
+        {
+          completeSeason: true as const,
+          players: plan.players.map(
+            ({ expectedRow: _expectedRow, ...row }) => row,
+          ),
+          teams: plan.teams,
+        },
+      ]
+    : Array.from(
+        { length: Math.max(Math.ceil(plan.players.length / 64), 1) },
+        (_, i) => ({
+          players: plan.players.slice(i * 64, (i + 1) * 64),
+          teams: i === 0 ? plan.teams : [],
+        }),
+      );
   const args = (batch: (typeof batches)[number], apply: boolean) => ({
     seasonId: values["season-id"],
     expectedSeason: before.season,
@@ -192,10 +206,10 @@ async function main() {
     apply,
   });
   stage = "batch preflight";
-  if (values.apply) {
+  if (values.apply && !completeSeason) {
     for (const batch of batches) await client.refreshBatch(args(batch, false));
     stage = "batch refresh";
-  }
+  } else if (values.apply) stage = "season refresh";
   for (const batch of batches) {
     const result = await client.refreshBatch(
       args(batch, values.apply ?? false),
@@ -208,15 +222,19 @@ async function main() {
         stats.set(row._id, row as (typeof before.stats)[number]);
   }
   stage = "verification";
-  const after = await client.snapshot(values["season-id"]);
+  const after = values.apply
+    ? await client.snapshot(values["season-id"])
+    : before;
   await save("after.json", after);
-  if (values.apply)
+  if (values.apply) {
     verifyNightlyNhlRefresh(
       after,
       plan,
       sourceSha256,
       Date.parse(source.sourceFetchedAt),
     );
+    await client.publishRankings(values["season-id"]);
+  }
   await save("result.json", {
     status: values.apply ? "applied" : "dry-run",
     deployment: client.deployment,

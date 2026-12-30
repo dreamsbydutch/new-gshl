@@ -6,8 +6,12 @@ import { PLAYER_DAY_GRADE_VERSION } from "../../../../src/lib/utils/domain/gshl-
 
 // The same frozen 2024–26 reference serves the backfill and scheduled writes.
 export const currentDayGrade = createDayMarket(2027).scorer(pools);
+const dayGrades = new Map([[2027, currentDayGrade]]);
 
-export function currentDayFields(row: DatabaseRecord) {
+export function currentDayFields(row: DatabaseRecord, year = 2027) {
+  const score = dayGrades.get(year);
+  if (!score && year < 2027) return {};
+  if (!score) throw Error(`Missing calibrated player-day reference for ${year}`);
   if (Number(row.GP) !== 1) return {};
   let day;
   try {
@@ -27,7 +31,7 @@ export function currentDayFields(row: DatabaseRecord) {
     };
   }
   return {
-    performanceRating: day ? currentDayGrade(day).grade : null,
+    performanceRating: day ? score(day).grade : null,
     performanceRatingVersion: PLAYER_DAY_GRADE_VERSION,
   };
 }

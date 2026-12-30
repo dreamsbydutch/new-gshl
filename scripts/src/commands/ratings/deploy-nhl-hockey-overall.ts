@@ -21,7 +21,7 @@ const { values } = parseArgs({
 });
 if (values.help) {
   console.log(
-    "Usage: deploy-nhl-hockey-overall.ts --target production --deployment polished-tern-709 --worktree PATH --output NEW_JSON [--schema-scope hockey-overall|dual-ratings|season-stat-cleanup|gshl-impact-ratings|nightly-stats] [--include-rating-facades] [--apply --reviewed-plan SUCCESSFUL_DRY_RUN_JSON]\nDefault: dry-run, strict hockey-overall schema scope. Dual-ratings permits only optional playerNhlStatLines.hockeyRating while preserving the existing nhlSeasonValues schema exactly. Season-stat-cleanup permits only optional GS and preserves all existing fields including hockeyRating. GSHL impact permits only optional averageRating/ratingVersion/ratingAppearances metadata on the nine GSHL statline tables plus highlights; only gshlImpactRatings.js deploys unless --include-rating-facades explicitly adds frontend.js, weeklyEditions.js, performances.js and matchup.js. Nightly-stats permits only optional nullable player native-source timestamp/hash and the exact new NHL team season summary table; nightlyNhlStats.js and its native field validators deploy. Scope and facade roots are bound to the reviewed dry run. Uses official Convex analysis/schema/finish protocol while preserving live unrelated modules. Raw authenticated diagnostics are suppressed. Run scoped backend typechecks independently before deployment.",
+    "Usage: deploy-nhl-hockey-overall.ts --target production --deployment polished-tern-709 --worktree PATH --output NEW_JSON [--schema-scope hockey-overall|dual-ratings|season-stat-cleanup|gshl-impact-ratings|nightly-stats|goalie-weeks] [--include-rating-facades] [--apply --reviewed-plan SUCCESSFUL_DRY_RUN_JSON]\nDefault: dry-run, strict hockey-overall schema scope. Dual-ratings permits only optional playerNhlStatLines.hockeyRating while preserving the existing nhlSeasonValues schema exactly. Season-stat-cleanup permits only optional GS and preserves all existing fields including hockeyRating. GSHL impact permits only optional averageRating/ratingVersion/ratingAppearances metadata on the nine GSHL statline tables plus highlights; only gshlImpactRatings.js deploys unless --include-rating-facades explicitly adds frontend.js, weeklyEditions.js, performances.js and matchup.js. Nightly-stats permits only optional nullable player native-source timestamp/hash and the exact new NHL team season summary table; nightlyNhlStats.js and its native field validators deploy. Goalie-weeks permits only the goalie grade, cache and ratings read functions with an unchanged schema. Scope and facade roots are bound to the reviewed dry run. Uses official Convex analysis/schema/finish protocol while preserving live unrelated modules. Raw authenticated diagnostics are suppressed. Run scoped backend typechecks independently before deployment.",
   );
 } else {
   if (
@@ -38,6 +38,7 @@ if (values.help) {
     schemaScope !== "dual-ratings" &&
     schemaScope !== "season-stat-cleanup" &&
     schemaScope !== "nightly-stats" &&
+    schemaScope !== "goalie-weeks" &&
     schemaScope !== "gshl-impact-ratings"
   )
     throw Error("Unsupported deployment schema scope");

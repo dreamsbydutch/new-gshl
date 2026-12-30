@@ -329,6 +329,8 @@ export interface PlayerDayStatLine {
   averageRating?: number | null;
   ratingVersion?: string | null;
   ratingAppearances?: number | null;
+  performanceRating?: number | null;
+  performanceRatingVersion?: string | null;
   ADD: string;
   MS: string;
   BS: string;

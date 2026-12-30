@@ -23,6 +23,7 @@ export type DeploymentSchemaScope =
   | "dual-ratings"
   | "season-stat-cleanup"
   | "nightly-stats"
+  | "goalie-weeks"
   | "gshl-impact-ratings";
 export function deploymentRootsForScope(
   scope: DeploymentSchemaScope = "hockey-overall",
@@ -32,6 +33,16 @@ export function deploymentRootsForScope(
     throw Error("Rating facades require explicit GSHL impact scope");
   if (scope === "nightly-stats")
     return ["nightlyNhlStats.js", "lib/nightlyNhlStatFields.js"];
+  if (scope === "goalie-weeks")
+    return [
+      "gshlImpactRatings.js",
+      "maintenanceScope.js",
+      "frontend.js",
+      "performances.js",
+      "weeklyEditions.js",
+      "matchup.js",
+      "stats.js",
+    ];
   return scope === "gshl-impact-ratings"
     ? [
         "gshlImpactRatings.js",
@@ -562,6 +573,11 @@ export function assertDeploymentSchemaChange(
   next: unknown,
   scope: DeploymentSchemaScope = "hockey-overall",
 ) {
+  if (scope === "goalie-weeks") {
+    if (stableJson(previous) !== stableJson(next))
+      throw Error("Goalie-week deployment requires an unchanged production schema");
+    return;
+  }
   if (scope === "hockey-overall")
     return assertOnlyHockeyOverallSchemaChange(previous, next);
   if (scope === "dual-ratings")

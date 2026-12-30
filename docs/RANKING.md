@@ -298,6 +298,21 @@ market contributions, so changing how those are scored requires new curves.
 Refit the day pools and week curves with
 `scripts/src/commands/ratings/fit-player-grade-references.ts`.
 
+Played goalie weeks use the `gshl-goalie-week-v2` display grade. The scorer pools
+counted weekly production and regresses wins as before. It weights the resulting
+impact by the root sum of squared appearance durations relative to 55 minutes,
+capped at one. Several relief outings contribute evidence without counting as
+a full start simply because their minutes add up to 55. One full start earns
+full weight even alongside a brief relief outing. Signed contributions and
+grades for days, skaters, splits, totals and NHL seasons keep their own models.
+
+The local refit used 24,287 regular-season and 1,927 playoff player weeks from
+the seasons ending in 2021–25. The goalie thresholds were unchanged. In the
+held-out season ending in 2026, one of 516 goalie weeks moved by at least a
+point. The 22 weeks with every outing under 55 minutes averaged a 0.32-point
+decrease. The offline
+fitter reads a uniform-impact snapshot via `--source`.
+
 Player days and weeks carry `gshl-category-impact-v3-market-v2` contributions
 in the same units. A goalie's starts replace that many of his team's starts,
 and replacement covers no more starts than the team normally plays. Extra
@@ -1889,6 +1904,13 @@ to the player's total. Careers sum the published five-decimal season values,
 using integer units at that precision. This preserves exact rebuild idempotency
 and lets routine career updates read season contributions instead of replaying
 every historical player-day.
+
+Career rebuilds and keeper snapshots reuse local completed-season rows only
+when an authenticated Convex read confirms the current content digest. Warm
+reads return a digest instead of the stat lines. Convex can reuse the same
+conditional result until its source changes. A corrected row refreshes the
+cached season. The active NHL season is read live. These local files are
+disposable read caches, and running without them causes a fresh read.
 
 Historical publication excludes the target season from the reviewed comparison
 corpus, except unique historical categories with no other-season observations

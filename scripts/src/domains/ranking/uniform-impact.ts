@@ -45,6 +45,7 @@ export type ImpactFields = {
 };
 export type ImpactTotals = { value: number; appearances: number };
 export type SeasonImpactScores = {
+  goalieWeekMinutes: Map<string, number[]>;
   scores: Map<ImpactTable, Map<string, ImpactFields>>;
   careerSplits: Map<string, ImpactTotals>;
   careerTotals: Map<string, ImpactTotals>;
@@ -363,9 +364,10 @@ export async function scoreSeasonImpact(options: {
           fields(v, "playerDayStatLines"),
         );
     }
-    return { scores, careerSplits: new Map(), careerTotals: new Map() };
+    return { scores, goalieWeekMinutes: new Map(), careerSplits: new Map(), careerTotals: new Map() };
   }
   const pw = group(active, (d) => key(d.playerId, d.weekId, d.gshlTeamId));
+  const goalieWeekMinutes = new Map<string, number[]>();
   const ptw = group(active, (d) => key(d.playerId, d.weekId));
   const td = group(active, (d) => key(d.gshlTeamId, impactDate(d.date)));
   const tw = group(active, (d) => key(d.gshlTeamId, d.weekId));
@@ -503,13 +505,15 @@ export async function scoreSeasonImpact(options: {
       if (table === "playerDayStatLines") {
         if (Number(row.GP ?? 0) === 1)
           value = evaluate([row], text(row.weekId), false, false, "day");
-      } else if (table === "playerWeekStatLines")
-        value = evaluate(
-          pw.get(key(row.playerId, row.weekId, row.gshlTeamId)) ?? [],
-          text(row.weekId),
-          false,
-          false,
-        );
+      } else if (table === "playerWeekStatLines") {
+        const days = pw.get(key(row.playerId, row.weekId, row.gshlTeamId)) ?? [];
+        value = evaluate(days, text(row.weekId), false, false);
+        if (row.posGroup === "G")
+          goalieWeekMinutes.set(
+            impactRowKey(table, row),
+            days.map((day) => toDayImpactAppearance(day).raw.TOI),
+          );
+      }
       else if (table === "playerSplitStatLines")
         value = splitTotals.get(careerImpactKey(row, true)) ?? value;
       else if (table === "playerTotalStatLines")
@@ -549,5 +553,5 @@ export async function scoreSeasonImpact(options: {
       }
       scores.get(table)!.set(impactRowKey(table, row), result);
     }
-  return { scores, careerSplits: splitTotals, careerTotals: playerTotals };
+  return { scores, goalieWeekMinutes, careerSplits: splitTotals, careerTotals: playerTotals };
 }

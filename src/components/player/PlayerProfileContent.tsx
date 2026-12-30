@@ -382,7 +382,7 @@ export function PlayerProfileContent({
                         </thead>
                         <tbody>
                           {profile.rows.map(
-                            ({ label, played, rating, metrics }) => {
+                            ({ label, played, rating, ratingLabel, metrics }) => {
                               const tier = playerRatingTier(
                                 showRanks ? rating?.rank : undefined,
                                 nhlSnapshot.position === "TEAM"
@@ -400,6 +400,9 @@ export function PlayerProfileContent({
                                     title={tier?.range}
                                   >
                                     {formatPlayerProfileStat(rating?.value, 1)}
+                                    <span className="block font-normal text-slate-500">
+                                      {ratingLabel}
+                                    </span>
                                   </td>
                                   {showRanks && (
                                     <td

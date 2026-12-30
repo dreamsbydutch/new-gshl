@@ -1,7 +1,7 @@
 import { checkMatchupPreview } from "./lib/matchupRating";
 import { NHL_HOCKEY_OVERALL_VERSION } from "../src/lib/utils/domain/rating-versions";
 import { ratingSeason } from "./lib/ratingSeasonYear";
-import type { DatabaseReader } from "./_generated/server";
+import type { DatabaseReader, DatabaseWriter } from "./_generated/server";
 import { requireServerSecret } from "./lib/auth";
 import { mutation } from "./_generated/server";
 import {
@@ -11,6 +11,7 @@ import {
   marketVersion,
   PLAYOFF_RATING_VERSION,
   PLAYER_PERIOD_GRADE_VERSION,
+  GOALIE_WEEK_GRADE_VERSION,
   hasPeriodGrade,
   isPlayoffSeasonType,
 } from "../src/lib/utils/domain/gshl-performance-rating";
@@ -587,7 +588,7 @@ export const applyMarketBatch = mutationGeneric({
           v.object({ seasonRating: v.union(v.number(), v.null()) }),
           v.object({
             performanceRating: v.union(v.number(), v.null()),
-            performanceRatingVersion: v.literal(PLAYER_PERIOD_GRADE_VERSION),
+            performanceRatingVersion: v.union(v.literal(PLAYER_PERIOD_GRADE_VERSION), v.literal(GOALIE_WEEK_GRADE_VERSION)),
           }),
           v.object({
             Rating: v.number(),
@@ -636,6 +637,7 @@ export const applyMarketBatch = mutationGeneric({
         const grade = next.performanceRating;
         if (
           !hasPeriodGrade(next, args.table) ||
+          (next.performanceRatingVersion === GOALIE_WEEK_GRADE_VERSION && expected.posGroup !== "G") ||
           expected.ratingVersion !== marketVersion(args.table) ||
           typeof starts !== "number" ||
           !Number.isSafeInteger(starts) ||
@@ -688,16 +690,22 @@ export const applyMarketBatch = mutationGeneric({
         throw Error("Rating source preimage changed");
       changes.push({ id, patch, postimage });
     }
-    if (args.apply)
+    if (args.apply) {
+      const nhlSeasons = new Set<unknown>();
       for (const { id, patch, postimage } of changes) {
         await ctx.db.patch(id as never, patch);
-        await syncPlayerDayPerformanceIndex(
-          ctx.db as never,
-          args.table,
-          id,
-          postimage,
-        );
+        if (nhl) nhlSeasons.add(postimage.seasonId);
+        else
+          await syncPlayerDayPerformanceIndex(
+            ctx.db as never,
+            args.table,
+            id,
+            postimage,
+          );
       }
+      for (const seasonId of nhlSeasons)
+        await invalidatePerformanceSnapshot(ctx.db as DatabaseWriter, args.table, seasonId);
+    }
     return {
       total: args.rows.length,
       already: args.rows.length - changes.length,

@@ -10,6 +10,7 @@ import {
   MARKET_APPEARANCE_VERSION,
   MARKET_RATING_VERSION,
   PLAYER_PERIOD_GRADE_VERSION,
+  GOALIE_WEEK_GRADE_VERSION,
   PLAYOFF_RATING_VERSION,
   supportsRatingPeriod,
   TEAM_DAY_PERCENTILE_VERSION,
@@ -174,9 +175,10 @@ type RatingSource = {
 /** Weeks, splits, totals and careers store grades against their own position. */
 export function hasPeriodGrade(row: RatingSource, period: string): boolean {
   return (
-    row.performanceRatingVersion === PLAYER_PERIOD_GRADE_VERSION &&
+    (row.performanceRatingVersion === PLAYER_PERIOD_GRADE_VERSION ||
+      row.performanceRatingVersion === GOALIE_WEEK_GRADE_VERSION) &&
     isGshlRatingPeriod(period) &&
-    supportsRatingPeriod(PLAYER_PERIOD_GRADE_VERSION, period)
+    supportsRatingPeriod(row.performanceRatingVersion, period)
   );
 }
 

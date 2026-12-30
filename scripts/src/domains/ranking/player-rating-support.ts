@@ -263,9 +263,10 @@ export async function preparePlayerRatingModelRows(
       ? await dataStore.fetchPlayerDaySeason<DatabaseRecord>(selection.seasonId)
       : await dataStore.fetchAggregateRows<DatabaseRecord>(
           modelName,
-          isCareerAggregateModel(modelName) || modelName === "PlayerNHLStatLine"
+          isCareerAggregateModel(modelName)
             ? undefined
             : selection.seasonId,
+          { raw: modelName === "PlayerNHLStatLine" },
         );
   const loaded = { rows: records.map((record) => ({ record })) };
   const rankingModelName = normalizeRankingEngineModelName(modelName);

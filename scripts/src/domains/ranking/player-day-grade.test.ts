@@ -289,6 +289,11 @@ test("2027 frozen grades survive rating-only writes and display reads", async ()
   const { currentDayFields } = await import(
     "../../integrations/ranking/current-day-grade"
   );
+  assert.deepEqual(currentDayFields({ GP: 1 }, 2026), {});
+  assert.throws(
+    () => currentDayFields({ GP: 1 }, 2028),
+    /Missing calibrated player-day reference/,
+  );
   const { compactRatedRecord } = await import(
     "../../integrations/data/convex-store"
   );

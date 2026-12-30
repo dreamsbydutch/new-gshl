@@ -214,12 +214,64 @@ void test("dry run is read-only; native refresh protects ratings/financial metad
   })) as { changed: number };
   assert.equal(result.changed, 0);
   assert.equal(f.rows("nhlSeasonValues").length, 0);
+  f.put("nhlSeasonRatings", "published", { seasonId: "season", rows: [] });
+  await invokeMutation(refreshBatch, f.ctx, {
+    ...replay,
+    sourceFetchedAt: 2000,
+    apply: true,
+  });
+  assert.equal(f.get("line")?.nhlStatsSourceFetchedAt, 2000);
+  assert.ok(f.get("published"));
 });
+void test("complete refresh validates coverage and handles over 100 players with one population read", async () => {
+  process.env.CONVEX_SERVER_SECRET = "test-only";
+  const f = fixture();
+  const players = args(f).players.map(
+    ({ expectedRow: _expectedRow, ...row }) => row,
+  );
+  for (let i = 0; i < 100; i++) {
+    const playerId = `player-${i}`;
+    const nhlPlayerId = 1000 + i;
+    f.put("players", playerId, { nhlApiId: String(nhlPlayerId) });
+    f.put("playerNhlStatLines", `line-${i}`, {
+      ...f.fields,
+      seasonId: "season",
+      playerId,
+    });
+    players.push({ playerId, nhlPlayerId, fields: f.fields });
+  }
+  const input = {
+    ...args(f),
+    players,
+    completeSeason: true as const,
+    apply: true,
+  };
+  await assert.rejects(
+    invokeMutation(refreshBatch, f.ctx, {
+      ...input,
+      players: players.slice(1),
+    }),
+    /cannot omit a stored player/,
+  );
+  let populationReads = 0;
+  const query = f.ctx.db.query.bind(f.ctx.db);
+  f.ctx.db.query = (table) => {
+    if (table === "playerNhlStatLines") populationReads++;
+    return query(table);
+  };
+  const result = await invokeMutation(refreshBatch, f.ctx, input);
+  assert.equal(result.updated, 101);
+  assert.deepEqual(result.rows, []);
+  assert.equal(populationReads, 1);
+});
+
 void test("full cohort checks ignore row and field order but reject duplicate IDs and nested drift", async () => {
   process.env.CONVEX_SERVER_SECRET = "test-only";
   const f = fixture();
   f.put("playerNhlStatLines", "other", {
-    seasonId: "season", playerId: "other-player", nhlPos: ["C", "LW"],
+    seasonId: "season",
+    playerId: "other-player",
+    nhlPos: ["C", "LW"],
   });
   const input = args(f);
   input.expectedStatsPopulation.reverse();
@@ -232,10 +284,17 @@ void test("full cohort checks ignore row and field order but reject duplicate ID
   });
   for (const population of [
     [input.expectedStatsPopulation[1], input.expectedStatsPopulation[1]],
-    [{ ...input.expectedStatsPopulation[0], nhlPos: ["LW", "C"] }, input.expectedStatsPopulation[1]],
+    [
+      { ...input.expectedStatsPopulation[0], nhlPos: ["LW", "C"] },
+      input.expectedStatsPopulation[1],
+    ],
   ]) {
     await assert.rejects(
-      invokeMutation(refreshBatch, f.ctx, { ...input, expectedStatsPopulation: population, apply: true }),
+      invokeMutation(refreshBatch, f.ctx, {
+        ...input,
+        expectedStatsPopulation: population,
+        apply: true,
+      }),
       /population snapshot changed/,
     );
   }

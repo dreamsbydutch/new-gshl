@@ -580,12 +580,34 @@ export async function executePlayerRatingModelBackfill(
     );
   }
 
-  await rankRowsWithRankingEngine(targetRecords, {
+  const rated = await rankRowsWithRankingEngine(targetRecords, {
     dataModelName: prepared.rankingModelName,
     outputField: prepared.outputField,
     includeBreakdown: options.includeBreakdown,
-    mutate: true,
+    mutate: modelName !== "PlayerNHLStatLine",
   });
+
+  if (modelName === "PlayerNHLStatLine") {
+    const changes = targetRecords.flatMap(({ id, ...expected }, index) => {
+      const seasonRating = rated[index]?.seasonRating;
+      if (seasonRating !== null && typeof seasonRating !== "number")
+        throw Error("Missing NHL season rating");
+      if (Object.is(expected.seasonRating, seasonRating)) return [];
+      if (typeof id !== "string" || id !== expected._id)
+        throw Error("NHL grade requires a canonical stat line");
+      return [{ id, expected, next: { seasonRating } }];
+    });
+    return {
+      modelName,
+      dataModelName: prepared.dataModelName,
+      outputField: prepared.outputField,
+      matchedRows: targetRecords.length,
+      updatedRows: options.apply
+        ? await dataStore.applyNhlSeasonGrades(options.seasonId, changes)
+        : 0,
+      dryRun: !options.apply,
+    };
+  }
 
   for (const row of targetRecords) {
     const normalizedRating =
@@ -599,14 +621,6 @@ export async function executePlayerRatingModelBackfill(
       row.Rating = normalizedRating;
     }
   }
-
-  // Only the reviewed keeper publication may set overall and base salary.
-  // Omit even existing values so a concurrent publication cannot be undone.
-  if (modelName === "PlayerNHLStatLine")
-    for (const row of targetRecords) {
-      delete row.salary;
-      delete row.overallRating;
-    }
 
   if (options.apply && prepared.targetRows.length > 0) {
     try {

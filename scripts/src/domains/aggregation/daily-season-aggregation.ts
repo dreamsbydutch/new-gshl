@@ -1,4 +1,5 @@
 import {
+  fetchCachedCareerRows,
   fetchModel,
   fetchPlayerDayDate,
   fetchSeasonModel,
@@ -38,6 +39,7 @@ type SeasonReadModel =
   | "PlayerSplitStatLine"
   | "PlayerTotalStatLine";
 export type DailyAggregationDependencies = {
+  fetchHistoricalRows?: typeof fetchCachedCareerRows;
   fetchSeasonRows: (
     model: SeasonReadModel,
     seasonId: string,
@@ -61,6 +63,7 @@ export type DailyAggregationDependencies = {
   ) => Promise<unknown>;
 };
 const defaults: DailyAggregationDependencies = {
+  fetchHistoricalRows: fetchCachedCareerRows,
   fetchSeasonRows: (model, seasonId) =>
     fetchSeasonModel<DatabaseRecord>(model, seasonId),
   fetchWeekRows: (seasonId, weekIds) =>
@@ -228,7 +231,7 @@ export async function refreshDailySeasonAggregates(
       seasons
         .map((row) => String(row._id ?? row.id ?? ""))
         .filter((id) => id !== season.id),
-      dependencies.fetchSeasonRows,
+      dependencies.fetchHistoricalRows ?? dependencies.fetchSeasonRows,
     );
     Object.assign(rankingOptions, { seasons, careerHistory: history });
     const careers = buildCareerStatLines({
