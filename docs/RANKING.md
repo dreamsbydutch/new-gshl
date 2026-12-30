@@ -158,10 +158,16 @@ an additional supply-dependent discount. Waiver availability is estimated
 from NHL performance and roster depth. Actual free-agent lists are unavailable.
 
 Frozen replacement profiles and matchup samples live in scripts/src/runtime.
-NHL seasons before 2022?23 use retrospective matchup samples, excluding the
-evaluated year. Later profiles use earlier matchups. Years after 2025?26
+NHL seasons before 2022–23 use retrospective matchup samples, excluding the
+evaluated year. Later profiles use earlier matchups. Years after 2025–26
 reuse its frozen profile until a new calibration is published. Historical
-GSHL rules use their own matchup margins through 2019?20.
+GSHL rules use their own matchup margins through 2019–20.
+`fantasy-market-reference-discrepancies.json` binds the shipped reference hash
+to the ten pre-2026 matchups whose frozen official margins differ from their
+stat-line replay (nine later corrected in official results and one unresolved
+2022–23 week 1 matchup); before publishing a new reference version, run
+`scripts/src/commands/ratings/check-fantasy-market-reference.ts` (also enforced
+by `npm run ranking-engine:check`).
 
 Team stat-line grades measure fantasy production independent of the scheduled
 opponent. Estimate how much the production would help across a frozen sample
@@ -171,7 +177,9 @@ Keep actual wins and losses in the matchup and standings records.
 
 Days and weeks score observed workloads against the distribution of matchup
 margins. Weeks pool counted starts and goalie workload before scoring. Player
-seasons spread production over a 26-week reference schedule. Team seasons
+regular seasons spread production over a 26-week reference schedule. Player
+playoff totals and splits (PO and LT) score each counted week as its own
+block and add the signed weekly contributions. Team seasons
 combine weekly contributions and aggregate production. Unplayed GSHL lines
 are unrated. Team grades use the frozen period-specific curves above.
 The signed contribution remains separate from the displayed grade.
@@ -234,12 +242,30 @@ first divides impact by the share of NHL regular-season games through the
 last GSHL regular-season date. The calendar uses the season's ending year.
 Unknown seasons and compact facts without a year fall back to 70/82.
 A [position-specific adjustment](RATINGS-VALIDATION.md#regular-season-workload-normalization)
-then uses counted starts to account for lineup constraints. A trade, injury
+then uses counted starts to account for lineup constraints. It only raises
+positive impact, and the goalie credit holds from 28 starts. A trade, injury
 or benching still limits earned value. No NHL player grade or bench stats
 enter the calculation. Compact facts without position or workload use only
 the calendar adjustment. Replacement stays at 50 and the signed impact used
-in career aggregation is unchanged. Playoffs and other periods retain their
-existing scales.
+in career aggregation is unchanged. Other periods retain their existing scales.
+
+Read a regular-season team split as **stint standing among equivalent stints**.
+The comparison uses counted starts with that team. A 90 over five starts
+describes an exceptional five-start stint. It does not imply the player
+earned a full season of value. The [split anchor](RATINGS-VALIDATION.md#regular-season-split-anchor)
+increases with starts until it reaches the full-season scale at 36.
+The same impact can therefore earn a lower grade over more starts.
+Season totals, including seasons in progress, and compact records without
+workload keep the full-season scale.
+
+Playoff player totals and splits are stored as
+`gshl-category-impact-v3-market-playoff-v1`. They earn a 90 at 29 hundredths
+of an expected win instead of the full-season 183.82, with replacement at 50
+and no calendar or workload adjustment. The anchor is
+[frozen from historical runs](RATINGS-VALIDATION.md#playoff-run-anchor).
+A deeper run can earn more because it adds more counted weeks. Playoff rows
+still stored as market-v1 keep the full-season scale until they are rebuilt.
+Both versions use the same signed units, so careers can add them together.
 
 ### Legacy ranking runtime
 

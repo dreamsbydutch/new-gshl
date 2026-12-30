@@ -1,0 +1,128 @@
+{
+  "referenceSha256": "fe99be46b2345004efadbdb9505b50333605177aba0957554941d1e7b5cc3420",
+  "reconciledOn": "2026-12-29",
+  "rule": "Ten categories; a side below the two-appearance goalie minimum forfeits W, GAA and SVP; both below tie them. Ratios compare unrounded.",
+  "summary": "All 941 stored margins equal the official GSHL matchup scores (homeScore - awayScore) in the 2026-11-02 production snapshot. 931 also replay from their stat lines. Rounding GAA to two and SVP to three decimals reproduces none of the ten and breaks five more games, so precision is not the cause. In the 2026-12-29 production snapshot, nine of the ten official scores have been corrected to their stat-line replay. The stored margins are retained so the published reference stays frozen; the next reference version must rebuild them from corrected official scores.",
+  "discrepancies": [
+    {
+      "index": 525,
+      "year": 2023,
+      "season": "2022-23",
+      "week": 17,
+      "matchupId": "jx78wcpfjnsdrryrj40fr274b58amqhw",
+      "stored": -3,
+      "replay": -4,
+      "officialAtFreeze": "3-6",
+      "officialLatest": "2-6",
+      "cause": "Official correction after freeze: the frozen score predates the stat correction; the corrected official score equals the replay."
+    },
+    {
+      "index": 526,
+      "year": 2023,
+      "season": "2022-23",
+      "week": 17,
+      "matchupId": "jx706gqk3rbewpr5s6gj6h36sx8an7yb",
+      "stored": 5,
+      "replay": 4,
+      "officialAtFreeze": "7-2",
+      "officialLatest": "5-2",
+      "cause": "Official correction after freeze: both the frozen score and the frozen stat lines were superseded; the corrected official margin (+3) equals the replay of the corrected lines."
+    },
+    {
+      "index": 530,
+      "year": 2023,
+      "season": "2022-23",
+      "week": 17,
+      "matchupId": "jx72fqpt2pns902s6kxtvcz3t18amb8c",
+      "stored": 8,
+      "replay": 10,
+      "officialAtFreeze": "9-1",
+      "officialLatest": "10-0",
+      "cause": "Official correction after freeze: the frozen score predates the stat correction; the corrected official score equals the replay."
+    },
+    {
+      "index": 532,
+      "year": 2023,
+      "season": "2022-23",
+      "week": 17,
+      "matchupId": "jx7d8mk84tcpwet8da262baax18anjvh",
+      "stored": 1,
+      "replay": 3,
+      "officialAtFreeze": "5-4",
+      "officialLatest": "6-3",
+      "cause": "Official correction after freeze: the frozen score predates the stat correction; the corrected official score equals the replay."
+    },
+    {
+      "index": 654,
+      "year": 2023,
+      "season": "2022-23",
+      "week": 1,
+      "matchupId": "jx70nf06ytfgff65w663p3z3798an72n",
+      "stored": -9,
+      "replay": -5,
+      "officialAtFreeze": "0-9",
+      "officialLatest": "1-6",
+      "cause": "Official correction after freeze: the frozen score predates the stat correction; the corrected official score equals the replay."
+    },
+    {
+      "index": 656,
+      "year": 2023,
+      "season": "2022-23",
+      "week": 1,
+      "matchupId": "jx77edzv4zvtpc5z5k86wwzhan8amrwy",
+      "stored": -8,
+      "replay": -6,
+      "officialAtFreeze": "1-9",
+      "officialLatest": "2-8",
+      "cause": "Official correction after freeze: the frozen score predates the stat correction; the corrected official score equals the replay."
+    },
+    {
+      "index": 657,
+      "year": 2023,
+      "season": "2022-23",
+      "week": 1,
+      "matchupId": "jx74hezw1e27447ep0jpfn94f98an30a",
+      "stored": -4,
+      "replay": -8,
+      "officialAtFreeze": "3-7",
+      "officialLatest": "1-9",
+      "cause": "Official correction after freeze: the frozen score predates the stat correction; the corrected official score equals the replay."
+    },
+    {
+      "index": 659,
+      "year": 2023,
+      "season": "2022-23",
+      "week": 1,
+      "matchupId": "jx789jxnf4hdknynabggm13mm98ampph",
+      "stored": -6,
+      "replay": 2,
+      "officialAtFreeze": "2-8",
+      "officialLatest": "2-8",
+      "cause": "Unresolved: the official score is unchanged in both snapshots while the frozen and corrected stat lines both replay +2. Each side shows one 60-minute goalie appearance in a ten-day week, so the week 1 stat lines may be incomplete. Needs a review against the original Yahoo matchup before the next reference version."
+    },
+    {
+      "index": 660,
+      "year": 2023,
+      "season": "2022-23",
+      "week": 1,
+      "matchupId": "jx7aww1pcrzhh7a4396k09nrcx8anb88",
+      "stored": 2,
+      "replay": 3,
+      "officialAtFreeze": "6-4",
+      "officialLatest": "6-3",
+      "cause": "Official correction after freeze: the frozen score predates the stat correction; the corrected official score equals the replay."
+    },
+    {
+      "index": 716,
+      "year": 2022,
+      "season": "2021-22",
+      "week": 16,
+      "matchupId": "jx7d3ap54wfkhg82tpc7b9zw198anvsm",
+      "stored": -5,
+      "replay": -6,
+      "officialAtFreeze": "2-7",
+      "officialLatest": "1-7",
+      "cause": "Official correction after freeze: the frozen score predates the stat correction; the corrected official score equals the replay."
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import type {
 import {
   gshlPerformanceRating,
   type GshlRatingPeriod,
+  type RatingSeason,
 } from "../domain/gshl-performance-rating";
 
 export const PERFORMANCE_KINDS: { value: PerformanceKind; label: string }[] = [
@@ -195,6 +196,7 @@ export function performanceNumber(value: unknown): number | null {
 export function performanceDisplayStats(
   kind: PerformanceKind,
   row: Record<string, unknown>,
+  season?: number | RatingSeason,
 ): Record<string, number | null> {
   const stats = Object.fromEntries(
     performanceStats(kind).map((stat) => [stat, performanceNumber(row[stat])]),
@@ -218,7 +220,7 @@ export function performanceDisplayStats(
       teamWeek: "teamWeekStatLines",
       teamSeason: "teamSeasonStatLines",
     };
-    stats.Rating = gshlPerformanceRating(row, periods[kind]);
+    stats.Rating = gshlPerformanceRating(row, periods[kind], season);
     // Keep the signed unit as hidden ordering metadata when percentile rounding ties.
     stats.categoryImpact = performanceNumber(row.categoryImpact ?? row.Rating);
   }

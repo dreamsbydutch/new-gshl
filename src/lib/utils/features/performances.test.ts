@@ -5,6 +5,10 @@ import type {
   PerformanceRow,
 } from "../../types/performances";
 import {
+  gshlPerformanceRating,
+  MARKET_RATING_VERSION,
+} from "../domain/gshl-performance-rating";
+import {
   PERFORMANCE_KINDS,
   performanceDirection,
   performanceDisplayStats,
@@ -227,4 +231,35 @@ void test("position, season type, and games-played qualification precede ranking
       { ...filters, stat: "GAA" },
     ),
   );
+});
+
+void test("performanceDisplayStats forwards seasonYear for regular-season totals and splits", () => {
+  const source = {
+    Rating: 150,
+    ratingVersion: MARKET_RATING_VERSION,
+    ratingAppearances: 55,
+    seasonType: "RS",
+    posGroup: "F",
+    GP: 55,
+    GS: 55,
+  };
+  for (const [kind, period] of [
+    ["playerTotal", "playerTotalStatLines"],
+    ["playerSplit", "playerSplitStatLines"],
+  ] as const) {
+    for (const year of [2020, 2021]) {
+      const expected = gshlPerformanceRating(source, period, year);
+      const fallback = gshlPerformanceRating(source, period);
+      assert.notEqual(expected, fallback);
+      assert.equal(
+        performanceDisplayStats(kind, source, year).Rating,
+        expected,
+      );
+    }
+    const playoffs = { ...source, seasonType: "PO" };
+    assert.equal(
+      performanceDisplayStats(kind, playoffs, 2020).Rating,
+      gshlPerformanceRating(playoffs, period, 2020),
+    );
+  }
 });

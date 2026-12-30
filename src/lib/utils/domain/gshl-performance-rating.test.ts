@@ -7,6 +7,7 @@ import {
   compactGshlPerformanceRating,
   gshlPerformanceRating,
   MARKET_RATING_VERSION,
+  PLAYOFF_RATING_VERSION,
   teamDayImpactVersion,
   projectGshlPerformanceRating,
   isGshlRatingPeriod,
@@ -47,7 +48,7 @@ void test("regular-season totals and splits use the GSHL calendar without changi
         { ...row, Rating: 2.41644, ratingAppearances: 11 },
         period,
       ),
-      50.85,
+      period === "playerSplitStatLines" ? 53.98 : 50.85,
     );
     assert.equal(
       compactGshlPerformanceRating(row.Rating, row.ratingVersion, period),
@@ -63,6 +64,88 @@ void test("regular-season totals and splits use the GSHL calendar without changi
   );
 });
 
+void test("regular-season splits compare signed impact at equivalent counted starts", () => {
+  const period = "playerSplitStatLines";
+  for (const [starts, anchor] of [
+    [1, 10],
+    [2, 12],
+    [5, 25],
+    [20, 76.8],
+    [36, 183.81563645880168],
+  ] as const) {
+    const row = {
+      seasonType: "RS",
+      ratingVersion: MARKET_RATING_VERSION,
+      ratingAppearances: starts,
+      GS: "70",
+      Rating: (anchor * 1118) / 1312,
+    };
+    const projected = projectGshlPerformanceRating(row, period, 2026);
+    assert.equal(projected.Rating, 90);
+    assert.equal(projected.categoryImpact, row.Rating);
+    assert.deepEqual(
+      projectGshlPerformanceRating(projected, period),
+      projected,
+    );
+    assert.equal(
+      gshlPerformanceRating({ ...row, Rating: -row.Rating }, period, 2026),
+      10,
+    );
+  }
+});
+
+void test("playoff runs use their own frozen anchor without a calendar or workload adjustment", () => {
+  for (const period of [
+    "playerTotalStatLines",
+    "playerSplitStatLines",
+  ] as const)
+    for (const seasonType of ["PO", "LT"])
+      for (const posGroup of ["F", "D", "G"]) {
+        const row = {
+          ratingVersion: PLAYOFF_RATING_VERSION,
+          ratingAppearances: 8,
+          seasonType,
+          posGroup,
+        };
+        for (const [Rating, grade] of [
+          [-29, 10],
+          [0, 50],
+          [14.5, 75],
+          [29, 90],
+        ] as const) {
+          assert.equal(
+            gshlPerformanceRating({ ...row, Rating }, period),
+            grade,
+          );
+          assert.equal(
+            gshlPerformanceRating({ ...row, Rating }, period, 2026),
+            grade,
+          );
+        }
+        const projected = projectGshlPerformanceRating(
+          { ...row, Rating: 29 },
+          period,
+        );
+        assert.equal(projected.categoryImpact, 29);
+        assert.equal(projected.categoryImpactVersion, PLAYOFF_RATING_VERSION);
+        assert.deepEqual(
+          projectGshlPerformanceRating(projected, period),
+          projected,
+        );
+        assert.equal(
+          gshlPerformanceRating(
+            { ...row, Rating: 0, ratingAppearances: 0 },
+            period,
+          ),
+          null,
+        );
+        assert.equal(
+          gshlPerformanceRating({ ...row, Rating: 29 }, "playerWeekStatLines"),
+          null,
+        );
+      }
+});
+
 void test("regular-season workload normalization uses only counted starts and earned impact", () => {
   const base = {
     ratingVersion: MARKET_RATING_VERSION,
@@ -74,10 +157,11 @@ void test("regular-season workload normalization uses only counted starts and ea
     "playerTotalStatLines",
     "playerSplitStatLines",
   ] as const) {
+    const split = period === "playerSplitStatLines";
     for (const [posGroup, expected] of [
-      ["F", 59.87],
-      ["D", 59.39],
-      ["G", 68.96],
+      ["F", split ? 62.3 : 59.87],
+      ["D", split ? 61.7 : 59.39],
+      ["G", split ? 73.14 : 68.96],
     ] as const) {
       const row = { ...base, posGroup };
       assert.equal(gshlPerformanceRating(row, period), expected);
@@ -99,12 +183,20 @@ void test("regular-season workload normalization uses only counted starts and ea
       );
       assert.equal(
         gshlPerformanceRating({ ...row, ratingAppearances: 5 }, period),
-        58.66,
+        split ? 92.92 : 58.66,
       );
       assert.equal(
         gshlPerformanceRating({ ...row, ratingAppearances: 70 }, period),
-        58.66,
+        posGroup === "G" ? 68.96 : 58.66,
       );
+      for (const starts of split ? [36, 68] : [5, 10, 20, 30, 68])
+        assert.equal(
+          gshlPerformanceRating(
+            { ...row, Rating: -25, ratingAppearances: starts },
+            period,
+          ),
+          41.34,
+        );
       const projected = projectGshlPerformanceRating(row, period);
       assert.equal(projected.categoryImpact, 25);
       assert.deepEqual(
@@ -114,21 +206,29 @@ void test("regular-season workload normalization uses only counted starts and ea
     }
     const goalie = { ...base, posGroup: "G" };
     assert.equal(
-      gshlPerformanceRating({ ...goalie, Rating: -25 }, period),
-      41.34,
-    );
-    assert.equal(
       gshlPerformanceRating({ ...goalie, Rating: 100 }, period),
-      89.26,
+      split ? 92.47 : 88.06,
     );
     assert.equal(
       gshlPerformanceRating({ ...goalie, ratingAppearances: 18 }, period),
-      58.66,
+      split ? 74.51 : 58.66,
     );
     assert.equal(
       gshlPerformanceRating({ ...goalie, ratingAppearances: 60 }, period),
-      58.66,
+      68.96,
     );
+    // At a fixed anchor, extra starts never reduce goalie credit.
+    for (const Rating of [1, 25, 80, 150]) {
+      let previous = 0;
+      for (let starts = split ? 36 : 1; starts <= 82; starts++) {
+        const grade = gshlPerformanceRating(
+          { ...goalie, Rating, ratingAppearances: starts },
+          period,
+        )!;
+        assert.ok(grade >= previous, `${Rating} impact at ${starts} starts`);
+        previous = grade;
+      }
+    }
   }
 });
 
@@ -346,7 +446,8 @@ void test("all positions use the NHL schedule share at the GSHL cutoff", () => {
       const row = {
         Rating: (183.81563645880168 * played) / full,
         ratingVersion: MARKET_RATING_VERSION,
-        ratingAppearances: 72,
+        // Goalies earn slot credit past 18 starts. Isolate the calendar here.
+        ratingAppearances: posGroup === "G" ? 18 : 72,
         seasonType: "RS",
         posGroup,
       };
@@ -355,9 +456,11 @@ void test("all positions use the NHL schedule share at the GSHL cutoff", () => {
         "playerSplitStatLines",
       ] as const) {
         const projected = projectGshlPerformanceRating(row, period, year);
-        assert.equal(projected.Rating, 90);
+        const expected =
+          period === "playerSplitStatLines" && posGroup === "G" ? 99.88 : 90;
+        assert.equal(projected.Rating, expected);
         assert.equal(projected.categoryImpact, row.Rating);
-        assert.equal(gshlPerformanceRating(projected, period), 90);
+        assert.equal(gshlPerformanceRating(projected, period), expected);
         const playoffs = { ...row, seasonType: "PO" };
         assert.equal(
           gshlPerformanceRating(playoffs, period, year),

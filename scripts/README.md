@@ -14,7 +14,9 @@ Scheduled refreshes use the market model in
 used reviewed season snapshots and the ratings-only `applyMarketBatch`
 mutation. It also refreshed archived daily display columns separately.
 Verify that historical player splits and totals use
-`gshl-category-impact-v3-market-v1` before enabling career refreshes.
+`gshl-category-impact-v3-market-v1`, or
+`gshl-category-impact-v3-market-playoff-v1` for rebuilt playoff rows, before
+enabling career refreshes.
 Career aggregation rejects a mixture of legacy and market units.
 
 The command below is for legacy v3 snapshots only. It cannot publish over
@@ -705,6 +707,16 @@ Metrics are Spearman correlations with simulated win changes on held-out
 matchups for skaters with 30+ GP and goalies with 15+ GP. This measures
 stability under the same simulation assumptions. Actual starting lineups,
 game timing and individual wins attributable to players remain unobserved.
+
+#### Fantasy market reference reproducibility check
+
+Before publishing a new `src/runtime/fantasy-market-reference.json`, verify
+that every stored matchup margin replays from its stat lines (or matches a
+reviewed entry in `src/runtime/fantasy-market-reference-discrepancies.json`
+bound to that reference's SHA-256) with
+`src/commands/ratings/check-fantasy-market-reference.ts` (run with `--help`
+for options). `npm run ranking-engine:check` enforces this gate on the shipped
+reference.
 
 #### Category-based fantasy forecast experiment
 

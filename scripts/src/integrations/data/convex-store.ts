@@ -2,7 +2,7 @@ import {
   PLAYER_DAY_GRADE_VERSION,
   gshlPerformanceRating,
   isGshlRatingPeriod,
-  MARKET_RATING_VERSION,
+  isMarketImpactVersion,
 } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
@@ -341,7 +341,7 @@ function compactRecord(
 /** Keep the indexed display fields in the same write as the signed impact. */
 export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
   const record = compactRecord(row);
-  if (record.ratingVersion !== MARKET_RATING_VERSION) return record;
+  if (!isMarketImpactVersion(record.ratingVersion)) return record;
   const table = getConvexTableName(model);
   if (!table.startsWith("player") || !isGshlRatingPeriod(table)) return record;
   if (
@@ -373,7 +373,7 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
     ...record,
     performanceRating: gshlPerformanceRating(record, table),
     performanceValue: record.ratingAppearances ? record.Rating : null,
-    performanceRatingVersion: MARKET_RATING_VERSION,
+    performanceRatingVersion: record.ratingVersion,
   };
 }
 

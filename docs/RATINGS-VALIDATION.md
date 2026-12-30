@@ -168,21 +168,24 @@ Apply the following before the usual logistic conversion.
 - Skaters receive a multiplier of 1 + weight × evidence × remaining share.
   Evidence ramps from zero at 10 starts to one at 20. Remaining share is
   max(0, 1 − N/C). Weights are 0.25 for forwards and 0.15 for defense.
-  Both signs are preserved. The smaller defense adjustment reflects a
-  smaller gap and little improvement from more aggressive scaling.
+  Only positive impact is multiplied. Negative impact gets the calendar
+  adjustment alone. The smaller defense adjustment reflects a smaller gap
+  and little improvement from more aggressive scaling.
 - Goalies share a single lineup slot. The NHL simulation already rewards
   volume above its reference goalie, roughly 30–41 appearances in seasons
-  ending 2022–26. Extra display credit peaks at 32 starts and fades as that
-  NHL volume credit takes over. Add max(0, min(5 × (N − 18), 2.5 × (60 − N),
-  1.5 × V)). The maximum is 70 hundredths of a win. This is a bounded
-  approximation. An unconditional workload bonus lifted some negative
+  ending 2022–26. Extra display credit builds from 18 starts, reaches its
+  maximum at 28 and holds, so more starts never lower a grade at the same
+  impact. Add max(0, min(5 × (N − 18), 50, 1.5 × V)) hundredths of a win.
+  This is a bounded approximation. An unconditional workload bonus lifted some negative
   performances above replacement and was rejected.
 
 These are fixed calibration choices. The historical comparisons informed
 their selection and are descriptive. No individual NHL stat line is used
 to set the corresponding GSHL grade.
 
-The original calibration below used a fixed 70/82 calendar. Replay
+The original calibration below used a fixed 70/82 calendar and a goalie
+credit that peaked at 70 at 32 starts and faded to zero at 60. The
+[plateau replay](#goalie-plateau) covers the current rule. Replay
 2015–26 ending years by matching regular-season total lines with
 positive counted starts to NHL lines with positive GP by player and season.
 Compare the mean absolute grade gap against the calendar-only projection.
@@ -228,3 +231,82 @@ rows and every grade on 4,526 playoff rows. Mean absolute gaps to NHL grades
 were 4.27 for forwards, 3.78 for defense and 9.18 for goalies. Schedule
 accuracy is the reason for the change. The replay shows no consistent
 improvement in agreement with NHL grades across positions.
+
+### Goalie plateau
+
+The fading goalie credit lowered grades as starts rose past 32 with equal
+impact. At 80 impact the grade fell from 87.64 at 32 starts to 75.44 at 60.
+Replaying the stored December 27, 2026 snapshot for 2015–26 compared
+plateaus with that rule using mean absolute gaps to NHL season grades.
+
+| Goalie totals | Lines | Fading credit | Plateau 30 | Plateau 50 | Plateau 70 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All | 672 | 9.18 | 9.46 | 9.26 | 9.32 |
+| 20+ starts | 231 | 7.69 | 8.51 | 7.91 | 8.09 |
+| 20+ starts, 2022–26 | 92 | 6.96 | 8.01 | 7.36 | 7.47 |
+| 45+ starts | 54 | 3.26 | 3.54 | 3.95 | 4.99 |
+
+Of the tested plateaus, 50 had the smallest gap for goalies with 20+ starts.
+It gives 41 goalie totals a grade of 90+, matching the 41 NHL grades of 90+.
+Choosing the plateau with each season held out always picked 50 to 60. The
+fading credit fits slightly better, but only by penalizing volume. Grades
+at 45+ starts now average 2.5 points above the NHL grade.
+
+Limiting the skater multiplier to positive impact left the forward and
+defense gaps at 4.27 and 3.78.
+
+## Regular-season split anchor
+
+The market-v1 split grade measures **stint standing among equivalent stints**.
+Use counted starts with one team, pooling positions after the calendar and
+workload adjustments above. Keep the operator's signed season-block impact
+intact for career aggregation. Only the display anchor changes.
+
+For the December 27, 2026 snapshot, group played regular-season splits from
+seasons ending 2015–2026 by counted starts. Sort adjusted impacts ascending
+and take the zero-based element at floor(0.99 × count). This approximates
+the rarity of a 90 on the full-season scale. The frozen anchors smooth the
+observed upper tail and converge to the season scale near the middle of
+the 31–40 group.
+
+| Starts | Splits | Approximate 99th percentile | Starts at anchor | Impact earning 90 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1,262 | 9.4 | 1 | 10 |
+| 2–3 | 1,297 | 13.6 | 3 | 14 |
+| 4–5 | 716 | 24.5 | 5 | 25 |
+| 6–10 | 1,065 | 29.7 | 8 | 30 |
+| 11–15 | 593 | 44.6 | 13 | 45 |
+| 16–20 | 411 | 59.1 | 18 | 60 |
+| 21–25 | 361 | 102.2 | 23 | 102 |
+| 26–30 | 295 | 134.2 | 28 | 134 |
+| 31–40 | 513 | 173.7 | 36 | 183.82 |
+
+Interpolate linearly between anchors. At 20 starts, 76.8 adjusted impact
+earns 90. At 36 or more, use the exact full-season anchor. Zero impact
+still earns 50 and zero starts remain ungraded. Among 3,275 splits with
+one to five starts, 885 graded from 45 through 55 after calibration,
+down from 3,236. These are in-sample results. No live refit is needed.
+
+## Playoff run anchor
+
+The full-season scale left 94% of player playoff totals between 45 and 55,
+with a best grade of 67.33. Playoff totals and splits now add the
+contribution of each counted week and use their own logistic anchor.
+
+Sum the stored market-v1 weekly contributions over PO weeks for each player
+in the seasons ending 2015–2026. This gives 2,058 played totals over one to
+three weeks. Compare them with the published grades of 5,023 regular-season
+totals. For each grade, take the share of regular seasons at or above it,
+find the playoff contribution with the same share above it and solve for
+the anchor.
+
+| Regular-season grade | Share at or above | Matching playoff contribution | Implied anchor |
+| ---: | ---: | ---: | ---: |
+| 90 | 0.8% | 29.16 | 29.16 |
+| 80 | 4.6% | 17.74 | 28.11 |
+| 70 | 12.4% | 10.93 | 28.34 |
+| 60 | 27.0% | 5.59 | 30.30 |
+
+The frozen anchor is 29. New playoffs never refit it. The calibration uses
+the stored December 27, 2026 snapshot and adds weekly player rows by owner.
+A rebuild pools a player traded within a playoff week before scoring.

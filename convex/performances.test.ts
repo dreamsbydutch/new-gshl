@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { page, leaderboard, hydrate } from "./performances";
+import {
+  gshlPerformanceRating,
+  MARKET_RATING_VERSION,
+} from "../src/lib/utils/domain/gshl-performance-rating";
 import type {
   PerformanceFilters,
   PerformanceResult,
@@ -560,4 +564,63 @@ void test("empty season selection is rejected before reading data", async () => 
     readLeaderboard({}, { filters: { ...filters, seasonIds: [] } }),
     /Select between 1 and 100 seasons/,
   );
+});
+
+void test("page passes season year into performanceDisplayStats for regular-season totals and splits", async () => {
+  const row = {
+    _id: "line-2020",
+    playerId: "player",
+    gshlTeamId: "team",
+    gshlTeamIds: ["team"],
+    seasonType: "RS",
+    posGroup: "F",
+    GP: 55,
+    GS: 55,
+    Rating: 150,
+    ratingVersion: MARKET_RATING_VERSION,
+    ratingAppearances: 55,
+  };
+  const makeCtx = () => ({
+    auth: { getUserIdentity: () => Promise.resolve({ subject: "user" }) },
+    db: {
+      get: () =>
+        Promise.resolve({
+          status: "active",
+          name: "2019-20",
+          year: 2020,
+        }),
+      normalizeId: (_table: string, id: string) => id,
+      query: () => ({
+        withIndex: () => ({
+          paginate: () =>
+            Promise.resolve({
+              page: [row],
+              continueCursor: "",
+              isDone: true,
+            }),
+        }),
+      }),
+    },
+  });
+
+  for (const [kind, period] of [
+    ["playerTotal", "playerTotalStatLines"],
+    ["playerSplit", "playerSplitStatLines"],
+  ] as const) {
+    const expected = gshlPerformanceRating(row, period, 2020);
+    const fallback = gshlPerformanceRating(row, period);
+    assert.notEqual(expected, fallback);
+    const result = await readPage(makeCtx(), {
+      filters: {
+        ...filters,
+        kind,
+        stat: "Rating",
+        seasonType: "RS",
+        startDate: "",
+        endDate: "",
+      },
+      cursor: null,
+    });
+    assert.equal(result.rows[0]?.stats.Rating, expected);
+  }
 });
