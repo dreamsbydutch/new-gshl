@@ -311,3 +311,35 @@ the anchor.
 The frozen anchor is 29. New playoffs never refit it. The calibration uses
 the stored December 27, 2026 snapshot and adds weekly player rows by owner.
 A rebuild pools a player traded within a playoff week before scoring.
+
+## Keeper training target
+
+The keeper model used to invert the logistic season grade to recover value.
+The live `gshl-position-v1` grades are fitted within each position, so that
+inversion is invalid for them and moved money from goalies to defense.
+Version 3 scores each NHL line directly in expected wins.
+
+Goalies need one more adjustment. A lineup starts one goalie, so much of a
+goalie's NHL value never counts. For the seasons ending 2015-2026, divide
+positive GSHL regular-season contribution by positive NHL value. The goalie
+ratio relative to skaters was 0.515-0.580 whichever season the fit stopped.
+Signed contributions gave 0.48-0.55. The frozen share is 0.55.
+
+Replay seven origins, seasons ending 2019-2025, using only earlier lines and
+fitting the goalie share on seasons through the origin. Score each board
+against the next season. Seasons use the December 29, 2026 snapshot and
+current position eligibility.
+
+| Target | Salary correlation with GSHL value, top 325 | GSHL value captured, top 160 | Pay to F / D / G |
+| --- | ---: | ---: | ---: |
+| Position grades, inverted | 0.633 | 84.6% | 60.4 / 29.4 / 10.3 |
+| Expected wins | 0.624 | 83.3% | 57.1 / 21.3 / 21.6 |
+| Expected wins, goalie share | **0.649** | **85.7%** | 61.8 / 23.4 / 14.9 |
+| Realized GSHL value | | | 63.4 / 23.0 / 13.6 |
+
+The goalie share beat plain expected wins on salary correlation in all seven
+seasons and position grades in five. Position grades kept a slightly higher
+rank correlation over the whole player pool, 0.633 against 0.631. Against NHL value alone, plain
+expected wins remains the better forecast, as it should. Regressing goalie
+wins in the target did not help. GSHL value reflects who was rostered, and
+seven seasons is a small sample.

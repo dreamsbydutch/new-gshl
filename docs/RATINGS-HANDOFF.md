@@ -40,10 +40,11 @@ Older research sections in that file include experiments that never shipped.
   size serve different purposes. Multi-club lines use league elapsed games.
   Missed time provides evidence about availability, with no diagnosis inferred.
 - **Projection.** Separate forward, defense and goalie regressions learn from
-  completed future NHL season grades converted to positive impact above
-  replacement. A missing future season counts as zero. The current season’s
-  raw NHL stats enter the features. Its grade is excluded as a training outcome.
-  A change to historical grades can therefore change every forecast on refit.
+  completed future NHL seasons scored as positive impact above replacement.
+  [Goalies count at 55%](RATINGS-VALIDATION.md#keeper-training-target). A missing future season counts as zero. The current season’s
+  raw NHL stats enter the features. It is excluded as a training outcome.
+  Changing published season grades does not move a forecast. Changing
+  `nhlSeasonValue` or the category references does.
 - **Term and flexibility.** Blend the three adjusted forecasts at 75/18/7
   with a floor of 90% of first-year impact before ranking. This floor applies
   to value, not dollars. C, LW and RW share a forward forecast. Replacement
@@ -134,8 +135,8 @@ how many matchup wins those players actually added.
    removes both adjustments. Pass each through `skaterImpact`, `value`
    with model leverage and `rating` with `seasonAnchor`. Confirm baseline
    grades match. Never compare whole-season totals directly with a partial year.
-3. For each alternative clone the source, replace historical skater
-   `seasonRating` outcomes from 2015 onward and rerun the entire keeper
+3. For each alternative replace the historical skater values returned by
+   `outcome` from 2015 onward and rerun the entire keeper
    board. The first forecast origin is 2014. Changing only the two current
    grades cannot test the effect. Keep goalies and raw inputs fixed.
 4. To isolate eligibility, recover positive raw forecasts by dividing each

@@ -7,8 +7,11 @@ import {
   keeperValue,
   skaterStarts,
   forwardMarket,
+  outcome,
+  goalieValueShare,
   type KeeperSource,
 } from "./keeper-talent";
+import { nhlSeasonValue } from "./fantasy-market";
 import { keeperChanges } from "../integrations/data/keeper-publication";
 
 test("workload uses comparable seasons and traded players use league elapsed games", () => {
@@ -107,7 +110,8 @@ test("full NHL cohort, no current-grade leakage, ties, missing evidence and sala
   for (const line of s.lines) {
     line.salary = 5e6;
     line.overallRating = 25;
-    if (line.year === 2027) line.seasonRating = 100;
+    // Published season grades can change scale without moving a price.
+    line.seasonRating = 100;
   }
   const changes = keeperChanges(s);
   assert.deepEqual(
@@ -121,4 +125,29 @@ test("full NHL cohort, no current-grade leakage, ties, missing evidence and sala
   assert.ok(s.lines.every((x) => x.salary === 5e6));
   s.lines.push(s.lines[0]);
   assert.throws(() => keeperBoard(s), /Duplicate/);
+});
+
+test("training targets follow NHL production and discount only goalies", () => {
+  const row = { ...example().lines[0], G: 40, A: 45, P: 85, SOG: 260 };
+  const value = nhlSeasonValue(row, row.year);
+  assert.ok(value > 0);
+  assert.equal(outcome(row), value);
+  assert.equal(outcome({ ...row, seasonRating: 1 }), value);
+  assert.equal(outcome({ ...row, GP: 0 }), 0);
+  assert.equal(outcome(undefined), 0);
+  const goalie = {
+    ...row,
+    posGroup: "G" as const,
+    GP: 60,
+    W: 40,
+    TOI: 3500,
+    SA: 1700,
+    SV: 1580,
+    GA: 120,
+  };
+  assert.equal(
+    outcome(goalie),
+    goalieValueShare * nhlSeasonValue(goalie, goalie.year),
+  );
+  assert.throws(() => outcome({ ...row, SOG: null }), /Missing or invalid/);
 });
