@@ -13,6 +13,7 @@ import {
 import type { RosterMetadata } from "../yahoo/daily-roster";
 import { normalizeDateOnlyValue } from "../../utils/date";
 import { buildCareerStatLines } from "./career-stat-aggregation";
+import { PLAYER_DAY_GRADE_VERSION } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import { ratingOutputFields } from "../ranking/rating-output-fields";
 import { awardFields } from "../ranking/team-publication";
 import {
@@ -287,6 +288,10 @@ export async function refreshDailySeasonAggregates(
     const previous = previousById.get(String(row._id ?? row.id ?? ""));
     return (
       !previous ||
+      (row.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION &&
+        row.ratingAppearances === 1 &&
+        (previous.performanceRatingVersion !== row.performanceRatingVersion ||
+          previous.performanceRating !== row.performanceRating)) ||
       [...ratingKeys].some((key) => !Object.is(previous[key], row[key]))
     );
   });

@@ -17,6 +17,7 @@ import {
   type UniformImpactInputs,
 } from "../../domains/ranking/uniform-impact";
 import { composePublishedCareerImpacts } from "../../domains/ranking/career-impact";
+import { currentDayFields } from "./current-day-grade";
 import { rateTeamSets, teamSourceDays } from "./team-publication";
 
 export async function readUniformImpactInputs(
@@ -172,6 +173,8 @@ export async function rankUniformImpactSets(
           ?.get(impactRowKey(table as ImpactTable, row));
         if (!fields) throw Error("Missing uniform rating output");
         Object.assign(row, fields);
+        if (table === "playerDayStatLines" && Number(season.year) === 2027)
+          Object.assign(row, currentDayFields(row));
       }
     if (
       scoped.teamDayStatLines?.length ||

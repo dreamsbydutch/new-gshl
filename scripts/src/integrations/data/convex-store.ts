@@ -1,4 +1,5 @@
 import {
+  PLAYER_DAY_GRADE_VERSION,
   gshlPerformanceRating,
   isGshlRatingPeriod,
   isMarketImpactVersion,
@@ -350,6 +351,24 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
     Number(record.ratingAppearances) < 0
   )
     throw Error("Incomplete market rating");
+  // Rating-only patches omit GP. Preserve the calibrated grade, including
+  // an explicit null for a disputed source line.
+  if (
+    table === "playerDayStatLines" &&
+    record.ratingAppearances === 1 &&
+    record.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION
+  ) {
+    const grade = record.performanceRating;
+    if (
+      grade !== null &&
+      (typeof grade !== "number" ||
+        !Number.isFinite(grade) ||
+        grade < 0 ||
+        grade > 100)
+    )
+      throw Error("Invalid player day grade");
+    return { ...record, performanceValue: record.Rating };
+  }
   return {
     ...record,
     performanceRating: gshlPerformanceRating(record, table),

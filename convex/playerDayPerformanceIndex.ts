@@ -3,7 +3,57 @@ import { v } from "convex/values";
 import { internalMutation, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { requireServerSecret } from "./lib/auth";
-import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
+import {
+  playerDayScores,
+  syncPlayerDayPerformanceIndex,
+} from "./lib/playerDayPerformanceIndex";
+import { PLAYER_DAY_GRADE_VERSION } from "../src/lib/utils/domain/gshl-performance-rating";
+
+export const refreshGrades = mutation({
+  args: {
+    serverSecret: v.string(),
+    seasonId: v.id("seasons"),
+    ids: v.array(v.id("playerDayStatLines")),
+    apply: v.optional(v.boolean()),
+  },
+  handler: async (ctx, args) => {
+    requireServerSecret(args.serverSecret);
+    if (
+      !args.ids.length ||
+      args.ids.length > 100 ||
+      new Set(args.ids).size !== args.ids.length
+    )
+      throw Error("Expected 1–100 unique player days");
+    let changed = 0;
+    for (const id of args.ids) {
+      const row = await ctx.db.get(id);
+      if (
+        row?.seasonId !== args.seasonId ||
+        row.performanceRatingVersion !== PLAYER_DAY_GRADE_VERSION
+      )
+        throw Error("Unexpected player-day grade scope");
+      const index = await ctx.db
+        .query("playerDayPerformanceIndex")
+        .withIndex("by_sourceId", (q) => q.eq("sourceId", id))
+        .unique();
+      if (
+        index?.source !== "playerDayStatLines" ||
+        index.seasonId !== args.seasonId
+      )
+        throw Error("Missing player-day index");
+      const Rating = playerDayScores(row).Rating;
+      if (!Number.isFinite(Rating)) throw Error("Invalid display grade");
+      if (index.scores.Rating !== Rating) {
+        if (args.apply)
+          await ctx.db.patch(index._id, {
+            scores: { ...index.scores, Rating },
+          });
+        changed++;
+      }
+    }
+    return { checked: args.ids.length, changed };
+  },
+});
 
 const scope = {
   source: v.union(
