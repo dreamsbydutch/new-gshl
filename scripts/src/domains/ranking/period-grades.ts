@@ -77,7 +77,10 @@ export function createPeriodGrader(seasons: Stats[], weeks: Stats[]) {
   return { grade, careers };
 }
 
-/** NHL seasons share the position curves and are never ranked against each other. */
+/** NHL seasons share the position curves and are never ranked against each other.
+ * Null means there is nothing to grade, which is not the same as a zero grade. */
 export function positionalNhlRating(row: Stats, year: number) {
-  return periodGrade(periodScorer(year)(row, "nhl"), "nhl") ?? 0;
+  if (row.posGroup === "G" && !(Number(row.TOI) > 0 && Number(row.SA) > 0))
+    return null;
+  return periodGrade(periodScorer(year)(row, "nhl"), "nhl");
 }

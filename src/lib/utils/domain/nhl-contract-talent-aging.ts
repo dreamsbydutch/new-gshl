@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION as MODEL } from "./rating-versions";
 import type {
   NhlTalentAnnualPlayer,
   NhlTalentAnnualSeason,
@@ -10,7 +11,6 @@ import type {
 import { validateNhlTalentPeerAging } from "./nhl-contract-talent-peers";
 import { solveLinearSystem } from "../core/linear-solver";
 
-const MODEL = "nhl-hockey-overall-reviewed-v1";
 const VERSION = "nhl-talent-aging-v1";
 const MINIMUM_AGING_PAIRS = 10;
 const MINIMUM_RETURN_ROWS = 30;

@@ -21,7 +21,11 @@ import {
 } from "./lib/compatibilityRead";
 import { rebuildTeamLineup as rebuildLineup } from "./lib/teamLineup";
 import { pickDefinedFields } from "./lib/publicProjection";
+import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
+import { withPlayerGrade } from "./lib/playerGrades";
+import { ratingSeason } from "./lib/ratingSeasonYear";
+import { requireRatingVersions } from "../src/lib/utils/domain/rating-versions";
 
 // New transactions are detected by the newest-ID guard. In-place asset
 // corrections must also invalidate the lookup for newly associated players.
@@ -830,6 +834,7 @@ async function deleteAllRows(ctx: { db: any }, table: string): Promise<number> {
   for (const row of rows) {
     await invalidateDerivedReads(ctx.db, table, row);
     await syncPlayerDayPerformanceIndex(ctx.db, table, row._id, null);
+    await invalidatePerformanceSnapshot(ctx.db, table, row.seasonId);
     await ctx.db.delete(row._id);
   }
   return rows.length;
@@ -871,14 +876,21 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
   let inserted = 0;
   let unchanged = 0;
   const now = Date.now();
+  const seasonFor = ratingSeason(ctx.db);
 
   for (const rawRow of args.rows) {
-    const row = normalizeDoc(args.table, rawRow);
-    const key = compositeKey(row, args.keyColumns);
+    const doc = normalizeDoc(args.table, rawRow);
+    const key = compositeKey(doc, args.keyColumns);
     if (!key || incomingKeys.has(key)) continue;
     incomingKeys.add(key);
 
     const existing = existingByKey.get(key);
+    const row = await withPlayerGrade(
+      args.table,
+      existing ?? null,
+      doc,
+      seasonFor,
+    );
     if (existing) {
       const patch = {
         ...((args.merge ?? true)
@@ -932,6 +944,7 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
       await invalidateDerivedReads(ctx.db, args.table, row);
       await ctx.db.delete(row._id as never);
       await syncPlayerDayPerformanceIndex(ctx.db, args.table, row._id, null);
+      await invalidatePerformanceSnapshot(ctx.db, args.table, row.seasonId);
       deleted += 1;
     }
   }
@@ -1253,6 +1266,7 @@ export const insertMany = mutationGeneric({
       }
 
       const doc = normalizeDoc(args.table, row);
+      requireRatingVersions(args.table, doc);
       const id = await ctx.db.insert(args.table as never, doc as never);
       await invalidateDerivedReads(ctx.db, args.table, undefined, doc);
       await syncPlayerDayPerformanceIndex(ctx.db, args.table, id, doc);
@@ -1324,15 +1338,16 @@ export const updateById = mutationGeneric({
       throw new Error(`${args.table} row ${args.id} not found`);
     }
 
-    await invalidateDerivedReads(ctx.db, args.table, row, {
-      ...row,
-      ...normalizeDoc(args.table, args.data),
-    });
-    await ctx.db.patch(row._id, normalizeDoc(args.table, args.data) as never);
-    await syncPlayerDayPerformanceIndex(ctx.db, args.table, row._id, {
-      ...row,
-      ...normalizeDoc(args.table, args.data),
-    });
+    const patch = await withPlayerGrade(
+      args.table,
+      row,
+      normalizeDoc(args.table, args.data),
+      ratingSeason(ctx.db),
+    );
+    const next = { ...row, ...patch };
+    await invalidateDerivedReads(ctx.db, args.table, row, next);
+    await ctx.db.patch(row._id, patch as never);
+    await syncPlayerDayPerformanceIndex(ctx.db, args.table, row._id, next);
     return publicRow((await ctx.db.get(row._id)) as never);
   },
 });

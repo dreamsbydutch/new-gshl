@@ -1,4 +1,4 @@
-import { isCategoryImpactRating } from "./stat-rating";
+import { isVersionedRating } from "../domain/rating-versions";
 import { NEWSROOM_RULEBOOK_CONTEXT } from "./newsroom-rules";
 import {
   gshlPerformanceRating,
@@ -13,7 +13,7 @@ function editionPerformanceRating(
 ): number {
   const raw = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(raw)) return 0;
-  if (isCategoryImpactRating(version))
+  if (isVersionedRating(version))
     return (
       gshlPerformanceRating(
         {
@@ -848,13 +848,13 @@ export function buildWeeklyEditionEditorialCandidates(
           left.playerName.localeCompare(right.playerName),
       )
       .filter((performance, index) =>
-        isCategoryImpactRating(performance.ratingVersion)
+        isVersionedRating(performance.ratingVersion)
           ? index < 3
           : performance.rating >= 85 || index < 3,
       ),
   );
   for (const performance of performances) {
-    const categoryImpact = isCategoryImpactRating(performance.ratingVersion);
+    const categoryImpact = isVersionedRating(performance.ratingVersion);
     const period =
       performance.entityType === "player"
         ? performance.scope === "day"

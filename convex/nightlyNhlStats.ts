@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION as MODEL } from "../src/lib/utils/domain/rating-versions";
 import { mutation, query } from "./_generated/server";
 import { v, type Infer } from "convex/values";
 import { requireServerSecret } from "./lib/auth";
@@ -6,6 +7,7 @@ import {
   nightlyTeamFields,
 } from "./lib/nightlyNhlStatFields";
 import { type nhlStatLineHockeyRating } from "./lib/nhlSeasonValueFields";
+import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
 import { validateSeasonValue } from "./nhlSeasonValues";
 
 import {
@@ -13,7 +15,6 @@ import {
   planHistoricalNhlIdentityBatch,
 } from "./lib/nhlIdentity";
 
-const MODEL = "nhl-hockey-overall-reviewed-v1";
 type Row = Record<string, unknown>;
 const playerFields = v.object({
   ...nightlyPlayerFields,
@@ -597,6 +598,11 @@ export const refreshBatch = mutation({
         if (plan.changed) {
           if (id) await ctx.db.patch(id as never, plan.fields);
           else id = await ctx.db.insert(plan.table, plan.fields as never);
+          await invalidatePerformanceSnapshot(
+            ctx.db,
+            plan.table,
+            args.seasonId,
+          );
         }
         rows.push({ table: plan.table, row: await ctx.db.get(id! as never) });
       }

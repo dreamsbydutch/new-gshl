@@ -1,3 +1,4 @@
+import { LEGACY_IMPACT_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
@@ -28,7 +29,7 @@ type Season = { id: string; legacyId: string; name: string; endDate: string };
 type Appearance = DayImpactContext["home"]["appearances"][number] & {
   statLineId: string;
 };
-const sourceVersion = "gshl-category-impact-v3";
+const sourceVersion = LEGACY_IMPACT_VERSION;
 const periodTables = [
   "playerWeekStatLines",
   "playerSplitStatLines",

@@ -1,8 +1,6 @@
 import type { DatabaseWriter } from "../_generated/server";
-import {
-  gshlPerformanceRating,
-  PLAYER_DAY_GRADE_VERSION,
-} from "../../src/lib/utils/domain/gshl-performance-rating";
+import { invalidatePerformanceSnapshot } from "./performanceSnapshots";
+import { gshlPerformanceRating } from "../../src/lib/utils/domain/gshl-performance-rating";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   performanceNumber,
@@ -45,9 +43,8 @@ export type PlayerDaySource = "playerDayStatLines" | "playerDayHighlights";
 export function playerDayScores(
   row: Record<string, unknown>,
 ): Record<string, number> {
-  if (row.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION) {
-    row = { ...row, Rating: gshlPerformanceRating(row, "playerDayStatLines") };
-  }
+  // Rank by the displayed grade. Raw contributions use different units.
+  row = { ...row, Rating: gshlPerformanceRating(row, "playerDayStatLines") };
   return Object.fromEntries(
     performanceStats("playerDay")
       .filter((stat) =>
@@ -65,14 +62,19 @@ export function playerDayScores(
   );
 }
 
-/** Keep the derived score document in the same transaction as its source. */
+/** Keep derived leaderboard data in the same transaction as its source: the
+ * score index for player days, the season snapshot for other stat tables.
+ * Deletes of other tables call invalidatePerformanceSnapshot themselves. */
 export async function syncPlayerDayPerformanceIndex(
   db: DatabaseWriter,
   table: string,
   sourceId: string,
   row: Record<string, unknown> | null,
 ) {
-  if (table !== "playerDayStatLines" && table !== "playerDayHighlights") return;
+  if (table !== "playerDayStatLines" && table !== "playerDayHighlights") {
+    if (row) await invalidatePerformanceSnapshot(db, table, row.seasonId);
+    return;
+  }
   const existing = await db
     .query("playerDayPerformanceIndex")
     .withIndex("by_sourceId", (q) => q.eq("sourceId", sourceId))
@@ -81,7 +83,10 @@ export async function syncPlayerDayPerformanceIndex(
     if (existing) await db.delete(existing._id);
     return;
   }
-  const value: Omit<Doc<"playerDayPerformanceIndex">, "_id" | "_creationTime"> = {
+  const value: Omit<
+    Doc<"playerDayPerformanceIndex">,
+    "_id" | "_creationTime"
+  > = {
     sourceId,
     source: table,
     seasonId: row.seasonId as Id<"seasons">,

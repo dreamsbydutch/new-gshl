@@ -85,11 +85,57 @@ a no-op. Prepare only the relevant source: live rows for live seasons, highlight
 for archived seasons. This one-time backfill reads existing rows and writes one
 compact numeric projection per source row; it does not change source statistics.
 
+Indexed `Rating` scores are the displayed 0–100 grades. After a change to that
+projection, run `prepare` with `apply: true, rebuild: true` for each prepared
+season and source. A rebuild regrades every row, then removes index rows whose
+source no longer exists. That season's player-day leaderboard is unavailable
+until the rebuild finishes. Completing an archive restore starts the same
+rebuild for the live rows. Deploy Convex before updating an operator checkout:
+the server decides whether a stored calibrated grade survives a write.
+
 Unfiltered leaderboards read at most 100 candidates per position group per
 season and hydrate only the final 100 combined winners. Date-filtered searches
 read at most 1,001 compact rows per season and refuse ranges exceeding 1,000;
-shorten the range or remove the date filter. Other performance tables continue
-to use their existing season-scoped queries.
+shorten the range or remove the date filter.
+
+## Leaderboard snapshots
+
+Every other leaderboard and record ranks a compact copy of one season's stat
+table: `performanceSnapshots` holds its state and `performanceSnapshotColumns`
+one JSON column per field. A request reads only the columns it ranks, up to 10
+seasons per query, then loads the final 100 source rows. No preparation is
+needed. The first request for a season scans the table once and stores the copy.
+
+A write to a source row retires that season's copy in the same transaction. A
+new mutation that changes a ranked column of a weekly, split, total, NHL or team
+stat table must call `invalidatePerformanceSnapshot`, unless it already calls
+`syncPlayerDayPerformanceIndex` with the new row. A changed season calendar or
+rating formula also rebuilds the copy. Rows edited in the Convex dashboard or
+loaded with `convex import` bypass this: set the season's
+`performanceSnapshots.status` to `idle` afterward.
+
+## Published page data
+
+These copies replace large reads. Without one, the page reads its source rows,
+so a missing copy is slower but still correct.
+
+- `rosterTenures` holds each team's roster days as date ranges for draft
+  history. The nightly ranking job adds finished days for the active season. A
+  changed roster day moves `rosterTenureProgress.through` back to the day before.
+- `nhlSeasonRatings` holds the grades used by waivers, the trade block and roster
+  rankings. `publishPeerRanks` writes it and any NHL stat line write removes it.
+- `activityDays` supplies grouped activity. Missed starts are not stored there,
+  so ungrouped requests still read player days.
+
+`frontend:prepareDashboard` with a season list also publishes roster tenures.
+Rows edited in the Convex dashboard or loaded with `convex import` do not update
+these copies: delete the season's `rosterTenureProgress` row, then run it again.
+
+## Browser stat reads
+
+The `frontend` stat lists reject requests without an indexed scope
+(`STAT_SCOPES` in `convex/frontend.ts`) and requests that would read more than
+4,000 rows. Player days need a week, a season and player, or a season and date.
 
 ## Deployment surfaces
 

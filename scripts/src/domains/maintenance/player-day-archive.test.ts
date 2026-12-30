@@ -42,6 +42,8 @@ function generated(
     GS: "1",
     dailyPos: "C",
     Rating: "1",
+    ratingAppearances: 1,
+    ratingVersion: "gshl-category-impact-v3-market-v1",
     ...extra,
   } as DatabaseRecord;
 }
@@ -94,6 +96,27 @@ void test("highlight selection combines rating and category ranks deterministica
   assert.deepEqual(highlights[2]?.categoryRanks, [
     { category: "GAA", rank: 1, value: 0 },
   ]);
+});
+
+void test("highlight ranking uses displayed grades across rating versions", () => {
+  const highlights = selectPlayerDayHighlights(
+    [
+      generated("calibrated", "2027-01-01", {
+        Rating: 15,
+        performanceRating: 76.1,
+        performanceRatingVersion: "gshl-day-v1",
+      }),
+      generated("market", "2027-01-01", { Rating: 8 }),
+      generated("ungraded", "2027-01-01", { Rating: 99, ratingVersion: "old" }),
+    ],
+    ["calibrated", "market", "ungraded"].map((id) => raw(id, id, "2027-01-01")),
+    [],
+    "checksum",
+  );
+  assert.deepEqual(
+    highlights.map((row) => row.sourcePlayerDayId),
+    ["market", "calibrated"],
+  );
 });
 
 void test("archive CLI is dry-run by default and requires an explicit target", () => {

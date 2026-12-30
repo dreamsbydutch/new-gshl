@@ -1,6 +1,6 @@
 import { scoreDraftPicks } from "../../../../src/lib/utils/domain/draft-merit";
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
-import { seasonCategoryKey } from "../../runtime/season-category";
+import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import { impactDate, impactId } from "./uniform-impact";
 import { frozenTeamWeekScorer, teamSeasonGrade } from "./team-period-grades";
 import {

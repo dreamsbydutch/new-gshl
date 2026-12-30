@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "./rating-versions";
 import type {
   NhlTalentForecastDataset,
   NhlTalentPosition,
@@ -66,7 +67,7 @@ function histories(
       !season.officialCohortComplete
     )
       continue;
-    if (season.modelVersion !== "nhl-hockey-overall-reviewed-v1")
+    if (season.modelVersion !== NHL_HOCKEY_OVERALL_VERSION)
       throw Error("Incompatible recorded GAR source");
     const ids = new Set<number>();
     for (const player of season.players) {

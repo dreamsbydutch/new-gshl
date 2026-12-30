@@ -631,7 +631,7 @@ void test("category contribution totals cannot enter the legacy NHL talent blend
       playerId: `player-${p}`,
       GP: 10,
       Rating: p === "a" ? -5000 : 50000,
-      ratingVersion: "gshl-category-impact-v3-retrospective",
+      ratingVersion: "gshl-category-impact-v3-market-v1",
     })),
   );
   const versioned = await runPowerRankingsFixture(seasonId, data, {

@@ -354,3 +354,28 @@ void test("UFA rejects a stale winner or newly contracted player before signing 
     assert.equal(f.get("group")?.status, "open");
   }
 });
+
+void test("commissioner signing sees free agency open from stored timestamps", async () => {
+  const f = signingFixture();
+  for (const [id, fields] of [
+    ["signing", ["signingEndDate"]],
+    ["season1", ["startDate", "endDate"]],
+    ["season2", ["startDate", "endDate"]],
+    ["season3", ["startDate", "endDate"]],
+  ] as const) {
+    const row = f.get(id)!;
+    f.put("seasons", id, {
+      ...row,
+      ...Object.fromEntries(
+        fields.map((field) => [field, Date.parse(String(row[field]))]),
+      ),
+    });
+  }
+  // A leftover RFA status no longer applies once free agency opens.
+  await f.ctx.db.patch("player" as never, { isResignable: "RFA" } as never);
+  await invokeMutation(createContract, f.ctx, commissionerArgs);
+  const contract = f.rows("contracts")[0]!;
+  assert.equal(contract.signingStatus, "UFA");
+  assert.equal(contract.contractSalary, 1_250_000);
+  assert.equal(contract.expiryDate, Date.parse("2029-06-01"));
+});

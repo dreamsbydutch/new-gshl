@@ -1,4 +1,4 @@
-import { seasonCategoryKey } from "../../runtime/season-category";
+import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import * as dataStore from "@gshl-lib/data/convex-store";
 import {
   getCompositeKeyColumnsForModel,
@@ -20,7 +20,10 @@ import { SeasonType } from "@gshl-lib/types/enums";
 import { toNumber } from "@gshl-lib/utils/core/data";
 import { applyPlayerDayDerivedColumns } from "@gshl-lib/stats/player-day-flags";
 import { assertLeagueGameSourceDays } from "./player-day-source-validation";
-import { buildCareerStatLines } from "./career-stat-aggregation";
+import {
+  buildCareerStatLines,
+  loadCareerHistory,
+} from "./career-stat-aggregation";
 import {
   rebuildSeasonStandingsForSeasonId,
   type StandingsBackfillSeasonSummary,
@@ -2221,33 +2224,14 @@ export async function aggregateSeasonStats(
     .filter((week) => toTrimmedString(week.seasonId) === seasonId)
     .map((week) => toTrimmedString(week.id))
     .filter(Boolean);
-  const [loadedPlayerDays, publishedCareerPeriods] = await Promise.all([
+  const [loadedPlayerDays, careerHistory] = await Promise.all([
     teamSourceDays(seasonId, seasonWeekIds),
-    (async () => {
-      const seasonSplits: DatabaseRecord[] = [];
-      const seasonTotals: DatabaseRecord[] = [];
-      for (const season of seasonRows) {
-        const historySeasonId = toTrimmedString(season._id ?? season.id);
-        if (historySeasonId === seasonId) continue;
-        const [splits, totals] = await Promise.all([
-          fetchAggregateRows<DatabaseRecord>(
-            "PlayerSplitStatLine",
-            historySeasonId,
-          ),
-          fetchAggregateRows<DatabaseRecord>(
-            "PlayerTotalStatLine",
-            historySeasonId,
-          ),
-        ]);
-        if (
-          [...splits, ...totals].some((row) => row.seasonId !== historySeasonId)
-        )
-          throw new Error("Published career parent season scope mismatch");
-        seasonSplits.push(...splits);
-        seasonTotals.push(...totals);
-      }
-      return { seasonSplits, seasonTotals };
-    })(),
+    loadCareerHistory(
+      seasonRows
+        .map((row) => toTrimmedString(row._id ?? row.id))
+        .filter((id) => id !== seasonId),
+      (model, id) => fetchAggregateRows<DatabaseRecord>(model, id),
+    ),
   ]);
 
   const seasonRow = seasonRows.find(
@@ -2270,7 +2254,8 @@ export async function aggregateSeasonStats(
     teamRows,
   );
   const { careerSplits, careerTotals } = buildCareerStatLines({
-    ...publishedCareerPeriods,
+    seasonSplits: [...careerHistory.values()].flatMap(({ splits }) => splits),
+    seasonTotals: [...careerHistory.values()].flatMap(({ totals }) => totals),
     currentSeason: { seasonId, splits, totals },
   });
 
@@ -2287,7 +2272,12 @@ export async function aggregateSeasonStats(
       teamWeekStatLines: teamWeeks,
       teamSeasonStatLines: teamSeasons,
     },
-    { daysBySeason: new Map([[seasonId, playerDays]]) },
+    {
+      daysBySeason: new Map([[seasonId, playerDays]]),
+      seasons: seasonRows,
+      weeks: weekRows,
+      careerHistory,
+    },
   );
 
   return {

@@ -4,7 +4,7 @@ import { marketPolicy } from "@gshl-lib/config/market";
 import { useMemo, useState } from "react";
 import { useWaivers } from "../main/useWaivers";
 import { useNHLResource, useNHLSchedule } from "../main/useNHL";
-import { useSeasonNhlStats } from "../main/usePlayerStats";
+import { useSeasonRatings } from "../main/usePlayerStats";
 import { useLeagueToday } from "./useLeagueToday";
 import { nhlSeasonForDay } from "@gshl-utils/features/nhl";
 import {
@@ -53,7 +53,7 @@ export function useWaiverPool(
     () => indexWeeklySchedule(scheduleQuery.data, week.dates, today),
     [scheduleQuery.data, today, week.dates],
   );
-  const season = useSeasonNhlStats(data?.players.length ? seasonId : undefined);
+  const season = useSeasonRatings(data?.players.length ? seasonId : undefined);
   const stats = useNHLResource(
     data?.players.length ? `/api/nhl/roster-categories?period=${period}` : null,
     categoryReport,

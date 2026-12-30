@@ -470,7 +470,7 @@ test("one goalie gets distinct team-day and player-day scores in the same run", 
   assert.ok(Math.abs(team.Rating - 6.638308081946999) < 1e-10);
   assert.equal(team.averageRating, 6.63831);
   assert.equal(team.ratingVersion, "gshl-category-impact-v3-team-day-v3-2025");
-  assert.equal(scores.get("playerDayStatLines")!.get("g")!.Rating, 10.57371);
+  assert.equal(scores.get("playerDayStatLines")!.get("g")!.Rating, 9.28788);
   assert.equal(scores.get("teamWeekStatLines")!.get("week")!.Rating, -15.82941);
   const projected = projectGshlPerformanceRating(team, "teamDayStatLines");
   assert.equal(projected.categoryImpact, team.Rating);
@@ -503,7 +503,7 @@ test("market periods use only recorded starters and restore historical points", 
   };
   const { scores } = await scoreSeasonImpact(options);
   const daily = scores.get("playerDayStatLines")!.get("a")!;
-  assert.equal(daily.ratingVersion, "gshl-category-impact-v3-market-v1");
+  assert.equal(daily.ratingVersion, "gshl-category-impact-v3-market-v2");
   assert.equal(
     daily.Rating,
     scores.get("playerWeekStatLines")!.get("w")!.Rating,

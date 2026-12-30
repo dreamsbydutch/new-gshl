@@ -7,6 +7,7 @@ export interface CategoryImpactRatingFields {
 }
 
 // Core database model types
+import type { NHL_HOCKEY_OVERALL_VERSION } from "../utils/domain/rating-versions";
 import type {
   RosterPosition,
   PositionGroup,
@@ -569,7 +570,7 @@ export interface PlayerCareerTotalStatLine extends CategoryImpactRatingFields {
 }
 export interface PlayerNHLHockeyRating {
   sourceId?: string;
-  modelVersion: "nhl-hockey-overall-reviewed-v1";
+  modelVersion: typeof NHL_HOCKEY_OVERALL_VERSION;
   units: "goals-above-same-position-reference";
   seasonValue: number | null;
   rank: number | null;

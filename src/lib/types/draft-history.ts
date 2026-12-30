@@ -1,4 +1,4 @@
-import type { Season } from "./database";
+import type { PlayerTotalStatLine, Season } from "./database";
 import type { PlayerStatCategoryKey } from "./matchup";
 import type { MatchupCategoryConfig } from "./team";
 
@@ -81,10 +81,18 @@ export interface DraftHistorySeason {
   winner: boolean;
 }
 
+export type DraftSeasonTotal = Pick<
+  PlayerTotalStatLine,
+  "playerId" | "seasonId" | "seasonType" | "posGroup"
+> &
+  Partial<Pick<PlayerTotalStatLine, PlayerStatCategoryKey>>;
+
 export interface DraftHistoryData {
   seasons: DraftHistorySeason[];
   selectedSeasonId: string | null;
   picks: DraftHistoryPick[];
+  /** Season totals for this team's selections, included for a draft review. */
+  totals?: DraftSeasonTotal[];
   signingSummary: TeamSigningValue | null;
 }
 
@@ -181,7 +189,6 @@ export interface OwnerDraftReport {
   selectSeason: (id: string) => void;
   selections: DraftHistoryPick[];
   stats: DraftSeasonStats;
-  statsLoading: boolean;
   career: CareerDraftProfile | null;
   older: { id: string } | undefined;
   newer: { id: string } | undefined;

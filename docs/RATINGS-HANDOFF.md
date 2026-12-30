@@ -34,6 +34,12 @@ Older research sections in that file include experiments that never shipped.
   receive a further discount, and only on the surplus beyond the third
   strongest positive edge measured in weekly margin units. A strong scorer
   can still trigger it. Goals, assists, points and power-play points overlap.
+  The further discount covers NHL seasons, GSHL splits, totals and careers,
+  team ratings and keeper forecasts. **Player days and weeks do not use it.**
+  The evidence below comes from full NHL seasons and keeper prices. It says
+  nothing about one game or week, where a few hits look like a specialist.
+  The recommendation to keep published prices until a prospective comparison
+  still stands for seasons and keepers.
 - **Time and uncertainty.** Use up to five calendar seasons. Pool counts with
   weights declining by a factor of 0.55 each year. Small samples shrink toward
   position and player history. Season-equivalent workload and actual sample

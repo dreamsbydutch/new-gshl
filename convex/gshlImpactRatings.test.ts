@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { marketVersion } from "../src/lib/utils/domain/rating-versions";
 import { upsertAggregateRows } from "./maintenanceScope";
 import {
   publishTeamBatch,
@@ -274,7 +275,7 @@ void test("dry runs and idempotent apply preserve every nonrating field on all n
               unknown
             >
           ).Rating,
-          -25,
+          0.2,
         );
       }
     }
@@ -431,11 +432,8 @@ void test("rollback restores strings, nulls and absent rating fields exactly and
         string,
         unknown
       >;
-      assert.equal(
-        Object.hasOwn(scores, "Rating"),
-        old !== null && old !== undefined,
-      );
-      if (typeof old === "string") assert.equal(scores.Rating, 55);
+      // The restored source has no rating version, so it displays no grade.
+      assert.equal(Object.hasOwn(scores, "Rating"), false);
     }
   }));
 
@@ -537,6 +535,46 @@ void test("market-only publication preserves calibrated player days", async () =
     assert.equal(f.get("line")?.performanceRating, 1.1);
     assert.equal(f.get("line")?.performanceRatingVersion, "gshl-day-v1");
     assert.equal(f.get("line")?.performanceValue, -3);
+  }));
+
+void test("market-only publication keeps a position grade until its contribution changes", async () =>
+  authenticated(async () => {
+    const table = "playerWeekStatLines";
+    const ratingVersion = "gshl-category-impact-v3-market-v1";
+    for (const [Rating, grade, version] of [
+      [12, 76.1, "gshl-position-v1"],
+      [13, 90, ratingVersion],
+    ] as const) {
+      const f = fixture(table);
+      const expected = {
+        ...f.expected,
+        Rating: 12,
+        ratingAppearances: 1,
+        ratingVersion,
+        performanceRating: 76.1,
+        performanceRatingVersion: "gshl-position-v1",
+      };
+      f.put(table, "line", expected);
+      await invokeMutation(applyMarketBatch, f.ctx, {
+        serverSecret: secret,
+        table,
+        apply: true,
+        rows: [
+          {
+            id: "line",
+            expected,
+            next: {
+              Rating,
+              averageRating: Rating,
+              ratingAppearances: 1,
+              ratingVersion,
+            },
+          },
+        ],
+      });
+      assert.equal(f.get("line")?.performanceRating, grade);
+      assert.equal(f.get("line")?.performanceRatingVersion, version);
+    }
   }));
 
 void test("market publication uses the stored season type for the display grade", async () =>
@@ -753,7 +791,7 @@ void test("position grades change only display fields on verified market periods
       const f = fixture(table);
       const expected = {
         ...f.expected,
-        ratingVersion: "gshl-category-impact-v3-market-v1",
+        ratingVersion: marketVersion(table),
         Rating: 12,
         ratingAppearances: 6,
         GS: 6,
@@ -793,6 +831,12 @@ void test("position grades change only display fields on verified market periods
       [
         "playerTotalStatLines",
         { ratingVersion: "gshl-category-impact-v3-market-playoff-v1" },
+        {},
+      ],
+      // These curves were refit, so an earlier contribution cannot use them.
+      [
+        "playerWeekStatLines",
+        { ratingVersion: "gshl-category-impact-v3-market-v1" },
         {},
       ],
     ] as const)

@@ -1,3 +1,4 @@
+import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import { isUniformImpactVersion } from "../ranking/uniform-impact";
 import * as dataStore from "@gshl-lib/data/convex-store";
 import { promisify } from "node:util";
@@ -1051,22 +1052,15 @@ function isIrSlot(dailyPos: string): boolean {
   return normalized === "IR" || normalized === "IRPLUS" || normalized === "IR+";
 }
 
-function normalizeSeasonCategoryToken(value: unknown): string {
-  const normalized = toTrimmedString(value).toUpperCase();
-  if (!normalized) return "";
-  if (normalized === "+/-") return "PM";
-  if (normalized === "SV%") return "SVP";
-  return normalized;
-}
-
 function buildSeasonCategorySet(season: Season): Set<string> {
   const categories = Array.isArray(season.categories)
     ? season.categories
     : parseCsvList(toTrimmedString(season.categories));
   return new Set(
     categories
-      .map((category) => normalizeSeasonCategoryToken(category))
-      .filter(Boolean),
+      .map(toTrimmedString)
+      .filter(Boolean)
+      .map(seasonCategoryKey),
   );
 }
 

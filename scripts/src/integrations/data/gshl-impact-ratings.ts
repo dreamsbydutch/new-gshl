@@ -1,8 +1,9 @@
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 import { capturedCli } from "./production-operator-cli";
+import { LEGACY_IMPACT_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 
-export const GSHL_IMPACT_VERSION = "gshl-category-impact-v3";
+export const GSHL_IMPACT_VERSION = LEGACY_IMPACT_VERSION;
 export const GSHL_IMPACT_TABLES = [
   "playerDayStatLines",
   "playerWeekStatLines",

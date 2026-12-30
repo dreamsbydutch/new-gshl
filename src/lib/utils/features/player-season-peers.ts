@@ -4,6 +4,7 @@
   type PeerField,
 } from "./nhl-peer-index";
 import { rankMetric } from "./nhl-period-ranks";
+import { mostGamesByPosition, sampleStatus } from "../domain/sample-status";
 import type {
   PlayerTotalStatLine,
   PlayerNHLStatLine,
@@ -41,14 +42,28 @@ export function nhlSeasonPeerSnapshot(
   const played = totals.filter(
     (row) => row.seasonId === season?.id && Number(row.GP) > 0,
   );
-  return compareSeasonPeers(
+  const player = played.find((row) => row.playerId === playerId);
+  // The stored index sorts games ascending, so the last value is the most.
+  const mostGames = fields
+    ? (fields.find((entry) => entry.field === "GP")?.values.at(-1) ?? 0)
+    : (mostGamesByPosition(played).get(String(player?.posGroup)) ?? 0);
+  const ranked = (row: PlayerNHLStatLine) =>
+    sampleStatus(row.GP, mostGames) === "qualified"
+      ? numericStat(row.seasonRating)
+      : null;
+  const snapshot = compareSeasonPeers(
     played,
     playerId,
     season,
-    (row) => numericStat(row.seasonRating),
+    ranked,
     (row) => row.GP,
     fields,
   );
+  const value = numericStat(player?.seasonRating);
+  if (!snapshot || snapshot.rating || value === null || !mostGames)
+    return snapshot;
+  // A provisional sample keeps its grade without a rank.
+  return { ...snapshot, rating: { value, rank: null, count: null } };
 }
 
 function compareSeasonPeers<T extends PlayerNHLStatLine | PlayerTotalStatLine>(

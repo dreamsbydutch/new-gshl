@@ -5,7 +5,11 @@ import {
   refreshDailySeasonAggregates,
   type DailyAggregationDependencies,
 } from "./daily-season-aggregation";
-import { uniformImpactDaysForSeason } from "../../integrations/ranking/uniform-impact";
+import {
+  rankUniformImpactSets,
+  uniformImpactDaysForSeason,
+  type UniformImpactRankingOptions,
+} from "../../integrations/ranking/uniform-impact";
 
 const season = {
   id: "s",
@@ -47,7 +51,11 @@ function fixture(source: DatabaseRecord[] = [day()]) {
   }> = [];
   const patches: Array<{ id: string; patch: DatabaseRecord }> = [];
   const reads: string[] = [];
-  const scored: Array<{ tables: string[]; days: DatabaseRecord[] }> = [];
+  const scored: Array<{
+    tables: string[];
+    days: DatabaseRecord[];
+    options: UniformImpactRankingOptions;
+  }> = [];
   const historical: DatabaseRecord = {
     seasonId: "old",
     playerId: "p",
@@ -97,6 +105,7 @@ function fixture(source: DatabaseRecord[] = [day()]) {
       scored.push({
         tables: Object.keys(sets),
         days: uniformImpactDaysForSeason(options, "s")!,
+        options,
       });
       for (const [table, rows] of Object.entries(sets))
         for (const row of rows ?? []) {
@@ -270,6 +279,93 @@ test("overnight includes all six rollups and careers from bounded historical pub
   assert.equal(postseason.ratingAppearances, 2);
   assert.equal(postseason.Rating, -100);
   assert.ok(f.writes.every((w) => w.deleteStale === false));
+});
+
+test("overnight hands its season, week and career reads to the ranking step", async () => {
+  const f = fixture();
+  await refreshDailySeasonAggregates(
+    season,
+    true,
+    undefined,
+    { mode: "overnight" },
+    f.dependencies,
+  );
+  assert.equal(new Set(f.reads).size, f.reads.length);
+  const { options } = f.scored[0]!;
+  assert.deepEqual([...options.careerHistory!.keys()], ["old"]);
+  assert.equal(options.careerHistory!.get("old")!.totals.length, 1);
+  assert.equal(options.seasons!.length, 2);
+  assert.equal(options.weeks!.length, 1);
+});
+
+test("career ranking fetches only the history it was not given", async () => {
+  const total = (seasonId: string, Rating: number) => ({
+    seasonId,
+    playerId: "p",
+    seasonType: "RS",
+    posGroup: "F",
+    GS: 2,
+    Rating,
+    averageRating: Rating / 2,
+    ratingAppearances: 2,
+    ratingVersion: "gshl-category-impact-v3-market-v1",
+  });
+  const categories = "G A P PPP SOG HIT BLK W GAA SVP".split(" ");
+  const seasons = ["a", "b"].map((_id, i) => ({
+    _id,
+    year: 2024 + i,
+    categories,
+  }));
+  const stored: Record<string, DatabaseRecord[]> = {
+    a: [total("a", 4)],
+    b: [total("b", 6)],
+  };
+  const run = async (options: UniformImpactRankingOptions) => {
+    const reads: string[] = [];
+    const career: DatabaseRecord = {
+      playerId: "p",
+      seasonType: "RS",
+      posGroup: "F",
+      GS: 4,
+    };
+    const store = {
+      fetchModel: async (model: string) => {
+        reads.push(model);
+        return seasons;
+      },
+      fetchSeasonModel: async (model: string, id: string) => {
+        reads.push(`${model}:${id}`);
+        return stored[id]!;
+      },
+      fetchWeekScopedModel: async () => {
+        throw Error("Career ranking must not read player days");
+      },
+    } as unknown as Parameters<typeof rankUniformImpactSets>[2];
+    await rankUniformImpactSets(
+      { playerCareerTotalStatLines: [career] },
+      options,
+      store,
+    );
+    return { career, reads };
+  };
+  const entry = (id: string) =>
+    [id, { splits: [] as DatabaseRecord[], totals: stored[id]! }] as const;
+  const all = await run({});
+  assert.deepEqual(all.reads, [
+    "Season",
+    "PlayerTotalStatLine:a",
+    "PlayerTotalStatLine:b",
+  ]);
+  const partial = await run({ seasons, careerHistory: new Map([entry("a")]) });
+  assert.deepEqual(partial.reads, ["PlayerTotalStatLine:b"]);
+  const supplied = await run({
+    seasons,
+    careerHistory: new Map([entry("a"), entry("b")]),
+  });
+  assert.deepEqual(supplied.reads, []);
+  assert.equal(all.career.Rating, 10);
+  assert.deepEqual(partial.career, all.career);
+  assert.deepEqual(supplied.career, all.career);
 });
 
 test("preview lineup and scoring share the hypothetical cohort with zero writes", async () => {

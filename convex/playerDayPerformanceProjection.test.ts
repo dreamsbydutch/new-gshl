@@ -20,9 +20,27 @@ void test("score indexes normalize legacy numbers and exclude ineligible values 
     posGroup: "F",
   });
   assert.equal(scores.G, 10);
-  assert.equal(scores.Rating, -2.5);
+  assert.equal(scores.Rating, undefined);
   assert.equal(scores.TOI, 21.5);
   assert.equal(scores.GAA, undefined);
+});
+
+void test("every indexed Rating is the displayed grade, never the raw contribution", () => {
+  const market = {
+    GP: 1,
+    Rating: 8,
+    ratingAppearances: 1,
+    ratingVersion: "gshl-category-impact-v3-market-v1",
+  };
+  assert.equal(playerDayScores(market).Rating, 90);
+  assert.equal(
+    playerDayScores({
+      ...market,
+      performanceRating: 76.1,
+      performanceRatingVersion: "gshl-day-v1",
+    }).Rating,
+    76.1,
+  );
 });
 
 void test("source inserts, corrections, and deletions synchronize one compact score row idempotently", async () => {

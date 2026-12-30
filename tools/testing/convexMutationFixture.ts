@@ -152,6 +152,11 @@ export function mutationFixture() {
         for (const key of Object.keys(value))
           if (value[key] === undefined) delete row[key];
       },
+      replace: async (id: string, value: Record<string, unknown>) => {
+        for (const [name, entries] of tables)
+          if (entries.has(id)) return put(name, id, value);
+        throw new Error("Missing row: " + id);
+      },
       delete: async (id: string) => {
         for (const rows of tables.values()) rows.delete(id);
       },

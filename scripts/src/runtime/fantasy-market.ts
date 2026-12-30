@@ -1,4 +1,4 @@
-import { seasonCategoryKey } from "./season-category";
+import { seasonCategoryKey } from "../../../src/lib/utils/domain/season-category";
 import historical from "./historical-category-margins.json";
 import reference from "./fantasy-market-reference.json";
 import {
@@ -141,19 +141,52 @@ export function nhlSeasonRating(row: DatabaseRecord, year: number) {
   return rating(nhlSeasonValue(row, year), seasonAnchor);
 }
 
-// A day or week has known appearances and wins. Pool them with a background
-// partner, then compare with the same number of replacement appearances.
-// A whole team week instead competes directly against each opponent.
-function goaliePeriod(p: Goalie, market: Market, whole: boolean) {
+/** Integer outcomes around an expected count, with their probabilities. */
+function around(count: number): [number, number][] {
+  const low = Math.floor(count),
+    high = count - low;
+  return high
+    ? [
+        [low, 1 - high],
+        [low + 1, high],
+      ]
+    : [[low, 1]];
+}
+
+/** How the rest of a goalie's team week is filled in.
+ * - own: his starts replace that many of the team's starts. Replacement covers
+ *   no more starts than the team normally plays, so extra good starts keep
+ *   their value.
+ * - half: half of the team's week, whatever he started. Published team days
+ *   use it.
+ * - none: a whole team week competes directly against each opponent. */
+type Background = "own" | "half" | "none";
+
+function goaliePeriod(p: Goalie, market: Market, background: Background) {
   const { sample, model } = market;
   const ref = model.G;
   let wins = 0,
     points = 0;
   for (const { home, t, o, skaterScore } of sample) {
-    const part = whole || !t.qualified ? 0 : 0.5;
-    const partner = part ? Math.max(1, Math.round(t.TOI / 120)) : 0;
+    const starts = t.TOI / 60;
+    const part =
+      background === "none" || !t.qualified
+        ? 0
+        : background === "half"
+          ? 0.5
+          : Math.max(0, 1 - p.GP / starts);
+    const partner = !part
+      ? 0
+      : background === "half"
+        ? Math.max(1, Math.round(t.TOI / 120))
+        : Math.max(0, Math.round(starts) - p.GP);
+    const partnerWins =
+      background === "half"
+        ? ([[Math.round(part * t.W), 1]] as const)
+        : around(part * t.W);
     function score(g: Goalie, n: number, w: number) {
-      const qualified = partner + n >= market.rules.minimum;
+      // Team volume comes from minutes, so round it back to appearances.
+      const qualified = Math.round(partner + n) >= market.rules.minimum;
       if (!qualified || !o.qualified)
         return market.rules.count * (Number(qualified) - Number(o.qualified));
       const f = n / g.GP;
@@ -169,7 +202,7 @@ function goaliePeriod(p: Goalie, market: Market, whole: boolean) {
           : 0;
       return (
         extra +
-        market.rules.wins * Math.sign(Math.round(part * t.W) + w - o.W) +
+        market.rules.wins * Math.sign(w - o.W) +
         market.rules.gaa *
           Math.sign(
             o.GA * (part * t.TOI + f * g.TOI) -
@@ -181,16 +214,24 @@ function goaliePeriod(p: Goalie, market: Market, whole: boolean) {
           )
       );
     }
-    const actual = score(p, p.GP, p.W);
     const win = (s: number) => Number(skaterScore + s >= (home ? 0 : 1));
-    const count = whole ? Math.round((ref.GP * 2) / policy.weeks) : p.GP;
-    const expected = (count * ref.W) / ref.GP;
-    const low = Math.floor(expected),
-      frac = expected - low;
-    const a = score(ref, count, low),
-      b = score(ref, count, low + 1);
-    points += (actual - (1 - frac) * a - frac * b) / 2;
-    wins += win(actual) - (1 - frac) * win(a) - frac * win(b);
+    const count =
+      background === "none"
+        ? Math.round((ref.GP * 2) / policy.weeks)
+        : background === "own" && t.qualified
+          ? Math.min(p.GP, starts)
+          : p.GP;
+    const replacementWins = around((count * ref.W) / ref.GP);
+    for (const [others, chance] of partnerWins) {
+      const actual = score(p, p.GP, others + p.W);
+      points += (chance * actual) / 2;
+      wins += chance * win(actual);
+      for (const [w, share] of replacementWins) {
+        const expected = score(ref, count, others + w);
+        points -= (chance * share * expected) / 2;
+        wins -= chance * share * win(expected);
+      }
+    }
   }
   return (
     ((1 - policy.categoryShare) * wins +
@@ -224,7 +265,7 @@ function teamDayGoalieValue(player: Goalie, market: Market) {
     });
     return {
       size: rules.count,
-      value: mask ? goaliePeriod(player, { ...market, rules }, false) : 0,
+      value: mask ? goaliePeriod(player, { ...market, rules }, "half") : 0,
     };
   });
   let total = 0;
@@ -290,7 +331,8 @@ export function periodValue(
   defense: number,
   goalies: number,
   market: Market,
-  scope: "day" | "week" | "season" | "teamDay" | "teamWeek",
+  // teamDayBase is the team day before its scoring credit and goalie weights.
+  scope: "day" | "week" | "season" | "teamDayBase" | "teamDay" | "teamWeek",
   // Weeks a season scope was played over. The result is always reported as the
   // equivalent of a full season.
   seasonWeeks = policy.weeks,
@@ -305,7 +347,12 @@ export function periodValue(
         ? ((raw[k] ?? 0) - forwards * model.F[i] - defense * model.D[i]) / weeks
         : 0,
     );
-    const adjusted = adjustForSpotStarts(delta, model.spotStarts);
+    // Concentration can only be judged over a season or a whole lineup. One
+    // game or week of hits is not a specialist's profile.
+    const adjusted =
+      scope === "day" || scope === "week"
+        ? delta.map((v, i) => v * model.spotStarts.weights[i]!)
+        : adjustForSpotStarts(delta, model.spotStarts);
     for (const k of ["PM", "PIM"] as const)
       if (market.enabled.has(k) && market.extra)
         adjusted.push(
@@ -346,7 +393,15 @@ export function periodValue(
           )
         : scope === "teamDay"
           ? teamDayGoalieValue(player, market)
-          : goaliePeriod(player, market, scope === "teamWeek");
+          : goaliePeriod(
+              player,
+              market,
+              scope === "teamWeek"
+                ? "none"
+                : scope === "teamDayBase"
+                  ? "half"
+                  : "own",
+            );
   }
   return total;
 }

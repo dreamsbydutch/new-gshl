@@ -17,6 +17,10 @@ import {
   type UniformImpactInputs,
 } from "../../domains/ranking/uniform-impact";
 import { composePublishedCareerImpacts } from "../../domains/ranking/career-impact";
+import {
+  loadCareerHistory,
+  type CareerHistory,
+} from "../../domains/aggregation/career-stat-aggregation";
 import { currentDayFields } from "./current-day-grade";
 import { createPeriodGrader } from "../../domains/ranking/period-grades";
 import { rateTeamSets, teamSourceDays } from "./team-publication";
@@ -70,7 +74,15 @@ export async function hasUniformImpactConfiguration(): Promise<boolean> {
 export type UniformImpactRankingOptions = {
   /** Generated or hypothetical source rows; omitted callers retain persisted-day reads. */
   daysBySeason?: ReadonlyMap<string, readonly DatabaseRecord[]>;
+  /** Rows the caller has already read. Anything they do not cover is fetched. */
+  seasons?: DatabaseRecord[];
+  weeks?: DatabaseRecord[];
+  careerHistory?: CareerHistory;
 };
+type RankingReads = Pick<
+  typeof store,
+  "fetchModel" | "fetchSeasonModel" | "fetchWeekScopedModel"
+>;
 
 export function uniformImpactDaysForSeason(
   options: UniformImpactRankingOptions,
@@ -102,6 +114,7 @@ export function uniformImpactDaysForSeason(
 export async function rankUniformImpactSets(
   sets: Partial<Record<ImpactTable, DatabaseRecord[]>>,
   options: UniformImpactRankingOptions = {},
+  reads: RankingReads = store,
 ): Promise<boolean> {
   if (
     process.env.GSHL_IMPACT_REFERENCE_CONFIG &&
@@ -111,7 +124,8 @@ export async function rankUniformImpactSets(
       "Uniform impact reference missing; refusing legacy GSHL rating calculation",
     );
   }
-  const seasons = await store.fetchModel<DatabaseRecord>("Season");
+  const seasons =
+    options.seasons ?? (await reads.fetchModel<DatabaseRecord>("Season"));
   const careers =
     !!sets.playerCareerSplitStatLines?.length ||
     !!sets.playerCareerTotalStatLines?.length;
@@ -130,9 +144,17 @@ export async function rankUniformImpactSets(
         rows?.some((row) => row.seasonId === impactId(s)),
     ),
   );
-  const weeks = targets.length
-    ? await store.fetchModel<DatabaseRecord>("Week")
-    : [];
+  const weeks = (
+    await Promise.all(
+      targets.map((season) => {
+        const id = impactId(season);
+        const known = options.weeks?.filter((week) => week.seasonId === id);
+        return known?.length
+          ? known
+          : reads.fetchSeasonModel<DatabaseRecord>("Week", id);
+      }),
+    )
+  ).flat();
   const publishedSplits: DatabaseRecord[] = [];
   const publishedTotals: DatabaseRecord[] = [];
   const grader = createPeriodGrader(seasons, weeks);
@@ -156,7 +178,7 @@ export async function rankUniformImpactSets(
         ? (scoped.playerDayStatLines ?? [])
         : Object.keys(sets).some((k) => k.startsWith("team"))
           ? await teamSourceDays(seasonId, sw.map(impactId))
-          : await store.fetchWeekScopedModel<DatabaseRecord>(
+          : await reads.fetchWeekScopedModel<DatabaseRecord>(
               "PlayerDayStatLine",
               seasonId,
               sw.map(impactId),
@@ -214,7 +236,7 @@ export async function rankUniformImpactSets(
           ).map((row) => [careerImpactKey(row, split), row]),
         );
         if ([...values.keys()].some((key) => !parents.has(key))) {
-          const stored = await store.fetchSeasonModel<DatabaseRecord>(
+          const stored = await reads.fetchSeasonModel<DatabaseRecord>(
             split ? "PlayerSplitStatLine" : "PlayerTotalStatLine",
             seasonId,
           );
@@ -244,23 +266,23 @@ export async function rankUniformImpactSets(
   if (!careers) return true;
   const refreshed = new Set(targets.map(impactId));
   // Indexed, bounded season reads replace historical player-day/refitting work.
-  for (const season of seasons) {
-    const seasonId = impactId(season);
-    if (refreshed.has(seasonId)) continue;
-    if (sets.playerCareerSplitStatLines?.length)
-      publishedSplits.push(
-        ...(await store.fetchSeasonModel<DatabaseRecord>(
-          "PlayerSplitStatLine",
-          seasonId,
-        )),
-      );
-    if (sets.playerCareerTotalStatLines?.length)
-      publishedTotals.push(
-        ...(await store.fetchSeasonModel<DatabaseRecord>(
-          "PlayerTotalStatLine",
-          seasonId,
-        )),
-      );
+  const historical = seasons.map(impactId).filter((id) => !refreshed.has(id));
+  const fetched = await loadCareerHistory(
+    historical.filter((id) => !options.careerHistory?.has(id)),
+    async (model, id) =>
+      sets[
+        model === "PlayerSplitStatLine"
+          ? "playerCareerSplitStatLines"
+          : "playerCareerTotalStatLines"
+      ]?.length
+        ? reads.fetchSeasonModel<DatabaseRecord>(model, id)
+        : [],
+  );
+  for (const id of historical) {
+    const { splits, totals } = (options.careerHistory?.get(id) ??
+      fetched.get(id))!;
+    publishedSplits.push(...splits);
+    publishedTotals.push(...totals);
   }
   const cs = composePublishedCareerImpacts(publishedSplits, true);
   const ct = composePublishedCareerImpacts(publishedTotals, false);

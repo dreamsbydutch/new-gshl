@@ -43,7 +43,9 @@ export type TradeRatingLookup = (
   playerId: string,
   nhlApiId: string | null | undefined,
   fullName: string,
-) => { value: number; rank: number; group: PlayerPositionGroup } | undefined;
+) =>
+  | { value: number; rank: number | null; group: PlayerPositionGroup }
+  | undefined;
 
 export interface UseTradeBuilderOptions {
   partners: readonly TradePartner[];

@@ -1,7 +1,8 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 import { stableJson } from "./hockey-overall-deployment";
 
 export const rolloutDeployment = "polished-tern-709";
-export const rolloutModel = "nhl-hockey-overall-reviewed-v1";
+export const rolloutModel = NHL_HOCKEY_OVERALL_VERSION;
 export type RolloutSeason = {
   seasonId: string;
   name: string;

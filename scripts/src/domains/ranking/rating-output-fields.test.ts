@@ -39,7 +39,7 @@ test("versioned partial/nonfinite metadata cannot silently become legacy or empt
   const row = {
     Rating: 8,
     averageRating: 4,
-    ratingVersion: "gshl-category-impact-v3-retrospective",
+    ratingVersion: "gshl-category-impact-v3-market-v1",
     ratingAppearances: 2,
   };
   for (const patch of [
@@ -56,4 +56,17 @@ test("versioned partial/nonfinite metadata cannot silently become legacy or empt
 test("legacy explicit fixtures retain their original scalar write behavior", () => {
   assert.deepEqual(ratingOutputFields({ Rating: "8.5" }), { Rating: "8.5" });
   assert.deepEqual(ratingOutputFields({ Rating: "" }), { Rating: 0 });
+});
+test("an unregistered version is rejected instead of written as legacy", () => {
+  for (const ratingVersion of ["gshl-category-impact-v3-market-v9", "v30"])
+    assert.throws(
+      () =>
+        ratingOutputFields({
+          Rating: 8,
+          averageRating: 8,
+          ratingAppearances: 1,
+          ratingVersion,
+        }),
+      /Unsupported rating version/,
+    );
 });

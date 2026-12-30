@@ -25,6 +25,7 @@ import {
 import { internalMutation } from "./_generated/server";
 import { utcTimestampToDateKey } from "./lib/timestamps";
 import { refreshActiveRoster } from "./lib/activeRoster";
+import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
 import {
   calculatePlayerAwards,
   calculateTeamAwards,
@@ -207,8 +208,13 @@ export const processNativeBatch = internalMutationGeneric({
       if (run.jobName === "lineup-recalculation") {
         const next = lineupFlags(row);
         const changed = row.MS !== next.MS || row.BS !== next.BS;
-        if (changed && run.apply)
+        if (changed && run.apply) {
           await ctx.db.patch(row._id as never, next as never);
+          await syncPlayerDayPerformanceIndex(ctx.db as never, table, row._id, {
+            ...row,
+            ...next,
+          });
+        }
         if (changed) updated += 1;
         else unchanged += 1;
       } else {

@@ -1,22 +1,25 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "../src/lib/utils/domain/rating-versions";
 import { ratingSeason } from "./lib/ratingSeasonYear";
 import { requireServerSecret } from "./lib/auth";
 import { mutation } from "./_generated/server";
 import {
+  LEGACY_IMPACT_VERSION,
+  MARKET_APPEARANCE_VERSION,
   MARKET_RATING_VERSION,
+  marketVersion,
   PLAYOFF_RATING_VERSION,
-  PLAYER_DAY_GRADE_VERSION,
   PLAYER_PERIOD_GRADE_VERSION,
   hasPeriodGrade,
-  gshlPerformanceRating,
-  isGshlRatingPeriod,
   isPlayoffSeasonType,
 } from "../src/lib/utils/domain/gshl-performance-rating";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
+import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
+import { withPlayerGrade } from "./lib/playerGrades";
 
-const VERSION = "gshl-category-impact-v3";
+const VERSION = LEGACY_IMPACT_VERSION;
 const TABLES = new Set([
   "playerDayStatLines",
   "playerWeekStatLines",
@@ -470,6 +473,11 @@ export const completeSeasonTalentBatch = mutation({
         if (expectedSource && h.sourceId)
           await ctx.db.patch(h.sourceId, { games: Number(line.GP) });
         await ctx.db.patch(id, next);
+        await invalidatePerformanceSnapshot(
+          ctx.db,
+          "playerNhlStatLines",
+          line.seasonId,
+        );
       }
     }
     return {
@@ -518,7 +526,7 @@ export const applySeasonTalentBatch = mutation({
         !line ||
         !h?.sourceId ||
         h.qualification !== "ranked" ||
-        h.modelVersion !== "nhl-hockey-overall-reviewed-v1" ||
+        h.modelVersion !== NHL_HOCKEY_OVERALL_VERSION ||
         h.sourceGames !== Number(line.GP)
       )
         throw Error("Unqualified NHL line");
@@ -567,7 +575,7 @@ export const applyMarketBatch = mutationGeneric({
         id: v.string(),
         expected: v.record(v.string(), v.any()),
         next: v.union(
-          v.object({ seasonRating: v.number() }),
+          v.object({ seasonRating: v.union(v.number(), v.null()) }),
           v.object({
             performanceRating: v.union(v.number(), v.null()),
             performanceRatingVersion: v.literal(PLAYER_PERIOD_GRADE_VERSION),
@@ -578,6 +586,7 @@ export const applyMarketBatch = mutationGeneric({
             ratingAppearances: v.number(),
             ratingVersion: v.union(
               v.literal(MARKET_RATING_VERSION),
+              v.literal(MARKET_APPEARANCE_VERSION),
               v.literal(PLAYOFF_RATING_VERSION),
             ),
           }),
@@ -597,12 +606,13 @@ export const applyMarketBatch = mutationGeneric({
     for (const { id, expected, next } of args.rows) {
       expectedIdentity(expected, id);
       if (nhl !== "seasonRating" in next) throw Error("Wrong rating scope");
-      const patch: Row = { ...next };
+      let patch: Row = { ...next };
       if ("seasonRating" in next) {
         if (
-          !Number.isFinite(next.seasonRating) ||
-          next.seasonRating < 0 ||
-          next.seasonRating > 100
+          next.seasonRating !== null &&
+          (!Number.isFinite(next.seasonRating) ||
+            next.seasonRating < 0 ||
+            next.seasonRating > 100)
         )
           throw Error("Invalid NHL season rating");
       } else if ("performanceRating" in next) {
@@ -610,7 +620,7 @@ export const applyMarketBatch = mutationGeneric({
         const grade = next.performanceRating;
         if (
           !hasPeriodGrade(next, args.table) ||
-          expected.ratingVersion !== MARKET_RATING_VERSION ||
+          expected.ratingVersion !== marketVersion(args.table) ||
           typeof starts !== "number" ||
           !Number.isSafeInteger(starts) ||
           starts < 0 ||
@@ -645,27 +655,9 @@ export const applyMarketBatch = mutationGeneric({
             ) > 0.000011)
         )
           throw Error("Inconsistent market average");
-        if (args.table.startsWith("player") && isGshlRatingPeriod(args.table)) {
-          patch.performanceValue = next.ratingAppearances ? next.Rating : null;
-          // A market-only rebuild has no new positional grade. Keep the
-          // calibrated display fields from the verified source document.
-          const keepDayGrade =
-            args.table === "playerDayStatLines" &&
-            expected.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION &&
-            next.ratingAppearances === 1;
-          if (!keepDayGrade) {
-            patch.performanceRating = gshlPerformanceRating(
-              {
-                ...next,
-                seasonType: expected.seasonType,
-                posGroup: expected.posGroup,
-              },
-              args.table,
-              await seasonFor(expected),
-            );
-            patch.performanceRatingVersion = next.ratingVersion;
-          }
-        }
+        // A market-only rebuild has no new calibrated grade. Keep the stored
+        // one while it still describes this row.
+        patch = await withPlayerGrade(args.table, expected, patch, seasonFor);
       }
       const normalized: unknown = ctx.db.normalizeId(args.table as never, id);
       const current: unknown =
@@ -804,7 +796,14 @@ export const publishKeeperBatch = mutation({
       changes++;
       if (args.apply) {
         await ctx.db.patch(id, next);
-        if (nhl) await ctx.db.patch(nhl._id, patch);
+        if (nhl) {
+          await ctx.db.patch(nhl._id, patch);
+          await invalidatePerformanceSnapshot(
+            ctx.db,
+            "playerNhlStatLines",
+            nhl.seasonId,
+          );
+        }
       }
     }
     return {
@@ -873,7 +872,7 @@ export const publishTeamBatch = mutationGeneric({
     if (!Object.hasOwn(teamRatingFields, args.table))
       throw Error("Invalid team table");
     const allowed = teamRatingFields[args.table]!;
-    const changes: { id: string; patch: Row }[] = [];
+    const changes: { id: string; patch: Row; seasonId: unknown }[] = [];
     for (const { id, expected, next } of args.rows) {
       expectedIdentity(expected, id);
       if (
@@ -890,11 +889,17 @@ export const publishTeamBatch = mutationGeneric({
       const current: unknown = await ctx.db.get(normalized);
       if (equal(current, { ...expected, ...next })) continue;
       if (!equal(current, expected)) throw Error("Team rating source changed");
-      changes.push({ id, patch: next });
+      changes.push({ id, patch: next, seasonId: expected.seasonId });
     }
     if (args.apply === true) {
-      for (const { id, patch } of changes)
+      for (const { id, patch, seasonId } of changes) {
         await ctx.db.patch(id as never, patch);
+        await invalidatePerformanceSnapshot(
+          ctx.db as never,
+          args.table,
+          seasonId,
+        );
+      }
     }
     return {
       changed: changes.length,

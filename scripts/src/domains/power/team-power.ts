@@ -1,5 +1,5 @@
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
-import { seasonCategoryKey } from "../../runtime/season-category";
+import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import { openingSignals } from "../ranking/team-publication";
 import { matchupMerit, projectTeamPower } from "../ranking/team-rating-study";
 import { impactDate, impactId } from "../ranking/uniform-impact";

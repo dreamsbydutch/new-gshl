@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 import type { loadHockeyOverallPublication } from "../../integrations/nhl/hockey-overall-publication";
 
 type Plan = Awaited<
@@ -25,7 +26,7 @@ export function publicTalent(plan: Plan, through: string) {
     nhlSeason !== 20262027 ||
     plan.season.status !== "ready" ||
     plan.metadata.gameType !== 2 ||
-    modelVersion !== "nhl-hockey-overall-reviewed-v1" ||
+    modelVersion !== NHL_HOCKEY_OVERALL_VERSION ||
     !/^[a-f0-9]{64}$/.test(sourceHash) ||
     !(Date.parse(through) <= sourceFetchedAt)
   )

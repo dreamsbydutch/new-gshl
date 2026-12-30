@@ -17,6 +17,7 @@
  *   --stop-on-error        Stop immediately after the first failed season.
  *   --help                 Print the built-in help text and exit.
  */
+import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import { pathToFileURL } from "node:url";
 import { refreshStandingsCredit } from "../../domains/ranking/team-publication";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
@@ -184,36 +185,6 @@ type MatchupCategoryRule = (typeof MATCHUP_CATEGORY_RULES)[number];
 const GOALIE_CATEGORY_SET = new Set<string>(["W", "GAA", "SV", "SVP", "SO"]);
 const GOALIE_START_MINIMUM = 2;
 const SINGLE_GOALIE_START_SEASON_IDS = new Set<string>(["1"]);
-const MATCHUP_CATEGORY_ALIASES = new Map<string, string>([
-  ["+/-", "PM"],
-  ["PLUSMINUS", "PM"],
-  ["PLUS_MINUS", "PM"],
-  ["PLUS-MINUS", "PM"],
-  ["PIM", "PIM"],
-  ["PENALTYMINUTES", "PIM"],
-  ["PENALTY_MINUTES", "PIM"],
-  ["PENALTY-MINUTES", "PIM"],
-  ["POWERPLAYPOINTS", "PPP"],
-  ["POWER_PLAY_POINTS", "PPP"],
-  ["POWER-PLAY-POINTS", "PPP"],
-  ["SHOTS", "SOG"],
-  ["SHOTSONGOAL", "SOG"],
-  ["SHOTS_ON_GOAL", "SOG"],
-  ["SHOTS-ON-GOAL", "SOG"],
-  ["HITS", "HIT"],
-  ["BLOCKS", "BLK"],
-  ["WINS", "W"],
-  ["GAA", "GAA"],
-  ["GOALSAGAINST", "GA"],
-  ["GOALS_AGAINST", "GA"],
-  ["GOALS-AGAINST", "GA"],
-  ["SV%", "SVP"],
-  ["SAVEPERCENTAGE", "SVP"],
-  ["SAVE_PERCENTAGE", "SVP"],
-  ["SAVE-PERCENTAGE", "SVP"],
-  ["SAVES", "SV"],
-  ["SHUTOUTS", "SO"],
-]);
 const MATCHUP_RULE_BY_FIELD = new Map<string, MatchupCategoryRule>(
   MATCHUP_CATEGORY_RULES.map((rule) => [rule.field, rule] as const),
 );
@@ -281,10 +252,10 @@ function toTrimmedString(value: unknown): string {
 }
 
 function normalizeSeasonCategory(category: unknown): string | null {
-  const normalized = toTrimmedString(category).toUpperCase();
-  if (!normalized) return null;
-  const alias = MATCHUP_CATEGORY_ALIASES.get(normalized) ?? normalized;
-  return MATCHUP_RULE_BY_FIELD.has(alias) ? alias : null;
+  const name = toTrimmedString(category);
+  if (!name) return null;
+  const key = seasonCategoryKey(name);
+  return MATCHUP_RULE_BY_FIELD.has(key) ? key : null;
 }
 
 function parseSeasonCategories(rawValue: unknown): string[] {

@@ -5,7 +5,7 @@ import type {
   SigningValue,
 } from "../../types/draft-history";
 import { expectedDraftRating } from "./draft-slot-curve";
-import { isCategoryImpactRating } from "./stat-rating";
+import { isVersionedRating } from "../domain/rating-versions";
 
 type DraftCalendar = {
   start: string | null;
@@ -101,8 +101,8 @@ export function buildDraftHistoryPicks(input: {
       const overallRating = draftNumber(total?.rating);
       const ratingVersion = total?.ratingVersion ?? split?.ratingVersion;
       const categoryImpact =
-        isCategoryImpactRating(total?.ratingVersion) ||
-        isCategoryImpactRating(split?.ratingVersion);
+        isVersionedRating(total?.ratingVersion) ||
+        isVersionedRating(split?.ratingVersion);
       const signingValue = pick.isSigning
         ? input.signingValues?.get(pick.id)
         : undefined;

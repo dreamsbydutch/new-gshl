@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -220,7 +221,7 @@ else {
   const unfinishedNonfutureSeasons = unfinished.length - futurePendingSeasons;
   await save("summary.json", {
     deployment,
-    modelVersion: "nhl-hockey-overall-reviewed-v1",
+    modelVersion: NHL_HOCKEY_OVERALL_VERSION,
     apply: values.apply,
     localOnly: values["local-only"],
     readySeasons: prepared.plans.length,

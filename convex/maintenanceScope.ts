@@ -2,14 +2,10 @@
 import { invalidateDay } from "./lib/activityDays";
 import { requireServerSecret } from "./lib/auth";
 import { ratingSeason } from "./lib/ratingSeasonYear";
-import {
-  gshlPerformanceRating,
-  hasPeriodGrade,
-  isGshlRatingPeriod,
-  isMarketImpactVersion,
-  PLAYER_DAY_GRADE_VERSION,
-  PLAYER_PERIOD_GRADE_VERSION,
-} from "../src/lib/utils/domain/gshl-performance-rating";
+import { withPlayerGrade } from "./lib/playerGrades";
+import { requireRatingVersions } from "../src/lib/utils/domain/rating-versions";
+import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
+import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
 import { query } from "./_generated/server";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { ConvexError, v } from "convex/values";
@@ -81,13 +77,6 @@ function normalizeAggregateDoc(
   doc.legacyId ??=
     typeof id === "string" || typeof id === "number" ? String(id) : undefined;
   return normalizeTimestampFields(table, doc);
-}
-
-function finiteNumber(value: unknown): number | null {
-  if (typeof value !== "number" && typeof value !== "string") return null;
-  if (typeof value === "string" && !value.trim()) return null;
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
 }
 
 function diagnosticValue(value: unknown): string {
@@ -385,7 +374,7 @@ export const upsertAggregateRows = mutationGeneric({
     let inserted = 0;
     const seasonFor = ratingSeason(ctx.db);
     for (const rawRow of args.rows) {
-      const doc = normalizeAggregateDoc(args.table, rawRow);
+      let doc = normalizeAggregateDoc(args.table, rawRow);
       try {
         const existing = (await ctx.db
           .query(args.table as never)
@@ -404,47 +393,7 @@ export const upsertAggregateRows = mutationGeneric({
               _id: string;
             })
           | null;
-        if (
-          args.table.startsWith("player") &&
-          isGshlRatingPeriod(args.table) &&
-          isMarketImpactVersion(doc.ratingVersion)
-        ) {
-          const merged = existing ? { ...existing, ...doc } : doc;
-          const rating = finiteNumber(merged.Rating);
-          const appearances =
-            finiteNumber(merged.ratingAppearances) ??
-            finiteNumber(
-              args.table === "playerDayStatLines" ? merged.GP : merged.GS,
-            );
-          doc.performanceValue =
-            appearances !== null && appearances > 0 ? rating : null;
-          const keepDayGrade =
-            args.table === "playerDayStatLines" &&
-            merged.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION &&
-            appearances === 1;
-          // A stored position grade only describes the contribution it was
-          // published with. Never relabel it or carry it to a new Rating.
-          const stored: Record<string, unknown> | null = existing;
-          const keepPeriodGrade =
-            hasPeriodGrade(doc, args.table) ||
-            (stored !== null &&
-              hasPeriodGrade(stored, args.table) &&
-              finiteNumber(stored.Rating) === rating &&
-              finiteNumber(stored.ratingAppearances) ===
-                finiteNumber(merged.ratingAppearances));
-          if (!keepDayGrade) {
-            doc.performanceRating = gshlPerformanceRating(
-              keepPeriodGrade
-                ? merged
-                : { ...merged, performanceRatingVersion: undefined },
-              args.table,
-              await seasonFor(merged),
-            );
-            doc.performanceRatingVersion = keepPeriodGrade
-              ? PLAYER_PERIOD_GRADE_VERSION
-              : doc.ratingVersion;
-          }
-        }
+        doc = await withPlayerGrade(args.table, existing, doc, seasonFor);
         await invalidateDay(
           // Generic maintenance mutations use the same deployment schema.
           // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -464,13 +413,27 @@ export const upsertAggregateRows = mutationGeneric({
               updatedAt: doc.updatedAt ?? now,
             } as never,
           );
+          await syncPlayerDayPerformanceIndex(
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+            ctx.db as any,
+            args.table,
+            existing._id,
+            { ...existing, ...doc },
+          );
           updated += 1;
         } else {
-          await ctx.db.insert(args.table as never, {
+          const id = await ctx.db.insert(args.table as never, {
             ...doc,
             createdAt: doc.createdAt ?? now,
             updatedAt: doc.updatedAt ?? now,
           });
+          await syncPlayerDayPerformanceIndex(
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+            ctx.db as any,
+            args.table,
+            id,
+            doc,
+          );
           inserted += 1;
         }
       } catch (error) {
@@ -516,6 +479,19 @@ export const deleteAggregateRows = mutationGeneric({
         args.table,
         row as Record<string, unknown>,
       );
+      await syncPlayerDayPerformanceIndex(
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+        ctx.db as any,
+        args.table,
+        normalizedId,
+        null,
+      );
+      await invalidatePerformanceSnapshot(
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+        ctx.db as any,
+        args.table,
+        (row as Record<string, unknown>).seasonId,
+      );
       await ctx.db.delete(normalizedId as never);
       deleted += 1;
     }
@@ -560,6 +536,7 @@ export const patchRowsById = mutationGeneric({
         });
       }
       const patch = { ...entry.data };
+      requireRatingVersions(args.table, patch);
       if (args.table === "playerSplitStatLines") {
         const date: unknown = patch.lastRosterDate;
         if (
@@ -574,6 +551,12 @@ export const patchRowsById = mutationGeneric({
         patch.gshlTeamId = undefined;
       }
       await ctx.db.patch(id as never, patch);
+      await invalidatePerformanceSnapshot(
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+        ctx.db as any,
+        args.table,
+        existing.seasonId,
+      );
       updated += 1;
     }
     return { updated };

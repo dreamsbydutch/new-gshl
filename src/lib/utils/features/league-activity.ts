@@ -103,6 +103,34 @@ export function limitLeagueActivity(
   });
 }
 
+/** Players who can appear in a per-type limit. Order within a day depends on
+ * names, so every event on a type's last included day stays a candidate. */
+export function activityPlayerIds(
+  events: readonly LeagueActivityEvent[],
+  limit: number,
+  completeTeamDays = false,
+): Set<string> {
+  const byType = new Map<LeagueActivityType, LeagueActivityEvent[]>();
+  for (const event of events) {
+    if (event.type === "missed_start") continue;
+    const list = byType.get(event.type);
+    if (list) list.push(event);
+    else byType.set(event.type, [event]);
+  }
+  const candidates = [...byType.values()].flatMap((list) => {
+    const cutoff = list[limit - 1]?.date ?? "";
+    return list.filter((event) => event.date >= cutoff);
+  });
+  const visible = completeTeamDays
+    ? groupLeagueActivity(events)
+        .filter((group) =>
+          group.events.some((event) => candidates.includes(event)),
+        )
+        .flatMap((group) => group.events)
+    : candidates;
+  return new Set(visible.map((event) => event.playerId).filter(Boolean));
+}
+
 /** Combine only roster moves for the same team and stored calendar day. */
 export function groupLeagueActivity(
   events: readonly LeagueActivityEvent[],

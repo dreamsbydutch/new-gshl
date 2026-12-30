@@ -24,6 +24,18 @@ export interface PerformanceFilters {
   minimumGames?: number;
 }
 
+/** A stat line reduced to what leaderboards filter, rank and add up. */
+export interface PerformanceLine {
+  id: string;
+  playerId: string | null;
+  teamIds: string[];
+  weekId: string | null;
+  date: string | null;
+  seasonType: string | null;
+  position: string;
+  stats: Record<string, number | null>;
+}
+
 export interface PerformanceRow {
   id: string;
   season: string;

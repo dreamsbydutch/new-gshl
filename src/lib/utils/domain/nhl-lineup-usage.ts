@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "./rating-versions";
 import type { NhlTalentForecastDataset } from "../../types/nhl-contract-talent-forecast";
 import type {
   NhlLineupUsageArtifact,
@@ -232,7 +233,7 @@ export function fitNhlLineupUsage(
     if (s.year > cutoffYear || !s.seasonComplete || !s.officialCohortComplete)
       continue;
     insist(
-      s.modelVersion === "nhl-hockey-overall-reviewed-v1" &&
+      s.modelVersion === NHL_HOCKEY_OVERALL_VERSION &&
         arrayValid(s.players),
       "Unverified NHL usage population",
     );

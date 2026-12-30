@@ -239,6 +239,36 @@ export default defineSchema({
       }),
     ),
   }).index("by_season_date", ["seasonId", "date"]),
+  // Finished roster days per team as inclusive [first, last] date runs.
+  rosterTenures: defineTable({
+    seasonId: v.id("seasons"),
+    teamId: v.id("teams"),
+    players: v.array(
+      v.object({
+        playerId: v.id("players"),
+        runs: v.array(v.array(v.string())),
+      }),
+    ),
+  }).index("by_seasonId_teamId", ["seasonId", "teamId"]),
+  // Runs are valid through this date. A corrected roster day moves it back.
+  rosterTenureProgress: defineTable({
+    seasonId: v.id("seasons"),
+    through: v.string(),
+  }).index("by_seasonId", ["seasonId"]),
+  // Overall and season grades without the full NHL stat lines.
+  nhlSeasonRatings: defineTable({
+    seasonId: v.id("seasons"),
+    rows: v.array(
+      v.object({
+        playerId: v.string(),
+        posGroup: v.string(),
+        nhlTeam: optionalNullableStringArray,
+        GP: v.union(v.number(), v.null()),
+        seasonRating: v.union(v.number(), v.null()),
+        overallRating: v.union(v.number(), v.null()),
+      }),
+    ),
+  }).index("by_seasonId", ["seasonId"]),
   lineupTotals: defineTable({
     seasonId: v.id("seasons"),
     through: v.string(),
@@ -355,7 +385,28 @@ export default defineSchema({
     cursor: v.union(v.string(), v.null()),
     ready: v.boolean(),
     indexedRows: v.number(),
+    // A rebuild rescans the source, then removes orphaned index rows.
+    prune: v.optional(v.union(v.literal("pending"), v.literal("active"))),
   }).index("by_source_season", ["source", "seasonId"]),
+  // Compact copy of one season's stat table, one JSON column per field.
+  // Built on demand by leaderboards and retired when a source row changes.
+  performanceSnapshots: defineTable({
+    seasonId: v.id("seasons"),
+    table: v.string(),
+    status: v.union(
+      v.literal("idle"),
+      v.literal("building"),
+      v.literal("ready"),
+    ),
+    build: v.number(),
+    version: v.string(),
+    rows: v.number(),
+  }).index("by_seasonId_table", ["seasonId", "table"]),
+  performanceSnapshotColumns: defineTable({
+    snapshotId: v.id("performanceSnapshots"),
+    name: v.string(),
+    values: v.string(),
+  }).index("by_snapshotId_name", ["snapshotId", "name"]),
   ownerLedgerEntries: defineTable({
     ownerId: v.id("owners"),
     kind: v.union(

@@ -1,3 +1,4 @@
+import { findSeasonCategoryKey } from "../domain/season-category";
 import { leagueDay } from "../core/league-day";
 import type {
   CategoryResult,
@@ -16,7 +17,7 @@ import type {
 import type { NHLSchedule } from "@gshl-lib/types/nhl";
 import type { PlayerInjury } from "@gshl-lib/types/injuries";
 import { playerWeekPerformanceRating } from "../domain/player-week-rating";
-import { isCategoryImpactRating } from "./stat-rating";
+import { isVersionedRating } from "../domain/rating-versions";
 import type { MatchupCategoryConfig, TeamWeekStatLine } from "@gshl-types";
 import { matchupRosterForDate } from "./matchup-roster";
 import { normalizeDateOnlyValue } from "../core/date";
@@ -408,11 +409,8 @@ type PlayerStatCellValue = PlayerStatRow[
 function normalizeSeasonCategory(
   category: string,
 ): PlayerStatCategoryKey | null {
-  const value = category.trim().toUpperCase();
-  if (!value) return null;
-  if (value === "SV%") return "SVP";
-
-  return value in MATCHUP_CATEGORY_MAP
+  const value = findSeasonCategoryKey(category);
+  return value && value in MATCHUP_CATEGORY_MAP
     ? (value as PlayerStatCategoryKey)
     : null;
 }
@@ -739,7 +737,7 @@ export function getStarPlayers(
   return players
     .filter((player) => {
       if (
-        isCategoryImpactRating(player.ratingVersion) &&
+        isVersionedRating(player.ratingVersion) &&
         playerWeekPerformanceRating(player) === null
       )
         return false;
@@ -813,7 +811,7 @@ export function renderPlayerStatCell(
     return formatStatValue(player[key], 2);
   }
 
-  if (key === "Rating" && isCategoryImpactRating(player.ratingVersion)) {
+  if (key === "Rating" && isVersionedRating(player.ratingVersion)) {
     const rating = playerWeekPerformanceRating(player);
     return rating === null ? "-" : rating.toFixed(1);
   }

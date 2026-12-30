@@ -12,7 +12,10 @@ import {
 } from "./season-stat-aggregation";
 import type { RosterMetadata } from "../yahoo/daily-roster";
 import { normalizeDateOnlyValue } from "../../utils/date";
-import { buildCareerStatLines } from "./career-stat-aggregation";
+import {
+  buildCareerStatLines,
+  loadCareerHistory,
+} from "./career-stat-aggregation";
 import { PLAYER_DAY_GRADE_VERSION } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import { ratingOutputFields } from "../ranking/rating-output-fields";
 import { awardFields } from "../ranking/team-publication";
@@ -212,27 +215,24 @@ export async function refreshDailySeasonAggregates(
     teamDayStatLines: generated.teamDays,
     teamWeekStatLines: generated.teamWeeks,
   };
+  const rankingOptions: UniformImpactRankingOptions = {
+    daysBySeason: new Map([[season.id, generated.playerDays]]),
+    weeks: allWeeks,
+  };
   let careerSplits: DatabaseRecord[] = [],
     careerTotals: DatabaseRecord[] = [];
   if (mode === "overnight") {
-    const seasonSplits: DatabaseRecord[] = [],
-      seasonTotals: DatabaseRecord[] = [];
-    for (const historical of await dependencies.fetchSeasons()) {
-      const historicalId = String(historical._id ?? historical.id ?? "");
-      if (!historicalId) throw Error("Canonical historical season required");
-      if (historicalId === season.id) continue;
-      const [splits, totals] = await Promise.all([
-        dependencies.fetchSeasonRows("PlayerSplitStatLine", historicalId),
-        dependencies.fetchSeasonRows("PlayerTotalStatLine", historicalId),
-      ]);
-      if ([...splits, ...totals].some((r) => r.seasonId !== historicalId))
-        throw Error("Historical career source season mismatch");
-      seasonSplits.push(...splits);
-      seasonTotals.push(...totals);
-    }
+    const seasons = await dependencies.fetchSeasons();
+    const history = await loadCareerHistory(
+      seasons
+        .map((row) => String(row._id ?? row.id ?? ""))
+        .filter((id) => id !== season.id),
+      dependencies.fetchSeasonRows,
+    );
+    Object.assign(rankingOptions, { seasons, careerHistory: history });
     const careers = buildCareerStatLines({
-      seasonSplits,
-      seasonTotals,
+      seasonSplits: [...history.values()].flatMap(({ splits }) => splits),
+      seasonTotals: [...history.values()].flatMap(({ totals }) => totals),
       currentSeason: {
         seasonId: season.id,
         splits: generated.playerSplits,
@@ -250,11 +250,7 @@ export async function refreshDailySeasonAggregates(
     });
   }
   // The SAME hypothetical/generated day cohort drives native and rating calculations.
-  if (
-    !(await dependencies.rank(sets, {
-      daysBySeason: new Map([[season.id, generated.playerDays]]),
-    }))
-  )
+  if (!(await dependencies.rank(sets, rankingOptions)))
     throw Error("Uniform v3 rating calculation required for daily aggregation");
   // Validate every rating before any write; no partial legacy/metadata-only publication.
   for (const rows of Object.values(sets))

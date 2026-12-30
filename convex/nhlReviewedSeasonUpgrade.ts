@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION as MODEL } from "../src/lib/utils/domain/rating-versions";
 import { v, type Infer } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import {
@@ -9,7 +10,6 @@ import { validateSeasonValue } from "./nhlSeasonValues";
 import { canonicalEqual as same } from "./lib/canonicalJson";
 import type { Doc } from "./_generated/dataModel";
 
-const MODEL = "nhl-hockey-overall-reviewed-v1";
 function rows(
   value: unknown[],
   label: string,

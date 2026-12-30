@@ -1,3 +1,5 @@
+import { mostGamesByPosition, sampleStatus } from "../domain/sample-status";
+
 export type PeerField = { field: string; values: number[] };
 export function peerNumber(value: unknown) {
   return typeof value === "number" ||
@@ -13,6 +15,7 @@ export function indexPeerFields(
   const peers = rows.filter(
     (row) => row.posGroup === position && Number(row.GP) > 0,
   );
+  const mostGames = mostGamesByPosition(peers).get(position) ?? 0;
   const categories =
     position === "G"
       ? ["W", "GA", "GAA", "SV", "SA", "SVP", "SO"]
@@ -21,6 +24,11 @@ export function indexPeerFields(
     field,
     values: peers
       .flatMap((row) => {
+        if (
+          field === "seasonRating" &&
+          sampleStatus(row.GP, mostGames) !== "qualified"
+        )
+          return [];
         const value = peerNumber(row[field]);
         return value !== null && Number.isFinite(value) ? [value] : [];
       })

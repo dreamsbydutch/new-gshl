@@ -1,10 +1,7 @@
 import { z } from "zod";
-import type {
-  PlayerNHLStatLine,
-  PlayerPositionGroup,
-  WaiverStat,
-} from "@gshl-types";
+import type { PlayerPositionGroup, WaiverStat } from "@gshl-types";
 import { addDaysToIsoDate } from "../core/date";
+import { mostGamesByPosition, sampleStatus } from "../domain/sample-status";
 import { periodRatings, rankRatings } from "./nhl-period-ranks";
 
 export const categoryPeriods = {
@@ -139,17 +136,20 @@ function indexRows(rows: z.infer<typeof categoryReport>) {
 // position pools and scoring fields as the player's NHL profile.
 export function indexRosterRatings(
   period: keyof typeof categoryPeriods,
-  season: readonly Pick<
-    PlayerNHLStatLine,
-    "playerId" | "seasonRating" | "GP" | "posGroup"
-  >[],
+  season: readonly {
+    playerId: string;
+    posGroup: string;
+    GP: string | number | null;
+    seasonRating?: string | number | null;
+  }[],
   report: z.infer<typeof categoryReport>,
 ) {
   const ratings = new Map<
     string | number,
-    { value: number; rank: number; group: PlayerPositionGroup }
+    { value: number; rank: number | null; group: PlayerPositionGroup }
   >();
   const find = period === "season" ? null : indexRows(report);
+  const mostGames = mostGamesByPosition(season);
   for (const group of ["F", "D", "G"] as const) {
     if (period === "season") {
       const scores = new Map<string, number>();
@@ -161,7 +161,10 @@ export function indexRosterRatings(
         )
           continue;
         const score = Number(row.seasonRating);
-        if (Number.isFinite(score)) scores.set(row.playerId, score);
+        if (!Number.isFinite(score)) continue;
+        if (sampleStatus(row.GP, mostGames.get(group) ?? 0) === "qualified")
+          scores.set(row.playerId, score);
+        else ratings.set(row.playerId, { value: score, rank: null, group });
       }
       for (const [id, metric] of rankRatings(scores))
         ratings.set(id, { ...metric, group });
