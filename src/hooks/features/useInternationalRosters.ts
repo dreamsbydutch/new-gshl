@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { useProjectedNhlPlayers } from "./useNhlProjectedTalentRankings";
+import { useInternationalRosterPool } from "../main/useInternationalRosterPool";
 import {
   projectRosters,
   projectedCountry,
@@ -8,40 +8,24 @@ import {
 } from "../../lib/utils/features/international-rosters";
 
 export function useInternationalRosters() {
-  const { data, organizations, projectedPlayers, stale } =
-    useProjectedNhlPlayers();
-  const { players } = data;
-  const isLoading = data.isLoading || organizations.isLoading;
+  const { data, isLoading, error, retry } = useInternationalRosterPool();
   const [selected, select] = useState("Canada");
   const [includeEstimates, setIncludeEstimates] = useState(true);
 
   const pools = useMemo(() => {
     const result = new Map<string, Candidate[]>();
-    if (isLoading || stale) return result;
-    const seen = new Set<number>();
-    for (const player of players) {
-      const id = player.nhlPlayerId;
-      if (!id) continue;
+    for (const player of data?.players ?? []) {
       const { country, estimatedCountry } = projectedCountry(
-        id,
+        player.nhlPlayerId,
         player.country,
       );
-      const projection = projectedPlayers.get(id);
-      if (
-        !country ||
-        seen.has(id) ||
-        projection?.position !== player.position
-      )
-        continue;
-      const rating = projection.gar;
-      if (rating == null || !Number.isFinite(rating)) continue;
-      seen.add(id);
+      if (!country) continue;
       const pool = result.get(country) ?? [];
-      pool.push({ ...player, rating, estimatedCountry });
+      pool.push({ ...player, estimatedCountry });
       result.set(country, pool);
     }
     return result;
-  }, [players, isLoading, stale, projectedPlayers]);
+  }, [data]);
   const countries = [...pools.keys()].sort();
   const country = pools.has(selected) ? selected : countries[0];
   const rosters = useMemo(
@@ -55,9 +39,9 @@ export function useInternationalRosters() {
   );
   return {
     isLoading,
-    stale,
-    error: organizations.error,
-    retry: organizations.retry,
+    stale: data?.stale,
+    error,
+    retry,
     rosters,
     country,
     countries,

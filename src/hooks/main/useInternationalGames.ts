@@ -5,12 +5,16 @@ import type {
   InternationalGame,
 } from "@gshl-lib/types/international";
 
-export function useInternationalGames(competition: Competition) {
+export function useInternationalGames(
+  competition: Competition,
+  enabled = true,
+) {
   const [archive, setArchive] =
     useState<Record<Competition, InternationalGame[]>>();
   const [signedOut, setSignedOut] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    if (!enabled || archive) return;
     const controller = new AbortController();
     async function load() {
       const response = await fetch("/api/international", {
@@ -31,7 +35,7 @@ export function useInternationalGames(competition: Competition) {
       if (!controller.signal.aborted) setFailed(true);
     });
     return () => controller.abort();
-  }, []);
-  if (failed) throw new Error("Archive unavailable");
+  }, [enabled, archive]);
+  if (failed && enabled) throw new Error("Archive unavailable");
   return { games: archive?.[competition], signedOut };
 }

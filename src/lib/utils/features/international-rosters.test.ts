@@ -85,10 +85,39 @@ void test("dual eligibility allows natural lines and explicit defensive side win
     { ...pool("D", 1)[0]!, positions: ["RD"] },
   ]);
   assert.equal(team?.defence[1]?.players[0]?.id, "D0");
-  assert.equal(team?.forwards[1]?.players[0]?.id, "F0");
+  assert.equal(team?.forwards[0]?.players[0]?.id, "F0");
+  assert.deepEqual(
+    team?.forwards[1]?.players.map((p) => p.id),
+    ["F1", "F4", "F7", "F10"],
+  );
   assert.equal(rosterCountry(" ca "), "Canada");
   assert.equal(rosterCountry("SUI"), rosterCountry("CHE"));
   assert.equal(rosterCountry(null), null);
+});
+void test("Marner stays at RW even when the only centre eligibility is his", () => {
+  const forwards = pool("F", 12).map((p) => ({ ...p, positions: ["RW"] }));
+  const marner = {
+    ...forwards[11]!,
+    nhlPlayerId: 8478483,
+    positions: ["C", "RW"],
+  };
+  const [a] = projectRosters([...forwards.slice(0, 11), marner]);
+  assert.equal(
+    a?.forwards[2]?.players.some((p) => p.nhlPlayerId === 8478483),
+    true,
+  );
+  assert.equal(a?.forwards[1]?.players.length, 4);
+  assert.ok(a?.forwards[1]?.players.every((p) => p.adjusted));
+});
+void test("dual eligible wings cover shortfalls before single-position wings", () => {
+  const f = pool("F", 12);
+  f[1]!.positions = ["RW"];
+  f[2]!.positions = ["C", "RW"];
+  const [team] = projectRosters(f);
+  assert.deepEqual(
+    team?.forwards[1]?.players.map((p) => p.id),
+    ["F4", "F7", "F10", "F2"],
+  );
 });
 void test("balance scarce centres across both lineups before using a winger at centre", () => {
   const players = pool("F", 25).map((p, i) => ({

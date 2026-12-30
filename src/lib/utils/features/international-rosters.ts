@@ -24,6 +24,7 @@ export function projectedCountry(id: number, birthCountry?: string | null) {
 }
 
 export interface Candidate {
+  nhlPlayerId?: number;
   estimatedCountry?: boolean;
   id: string;
   playerName: string;
@@ -87,21 +88,30 @@ export function rosterCountry(country?: string | null) {
   return countries[aliases[code] ?? code] ?? code;
 }
 
+const marnerId = 8478483;
 function centre(p: Candidate) {
-  return p.positions.includes("C");
+  return p.nhlPlayerId !== marnerId && p.positions.includes("C");
+}
+function pureCentre(p: Candidate) {
+  return (
+    centre(p) &&
+    !p.positions.some((pos) => ["LW", "RW", "L", "R", "W"].includes(pos))
+  );
+}
+function centreOrder(players: Candidate[]) {
+  return [
+    ...players.filter(pureCentre),
+    ...players.filter((p) => centre(p) && !pureCentre(p)),
+  ];
 }
 function fits(p: Candidate, slot: string) {
+  if (p.nhlPlayerId === marnerId) return slot === "RW";
   if (p.position === "D") {
     if (p.positions.some((pos) => pos === "LD" || pos === "RD"))
       return p.positions.includes(slot);
     return p.hand === slot[0];
   }
-  if (
-    centre(p) &&
-    slot !== "C" &&
-    !p.positions.some((pos) => ["LW", "RW", "L", "R"].includes(pos))
-  )
-    return p.hand === slot[0];
+  if (pureCentre(p) && slot !== "C") return p.hand === slot[0];
   return (
     p.positions.includes(slot) ||
     (slot !== "C" && p.positions.includes(slot[0]!))
@@ -120,12 +130,15 @@ function assign(players: Candidate[], slots: string[], depth: number) {
     if (saved) return saved;
     let best = { cost: Infinity, choices: [] as number[] };
     slots.forEach((slot, i) => {
+      if (player.nhlPlayerId === marnerId && slot !== "RW") return;
       if (counts[i]! >= depth) return;
       const next = place(counts.map((n, j) => n + Number(j === i)));
       const natural = fits(player, slot);
       const cost =
         next.cost +
-        (natural ? 0 : (centre(player) ? 100 : 1000) + players.length - index) +
+        (natural
+          ? 0
+          : (pureCentre(player) ? 100 : 1000) + players.length - index) +
         counts[i]!;
       if (cost < best.cost) best = { cost, choices: [i, ...next.choices] };
     });
@@ -142,14 +155,26 @@ function assign(players: Candidate[], slots: string[], depth: number) {
 }
 
 function forwardLines(players: Candidate[]) {
-  const centres = players.filter(centre).slice(0, 4);
-  const wings = players.filter((p) => !centres.includes(p));
-  // Only use a winger at centre when all eight wing spots are occupied.
-  const middle = [...centres, ...wings.slice(8)].map((p) => ({
+  const centres = players.filter(pureCentre).slice(0, 4);
+  // Dual-eligible wingers only move inside when the wing slots are full.
+  const needed = Math.max(0, players.length - 8 - centres.length);
+  const fill = players
+    .filter((p) => centre(p) && !pureCentre(p))
+    .slice(0, needed);
+  const emergency = players
+    .filter((p) => !centre(p) && p.nhlPlayerId !== marnerId)
+    .reverse()
+    .slice(0, needed - fill.length)
+    .reverse();
+  const middle = [...centres, ...fill, ...emergency].map((p) => ({
     ...p,
     adjusted: !centre(p),
   }));
-  const sides = assign(wings.slice(0, 8), ["LW", "RW"], 4);
+  const sides = assign(
+    players.filter((p) => !middle.some((c) => c.id === p.id)),
+    ["LW", "RW"],
+    4,
+  );
   return [sides[0]!, { slot: "C", players: middle }, sides[1]!];
 }
 
@@ -163,7 +188,7 @@ export function projectRosters(pool: readonly Candidate[]) {
         a.id.localeCompare(b.id),
     );
   const forwards = sorted.filter((p) => p.position === "F").slice(0, 24);
-  const centres = forwards.filter(centre);
+  const centres = centreOrder(forwards);
   const first = new Set(centres.slice(0, 4));
   // Leave enough centres for B's lines, but let surplus centres play wing on A.
   const reserve = Math.min(
@@ -171,7 +196,13 @@ export function projectRosters(pool: readonly Candidate[]) {
     Math.max(0, forwards.length - 20),
     Math.max(0, centres.length - 4),
   );
-  const reserved = new Set(centres.slice(centres.length - reserve));
+  const remaining = centres.slice(4);
+  const pure = remaining.filter(pureCentre);
+  const keep = Math.min(reserve, pure.length);
+  const reserved = new Set([
+    ...pure.slice(pure.length - keep),
+    ...remaining.slice(remaining.length - (reserve - keep)),
+  ]);
   for (const p of forwards) {
     if (first.size === 12) break;
     if (!reserved.has(p)) first.add(p);

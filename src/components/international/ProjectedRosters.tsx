@@ -90,9 +90,9 @@ export function ProjectedRosters() {
           <h2 className="text-xl font-bold">{country} projected rosters</h2>
           <p className="mt-1 text-sm text-slate-600">
             GSHL projected NHL WAR selects the top 24 forwards, 12 defenders and
-            6 goalies. A takes the strongest lineup while preserving centres for
-            B. Extra centres play wing, with left shots preferred on the left
-            and right shots on the right.
+            6 goalies. Pure centres get priority down the middle. Players
+            eligible at both centre and wing stay on the wing unless a centre is
+            needed. Extra centres play wing based on shooting hand.
           </p>
           <p className="mt-2 text-xs text-slate-600">
             Players are grouped by the national team they represented. † marks a
