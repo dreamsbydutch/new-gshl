@@ -539,6 +539,47 @@ void test("market publication uses the stored season type for the display grade"
     }
   }));
 
+void test("playoff publication grades only playoff player totals and splits", async () =>
+  authenticated(async () => {
+    const ratingVersion = "gshl-category-impact-v3-market-playoff-v1";
+    const publish = async (table: string, seasonType: string) => {
+      const f = fixture(table);
+      f.put("seasons", "season", { year: "2022" });
+      const expected = { ...f.expected, seasonType, posGroup: "F", GS: 10 };
+      f.put(table, "line", expected);
+      await invokeMutation(applyMarketBatch, f.ctx, {
+        serverSecret: secret,
+        table,
+        apply: true,
+        rows: [
+          {
+            id: "line",
+            expected,
+            next: {
+              Rating: 29,
+              averageRating: 2.9,
+              ratingAppearances: 10,
+              ratingVersion,
+            },
+          },
+        ],
+      });
+      return f.get("line");
+    };
+    for (const table of ["playerTotalStatLines", "playerSplitStatLines"]) {
+      for (const seasonType of ["PO", "LT"]) {
+        const line = await publish(table, seasonType);
+        assert.equal(line?.performanceRating, 90);
+        assert.equal(line?.performanceRatingVersion, ratingVersion);
+      }
+      await assert.rejects(publish(table, "RS"), /playoff player/);
+    }
+    await assert.rejects(
+      publish("playerWeekStatLines", "PO"),
+      /playoff player/,
+    );
+  }));
+
 void test("market updates enforce authorization, row identity, scope and replay", async () =>
   authenticated(async () => {
     for (const table of [...tables, "playerNhlStatLines"]) {

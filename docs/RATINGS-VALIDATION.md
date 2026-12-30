@@ -225,3 +225,27 @@ rows and every grade on 4,526 playoff rows. Mean absolute gaps to NHL grades
 were 4.27 for forwards, 3.78 for defense and 9.18 for goalies. Schedule
 accuracy is the reason for the change. The replay shows no consistent
 improvement in agreement with NHL grades across positions.
+
+## Playoff run anchor
+
+The full-season scale left 94% of player playoff totals between 45 and 55,
+with a best grade of 67.33. Playoff totals and splits now add the
+contribution of each counted week and use their own logistic anchor.
+
+Sum the stored market-v1 weekly contributions over PO weeks for each player
+in the seasons ending 2015–2026. This gives 2,058 played totals over one to
+three weeks. Compare them with the published grades of 5,023 regular-season
+totals. For each grade, take the share of regular seasons at or above it,
+find the playoff contribution with the same share above it and solve for
+the anchor.
+
+| Regular-season grade | Share at or above | Matching playoff contribution | Implied anchor |
+| ---: | ---: | ---: | ---: |
+| 90 | 0.8% | 29.16 | 29.16 |
+| 80 | 4.6% | 17.74 | 28.11 |
+| 70 | 12.4% | 10.93 | 28.34 |
+| 60 | 27.0% | 5.59 | 30.30 |
+
+The frozen anchor is 29. New playoffs never refit it. The calibration uses
+the stored December 27, 2026 snapshot and adds weekly player rows by owner.
+A rebuild pools a player traded within a playoff week before scoring.

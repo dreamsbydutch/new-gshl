@@ -6,6 +6,8 @@ import {
   type ImpactFields,
 } from "./uniform-impact";
 
+import { isMarketImpactVersion } from "../../../../src/lib/utils/domain/gshl-performance-rating";
+
 type Row = Record<string, unknown>;
 const SCALE = 100_000;
 
@@ -16,7 +18,7 @@ export function sumPublishedCareerImpact(rows: readonly Row[]): ImpactFields {
   for (const row of rows) {
     if (
       (row.ratingVersion !== UNIFORM_IMPACT_VERSION &&
-        row.ratingVersion !== MARKET_VERSION) ||
+        !isMarketImpactVersion(row.ratingVersion)) ||
       typeof row.Rating !== "number" ||
       !Number.isFinite(row.Rating) ||
       typeof row.averageRating !== "number" ||
@@ -55,14 +57,14 @@ export function sumPublishedCareerImpact(rows: readonly Row[]): ImpactFields {
     if (!Number.isSafeInteger(ticks) || !Number.isSafeInteger(appearances))
       throw Error("Career contribution exceeds safe integer precision");
   }
-  if (new Set(rows.map((r) => r.ratingVersion)).size > 1)
+  // Season and playoff market versions share hundredths of an expected win.
+  if (new Set(rows.map((r) => isMarketImpactVersion(r.ratingVersion))).size > 1)
     throw Error("Mixed career rating units");
   return {
     ...impactFields(ticks / SCALE, appearances),
-    ratingVersion:
-      rows[0]?.ratingVersion === MARKET_VERSION
-        ? MARKET_VERSION
-        : UNIFORM_IMPACT_VERSION,
+    ratingVersion: isMarketImpactVersion(rows[0]?.ratingVersion)
+      ? MARKET_VERSION
+      : UNIFORM_IMPACT_VERSION,
   };
 }
 

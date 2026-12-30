@@ -1,6 +1,8 @@
 import { marketForYear, periodValue } from "../../runtime/fantasy-market";
 import {
+  isMarketImpactVersion,
   isTeamDayImpactVersion,
+  PLAYOFF_RATING_VERSION,
   teamDayImpactVersion,
   type TeamDayImpactVersion,
 } from "../../../../src/lib/utils/domain/gshl-performance-rating";
@@ -20,7 +22,7 @@ export const MARKET_VERSION = "gshl-category-impact-v3-market-v1";
 export function isUniformImpactVersion(version: unknown): boolean {
   return (
     version === UNIFORM_IMPACT_VERSION ||
-    version === MARKET_VERSION ||
+    isMarketImpactVersion(version) ||
     isTeamDayImpactVersion(version)
   );
 }
@@ -42,6 +44,7 @@ export type ImpactFields = {
   ratingVersion:
     | typeof UNIFORM_IMPACT_VERSION
     | typeof MARKET_VERSION
+    | typeof PLAYOFF_RATING_VERSION
     | TeamDayImpactVersion;
   ratingAppearances: number;
 };
@@ -401,6 +404,10 @@ export async function scoreSeasonImpact(options: {
       throw Error("Season workload splits a week");
     return sorted.slice(0, n);
   }
+  // A playoff run lasts one to three weeks. Score each counted week on its own
+  // rather than spreading the run over a 26-week season.
+  const isPlayoffs = (d: Row) =>
+    seasonType(weeks.get(text(d.weekId))?.weekType) === "PO";
   function playerBlocks(split: boolean) {
     const targets = new Map(
       (
@@ -409,13 +416,12 @@ export async function scoreSeasonImpact(options: {
         ] ?? []
       ).map((r) => [careerImpactKey(r, split), r.GS]),
     );
-    const blocks = group(active, (d) => periodKey(d, split));
-    for (const [k, rows] of blocks) {
-      const recorded = recordedBlocks(rows, targets.get(k));
-      if (recorded.length) blocks.set(k, recorded);
-      else blocks.delete(k);
-    }
-    return blocks;
+    const recorded = [...group(active, (d) => periodKey(d, split))].flatMap(
+      ([k, rows]) => recordedBlocks(rows, targets.get(k)),
+    );
+    return group(recorded, (d) =>
+      key(periodKey(d, split), isPlayoffs(d) ? d.weekId : ""),
+    );
   }
   const splitBlocks = market ? playerBlocks(true) : pw;
   const totalBlocks = market ? playerBlocks(false) : ptw;
@@ -426,7 +432,13 @@ export async function scoreSeasonImpact(options: {
     add(
       splitTotals,
       key(d.playerId, d.gshlTeamId, seasonType(w.weekType)),
-      evaluate(ds, text(d.weekId), false, false, "season"),
+      evaluate(
+        ds,
+        text(d.weekId),
+        false,
+        false,
+        isPlayoffs(d) ? "week" : "season",
+      ),
     );
   }
   for (const ds of totalBlocks.values()) {
@@ -436,7 +448,13 @@ export async function scoreSeasonImpact(options: {
     add(
       playerTotals,
       key(d.playerId, seasonType(w.weekType)),
-      evaluate(ds, text(d.weekId), false, false, "season"),
+      evaluate(
+        ds,
+        text(d.weekId),
+        false,
+        false,
+        isPlayoffs(d) ? "week" : "season",
+      ),
     );
   }
   const teamPeriods = new Map(
@@ -540,6 +558,13 @@ export async function scoreSeasonImpact(options: {
       )
         throw Error("Started stat line has no counted player days");
       const result = fields(value);
+      if (
+        market &&
+        (table === "playerSplitStatLines" ||
+          table === "playerTotalStatLines") &&
+        seasonType(row.seasonType) === "PO"
+      )
+        result.ratingVersion = PLAYOFF_RATING_VERSION;
       if (table === "teamDayStatLines" && options.marketYear) {
         result.ratingVersion = teamDayImpactVersion(options.marketYear);
         result.Rating = value.value;

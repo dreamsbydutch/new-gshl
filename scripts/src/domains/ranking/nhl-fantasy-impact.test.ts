@@ -413,6 +413,14 @@ test("scheduled writes refresh player display fields alongside market contributi
     }).performanceRating,
     null,
   );
+  const playoff = compactRatedRecord("PlayerTotalStatLine", {
+    ...row,
+    Rating: 29,
+    seasonType: "PO",
+    ratingVersion: "gshl-category-impact-v3-market-playoff-v1",
+  });
+  assert.equal(playoff.performanceRating, 90);
+  assert.equal(playoff.performanceRatingVersion, playoff.ratingVersion);
   assert.deepEqual(compactRatedRecord("TeamWeekStatLine", row), row);
   assert.deepEqual(compactRatedRecord("PlayerDayStatLine", { G: 1 }), { G: 1 });
 });
