@@ -15,11 +15,16 @@ const otherAppearances = new Map<number, string>([
   [8477573, "Australia"], // Walker https://www.abc.net.au/news/2014-07-26/capitals-ink-trail-blazing-aussie-walker/5626176
 ]);
 
-export function projectedCountry(id: number, birthCountry?: string | null) {
+export function projectedCountry(
+  id: number,
+  hockeyNationality?: string | null,
+  provisional = false,
+) {
   const team = represented.get(id) ?? otherAppearances.get(id);
+  const audited = rosterCountry(hockeyNationality);
   return {
-    country: team ?? rosterCountry(birthCountry),
-    estimatedCountry: !team,
+    country: audited ?? team ?? null,
+    estimatedCountry: Boolean(audited && provisional),
   };
 }
 
@@ -46,6 +51,7 @@ const countries: Record<string, string> = {
   DEU: "Germany",
   CHE: "Switzerland",
   LVA: "Latvia",
+  LTU: "Lithuania",
   DNK: "Denmark",
   NOR: "Norway",
   AUT: "Austria",

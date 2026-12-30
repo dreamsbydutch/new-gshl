@@ -204,6 +204,15 @@ const internationalSide = v.object({
 });
 
 export default defineSchema({
+  intlPlayerNationalities: defineTable({
+    playerId: v.id("players"),
+    nhlApiId: v.optional(v.string()),
+    hockeyNationality: v.string(),
+    alternateNationality: v.optional(v.string()),
+    event: v.string(),
+    year: v.number(),
+    source: v.string(),
+  }).index("by_playerId", ["playerId"]),
   intlGames: defineTable({
     competition: v.union(v.literal("best-on-best"), v.literal("world-juniors")),
     year: v.number(),

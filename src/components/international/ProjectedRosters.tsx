@@ -26,8 +26,8 @@ function Player({
         {p.estimatedCountry && (
           <sup
             className="ml-0.5 text-slate-600"
-            title="Country estimated from birthplace"
-            aria-label="Country estimated from birthplace"
+            title="Provisional team for a dual national"
+            aria-label="Provisional team for a dual national"
           >
             †
           </sup>
@@ -95,8 +95,8 @@ export function ProjectedRosters() {
             needed. Extra centres play wing based on shooting hand.
           </p>
           <p className="mt-2 text-xs text-slate-600">
-            Players are grouped by the national team they represented. † marks a
-            birthplace estimate when no national team is on file. Shooting hand
+            Teams use international appearances and hockey nationality records.
+            † marks a dual national whose team is provisional. Shooting hand
             estimates defence side when unlisted. * marks a fill-in or off-side
             assignment.
           </p>
@@ -107,7 +107,7 @@ export function ProjectedRosters() {
               checked={includeEstimates}
               onChange={(e) => setIncludeEstimates(e.target.checked)}
             />
-            Include birthplace estimates
+            Include provisional dual nationals
           </label>
         </div>
         <label className="text-xs font-semibold text-slate-600">

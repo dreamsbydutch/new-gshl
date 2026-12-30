@@ -27,7 +27,7 @@ export const getInternationalRosterPool = unstable_cache(
       [rate, usage, goalie].some((model) => model.cutoffYear !== year)
     )
       return { stale: true, players: [] };
-    const [organizations, players] = await Promise.all([
+    const [organizations, players, nationalities] = await Promise.all([
       getNhlOrganizations(year * 10000 + year + 1),
       callConvex<Omit<NhlTalentProfile, "overallRating">[]>(
         "query",
@@ -40,14 +40,28 @@ export const getInternationalRosterPool = unstable_cache(
             "fullName",
             "nhlTeam",
             "posGroup",
-            "country",
             "handedness",
             "nhlPos",
           ],
           take: 3001,
         },
       ),
+      callConvex<
+        {
+          playerId: string;
+          nhlApiId?: string;
+          hockeyNationality: string;
+          event: string;
+        }[]
+      >("query", "data:list", {
+        table: "intlPlayerNationalities",
+        fields: ["playerId", "nhlApiId", "hockeyNationality", "event"],
+        take: 5001,
+      }),
     ]);
+    const byPlayer = new Map(nationalities.map((row) => [row.playerId, row]));
+    if (nationalities.length > 5000 || byPlayer.size !== nationalities.length)
+      throw Error("Invalid hockey nationality directory");
     if (players.length > 3000) throw Error("Active player limit exceeded");
     const projections = indexProjectedNhlLineupGar(
       buildProjectedNhlLineupGar(
@@ -76,6 +90,11 @@ export const getInternationalRosterPool = unstable_cache(
         )
           return [];
         seen.add(nhlPlayerId);
+        const linked = byPlayer.get(p.id);
+        const nationality =
+          linked?.nhlApiId && linked.nhlApiId !== p.nhlApiId
+            ? undefined
+            : linked;
         return [
           {
             id: p.id,
@@ -85,13 +104,14 @@ export const getInternationalRosterPool = unstable_cache(
             position: p.posGroup,
             positions: p.nhlPos ?? [],
             hand: p.handedness,
-            country: p.country,
+            hockeyNationality: nationality?.hockeyNationality,
+            provisional: nationality?.event === "dual-primary",
             rating: projection.gar,
           },
         ];
       }),
     };
   },
-  ["international-roster-pool-v1"],
+  ["international-roster-pool-v2"],
   { revalidate: 1800 },
 );

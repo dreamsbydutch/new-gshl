@@ -17,7 +17,8 @@ export function useInternationalRosters() {
     for (const player of data?.players ?? []) {
       const { country, estimatedCountry } = projectedCountry(
         player.nhlPlayerId,
-        player.country,
+        player.hockeyNationality,
+        player.provisional,
       );
       if (!country) continue;
       const pool = result.get(country) ?? [];

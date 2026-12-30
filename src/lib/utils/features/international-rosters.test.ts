@@ -7,20 +7,22 @@ import {
   type Candidate,
 } from "./international-rosters";
 
-void test("national rosters take priority over birthplace, including combined-team players", () => {
-  assert.deepEqual(projectedCountry(8477939, "CAN"), {
+void test("audited hockey nationality takes priority and missing records use national appearances", () => {
+  assert.deepEqual(projectedCountry(8477939, "SWE"), {
     country: "Sweden",
     estimatedCountry: false,
   });
-  assert.equal(projectedCountry(8481581, "USA").country, "Canada");
-  assert.equal(projectedCountry(8483445, "SWE").country, "USA");
-  assert.equal(projectedCountry(8477444, "AUT").country, "Sweden");
+  assert.equal(projectedCountry(8481581).country, "Canada");
+  assert.equal(projectedCountry(8483445).country, "USA");
+  assert.equal(projectedCountry(8477444).country, "Sweden");
+  assert.equal(projectedCountry(8464977, "LTU").country, "Lithuania");
   assert.equal(projectedCountry(8482745, null).country, "Canada");
-  assert.deepEqual(projectedCountry(0, "CAN"), {
+  assert.deepEqual(projectedCountry(0, "CAN", true), {
     country: "Canada",
     estimatedCountry: true,
   });
   assert.equal(projectedCountry(0, null).country, null);
+  assert.equal(projectedCountry(0, "CAN").estimatedCountry, false);
 });
 
 function pool(position: string, count: number): Candidate[] {
