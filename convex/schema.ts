@@ -196,7 +196,26 @@ const performanceScoreFields = Object.fromEntries(
   PLAYER_DAY_SCORES.map((stat) => [stat, optionalPerformanceScore]),
 ) as Record<PlayerDayScore, typeof optionalPerformanceScore>;
 
+const internationalSide = v.object({
+  team: v.string(),
+  score: v.number(),
+  result: v.union(v.literal("W"), v.literal("L"), v.literal("T")),
+  points: v.number(),
+});
+
 export default defineSchema({
+  intlGames: defineTable({
+    competition: v.union(v.literal("best-on-best"), v.literal("world-juniors")),
+    year: v.number(),
+    sourceRow: v.number(),
+    phase: v.string(),
+    teamA: internationalSide,
+    teamB: internationalSide,
+    ot: v.union(v.null(), v.literal("OT"), v.literal("2OT"), v.literal("SO")),
+    note: v.optional(v.string()),
+    carryovers: v.optional(v.array(v.object({ sourceRow: v.number(), phase: v.string() }))),
+    seriesDeciders: v.optional(v.array(v.object({ sourceRow: v.number(), reason: v.string() }))),
+  }).index("by_competition_year", ["competition", "year", "sourceRow"]),
   transactionLookups: defineTable({
     seasonId: v.id("seasons"),
     bucket: v.number(),

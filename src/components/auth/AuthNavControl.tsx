@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Bell, LogIn, LogOut, ShieldCheck, User } from "lucide-react";
+import { Bell, Globe2, LogIn, LogOut, ShieldCheck, User } from "lucide-react";
 import { useAuthActions, useAuthSession } from "@gshl-hooks";
 import { useNotificationCount } from "@gshl-hooks/main/useNotifications";
 import {
@@ -106,6 +106,12 @@ export function AuthNavControl({ compact = false }: AuthNavControlProps) {
             ) : null}
           </div>
           <DropdownMenuSeparator />
+          <DropdownMenuItem asChild className="min-h-11 cursor-pointer rounded px-3 py-2">
+            <Link href="/international">
+              <Globe2 className="h-4 w-4 text-slate-600" aria-hidden="true" />
+              <span className="font-semibold text-slate-900">International hockey</span>
+            </Link>
+          </DropdownMenuItem>
           <DropdownMenuItem
             asChild
             className="min-h-11 cursor-pointer rounded px-3 py-2"
@@ -168,6 +174,9 @@ export function AuthNavControl({ compact = false }: AuthNavControlProps) {
           {session.user.role}
         </div>
       </div>
+      <Link href="/international" title="International hockey" aria-label="International hockey" className="grid min-h-11 min-w-11 place-items-center rounded-lg text-gray-600 hover:bg-gray-100">
+        <Globe2 className="h-5 w-5" aria-hidden="true" />
+      </Link>
       <NotificationBell />
       {session.user.role === "commissioner" ? (
         <Link

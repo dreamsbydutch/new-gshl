@@ -155,6 +155,9 @@ export function getAppShellRouteContext(
   if (isRoute(pathname, "/admin")) {
     return { title: "Admin", activeNavId: "league" };
   }
+  if (pathname === "/international") {
+    return { title: "International hockey", activeNavId: null };
+  }
   if (pathname === "/nhl") {
     return { title: "NHL Explorer", activeNavId: "league" };
   }
