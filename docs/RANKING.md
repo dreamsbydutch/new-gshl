@@ -1872,8 +1872,11 @@ the entering-week invariant. Run sync/check after focused tests and parity.
 ## Keeper overall and annual base salary
 
 `scripts/src/runtime/keeper-talent.ts` estimates player value from up to five
-calendar years of NHL production. Historical NHL market grades supply the
-training outcomes. No individual fantasy appearances, contracts or current
+calendar years of NHL production. Expected wins
+above replacement, scored from each historical NHL line, supply the training
+outcomes. Published season grades never enter, because they are scaled within
+each position. Goalie outcomes count at 55%, the share of NHL value GSHL
+teams [actually realize](RATINGS-VALIDATION.md#keeper-training-target). No individual fantasy appearances, contracts or current
 overall grades enter the forecast. Rates pool counts with declining weights
 and small-sample shrinkage. Games played relative to the schedule and ice
 time provide availability evidence without assigning a reason for absences.
