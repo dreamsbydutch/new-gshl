@@ -53,7 +53,7 @@ test("explicit rating scope preserves input and cannot include missing or repeat
 test("replays category season score without changing source or unrelated derived fields", async () => {
   const stats = structuredClone([row]);
   const entries = await prepareDualRatingEntries([
-    { season: { _id: "season" }, stats },
+    { season: { _id: "season", year: 2026 }, stats },
   ]);
   assert.equal(entries.length, 1);
   assert.equal(typeof entries[0]!.fantasySeasonRating, "number");

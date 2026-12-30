@@ -521,3 +521,56 @@ test("market periods use only recorded starters and restore historical points", 
     scores.get("playerTotalStatLines"),
   );
 });
+
+test("market days, weeks, splits and totals agree on aliases and counted workload", async () => {
+  const days = [
+    { ...day("a", "w1", "2025-01-01", "t", 0, " lw "), SOG: 8 },
+    { ...day("b", "w1", "2025-01-02", "t", 0, "BN"), SOG: 12 },
+    { ...day("c", "w2", "2025-01-08", "u", 0, "D"), posGroup: "D", SOG: 4 },
+  ];
+  const player = { playerId: "p", seasonType: "RS" };
+  const team = { ...player, gshlTeamId: "t", GS: 1 };
+  const run = (categories: string[]) =>
+    scoreSeasonImpact({
+      season: { _id: "s", categories },
+      weeks,
+      days,
+      marketYear: 2026,
+      tables: {
+        playerDayStatLines: days,
+        playerWeekStatLines: [{ ...team, _id: "w", weekId: "w1" }],
+        playerSplitStatLines: [{ ...team, _id: "split" }],
+        playerTotalStatLines: [{ ...player, _id: "total", GS: 2 }],
+      },
+    });
+  const result = await run([" shots "]);
+  assert.deepEqual(result, await run(["SOG"]));
+  const { scores } = result;
+  const daily = scores.get("playerDayStatLines")!.get("a")!;
+  assert.ok(daily.Rating > 0);
+  assert.deepEqual(scores.get("playerWeekStatLines")!.get("w"), daily);
+  assert.equal(
+    scores.get("playerSplitStatLines")!.get("split")!.ratingAppearances,
+    1,
+  );
+  assert.equal(
+    scores.get("playerTotalStatLines")!.get("total")!.ratingAppearances,
+    2,
+  );
+});
+
+test("populated days with missing or malformed GP cannot silently disappear", async () => {
+  for (const GP of [null, "invalid", true]) {
+    const days = [{ ...day("a", "w1", "2025-01-01", "t", 1, "BN"), GP }];
+    await assert.rejects(
+      scoreSeasonImpact({
+        season: { _id: "s", categories: ["G"] },
+        weeks,
+        days,
+        marketYear: 2026,
+        tables: { playerDayStatLines: days },
+      }),
+      /Daily GP/,
+    );
+  }
+});

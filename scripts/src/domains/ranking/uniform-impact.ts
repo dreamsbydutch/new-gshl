@@ -194,7 +194,7 @@ function block(days: Row[], team: boolean): Block {
   };
 }
 function counted(day: Row): boolean {
-  const pos = text(day.dailyPos).toUpperCase();
+  const pos = text(day.dailyPos).trim().toUpperCase();
   if (!pos) return Number(day.GS) === 1;
   return text(day.posGroup) === "G"
     ? pos === "G"
@@ -222,14 +222,18 @@ export async function scoreSeasonImpact(options: {
   marketYear?: number;
 }): Promise<SeasonImpactScores> {
   const api = await loadPeriodImpact();
+  const categories = options.season.categories;
+  if (
+    !Array.isArray(categories) ||
+    !categories.every((x) => typeof x === "string")
+  )
+    throw Error("Canonical season category array required");
+
   const goalieMinimum = text(options.season.legacyId) === "1" ? 1 : 2;
-  const market = options.marketYear
-    ? marketForYear(
-        options.marketYear,
-        options.season.categories as string[],
-        goalieMinimum,
-      )
-    : null;
+  const market =
+    options.marketYear !== undefined
+      ? marketForYear(options.marketYear, categories, goalieMinimum)
+      : null;
   const fields = (v: ImpactTotals): ImpactFields => ({
     ...impactFields(v.value, v.appearances),
     ratingVersion: market ? MARKET_VERSION : UNIFORM_IMPACT_VERSION,
@@ -240,13 +244,6 @@ export async function scoreSeasonImpact(options: {
     ),
   );
   const weeks = new Map(options.weeks.map((w) => [impactId(w), w]));
-  const categories = options.season.categories;
-  if (
-    !Array.isArray(categories) ||
-    !categories.every((x) => typeof x === "string")
-  )
-    throw Error("Canonical season category array required");
-
   const scores = new Map<ImpactTable, Map<string, ImpactFields>>(
     IMPACT_TABLES.map((t) => [t, new Map()]),
   );
@@ -352,8 +349,7 @@ export async function scoreSeasonImpact(options: {
   }
   const active = options.days.filter((day) => {
     // Validate all nonempty appearances, including benched performances.
-    const gp = Number(day.GP ?? 0);
-    if (gp || Number(day.GS ?? 0)) toDayImpactAppearance(day);
+    const { GP: gp } = toDayImpactAppearance(day);
     return gp === 1 && counted(day);
   });
   if (Object.keys(options.tables).every((t) => t === "playerDayStatLines")) {

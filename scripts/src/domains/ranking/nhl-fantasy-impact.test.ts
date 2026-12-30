@@ -416,3 +416,69 @@ test("scheduled writes refresh player display fields alongside market contributi
   assert.deepEqual(compactRatedRecord("TeamWeekStatLine", row), row);
   assert.deepEqual(compactRatedRecord("PlayerDayStatLine", { G: 1 }), { G: 1 });
 });
+
+test("NHL grades require a known season year and valid goalie win probability", async () => {
+  const { rankRowsWithRankingEngine } = await import("./ranking-engine");
+  const { nhlSeasonRating } = await import("../../runtime/fantasy-market");
+  const row = { ...goalie, seasonId: "s" };
+  const score = (season: { _id: string; id?: string; year?: number }) =>
+    rankRowsWithRankingEngine([row], {
+      dataModelName: "PlayerNHL",
+      mutate: false,
+      dataContext: { seasonRows: [season] },
+    });
+  await assert.rejects(score({ _id: "s" }), /Unknown NHL rating season/);
+  const [rated] = await score({ _id: "s", id: "legacy", year: 2015 });
+  assert.equal(rated!.seasonRating, nhlSeasonRating(row, 2015));
+  for (const W of [row.GP + 1, 1.5])
+    assert.throws(() => nhlSeasonRating({ ...row, W }, 2026), /goalie wins/);
+});
+
+test("modern season impact matches NHL grades before GSHL calendar adjustments", async () => {
+  const { marketForYear, nhlSeasonRating, periodValue, seasonAnchor } =
+    await import("../../runtime/fantasy-market");
+  const categories = [
+    "G",
+    "A",
+    "P",
+    "PPP",
+    "SOG",
+    "HIT",
+    "BLK",
+    "W",
+    "GAA",
+    "SVP",
+  ];
+  const market = marketForYear(2026, categories);
+  const skater = {
+    GP: 68,
+    G: 22,
+    A: 33,
+    P: 55,
+    PPP: 16,
+    SOG: 190,
+    HIT: 80,
+    BLK: 76,
+  };
+  for (const posGroup of ["F", "D", "G"]) {
+    for (const stats of posGroup === "G"
+      ? [
+          { GP: 1, W: 1, TOI: 60, GA: 0, SA: 31, SV: 31 },
+          { GP: 56, W: 32, TOI: 3300, GA: 142, SA: 1600, SV: 1458 },
+        ]
+      : [skater]) {
+      const impact = periodValue(
+        stats,
+        posGroup === "F" ? stats.GP : 0,
+        posGroup === "D" ? stats.GP : 0,
+        posGroup === "G" ? stats.GP : 0,
+        market,
+        "season",
+      );
+      assert.equal(
+        rating(impact, seasonAnchor),
+        nhlSeasonRating({ ...stats, posGroup }, 2026),
+      );
+    }
+  }
+});

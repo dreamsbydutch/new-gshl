@@ -282,8 +282,8 @@ export async function rankRowsWithRankingEngine(
       ).fetchModel<RankingEngineRow>("Season"));
     const years = new Map(
       seasons.map((s) => [
-        String(s.id ?? s._id),
-        Number(s.year ?? s.seasonYear ?? 2026),
+        String(s._id ?? s.id),
+        Number(s.year ?? s.seasonYear),
       ]),
     );
     const result =

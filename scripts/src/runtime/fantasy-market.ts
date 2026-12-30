@@ -1,3 +1,4 @@
+import { seasonCategoryKey } from "./season-category";
 import historical from "./historical-category-margins.json";
 import reference from "./fantasy-market-reference.json";
 import {
@@ -54,7 +55,9 @@ export function marketForYear(
     );
     samples.set(key, sample);
   }
-  const enabled = new Set(categories ?? [...skaterKeys, "W", "GAA", "SVP"]);
+  const enabled = new Set(
+    categories?.map(seasonCategoryKey) ?? [...skaterKeys, "W", "GAA", "SVP"],
+  );
   const prior = categories
     ? historical.seasons[String(year) as keyof typeof historical.seasons]
     : undefined;
@@ -115,6 +118,9 @@ export function nhlSeasonRating(row: DatabaseRecord, year: number) {
       return [k, n];
     }),
   );
+  // The goalie simulation uses W / GP as a binomial probability.
+  if (posGroup === "G" && (!Number.isInteger(stats.W) || stats.W > GP))
+    throw Error("Invalid NHL goalie wins");
   const player = {
     ...stats,
     GP,
