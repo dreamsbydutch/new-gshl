@@ -18,6 +18,7 @@ import {
 } from "../../domains/ranking/uniform-impact";
 import { composePublishedCareerImpacts } from "../../domains/ranking/career-impact";
 import { currentDayFields } from "./current-day-grade";
+import { createPeriodGrader } from "../../domains/ranking/period-grades";
 import { rateTeamSets, teamSourceDays } from "./team-publication";
 
 export async function readUniformImpactInputs(
@@ -132,8 +133,9 @@ export async function rankUniformImpactSets(
   const weeks = targets.length
     ? await store.fetchModel<DatabaseRecord>("Week")
     : [];
-  const publishedSplits: Record<string, unknown>[] = [];
-  const publishedTotals: Record<string, unknown>[] = [];
+  const publishedSplits: DatabaseRecord[] = [];
+  const publishedTotals: DatabaseRecord[] = [];
+  const grader = createPeriodGrader(seasons, weeks);
   for (const season of targets) {
     const seasonId = impactId(season),
       sw = weeks.filter((w) => w.seasonId === seasonId);
@@ -173,6 +175,12 @@ export async function rankUniformImpactSets(
           ?.get(impactRowKey(table as ImpactTable, row));
         if (!fields) throw Error("Missing uniform rating output");
         Object.assign(row, fields);
+        if (table === "playerWeekStatLines")
+          Object.assign(row, grader.grade(row, "week"));
+        if (table === "playerSplitStatLines")
+          Object.assign(row, grader.grade(row, "split"));
+        if (table === "playerTotalStatLines")
+          Object.assign(row, grader.grade(row, "total"));
         if (table === "playerDayStatLines" && Number(season.year) === 2027)
           Object.assign(row, currentDayFields(row));
       }
@@ -192,10 +200,35 @@ export async function rankUniformImpactSets(
       for (const [split, values, destination] of [
         [true, result.careerSplits, publishedSplits],
         [false, result.careerTotals, publishedTotals],
-      ] as const)
+      ] as const) {
+        if (
+          !sets[
+            split ? "playerCareerSplitStatLines" : "playerCareerTotalStatLines"
+          ]?.length
+        )
+          continue;
+        const parents = new Map(
+          (
+            scoped[split ? "playerSplitStatLines" : "playerTotalStatLines"] ??
+            []
+          ).map((row) => [careerImpactKey(row, split), row]),
+        );
+        if ([...values.keys()].some((key) => !parents.has(key))) {
+          const stored = await store.fetchSeasonModel<DatabaseRecord>(
+            split ? "PlayerSplitStatLine" : "PlayerTotalStatLine",
+            seasonId,
+          );
+          for (const row of stored) {
+            const key = careerImpactKey(row, split);
+            if (!parents.has(key)) parents.set(key, row);
+          }
+        }
         for (const [key, value] of values) {
+          if (!parents.has(key))
+            throw Error("Missing season parent for career grade");
           const parts: string[] = JSON.parse(key);
           destination.push({
+            ...parents.get(key),
             seasonId,
             playerId: parts[0],
             ...(split
@@ -205,6 +238,7 @@ export async function rankUniformImpactSets(
             ratingVersion: MARKET_VERSION,
           });
         }
+      }
     }
   }
   if (!careers) return true;
@@ -233,13 +267,23 @@ export async function rankUniformImpactSets(
   for (const [table, split, values] of [
     ["playerCareerSplitStatLines", true, cs],
     ["playerCareerTotalStatLines", false, ct],
-  ] as const)
+  ] as const) {
+    if (!sets[table]?.length) continue;
+    const grade = grader.careers(
+      split ? publishedSplits : publishedTotals,
+      split,
+    );
     for (const row of sets[table] ?? []) {
       const fields = values.get(careerImpactKey(row, split));
       if (!fields && Number(row.GS ?? 0) > 0)
         throw Error("Started career has no published v3 season contribution");
-      Object.assign(row, fields ?? impactFields(0, 0));
+      Object.assign(
+        row,
+        fields ?? { ...impactFields(0, 0), ratingVersion: MARKET_VERSION },
+      );
+      Object.assign(row, grade(row));
     }
+  }
   return true;
 }
 export async function tryRankUniformImpactRows(

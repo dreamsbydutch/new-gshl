@@ -5,6 +5,8 @@ import {
   MARKET_RATING_VERSION,
   PLAYOFF_RATING_VERSION,
   PLAYER_DAY_GRADE_VERSION,
+  PLAYER_PERIOD_GRADE_VERSION,
+  hasPeriodGrade,
   gshlPerformanceRating,
   isGshlRatingPeriod,
   isPlayoffSeasonType,
@@ -333,6 +335,226 @@ export const rollbackBatch = mutationGeneric({
   },
 });
 
+/** Publish the reviewed NHL talent preview independently of fantasy and salary. */
+export const completeSeasonTalentBatch = mutation({
+  args: {
+    serverSecret: v.string(),
+    apply: v.boolean(),
+    regrade: v.optional(v.boolean()),
+    rows: v.array(
+      v.object({
+        id: v.id("playerNhlStatLines"),
+        expected: v.record(v.string(), v.any()),
+        expectedSource: v.optional(v.record(v.string(), v.any())),
+        seasonTalent: v.number(),
+        seasonTalentRank: v.number(),
+        seasonTalentLeagueRank: v.number(),
+        seasonTalentMatchedGames: v.optional(v.number()),
+        seasonTalentStatus: v.union(
+          v.literal("historical-matched"),
+          v.literal("historical-partial"),
+          v.literal("historical-native"),
+          v.literal("reviewed"),
+          v.literal("provisional"),
+          v.literal("no-shots"),
+          v.literal("live"),
+          v.literal("live-native"),
+        ),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    authorizeBatch(
+      args.serverSecret,
+      args.rows.map((r) => r.id),
+    );
+    let count = 0;
+    for (const { id, expected, expectedSource, ...patch } of args.rows) {
+      const line = await ctx.db.get(id),
+        h = line?.hockeyRating;
+      const {
+        seasonTalent: grade,
+        seasonTalentRank: rank,
+        seasonTalentLeagueRank: league,
+        seasonTalentStatus: status,
+      } = patch;
+      const recovered =
+        status === "historical-matched" || status === "historical-partial";
+      const matched = patch.seasonTalentMatchedGames;
+      if (
+        !line ||
+        !h ||
+        expected._id !== id ||
+        !Number.isFinite(grade) ||
+        grade < 0 ||
+        grade > 115 ||
+        (recovered
+          ? !args.regrade ||
+            (expected.seasonTalentStatus !== "historical-native" &&
+              (expected.seasonTalentStatus !== status ||
+                expected.seasonTalentMatchedGames !== matched)) ||
+            matched === undefined ||
+            !Number.isSafeInteger(matched) ||
+            matched < 1 ||
+            matched > Number(line.GP) ||
+            (matched === Number(line.GP)) !== (status === "historical-matched")
+          : matched !== undefined) ||
+        Math.round(100 * grade) / 100 !== grade ||
+        !Number.isSafeInteger(rank) ||
+        !Number.isSafeInteger(league) ||
+        rank < 1 ||
+        league < rank ||
+        league > 2000 ||
+        (args.regrade
+          ? expectedSource !== undefined ||
+            line.seasonTalent == null ||
+            (!recovered &&
+              line.seasonTalentStatus !== status &&
+              (status !== "historical-native" ||
+                line.seasonTalentStatus === "no-shots"))
+          : line.seasonTalent != null && line.seasonTalent !== grade)
+      )
+        throw Error("Invalid season talent");
+      const year = Number((await ctx.db.get(line.seasonId))?.year);
+      if (status === "historical-native" && !args.regrade)
+        throw Error("Invalid season talent");
+      const live = status === "live" || status === "live-native";
+      if (live) {
+        if (year !== 2027 || !line.nhlStatsSourceSha256 || expectedSource)
+          throw Error("Invalid season talent");
+      } else {
+        const source = h.sourceId ? await ctx.db.get(h.sourceId) : null;
+        if (
+          source?.gameType !== 2 ||
+          source.seasonId !== line.seasonId ||
+          source.nhlPlayerId !== h.nhlPlayerId ||
+          source.position !== h.sourcePosition ||
+          source.games !== h.sourceGames ||
+          source.hockeyOverall?.qualification !== h.qualification ||
+          year < 2009 ||
+          year > 2026 ||
+          (status === "reviewed" && h.qualification !== "ranked") ||
+          (status === "provisional" && h.qualification !== "provisional") ||
+          (status === "no-shots" &&
+            (source.position !== "G" || Number(line.SA) !== 0 || grade !== 70))
+        )
+          throw Error("Rating evidence changed");
+        if (expectedSource) {
+          const gp = new Map([
+            [8476999, 41],
+            [8480051, 24],
+            [8480193, 25],
+            [8481692, 18],
+          ]).get(source.nhlPlayerId);
+          if (
+            year !== 2024 ||
+            source.position !== "G" ||
+            !gp ||
+            gp !== Number(line.GP) ||
+            source.minutes !== Number(line.TOI) ||
+            expectedSource.games !== gp - 1 ||
+            !equal(source, { ...expectedSource, games: source.games }) ||
+            ![gp - 1, gp].includes(source.games)
+          )
+            throw Error("Rating evidence changed");
+        } else if (source.games !== Number(line.GP))
+          throw Error("Rating evidence changed");
+      }
+      const next = expectedSource
+        ? { ...patch, hockeyRating: { ...h, sourceGames: Number(line.GP) } }
+        : patch;
+      if (equal(line, { ...expected, ...next })) continue;
+      if (!equal(line, expected)) throw Error("Rating preimage changed");
+      count++;
+      if (args.apply) {
+        if (expectedSource && h.sourceId)
+          await ctx.db.patch(h.sourceId, { games: Number(line.GP) });
+        await ctx.db.patch(id, next);
+      }
+    }
+    return {
+      total: args.rows.length,
+      already: args.rows.length - count,
+      updated: args.apply ? count : 0,
+      wouldUpdate: args.apply ? 0 : count,
+    };
+  },
+});
+
+export const applySeasonTalentBatch = mutation({
+  args: {
+    serverSecret: v.string(),
+    apply: v.boolean(),
+    rows: v.array(
+      v.object({
+        id: v.id("playerNhlStatLines"),
+        expected: v.record(v.string(), v.any()),
+        ability: v.number(),
+        minutes: v.number(),
+        defense: v.number(),
+        grade: v.number(),
+      }),
+    ),
+  },
+  handler: async (ctx, args) => {
+    authorizeBatch(
+      args.serverSecret,
+      args.rows.map((r) => r.id),
+    );
+    const pending: typeof args.rows = [];
+    for (const row of args.rows) {
+      const { id, expected, grade } = row;
+      if (
+        expected._id !== id ||
+        !Number.isFinite(grade) ||
+        grade < 0 ||
+        grade > 100 ||
+        Math.round(grade * 100) / 100 !== grade
+      )
+        throw Error("Invalid season talent");
+      const line = await ctx.db.get(id);
+      const h = line?.hockeyRating;
+      if (
+        !line ||
+        !h?.sourceId ||
+        h.qualification !== "ranked" ||
+        h.modelVersion !== "nhl-hockey-overall-reviewed-v1" ||
+        h.sourceGames !== Number(line.GP)
+      )
+        throw Error("Unqualified NHL line");
+      const source = await ctx.db.get(h.sourceId);
+      const value = source?.hockeyOverall;
+      if (
+        source?.gameType !== 2 ||
+        source.seasonId !== line.seasonId ||
+        source.nhlPlayerId !== h.nhlPlayerId ||
+        source.position !== h.sourcePosition ||
+        source.games !== h.sourceGames ||
+        source.modelVersion !== h.modelVersion ||
+        source.seasonValue !== h.seasonValue ||
+        value?.qualification !== "ranked" ||
+        source.minutes !== row.minutes ||
+        value.abilityPer60 !== row.ability ||
+        (source.position === "D" &&
+          value.components?.defensiveProcess !== row.defense)
+      )
+        throw Error("NHL evidence changed");
+      if (equal(line, { ...expected, seasonTalent: grade })) continue;
+      if (!equal(line, expected)) throw Error("NHL preimage changed");
+      pending.push(row);
+    }
+    if (args.apply)
+      for (const { id, grade } of pending)
+        await ctx.db.patch(id, { seasonTalent: grade });
+    return {
+      total: args.rows.length,
+      already: args.rows.length - pending.length,
+      updated: args.apply ? pending.length : 0,
+      wouldUpdate: args.apply ? 0 : pending.length,
+    };
+  },
+});
+
 /** A full-row compare-and-set for the market model. The requested table
  * determines the only fields this endpoint can change. */
 export const applyMarketBatch = mutationGeneric({
@@ -346,6 +568,10 @@ export const applyMarketBatch = mutationGeneric({
         expected: v.record(v.string(), v.any()),
         next: v.union(
           v.object({ seasonRating: v.number() }),
+          v.object({
+            performanceRating: v.union(v.number(), v.null()),
+            performanceRatingVersion: v.literal(PLAYER_PERIOD_GRADE_VERSION),
+          }),
           v.object({
             Rating: v.number(),
             averageRating: v.number(),
@@ -379,6 +605,26 @@ export const applyMarketBatch = mutationGeneric({
           next.seasonRating > 100
         )
           throw Error("Invalid NHL season rating");
+      } else if ("performanceRating" in next) {
+        const starts: unknown = expected.ratingAppearances;
+        const grade = next.performanceRating;
+        if (
+          !hasPeriodGrade(next, args.table) ||
+          expected.ratingVersion !== MARKET_RATING_VERSION ||
+          typeof starts !== "number" ||
+          !Number.isSafeInteger(starts) ||
+          starts < 0 ||
+          starts !== Number(expected.GS) ||
+          typeof expected.Rating !== "number" ||
+          !Number.isFinite(expected.Rating) ||
+          (starts === 0
+            ? grade !== null || expected.Rating !== 0
+            : grade === null ||
+              !Number.isFinite(grade) ||
+              grade < 0 ||
+              grade > 100)
+        )
+          throw Error("Invalid positional rating or scope");
       } else {
         validNext({ ...next, ratingVersion: VERSION });
         if (

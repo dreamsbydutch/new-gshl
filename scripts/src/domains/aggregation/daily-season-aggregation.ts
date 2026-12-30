@@ -83,6 +83,7 @@ function writableStats(row: DatabaseRecord): DatabaseRecord {
   return Object.fromEntries(
     Object.entries(row).filter(
       ([field]) =>
+        field === "performanceRating" ||
         ratingKeys.has(field) ||
         (awardFields.includes(field) &&
           (row[field] === null ||

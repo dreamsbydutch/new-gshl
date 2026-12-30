@@ -14,9 +14,8 @@ Scheduled refreshes use the market model in
 used reviewed season snapshots and the ratings-only `applyMarketBatch`
 mutation. It also refreshed archived daily display columns separately.
 Verify that historical player splits and totals use
-`gshl-category-impact-v3-market-v1`, or
-`gshl-category-impact-v3-market-playoff-v1` for rebuilt playoff rows, before
-enabling career refreshes.
+`gshl-category-impact-v3-market-v1` before enabling career refreshes. Position
+grading requires it.
 Career aggregation rejects a mixture of legacy and market units.
 
 The command below is for legacy v3 snapshots only. It cannot publish over

@@ -522,54 +522,30 @@ test("market periods use only recorded starters and restore historical points", 
   );
 });
 
-test("playoff runs sum weekly blocks and leave regular seasons on the 26-week schedule", async () => {
-  const run = async (weekType: string, GS: number) => {
-    const days = [
-      { ...day("a", "w1", "2025-01-01", "t", 2), SOG: 6 },
-      { ...day("b", "w1", "2025-01-02", "t", 1), SOG: 5 },
-      { ...day("c", "w2", "2025-01-08", "t", 3), SOG: 9 },
-      { ...day("bench", "w2", "2025-01-09", "t", 5, "BN"), SOG: 9 },
-    ];
-    const row = { playerId: "p", gshlTeamId: "t", seasonType: weekType, GS };
-    const { scores, careerTotals } = await scoreSeasonImpact({
+test("playoff totals keep the season schedule their position curves were fitted to", async () => {
+  const run = async (weekType: string) => {
+    const row = { playerId: "p", gshlTeamId: "t", seasonType: weekType, GS: 2 };
+    const { scores } = await scoreSeasonImpact({
       season: { _id: "s", categories: ["G", "SOG"] },
       weeks: weeks.map((w) => ({ ...w, weekType })),
-      days,
+      days: [
+        { ...day("a", "w1", "2025-01-01", "t", 2), SOG: 6 },
+        { ...day("b", "w2", "2025-01-08", "t", 3), SOG: 9 },
+      ],
       marketYear: 2026,
       tables: {
-        playerWeekStatLines: [
-          { ...row, _id: "w1", weekId: "w1" },
-          { ...row, _id: "w2", weekId: "w2" },
-        ],
         playerSplitStatLines: [{ ...row, _id: "split" }],
         playerTotalStatLines: [{ ...row, _id: "total" }],
       },
     });
-    assert.equal(careerTotals.size, 1);
-    const week = (id: string) => scores.get("playerWeekStatLines")!.get(id)!;
-    return {
-      weekly: [week("w1").Rating, week("w2").Rating],
-      split: scores.get("playerSplitStatLines")!.get("split")!,
-      total: scores.get("playerTotalStatLines")!.get("total")!,
-    };
+    return [
+      scores.get("playerSplitStatLines")!.get("split")!,
+      scores.get("playerTotalStatLines")!.get("total")!,
+    ];
   };
-  for (const type of ["PO", "LT"]) {
-    const { weekly, split, total } = await run(type, 3);
-    assert.ok(Math.abs(total.Rating - weekly[0]! - weekly[1]!) < 2e-5);
-    assert.equal(total.ratingAppearances, 3);
-    assert.equal(
-      total.ratingVersion,
-      "gshl-category-impact-v3-market-playoff-v1",
-    );
-    assert.deepEqual(split, total);
-    // A season row recorded through the first week excludes the second.
-    assert.equal((await run(type, 2)).total.Rating, weekly[0]);
-  }
-  const season = await run("RS", 3);
-  assert.equal(season.total.ratingVersion, "gshl-category-impact-v3-market-v1");
-  assert.ok(
-    Math.abs(season.total.Rating - season.weekly[0]! - season.weekly[1]!) > 0.1,
-  );
+  const season = await run("RS");
+  assert.equal(season[1]!.ratingVersion, "gshl-category-impact-v3-market-v1");
+  for (const type of ["PO", "LT"]) assert.deepEqual(await run(type), season);
 });
 
 test("market days, weeks, splits and totals agree on aliases and counted workload", async () => {

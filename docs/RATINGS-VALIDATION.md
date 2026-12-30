@@ -255,8 +255,9 @@ defense gaps at 4.27 and 3.78.
 ## Playoff run anchor
 
 The full-season scale left 94% of player playoff totals between 45 and 55,
-with a best grade of 67.33. Playoff totals and splits now add the
-contribution of each counted week and use their own logistic anchor.
+with a best grade of 67.33. Position grades now replace it on every played row.
+The fallback for rows without one adds the contribution of each counted week
+and uses its own logistic anchor.
 
 Sum the stored market-v1 weekly contributions over PO weeks for each player
 in the seasons ending 2015–2026. This gives 2,058 played totals over one to
