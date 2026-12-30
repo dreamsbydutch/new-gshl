@@ -1,4 +1,8 @@
 import type { DatabaseWriter } from "../_generated/server";
+import {
+  gshlPerformanceRating,
+  PLAYER_DAY_GRADE_VERSION,
+} from "../../src/lib/utils/domain/gshl-performance-rating";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   performanceNumber,
@@ -41,6 +45,9 @@ export type PlayerDaySource = "playerDayStatLines" | "playerDayHighlights";
 export function playerDayScores(
   row: Record<string, unknown>,
 ): Record<string, number> {
+  if (row.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION) {
+    row = { ...row, Rating: gshlPerformanceRating(row, "playerDayStatLines") };
+  }
   return Object.fromEntries(
     performanceStats("playerDay")
       .filter((stat) =>
