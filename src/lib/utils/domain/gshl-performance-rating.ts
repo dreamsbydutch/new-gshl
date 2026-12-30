@@ -124,14 +124,14 @@ function regularSeasonImpact(
   const regularSeasonGames = (2 * played) / clubs;
   const calendar = value * (full / played);
   if (position === "G") {
-    // One fantasy goalie slot compresses the NHL starter's volume edge most
-    // around 32 starts. No credit for a short stint or replacement play.
-    const allowance = Math.max(
-      0,
-      Math.min(5 * (starts - 18), 2.5 * (60 - starts)),
-    );
+    // One fantasy goalie slot compresses the NHL starter's volume edge. Credit
+    // builds from 18 starts and holds from 28, so extra starts never lower a
+    // grade. No credit for a short stint or replacement play.
+    const allowance = Math.max(0, Math.min(5 * (starts - 18), 50));
     return calendar + Math.min(allowance, 1.5 * Math.max(0, value));
   }
+  // Lineup limits explain missed value, not negative play.
+  if (value <= 0) return calendar;
   // Restrict the correction for sparse samples and taper to the calendar
   // alone at a full workload. Compact records can omit the position.
   const weight = position === "F" ? 0.25 : position === "D" ? 0.15 : 0;
