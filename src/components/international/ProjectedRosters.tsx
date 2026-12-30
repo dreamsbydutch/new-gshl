@@ -23,6 +23,15 @@ function Player({
     >
       <span className="text-xs font-semibold text-slate-950 [overflow-wrap:anywhere] sm:text-sm">
         {p.playerName}
+        {p.estimatedCountry && (
+          <sup
+            className="ml-0.5 text-slate-600"
+            title="Country estimated from birthplace"
+            aria-label="Country estimated from birthplace"
+          >
+            †
+          </sup>
+        )}
         {p.adjusted && (
           <span className="text-amber-700" aria-label="Adjusted position">
             {" "}
@@ -38,22 +47,39 @@ function Player({
             : p.positions.join("/") || p.position}
         </span>
         <span className="font-bold tabular-nums text-sky-800">
-          {formatNhlWar(p.rating, 4)}
+          {formatNhlWar(p.rating, 2)}
         </span>
       </span>
     </PlayerProfileTrigger>
   );
 }
 export function ProjectedRosters() {
-  const { isLoading, stale, rosters, country, countries, select } =
-    useInternationalRosters();
+  const {
+    isLoading,
+    stale,
+    error,
+    retry,
+    rosters,
+    country,
+    countries,
+    select,
+    includeEstimates,
+    setIncludeEstimates,
+  } = useInternationalRosters();
+  if (error)
+    return (
+      <div role="alert">
+        {error}{" "}
+        <button className="underline" onClick={retry}>
+          Retry NHL projections
+        </button>
+      </div>
+    );
   if (isLoading)
     return <p role="status">Loading active NHL players and talent ratings…</p>;
   if (stale)
     return (
-      <p role="alert">
-        Current NHL talent ratings are unavailable for this season.
-      </p>
+      <p role="alert">Projected NHL WAR is unavailable for this season.</p>
     );
   if (!country)
     return <p>No rated NHL players with country data are available.</p>;
@@ -63,15 +89,26 @@ export function ProjectedRosters() {
         <div className="max-w-2xl">
           <h2 className="text-xl font-bold">{country} projected rosters</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Ranked by current NHL talent (WAR/60) within each position group. A
-            takes the top 12 forwards, 6 defenders and 3 goalies. B takes the
-            next 21 in the same split.
+            GSHL projected NHL WAR selects the top 24 forwards, 12 defenders and
+            6 goalies. A takes the strongest lineup while preserving centres for
+            B. Extra centres play wing, with left shots preferred on the left
+            and right shots on the right.
           </p>
           <p className="mt-2 text-xs text-slate-600">
-            Birth country approximates eligibility. Shooting hand estimates
-            defence side when unlisted. * indicates a fill-in outside the listed
-            position or preferred side.
+            Players are grouped by the national team they represented. † marks a
+            birthplace estimate when no national team is on file. Shooting hand
+            estimates defence side when unlisted. * marks a fill-in or off-side
+            assignment.
           </p>
+          <label className="mt-3 flex items-center gap-2 text-sm font-medium">
+            <input
+              type="checkbox"
+              className="size-4"
+              checked={includeEstimates}
+              onChange={(e) => setIncludeEstimates(e.target.checked)}
+            />
+            Include birthplace estimates
+          </label>
         </div>
         <label className="text-xs font-semibold text-slate-600">
           Country
