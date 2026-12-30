@@ -63,6 +63,7 @@ export function buildDraftHistoryPicks(input: {
   players: { id: string; name: string; position: string }[];
   outcomes?: Map<string, DraftHistoryPick["outcome"]>;
   seasonDays?: number | null;
+  pickRatings?: ReadonlyMap<string, number>;
   signingValues?: Map<string, SigningValue>;
 }): DraftHistoryPick[] {
   const percentage = (days: number | null, denominator?: number | null) =>
@@ -129,6 +130,10 @@ export function buildDraftHistoryPicks(input: {
           ? null
           : (signingValue?.expectedRating ?? null),
         signingValue: categoryImpact ? null : (signingValue?.value ?? null),
+        pickRating:
+          pick.isSigning || !pick.playerId
+            ? null
+            : (input.pickRatings?.get(pick.id) ?? null),
         teamRating: draftNumber(split?.rating),
         overallRating,
         ...(ratingVersion ? { ratingVersion } : {}),

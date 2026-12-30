@@ -1,4 +1,13 @@
-﻿/**
+﻿import {
+  rankBalance,
+  percentile,
+} from "../../../../src/lib/utils/domain/draft-merit";
+export {
+  percentile,
+  draftMerit,
+  type DraftContribution,
+} from "../../../../src/lib/utils/domain/draft-merit";
+/**
  * Team grades for publication and validation. Inputs are completed regular
  * seasons or season-to-date snapshots with a common cutoff across all teams.
  * Keep the underlying impact, standings, and published awards intact.
@@ -146,69 +155,8 @@ export function enteringPowerIndex(
   return 50 + 25 * (p * openingZ + (1 - p) * (0.95 * form + 0.05 * categoryZ));
 }
 
-function rankBalance(values: readonly number[], value: number) {
-  if (
-    !values.length ||
-    !Number.isFinite(value) ||
-    values.some((v) => !Number.isFinite(v))
-  )
-    throw Error("Expected finite observations");
-  return values.reduce((s, v) => s + Math.sign(value - v), 0);
-}
-
-export function percentile(values: readonly number[], value: number) {
-  return 50 + (50 * rankBalance(values, value)) / values.length;
-}
-
 const average = (a: readonly number[]) =>
   a.reduce((s, v) => s + v, 0) / a.length;
-
-export type DraftContribution = {
-  pick: number;
-  total: number;
-  retained: number;
-};
-
-/** Compare a selection with other nearby non-keeper picks in its own draft.
- * Include known unused picks at zero. Missing or disputed identities should
- * be resolved or excluded explicitly before calling this function. */
-export function draftMerit(
-  picks: readonly DraftContribution[],
-  teamCount: number,
-) {
-  if (
-    !Number.isInteger(teamCount) ||
-    teamCount < 2 ||
-    picks.some(
-      (p) =>
-        !Number.isInteger(p.pick) ||
-        p.pick < 1 ||
-        !Number.isFinite(p.total) ||
-        !Number.isFinite(p.retained),
-    ) ||
-    new Set(picks.map((t) => t.pick)).size !== picks.length
-  )
-    throw Error("Invalid draft pool");
-  const sorted = [...picks].sort((a, b) => a.pick - b.pick);
-  const retained = sorted.map((p) => p.retained),
-    total = sorted.map((p) => p.total);
-  const surplus = sorted.map((p, i) => {
-    const peers = sorted
-      .slice(Math.max(0, i - teamCount), i + teamCount + 1)
-      .filter((t) => t !== p);
-    return (
-      p.total - (peers.length ? average(peers.map((t) => t.total)) : p.total)
-    );
-  });
-  return new Map(
-    sorted.map((p, i) => [
-      p.pick,
-      0.5 * percentile(surplus, surplus[i]!) +
-        0.3 * percentile(retained, p.retained) +
-        0.2 * percentile(total, p.total),
-    ]),
-  );
-}
 
 export const standingsWeights = { hart: 0.15, GMOY: 0.1 } as const;
 export type AwardEvidence = {

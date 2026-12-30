@@ -1,10 +1,10 @@
+import { scoreDraftPicks } from "../../../../src/lib/utils/domain/draft-merit";
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
 import { seasonCategoryKey } from "../../runtime/season-category";
 import { impactDate, impactId } from "./uniform-impact";
 import { frozenTeamWeekScorer, teamSeasonGrade } from "./team-period-grades";
 import {
   teamAwardCandidates,
-  draftMerit,
   percentile,
   standingsWeights,
 } from "./team-rating-study";
@@ -105,46 +105,9 @@ export function draftScores(
   opening: Map<string, Set<string>>,
   count: number,
 ) {
-  const slots = new Map<number, Row[]>();
-  for (const p of picks) {
-    if (
-      [true, "true", 1, "1"].includes(p.isSigning as string) ||
-      !p.playerId ||
-      !(Number(p.pick) > 0)
-    )
-      continue;
-    const n = Number(p.pick);
-    slots.set(n, [...(slots.get(n) ?? []), p]);
-  }
-  const players = new Map(
-    totals
-      .filter((t) => t.seasonType === "RS")
-      .map((t) => [t.playerId, number(t, "Rating")]),
-  );
-  const retained = new Map(
-    splits
-      .filter((t) => t.seasonType === "RS")
-      .map((t) => [team(t) + "|" + t.playerId, number(t, "Rating")]),
-  );
-  const valid = [...slots].flatMap(([pick, rows]) => {
-    const resolved =
-      rows.length === 1
-        ? rows
-        : rows.filter((r) => opening.get(team(r))?.has(String(r.playerId)));
-    if (resolved.length !== 1) return [];
-    const r = resolved[0]!;
-    return [
-      {
-        id: team(r),
-        pick,
-        total: players.get(r.playerId) ?? 0,
-        retained: retained.get(team(r) + "|" + r.playerId) ?? 0,
-      },
-    ];
-  });
-  const merit = draftMerit(valid, count);
+  const valid = scoreDraftPicks(picks, totals, splits, opening, count);
   return (id: string) =>
-    valid.filter((p) => p.id === id).map((p) => merit.get(p.pick)!);
+    valid.filter((p) => p.teamId === id).map((p) => p.merit);
 }
 export type TeamInputs = {
   year: number;

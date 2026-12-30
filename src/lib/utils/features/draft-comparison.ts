@@ -228,7 +228,13 @@ export function draftStandings(
     const valid = standings.filter(
       (entry) => Number.isInteger(entry.rank) && entry.rank >= 1,
     );
-    if (valid.length < 2) continue;
+    // Each team gets one result per draft. A duplicated result must not
+    // count as an extra opponent or qualify an owner a year early.
+    if (
+      valid.length < 2 ||
+      new Set(valid.map((t) => t.teamId)).size !== valid.length
+    )
+      continue;
     const distribution = ratingDistribution(valid);
     for (const { teamId, rank, rating } of valid) {
       const team = byTeam.get(teamId);
@@ -303,7 +309,7 @@ export function draftStandings(
         components,
         rawScore,
         beaten: Math.round(components.beaten * 10) / 10,
-        score: Math.round(adjusted * 10) / 10,
+        score: adjusted,
       };
     },
   ).sort(
@@ -316,7 +322,7 @@ export function draftStandings(
   let lastRank = 0;
   return rows.map((row, index) => {
     if (!row.qualified) return { ...row, rank: null };
-    if (index === 0 || row.score !== rows[index - 1]!.score) {
+    if (index === 0 || Math.abs(row.score - rows[lastRank - 1]!.score) > 1e-9) {
       lastRank = index + 1;
     }
     return { ...row, rank: lastRank };

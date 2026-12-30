@@ -868,7 +868,7 @@ weights solely to make a familiar leaderboard.
 
 ## Draft expectations and Calder
 
-Draft slot expectations use the historical regular-season quality curve in
+Legacy draft slot expectations use the historical regular-season quality curve in
 `RankingEngine/config.js` (`draftSlot`). The browser calibration JSON is generated
 by `node tools/sync-draft-slot.mjs`; `--check` verifies it without writing.
 Browser/runtime parity is exercised by the draft-slot-curve tests.
@@ -879,7 +879,24 @@ It is a fixed retrospective benchmark fitted to eight recorded drafts, rather
 than a scale stretched between each season's strongest and weakest selections.
 See [the research](product/draft-slot-quality-curve.md) for coverage and validation.
 
-The published Calder rating averages draft merit across each team?s eligible picks. Each selection combines the percentile of its surplus against nearby slots (50%), production retained by the drafting team (30%) and total regular-season contribution (20%). Signings are excluded. Known unused picks contribute zero raw production. A contested pick needs a unique opening-roster match. The draft board and trade evaluator retain their separate projections.
+The published Calder rating averages the team's eligible pick ratings.
+Each selection combines the percentile of its surplus over slot expectations
+(50%), production retained by the drafting team (30%) and total regular-season
+contribution (20%). All three use signed category impact. Signings are excluded.
+Known unused picks contribute zero raw production. A contested pick needs a
+unique opening-roster match. The draft history shows individual ratings only
+when their mean agrees with the published team rating.
+
+For each eligible pick, average total impact over the pick and up to one
+league round of eligible selections on either side. Pool adjacent increases
+using isotonic regression so later picks never face a higher expectation.
+The benchmark describes a draft after observing its outcomes. In a replay
+of the 12 completed seasons ending in 2015–2026, omitting each selection's
+impact from all windows when predicting it, mean season RMSE fell from
+28.98 to 28.84 impact units. The same drafts informed model selection.
+
+Career rankings use the unrounded adjusted score. The table rounds scores
+for display. Duplicate team results invalidate that draft for comparisons.
 
 Recalculating Calder scores/ranks does not rewrite recorded award recipients.
 When award reassignment is requested, the focused
@@ -1859,7 +1876,7 @@ recent appearances retain no grade or rank and receive the minimum.
 
 ## Contract-era draft and trade points
 
-The Draft Hub, trade evaluator and Calder replay share the curve in
+The Draft Hub and trade evaluator share the forecast curve in
 `scripts/src/runtime/draft-pick-values.ts`. The December 2026 calibration uses
 879 open picks in the five completed drafts from 2021-22 through 2025-26.
 Twenty-five points represent one NHL season grade above the replacement

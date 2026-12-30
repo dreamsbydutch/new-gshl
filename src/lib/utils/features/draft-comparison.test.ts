@@ -599,3 +599,39 @@ void test("edge cases reject non-finite ratings, invalid ranks, and empty season
     [],
   );
 });
+
+void test("career ranks use full precision and reject duplicate results", () => {
+  const teams = ["a", "b", "c", "d"].map((id) => ({
+    id,
+    ownerId: id,
+    ownerFirstName: id,
+    ownerLastName: null,
+    name: null,
+  }));
+  const seasons = Array.from({ length: 6 }, (_, i) => ({
+    complete: true,
+    standings: teams.map(({ id }, j) => ({
+      teamId: id,
+      rank: j < 2 ? ((i + j) % 2) + 1 : j + 1,
+      rating:
+        (j < 2 ? 80 - 10 * ((i + j) % 2) : 60 - 10 * j) + (j === 1 ? 0.01 : 0),
+    })),
+  }));
+  const rows = draftStandings(seasons, teams);
+  assert.equal(rows[0]!.score.toFixed(1), rows[1]!.score.toFixed(1));
+  assert.deepEqual(
+    rows.slice(0, 2).map((r) => [r.id, r.rank]),
+    [
+      ["b", 1],
+      ["a", 2],
+    ],
+  );
+  const standings = seasons[0]!.standings;
+  assert.deepEqual(
+    draftStandings(
+      [{ complete: true, standings: [...standings, standings[0]!] }],
+      teams,
+    ),
+    [],
+  );
+});

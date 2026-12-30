@@ -210,7 +210,10 @@ export function TeamDraftPickHistory({
                   Roster status
                 </th>
                 <th scope="col" data-stat-group="rating" className="px-2 py-2">
-                  Rating
+                  Player rating
+                </th>
+                <th scope="col" data-stat-group="rating" className="px-2 py-2">
+                  Pick rating
                 </th>
                 <th scope="col" data-stat-group="usage" className="px-2 py-2">
                   Team usage
@@ -272,6 +275,12 @@ export function TeamDraftPickHistory({
                           : pick.overallRating,
                       )}
                     </td>
+                    <td
+                      data-stat-group="rating"
+                      className="px-2 py-1.5 font-semibold"
+                    >
+                      {formatRating(pick.pickRating)}
+                    </td>
                     <td data-stat-group="usage" className="px-2 py-1.5">
                       <RosterDays
                         days={pick.days}
@@ -293,6 +302,13 @@ export function TeamDraftPickHistory({
             </tbody>
           </table>
         </TableViewport>
+        {report.selections.some((pick) => pick.pickRating != null) && (
+          <p className="text-xs leading-5 text-slate-600">
+            Pick ratings weigh value above the draft slot (50%), production for
+            the drafting team (30%) and total regular-season production (20%).
+            Their average is the team&apos;s Calder rating.
+          </p>
+        )}
         {report.statsLoading && (
           <p role="status" className="text-xs text-slate-500">
             Loading season stats…

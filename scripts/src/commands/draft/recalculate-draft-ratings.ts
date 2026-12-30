@@ -11,6 +11,7 @@ import {
   planCalderBackfill,
   type CalderPatch,
 } from "../../domains/ranking/calder-backfill";
+import { scoreDraftPicks } from "../../../../src/lib/utils/domain/draft-merit";
 import { buildDraftHistoryPicks } from "../../../../src/lib/utils/features/draft-history";
 
 const help = `Recalculate historical draft benchmarks and Calder ratings (production).
@@ -127,14 +128,22 @@ async function main() {
       days: row.days as number | string | null,
       position: String(row.posGroup),
     });
+    const scores = scoreDraftPicks(
+      draft,
+      totals,
+      splits,
+      roster,
+      teams.filter((t) => t.seasonType === "RS").length,
+    );
     const results = buildDraftHistoryPicks({
+      pickRatings: new Map(scores.map((p) => [p.pickId, p.merit])),
       picks: draft.map((pick) => ({
         id: String(pick.id),
         teamId: String(pick.gshlTeamId),
         playerId: pick.playerId ? String(pick.playerId) : null,
         pick: pick.pick as number | string | null,
         round: pick.round as number | string,
-        isSigning: pick.isSigning === true || pick.isSigning === "true",
+        isSigning: [true, "true", 1, "1"].includes(pick.isSigning as string),
       })),
       teamIds: [...new Set(draft.map((pick) => String(pick.gshlTeamId)))],
       totals: totals.filter((row) => row.seasonType === "RS").map(performance),
@@ -146,6 +155,7 @@ async function main() {
         playerId,
         pick,
         signing,
+        pickRating,
         overallRating,
         ratingVersion,
         expectedRating,
@@ -155,6 +165,7 @@ async function main() {
         playerId,
         pick,
         signing,
+        pickRating,
         overallRating,
         ratingVersion,
         expectedRating,

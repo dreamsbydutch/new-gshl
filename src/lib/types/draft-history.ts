@@ -32,6 +32,7 @@ export interface DraftHistoryPick {
   salary: number | null;
   salaryExpectedRating: number | null;
   signingValue: number | null;
+  pickRating?: number | null;
   teamRating: number | null;
   overallRating: number | null;
   ratingVersion?: string;
