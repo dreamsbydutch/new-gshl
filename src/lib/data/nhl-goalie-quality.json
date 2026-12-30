@@ -1,0 +1,119 @@
+{
+  "version": "nhl-goalie-quality-v1",
+  "priorMinutes": 3857,
+  "current": {
+    "seasonStartYear": 2026,
+    "reservePer60": 0.12072193516847736,
+    "G": 0.9651258695994736
+  },
+  "seasons": [
+    {
+      "seasonStartYear": 2008,
+      "savingPer60": 0.5207407379234947,
+      "reservePer60": 0.5207407379234947,
+      "G": 1.0
+    },
+    {
+      "seasonStartYear": 2009,
+      "savingPer60": 0.03638389853105161,
+      "reservePer60": 0.03638389853105161,
+      "G": 1.0
+    },
+    {
+      "seasonStartYear": 2010,
+      "savingPer60": 0.20574909357562765,
+      "reservePer60": 0.20574909357562765,
+      "G": 1.0
+    },
+    {
+      "seasonStartYear": 2011,
+      "savingPer60": 0.2500916084678941,
+      "reservePer60": 0.16591351199116822,
+      "G": 0.8676790556329232
+    },
+    {
+      "seasonStartYear": 2012,
+      "savingPer60": 0.47681148607795687,
+      "reservePer60": 0.07504642085239915,
+      "G": 0.8571514893235057
+    },
+    {
+      "seasonStartYear": 2013,
+      "savingPer60": 0.2543321675831246,
+      "reservePer60": 0.022153141812207573,
+      "G": 0.8780811166537142
+    },
+    {
+      "seasonStartYear": 2014,
+      "savingPer60": 0.4408324970021892,
+      "reservePer60": 0.03986573892747093,
+      "G": 0.8988734190997048
+    },
+    {
+      "seasonStartYear": 2015,
+      "savingPer60": 0.23668797384902326,
+      "reservePer60": -0.011130818961344623,
+      "G": 0.8919293690409459
+    },
+    {
+      "seasonStartYear": 2016,
+      "savingPer60": 0.6455924449721406,
+      "reservePer60": 0.012923949286066837,
+      "G": 0.9229561122489458
+    },
+    {
+      "seasonStartYear": 2017,
+      "savingPer60": 0.28132982020672553,
+      "reservePer60": 0.02965410556670814,
+      "G": 0.8900573843555213
+    },
+    {
+      "seasonStartYear": 2018,
+      "savingPer60": 0.5851114162149068,
+      "reservePer60": 0.1604848373040144,
+      "G": 0.9073367869650572
+    },
+    {
+      "seasonStartYear": 2019,
+      "savingPer60": 0.1944327600767269,
+      "reservePer60": 0.2953823295049216,
+      "G": 0.9272270573988783
+    },
+    {
+      "seasonStartYear": 2020,
+      "savingPer60": 0.2952096361991127,
+      "reservePer60": 0.25352751793444994,
+      "G": 0.9335535627026537
+    },
+    {
+      "seasonStartYear": 2021,
+      "savingPer60": 0.5306778824127905,
+      "reservePer60": 0.1786607982488502,
+      "G": 0.9392404164765485
+    },
+    {
+      "seasonStartYear": 2022,
+      "savingPer60": 0.06088495524324417,
+      "reservePer60": 0.14369904814731926,
+      "G": 0.9541791050262028
+    },
+    {
+      "seasonStartYear": 2023,
+      "savingPer60": 0.2982625977845636,
+      "reservePer60": 0.1399657503197224,
+      "G": 0.9560398859072711
+    },
+    {
+      "seasonStartYear": 2024,
+      "savingPer60": 0.3931845387486043,
+      "reservePer60": 0.14369536470891134,
+      "G": 0.9581020711922109
+    },
+    {
+      "seasonStartYear": 2025,
+      "savingPer60": 0.21214783725465391,
+      "reservePer60": 0.15660896815192876,
+      "G": 0.9678416368779322
+    }
+  ]
+}

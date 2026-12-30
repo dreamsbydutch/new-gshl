@@ -6,6 +6,7 @@ import {
   currentRecordedWar,
   recordedContractSeasons,
   recordedNhlWarGoals,
+  recordedSeasonWarGoals,
   recordedWarRow,
 } from "./nhl-recorded-war";
 import { nhlWar, NHL_GOALS_PER_WIN } from "./nhl-war";
@@ -18,7 +19,7 @@ function rows(file: string) {
     .map((line) => line.split(","));
 }
 
-void test("80% recorded WAR matches every archived season and the replay leaderboards", () => {
+void test("WAR 2.2 matches every archived season and the replay leaderboards", () => {
   const seasons = new Map<
     number,
     { id: number; position: string; war: number }[]
@@ -33,14 +34,10 @@ void test("80% recorded WAR matches every archived season and the replay leaderb
     const hours = Number(cells.at(-14)),
       original = Number(cells.at(-13)),
       full = Number(cells.at(-2));
-    const row = Object.freeze({
-      seasonStartYear: year - 1,
-      position,
-      minutes: hours * 60,
-      qualification: "ranked",
-      goalsAboveReplacement: original * NHL_GOALS_PER_WIN,
-    });
-    const war = nhlWar(recordedWarRow(row).goalsAboveReplacement)!;
+    const goals = original * NHL_GOALS_PER_WIN;
+    const war = nhlWar(
+      recordedNhlWarGoals(year - 1, position, hours * 60, goals),
+    )!;
     assert.ok(Math.abs(war - (0.2 * original + 0.8 * full)) < 2e-8, String(id));
     const group = seasons.get(year) ?? [];
     group.push({ id, position, war });
@@ -60,6 +57,74 @@ void test("80% recorded WAR matches every archived season and the replay leaderb
     );
     assert.ok(Math.abs(goalies(ranked.length)[0]!.war - Number(peak)) < 2e-8);
   }
+});
+
+void test("goalie quality puts full-time roles on one scale without changing skaters", () => {
+  const sizes = { F: 12 * 32, D: 6 * 32, G: 32 };
+  const seasons = new Map<
+    string,
+    { position: string; hours: number; war: number }[]
+  >();
+  for (const cells of rows("seasons")) {
+    if (Number(cells[0]) < 2012) continue; // Warmup seasons.
+    const position = cells.at(-15)!;
+    const minutes = Number(cells.at(-14)) * 60;
+    const row = Object.freeze({
+      seasonStartYear: Number(cells[0]) - 1,
+      position,
+      minutes,
+      qualification: "ranked",
+      goalsAboveReplacement: Number(cells.at(-13)) * NHL_GOALS_PER_WIN,
+    });
+    const goals = recordedWarRow(row).goalsAboveReplacement;
+    if (position !== "G")
+      assert.equal(
+        goals,
+        recordedNhlWarGoals(
+          row.seasonStartYear,
+          position,
+          minutes,
+          row.goalsAboveReplacement,
+        ),
+      );
+    const season = seasons.get(cells[0]!) ?? [];
+    season.push({ position, hours: minutes / 60, war: nhlWar(goals)! });
+    seasons.set(cells[0]!, season);
+  }
+  const spread = (position: keyof typeof sizes) => {
+    const values = [...seasons.values()].flatMap((season) =>
+      season
+        .filter((r) => r.position === position)
+        .sort((a, b) => b.hours - a.hours)
+        .slice(0, sizes[position])
+        .map((r) => r.war),
+    );
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    return Math.sqrt(
+      values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length,
+    );
+  };
+  for (const position of ["F", "D"] as const) {
+    const ratio = spread("G") / spread(position);
+    assert.ok(ratio > 0.9 && ratio < 1.1, `G/${position} ${ratio}`);
+  }
+});
+
+void test("goalie quality rewards better play and discounts short samples", () => {
+  const score = (minutes: number, gar: number) =>
+    recordedSeasonWarGoals(2024, "G", minutes, gar)!;
+  const average = (minutes: number) => score(minutes, (0.3933 * minutes) / 60);
+  assert.ok(score(3000, 40) > score(3000, 30));
+  assert.ok(average(3600) > average(1200) && average(1200) > 0);
+  // Ten goals above average earn more credit over a full season than a cameo.
+  const credit = (minutes: number) =>
+    score(minutes, (0.3933 * minutes) / 60 + 10) - average(minutes);
+  assert.ok(credit(3600) > 2 * credit(600));
+  assert.equal(recordedSeasonWarGoals(2024, "G", 3000, null), null);
+  assert.equal(recordedSeasonWarGoals(2024, "G", 0, 0), 0);
+  assert.equal(recordedSeasonWarGoals(2007, "G", 3000, 10), 10);
+  assert.equal(recordedSeasonWarGoals(2026, "G", 3000, 10), 10);
+  assert.ok(recordedSeasonWarGoals(2026, "G", 3000, 10, 0.3)! < 10);
 });
 
 void test("current, unsupported, missing and unqualified observations keep their source values", () => {
@@ -93,17 +158,19 @@ void test("current player and contract WAR use one live baseline without alterin
   for (const [i, row] of players.entries()) {
     const raw = snapshot.rows[i]!.goalsAboveReplacement;
     const hours = row.position === "G" ? row.minutes / 60 : 0;
+    const reliability = row.minutes / (row.minutes + 3857);
     const expected =
-      0.2 * raw +
-      0.8 *
-        factors[row.position] *
-        (raw + (0.12072193516847736 - snapshot.goalieSavingPer60) * hours);
+      row.position === "G"
+        ? factors.G *
+          ((raw - snapshot.goalieSavingPer60 * hours) * reliability +
+            0.12072193516847736 * hours)
+        : 0.2 * raw + 0.8 * factors[row.position] * raw;
     assert.ok(Math.abs(row.goalsAboveReplacement! - expected) < 1e-10);
     assert.ok(
       Math.abs(
         updated[i]!.goalsAboveReplacement! -
           expected +
-          0.08 * factors.G * hours,
+          0.1 * factors.G * hours * reliability,
       ) < 1e-10,
     );
   }

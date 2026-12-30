@@ -72,7 +72,7 @@ export function NhlRosterTalentRankings({
         ) : (
           <p className="mb-3 text-xs text-muted-foreground">
             {basis === "historical"
-              ? "Recorded WAR uses the 80% WAR 2.2 adjustment for 2008-09 through 2026-27."
+              ? "Recorded WAR uses WAR 2.2 for skaters and quality of play for goalies, 2008-09 through 2026-27."
               : "This view retains its original season-specific replacement reference."}
           </p>
         )}
