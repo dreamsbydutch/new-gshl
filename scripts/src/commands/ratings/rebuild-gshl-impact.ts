@@ -3,7 +3,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
-import { isTeamDayImpactVersion } from "../../../../src/lib/utils/domain/gshl-performance-rating";
+import {
+  isMarketImpactVersion,
+  isTeamDayImpactVersion,
+} from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import type { DatabaseRecord } from "../../integrations/data/records";
 import {
   careerImpactKey,
@@ -12,7 +15,6 @@ import {
   impactId,
   impactRowKey,
   IMPACT_TABLES,
-  MARKET_VERSION,
   scoreSeasonImpact,
   UNIFORM_IMPACT_VERSION,
   type ImpactFields,
@@ -427,7 +429,7 @@ async function runPlan(
         if (
           ratingVersion !== UNIFORM_IMPACT_VERSION ||
           (mode === "apply" &&
-            (expected.ratingVersion === MARKET_VERSION ||
+            (isMarketImpactVersion(expected.ratingVersion) ||
               isTeamDayImpactVersion(expected.ratingVersion)))
         )
           throw Error("Legacy rebuild cannot publish over market ratings");

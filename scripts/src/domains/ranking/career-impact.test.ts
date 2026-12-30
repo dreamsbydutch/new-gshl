@@ -36,6 +36,26 @@ test("career sums signed published ticks and source starts, then computes averag
   assert.deepEqual(sumPublishedCareerImpact([]), impactFields(0, 0));
 });
 
+test("playoff careers add both market versions but never legacy units", () => {
+  const market = { ratingVersion: "gshl-category-impact-v3-market-v1" };
+  const playoff = {
+    ratingVersion: "gshl-category-impact-v3-market-playoff-v1",
+  };
+  for (const rows of [
+    [period("a", 2, 2, market), period("b", 3, 3, playoff)],
+    [period("a", 3, 3, playoff), period("b", 2, 2, market)],
+  ])
+    assert.deepEqual(sumPublishedCareerImpact(rows), {
+      ...impactFields(5, 5),
+      ...market,
+    });
+  assert.throws(
+    () =>
+      sumPublishedCareerImpact([period("a", 2, 2), period("b", 3, 3, playoff)]),
+    /Mixed/,
+  );
+});
+
 test("current quantized period equals its published/reloaded historical contribution", () => {
   const current = period("a", 1.23456789, 7);
   const stored = JSON.parse(JSON.stringify(current));

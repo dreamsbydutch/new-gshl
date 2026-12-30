@@ -171,7 +171,9 @@ Keep actual wins and losses in the matchup and standings records.
 
 Days and weeks score observed workloads against the distribution of matchup
 margins. Weeks pool counted starts and goalie workload before scoring. Player
-seasons spread production over a 26-week reference schedule. Team seasons
+regular seasons spread production over a 26-week reference schedule. Player
+playoff totals and splits (PO and LT) score each counted week as its own
+block and add the signed weekly contributions. Team seasons
 combine weekly contributions and aggregate production. Unplayed GSHL lines
 are unrated. Team grades use the frozen period-specific curves above.
 The signed contribution remains separate from the displayed grade.
@@ -238,8 +240,16 @@ then uses counted starts to account for lineup constraints. A trade, injury
 or benching still limits earned value. No NHL player grade or bench stats
 enter the calculation. Compact facts without position or workload use only
 the calendar adjustment. Replacement stays at 50 and the signed impact used
-in career aggregation is unchanged. Playoffs and other periods retain their
-existing scales.
+in career aggregation is unchanged. Other periods retain their existing scales.
+
+Playoff player totals and splits are stored as
+`gshl-category-impact-v3-market-playoff-v1`. They earn a 90 at 29 hundredths
+of an expected win instead of the full-season 183.82, with replacement at 50
+and no calendar or workload adjustment. The anchor is
+[frozen from historical runs](RATINGS-VALIDATION.md#playoff-run-anchor).
+A deeper run can earn more because it adds more counted weeks. Playoff rows
+still stored as market-v1 keep the full-season scale until they are rebuilt.
+Both versions use the same signed units, so careers can add them together.
 
 NHL season grades for 2013, 2020 and 2021 use weekly rates from the shortened
 schedule (48, 70 and 56 of 82 games) and then report 26-week-equivalent impact.

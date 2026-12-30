@@ -3,8 +3,10 @@ import { requireServerSecret } from "./lib/auth";
 import { mutation } from "./_generated/server";
 import {
   MARKET_RATING_VERSION,
+  PLAYOFF_RATING_VERSION,
   gshlPerformanceRating,
   isGshlRatingPeriod,
+  isPlayoffSeasonType,
 } from "../src/lib/utils/domain/gshl-performance-rating";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
@@ -347,7 +349,10 @@ export const applyMarketBatch = mutationGeneric({
             Rating: v.number(),
             averageRating: v.number(),
             ratingAppearances: v.number(),
-            ratingVersion: v.literal(MARKET_RATING_VERSION),
+            ratingVersion: v.union(
+              v.literal(MARKET_RATING_VERSION),
+              v.literal(PLAYOFF_RATING_VERSION),
+            ),
           }),
         ),
       }),
@@ -376,6 +381,15 @@ export const applyMarketBatch = mutationGeneric({
       } else {
         validNext({ ...next, ratingVersion: VERSION });
         if (
+          next.ratingVersion === PLAYOFF_RATING_VERSION &&
+          ((args.table !== "playerSplitStatLines" &&
+            args.table !== "playerTotalStatLines") ||
+            !isPlayoffSeasonType(expected.seasonType))
+        )
+          throw Error(
+            "Playoff ratings require a playoff player total or split",
+          );
+        if (
           (!next.ratingAppearances &&
             (next.Rating !== 0 || next.averageRating !== 0)) ||
           (next.ratingAppearances &&
@@ -395,7 +409,7 @@ export const applyMarketBatch = mutationGeneric({
             await yearFor(expected),
           );
           patch.performanceValue = next.ratingAppearances ? next.Rating : null;
-          patch.performanceRatingVersion = MARKET_RATING_VERSION;
+          patch.performanceRatingVersion = next.ratingVersion;
         }
       }
       const normalized: unknown = ctx.db.normalizeId(args.table as never, id);

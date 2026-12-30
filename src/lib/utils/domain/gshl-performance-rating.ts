@@ -4,6 +4,20 @@ import teamDayReference from "./team-day-rating-reference.json";
 export const GSHL_PERFORMANCE_RATING_VERSION = reference.version;
 export type GshlRatingPeriod = keyof typeof reference.periods;
 export const MARKET_RATING_VERSION = "gshl-category-impact-v3-market-v1";
+// Playoff player totals and splits sum weekly blocks. The units still match
+// market-v1, so careers can add both, but the grades need their own anchor.
+export const PLAYOFF_RATING_VERSION =
+  "gshl-category-impact-v3-market-playoff-v1";
+export function isMarketImpactVersion(
+  version: unknown,
+): version is typeof MARKET_RATING_VERSION | typeof PLAYOFF_RATING_VERSION {
+  return (
+    version === MARKET_RATING_VERSION || version === PLAYOFF_RATING_VERSION
+  );
+}
+export function isPlayoffSeasonType(seasonType: unknown): boolean {
+  return seasonType === "PO" || seasonType === "LT";
+}
 // Frozen regular-season impact medians and interquartile ranges, with each
 // completed season weighted equally within its league format. Keep the format
 // in the source version so compact records need no date or live season lookup.
@@ -43,6 +57,9 @@ export function isTeamDayImpactVersion(
 }
 // Signed hundredths of an expected win at a 90 grade. Replacement is 50.
 const fullSeasonAnchor = 183.81563645880168;
+// One to three week runs. A 90 stands as high among the 2,058 playoff totals
+// ending 2015-2026 as among regular seasons. See RATINGS-VALIDATION.md.
+const playoffAnchor = 29;
 // Scale the shared calendar once. Missed and benched games still cost value.
 // Ending year -> NHL games through the last GSHL RS date, full NHL games,
 // club count. See RATINGS-VALIDATION.md for sources and refresh procedure.
@@ -86,6 +103,12 @@ type RatingSource = {
   categoryImpact?: unknown;
   categoryImpactVersion?: unknown;
 };
+
+function logisticGrade(impact: number, anchor: number): number {
+  return (
+    Math.round(10000 / (1 + Math.exp((-Math.log(9) * impact) / anchor))) / 100
+  );
+}
 
 /** Convert counted production to comparable NHL impact units for display.
  * The archived contribution and the player's actual starts stay intact.
@@ -192,6 +215,11 @@ export function gshlPerformanceRating(
         : (delta * targetSpread) / spread;
     return teamDayGrade(knots[50]! + adjusted);
   }
+  if (row.ratingVersion === PLAYOFF_RATING_VERSION)
+    return period === "playerSplitStatLines" ||
+      period === "playerTotalStatLines"
+      ? logisticGrade(value, playoffAnchor)
+      : null;
   if (row.ratingVersion === MARKET_RATING_VERSION) {
     if (period === "teamDayStatLines") return teamDayGrade(value);
     const impact =
@@ -200,10 +228,7 @@ export function gshlPerformanceRating(
       row.seasonType === "RS"
         ? regularSeasonImpact(value, appearances, row.posGroup, seasonYear)
         : value;
-    const anchor = marketAnchors[period];
-    return (
-      Math.round(10000 / (1 + Math.exp((-Math.log(9) * impact) / anchor))) / 100
-    );
+    return logisticGrade(impact, marketAnchors[period]);
   }
   const values = reference.periods[period].knots;
   if (value < values[0]!) return 0;

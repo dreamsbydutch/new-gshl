@@ -7,6 +7,7 @@ import {
   compactGshlPerformanceRating,
   gshlPerformanceRating,
   MARKET_RATING_VERSION,
+  PLAYOFF_RATING_VERSION,
   teamDayImpactVersion,
   projectGshlPerformanceRating,
   isGshlRatingPeriod,
@@ -61,6 +62,58 @@ void test("regular-season totals and splits use the GSHL calendar without changi
     ),
     90,
   );
+});
+
+void test("playoff runs use their own frozen anchor without a calendar or workload adjustment", () => {
+  for (const period of [
+    "playerTotalStatLines",
+    "playerSplitStatLines",
+  ] as const)
+    for (const seasonType of ["PO", "LT"])
+      for (const posGroup of ["F", "D", "G"]) {
+        const row = {
+          ratingVersion: PLAYOFF_RATING_VERSION,
+          ratingAppearances: 8,
+          seasonType,
+          posGroup,
+        };
+        for (const [Rating, grade] of [
+          [-29, 10],
+          [0, 50],
+          [14.5, 75],
+          [29, 90],
+        ] as const) {
+          assert.equal(
+            gshlPerformanceRating({ ...row, Rating }, period),
+            grade,
+          );
+          assert.equal(
+            gshlPerformanceRating({ ...row, Rating }, period, 2026),
+            grade,
+          );
+        }
+        const projected = projectGshlPerformanceRating(
+          { ...row, Rating: 29 },
+          period,
+        );
+        assert.equal(projected.categoryImpact, 29);
+        assert.equal(projected.categoryImpactVersion, PLAYOFF_RATING_VERSION);
+        assert.deepEqual(
+          projectGshlPerformanceRating(projected, period),
+          projected,
+        );
+        assert.equal(
+          gshlPerformanceRating(
+            { ...row, Rating: 0, ratingAppearances: 0 },
+            period,
+          ),
+          null,
+        );
+        assert.equal(
+          gshlPerformanceRating({ ...row, Rating: 29 }, "playerWeekStatLines"),
+          null,
+        );
+      }
 });
 
 void test("regular-season workload normalization uses only counted starts and earned impact", () => {
