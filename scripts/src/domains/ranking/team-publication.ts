@@ -22,27 +22,42 @@ export const awardFields = awardKeys.flatMap((k) => [k + "Rating", k + "Rk"]);
 /** The standings transaction runs after aggregation. Replace just the
  * standings credit so both awards reflect the newly official table. */
 export function refreshStandingsCredit(previous: Row[], updates: Row[]) {
+  const regular = previous.filter((t) => t.seasonType === "RS");
+  // No race is published until the whole league has recorded starts.
+  if (regular.length < 2 || regular.some((t) => t.teamGrade == null)) return;
   const cohort = updates
     .filter((t) => t.seasonType === "RS")
     .map((next) => ({
       next,
-      old: previous.find(
-        (t) => t.seasonType === "RS" && t.gshlTeamId === next.gshlTeamId,
-      ),
-    }))
-    .filter((t) => t.old?.teamGrade != null);
-  if (cohort.length < 2) return;
+      old: regular.find((t) => t.gshlTeamId === next.gshlTeamId),
+    }));
+  if (
+    cohort.length !== regular.length ||
+    new Set(cohort.map((t) => t.old)).size !== regular.length ||
+    cohort.some((t) => !t.old)
+  )
+    throw Error("Expected complete regular-season standings for awards");
   const before = cohort.map(
     (t) => -Number(t.old!.overallRk || (cohort.length + 1) / 2),
   );
   const after = cohort.map((t) => -Number(t.next.overallRk));
+  if (
+    new Set(after).size !== cohort.length ||
+    after.some((v) => !Number.isInteger(v) || v > -1 || v < -cohort.length)
+  )
+    throw Error("Invalid regular-season standings for awards");
   if (before.every((v, i) => v === after[i])) return;
   for (const key of ["hart", "GMOY"] as const) {
     const scores = cohort.map(({ old }, i) => {
       const value = old![key + "Rating"];
-      if (typeof value !== "number") throw Error("Missing team award rating");
+      if (
+        (typeof value !== "number" &&
+          (typeof value !== "string" || !value.trim())) ||
+        !Number.isFinite(Number(value))
+      )
+        throw Error("Missing team award rating");
       return (
-        value +
+        Number(value) +
         standingsWeights[key] *
           (percentile(after, after[i]!) - percentile(before, before[i]!))
       );
@@ -369,10 +384,7 @@ export function rateTeamPeriods(input: TeamInputs) {
       goalieWeeks: regularWeeks.map((weekId) => {
         // A live week can have starts for only part of the league.
         const t = group.find((w) => w.weekId === weekId);
-        return t?.q
-          ? sum(g.map((k) => Number((100 * t.shares[k]!).toFixed(2)))) /
-              g.length
-          : 0;
+        return t?.q ? (100 * sum(g.map((k) => t.shares[k]!))) / g.length : 0;
       }),
       goalieSeason: g.map((k) =>
         k === "GAA" ? gaa(60) : k === "SVP" ? svp : number(r, k),
@@ -392,7 +404,13 @@ export function rateTeamPeriods(input: TeamInputs) {
       draft: draft(id),
     });
   }
-  if (evidence.length < 2 || evidence.length !== regular.length) return;
+  if (regular.length < 2) return;
+  if (evidence.length !== regular.length) {
+    // A correction can invalidate an already published race.
+    for (const row of regular)
+      for (const field of awardFields) row[field] = null;
+    return;
+  }
   const grades = teamAwardCandidates(evidence);
   for (const a of grades) {
     const row = regular.find((r) => team(r) === a.id)!;

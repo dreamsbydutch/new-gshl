@@ -146,17 +146,18 @@ export function enteringPowerIndex(
   return 50 + 25 * (p * openingZ + (1 - p) * (0.95 * form + 0.05 * categoryZ));
 }
 
-export function percentile(values: readonly number[], value: number) {
+function rankBalance(values: readonly number[], value: number) {
   if (
     !values.length ||
     !Number.isFinite(value) ||
     values.some((v) => !Number.isFinite(v))
   )
     throw Error("Expected finite observations");
-  return (
-    50 +
-    (50 * values.reduce((s, v) => s + Math.sign(value - v), 0)) / values.length
-  );
+  return values.reduce((s, v) => s + Math.sign(value - v), 0);
+}
+
+export function percentile(values: readonly number[], value: number) {
+  return 50 + (50 * rankBalance(values, value)) / values.length;
 }
 
 const average = (a: readonly number[]) =>
@@ -242,18 +243,22 @@ export function teamAwardCandidates(teams: readonly AwardEvidence[]) {
   const scoreCategory = (t: AwardEvidence, key: "defense" | "goalieSeason") =>
     average(t[key].map((_, i) => pct(t, (v) => v[key][i]!)));
   const miss = (t: AwardEvidence) => -t.missed / (t.starts + t.missed);
-  const benchRate =
-    teams.reduce((s, t) => s + t.bad, 0) /
-    Math.max(
-      1,
-      teams.reduce((s, t) => s + t.alternatives, 0),
-    );
+  const bad = teams.reduce((s, t) => s + t.bad, 0);
+  const alternatives = Math.max(
+    1,
+    teams.reduce((s, t) => s + t.alternatives, 0),
+  );
   // A small bench sample should carry less weight than repeated decisions.
+  // Scale by league opportunities so equivalent rates stay tied.
   const bench = (t: AwardEvidence) =>
-    -(t.bad + 10 * benchRate) / (t.alternatives + 10);
-  const performance = (t: AwardEvidence) => pct(t, (v) => v.performance);
+    -(t.bad * alternatives + 10 * bad) / (t.alternatives + 10);
+  // Equal gains must stay tied even when a rank step is a repeating decimal.
+  // Counting teams below minus teams above preserves half-rank ties.
+  const performances = teams.map((t) => t.performance);
+  const projections = teams.map((t) => t.openingRoster);
   const expectation = (t: AwardEvidence) =>
-    performance(t) - pct(t, (v) => v.openingRoster);
+    rankBalance(performances, t.performance) -
+    rankBalance(projections, t.openingRoster);
   return teams.map((t) => {
     if (
       !t.defense.length ||
@@ -277,7 +282,7 @@ export function teamAwardCandidates(teams: readonly AwardEvidence[]) {
     )
       throw Error("Incomplete team award evidence");
     const standing = pct(t, (v) => -v.standing),
-      production = performance(t);
+      production = percentile(performances, t.performance);
     const draft = t.draft.length ? average(t.draft) : null;
     const pickup = pct(t, (v) => v.additionsImpact);
     const above = pct(t, expectation);

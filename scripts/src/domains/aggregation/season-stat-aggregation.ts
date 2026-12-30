@@ -1968,6 +1968,7 @@ export function prepareSeasonAggregateWriteRow(
           ([field, value]) =>
             managedFields.has(field) &&
             (!awardFields.includes(field) ||
+              value === null ||
               (row.teamGrade != null && value !== "")),
         ),
       )

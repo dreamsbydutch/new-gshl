@@ -62,6 +62,24 @@ void test("award evidence is order-independent, ties are equal and an absent dra
   assert.throws(() => teamAwardCandidates([a, a]));
   assert.throws(() => teamAwardCandidates([a, { ...b, goalieWeeks: [] }]));
 });
+void test("equal rank gains and equal bench rates earn identical coaching credit", () => {
+  for (const n of [12, 14, 16]) {
+    const teams = Array.from({ length: n }, (_, i) => ({
+      ...sample(String(i)),
+      openingRoster: i,
+      performance: (i + 1) % n,
+      bad: i,
+      alternatives: 3 * i,
+    }));
+    const scores = teamAwardCandidates(teams);
+    for (const score of scores.slice(0, -1)) {
+      assert.equal(score.evidence.above, 50 + 50 / n);
+      assert.equal(score.evidence.decisions, 50);
+    }
+    assert.deepEqual(scores, teamAwardCandidates(teams.reverse()).reverse());
+  }
+});
+
 void test("defense, goalie forfeits, lineup misses and pickups affect the relevant races", () => {
   const a = sample("a"),
     b = {

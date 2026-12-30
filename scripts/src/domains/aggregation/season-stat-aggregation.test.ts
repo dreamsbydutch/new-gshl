@@ -226,6 +226,16 @@ void test("all rollups count actual bad starts, skater missed starts and bench m
   );
 });
 
+void test("withdrawn awards clear both fields without publishing placeholders", () => {
+  const row = prepareSeasonAggregateWriteRow("TeamSeasonStatLine", {
+    teamGrade: null,
+    hartRating: null,
+    hartRk: null,
+    calderRating: "",
+  });
+  assert.deepEqual(row, { teamGrade: null, hartRating: null, hartRk: null });
+});
+
 void test("team goalie rates survive the persistence field filter", () => {
   for (const model of ["TeamWeekStatLine", "TeamSeasonStatLine"] as const) {
     const row = prepareSeasonAggregateWriteRow(model, {

@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { rateTeamPeriods, type TeamInputs } from "./team-publication";
+import { frozenTeamWeekScorer } from "./team-period-grades";
+import {
+  awardFields,
+  rateTeamPeriods,
+  refreshStandingsCredit,
+  type TeamInputs,
+} from "./team-publication";
 
 function fixture() {
   const input: TeamInputs = {
@@ -99,6 +105,38 @@ void test("a future season refresh grades the live week without moving earlier s
   assert.notEqual(input.seasons[0]!.teamGrade, prior[0]!.teamGrade);
 });
 
+void test("Vezina combines full-precision weekly shares before weighting", () => {
+  const input = fixture();
+  const stats = { W: 2, GA: 7, TOI: 180, SV: 81, SA: 88 };
+  const week = input.teamWeeks[0]!;
+  Object.assign(week, stats);
+  for (const playerId of ["g1", "g2"])
+    input.days.push({
+      playerId,
+      gshlTeamId: "a",
+      weekId: "w1",
+      date: "2029-10-01",
+      posGroup: "G",
+      GS: 1,
+    });
+  const { shares } = frozenTeamWeekScorer()({
+    year: input.year,
+    start: "2029-10-01",
+    exposure: 3,
+    format: 2025,
+    cats: input.cats,
+    q: true,
+    stats: Object.fromEntries(
+      Object.entries(week).map(([k, v]) => [k, Number(v)]),
+    ),
+  });
+  const weekly = (100 * (shares.W! + shares.GAA! + shares.SVP!)) / 3;
+  rateTeamPeriods(input);
+  // Season rates are tied. Only team A qualified in the published week.
+  assert.equal(input.seasons[0]!.vezinaRating, 0.65 * weekly + 0.35 * 50);
+  assert.equal(input.seasons[1]!.vezinaRating, 0.35 * 50);
+});
+
 void test("a team without goalie minutes cannot earn shutout credit", () => {
   const input = fixture();
   // Hold the weekly component fixed to isolate the season rate categories.
@@ -158,4 +196,31 @@ void test("a correction removing all starts clears published week and season gra
     ),
   );
   assert(input.seasons.every((t) => t.teamGrade === null));
+  assert(input.seasons.every((t) => awardFields.every((k) => t[k] === null)));
+});
+
+void test("standings require a complete table and cannot revive a withdrawn race", () => {
+  const input = fixture();
+  rateTeamPeriods(input);
+  const updates = input.seasons.map(({ gshlTeamId }, i) => ({
+    gshlTeamId,
+    seasonType: "RS",
+    overallRk: 2 - i,
+  }));
+  assert.throws(() => refreshStandingsCredit(input.seasons, updates.slice(1)));
+  assert.throws(() =>
+    refreshStandingsCredit(input.seasons, [updates[0]!, updates[0]!]),
+  );
+  assert.throws(() =>
+    refreshStandingsCredit(input.seasons, [
+      updates[0]!,
+      { ...updates[1]!, overallRk: null },
+    ]),
+  );
+  input.seasons[0]!.GS = 0;
+  input.splits[0]!.GS = 0;
+  rateTeamPeriods(input);
+  assert(input.seasons.every((t) => awardFields.every((k) => t[k] === null)));
+  refreshStandingsCredit(input.seasons, updates);
+  assert(updates.every((t) => !("hartRating" in t)));
 });

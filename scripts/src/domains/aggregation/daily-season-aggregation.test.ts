@@ -200,6 +200,27 @@ test("frequent publishes signed PD/PW/TD/TW v3 only and preserves day source/leg
   assert.deepEqual(source, before);
 });
 
+test("overnight preserves explicit withdrawals of award scores and ranks", async () => {
+  const f = fixture();
+  const rank = f.dependencies.rank;
+  f.dependencies.rank = async (sets, options) => {
+    const result = await rank(sets, options);
+    for (const row of sets.teamSeasonStatLines ?? [])
+      Object.assign(row, { teamGrade: null, GMOYRating: null, GMOYRk: null });
+    return result;
+  };
+  await refreshDailySeasonAggregates(
+    season,
+    true,
+    undefined,
+    { mode: "overnight" },
+    f.dependencies,
+  );
+  const row = f.writes.find((w) => w.model === "TeamSeasonStatLine")!.rows[0]!;
+  assert.equal(row.GMOYRating, null);
+  assert.equal(row.GMOYRk, null);
+});
+
 test("overnight includes all six rollups and careers from bounded historical published periods", async () => {
   const f = fixture();
   await refreshDailySeasonAggregates(

@@ -84,8 +84,8 @@ function writableStats(row: DatabaseRecord): DatabaseRecord {
       ([field]) =>
         ratingKeys.has(field) ||
         (awardFields.includes(field) &&
-          row.teamGrade != null &&
-          row[field] !== "") ||
+          (row[field] === null ||
+            (row.teamGrade != null && row[field] !== ""))) ||
         !/rating$|rk$|^power|^gmLadder/i.test(field),
     ),
   );
