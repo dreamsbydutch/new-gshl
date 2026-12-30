@@ -236,7 +236,8 @@ first divides impact by the share of NHL regular-season games through the
 last GSHL regular-season date. The calendar uses the season's ending year.
 Unknown seasons and compact facts without a year fall back to 70/82.
 A [position-specific adjustment](RATINGS-VALIDATION.md#regular-season-workload-normalization)
-then uses counted starts to account for lineup constraints. A trade, injury
+then uses counted starts to account for lineup constraints. It only raises
+positive impact, and the goalie credit holds from 28 starts. A trade, injury
 or benching still limits earned value. No NHL player grade or bench stats
 enter the calculation. Compact facts without position or workload use only
 the calendar adjustment. Replacement stays at 50 and the signed impact used

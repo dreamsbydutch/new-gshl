@@ -156,8 +156,16 @@ void test("regular-season workload normalization uses only counted starts and ea
       );
       assert.equal(
         gshlPerformanceRating({ ...row, ratingAppearances: 70 }, period),
-        58.66,
+        posGroup === "G" ? expected : 58.66,
       );
+      for (const starts of [5, 10, 20, 30, 68])
+        assert.equal(
+          gshlPerformanceRating(
+            { ...row, Rating: -25, ratingAppearances: starts },
+            period,
+          ),
+          41.34,
+        );
       const projected = projectGshlPerformanceRating(row, period);
       assert.equal(projected.categoryImpact, 25);
       assert.deepEqual(
@@ -167,12 +175,8 @@ void test("regular-season workload normalization uses only counted starts and ea
     }
     const goalie = { ...base, posGroup: "G" };
     assert.equal(
-      gshlPerformanceRating({ ...goalie, Rating: -25 }, period),
-      41.34,
-    );
-    assert.equal(
       gshlPerformanceRating({ ...goalie, Rating: 100 }, period),
-      89.26,
+      88.06,
     );
     assert.equal(
       gshlPerformanceRating({ ...goalie, ratingAppearances: 18 }, period),
@@ -180,8 +184,20 @@ void test("regular-season workload normalization uses only counted starts and ea
     );
     assert.equal(
       gshlPerformanceRating({ ...goalie, ratingAppearances: 60 }, period),
-      58.66,
+      68.96,
     );
+    // Extra counted starts must never lower a goalie's grade.
+    for (const Rating of [1, 25, 80, 150]) {
+      let previous = 0;
+      for (let starts = 1; starts <= 82; starts++) {
+        const grade = gshlPerformanceRating(
+          { ...goalie, Rating, ratingAppearances: starts },
+          period,
+        )!;
+        assert.ok(grade >= previous, `${Rating} impact at ${starts} starts`);
+        previous = grade;
+      }
+    }
   }
 });
 
@@ -399,7 +415,8 @@ void test("all positions use the NHL schedule share at the GSHL cutoff", () => {
       const row = {
         Rating: (183.81563645880168 * played) / full,
         ratingVersion: MARKET_RATING_VERSION,
-        ratingAppearances: 72,
+        // Goalies earn slot credit past 18 starts. Isolate the calendar here.
+        ratingAppearances: posGroup === "G" ? 18 : 72,
         seasonType: "RS",
         posGroup,
       };

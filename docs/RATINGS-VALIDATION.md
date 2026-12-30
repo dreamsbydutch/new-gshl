@@ -168,21 +168,24 @@ Apply the following before the usual logistic conversion.
 - Skaters receive a multiplier of 1 + weight × evidence × remaining share.
   Evidence ramps from zero at 10 starts to one at 20. Remaining share is
   max(0, 1 − N/C). Weights are 0.25 for forwards and 0.15 for defense.
-  Both signs are preserved. The smaller defense adjustment reflects a
-  smaller gap and little improvement from more aggressive scaling.
+  Only positive impact is multiplied. Negative impact gets the calendar
+  adjustment alone. The smaller defense adjustment reflects a smaller gap
+  and little improvement from more aggressive scaling.
 - Goalies share a single lineup slot. The NHL simulation already rewards
   volume above its reference goalie, roughly 30–41 appearances in seasons
-  ending 2022–26. Extra display credit peaks at 32 starts and fades as that
-  NHL volume credit takes over. Add max(0, min(5 × (N − 18), 2.5 × (60 − N),
-  1.5 × V)). The maximum is 70 hundredths of a win. This is a bounded
-  approximation. An unconditional workload bonus lifted some negative
+  ending 2022–26. Extra display credit builds from 18 starts, reaches its
+  maximum at 28 and holds, so more starts never lower a grade at the same
+  impact. Add max(0, min(5 × (N − 18), 50, 1.5 × V)) hundredths of a win.
+  This is a bounded approximation. An unconditional workload bonus lifted some negative
   performances above replacement and was rejected.
 
 These are fixed calibration choices. The historical comparisons informed
 their selection and are descriptive. No individual NHL stat line is used
 to set the corresponding GSHL grade.
 
-The original calibration below used a fixed 70/82 calendar. Replay
+The original calibration below used a fixed 70/82 calendar and a goalie
+credit that peaked at 70 at 32 starts and faded to zero at 60. The
+[plateau replay](#goalie-plateau) covers the current rule. Replay
 2015–26 ending years by matching regular-season total lines with
 positive counted starts to NHL lines with positive GP by player and season.
 Compare the mean absolute grade gap against the calendar-only projection.
@@ -225,6 +228,29 @@ rows and every grade on 4,526 playoff rows. Mean absolute gaps to NHL grades
 were 4.27 for forwards, 3.78 for defense and 9.18 for goalies. Schedule
 accuracy is the reason for the change. The replay shows no consistent
 improvement in agreement with NHL grades across positions.
+
+### Goalie plateau
+
+The fading goalie credit lowered grades as starts rose past 32 with equal
+impact. At 80 impact the grade fell from 87.64 at 32 starts to 75.44 at 60.
+Replaying the stored December 27, 2026 snapshot for 2015–26 compared
+plateaus with that rule using mean absolute gaps to NHL season grades.
+
+| Goalie totals | Lines | Fading credit | Plateau 30 | Plateau 50 | Plateau 70 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| All | 672 | 9.18 | 9.46 | 9.26 | 9.32 |
+| 20+ starts | 231 | 7.69 | 8.51 | 7.91 | 8.09 |
+| 20+ starts, 2022–26 | 92 | 6.96 | 8.01 | 7.36 | 7.47 |
+| 45+ starts | 54 | 3.26 | 3.54 | 3.95 | 4.99 |
+
+Of the tested plateaus, 50 had the smallest gap for goalies with 20+ starts.
+It gives 41 goalie totals a grade of 90+, matching the 41 NHL grades of 90+.
+Choosing the plateau with each season held out always picked 50 to 60. The
+fading credit fits slightly better, but only by penalizing volume. Grades
+at 45+ starts now average 2.5 points above the NHL grade.
+
+Limiting the skater multiplier to positive impact left the forward and
+defense gaps at 4.27 and 3.78.
 
 ## Playoff run anchor
 
