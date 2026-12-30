@@ -44,7 +44,7 @@ void test("90 percent rate corrections at both schedule thresholds", () => {
       ).ratePer60!;
     assert.equal(rate(672), rate(1007));
     assert.equal(rate(1008), rate(1344));
-    const expected =
+    const expected: [number, number] =
       id === 8470621
         ? [0.1263181047985718, 0.18458119651739058]
         : id === 8474593

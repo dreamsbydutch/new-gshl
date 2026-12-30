@@ -225,8 +225,9 @@ export function snapshotCurrentNhlTalent(
     saved.goalsAboveReplacement === current.goalsAboveReplacement
   ) {
     const fit = war23.fits[`${pos}${extra.games >= 1008 ? 75 : 50}`];
-    const goalieShift = (war23.goalies as Record<number, number>)[nhlPlayerId];
-    if (pos === "F" || goalieShift !== undefined) {
+    const goalieShift =
+      pos === "G" ? (war23.goalies as Record<number, number>)[nhlPlayerId] : 0;
+    if (goalieShift !== undefined) {
       const w = fit.weights;
       const correction =
         fit.bias +
@@ -234,7 +235,7 @@ export function snapshotCurrentNhlTalent(
         w.signal * (observed - prior) +
         w.exposure * Math.log1p(current.minutes) +
         w.weight * gain +
-        (pos === "G" ? (1 - gain) * goalieShift : 0);
+        (1 - gain) * goalieShift;
       updated += 0.9 * correction;
     }
   }
