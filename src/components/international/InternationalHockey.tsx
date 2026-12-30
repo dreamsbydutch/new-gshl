@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { Globe2, Minus, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 import { useInternationalHockey } from "@gshl-hooks/features/useInternationalHockey";
@@ -8,6 +9,12 @@ import type {
   InternationalRecord,
 } from "@gshl-lib/types/international";
 
+const ProjectedRosters = dynamic(
+  () => import("./ProjectedRosters").then((m) => m.ProjectedRosters),
+  {
+    loading: () => <p role="status">Loading roster projections…</p>,
+  },
+);
 const sortLabels = {
   points: "Points",
   wins: "Wins",
@@ -670,6 +677,8 @@ export function InternationalHockey() {
         <p role="alert">Sign in again to access the archive.</p>
       ) : m.loading ? (
         <p role="status">Loading games…</p>
+      ) : m.view === "rosters" ? (
+        <ProjectedRosters />
       ) : !m.years.length ? (
         <p>No games have been added yet.</p>
       ) : m.grid || m.view === "history" ? (
