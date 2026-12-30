@@ -707,6 +707,16 @@ matchups for skaters with 30+ GP and goalies with 15+ GP. This measures
 stability under the same simulation assumptions. Actual starting lineups,
 game timing and individual wins attributable to players remain unobserved.
 
+#### Fantasy market reference reproducibility check
+
+Before publishing a new `src/runtime/fantasy-market-reference.json`, verify
+that every stored matchup margin replays from its stat lines (or matches a
+reviewed entry in `src/runtime/fantasy-market-reference-discrepancies.json`
+bound to that reference's SHA-256) with
+`src/commands/ratings/check-fantasy-market-reference.ts` (run with `--help`
+for options). `npm run ranking-engine:check` enforces this gate on the shipped
+reference.
+
 #### Category-based fantasy forecast experiment
 
 `src/commands/ratings/backtest-fantasy-categories.ts` evaluates local category

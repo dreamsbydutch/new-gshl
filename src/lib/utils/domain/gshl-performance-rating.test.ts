@@ -49,7 +49,7 @@ void test("regular-season totals and splits use the GSHL calendar without changi
         { ...row, Rating: 2.41644, ratingAppearances: 11 },
         period,
       ),
-      50.85,
+      period === "playerSplitStatLines" ? 53.98 : 50.85,
     );
     assert.equal(
       compactGshlPerformanceRating(row.Rating, row.ratingVersion, period),
@@ -63,6 +63,36 @@ void test("regular-season totals and splits use the GSHL calendar without changi
     ),
     90,
   );
+});
+
+void test("regular-season splits compare signed impact at equivalent counted starts", () => {
+  const period = "playerSplitStatLines";
+  for (const [starts, anchor] of [
+    [1, 10],
+    [2, 12],
+    [5, 25],
+    [20, 76.8],
+    [36, 183.81563645880168],
+  ] as const) {
+    const row = {
+      seasonType: "RS",
+      ratingVersion: MARKET_RATING_VERSION,
+      ratingAppearances: starts,
+      GS: "70",
+      Rating: (anchor * 1118) / 1312,
+    };
+    const projected = projectGshlPerformanceRating(row, period, 2026);
+    assert.equal(projected.Rating, 90);
+    assert.equal(projected.categoryImpact, row.Rating);
+    assert.deepEqual(
+      projectGshlPerformanceRating(projected, period),
+      projected,
+    );
+    assert.equal(
+      gshlPerformanceRating({ ...row, Rating: -row.Rating }, period, 2026),
+      10,
+    );
+  }
 });
 
 void test("playoff runs use their own frozen anchor without a calendar or workload adjustment", () => {
@@ -128,10 +158,11 @@ void test("regular-season workload normalization uses only counted starts and ea
     "playerTotalStatLines",
     "playerSplitStatLines",
   ] as const) {
+    const split = period === "playerSplitStatLines";
     for (const [posGroup, expected] of [
-      ["F", 59.87],
-      ["D", 59.39],
-      ["G", 68.96],
+      ["F", split ? 62.3 : 59.87],
+      ["D", split ? 61.7 : 59.39],
+      ["G", split ? 73.14 : 68.96],
     ] as const) {
       const row = { ...base, posGroup };
       assert.equal(gshlPerformanceRating(row, period), expected);
@@ -153,13 +184,13 @@ void test("regular-season workload normalization uses only counted starts and ea
       );
       assert.equal(
         gshlPerformanceRating({ ...row, ratingAppearances: 5 }, period),
-        58.66,
+        split ? 92.92 : 58.66,
       );
       assert.equal(
         gshlPerformanceRating({ ...row, ratingAppearances: 70 }, period),
-        posGroup === "G" ? expected : 58.66,
+        posGroup === "G" ? 68.96 : 58.66,
       );
-      for (const starts of [5, 10, 20, 30, 68])
+      for (const starts of split ? [36, 68] : [5, 10, 20, 30, 68])
         assert.equal(
           gshlPerformanceRating(
             { ...row, Rating: -25, ratingAppearances: starts },
@@ -177,20 +208,20 @@ void test("regular-season workload normalization uses only counted starts and ea
     const goalie = { ...base, posGroup: "G" };
     assert.equal(
       gshlPerformanceRating({ ...goalie, Rating: 100 }, period),
-      88.06,
+      split ? 92.47 : 88.06,
     );
     assert.equal(
       gshlPerformanceRating({ ...goalie, ratingAppearances: 18 }, period),
-      58.66,
+      split ? 74.51 : 58.66,
     );
     assert.equal(
       gshlPerformanceRating({ ...goalie, ratingAppearances: 60 }, period),
       68.96,
     );
-    // Extra counted starts must never lower a goalie's grade.
+    // At a fixed anchor, extra starts never reduce goalie credit.
     for (const Rating of [1, 25, 80, 150]) {
       let previous = 0;
-      for (let starts = 1; starts <= 82; starts++) {
+      for (let starts = split ? 36 : 1; starts <= 82; starts++) {
         const grade = gshlPerformanceRating(
           { ...goalie, Rating, ratingAppearances: starts },
           period,
@@ -426,9 +457,11 @@ void test("all positions use the NHL schedule share at the GSHL cutoff", () => {
         "playerSplitStatLines",
       ] as const) {
         const projected = projectGshlPerformanceRating(row, period, year);
-        assert.equal(projected.Rating, 90);
+        const expected =
+          period === "playerSplitStatLines" && posGroup === "G" ? 99.88 : 90;
+        assert.equal(projected.Rating, expected);
         assert.equal(projected.categoryImpact, row.Rating);
-        assert.equal(gshlPerformanceRating(projected, period), 90);
+        assert.equal(gshlPerformanceRating(projected, period), expected);
         const playoffs = { ...row, seasonType: "PO" };
         assert.equal(
           gshlPerformanceRating(playoffs, period, year),
@@ -454,6 +487,40 @@ void test("team grades preserve the signed source, exceptional scores and explic
     null,
   );
   assert.notEqual(gshlPerformanceRating(row, "playerWeekStatLines"), 107.5);
+});
+
+void test("a stored season schedule outranks the frozen table and bad ones warn", (t) => {
+  const warn = t.mock.method(console, "warn", () => undefined);
+  const row = {
+    Rating: 100,
+    ratingVersion: MARKET_RATING_VERSION,
+    ratingAppearances: 72,
+    seasonType: "RS",
+    posGroup: "F",
+  };
+  const grade = (season?: Parameters<typeof gshlPerformanceRating>[2]) =>
+    gshlPerformanceRating(row, "playerTotalStatLines", season);
+  const nhlSchedule = { cutoffGames: 1137, totalGames: 1344, clubs: 32 };
+  // The document stores the year as a string.
+  assert.equal(grade({ year: "2028", nhlSchedule }), grade(2027));
+  assert.notEqual(
+    grade({ year: "2026", nhlSchedule: { ...nhlSchedule, cutoffGames: 900 } }),
+    grade(2026),
+  );
+  assert.equal(grade({ year: "2026" }), grade(2026));
+  assert.equal(warn.mock.callCount(), 0);
+
+  assert.equal(grade({ year: "2041" }), grade());
+  assert.equal(grade({ year: "2041" }), grade());
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(String(warn.mock.calls[0]?.arguments[0]), /2041/);
+  for (const bad of [
+    { ...nhlSchedule, cutoffGames: 1345 },
+    { ...nhlSchedule, cutoffGames: 0 },
+    { ...nhlSchedule, clubs: undefined },
+  ])
+    assert.equal(grade({ year: "2026", nhlSchedule: bad }), grade(2026));
+  assert.equal(warn.mock.callCount(), 2);
 });
 
 void test("position grades replace the shared scale only for played player periods", () => {

@@ -59,12 +59,39 @@ export function isTeamDayImpactVersion(
 }
 // Signed hundredths of an expected win at a 90 grade. Replacement is 50.
 const fullSeasonAnchor = 183.81563645880168;
+// Counted starts and the adjusted impact earning 90 among similar RS stints.
+// Interpolate between historical cohorts (see RATINGS-VALIDATION.md).
+const splitAnchors = [
+  [1, 10],
+  [3, 14],
+  [5, 25],
+  [8, 30],
+  [13, 45],
+  [18, 60],
+  [23, 102],
+  [28, 134],
+  [36, fullSeasonAnchor],
+] as const;
+
+function splitAnchor(starts: number): number {
+  if (starts <= 1) return splitAnchors[0][1];
+  for (let i = 1; i < splitAnchors.length; i++) {
+    const [count, anchor] = splitAnchors[i]!;
+    if (starts <= count) {
+      const [previousStarts, previousAnchor] = splitAnchors[i - 1]!;
+      const fraction = (starts - previousStarts) / (count - previousStarts);
+      return previousAnchor + fraction * (anchor - previousAnchor);
+    }
+  }
+  return fullSeasonAnchor;
+}
 // One to three week runs. A 90 stands as high among the 2,058 playoff totals
 // ending 2015-2026 as among regular seasons. See RATINGS-VALIDATION.md.
 const playoffAnchor = 29;
 // Scale the shared calendar once. Missed and benched games still cost value.
 // Ending year -> NHL games through the last GSHL RS date, full NHL games,
-// club count. See RATINGS-VALIDATION.md for sources and refresh procedure.
+// club count. Fallback for seasons without a stored nhlSchedule. Add new
+// seasons to the season document. RATINGS-VALIDATION.md has the procedure.
 const schedules: Partial<Record<number, [number, number, number]>> = {
   2015: [1083, 1230, 30],
   2016: [1082, 1230, 30],
@@ -80,6 +107,51 @@ const schedules: Partial<Record<number, [number, number, number]>> = {
   2026: [1118, 1312, 32],
   2027: [1137, 1344, 32], // Scheduled through March 14, subject to rescheduling.
 };
+/** The season document's year and optional stored NHL calendar. */
+export type RatingSeason = { year?: unknown; nhlSchedule?: unknown };
+
+const warnedSchedules = new Set<string>();
+function warnSchedule(message: string) {
+  if (warnedSchedules.has(message)) return;
+  warnedSchedules.add(message);
+  console.warn(message);
+}
+
+function ratingSchedule(
+  season: number | RatingSeason | undefined,
+): [number, number, number] {
+  const { year: rawYear, nhlSchedule } =
+    typeof season === "object"
+      ? season
+      : { year: season, nhlSchedule: undefined };
+  const year = numeric(rawYear);
+  if (nhlSchedule !== undefined && nhlSchedule !== null) {
+    const { cutoffGames, totalGames, clubs } = nhlSchedule as Record<
+      string,
+      unknown
+    >;
+    if (
+      Number.isInteger(cutoffGames) &&
+      Number.isInteger(totalGames) &&
+      Number.isInteger(clubs) &&
+      Number(cutoffGames) > 0 &&
+      Number(cutoffGames) <= Number(totalGames) &&
+      Number(clubs) >= 2
+    )
+      return [Number(cutoffGames), Number(totalGames), Number(clubs)];
+    warnSchedule(
+      `Season ${year} has an invalid nhlSchedule; ignoring it for ratings`,
+    );
+  }
+  const known = year === null ? undefined : schedules[year];
+  if (known) return known;
+  if (year !== null)
+    warnSchedule(
+      `Season ${year} has no NHL schedule; ratings assume 70 of 82 games. Set seasons.nhlSchedule`,
+    );
+  return [70, 82, 2];
+}
+
 const marketAnchors: Record<
   Exclude<GshlRatingPeriod, "teamDayStatLines">,
   number
@@ -135,10 +207,9 @@ function regularSeasonImpact(
   value: number,
   starts: number,
   position: unknown,
-  seasonYear?: number,
+  season?: number | RatingSeason,
 ) {
-  const schedule = seasonYear === undefined ? undefined : schedules[seasonYear];
-  const [played, full, clubs] = schedule ?? [70, 82, 2];
+  const [played, full, clubs] = ratingSchedule(season);
   const regularSeasonGames = (2 * played) / clubs;
   const calendar = value * (full / played);
   if (position === "G") {
@@ -186,7 +257,7 @@ function teamDayGrade(impact: number): number {
 export function gshlPerformanceRating(
   row: RatingSource,
   period: GshlRatingPeriod,
-  seasonYear?: number,
+  season?: number | RatingSeason,
 ): number | null {
   if (
     period === "playerDayStatLines" &&
@@ -264,9 +335,13 @@ export function gshlPerformanceRating(
       (period === "playerSplitStatLines" ||
         period === "playerTotalStatLines") &&
       row.seasonType === "RS"
-        ? regularSeasonImpact(value, appearances, row.posGroup, seasonYear)
+        ? regularSeasonImpact(value, appearances, row.posGroup, season)
         : value;
-    return logisticGrade(impact, marketAnchors[period]);
+    const anchor =
+      period === "playerSplitStatLines" && row.seasonType === "RS"
+        ? splitAnchor(appearances)
+        : marketAnchors[period];
+    return logisticGrade(impact, anchor);
   }
   const values = reference.periods[period].knots;
   if (value < values[0]!) return 0;
@@ -310,7 +385,7 @@ type ProjectedRating<T> = Omit<
 export function projectGshlPerformanceRating<T extends RatingSource>(
   row: T,
   period: GshlRatingPeriod,
-  seasonYear?: number,
+  season?: number | RatingSeason,
 ): ProjectedRating<T> {
   const projected =
     row.ratingVersion === GSHL_PERFORMANCE_RATING_VERSION ||
@@ -328,7 +403,7 @@ export function projectGshlPerformanceRating<T extends RatingSource>(
         : null,
     categoryImpactVersion:
       typeof sourceVersion === "string" ? sourceVersion : null,
-    Rating: gshlPerformanceRating(row, period, seasonYear),
+    Rating: gshlPerformanceRating(row, period, season),
     averageRating: null,
     ratingVersion:
       period === "teamDayStatLines" &&
@@ -359,6 +434,9 @@ export function compactGshlPerformanceRating(
       ratingVersion: version,
       ratingAppearances: contribution !== null && contribution !== 0 ? 1 : 0,
     },
-    period,
+    // The synthetic appearance cannot establish a one-start stint.
+    period === "playerSplitStatLines" && version === MARKET_RATING_VERSION
+      ? "playerTotalStatLines"
+      : period,
   );
 }

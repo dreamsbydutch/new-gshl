@@ -4,9 +4,10 @@ import type {
   SigningValue,
   TeamSigningValue,
 } from "../../types/draft-history";
-import { isCategoryImpactRating } from "./stat-rating";
+import { GSHL_PERFORMANCE_RATING_VERSION } from "../domain/gshl-performance-rating";
 
-/** Display-only historical benchmark; never used by the ranking engine or Calder. */
+/** Expected 0-100 season grade at a salary. Display-only historical benchmark;
+ * never used by the ranking engine or Calder. See signing-salary-value.md. */
 export function expectedSigningRating(salary: number | null): number | null {
   if (
     salary === null ||
@@ -16,7 +17,7 @@ export function expectedSigningRating(salary: number | null): number | null {
   )
     return null;
   const millions = salary / 1_000_000;
-  return 34.482782976600674 + 17.762094214653004 * Math.sqrt(millions);
+  return 22.8182359600303 + 19.29657307947364 * Math.sqrt(millions);
 }
 
 export function openingSigningSalary(
@@ -85,9 +86,12 @@ export function buildSigningValues(input: {
         )
       : null;
     const performance = ratings.get(pick.playerId);
-    const expectedRating = isCategoryImpactRating(performance?.ratingVersion)
-      ? null
-      : expectedSigningRating(salary);
+    // Only projected grades share the curve's units. Signed impacts and
+    // legacy scores stay ungraded.
+    const comparable =
+      !performance ||
+      performance.ratingVersion === GSHL_PERFORMANCE_RATING_VERSION;
+    const expectedRating = comparable ? expectedSigningRating(salary) : null;
     const rating = performance?.rating;
     const value =
       expectedRating !== null && rating != null && Number.isFinite(rating)

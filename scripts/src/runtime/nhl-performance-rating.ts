@@ -9,6 +9,8 @@ export const NHL_PERFORMANCE_CONFIG = {
   blendEndGames: { F: 68, D: 68, G: 45 },
   minimumPerformanceWeight: 0.2,
   maximumPerformanceWeight: 0.9,
+  /** Ratings closer than this share a rank, as in the overall rating. */
+  rankResolution: 1e-8,
 } as const;
 
 export type PerformanceInput = {
@@ -151,10 +153,14 @@ export function rankNhlPerformance(players: readonly PerformanceInput[]) {
       p.performanceRating =
         p.performanceWeight * moderated + p.overallWeight * moderatedVolume;
     }
+    const rankKey = (value: number) =>
+      Math.round(value / NHL_PERFORMANCE_CONFIG.rankResolution);
     for (const p of pool)
       p.performanceRank =
         1 +
-        pool.filter((q) => q.performanceRating! > p.performanceRating!).length;
+        pool.filter(
+          (q) => rankKey(q.performanceRating!) > rankKey(p.performanceRating!),
+        ).length;
   }
   return rows;
 }

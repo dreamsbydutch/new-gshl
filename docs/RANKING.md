@@ -158,10 +158,16 @@ an additional supply-dependent discount. Waiver availability is estimated
 from NHL performance and roster depth. Actual free-agent lists are unavailable.
 
 Frozen replacement profiles and matchup samples live in scripts/src/runtime.
-NHL seasons before 2022?23 use retrospective matchup samples, excluding the
-evaluated year. Later profiles use earlier matchups. Years after 2025?26
+NHL seasons before 2022–23 use retrospective matchup samples, excluding the
+evaluated year. Later profiles use earlier matchups. Years after 2025–26
 reuse its frozen profile until a new calibration is published. Historical
-GSHL rules use their own matchup margins through 2019?20.
+GSHL rules use their own matchup margins through 2019–20.
+`fantasy-market-reference-discrepancies.json` binds the shipped reference hash
+to the ten pre-2026 matchups whose frozen official margins differ from their
+stat-line replay (nine later corrected in official results and one unresolved
+2022–23 week 1 matchup); before publishing a new reference version, run
+`scripts/src/commands/ratings/check-fantasy-market-reference.ts` (also enforced
+by `npm run ranking-engine:check`).
 
 Team stat-line grades measure fantasy production independent of the scheduled
 opponent. Estimate how much the production would help across a frozen sample
@@ -241,6 +247,15 @@ or benching still limits earned value. No NHL player grade or bench stats
 enter the calculation. Compact facts without position or workload use only
 the calendar adjustment. Replacement stays at 50 and the signed impact used
 in career aggregation is unchanged. Other periods retain their existing scales.
+
+Without a position grade, read a regular-season team split as **stint standing among equivalent stints**.
+The comparison uses counted starts with that team. A 90 over five starts
+describes an exceptional five-start stint. It does not imply the player
+earned a full season of value. The [split anchor](RATINGS-VALIDATION.md#regular-season-split-anchor)
+increases with starts until it reaches the full-season scale at 36.
+The same impact can therefore earn a lower grade over more starts.
+Season totals, including seasons in progress, and compact records without
+workload keep the full-season scale.
 
 Stored player weeks, splits, totals and careers carry a `gshl-position-v1`
 grade in `performanceRating`. When it is present, readers return it instead of

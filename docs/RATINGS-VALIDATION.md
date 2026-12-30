@@ -212,8 +212,11 @@ Sum games played across clubs in the [NHL standings on that date](https://api-we
 and divide by two. Repeat for the final NHL regular-season standings.
 Use actual completed games in shortened seasons, including the
 [March 11, 2020 standings](https://api-web.nhle.com/v1/standings/2020-03-11).
-The schedule tuples in the shared projection contain these two counts
-followed by club count. Each season uses one league-wide share so a trade
+Store these counts with the club count in `seasons.nhlSchedule` as
+`cutoffGames`, `totalGames` and `clubs`. Seasons through 2027 fall back to
+the frozen tuples in the shared projection. Any later season without a valid
+stored schedule logs a warning and assumes 70 of 82 games, so set it before
+the season starts. Each season uses one league-wide share so a trade
 or missed games cannot change the denominator for an individual player.
 
 For an upcoming cutoff, count regular-season games (gameType 2) in every
@@ -251,6 +254,38 @@ at 45+ starts now average 2.5 points above the NHL grade.
 
 Limiting the skater multiplier to positive impact left the forward and
 defense gaps at 4.27 and 3.78.
+
+## Regular-season split anchor
+
+For splits without a position grade, the market-v1 grade measures **stint standing among equivalent stints**.
+Use counted starts with one team, pooling positions after the calendar and
+workload adjustments above. Keep the operator's signed season-block impact
+intact for career aggregation. Only the display anchor changes.
+
+For the December 27, 2026 snapshot, group played regular-season splits from
+seasons ending 2015–2026 by counted starts. Sort adjusted impacts ascending
+and take the zero-based element at floor(0.99 × count). This approximates
+the rarity of a 90 on the full-season scale. The frozen anchors smooth the
+observed upper tail and converge to the season scale near the middle of
+the 31–40 group.
+
+| Starts | Splits | Approximate 99th percentile | Starts at anchor | Impact earning 90 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 1,262 | 9.4 | 1 | 10 |
+| 2–3 | 1,297 | 13.6 | 3 | 14 |
+| 4–5 | 716 | 24.5 | 5 | 25 |
+| 6–10 | 1,065 | 29.7 | 8 | 30 |
+| 11–15 | 593 | 44.6 | 13 | 45 |
+| 16–20 | 411 | 59.1 | 18 | 60 |
+| 21–25 | 361 | 102.2 | 23 | 102 |
+| 26–30 | 295 | 134.2 | 28 | 134 |
+| 31–40 | 513 | 173.7 | 36 | 183.82 |
+
+Interpolate linearly between anchors. At 20 starts, 76.8 adjusted impact
+earns 90. At 36 or more, use the exact full-season anchor. Zero impact
+still earns 50 and zero starts remain ungraded. Among 3,275 splits with
+one to five starts, 885 graded from 45 through 55 after calibration,
+down from 3,236. These are in-sample results. No live refit is needed.
 
 ## Playoff run anchor
 

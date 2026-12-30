@@ -7,7 +7,7 @@ import {
 } from "../src/lib/utils/features/nhl-peer-index";
 import { activityDay, activityInput, activityRoster } from "./lib/activityDays";
 import { lastNightDate } from "../src/lib/utils/features/lineup-shame";
-import { ratingSeasonYear } from "./lib/ratingSeasonYear";
+import { ratingSeason } from "./lib/ratingSeasonYear";
 import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
@@ -194,10 +194,10 @@ function list(table: string) {
         period === "playerTotalStatLines" ||
         period === "playerSplitStatLines"
       ) {
-        const yearFor = ratingSeasonYear(ctx.db);
+        const seasonFor = ratingSeason(ctx.db);
         return Promise.all(
           result.map(async (row) =>
-            projectGshlPerformanceRating(row, period, await yearFor(row)),
+            projectGshlPerformanceRating(row, period, await seasonFor(row)),
           ),
         );
       }
@@ -426,6 +426,13 @@ export const ownerDraftHistory = query({
             .collect(),
         ),
     );
+    const ratedTotals = totals.map((row) =>
+      projectGshlPerformanceRating(
+        row,
+        "playerTotalStatLines",
+        season ?? undefined,
+      ),
+    );
     const signingReport = buildSigningValues({
       picks: picks.map((pick) => ({
         ...pick,
@@ -446,10 +453,10 @@ export const ownerDraftHistory = query({
         signed: utcTimestampToDateKey(row.signingDate),
       })),
       seasonStart: utcTimestampToDateKey(season?.startDate),
-      ratings: totals.map((row) => ({
+      ratings: ratedTotals.map((row) => ({
         playerId: row.playerId,
-        rating: draftNumber(row.Rating),
-        ratingVersion: row.ratingVersion ?? undefined,
+        rating: row.Rating,
+        ratingVersion: row.ratingVersion,
       })),
     });
     const outcomes = buildDraftRosterOutcomes({
@@ -500,28 +507,20 @@ export const ownerDraftHistory = query({
           teamId: pick.gshlTeamId,
         })),
         teamIds,
-        totals: totals
-          .map((row) =>
-            projectGshlPerformanceRating(
-              row,
-              "playerTotalStatLines",
-              Number(season?.year),
-            ),
-          )
-          .map((row) => ({
-            playerId: row.playerId,
-            rating: row.Rating,
-            ratingVersion: row.ratingVersion ?? undefined,
-            averageRating: row.averageRating ?? undefined,
-            days: row.days,
-            position: row.posGroup,
-          })),
+        totals: ratedTotals.map((row) => ({
+          playerId: row.playerId,
+          rating: row.Rating,
+          ratingVersion: row.ratingVersion ?? undefined,
+          averageRating: row.averageRating ?? undefined,
+          days: row.days,
+          position: row.posGroup,
+        })),
         splits: splits
           .map((row) =>
             projectGshlPerformanceRating(
               row,
               "playerSplitStatLines",
-              Number(season?.year),
+              season ?? undefined,
             ),
           )
           .map((row) => ({

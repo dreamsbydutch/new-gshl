@@ -1,33 +1,56 @@
+const SEASON_CATEGORIES = new Set([
+  "G",
+  "A",
+  "P",
+  "PM",
+  "PIM",
+  "PPP",
+  "SOG",
+  "HIT",
+  "BLK",
+  "W",
+  "GA",
+  "GAA",
+  "SV",
+  "SA",
+  "SVP",
+  "SO",
+  "TOI",
+]);
+
+// Keys omit spaces, underscores and hyphens. seasonCategoryKey strips them.
 const SEASON_CATEGORY_ALIASES = new Map<string, string>([
-  ["+/-", "PM"],
+  ["GOALS", "G"],
+  ["ASSISTS", "A"],
+  ["POINTS", "P"],
+  ["+/", "PM"],
   ["PLUSMINUS", "PM"],
-  ["PLUS_MINUS", "PM"],
-  ["PLUS-MINUS", "PM"],
+  ["PLUS/MINUS", "PM"],
   ["PENALTYMINUTES", "PIM"],
-  ["PENALTY_MINUTES", "PIM"],
-  ["PENALTY-MINUTES", "PIM"],
   ["POWERPLAYPOINTS", "PPP"],
-  ["POWER_PLAY_POINTS", "PPP"],
-  ["POWER-PLAY-POINTS", "PPP"],
   ["SHOTS", "SOG"],
   ["SHOTSONGOAL", "SOG"],
-  ["SHOTS_ON_GOAL", "SOG"],
-  ["SHOTS-ON-GOAL", "SOG"],
   ["HITS", "HIT"],
   ["BLOCKS", "BLK"],
+  ["BLOCKEDSHOTS", "BLK"],
   ["WINS", "W"],
   ["GOALSAGAINST", "GA"],
-  ["GOALS_AGAINST", "GA"],
-  ["GOALS-AGAINST", "GA"],
+  ["GOALSAGAINSTAVERAGE", "GAA"],
   ["SV%", "SVP"],
+  ["SAVE%", "SVP"],
   ["SAVEPERCENTAGE", "SVP"],
-  ["SAVE_PERCENTAGE", "SVP"],
-  ["SAVE-PERCENTAGE", "SVP"],
   ["SAVES", "SV"],
   ["SHUTOUTS", "SO"],
 ]);
 
+/** Canonical stat key. Unknown names throw so scoring never drops a category. */
 export function seasonCategoryKey(category: string): string {
-  const key = category.trim().toUpperCase();
-  return SEASON_CATEGORY_ALIASES.get(key) ?? key;
+  const key = category
+    .trim()
+    .toUpperCase()
+    .replace(/[\s_-]+/g, "");
+  const resolved = SEASON_CATEGORY_ALIASES.get(key) ?? key;
+  if (!SEASON_CATEGORIES.has(resolved))
+    throw Error(`Unknown season category: ${JSON.stringify(category)}`);
+  return resolved;
 }

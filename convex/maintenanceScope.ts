@@ -1,10 +1,14 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
 import { invalidateDay } from "./lib/activityDays";
 import { requireServerSecret } from "./lib/auth";
-import { ratingSeasonYear } from "./lib/ratingSeasonYear";
+import { ratingSeason } from "./lib/ratingSeasonYear";
 import {
   gshlPerformanceRating,
-  MARKET_RATING_VERSION,
+  hasPeriodGrade,
+  isGshlRatingPeriod,
+  isMarketImpactVersion,
+  PLAYER_DAY_GRADE_VERSION,
+  PLAYER_PERIOD_GRADE_VERSION,
 } from "../src/lib/utils/domain/gshl-performance-rating";
 import { query } from "./_generated/server";
 import { mutationGeneric, queryGeneric } from "convex/server";
@@ -77,6 +81,13 @@ function normalizeAggregateDoc(
   doc.legacyId ??=
     typeof id === "string" || typeof id === "number" ? String(id) : undefined;
   return normalizeTimestampFields(table, doc);
+}
+
+function finiteNumber(value: unknown): number | null {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  if (typeof value === "string" && !value.trim()) return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
 }
 
 function diagnosticValue(value: unknown): string {
@@ -372,21 +383,9 @@ export const upsertAggregateRows = mutationGeneric({
     const now = Date.now();
     let updated = 0;
     let inserted = 0;
-    const yearFor = ratingSeasonYear(ctx.db);
+    const seasonFor = ratingSeason(ctx.db);
     for (const rawRow of args.rows) {
       const doc = normalizeAggregateDoc(args.table, rawRow);
-      if (
-        (args.table === "playerTotalStatLines" ||
-          args.table === "playerSplitStatLines") &&
-        doc.seasonType === "RS" &&
-        doc.ratingVersion === MARKET_RATING_VERSION
-      ) {
-        doc.performanceRating = gshlPerformanceRating(
-          doc,
-          args.table,
-          await yearFor(doc),
-        );
-      }
       try {
         const existing = (await ctx.db
           .query(args.table as never)
@@ -400,7 +399,52 @@ export const upsertAggregateRows = mutationGeneric({
             }
             return range;
           })
-          .first()) as unknown as { _id: string } | null;
+          .first()) as unknown as
+          | (Record<string, unknown> & {
+              _id: string;
+            })
+          | null;
+        if (
+          args.table.startsWith("player") &&
+          isGshlRatingPeriod(args.table) &&
+          isMarketImpactVersion(doc.ratingVersion)
+        ) {
+          const merged = existing ? { ...existing, ...doc } : doc;
+          const rating = finiteNumber(merged.Rating);
+          const appearances =
+            finiteNumber(merged.ratingAppearances) ??
+            finiteNumber(
+              args.table === "playerDayStatLines" ? merged.GP : merged.GS,
+            );
+          doc.performanceValue =
+            appearances !== null && appearances > 0 ? rating : null;
+          const keepDayGrade =
+            args.table === "playerDayStatLines" &&
+            merged.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION &&
+            appearances === 1;
+          // A stored position grade only describes the contribution it was
+          // published with. Never relabel it or carry it to a new Rating.
+          const stored: Record<string, unknown> | null = existing;
+          const keepPeriodGrade =
+            hasPeriodGrade(doc, args.table) ||
+            (stored !== null &&
+              hasPeriodGrade(stored, args.table) &&
+              finiteNumber(stored.Rating) === rating &&
+              finiteNumber(stored.ratingAppearances) ===
+                finiteNumber(merged.ratingAppearances));
+          if (!keepDayGrade) {
+            doc.performanceRating = gshlPerformanceRating(
+              keepPeriodGrade
+                ? merged
+                : { ...merged, performanceRatingVersion: undefined },
+              args.table,
+              await seasonFor(merged),
+            );
+            doc.performanceRatingVersion = keepPeriodGrade
+              ? PLAYER_PERIOD_GRADE_VERSION
+              : doc.ratingVersion;
+          }
+        }
         await invalidateDay(
           // Generic maintenance mutations use the same deployment schema.
           // eslint-disable-next-line @typescript-eslint/no-unsafe-argument

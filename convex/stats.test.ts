@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { browse } from "./stats";
+import {
+  gshlPerformanceRating,
+  MARKET_RATING_VERSION,
+} from "../src/lib/utils/domain/gshl-performance-rating";
 import type { StatsResult } from "../src/lib/types/stats-browser";
 
 const read = (
@@ -98,4 +102,50 @@ void test("week scope rejects cross-season ids and never silently truncates a la
   assert.equal(setup.indexes[0]?.scope.weekId, "week");
   const oversized = fixture(Array.from({ length: 2001 }, () => performance));
   await assert.rejects(read(oversized.ctx, args), /selection is too large/);
+});
+
+void test("browse passes the season calendar year to performanceDisplayStats for totals and splits", async () => {
+  const rated = {
+    ...performance,
+    Rating: 150,
+    ratingVersion: MARKET_RATING_VERSION,
+    ratingAppearances: 55,
+    GP: 55,
+    GS: 55,
+  };
+  const makeSetup = (source: Record<string, unknown>[]) => {
+    const setup = fixture(source);
+    const baseGet = setup.ctx.db.get;
+    setup.ctx.db.get = (id: string) =>
+      id === "season"
+        ? Promise.resolve({ _id: "season", year: 2020 })
+        : baseGet(id);
+    return setup;
+  };
+  const expectedTotal = gshlPerformanceRating(
+    rated,
+    "playerTotalStatLines",
+    2020,
+  );
+  const fallbackTotal = gshlPerformanceRating(rated, "playerTotalStatLines");
+  assert.notEqual(expectedTotal, fallbackTotal);
+
+  const totalResult = await read(makeSetup([rated]).ctx, {
+    ...args,
+    stat: "Rating",
+  });
+  assert.equal(totalResult.rows[0]?.stats.Rating, expectedTotal);
+
+  const split = { ...rated, gshlTeamId: "team" };
+  const expectedSplit = gshlPerformanceRating(
+    split,
+    "playerSplitStatLines",
+    2020,
+  );
+  const splitResult = await read(makeSetup([split]).ctx, {
+    ...args,
+    teamId: "team",
+    stat: "Rating",
+  });
+  assert.equal(splitResult.rows[0]?.stats.Rating, expectedSplit);
 });

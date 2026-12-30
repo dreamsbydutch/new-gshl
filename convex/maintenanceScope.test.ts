@@ -4,7 +4,12 @@ import {
   invokeMutation,
   mutationFixture,
 } from "../tools/testing/convexMutationFixture";
-import { patchRowsById } from "./maintenanceScope";
+import { patchRowsById, upsertAggregateRows } from "./maintenanceScope";
+import {
+  MARKET_RATING_VERSION,
+  PLAYOFF_RATING_VERSION,
+  PLAYER_DAY_GRADE_VERSION,
+} from "../src/lib/utils/domain/gshl-performance-rating";
 
 void test("split backfill can only fill a missing roster date", async () => {
   const previous = process.env.CONVEX_SERVER_SECRET;
@@ -34,6 +39,273 @@ void test("split backfill can only fill a missing roster date", async () => {
       patch({ lastRosterDate: "2025-03-03" }),
       /Only missing/,
     );
+  } finally {
+    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
+    else process.env.CONVEX_SERVER_SECRET = previous;
+  }
+});
+
+void test("upsertAggregateRows syncs performance rating fields across all player aggregate tables", async () => {
+  const previous = process.env.CONVEX_SERVER_SECRET;
+  const secret = crypto.randomUUID();
+  process.env.CONVEX_SERVER_SECRET = secret;
+  try {
+    const fixture = mutationFixture();
+    fixture.put("seasons", "season-2022", { year: "2022" });
+
+    // 1. playerWeekStatLines: replaces stale performanceRating and syncs value/version
+    fixture.put("playerWeekStatLines", "week-1", {
+      seasonId: "season-2022",
+      gshlTeamId: "team-1",
+      playerId: "player-1",
+      weekId: "week-1",
+      posGroup: "F",
+      Rating: 4,
+      ratingAppearances: 2,
+      ratingVersion: MARKET_RATING_VERSION,
+      performanceRating: 60,
+      performanceValue: 4,
+      performanceRatingVersion: "stale-version",
+    });
+    await invokeMutation(upsertAggregateRows, fixture.ctx, {
+      serverSecret: secret,
+      table: "playerWeekStatLines",
+      rows: [
+        {
+          seasonId: "season-2022",
+          gshlTeamId: "team-1",
+          playerId: "player-1",
+          weekId: "week-1",
+          posGroup: "F",
+          Rating: 13,
+          ratingAppearances: 3,
+          ratingVersion: MARKET_RATING_VERSION,
+        },
+        {
+          seasonId: "season-2022",
+          gshlTeamId: "team-1",
+          playerId: "player-2",
+          weekId: "week-1",
+          posGroup: "F",
+          Rating: 0,
+          ratingAppearances: 0,
+          ratingVersion: MARKET_RATING_VERSION,
+        },
+      ],
+    });
+    assert.equal(fixture.get("week-1")?.performanceRating, 90);
+    assert.equal(fixture.get("week-1")?.performanceValue, 13);
+    assert.equal(
+      fixture.get("week-1")?.performanceRatingVersion,
+      MARKET_RATING_VERSION,
+    );
+    const zeroWeek = fixture
+      .rows("playerWeekStatLines")
+      .find((row) => row.playerId === "player-2");
+    assert.equal(zeroWeek?.performanceRating, null);
+    assert.equal(zeroWeek?.performanceValue, null);
+    assert.equal(zeroWeek?.performanceRatingVersion, MARKET_RATING_VERSION);
+
+    // 2. Playoff playerTotalStatLines and playerSplitStatLines
+    for (const table of ["playerTotalStatLines", "playerSplitStatLines"]) {
+      await invokeMutation(upsertAggregateRows, fixture.ctx, {
+        serverSecret: secret,
+        table,
+        rows: [
+          {
+            seasonId: "season-2022",
+            seasonType: "PO",
+            ...(table === "playerSplitStatLines"
+              ? { gshlTeamId: "team-1" }
+              : {}),
+            playerId: "player-po",
+            posGroup: "F",
+            Rating: 29,
+            ratingAppearances: 10,
+            ratingVersion: PLAYOFF_RATING_VERSION,
+          },
+        ],
+      });
+      const row = fixture.rows(table).find((r) => r.playerId === "player-po");
+      assert.equal(row?.performanceRating, 90);
+      assert.equal(row?.performanceValue, 29);
+      assert.equal(row?.performanceRatingVersion, PLAYOFF_RATING_VERSION);
+    }
+
+    // 3. Regular-season playerTotalStatLines uses season calendar and syncs value/version
+    await invokeMutation(upsertAggregateRows, fixture.ctx, {
+      serverSecret: secret,
+      table: "playerTotalStatLines",
+      rows: [
+        {
+          seasonId: "season-2022",
+          seasonType: "RS",
+          playerId: "player-rs",
+          posGroup: "G",
+          Rating: 25,
+          ratingAppearances: 30,
+          ratingVersion: MARKET_RATING_VERSION,
+        },
+      ],
+    });
+    const rsRow = fixture
+      .rows("playerTotalStatLines")
+      .find((r) => r.playerId === "player-rs");
+    assert.equal(rsRow?.performanceRating, 69.45);
+    assert.equal(rsRow?.performanceValue, 25);
+    assert.equal(rsRow?.performanceRatingVersion, MARKET_RATING_VERSION);
+
+    // 4. Career player tables
+    for (const [table, anchor] of [
+      ["playerCareerSplitStatLines", 500],
+      ["playerCareerTotalStatLines", 1000],
+    ] as const) {
+      await invokeMutation(upsertAggregateRows, fixture.ctx, {
+        serverSecret: secret,
+        table,
+        rows: [
+          {
+            ...(table === "playerCareerSplitStatLines"
+              ? { gshlTeamId: "team-1" }
+              : {}),
+            playerId: "player-career",
+            seasonType: "RS",
+            Rating: anchor,
+            ratingAppearances: 100,
+            ratingVersion: MARKET_RATING_VERSION,
+          },
+        ],
+      });
+      const row = fixture
+        .rows(table)
+        .find((r) => r.playerId === "player-career");
+      assert.equal(row?.performanceRating, 90);
+      assert.equal(row?.performanceValue, anchor);
+      assert.equal(row?.performanceRatingVersion, MARKET_RATING_VERSION);
+    }
+
+    // 5. playerDayStatLines preserves calibrated day grades and updates non-calibrated days
+    fixture.put("playerDayStatLines", "day-calibrated", {
+      seasonId: "season-2022",
+      gshlTeamId: "team-1",
+      playerId: "player-1",
+      weekId: "week-1",
+      date: "2022-01-10",
+      posGroup: "F",
+      GP: 1,
+      performanceRating: 82.5,
+      performanceRatingVersion: PLAYER_DAY_GRADE_VERSION,
+    });
+    await invokeMutation(upsertAggregateRows, fixture.ctx, {
+      serverSecret: secret,
+      table: "playerDayStatLines",
+      rows: [
+        {
+          seasonId: "season-2022",
+          gshlTeamId: "team-1",
+          playerId: "player-1",
+          weekId: "week-1",
+          date: "2022-01-10",
+          posGroup: "F",
+          GP: 1,
+          Rating: 4,
+          ratingAppearances: 1,
+          ratingVersion: MARKET_RATING_VERSION,
+        },
+        {
+          seasonId: "season-2022",
+          gshlTeamId: "team-1",
+          playerId: "player-2",
+          weekId: "week-1",
+          date: "2022-01-10",
+          posGroup: "F",
+          GP: 1,
+          Rating: 8,
+          ratingAppearances: 1,
+          ratingVersion: MARKET_RATING_VERSION,
+        },
+      ],
+    });
+    assert.equal(fixture.get("day-calibrated")?.performanceRating, 82.5);
+    assert.equal(
+      fixture.get("day-calibrated")?.performanceRatingVersion,
+      PLAYER_DAY_GRADE_VERSION,
+    );
+    assert.equal(fixture.get("day-calibrated")?.performanceValue, 4);
+    const uncalibratedDay = fixture
+      .rows("playerDayStatLines")
+      .find((r) => r.playerId === "player-2");
+    assert.equal(uncalibratedDay?.performanceRating, 90);
+    assert.equal(uncalibratedDay?.performanceValue, 8);
+    assert.equal(
+      uncalibratedDay?.performanceRatingVersion,
+      MARKET_RATING_VERSION,
+    );
+
+    // 6. Team tables and non-market versions are untouched
+    await invokeMutation(upsertAggregateRows, fixture.ctx, {
+      serverSecret: secret,
+      table: "teamWeekStatLines",
+      rows: [
+        {
+          seasonId: "season-2022",
+          weekId: "week-1",
+          gshlTeamId: "team-1",
+          Rating: 48,
+          ratingAppearances: 10,
+          ratingVersion: MARKET_RATING_VERSION,
+        },
+      ],
+    });
+    const teamWeek = fixture.rows("teamWeekStatLines")[0];
+    assert.equal(teamWeek?.performanceRating, undefined);
+    assert.equal(teamWeek?.performanceValue, undefined);
+    assert.equal(teamWeek?.performanceRatingVersion, undefined);
+  } finally {
+    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
+    else process.env.CONVEX_SERVER_SECRET = previous;
+  }
+});
+
+void test("upsertAggregateRows keeps a position grade only with its own contribution", async () => {
+  const previous = process.env.CONVEX_SERVER_SECRET;
+  const secret = crypto.randomUUID();
+  process.env.CONVEX_SERVER_SECRET = secret;
+  try {
+    const fixture = mutationFixture();
+    const row = {
+      seasonId: "season-2022",
+      gshlTeamId: "team-1",
+      playerId: "player-1",
+      weekId: "week-1",
+      posGroup: "F",
+      Rating: 4,
+      ratingAppearances: 2,
+      ratingVersion: MARKET_RATING_VERSION,
+    };
+    const position = {
+      performanceRating: 60,
+      performanceRatingVersion: "gshl-position-v1",
+    };
+    fixture.put("playerWeekStatLines", "week-1", { ...row, ...position });
+    const upsert = async (values: Record<string, unknown>) => {
+      await invokeMutation(upsertAggregateRows, fixture.ctx, {
+        serverSecret: secret,
+        table: "playerWeekStatLines",
+        rows: [{ ...row, ...values }],
+      });
+      const saved = fixture.get("week-1");
+      return [saved?.performanceRating, saved?.performanceRatingVersion];
+    };
+    // Unchanged contribution keeps the stored grade.
+    assert.deepEqual(await upsert({}), [60, "gshl-position-v1"]);
+    // A supplied grade is published with its own version.
+    assert.deepEqual(
+      await upsert({ ...position, Rating: 5, performanceRating: 64 }),
+      [64, "gshl-position-v1"],
+    );
+    // A new contribution without a grade falls back to the shared scale.
+    assert.deepEqual(await upsert({ Rating: 13 }), [90, MARKET_RATING_VERSION]);
   } finally {
     if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
     else process.env.CONVEX_SERVER_SECRET = previous;

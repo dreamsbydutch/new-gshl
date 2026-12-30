@@ -332,7 +332,7 @@ export const page = internalQuery({
               ? row.seasonType
               : "Season",
         position: typeof row.posGroup === "string" ? row.posGroup : "",
-        stats: performanceDisplayStats(filters.kind, row),
+        stats: performanceDisplayStats(filters.kind, row, season ?? undefined),
         name: "",
         team: Array.isArray(row.nhlTeam) ? row.nhlTeam.join(" / ") : "",
       });
