@@ -1,5 +1,5 @@
 "use client";
-import { Globe2 } from "lucide-react";
+import { Globe2, Minus, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 import { useInternationalHockey } from "@gshl-hooks/features/useInternationalHockey";
 import { edition, phaseName } from "@gshl-utils/features/international";
@@ -36,12 +36,100 @@ const finishes = [
   "First round exits",
   "Other teams",
 ];
+const goalsLabel = "GF / GA (±)";
+function Goals({
+  gf,
+  ga,
+}: {
+  gf: number | null | undefined;
+  ga: number | null | undefined;
+}) {
+  if (gf == null || ga == null)
+    return <span className="text-slate-400">–</span>;
+  const diff = gf - ga;
+  return (
+    <>
+      {gf} / {ga}{" "}
+      <span
+        className={
+          "font-bold " +
+          (diff > 0
+            ? "text-emerald-800"
+            : diff < 0
+              ? "text-red-700"
+              : "text-slate-600")
+        }
+      >
+        ({diff > 0 ? "+" : ""}
+        {diff})
+      </span>
+    </>
+  );
+}
 function ArchiveTables({
   model: m,
 }: {
   model: ReturnType<typeof useInternationalHockey>;
 }) {
   const { grid, focus } = m;
+  const sections =
+    grid?.sections.map(({ key, title, fields }) => {
+      const size = fields[2] === "T" ? 3 : 2;
+      return {
+        key,
+        title,
+        size,
+        fields: [
+          fields.slice(0, size).join("-"),
+          ...fields
+            .slice(size)
+            .filter((f) => f !== "GA")
+            .map((f) => (f === "GF" ? goalsLabel : f)),
+        ],
+      };
+    }) ?? [];
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  function sectionButton(key: string, label: string) {
+    const closed = collapsed.has(key);
+    const Icon = closed ? Plus : Minus;
+    const action = (closed ? "Expand " : "Collapse ") + label;
+    return (
+      <button
+        type="button"
+        aria-expanded={!closed}
+        aria-label={action}
+        title={action}
+        className={
+          "flex w-full items-center justify-center gap-1 hover:bg-sky-700 focus-visible:outline-2 focus-visible:-outline-offset-2 " +
+          (closed
+            ? "min-h-14 flex-col bg-slate-700 px-1 text-[10px] text-sky-100"
+            : "min-h-10 px-2")
+        }
+        onClick={() =>
+          setCollapsed((previous) => {
+            const next = new Set(previous);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+          })
+        }
+      >
+        <Icon size={14} aria-hidden="true" />
+        {closed
+          ? label
+              .split(" ")
+              .map((word) => word.slice(0, 3))
+              .join(" ")
+          : label}
+      </button>
+    );
+  }
+  const foldedCell = (key: string) => (
+    <td
+      key={key}
+      className="border-b border-l border-slate-200 bg-slate-100/80"
+    />
+  );
   const title = grid
     ? m.view === "groups"
       ? "All-time records by opponent group"
@@ -52,6 +140,18 @@ function ArchiveTables({
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div className="max-w-2xl">
           <h2 className="text-lg font-bold text-slate-950">{title}</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            Select a column heading to collapse or expand it.
+            {collapsed.size > 0 && (
+              <button
+                type="button"
+                className="ml-2 font-semibold text-sky-800 underline"
+                onClick={() => setCollapsed(new Set())}
+              >
+                Expand all
+              </button>
+            )}
+          </p>
           <p className="mt-1 text-sm text-slate-600">
             {grid ? (
               <>
@@ -100,37 +200,42 @@ function ArchiveTables({
                   >
                     Team
                   </th>
-                  {grid.sections.map((s) => (
+                  {sections.map((s) => (
                     <th
                       key={s.key}
-                      scope="colgroup"
-                      colSpan={s.fields.length}
+                      scope={collapsed.has(s.key) ? "col" : "colgroup"}
+                      rowSpan={collapsed.has(s.key) ? 2 : 1}
+                      colSpan={collapsed.has(s.key) ? 1 : s.fields.length}
                       className={
-                        "border-l border-white/20 px-2 py-2 " +
+                        "border-l border-white/20 p-0 " +
                         (s.key === "vs" ? "bg-sky-800" : "")
                       }
                     >
-                      {s.title}
+                      {sectionButton(s.key, s.title)}
                     </th>
                   ))}
                 </tr>
                 <tr className="bg-slate-700">
-                  {grid.sections.map((s) => (
-                    <Fragment key={s.key}>
-                      {s.fields.map((field) => (
-                        <th
-                          key={field}
-                          scope="col"
-                          className={
-                            "px-2 py-1.5 " +
-                            (field === "W" ? "border-l border-white/20" : "")
-                          }
-                        >
-                          {field}
-                        </th>
-                      ))}
-                    </Fragment>
-                  ))}
+                  {sections
+                    .filter((s) => !collapsed.has(s.key))
+                    .map((s) => (
+                      <Fragment key={s.key}>
+                        {s.fields.map((field) => (
+                          <th
+                            key={field}
+                            scope="col"
+                            className={
+                              "px-2 py-1.5 " +
+                              (field.startsWith("W-")
+                                ? "border-l border-white/20"
+                                : "")
+                            }
+                          >
+                            {field}
+                          </th>
+                        ))}
+                      </Fragment>
+                    ))}
                 </tr>
               </thead>
               <tbody>
@@ -156,22 +261,39 @@ function ArchiveTables({
                         {r.summary ? "Total" : r.group}
                       </span>
                     </th>
-                    {r.cells.map((values, i) => (
-                      <Fragment key={grid.sections[i]!.key}>
-                        {values.map((value, j) => (
-                          <td
-                            key={grid.sections[i]!.fields[j]}
-                            className={
-                              "border-b border-slate-200 px-2 " +
-                              (j === 0 ? "border-l border-l-slate-300" : "") +
-                              (value === null ? "text-slate-400" : "")
-                            }
-                          >
-                            {value ?? "–"}
-                          </td>
-                        ))}
-                      </Fragment>
-                    ))}
+                    {sections.map(({ key, size, fields }, i) => {
+                      if (collapsed.has(key)) return foldedCell(key);
+                      const values = r.cells[i]!;
+                      const record =
+                        values[0] === null
+                          ? null
+                          : values.slice(0, size).join("-");
+                      return (
+                        <Fragment key={key}>
+                          {fields.map((field, j) => (
+                            <td
+                              key={field}
+                              className={
+                                "border-b border-slate-200 px-2 " +
+                                (j === 0 ? "border-l border-l-slate-300" : "") +
+                                (field === "Pts" ? "font-semibold" : "") +
+                                (record === null ? "text-slate-400" : "")
+                              }
+                            >
+                              {record === null ? (
+                                "–"
+                              ) : field === goalsLabel ? (
+                                <Goals gf={values.at(-2)} ga={values.at(-1)} />
+                              ) : field === "Pts" ? (
+                                values[size]
+                              ) : (
+                                record
+                              )}
+                            </td>
+                          ))}
+                        </Fragment>
+                      );
+                    })}
                   </tr>
                 ))}
               </tbody>
@@ -185,11 +307,12 @@ function ArchiveTables({
                       key={label}
                       scope="col"
                       className={
-                        "px-3 py-3 " +
-                        (label === "Year" ? "sticky left-0 bg-slate-900" : "")
+                        label === "Year"
+                          ? "sticky left-0 bg-slate-900 px-3 py-3"
+                          : "border-l border-white/20 p-0"
                       }
                     >
-                      {label}
+                      {label === "Year" ? label : sectionButton(label, label)}
                     </th>
                   ))}
                 </tr>
@@ -211,36 +334,48 @@ function ArchiveTables({
                         {row.year}
                       </button>
                     </th>
-                    <td className="border-b border-slate-200 px-3 text-left">
-                      {row.title}
-                    </td>
-                    <td className="border-b border-slate-200">{row.count}</td>
-                    {row.cells.map((teams, i) => (
-                      <td
-                        key={finishes[i]}
-                        className={
-                          "border-b border-l border-slate-200 px-2 py-2 " +
-                          (i === 0 ? "bg-amber-50 font-bold" : "")
-                        }
-                      >
-                        <div className="mx-auto flex w-max max-w-64 flex-wrap justify-center gap-1">
-                          {teams.length
-                            ? teams.map((t) => (
-                                <span
-                                  key={t.team}
-                                  className={
-                                    t.team === focus
-                                      ? "rounded bg-rose-100 px-1 font-bold text-rose-900"
-                                      : "px-1"
-                                  }
-                                >
-                                  {t.label}
-                                </span>
-                              ))
-                            : "–"}
-                        </div>
+                    {collapsed.has("Tournament") ? (
+                      foldedCell("Tournament")
+                    ) : (
+                      <td className="border-b border-slate-200 px-3 text-left">
+                        {row.title}
                       </td>
-                    ))}
+                    )}
+                    {collapsed.has("Teams") ? (
+                      foldedCell("Teams")
+                    ) : (
+                      <td className="border-b border-slate-200">{row.count}</td>
+                    )}
+                    {row.cells.map((teams, i) =>
+                      collapsed.has(finishes[i]!) ? (
+                        foldedCell(finishes[i]!)
+                      ) : (
+                        <td
+                          key={finishes[i]}
+                          className={
+                            "border-b border-l border-slate-200 px-2 py-2 " +
+                            (i === 0 ? "bg-amber-50 font-bold" : "")
+                          }
+                        >
+                          <div className="mx-auto flex w-max max-w-64 flex-wrap justify-center gap-1">
+                            {teams.length
+                              ? teams.map((t) => (
+                                  <span
+                                    key={t.team}
+                                    className={
+                                      t.team === focus
+                                        ? "rounded bg-rose-100 px-1 font-bold text-rose-900"
+                                        : "px-1"
+                                    }
+                                  >
+                                    {t.label}
+                                  </span>
+                                ))
+                              : "–"}
+                          </div>
+                        </td>
+                      ),
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -279,26 +414,17 @@ function Records({
         </caption>
         <thead className="bg-slate-100 text-xs text-slate-600">
           <tr>
-            {[
-              "Team",
-              "GP",
-              "W",
-              "L",
-              "T",
-              "GF",
-              "GA",
-              "+/-",
-              "Pts",
-              "Win %",
-            ].map((label) => (
-              <th
-                key={label}
-                scope="col"
-                className="bg-slate-100 px-2 py-3 first:sticky first:left-0 first:pl-4 first:text-left last:pr-4"
-              >
-                {label}
-              </th>
-            ))}
+            {["Team", "GP", "W-L-T", goalsLabel, "Pts", "Win %"].map(
+              (label) => (
+                <th
+                  key={label}
+                  scope="col"
+                  className="bg-slate-100 px-2 py-3 first:sticky first:left-0 first:pl-4 first:text-left last:pr-4"
+                >
+                  {label}
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
@@ -324,25 +450,13 @@ function Records({
                   {r.team}
                 </button>
               </th>
-              {[
-                r.gp,
-                r.wins,
-                r.losses,
-                r.ties,
-                r.gf,
-                r.ga,
-                r.diff > 0 ? "+" + r.diff : r.diff,
-                r.points,
-                r.winPct.toFixed(1) + "%",
-              ].map((v, j) => (
-                <td
-                  key={j}
-                  className="px-2 last:pr-4 data-[points=true]:font-bold"
-                  data-points={j === 7}
-                >
-                  {v}
-                </td>
-              ))}
+              <td className="px-2">{r.gp}</td>
+              <td className="px-2">{[r.wins, r.losses, r.ties].join("-")}</td>
+              <td className="px-2">
+                <Goals gf={r.gf} ga={r.ga} />
+              </td>
+              <td className="px-2 font-semibold">{r.points}</td>
+              <td className="px-2 pr-4">{r.winPct.toFixed(1)}%</td>
             </tr>
           ))}
         </tbody>
