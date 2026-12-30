@@ -1,4 +1,5 @@
 import { marketForYear, periodValue } from "./fantasy-market";
+import { nhlSeasonWeeks } from "./nhl-fantasy-impact";
 import { goalieWinWeight } from "./player-day-grade";
 import reference from "./player-period-reference.json";
 
@@ -104,7 +105,11 @@ export function periodScorer(year: number, categories?: string[], minimum = 2) {
   ): Observation | null => {
     const nhl = period === "nhl";
     const n = count(row, nhl ? "GP" : "GS");
-    if (nhl && n > 104) throw Error("Invalid NHL workload");
+    // GSHL seasons keep the standard schedule. Shortened NHL seasons are scored
+    // over the weeks played and reported on the full-season scale.
+    const weeks = nhl ? nhlSeasonWeeks(year) : undefined;
+    if (weeks !== undefined && n > weeks * 4)
+      throw Error("Invalid NHL workload");
     if (!n) return null;
     const position = row.posGroup;
     if (position !== "G" && position !== "F" && position !== "D")
@@ -137,6 +142,7 @@ export function periodScorer(year: number, categories?: string[], minimum = 2) {
             0,
             market,
             scope,
+            weeks,
           ),
       };
     }
@@ -147,7 +153,7 @@ export function periodScorer(year: number, categories?: string[], minimum = 2) {
     const wins = count(row, "W");
     if (wins > n) throw Error("Wins exceed appearances");
     const simulate = (W: number) =>
-      100 * periodValue({ ...raw, W }, 0, 0, n, market, scope);
+      100 * periodValue({ ...raw, W }, 0, 0, n, market, scope, weeks);
     const expected = winRate * n,
       low = Math.floor(expected);
     // An integer weekly category can tie. Interpolate outcomes, never category counts.
