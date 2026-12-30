@@ -3,7 +3,14 @@ import type { Doc } from "../../../convex/_generated/dataModel";
 
 export type NhlTalentProfile = Pick<
   Doc<"players">,
-  "nhlApiId" | "fullName" | "posGroup" | "nhlTeam" | "overallRating"
+  | "nhlApiId"
+  | "fullName"
+  | "posGroup"
+  | "nhlTeam"
+  | "overallRating"
+  | "country"
+  | "handedness"
+  | "nhlPos"
 > & { id: string };
 
 export interface NhlCurrentTalentSnapshot {

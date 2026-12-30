@@ -38,13 +38,8 @@ const annual = parseNhlTalentForecastArtifact(annualJson);
 const average = parseAverageNhlTalentArtifact(averageJson);
 const usage = parseNhlLineupUsageArtifact(usageJson);
 const goalieUsage = parseNhlGoalieUsageArtifact(goalieUsageJson);
-export function useNhlProjectedTalentRankings() {
+export function useProjectedNhlPlayers() {
   const data = useNhlTalentPlayers();
-  const reviewed = useNightlyTalent();
-  const [search, setSearch] = useState("");
-  const [position, setPosition] = useState("all");
-  const [page, setPage] = useState(0);
-  const [ordering, setOrdering] = useState("gar");
   const stale =
     !supportsNhlWar2(rate) ||
     data.seasonStartYear !== rate.cutoffYear ||
@@ -71,6 +66,16 @@ export function useNhlProjectedTalentRankings() {
       ),
     [stale, organizations.data, data.seasonStartYear],
   );
+  return { data, organizations, projectedPlayers, stale };
+}
+export function useNhlProjectedTalentRankings() {
+  const { data, organizations, projectedPlayers, stale } =
+    useProjectedNhlPlayers();
+  const reviewed = useNightlyTalent();
+  const [search, setSearch] = useState("");
+  const [position, setPosition] = useState("all");
+  const [page, setPage] = useState(0);
+  const [ordering, setOrdering] = useState("gar");
   const currentByPlayer = useMemo(
     () => new Map(data.currentTalent?.observations.map((r) => [r.playerId, r])),
     [data.currentTalent],

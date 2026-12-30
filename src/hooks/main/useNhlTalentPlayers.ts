@@ -33,6 +33,9 @@ export function useNhlTalentPlayers() {
         {
           id: player.id,
           playerName: player.fullName,
+          country: player.country,
+          hand: player.handedness,
+          positions: player.nhlPos ?? [],
           position: player.posGroup,
           nhlTeam: teams,
           nhlPlayerId: Number.isSafeInteger(id) && id > 0 ? id : null,

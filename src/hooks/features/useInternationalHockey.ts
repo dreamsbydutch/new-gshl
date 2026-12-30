@@ -10,7 +10,7 @@ import {
 } from "@gshl-utils/features/international";
 
 const sorts = ["points", "wins", "winPct", "diff", "gf", "gp"] as const;
-const views = [
+const archiveViews = [
   ["games", "Games"],
   ["rounds", "By round"],
   ["groups", "Opponent groups"],
@@ -26,6 +26,10 @@ export function useInternationalHockey() {
       : "best-on-best";
   const { games, signedOut } = useInternationalGames(competition);
   const archive = games ?? [];
+  const views =
+    competition === "best-on-best"
+      ? [...archiveViews, ["rosters", "Projected rosters"] as const]
+      : archiveViews;
   const view =
     views.find(([key]) => key === searchParams.get("view"))?.[0] ?? "games";
   const years = [...new Set(archive.map((g) => String(g.year)))];
@@ -64,6 +68,7 @@ export function useInternationalHockey() {
       for (const k of ["team", "opponent", "phase"]) params.delete(k);
     }
     if (key === "competition" || key === "reset") {
+      if (key === "competition" && view === "rosters") params.delete("view");
       for (const k of ["year", "team", "opponent", "phase", "sort"])
         params.delete(k);
     }

@@ -1,0 +1,195 @@
+import nationalTeams from "../../data/international-national-teams.json";
+
+// 2026 archive snapshot keyed by NHL ID via linked intlPlayers. Use the
+// latest national roster, preferring senior teams within a year and ignoring
+// Team Europe and Team North America. Never overwrite the player's birthplace.
+const represented = new Map<number, string>();
+for (const [team, ids] of Object.entries(nationalTeams)) {
+  for (const id of ids) represented.set(id, team);
+}
+// Additional national-team appearances outside the two imported competitions.
+const otherAppearances = new Map<number, string>([
+  [8477444, "Sweden"], // Burakovsky, 2024 Worlds https://www.iihf.com/player/29637/902
+  [8479345, "Canada"], // Chychrun https://www.hockeycanada.ca/en-ca/team-canada/men/under-18/2015-16/world-championship/stats/team-rosters/392
+  [8482705, "Canada"], // Sillinger https://www.hockeycanada.ca/en-ca/team-canada/men/national/2021-22
+  [8477573, "Australia"], // Walker https://www.abc.net.au/news/2014-07-26/capitals-ink-trail-blazing-aussie-walker/5626176
+]);
+
+export function projectedCountry(id: number, birthCountry?: string | null) {
+  const team = represented.get(id) ?? otherAppearances.get(id);
+  return {
+    country: team ?? rosterCountry(birthCountry),
+    estimatedCountry: !team,
+  };
+}
+
+export interface Candidate {
+  estimatedCountry?: boolean;
+  id: string;
+  playerName: string;
+  nhlTeam: string[];
+  position: string;
+  positions: string[];
+  hand?: string | null;
+  rating: number;
+}
+
+const countries: Record<string, string> = {
+  CAN: "Canada",
+  USA: "USA",
+  SWE: "Sweden",
+  FIN: "Finland",
+  CZE: "Czechia",
+  RUS: "Russia",
+  SVK: "Slovakia",
+  DEU: "Germany",
+  CHE: "Switzerland",
+  LVA: "Latvia",
+  DNK: "Denmark",
+  NOR: "Norway",
+  AUT: "Austria",
+  BLR: "Belarus",
+  SVN: "Slovenia",
+  FRA: "France",
+  GBR: "Great Britain",
+  KAZ: "Kazakhstan",
+  UKR: "Ukraine",
+  POL: "Poland",
+  ITA: "Italy",
+  AUS: "Australia",
+  NLD: "Netherlands",
+  EST: "Estonia",
+  JPN: "Japan",
+};
+export function rosterCountry(country?: string | null) {
+  const code = country?.trim().toUpperCase();
+  if (!code) return null;
+  const aliases: Record<string, string> = {
+    CA: "CAN",
+    US: "USA",
+    SE: "SWE",
+    FI: "FIN",
+    CZ: "CZE",
+    RU: "RUS",
+    SK: "SVK",
+    DE: "DEU",
+    GER: "DEU",
+    CH: "CHE",
+    SUI: "CHE",
+    LV: "LVA",
+    LAT: "LVA",
+    DEN: "DNK",
+    DK: "DNK",
+    SLO: "SVN",
+    NO: "NOR",
+    AT: "AUT",
+  };
+  return countries[aliases[code] ?? code] ?? code;
+}
+
+function centre(p: Candidate) {
+  return p.positions.includes("C");
+}
+function fits(p: Candidate, slot: string) {
+  if (p.position === "D") {
+    if (p.positions.some((pos) => pos === "LD" || pos === "RD"))
+      return p.positions.includes(slot);
+    return p.hand === slot[0];
+  }
+  if (
+    centre(p) &&
+    slot !== "C" &&
+    !p.positions.some((pos) => ["LW", "RW", "L", "R"].includes(pos))
+  )
+    return p.hand === slot[0];
+  return (
+    p.positions.includes(slot) ||
+    (slot !== "C" && p.positions.includes(slot[0]!))
+  );
+}
+
+// Keep each side in WAR order while minimizing off-side assignments.
+function assign(players: Candidate[], slots: string[], depth: number) {
+  const cache = new Map<string, { cost: number; choices: number[] }>();
+  function place(counts: number[]): { cost: number; choices: number[] } {
+    const index = counts.reduce((a, b) => a + b, 0);
+    const player = players[index];
+    if (!player) return { cost: 0, choices: [] };
+    const key = counts.join(",");
+    const saved = cache.get(key);
+    if (saved) return saved;
+    let best = { cost: Infinity, choices: [] as number[] };
+    slots.forEach((slot, i) => {
+      if (counts[i]! >= depth) return;
+      const next = place(counts.map((n, j) => n + Number(j === i)));
+      const natural = fits(player, slot);
+      const cost =
+        next.cost +
+        (natural ? 0 : (centre(player) ? 100 : 1000) + players.length - index) +
+        counts[i]!;
+      if (cost < best.cost) best = { cost, choices: [i, ...next.choices] };
+    });
+    cache.set(key, best);
+    return best;
+  }
+  const { choices } = place(slots.map(() => 0));
+  return slots.map((slot, i) => ({
+    slot,
+    players: players
+      .filter((_, j) => choices[j] === i)
+      .map((p) => ({ ...p, adjusted: !fits(p, slot) })),
+  }));
+}
+
+function forwardLines(players: Candidate[]) {
+  const centres = players.filter(centre).slice(0, 4);
+  const wings = players.filter((p) => !centres.includes(p));
+  // Only use a winger at centre when all eight wing spots are occupied.
+  const middle = [...centres, ...wings.slice(8)].map((p) => ({
+    ...p,
+    adjusted: !centre(p),
+  }));
+  const sides = assign(wings.slice(0, 8), ["LW", "RW"], 4);
+  return [sides[0]!, { slot: "C", players: middle }, sides[1]!];
+}
+
+export function projectRosters(pool: readonly Candidate[]) {
+  const sorted = pool
+    .filter((p) => Number.isFinite(p.rating))
+    .sort(
+      (a, b) =>
+        b.rating - a.rating ||
+        a.playerName.localeCompare(b.playerName) ||
+        a.id.localeCompare(b.id),
+    );
+  const forwards = sorted.filter((p) => p.position === "F").slice(0, 24);
+  const centres = forwards.filter(centre);
+  const first = new Set(centres.slice(0, 4));
+  // Leave enough centres for B's lines, but let surplus centres play wing on A.
+  const reserve = Math.min(
+    4,
+    Math.max(0, forwards.length - 20),
+    Math.max(0, centres.length - 4),
+  );
+  const reserved = new Set(centres.slice(centres.length - reserve));
+  for (const p of forwards) {
+    if (first.size === 12) break;
+    if (!reserved.has(p)) first.add(p);
+  }
+  const take = (pos: string, size: number, tier: number) =>
+    sorted
+      .filter((p) => p.position === pos)
+      .slice(size * tier, size * (tier + 1));
+  return ["A", "B"].map((name, tier) => {
+    const f = forwards.filter((p) => first.has(p) === (tier === 0)),
+      d = take("D", 6, tier),
+      g = take("G", 3, tier);
+    return {
+      name,
+      count: f.length + d.length + g.length,
+      forwards: forwardLines(f),
+      defence: assign(d, ["LD", "RD"], 3),
+      goalies: g,
+    };
+  });
+}
