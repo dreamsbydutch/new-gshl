@@ -3,9 +3,55 @@ import test from "node:test";
 import {
   projectRosters,
   projectedCountry,
+  rosterExperience,
   rosterCountry,
   type Candidate,
 } from "./international-rosters";
+import { NHL_GOALS_PER_WIN } from "../domain/nhl-war-units";
+
+void test("confirmed senior appearances are distinct from junior years", () => {
+  assert.deepEqual(rosterExperience(8478402, "Canada", 1997), {
+    best: 3,
+    worlds: 2,
+    protected: false,
+  });
+  assert.equal(rosterExperience(0, "Canada", 2006).protected, true);
+  assert.equal(rosterExperience(0, "Canada", 2005).protected, false);
+  assert.equal(rosterExperience(0, "Russia", 2000).protected, true);
+  assert.equal(rosterExperience(0, "Canada", null).protected, true);
+});
+
+void test("experience only breaks close selections and preserves young players' rank", () => {
+  function starter(
+    gap: number,
+    best: number,
+    worlds: number,
+    birthYear = 1998,
+  ) {
+    const [leader, veteran] = pool("G", 2);
+    const players = [
+      {
+        ...leader!,
+        rating: NHL_GOALS_PER_WIN * (1 + gap),
+        experience: rosterExperience(0, "Canada", birthYear),
+      },
+      {
+        ...veteran!,
+        rating: NHL_GOALS_PER_WIN,
+        experience: { best, worlds, protected: false },
+      },
+    ];
+    const first = projectRosters(players)[0]!.goalies[0]!;
+    assert.equal(first.rating, players.find((p) => p.id === first.id)!.rating);
+    return first.id;
+  }
+  assert.equal(starter(0.03, 1, 0), "G1");
+  assert.equal(starter(0.03, 0, 10), "G0");
+  assert.equal(starter(0.009, 0, 1), "G1");
+  assert.equal(starter(0.101, 10, 10), "G0");
+  assert.equal(starter(0.09, 2, 2), "G1");
+  assert.equal(starter(0.01, 2, 2, 2006), "G0");
+});
 
 void test("audited hockey nationality takes priority and missing records use national appearances", () => {
   assert.deepEqual(projectedCountry(8477939, "SWE"), {

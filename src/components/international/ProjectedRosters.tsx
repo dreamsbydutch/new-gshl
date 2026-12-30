@@ -89,10 +89,16 @@ export function ProjectedRosters() {
         <div className="max-w-2xl">
           <h2 className="text-xl font-bold">{country} projected rosters</h2>
           <p className="mt-1 text-sm text-slate-600">
-            GSHL projected NHL WAR selects the top 24 forwards, 12 defenders and
-            6 goalies. Pure centres get priority down the middle. Players
-            eligible at both centre and wing stay on the wing unless a centre is
-            needed. Extra centres play wing based on shooting hand.
+            GSHL projected NHL WAR leads selection for the top 24 forwards, 12
+            defenders and 6 goalies. Pure centres get priority down the middle.
+            Players eligible at both centre and wing stay on the wing unless a
+            centre is needed. Extra centres play wing based on shooting hand.
+          </p>
+          <p className="mt-2 text-xs text-slate-600">
+            Confirmed Best-on-Best appearances add up to 0.08 WAR for selection,
+            and men’s Worlds add up to 0.02. Junior events don’t count.
+            Newcomers under 21 in their country’s last Best-on-Best year keep
+            their place against lower-rated veterans. Cards show unadjusted WAR.
           </p>
           <p className="mt-2 text-xs text-slate-600">
             Teams use international appearances and hockey nationality records.

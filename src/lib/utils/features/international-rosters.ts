@@ -1,4 +1,6 @@
 import nationalTeams from "../../data/international-national-teams.json";
+import experience from "../../data/international-experience.json";
+import { NHL_GOALS_PER_WIN } from "../domain/nhl-war-units";
 
 // 2026 archive snapshot keyed by NHL ID via linked intlPlayers. Use the
 // latest national roster, preferring senior teams within a year and ignoring
@@ -28,7 +30,30 @@ export function projectedCountry(
   };
 }
 
+// 2026 intlPlayerAppearances snapshot. Each confirmed tournament counts once
+// per NHL ID. Roster-only selections and junior events carry no weight.
+const best: Record<number, number> = experience.best;
+const worlds: Record<number, number> = experience.worlds;
+const lastEvent: Record<string, number> = experience.lastEvent;
+
+export function rosterExperience(
+  id: number,
+  country: string,
+  birthYear?: number | null,
+) {
+  const latest = lastEvent[country];
+  const appearances = best[id] ?? 0;
+  return {
+    best: appearances,
+    worlds: worlds[id] ?? 0,
+    // Protect newcomers when we can't establish a previous opportunity.
+    protected:
+      !appearances && (!latest || !birthYear || latest - birthYear < 21),
+  };
+}
+
 export interface Candidate {
+  experience?: ReturnType<typeof rosterExperience>;
   nhlPlayerId?: number;
   estimatedCountry?: boolean;
   id: string;
@@ -124,7 +149,7 @@ function fits(p: Candidate, slot: string) {
   );
 }
 
-// Keep each side in WAR order while minimizing off-side assignments.
+// Keep each side in selection order while minimizing off-side assignments.
 function assign(players: Candidate[], slots: string[], depth: number) {
   const cache = new Map<string, { cost: number; choices: number[] }>();
   function place(counts: number[]): { cost: number; choices: number[] } {
@@ -184,8 +209,8 @@ function forwardLines(players: Candidate[]) {
   return [sides[0]!, { slot: "C", players: middle }, sides[1]!];
 }
 
-export function projectRosters(pool: readonly Candidate[]) {
-  const sorted = pool
+function selectionOrder(pool: readonly Candidate[]) {
+  const talent = pool
     .filter((p) => Number.isFinite(p.rating))
     .sort(
       (a, b) =>
@@ -193,6 +218,28 @@ export function projectRosters(pool: readonly Candidate[]) {
         a.playerName.localeCompare(b.playerName) ||
         a.id.localeCompare(b.id),
     );
+  const ceiling = new Map<string, number>();
+  return talent
+    .map((player) => {
+      const prior = player.experience;
+      const bonus = prior
+        ? Math.min(2, prior.best) * 0.04 + Math.min(2, prior.worlds) * 0.01
+        : 0;
+      // The stable sort preserves a younger player's WAR rank against veterans
+      // below them, without granting fictional experience or changing NHL WAR.
+      const score = Math.min(
+        player.rating + bonus * NHL_GOALS_PER_WIN,
+        ceiling.get(player.position) ?? Infinity,
+      );
+      if (prior?.protected) ceiling.set(player.position, player.rating);
+      return { player, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .map(({ player }) => player);
+}
+
+export function projectRosters(pool: readonly Candidate[]) {
+  const sorted = selectionOrder(pool);
   const forwards = sorted.filter((p) => p.position === "F").slice(0, 24);
   const centres = centreOrder(forwards);
   const first = new Set(centres.slice(0, 4));

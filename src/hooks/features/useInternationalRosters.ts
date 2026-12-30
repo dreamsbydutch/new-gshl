@@ -4,6 +4,7 @@ import { useInternationalRosterPool } from "../main/useInternationalRosterPool";
 import {
   projectRosters,
   projectedCountry,
+  rosterExperience,
   type Candidate,
 } from "../../lib/utils/features/international-rosters";
 
@@ -22,7 +23,15 @@ export function useInternationalRosters() {
       );
       if (!country) continue;
       const pool = result.get(country) ?? [];
-      pool.push({ ...player, estimatedCountry });
+      pool.push({
+        ...player,
+        estimatedCountry,
+        experience: rosterExperience(
+          player.nhlPlayerId,
+          country,
+          player.birthYear,
+        ),
+      });
       result.set(country, pool);
     }
     return result;
