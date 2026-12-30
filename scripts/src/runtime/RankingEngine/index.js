@@ -220,38 +220,6 @@ var RankingEngine = RankingEngine || {};
     return "PlayerDayStatLine";
   }
 
-  function normalizeCategory(category) {
-    var value = String(category || "")
-      .trim()
-      .toUpperCase();
-    if (
-      value === "G" ||
-      value === "A" ||
-      value === "P" ||
-      value === "PM" ||
-      value === "PPP" ||
-      value === "SOG" ||
-      value === "HIT" ||
-      value === "BLK" ||
-      value === "W" ||
-      value === "GAA" ||
-      value === "SVP"
-    ) {
-      return value;
-    }
-    return null;
-  }
-
-  function parseSeasonCategories(rawValue) {
-    if (Array.isArray(rawValue)) {
-      return rawValue.map(normalizeCategory).filter(Boolean);
-    }
-    if (typeof rawValue === "string") {
-      return rawValue.split(",").map(normalizeCategory).filter(Boolean);
-    }
-    return [];
-  }
-
   function readSeasonCategories(seasonId) {
     var seasonKey =
       seasonId === undefined || seasonId === null ? "" : String(seasonId);
@@ -271,7 +239,7 @@ var RankingEngine = RankingEngine || {};
       var season = seasons.find(function (entry) {
         return String(entry && entry.id) === seasonKey;
       });
-      var parsed = parseSeasonCategories(season && season.categories);
+      var parsed = ns.parseSeasonCategories(season && season.categories);
       seasonCategoryCache[seasonKey] = parsed.length
         ? parsed
         : SKATER_DEFAULT_CATEGORIES.slice();
@@ -2024,12 +1992,9 @@ var RankingEngine = RankingEngine || {};
     var componentsByTeam = {};
     (regularRows || []).forEach(function (row) {
       var teamKey = getTeamKey(row);
-      var categoryScore =
-        String((row && row.ratingVersion) || "").indexOf(
-          "gshl-category-impact-v3",
-        ) === 0
-          ? percentileScore(toNumber(row && row.Rating), categoryValues, false)
-          : toNumber(row && row.Rating);
+      var categoryScore = hasCategoryImpactUnits(row)
+        ? percentileScore(toNumber(row && row.Rating), categoryValues, false)
+        : toNumber(row && row.Rating);
       var winsScore = percentileScore(
         toNumber(row && row.teamW),
         winsValues,
@@ -2129,11 +2094,7 @@ var RankingEngine = RankingEngine || {};
   }
 
   function hasCategoryImpactUnits(row) {
-    return (
-      String((row && row.ratingVersion) || "").indexOf(
-        "gshl-category-impact-v3",
-      ) === 0
-    );
+    return LeagueRuntime.requireContributionVersion(row && row.ratingVersion);
   }
 
   function legacyAwardRatingClones(rows, dataModelName) {

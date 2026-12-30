@@ -1,3 +1,8 @@
+import {
+  isPlayoffSeasonType,
+  MARKET_APPEARANCE_VERSION,
+  MARKET_RATING_VERSION,
+} from "../../../src/lib/utils/domain/rating-versions";
 import { marketForYear, periodValue } from "./fantasy-market";
 import { nhlSeasonWeeks } from "./nhl-fantasy-impact";
 import { goalieWinWeight } from "./player-day-grade";
@@ -68,11 +73,10 @@ export function periodGrade(
   period: Period,
   seasonType: unknown = "RS",
 ) {
-  if (seasonType !== "RS" && seasonType !== "PO")
-    throw Error("Unknown period phase");
-  if (period === "nhl" && seasonType === "PO")
-    throw Error("NHL regular seasons only");
-  const key = seasonType === "PO" ? `${period}-po` : period;
+  const playoffs = isPlayoffSeasonType(seasonType);
+  if (seasonType !== "RS" && !playoffs) throw Error("Unknown period phase");
+  if (period === "nhl" && playoffs) throw Error("NHL regular seasons only");
+  const key = playoffs ? `${period}-po` : period;
   return observation
     ? gradePosition(
         observation,
@@ -119,7 +123,10 @@ export function periodScorer(year: number, categories?: string[], minimum = 2) {
       (row.ratingAppearances !== n ||
         typeof row.Rating !== "number" ||
         !Number.isFinite(row.Rating) ||
-        row.ratingVersion !== "gshl-category-impact-v3-market-v1")
+        row.ratingVersion !==
+          (period === "week"
+            ? MARKET_APPEARANCE_VERSION
+            : MARKET_RATING_VERSION))
     )
       throw Error("Unverified market contribution");
     const scope = period === "week" ? "week" : "season";

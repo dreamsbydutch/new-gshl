@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "../../src/lib/utils/domain/rating-versions";
 import type { Doc } from "../_generated/dataModel";
 import type { NhlContractTalentSeason } from "../../src/lib/types/nhl-contract-talent";
 
@@ -90,7 +91,7 @@ export async function projectNhlContractTalentSeason(input: {
     const bindingValid =
       !!source &&
       !!rating &&
-      rating.modelVersion === "nhl-hockey-overall-reviewed-v1" &&
+      rating.modelVersion === NHL_HOCKEY_OVERALL_VERSION &&
       rating.qualification === "ranked" &&
       Number.isFinite(rating.seasonValue) &&
       source.modelVersion === rating.modelVersion &&
@@ -131,7 +132,7 @@ export async function projectNhlContractTalentSeason(input: {
           : rating?.qualification === "insufficient-reference"
             ? "insufficient-reference"
             : "missing-source",
-      modelVersion: "nhl-hockey-overall-reviewed-v1",
+      modelVersion: NHL_HOCKEY_OVERALL_VERSION,
       ...(rating?.sourceId ? { sourceId: rating.sourceId } : {}),
       ...(source?.sourceHash ? { sourceHash: source.sourceHash } : {}),
       ...(source?.sourceFetchedAt

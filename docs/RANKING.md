@@ -22,6 +22,10 @@ Local TypeScript commands load these runtimes into a Node `vm` with supplied
 record data. Calculations do not perform storage writes. Convex persistence
 belongs to the calling operator workflow.
 
+`src/lib/utils/domain/rating-versions.ts` registers every rating version and the
+periods it may describe. Add a new version there first. Readers leave an
+unregistered version ungraded; operator adapters and Convex writes reject it.
+
 Run `npm run ranking-engine:check` after runtime changes, and add representative
 numerical fixtures when scoring changes. A production rebuild is a separate
 authorized data operation.
@@ -154,7 +158,9 @@ The market model compares a player with the same workload at the fringe of
 the roster pool. It estimates category supply from both the number of capable
 replacements and the chance of getting an event in a spot start. Surplus
 hits, blocks and shots above a player's third strongest category edge receive
-an additional supply-dependent discount. Waiver availability is estimated
+an additional supply-dependent discount in NHL seasons, GSHL splits, totals
+and careers, team ratings and keeper forecasts. Player days and weeks skip
+it, because one game or week cannot show a specialist's profile. Waiver availability is estimated
 from NHL performance and roster depth. Actual free-agent lists are unavailable.
 
 Frozen replacement profiles and matchup samples live in scripts/src/runtime.
@@ -266,7 +272,20 @@ threshold is 75 and the elite threshold is 90. Goalie wins count for a quarter
 of their market value and short relief appearances are scaled down. The raw
 `Rating` never changes. The curves in
 `scripts/src/runtime/player-period-reference.json` were fitted through 2025 to
-market-v1 contributions, so changing how those are scored requires new curves.
+market contributions, so changing how those are scored requires new curves.
+Refit the day pools and week curves with
+`scripts/src/commands/ratings/fit-player-grade-references.ts`.
+
+Player days and weeks carry `gshl-category-impact-v3-market-v2` contributions
+in the same units. A goalie's starts replace that many of his team's starts,
+and replacement covers no more starts than the team normally plays. Extra
+starts of the same quality therefore hold or raise a week. Under v1 a goalie's
+value peaked at three identical starts and then fell. Team days, team weeks,
+splits, totals and careers stay on their published versions. Day grades use
+`gshl-day-v2`. Readers still accept `gshl-day-v1` rows until they are
+graded again.
+
+The losers' tournament (`LT`) uses the playoff curves.
 
 The `gshl-category-impact-v3-market-playoff-v1` scale is a fallback for playoff
 totals and splits without a position grade. It earns a 90 at 29 hundredths of
@@ -275,6 +294,11 @@ Rebuilds do not publish it. Both versions use the same signed units, so careers
 can add them together.
 
 NHL season grades use the `nhl` position curves from the same reference file.
+A row with no games, or a goalie who faced no shots, has a null grade.
+[Sample status](../src/lib/utils/domain/sample-status.ts) decides who is
+ranked: a player needs a quarter of the most games anyone at the position has
+played. Smaller samples are provisional. They keep their grade and get no
+rank or tier.
 Grades for 2013, 2020 and 2021 use weekly rates from the shortened
 schedule (48, 70 and 56 of 82 games) and then report 26-week-equivalent impact.
 Reducing the week count alone would shrink the season total with it. A season in

@@ -1,19 +1,30 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { page, leaderboard, hydrate } from "./performances";
+import { getFunctionName } from "convex/server";
+import {
+  beginSnapshot,
+  hydrate,
+  leaderboard,
+  rank,
+  scan,
+  storeSnapshot,
+} from "./performances";
+import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
+import { mutationFixture } from "../tools/testing/convexMutationFixture";
 import {
   gshlPerformanceRating,
   MARKET_RATING_VERSION,
 } from "../src/lib/utils/domain/gshl-performance-rating";
 import type {
   PerformanceFilters,
+  PerformanceKind,
   PerformanceResult,
   PerformanceRow,
 } from "../src/lib/types/performances";
 
-const filters: Omit<PerformanceFilters, "seasonIds"> & { seasonId: string } = {
+const filters: PerformanceFilters = {
   kind: "playerDay",
-  seasonId: "season",
+  seasonIds: ["season"],
   stat: "G",
   direction: "desc",
   position: "all",
@@ -21,15 +32,14 @@ const filters: Omit<PerformanceFilters, "seasonIds"> & { seasonId: string } = {
   startDate: "2026-01-01",
   endDate: "2026-01-31",
 };
-type PageResult = {
+type RankResult = {
   rows: PerformanceRow[];
-  cursor: string;
-  done: boolean;
   highlightsOnly: boolean;
+  missing: string[];
 };
-const readPage = (
-  page as unknown as {
-    _handler: (ctx: unknown, args: unknown) => Promise<PageResult>;
+const readRank = (
+  rank as unknown as {
+    _handler: (ctx: unknown, args: unknown) => Promise<RankResult>;
   }
 )._handler;
 const readLeaderboard = (
@@ -41,7 +51,7 @@ const hydrateLeaders = (
   hydrate as unknown as {
     _handler: (
       ctx: unknown,
-      args: { rows: PerformanceRow[] },
+      args: { kind: PerformanceKind; rows: PerformanceRow[] },
     ) => Promise<PerformanceRow[]>;
   }
 )._handler;
@@ -79,7 +89,7 @@ void test("owner hydration reuses owner/team lookups and retains team names as c
         },
       },
     },
-    { rows },
+    { kind: "teamCareer", rows },
   );
   assert.deepEqual(reads.sort(), [
     "franchise",
@@ -94,150 +104,10 @@ void test("owner hydration reuses owner/team lookups and retains team names as c
   );
 });
 
-void test("season and weekly team performances carry owner names with full-name fallback", async () => {
-  const documents: Record<string, unknown> = {
-    user: { status: "active" },
-    team: { franchiseId: "franchise" },
-    franchise: { name: "Team name", ownerId: "owner" },
-    owner: { firstName: "Alex", lastName: "Smith", nickName: " " },
-    week: { weekNum: 7 },
-  };
-  const rows: PerformanceRow[] = [null, "week"].map((weekId) => ({
-    id: weekId ?? "season",
-    season: "2026",
-    period: "Season",
-    playerId: null,
-    teamIds: ["team"],
-    weekId,
-    position: "",
-    name: "",
-    team: "",
-    stats: { P: 100 },
-  }));
-  const result = await hydrateLeaders(
-    {
-      auth: { getUserIdentity: () => Promise.resolve({ subject: "user" }) },
-      db: {
-        normalizeId: () => null,
-        get: (id: string) => Promise.resolve(documents[id]),
-      },
-    },
-    { rows },
-  );
-  assert.ok(result.every((row) => row.ownerName === "Alex Smith"));
-  assert.ok(result.every((row) => row.team === "Team name"));
-  assert.equal(result[1]?.period, "Week 7");
-  assert.equal(rows[0]?.ownerName, undefined);
-});
-
-void test("career action combines full pages before selecting its top 100", async () => {
-  const result = await readLeaderboard(
-    {
-      runQuery: (
-        _ref: unknown,
-        args: { filters?: { seasonId: string }; rows?: PerformanceRow[] },
-      ) => {
-        if (args.rows) return Promise.resolve(args.rows);
-        const older = args.filters?.seasonId === "old";
-        const rows: PerformanceRow[] = older
-          ? Array.from({ length: 101 }, (_, index) => ({
-              id: `old-${index}`,
-              playerId: `p${index}`,
-              teamIds: [],
-              season: "Old",
-              weekId: null,
-              period: "RS",
-              position: "F",
-              name: "",
-              team: "",
-              stats: { GP: 1, G: index === 100 ? 9 : 10 },
-            }))
-          : [
-              {
-                id: "new-100",
-                playerId: "p100",
-                teamIds: [],
-                season: "New",
-                weekId: null,
-                period: "RS",
-                position: "F",
-                name: "",
-                team: "",
-                stats: { GP: 1, G: 9 },
-              },
-            ];
-        return Promise.resolve({
-          rows,
-          done: true,
-          cursor: "",
-          highlightsOnly: false,
-        });
-      },
-    },
-    {
-      filters: {
-        ...filters,
-        kind: "playerCareer",
-        seasonIds: ["old", "new"],
-        startDate: "",
-        endDate: "",
-      },
-    },
-  );
-  assert.equal(result.rows.length, 100);
-  assert.equal(result.rows[0]?.playerId, "p100");
-  assert.equal(result.rows[0]?.stats.G, 18);
-});
-
-void test("career pages return all contributors and owner keys while preserving authorization", async () => {
-  const options = {
-    ...filters,
-    kind: "teamCareer",
-    stat: "P",
-    seasonType: "",
-    minimumGames: 20,
-    startDate: "",
-    endDate: "",
-  };
-  const data = fixture();
-  const result = await readPage(data.ctx, { filters: options, cursor: null });
-  // GP qualification is applied to combined careers; GP=1 source seasons survive.
-  assert.equal(result.rows.length, 1);
-  assert.equal(result.rows[0]?.ownerId, "owner");
-  await assert.rejects(
-    readPage(fixture(undefined, false).ctx, { filters: options, cursor: null }),
-  );
-});
-
-void test("weekly records use their week's season type instead of silently returning no rows", async () => {
-  const options = {
-    ...filters,
-    kind: "playerWeek",
-    seasonType: "RS",
-    startDate: "",
-    endDate: "",
-  };
-  assert.equal(
-    (await readPage(fixture().ctx, { filters: options, cursor: null })).rows
-      .length,
-    1,
-  );
-  assert.equal(
-    (
-      await readPage(fixture().ctx, {
-        filters: { ...options, seasonType: "PO" },
-        cursor: null,
-      })
-    ).rows.length,
-    0,
-  );
-});
-
 void test("unsupported daily game thresholds fail instead of silently changing indexed winners", async () => {
   await assert.rejects(
-    readPage(fixture().ctx, {
+    readRank(fixture().ctx, {
       filters: { ...filters, minimumGames: 2 },
-      cursor: null,
     }),
     /Minimum games applies/,
   );
@@ -338,7 +208,7 @@ function fixture(status?: string, signedIn = true, ready = true, count = 1) {
 
 void test("player days never fall back to paginating the source table", async () => {
   const { ctx, calls } = fixture();
-  await readPage(ctx, { filters, cursor: null });
+  await readRank(ctx, { filters });
   assert.equal(
     calls.includes("playerDayStatLines"),
     false,
@@ -348,7 +218,7 @@ void test("player days never fall back to paginating the source table", async ()
 
 void test("daily query applies season and inclusive date bounds to an index and limits each read", async () => {
   const { ctx, calls } = fixture();
-  const result = await readPage(ctx, { filters, cursor: null });
+  const result = await readRank(ctx, { filters });
   assert.ok(calls.includes("playerDayPerformanceIndex"));
   assert.ok(calls.includes("by_source_seasonId_date"));
   assert.ok(
@@ -377,13 +247,12 @@ void test("daily query applies season and inclusive date bounds to an index and 
     ),
   );
   assert.equal(result.rows[0]?.stats.G, 10);
-  assert.equal(result.rows[0]?.season, "2026");
   assert.equal(result.highlightsOnly, false);
 });
 
 void test("archived days use retained highlights and signal partial historical coverage", async () => {
   const { ctx, calls } = fixture("archived");
-  const result = await readPage(ctx, { filters, cursor: null });
+  const result = await readRank(ctx, { filters });
   assert.ok(
     calls.some(
       (call) =>
@@ -396,9 +265,8 @@ void test("archived days use retained highlights and signal partial historical c
 
 void test("whole-season player days read only 100 indexed candidates per position even for a large source", async () => {
   const { ctx, calls } = fixture(undefined, true, true, 100000);
-  const result = await readPage(ctx, {
+  const result = await readRank(ctx, {
     filters: { ...filters, startDate: "", endDate: "" },
-    cursor: null,
   });
   const takes = calls.filter(
     (call) => Array.isArray(call) && call[0] === "take",
@@ -408,20 +276,16 @@ void test("whole-season player days read only 100 indexed candidates per positio
     ["take", 100],
   ]);
   assert.ok(calls.includes("by_source_seasonId_position_scores_G_sourceId"));
-  assert.equal(result.done, true);
   assert.equal(result.rows.length, 100);
 });
 
 void test("unprepared indexes and over-budget date ranges fail without a source scan or partial leaderboard", async () => {
   const missing = fixture(undefined, true, false);
-  await assert.rejects(
-    readPage(missing.ctx, { filters, cursor: null }),
-    /not ready/,
-  );
+  await assert.rejects(readRank(missing.ctx, { filters }), /not ready/);
   assert.ok(!missing.calls.includes("playerDayStatLines"));
   const overBudget = fixture(undefined, true, true, 100000);
   await assert.rejects(
-    readPage(overBudget.ctx, { filters, cursor: null }),
+    readRank(overBudget.ctx, { filters }),
     /Shorten the date range/,
   );
   assert.ok(!overBudget.calls.includes("playerDayStatLines"));
@@ -429,134 +293,20 @@ void test("unprepared indexes and over-budget date ranges fail without a source 
 
 void test("unauthenticated and invalid date requests cannot scan stats", async () => {
   const signedOut = fixture(undefined, false);
-  await assert.rejects(
-    readPage(signedOut.ctx, { filters, cursor: null }),
-    /Unauthenticated/,
-  );
+  await assert.rejects(readRank(signedOut.ctx, { filters }), /Unauthenticated/);
   assert.deepEqual(signedOut.calls, []);
   const invalid = fixture();
   await assert.rejects(
-    readPage(invalid.ctx, {
+    readRank(invalid.ctx, {
       filters: { ...filters, startDate: "2026-02-30" },
-      cursor: null,
     }),
     /Invalid date/,
   );
   assert.deepEqual(invalid.calls, []);
   await assert.rejects(
-    readPage(fixture("deleting").ctx, { filters, cursor: null }),
+    readRank(fixture("deleting").ctx, { filters }),
     /archive is being updated/,
   );
-});
-
-void test("leaderboard consumes every page before returning only 100 hydrated leaders", async () => {
-  let pages = 0;
-  const result = await readLeaderboard(
-    {
-      runQuery: (
-        _ref: unknown,
-        args: { cursor?: string | null; rows?: PerformanceRow[] },
-      ) => {
-        if (args.rows)
-          return Promise.resolve(
-            args.rows.map((row) => ({ ...row, name: "Hydrated player" })),
-          );
-        assert.equal(args.cursor, pages === 0 ? null : "next");
-        const offset = pages++ * 100;
-        return Promise.resolve({
-          rows: Array.from(
-            { length: 100 },
-            (_, i): PerformanceRow => ({
-              id: String(offset + i),
-              season: "2026",
-              playerId: "player",
-              teamIds: [],
-              weekId: null,
-              name: "",
-              team: "",
-              period: "",
-              position: "F",
-              stats: { G: offset + i },
-            }),
-          ),
-          cursor: "next",
-          done: pages === 2,
-          highlightsOnly: false,
-        });
-      },
-    },
-    { filters: { ...filters, seasonIds: [filters.seasonId] } },
-  );
-  assert.equal(pages, 2);
-  assert.equal(result.rows.length, 100);
-  assert.equal(result.rows[0]?.stats.G, 199);
-  assert.equal(result.rows[99]?.stats.G, 100);
-  assert.equal(result.rows[0]?.name, "Hydrated player");
-});
-
-void test("multiple seasons share one top 100, reset pagination, deduplicate selection, and retain archive warnings", async () => {
-  const calls: string[] = [];
-  for (const direction of ["asc", "desc"] as const) {
-    calls.length = 0;
-    const result = await readLeaderboard(
-      {
-        runQuery: (
-          _ref: unknown,
-          args: {
-            filters?: { seasonId: string };
-            cursor?: string | null;
-            rows?: PerformanceRow[];
-          },
-        ) => {
-          if (args.rows) return Promise.resolve(args.rows);
-          const season = args.filters!.seasonId;
-          calls.push(`${season}:${args.cursor ?? "start"}`);
-          const offset = season === "older" ? 0 : 200;
-          return Promise.resolve({
-            rows: Array.from(
-              { length: 100 },
-              (_, index): PerformanceRow => ({
-                id: `${season}-${args.cursor ?? "start"}-${index}`,
-                season,
-                playerId: "player",
-                teamIds: [],
-                weekId: null,
-                name: "",
-                team: "",
-                period: "",
-                position: "F",
-                stats: { G: offset + index + (args.cursor ? 100 : 0) },
-              }),
-            ),
-            cursor: "next",
-            done: args.cursor === "next",
-            highlightsOnly: season === "older",
-          });
-        },
-      },
-      {
-        filters: {
-          ...filters,
-          direction,
-          seasonIds: ["older", "newer", "older"],
-        },
-      },
-    );
-    assert.deepEqual(calls, [
-      "older:start",
-      "older:next",
-      "newer:start",
-      "newer:next",
-    ]);
-    assert.equal(result.rows.length, 100);
-    assert.equal(result.rows[0]?.stats.G, direction === "desc" ? 399 : 0);
-    assert.equal(result.rows[99]?.stats.G, direction === "desc" ? 300 : 99);
-    assert.equal(
-      result.rows[0]?.season,
-      direction === "desc" ? "newer" : "older",
-    );
-    assert.equal(result.highlightsOnly, true);
-  }
 });
 
 void test("empty season selection is rejected before reading data", async () => {
@@ -566,61 +316,330 @@ void test("empty season selection is rejected before reading data", async () => 
   );
 });
 
-void test("page passes season year into performanceDisplayStats for regular-season totals and splits", async () => {
-  const row = {
-    _id: "line-2020",
-    playerId: "player",
-    gshlTeamId: "team",
-    gshlTeamIds: ["team"],
-    seasonType: "RS",
-    posGroup: "F",
-    GP: 55,
-    GS: 55,
+type Row = Record<string, unknown>;
+
+/** Runs the real queries and mutations against an in-memory database. */
+function league() {
+  const base = mutationFixture();
+  const calls: string[] = [];
+  const functions = { rank, hydrate, scan, beginSnapshot, storeSnapshot };
+  let onScan: (() => Promise<void>) | undefined;
+  const run = async (reference: unknown, args: unknown) => {
+    const name = getFunctionName(reference as never).split(":")[1]!;
+    calls.push(name);
+    if (name === "scan") await onScan?.();
+    return (
+      functions[name as keyof typeof functions] as unknown as {
+        _handler: (ctx: unknown, args: unknown) => Promise<unknown>;
+      }
+    )._handler(base.ctx, args);
+  };
+  base.put("seasons", "old", { name: "2024-25", year: 2025 });
+  base.put("seasons", "new", { name: "2025-26", year: 2026 });
+  base.put("owners", "owner", { firstName: "Alex", lastName: "Smith" });
+  base.put("franchises", "franchise", { name: "Club", ownerId: "owner" });
+  for (const team of ["t1", "t2"])
+    base.put("teams", team, { franchiseId: "franchise" });
+  return {
+    ...base,
+    calls,
+    onScan: (value?: () => Promise<void>) => (onScan = value),
+    read: (options: Partial<PerformanceFilters>) => {
+      calls.length = 0;
+      return readLeaderboard(
+        { runQuery: run, runMutation: run },
+        {
+          filters: {
+            ...filters,
+            startDate: "",
+            endDate: "",
+            seasonIds: ["old", "new"],
+            ...options,
+          },
+        },
+      );
+    },
+  };
+}
+const total = (seasonId: string, playerId: string, stats: Row): Row => ({
+  seasonId,
+  playerId,
+  gshlTeamIds: ["t1"],
+  seasonType: "RS",
+  posGroup: "F",
+  GP: "10",
+  ...stats,
+});
+
+void test("a season is scanned once, then every filter reads its snapshot", async () => {
+  const f = league();
+  // More than one 500-row page.
+  for (let i = 0; i < 1100; i++) {
+    f.put("players", `p${i}`, { fullName: `Player ${i}` });
+    f.put(
+      "playerTotalStatLines",
+      `old-${i}`,
+      total("old", `p${i}`, { G: String(i), A: 2000 - i, GP: 1 + (i % 80) }),
+    );
+  }
+  f.put("playerTotalStatLines", "new-0", total("new", "p0", { G: "5000" }));
+  const first = await f.read({ kind: "playerTotal" });
+  assert.equal(f.calls.filter((name) => name === "scan").length, 4);
+  assert.equal(first.rows.length, 100);
+  assert.deepEqual(
+    first.rows.slice(0, 2).map(({ id, name, season, period, team }) => ({
+      id,
+      name,
+      season,
+      period,
+      team,
+    })),
+    [
+      {
+        id: "new-0",
+        name: "Player 0",
+        season: "2025-26",
+        period: "RS",
+        team: "Club",
+      },
+      {
+        id: "old-1099",
+        name: "Player 1099",
+        season: "2024-25",
+        period: "RS",
+        team: "Club",
+      },
+    ],
+  );
+  const assists = await f.read({
+    kind: "playerTotal",
+    stat: "A",
+    direction: "asc",
+    minimumGames: 80,
+  });
+  assert.deepEqual(f.calls, ["rank", "hydrate"]);
+  assert.equal(assists.rows[0]?.id, "old-1039");
+  assert.ok(assists.rows.every((row) => Number(row.stats.GP) >= 80));
+});
+
+void test("source writes, including deletes, retire only that season's snapshot", async () => {
+  const f = league();
+  f.put("playerTotalStatLines", "a", total("old", "p", { G: 1 }));
+  f.put("playerTotalStatLines", "b", total("new", "p", { G: 2 }));
+  await f.read({ kind: "playerTotal" });
+  await f.ctx.db.patch("a" as never, { G: 9 } as never);
+  await invalidatePerformanceSnapshot(f.ctx.db, "playerTotalStatLines", "old");
+  const changed = await f.read({ kind: "playerTotal" });
+  assert.equal(f.calls.filter((name) => name === "scan").length, 1);
+  assert.equal(changed.rows[0]?.stats.G, 9);
+  await f.ctx.db.delete("a" as never);
+  await invalidatePerformanceSnapshot(f.ctx.db, "playerTotalStatLines", "old");
+  assert.deepEqual(
+    (await f.read({ kind: "playerTotal" })).rows.map((row) => row.id),
+    ["b"],
+  );
+});
+
+void test("a write during a build discards the build instead of storing stale rows", async () => {
+  const f = league();
+  f.put("playerTotalStatLines", "a", total("old", "p", { G: 1 }));
+  const write = async () => {
+    await f.ctx.db.patch("a" as never, { G: 7 } as never);
+    await invalidatePerformanceSnapshot(
+      f.ctx.db,
+      "playerTotalStatLines",
+      "old",
+    );
+  };
+  let writes = 0;
+  f.onScan(async () => {
+    if (writes++ === 0) await write();
+  });
+  const result = await f.read({ kind: "playerTotal", seasonIds: ["old"] });
+  assert.equal(result.rows[0]?.stats.G, 7);
+  assert.equal(f.calls.filter((name) => name === "storeSnapshot").length, 2);
+  // Constant writes end in a clear message, never a partial leaderboard.
+  await write();
+  f.onScan(write);
+  await assert.rejects(
+    f.read({ kind: "playerTotal", seasonIds: ["old"] }),
+    /being updated/,
+  );
+});
+
+void test("a changed season calendar rebuilds regular-season grades", async () => {
+  const f = league();
+  const row = total("new", "p", {
     Rating: 150,
     ratingVersion: MARKET_RATING_VERSION,
     ratingAppearances: 55,
-  };
-  const makeCtx = () => ({
-    auth: { getUserIdentity: () => Promise.resolve({ subject: "user" }) },
-    db: {
-      get: () =>
-        Promise.resolve({
-          status: "active",
-          name: "2019-20",
-          year: 2020,
-        }),
-      normalizeId: (_table: string, id: string) => id,
-      query: () => ({
-        withIndex: () => ({
-          paginate: () =>
-            Promise.resolve({
-              page: [row],
-              continueCursor: "",
-              isDone: true,
-            }),
-        }),
-      }),
-    },
+    GS: 55,
   });
+  f.put("playerTotalStatLines", "a", row);
+  const grade = async () =>
+    (await f.read({ kind: "playerTotal", stat: "Rating" })).rows[0]?.stats
+      .Rating;
+  assert.equal(
+    await grade(),
+    gshlPerformanceRating(row, "playerTotalStatLines", 2026),
+  );
+  const season = {
+    year: 2026,
+    nhlSchedule: { cutoffGames: 600, totalGames: 1312, clubs: 32 },
+  };
+  await f.ctx.db.patch("new" as never, season as never);
+  assert.equal(
+    await grade(),
+    gshlPerformanceRating(row, "playerTotalStatLines", season),
+  );
+  assert.equal(f.calls.filter((name) => name === "scan").length, 1);
+});
 
-  for (const [kind, period] of [
-    ["playerTotal", "playerTotalStatLines"],
-    ["playerSplit", "playerSplitStatLines"],
-  ] as const) {
-    const expected = gshlPerformanceRating(row, period, 2020);
-    const fallback = gshlPerformanceRating(row, period);
-    assert.notEqual(expected, fallback);
-    const result = await readPage(makeCtx(), {
-      filters: {
-        ...filters,
-        kind,
-        stat: "Rating",
-        seasonType: "RS",
-        startDate: "",
-        endDate: "",
-      },
-      cursor: null,
+void test("careers add up every season before ranking and floor combined games", async () => {
+  const f = league();
+  for (let i = 0; i <= 100; i++)
+    f.put(
+      "playerTotalStatLines",
+      `old-${i}`,
+      total("old", `p${i}`, { G: i === 100 ? 9 : 10 }),
+    );
+  f.put(
+    "playerTotalStatLines",
+    "new-100",
+    total("new", "p100", { G: 9, gshlTeamIds: ["t2"] }),
+  );
+  const result = await f.read({ kind: "playerCareer" });
+  assert.equal(result.rows.length, 100);
+  assert.equal(result.rows[0]?.playerId, "p100");
+  assert.equal(result.rows[0]?.stats.G, 18);
+  assert.deepEqual(result.rows[0]?.teamIds, ["t1", "t2"]);
+  const veterans = await f.read({ kind: "playerCareer", minimumGames: 20 });
+  assert.deepEqual(f.calls, ["rank", "hydrate"]);
+  assert.deepEqual(
+    veterans.rows.map((row) => row.playerId),
+    ["p100"],
+  );
+});
+
+void test("team careers group by owner and playoffs exclude the losers' tournament", async () => {
+  const f = league();
+  for (const [id, seasonId, gshlTeamId, seasonType, P] of [
+    ["a", "old", "t1", "PO", 10],
+    ["b", "new", "t2", "PO", 20],
+    ["c", "new", "t2", "LT", 400],
+  ] as const)
+    f.put("teamSeasonStatLines", id, {
+      seasonId,
+      gshlTeamId,
+      seasonType,
+      P,
+      GP: 5,
     });
-    assert.equal(result.rows[0]?.stats.Rating, expected);
-  }
+  const result = await f.read({
+    kind: "teamCareer",
+    stat: "P",
+    seasonType: "PO",
+  });
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0]?.ownerName, "Alex Smith");
+  assert.equal(result.rows[0]?.stats.P, 30);
+});
+
+void test("weekly records use their week's season type and share player and season reads", async () => {
+  const f = league();
+  f.put("players", "p", { fullName: "Player" });
+  f.put("weeks", "w1", { seasonId: "new", weekNum: 7, weekType: "RS" });
+  f.put("weeks", "w2", { seasonId: "new", weekNum: 8, weekType: "PO" });
+  for (const [id, weekId] of [
+    ["a", "w1"],
+    ["b", "w2"],
+    ["c", "w1"],
+  ])
+    f.put("playerWeekStatLines", id!, {
+      seasonId: "new",
+      weekId,
+      playerId: "p",
+      gshlTeamId: "t1",
+      posGroup: "F",
+      GP: 3,
+      G: 1,
+    });
+  const result = await f.read({ kind: "playerWeek", seasonType: "RS" });
+  assert.deepEqual(
+    result.rows.map(({ id, period, name }) => [id, period, name]),
+    [
+      ["c", "Week 7", "Player"],
+      ["a", "Week 7", "Player"],
+    ],
+  );
+  const reads: string[] = [];
+  const db = {
+    ...f.ctx.db,
+    get: async (id: string) => {
+      reads.push(id);
+      return f.get(id);
+    },
+  };
+  await hydrateLeaders(
+    { ...f.ctx, db },
+    { kind: "playerWeek", rows: result.rows },
+  );
+  for (const id of ["p", "w1", "new", "t1"])
+    assert.equal(reads.filter((read) => read === id).length, 1, id);
+});
+
+void test("season rating leaders apply the sample floor of the whole season", async () => {
+  const f = league();
+  for (const [id, GP, seasonRating] of [
+    ["short", 10, 99],
+    ["regular", 40, 70],
+    ["star", 80, 90],
+  ] as const)
+    f.put("playerNhlStatLines", id, {
+      seasonId: "new",
+      playerId: id,
+      posGroup: "F",
+      GP,
+      seasonRating,
+    });
+  const leaders = async (minimumGames?: number) =>
+    (
+      await f.read({
+        kind: "playerNhl",
+        stat: "seasonRating",
+        ...(minimumGames ? { minimumGames } : {}),
+      })
+    ).rows.map((row) => row.id);
+  assert.deepEqual(await leaders(), ["star", "regular"]);
+  assert.deepEqual(await leaders(1), ["short", "star", "regular"]);
+});
+
+void test("team days filter dates inside the snapshot", async () => {
+  const f = league();
+  for (const date of ["2026-01-01", "2026-01-02", "2026-01-03"])
+    f.put("teamDayStatLines", date, {
+      seasonId: "new",
+      gshlTeamId: "t1",
+      date,
+      GP: 1,
+      G: 1,
+    });
+  const result = await f.read({
+    kind: "teamDay",
+    startDate: "2026-01-02",
+    endDate: "2026-01-02",
+  });
+  assert.deepEqual(
+    result.rows.map((row) => row.period),
+    ["2026-01-02"],
+  );
+});
+
+void test("signed-out users cannot trigger a snapshot build", async () => {
+  const f = league();
+  f.put("playerTotalStatLines", "a", total("old", "p", { G: 1 }));
+  f.signIn(null);
+  await assert.rejects(f.read({ kind: "playerTotal" }), /Unauthenticated/);
+  assert.deepEqual(f.rows("performanceSnapshots"), []);
+  assert.ok(!f.calls.includes("beginSnapshot"));
 });

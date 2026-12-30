@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { seasonCategoryKey } from "./season-category";
+import { findSeasonCategoryKey, seasonCategoryKey } from "./season-category";
 
-test("full names, separators and symbols resolve to stat keys", () => {
+void test("full names, separators and symbols resolve to stat keys", () => {
   for (const [name, key] of [
     ["Goals", "G"],
     ["assists", "A"],
@@ -20,7 +20,9 @@ test("full names, separators and symbols resolve to stat keys", () => {
     assert.equal(seasonCategoryKey(name), key);
 });
 
-test("unknown categories throw instead of disabling scoring", () => {
-  for (const name of ["Faceoffs", "", "GGA"])
+void test("unknown categories throw instead of disabling scoring", () => {
+  for (const name of ["Faceoffs", "", "GGA"]) {
     assert.throws(() => seasonCategoryKey(name), /Unknown season category/);
+    assert.equal(findSeasonCategoryKey(name), null);
+  }
 });

@@ -1,8 +1,11 @@
 import { marketForYear, periodValue } from "../../runtime/fantasy-market";
 import {
-  isMarketImpactVersion,
-  isTeamDayImpactVersion,
+  isContributionVersion,
+  LEGACY_IMPACT_VERSION,
+  MARKET_RATING_VERSION,
+  marketVersion,
   teamDayImpactVersion,
+  type MarketImpactVersion,
   type TeamDayImpactVersion,
 } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import type { DatabaseRecord } from "../../integrations/data/records";
@@ -16,15 +19,9 @@ import {
 } from "./player-day-impact";
 import { loadPeriodImpact, type PeriodImpactReference } from "./period-impact";
 
-export const UNIFORM_IMPACT_VERSION = "gshl-category-impact-v3";
-export const MARKET_VERSION = "gshl-category-impact-v3-market-v1";
-export function isUniformImpactVersion(version: unknown): boolean {
-  return (
-    version === UNIFORM_IMPACT_VERSION ||
-    isMarketImpactVersion(version) ||
-    isTeamDayImpactVersion(version)
-  );
-}
+export const UNIFORM_IMPACT_VERSION = LEGACY_IMPACT_VERSION;
+export const MARKET_VERSION = MARKET_RATING_VERSION;
+export const isUniformImpactVersion = isContributionVersion;
 export const IMPACT_TABLES = [
   "playerDayStatLines",
   "playerWeekStatLines",
@@ -42,7 +39,7 @@ export type ImpactFields = {
   averageRating: number;
   ratingVersion:
     | typeof UNIFORM_IMPACT_VERSION
-    | typeof MARKET_VERSION
+    | MarketImpactVersion
     | TeamDayImpactVersion;
   ratingAppearances: number;
 };
@@ -235,9 +232,9 @@ export async function scoreSeasonImpact(options: {
     options.marketYear !== undefined
       ? marketForYear(options.marketYear, categories, goalieMinimum)
       : null;
-  const fields = (v: ImpactTotals): ImpactFields => ({
+  const fields = (v: ImpactTotals, table: ImpactTable): ImpactFields => ({
     ...impactFields(v.value, v.appearances),
-    ratingVersion: market ? MARKET_VERSION : UNIFORM_IMPACT_VERSION,
+    ratingVersion: market ? marketVersion(table) : UNIFORM_IMPACT_VERSION,
   });
   const schedules = new Map(
     (market ? [] : parsePlayerDayCalendarExposure(options.exposure)).map(
@@ -300,7 +297,7 @@ export async function scoreSeasonImpact(options: {
             defense,
             b.goalieAppearances,
             market,
-            "day",
+            "teamDayBase",
           );
         total.value = round(base) + (total.value - base);
       }
@@ -361,7 +358,10 @@ export async function scoreSeasonImpact(options: {
           : { value: 0, appearances: 0 };
       scores
         .get("playerDayStatLines")!
-        .set(impactRowKey("playerDayStatLines", row), fields(v));
+        .set(
+          impactRowKey("playerDayStatLines", row),
+          fields(v, "playerDayStatLines"),
+        );
     }
     return { scores, careerSplits: new Map(), careerTotals: new Map() };
   }
@@ -542,7 +542,7 @@ export async function scoreSeasonImpact(options: {
         !value.appearances
       )
         throw Error("Started stat line has no counted player days");
-      const result = fields(value);
+      const result = fields(value, table);
       if (table === "teamDayStatLines" && options.marketYear) {
         result.ratingVersion = teamDayImpactVersion(options.marketYear);
         result.Rating = value.value;

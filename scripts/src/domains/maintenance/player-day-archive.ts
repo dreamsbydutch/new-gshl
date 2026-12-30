@@ -29,6 +29,7 @@ import {
 } from "@gshl-lib/data/convex-store";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
 import type { Season } from "@gshl-types";
+import { gshlPerformanceRating } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import {
   PlayerDayArchiveDatabase,
   resolveArchiveDbPath,
@@ -230,9 +231,14 @@ export function prepareArchiveRows(rawRows: readonly AnyRow[]): {
   };
 }
 
+/** The displayed grade. Raw contributions are not comparable across versions. */
+function displayGrade(row: AnyRow): number | null {
+  return gshlPerformanceRating(row, "playerDayStatLines");
+}
+
 function compareRating(left: AnyRow, right: AnyRow): number {
   return (
-    toNumber(right.Rating) - toNumber(left.Rating) ||
+    (displayGrade(right) ?? -1) - (displayGrade(left) ?? -1) ||
     toStringValue(left.date).localeCompare(toStringValue(right.date)) ||
     toStringValue(left.playerId).localeCompare(toStringValue(right.playerId)) ||
     toStringValue(left.sourcePlayerDayId).localeCompare(
@@ -269,10 +275,7 @@ export function selectPlayerDayHighlights(
     });
   const selected = new Map<string, AnyRow>();
   eligible
-    .filter(
-      (row) =>
-        Number.isFinite(toNumber(row.Rating)) && toNumber(row.Rating) > 0,
-    )
+    .filter((row) => displayGrade(row) !== null)
     .sort(compareRating)
     .slice(0, 100)
     .forEach((row, index) => {

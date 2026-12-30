@@ -1,14 +1,14 @@
 import {
-  PLAYER_DAY_GRADE_VERSION,
+  isPlayerDayGradeVersion,
   PLAYER_PERIOD_GRADE_VERSION,
+  requireContributionVersion,
 } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import type { DatabaseRecord } from "../../integrations/data/records";
 
 /** A rating-only write must carry the units and average from the same calculation. */
 export function ratingOutputFields(row: DatabaseRecord): DatabaseRecord {
   const rating = row.Rating === "" || row.Rating == null ? 0 : row.Rating;
-  if (!String(row.ratingVersion ?? "").startsWith("gshl-category-impact-v3"))
-    return { Rating: rating };
+  if (!requireContributionVersion(row.ratingVersion)) return { Rating: rating };
   if (
     typeof rating !== "number" ||
     !Number.isFinite(rating) ||
@@ -23,7 +23,7 @@ export function ratingOutputFields(row: DatabaseRecord): DatabaseRecord {
       "Versioned contribution requires complete finite rating metadata",
     );
   return {
-    ...((row.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION &&
+    ...((isPlayerDayGradeVersion(row.performanceRatingVersion) &&
       row.ratingAppearances === 1) ||
     row.performanceRatingVersion === PLAYER_PERIOD_GRADE_VERSION
       ? {

@@ -17,6 +17,12 @@ Verify that historical player splits and totals use
 `gshl-category-impact-v3-market-v1` before enabling career refreshes. Position
 grading requires it.
 Career aggregation rejects a mixture of legacy and market units.
+Player days and weeks use `gshl-category-impact-v3-market-v2`.
+
+`src/commands/ratings/fit-player-grade-references.ts --snapshots DIR` refits the
+frozen day pools and week curves from the day archive and local season
+snapshots. It never contacts Convex and prints the result unless `--write` is
+set. Changing the references requires regrading stored days and weeks.
 
 The command below is for legacy v3 snapshots only. It cannot publish over
 market ratings. It does not replay the one-time market migration.
@@ -694,7 +700,8 @@ Supply averages one minus scarcity and obtainability. Category weights range
 from 1.125 at zero supply to 0.75 at full supply. They apply to both surpluses
 and deficits. Measure edges in units of typical absolute weekly margins.
 Only shots, hits and blocks get an additional 45% times supply discount on the
-positive portion above the third-largest edge. The production model uses these supply adjustments.
+positive portion above the third-largest edge. The production model uses these supply adjustments,
+except that player days and weeks skip the additional discount.
 The report's impact and win estimates use adjusted contributions. Held-out wins
 always use the original unadjusted simulation to keep comparisons consistent.
 
@@ -1531,6 +1538,8 @@ they run every five minutes using stored lineups. Late live games continue past
 runner checks yesterday's slate and runs the complete season/career/NHL refresh
 only after all active games are final. Empty slates and explicitly postponed or
 cancelled games do not prevent the nightly update. Unknown schedules defer it.
+Each published season's splits and totals are read once per overnight run and
+shared by the career stats and career ratings.
 The NHL end date can extend past the fantasy scoring calendar. Overnight work
 does not perform ownership, buyout, historical Yahoo capture or weekly publication.
 Yahoo membership, eligibility and daily slots are reconciled on each scrape,

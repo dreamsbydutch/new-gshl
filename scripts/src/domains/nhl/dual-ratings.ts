@@ -44,7 +44,7 @@ export async function prepareDualRatingEntries(seasons: DualRatingSeason[]) {
     statLineId: string;
     expectedRow: DualRatingRow;
     expectedSeasonRating?: number | null;
-    fantasySeasonRating: number;
+    fantasySeasonRating: number | null;
   }> = [];
   const seen = new Set<string>();
   for (const { season, stats } of seasons) {
@@ -77,7 +77,10 @@ export async function prepareDualRatingEntries(seasons: DualRatingSeason[]) {
       throw Error("Fantasy rating population changed");
     for (const row of stats) {
       const rating = byId.get(row._id)?.seasonRating;
-      if (typeof rating !== "number" || !Number.isFinite(rating))
+      if (
+        rating !== null &&
+        (typeof rating !== "number" || !Number.isFinite(rating))
+      )
         throw Error("Fantasy season rating is not finite");
       const previous = row.seasonRating;
       if (

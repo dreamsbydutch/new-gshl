@@ -5,6 +5,7 @@ import { useQueryRows } from "./useQueryRows";
 import { combineQueryStates } from "@gshl-utils/core/query";
 import { useQueries, useQuery } from "convex/react";
 import type { RequestForQueries } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type {
@@ -24,6 +25,8 @@ const EMPTY_SPLITS: PlayerSplitStatLine[] = [];
 const EMPTY_TOTALS: PlayerTotalStatLine[] = [];
 const EMPTY_CAREER_SPLITS: PlayerCareerSplitStatLine[] = [];
 const EMPTY_NHL_STATS: PlayerNHLStatLine[] = [];
+const EMPTY_RATINGS: FunctionReturnType<typeof api.frontend.nhlSeasonRatings> =
+  [];
 
 function state<T>(data: T[] | undefined, enabled: boolean) {
   return {
@@ -229,6 +232,18 @@ export function useSeasonNhlStats(seasonId?: string) {
     data:
       (result as unknown as PlayerNHLStatLine[] | undefined) ?? EMPTY_NHL_STATS,
     isLoading: Boolean(seasonId) && result === undefined,
+  };
+}
+
+/** Compact league-wide grades, enough to rank any player. */
+export function useSeasonRatings(seasonId?: string) {
+  const data = useQuery(
+    api.frontend.nhlSeasonRatings,
+    seasonId ? { seasonId: seasonId as Id<"seasons"> } : "skip",
+  );
+  return {
+    data: data ?? EMPTY_RATINGS,
+    isLoading: Boolean(seasonId) && data === undefined,
   };
 }
 

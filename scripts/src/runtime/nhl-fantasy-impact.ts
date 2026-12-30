@@ -1,3 +1,4 @@
+import { logisticGrade } from "../../../src/lib/utils/domain/logistic-grade";
 /** Shared matchup simulation for production and offline calibration. All years are season ending years, TOI is minutes. */
 export const skaterKeys = ["G", "A", "P", "PPP", "SOG", "HIT", "BLK"] as const;
 export const goalieKeys = ["W", "GAA", "SVP"] as const;
@@ -377,7 +378,5 @@ export function efficiencyBlend(x: Line, total: number) {
 export function rating(total: number, anchor: number) {
   if (!(anchor > 0) || !Number.isFinite(total))
     throw Error("Invalid rating inputs");
-  return (
-    Math.round(10000 / (1 + Math.exp((-Math.log(9) * total) / anchor))) / 100
-  );
+  return logisticGrade(total, anchor);
 }

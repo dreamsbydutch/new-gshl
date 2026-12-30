@@ -1,5 +1,6 @@
 import type { DatabaseWriter, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import { voidTenure } from "./rosterTenures";
 
 export function activityDay(
   db: QueryCtx["db"],
@@ -21,15 +22,13 @@ export async function invalidateDay(
   after?: Source,
 ) {
   if (table !== "playerDayStatLines") return;
-  if (
+  const sameRoster =
     before &&
     after &&
     ["seasonId", "date", "playerId", "gshlTeamId"].every(
       (k) => before[k] === after[k],
-    ) &&
-    Number(before.ADD) > 0 === Number(after.ADD) > 0
-  )
-    return;
+    );
+  if (sameRoster && Number(before.ADD) > 0 === Number(after.ADD) > 0) return;
   for (const row of [before, after]) {
     if (!row?.seasonId || typeof row.date !== "string") continue;
     const found = await activityDay(
@@ -38,6 +37,8 @@ export async function invalidateDay(
       row.date,
     );
     if (found) await db.delete(found._id);
+    if (!sameRoster)
+      await voidTenure(db, row.seasonId as Id<"seasons">, row.date);
     if (before?.seasonId === after?.seasonId && before?.date === after?.date)
       break;
   }

@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 type Row = Record<string, unknown>;
 
 export type NhlSeasonStatRepairOperation =
@@ -226,7 +227,7 @@ export function planNhlSeasonStatRepair(input: {
     ) {
       const reviewed = hockey as Row;
       if (
-        reviewed.modelVersion !== "nhl-hockey-overall-reviewed-v1" ||
+        reviewed.modelVersion !== NHL_HOCKEY_OVERALL_VERSION ||
         !positiveId(reviewed.nhlPlayerId) ||
         typeof reviewed.sourceId !== "string" ||
         !reviewed.sourceId ||

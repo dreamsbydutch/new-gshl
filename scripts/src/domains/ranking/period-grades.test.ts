@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createPeriodGrader } from "./period-grades";
+import { createPeriodGrader, positionalNhlRating } from "./period-grades";
 import { gradePosition, periodGrade } from "../../runtime/player-period-grade";
 import reference from "../../runtime/player-period-reference.json";
 
@@ -34,10 +34,18 @@ test("position curves hit 50, 75 and 90 at their frozen thresholds", () => {
       );
       assert.ok(grade(elite * 3) > 90 && grade(elite * 3) < 100);
     }
-  assert.throws(
-    () => periodGrade({ position: "F", impact: 1 }, "total", "LT"),
-    /Unknown period phase/,
-  );
+  const one = { position: "F", impact: 1 } as const;
+  for (const period of ["week", "split", "total", "career"] as const)
+    assert.equal(
+      periodGrade(one, period, "LT"),
+      periodGrade(one, period, "PO"),
+    );
+  assert.throws(() => periodGrade(one, "nhl", "LT"), /regular seasons only/);
+  for (const phase of ["", "CC"])
+    assert.throws(
+      () => periodGrade(one, "total", phase),
+      /Unknown period phase/,
+    );
 });
 
 test("playoff totals use the playoff curve and unplayed rows stay unrated", () => {
@@ -58,6 +66,36 @@ test("playoff totals use the playoff curve and unplayed rows stay unrated", () =
         "total",
       ),
     /Unverified market contribution/,
+  );
+});
+
+test("losers' tournament weeks use the playoff curve", () => {
+  const grader = createPeriodGrader(seasons, [
+    { _id: "po", weekType: "PO" },
+    { _id: "lt", weekType: "LT" },
+  ]);
+  const week = {
+    ...skater("s2", 6, 3),
+    ratingVersion: "gshl-category-impact-v3-market-v2",
+  };
+  assert.deepEqual(
+    grader.grade({ ...week, weekId: "lt" }, "week"),
+    grader.grade({ ...week, weekId: "po" }, "week"),
+  );
+  // Week curves were refit, so an earlier contribution cannot use them.
+  assert.throws(
+    () => grader.grade({ ...skater("s2", 6, 3), weekId: "po" }, "week"),
+    /Unverified market contribution/,
+  );
+});
+
+test("NHL rows with nothing to grade stay null", () => {
+  const goalie = { posGroup: "G", GP: 1, W: 0, GA: 0, SA: 0, SV: 0, TOI: 0 };
+  assert.equal(positionalNhlRating({ posGroup: "F", GP: 0 }, 2026), null);
+  assert.equal(positionalNhlRating(goalie, 2026), null);
+  assert.equal(positionalNhlRating({ ...goalie, TOI: 4 }, 2026), null);
+  assert.ok(
+    positionalNhlRating({ ...goalie, TOI: 20, SA: 5, SV: 5 }, 2026)! > 0,
   );
 });
 

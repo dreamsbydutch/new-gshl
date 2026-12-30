@@ -105,6 +105,38 @@ export function careerStatKey(row: DatabaseRecord, split: boolean): string {
   );
 }
 
+/** Published splits and totals by season ID. A season with no rows keeps an
+ * empty entry, so an absent key always means it was never loaded. */
+export type CareerHistory = ReadonlyMap<
+  string,
+  { splits: DatabaseRecord[]; totals: DatabaseRecord[] }
+>;
+
+/** Read each season once. Stat and rating careers share the result. */
+export async function loadCareerHistory(
+  seasonIds: Iterable<string>,
+  fetchRows: (
+    model: "PlayerSplitStatLine" | "PlayerTotalStatLine",
+    seasonId: string,
+  ) => Promise<DatabaseRecord[]>,
+): Promise<CareerHistory> {
+  const history = new Map<
+    string,
+    { splits: DatabaseRecord[]; totals: DatabaseRecord[] }
+  >();
+  for (const value of seasonIds) {
+    const seasonId = canonicalId(value);
+    const [splits, totals] = await Promise.all([
+      fetchRows("PlayerSplitStatLine", seasonId),
+      fetchRows("PlayerTotalStatLine", seasonId),
+    ]);
+    if ([...splits, ...totals].some((row) => row.seasonId !== seasonId))
+      throw Error("Historical career source season mismatch");
+    history.set(seasonId, { splits, totals });
+  }
+  return history;
+}
+
 export type CareerStatInputs = {
   seasonSplits: readonly DatabaseRecord[];
   seasonTotals: readonly DatabaseRecord[];

@@ -337,26 +337,13 @@ var RankingEngine = RankingEngine || {};
   const LowerBetterStats = new Set(TuningConfig.defaults.lowerBetterStats);
   const seasonCategoryCache = {};
 
+  const SUPPORTED_CATEGORIES = new Set(
+    FALLBACK_SEASON_CATEGORIES.concat(StatCategory.PM),
+  );
+
   function normalizeCategory(category) {
-    const normalized = String(category || "")
-      .trim()
-      .toUpperCase();
-    if (
-      normalized === "G" ||
-      normalized === "A" ||
-      normalized === "P" ||
-      normalized === "PM" ||
-      normalized === "PPP" ||
-      normalized === "SOG" ||
-      normalized === "HIT" ||
-      normalized === "BLK" ||
-      normalized === "W" ||
-      normalized === "GAA" ||
-      normalized === "SVP"
-    ) {
-      return normalized;
-    }
-    return null;
+    const key = LeagueRuntime.findSeasonCategoryKey(String(category || ""));
+    return SUPPORTED_CATEGORIES.has(key) ? key : null;
   }
 
   function parseSeasonCategories(rawValue) {
@@ -435,6 +422,7 @@ var RankingEngine = RankingEngine || {};
     return "No Impact";
   }
 
+  ns.parseSeasonCategories = parseSeasonCategories;
   ns.PositionGroup = PositionGroup;
   ns.StatCategory = StatCategory;
   ns.TuningConfig = TuningConfig;

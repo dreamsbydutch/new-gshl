@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useTradeBlockMarket, useListedPlayerIds } from "../main/useTradeBlock";
 import { useNHLResource } from "../main/useNHL";
-import { useSeasonNhlStats } from "../main/usePlayerStats";
+import { useSeasonRatings } from "../main/usePlayerStats";
 import {
   categoryReport,
   indexCategories,
@@ -43,7 +43,7 @@ export function useTradeBlockBoard(
   const { data } = market;
   const ratingSeasonId =
     loadRatings || data?.listings.length ? seasonId : undefined;
-  const season = useSeasonNhlStats(ratingSeasonId);
+  const season = useSeasonRatings(ratingSeasonId);
   const ratingLookup = useMemo(
     () =>
       ratingSeasonId

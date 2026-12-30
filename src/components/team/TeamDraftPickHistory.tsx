@@ -16,7 +16,7 @@ import { TableViewport } from "@gshl-ui";
 import { compactGshlPerformanceRating } from "@gshl-utils/domain/gshl-performance-rating";
 import { findCurrentSeason } from "@gshl-utils/domain/season";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
-import { isCategoryImpactRating } from "@gshl-utils/features/stat-rating";
+import { isVersionedRating } from "@gshl-utils/domain/rating-versions";
 
 const formatRating = (value: number | null | undefined) =>
   formatPlayerProfileStat(value, 1);
@@ -266,7 +266,7 @@ export function TeamDraftPickHistory({
                       className="px-2 py-1.5 font-semibold"
                     >
                       {formatRating(
-                        isCategoryImpactRating(pick.ratingVersion)
+                        isVersionedRating(pick.ratingVersion)
                           ? compactGshlPerformanceRating(
                               pick.overallRating,
                               pick.ratingVersion,
@@ -293,7 +293,7 @@ export function TeamDraftPickHistory({
                         data-stat-group={statGroup(column.field)}
                         className="px-2 py-1.5"
                       >
-                        {report.statsLoading ? "…" : (values?.[index] ?? "—")}
+                        {values?.[index] ?? "—"}
                       </td>
                     ))}
                   </tr>
@@ -307,11 +307,6 @@ export function TeamDraftPickHistory({
             Pick ratings weigh value above the draft slot (50%), production for
             the drafting team (30%) and total regular-season production (20%).
             Their average is the team&apos;s Calder rating.
-          </p>
-        )}
-        {report.statsLoading && (
-          <p role="status" className="text-xs text-slate-500">
-            Loading season stats…
           </p>
         )}
         {!report.selections.length && (

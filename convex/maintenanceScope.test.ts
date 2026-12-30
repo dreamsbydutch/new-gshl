@@ -4,7 +4,11 @@ import {
   invokeMutation,
   mutationFixture,
 } from "../tools/testing/convexMutationFixture";
-import { patchRowsById, upsertAggregateRows } from "./maintenanceScope";
+import {
+  deleteAggregateRows,
+  patchRowsById,
+  upsertAggregateRows,
+} from "./maintenanceScope";
 import {
   MARKET_RATING_VERSION,
   PLAYOFF_RATING_VERSION,
@@ -306,6 +310,54 @@ void test("upsertAggregateRows keeps a position grade only with its own contribu
     );
     // A new contribution without a grade falls back to the shared scale.
     assert.deepEqual(await upsert({ Rating: 13 }), [90, MARKET_RATING_VERSION]);
+  } finally {
+    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
+    else process.env.CONVEX_SERVER_SECRET = previous;
+  }
+});
+
+void test("maintenance writes keep the player-day index in step", async () => {
+  const previous = process.env.CONVEX_SERVER_SECRET;
+  const serverSecret = crypto.randomUUID();
+  process.env.CONVEX_SERVER_SECRET = serverSecret;
+  try {
+    const f = mutationFixture();
+    const table = "playerDayStatLines";
+    const row = {
+      seasonId: "season",
+      gshlTeamId: "team",
+      playerId: "player",
+      weekId: "week",
+      date: "2027-01-10",
+      posGroup: "F",
+      GP: 1,
+      G: 1,
+      Rating: 8,
+      ratingAppearances: 1,
+      ratingVersion: MARKET_RATING_VERSION,
+      performanceRating: 76.1 as number | null,
+      performanceRatingVersion: PLAYER_DAY_GRADE_VERSION,
+    };
+    const upsert = async (values: Partial<typeof row>) => {
+      await invokeMutation(upsertAggregateRows, f.ctx, {
+        serverSecret,
+        table,
+        rows: [{ ...row, ...values }],
+      });
+      const index = f.rows("playerDayPerformanceIndex");
+      assert.equal(index.length, 1);
+      return (index[0]!.scores as Record<string, number>).Rating;
+    };
+    assert.equal(await upsert({}), 76.1);
+    assert.equal(await upsert({ performanceRating: 88.1 }), 88.1);
+    assert.equal(await upsert({ performanceRating: null }), undefined);
+    await invokeMutation(deleteAggregateRows, f.ctx, {
+      serverSecret,
+      table,
+      ids: [f.rows(table)[0]!._id],
+    });
+    assert.equal(f.rows(table).length, 0);
+    assert.equal(f.rows("playerDayPerformanceIndex").length, 0);
   } finally {
     if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
     else process.env.CONVEX_SERVER_SECRET = previous;

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Season } from "@gshl-types";
+import { findSeasonCategoryKey } from "../domain/season-category";
 import { MATCHUP_CATEGORY_MAP } from "./matchup-details";
 
 /** Match the NHL log's year, not the season selected elsewhere in the popup. */
@@ -19,12 +20,7 @@ export function playerSeasonColumns(
   active: readonly string[],
   goalie: boolean,
 ) {
-  const categories = new Set(
-    active.map((category) => {
-      const key = category.trim().toUpperCase();
-      return key === "SV%" ? "SVP" : key === "+/-" ? "PM" : key;
-    }),
-  );
+  const categories = new Set(active.map(findSeasonCategoryKey));
   const keys = goalie
     ? (["W", "GA", "GAA", "SV", "SA", "SVP", "SO"] as const)
     : (["G", "A", "P", "PM", "PIM", "PPP", "SOG", "HIT", "BLK"] as const);

@@ -197,8 +197,9 @@ export function Performances() {
       <p className="text-xs text-gray-600">
         Game statistics require games played and a recorded value; availability
         statistics can include non-playing days. Goalie categories include
-        goalies only in player tables. No minimum beyond one game; ties use a
-        stable order.
+        goalies only in player tables. NHL season ratings rank players with at
+        least a quarter of the most games played at their position. Other
+        statistics need one game. Ties use a stable order.
       </p>
       <label className="flex flex-wrap items-center gap-2 text-sm">
         Show columns
@@ -341,18 +342,6 @@ export function Performances() {
                         : row.stats[stat].toLocaleString("en-CA", {
                             maximumFractionDigits: stat === "SVP" ? 4 : 2,
                           })}
-                      {stat === "Rating" && row.stats.averageRating != null ? (
-                        <div
-                          className="mt-0.5 text-xs font-normal text-gray-500"
-                          title="Average rating per appearance"
-                          aria-label={`Average rating per appearance: ${row.stats.averageRating}`}
-                        >
-                          Avg{" "}
-                          {row.stats.averageRating.toLocaleString("en-CA", {
-                            maximumFractionDigits: 2,
-                          })}
-                        </div>
-                      ) : null}
                     </td>
                   ))}
                 </tr>

@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION as MODEL } from "./rating-versions";
 import type { NhlContractAnalyticsInput } from "../../types/nhl-contract-analytics";
 import type {
   NhlContractTalentSeason,
@@ -5,7 +6,6 @@ import type {
   NhlContractTalentYear,
 } from "../../types/nhl-contract-talent";
 
-const MODEL = "nhl-hockey-overall-reviewed-v1";
 const qualifications = new Set([
   "ranked",
   "provisional",

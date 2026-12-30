@@ -1,10 +1,11 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "../../src/lib/utils/domain/rating-versions";
 import { v } from "convex/values";
 
 const nullableNumber = v.union(v.number(), v.null());
 /** A stat-line association to the authoritative, separately versioned hockey value. */
 export const nhlStatLineHockeyRating = v.object({
   sourceId: v.optional(v.id("nhlSeasonValues")),
-  modelVersion: v.literal("nhl-hockey-overall-reviewed-v1"),
+  modelVersion: v.literal(NHL_HOCKEY_OVERALL_VERSION),
   units: v.literal("goals-above-same-position-reference"),
   seasonValue: nullableNumber,
   rank: nullableNumber,
@@ -99,7 +100,7 @@ export const nhlSeasonValueResult = v.object({
   hockeyOverall: v.optional(
     v.object({
       revision: v.literal("2026-10-19-reviewed-annual-crossfit"),
-      method: v.literal("nhl-hockey-overall-reviewed-v1"),
+      method: v.literal(NHL_HOCKEY_OVERALL_VERSION),
       units: v.literal("goals-above-same-position-reference"),
       reference: v.literal("annual-depth-proxy"),
       qualification: v.union(

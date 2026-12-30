@@ -1,25 +1,26 @@
 import reference from "./gshl-performance-rating-reference.json";
 import teamDayReference from "./team-day-rating-reference.json";
+import { logisticGrade } from "./logistic-grade";
+import {
+  GSHL_PERFORMANCE_RATING_VERSION,
+  isContributionVersion,
+  isGshlRatingPeriod,
+  isPlayerDayGradeVersion,
+  isTeamDayImpactVersion,
+  MARKET_APPEARANCE_VERSION,
+  MARKET_RATING_VERSION,
+  PLAYER_PERIOD_GRADE_VERSION,
+  PLAYOFF_RATING_VERSION,
+  supportsRatingPeriod,
+  TEAM_DAY_PERCENTILE_VERSION,
+  teamDayImpactName,
+  type GshlRatingPeriod,
+  type TeamDayFormat,
+  type TeamDayImpactVersion,
+} from "./rating-versions";
 
-export const GSHL_PERFORMANCE_RATING_VERSION = reference.version;
-export const PLAYER_DAY_GRADE_VERSION = "gshl-day-v1";
-export const PLAYER_PERIOD_GRADE_VERSION = "gshl-position-v1";
-export type GshlRatingPeriod = keyof typeof reference.periods;
-export const MARKET_RATING_VERSION = "gshl-category-impact-v3-market-v1";
-// Playoff player totals and splits sum weekly blocks. The units still match
-// market-v1, so careers can add both, but the grades need their own anchor.
-export const PLAYOFF_RATING_VERSION =
-  "gshl-category-impact-v3-market-playoff-v1";
-export function isMarketImpactVersion(
-  version: unknown,
-): version is typeof MARKET_RATING_VERSION | typeof PLAYOFF_RATING_VERSION {
-  return (
-    version === MARKET_RATING_VERSION || version === PLAYOFF_RATING_VERSION
-  );
-}
-export function isPlayoffSeasonType(seasonType: unknown): boolean {
-  return seasonType === "PO" || seasonType === "LT";
-}
+export * from "./rating-versions";
+
 // Frozen regular-season impact medians and interquartile ranges, with each
 // completed season weighted equally within its league format. Keep the format
 // in the source version so compact records need no date or live season lookup.
@@ -29,10 +30,7 @@ const teamDayFormats = {
   2017: [2.039755, 7.9487425],
   2021: [2.719, 7.9406625],
   2025: [2.271225, 7.892545],
-} as const;
-type TeamDayFormat = keyof typeof teamDayFormats;
-export type TeamDayImpactVersion =
-  `gshl-category-impact-v3-team-day-v${1 | 2 | 3}-${TeamDayFormat}`;
+} as const satisfies Record<TeamDayFormat, readonly [number, number]>;
 
 export function teamDayImpactVersion(year: number): TeamDayImpactVersion {
   const first =
@@ -45,18 +43,9 @@ export function teamDayImpactVersion(year: number): TeamDayImpactVersion {
           : year === 2016
             ? 2016
             : 2015;
-  return `gshl-category-impact-v3-team-day-v3-${first}`;
+  return teamDayImpactName(3, first);
 }
 
-export function isTeamDayImpactVersion(
-  version: unknown,
-): version is TeamDayImpactVersion {
-  return (
-    typeof version === "string" &&
-    /^gshl-category-impact-v3-team-day-v[123]-\d{4}$/.test(version) &&
-    Object.hasOwn(teamDayFormats, version.slice(-4))
-  );
-}
 // Signed hundredths of an expected win at a 90 grade. Replacement is 50.
 const fullSeasonAnchor = 183.81563645880168;
 // Counted starts and the adjusted impact earning 90 among similar RS stints.
@@ -184,19 +173,8 @@ type RatingSource = {
 export function hasPeriodGrade(row: RatingSource, period: string): boolean {
   return (
     row.performanceRatingVersion === PLAYER_PERIOD_GRADE_VERSION &&
-    [
-      "playerWeekStatLines",
-      "playerSplitStatLines",
-      "playerTotalStatLines",
-      "playerCareerSplitStatLines",
-      "playerCareerTotalStatLines",
-    ].includes(period)
-  );
-}
-
-function logisticGrade(impact: number, anchor: number): number {
-  return (
-    Math.round(10000 / (1 + Math.exp((-Math.log(9) * impact) / anchor))) / 100
+    isGshlRatingPeriod(period) &&
+    supportsRatingPeriod(PLAYER_PERIOD_GRADE_VERSION, period)
   );
 }
 
@@ -261,7 +239,7 @@ export function gshlPerformanceRating(
 ): number | null {
   if (
     period === "playerDayStatLines" &&
-    row.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION
+    isPlayerDayGradeVersion(row.performanceRatingVersion)
   ) {
     const grade = numeric(row.performanceRating);
     return grade !== null && grade >= 0 && grade <= 100 && numeric(row.GP) === 1
@@ -289,7 +267,7 @@ export function gshlPerformanceRating(
   }
   const value = numeric(row.Rating);
   if (value === null) return null;
-  if (row.ratingVersion === teamDayReference.version)
+  if (row.ratingVersion === TEAM_DAY_PERCENTILE_VERSION)
     return period === "teamDayStatLines" && value >= 0 ? value : null;
   if (row.ratingVersion === GSHL_PERFORMANCE_RATING_VERSION) {
     if (
@@ -302,8 +280,8 @@ export function gshlPerformanceRating(
     return value >= 0 && value <= 100 ? value : null;
   }
   if (
-    typeof row.ratingVersion !== "string" ||
-    !row.ratingVersion.startsWith(reference.sourceVersion)
+    !isContributionVersion(row.ratingVersion) ||
+    !supportsRatingPeriod(row.ratingVersion, period)
   )
     return null;
   const appearances =
@@ -311,7 +289,6 @@ export function gshlPerformanceRating(
     numeric(period === "playerDayStatLines" ? row.GP : row.GS);
   if (!(appearances !== null && appearances > 0)) return null;
   if (isTeamDayImpactVersion(row.ratingVersion)) {
-    if (period !== "teamDayStatLines") return null;
     const format = Number(row.ratingVersion.slice(-4)) as TeamDayFormat;
     const [median, spread] = teamDayFormats[format];
     const knots = teamDayReference.knots;
@@ -319,17 +296,17 @@ export function gshlPerformanceRating(
     const targetSpread = knots[75]! - knots[25]!;
     // V3 scales only the first IQR above the median. Excess keeps its raw value.
     const adjusted =
-      row.ratingVersion.includes("-team-day-v3-") && delta > spread
+      row.ratingVersion === teamDayImpactName(3, format) && delta > spread
         ? targetSpread + (delta - spread)
         : (delta * targetSpread) / spread;
     return teamDayGrade(knots[50]! + adjusted);
   }
   if (row.ratingVersion === PLAYOFF_RATING_VERSION)
-    return period === "playerSplitStatLines" ||
-      period === "playerTotalStatLines"
-      ? logisticGrade(value, playoffAnchor)
-      : null;
-  if (row.ratingVersion === MARKET_RATING_VERSION) {
+    return logisticGrade(value, playoffAnchor);
+  if (
+    row.ratingVersion === MARKET_RATING_VERSION ||
+    row.ratingVersion === MARKET_APPEARANCE_VERSION
+  ) {
     if (period === "teamDayStatLines") return teamDayGrade(value);
     const impact =
       (period === "playerSplitStatLines" ||
@@ -389,7 +366,7 @@ export function projectGshlPerformanceRating<T extends RatingSource>(
 ): ProjectedRating<T> {
   const projected =
     row.ratingVersion === GSHL_PERFORMANCE_RATING_VERSION ||
-    row.ratingVersion === teamDayReference.version;
+    row.ratingVersion === TEAM_DAY_PERCENTILE_VERSION;
   const sourceVersion = projected
     ? row.categoryImpactVersion
     : row.ratingVersion;
@@ -397,8 +374,7 @@ export function projectGshlPerformanceRating<T extends RatingSource>(
     ...row,
     categoryImpact: projected
       ? numeric(row.categoryImpact)
-      : typeof row.ratingVersion === "string" &&
-          row.ratingVersion.startsWith(reference.sourceVersion)
+      : isContributionVersion(row.ratingVersion)
         ? numeric(row.Rating)
         : null,
     categoryImpactVersion:
@@ -409,15 +385,11 @@ export function projectGshlPerformanceRating<T extends RatingSource>(
       period === "teamDayStatLines" &&
       (sourceVersion === MARKET_RATING_VERSION ||
         isTeamDayImpactVersion(sourceVersion) ||
-        row.ratingVersion === teamDayReference.version)
-        ? teamDayReference.version
+        row.ratingVersion === TEAM_DAY_PERCENTILE_VERSION)
+        ? TEAM_DAY_PERCENTILE_VERSION
         : GSHL_PERFORMANCE_RATING_VERSION,
     ratingPeriod: period,
   };
-}
-
-export function isGshlRatingPeriod(table: string): table is GshlRatingPeriod {
-  return Object.hasOwn(reference.periods, table);
 }
 
 /** Compact facts omit workload; nonzero signed contribution proves an appearance. */

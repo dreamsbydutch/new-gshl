@@ -53,7 +53,8 @@ function fixture() {
             return matches[0] ?? null;
           },
           take: async (n: number) => {
-            takes++;
+            // Stat reads above this are row limits, not early truncation.
+            if (n <= 4000) takes++;
             return selected().slice(0, n);
           },
           order: () => query,
@@ -548,4 +549,52 @@ void test("null compatibility keeps absent fields and exact predicates permit bo
     ["absent"],
   );
   assert.equal(f.takes(), 1);
+});
+
+void test("date and season-type requests use their full index and stay within a row limit", async () => {
+  const f = fixture();
+  f.put("playerDayStatLines", "day", { seasonId: "s", date: "2026-01-02" });
+  f.put("playerDayStatLines", "other", { seasonId: "s", date: "2026-01-03" });
+  assert.deepEqual(
+    ids(
+      await read(frontend.playerDayStats, f.ctx, {
+        where: { seasonId: "s", date: "2026-01-02" },
+      }),
+    ),
+    ["day"],
+  );
+  await read(frontend.playerTotalStats, f.ctx, {
+    where: { seasonId: "s", seasonType: "RS" },
+  });
+  assert.deepEqual(f.calls, [
+    { index: "by_seasonId_date", fields: ["seasonId", "date"] },
+    {
+      index: "by_seasonId_seasonType_playerId",
+      fields: ["seasonId", "seasonType"],
+    },
+  ]);
+  for (let i = 0; i <= 4000; i++)
+    f.put("playerNhlStatLines", `n${i}`, { seasonId: "s" });
+  await assert.rejects(
+    read(frontend.playerNhlStats, f.ctx, { where: { seasonId: "s" } }),
+    /too many records/,
+  );
+});
+
+void test("browser stat reads reject unscoped requests before querying", async () => {
+  const f = fixture();
+  for (const [fn, where] of [
+    [frontend.playerNhlStats, undefined],
+    [frontend.playerNhlStats, { playerId: "p" }],
+    [frontend.playerDayStats, { seasonId: "s" }],
+    [frontend.playerDayStats, { date: "2026-01-02" }],
+    [frontend.playerWeekStats, { seasonId: "s" }],
+    [frontend.playerTotalStats, { seasonType: "RS" }],
+    [frontend.teamDayStats, { seasonId: "s" }],
+  ] as const)
+    await assert.rejects(
+      read(fn, f.ctx, where ? { where } : {}),
+      /must be requested by/,
+    );
+  assert.deepEqual(f.calls, []);
 });

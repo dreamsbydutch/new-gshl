@@ -2,8 +2,8 @@ import type { TeamWeekStatLine } from "./database";
 
 export type OwnerPowerRankingStat = Pick<
   TeamWeekStatLine,
-  "seasonId" | "weekId" | "gshlTeamId" | "powerRk"
->;
+  "seasonId" | "weekId" | "gshlTeamId"
+> & { powerRk?: number | null };
 
 export interface OwnerRankingRecord {
   wins: number;

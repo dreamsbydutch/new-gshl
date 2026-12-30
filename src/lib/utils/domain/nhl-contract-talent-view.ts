@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "./rating-versions";
 import type { NhlContractAnalyticsInput } from "../../types/nhl-contract-analytics";
 import type { NhlContractTalentSeason } from "../../types/nhl-contract-talent";
 import type { NhlTalentForecastArtifact } from "../../types/nhl-contract-talent-forecast";
@@ -76,7 +77,7 @@ export function buildNhlContractTalentViews(
               goalsAboveReplacement: 0,
               qualification: "no-nhl-games",
               complete: true,
-              modelVersion: "nhl-hockey-overall-reviewed-v1",
+              modelVersion: NHL_HOCKEY_OVERALL_VERSION,
             });
         }
       result.actual = summarizeContractTalent(contract, history, {

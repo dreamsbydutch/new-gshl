@@ -299,7 +299,7 @@ test("2027 frozen grades survive rating-only writes and display reads", async ()
   for (const [posGroup, expected] of [
     ["F", 1.1],
     ["D", 0.57],
-    ["G", 90.13],
+    ["G", 90.1],
   ] as const) {
     const source = { posGroup, GP: "1", ...blank, ...goalie(1, 60, 34, 0).raw };
     const patch = ratingOutputFields({
@@ -307,10 +307,10 @@ test("2027 frozen grades survive rating-only writes and display reads", async ()
       Rating: 8,
       averageRating: 8,
       ratingAppearances: 1,
-      ratingVersion: "gshl-category-impact-v3-market-v1",
+      ratingVersion: "gshl-category-impact-v3-market-v2",
     });
     const row = compactRatedRecord("PlayerDayStatLine", patch);
-    assert.equal(row.performanceRatingVersion, "gshl-day-v1");
+    assert.equal(row.performanceRatingVersion, "gshl-day-v2");
     assert.equal(row.performanceValue, 8);
     assert.equal(row.performanceRating, expected);
     const display = (GP: number, performanceRating: unknown) =>

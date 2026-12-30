@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "./rating-versions";
 import type {
   NhlTalentAnnualPlayer,
   NhlTalentAnnualSeason,
@@ -114,7 +115,7 @@ export function createNhlTalentPeerFitter(
       cohorts.has(season.year) ||
       !finite(season.teamGames) ||
       season.teamGames <= 0 ||
-      season.modelVersion !== "nhl-hockey-overall-reviewed-v1"
+      season.modelVersion !== NHL_HOCKEY_OVERALL_VERSION
     )
       throw Error("Duplicate or incompatible peer NHL cohort");
     const byId = new Map<number, NhlTalentAnnualPlayer>();

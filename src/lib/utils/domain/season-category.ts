@@ -43,14 +43,19 @@ const SEASON_CATEGORY_ALIASES = new Map<string, string>([
   ["SHUTOUTS", "SO"],
 ]);
 
-/** Canonical stat key. Unknown names throw so scoring never drops a category. */
-export function seasonCategoryKey(category: string): string {
+/** Canonical stat key, or null for a name that is not a category. */
+export function findSeasonCategoryKey(category: string): string | null {
   const key = category
     .trim()
     .toUpperCase()
     .replace(/[\s_-]+/g, "");
   const resolved = SEASON_CATEGORY_ALIASES.get(key) ?? key;
-  if (!SEASON_CATEGORIES.has(resolved))
-    throw Error(`Unknown season category: ${JSON.stringify(category)}`);
-  return resolved;
+  return SEASON_CATEGORIES.has(resolved) ? resolved : null;
+}
+
+/** Canonical stat key. Unknown names throw so scoring never drops a category. */
+export function seasonCategoryKey(category: string): string {
+  const key = findSeasonCategoryKey(category);
+  if (!key) throw Error(`Unknown season category: ${JSON.stringify(category)}`);
+  return key;
 }

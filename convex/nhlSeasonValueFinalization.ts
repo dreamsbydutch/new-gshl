@@ -1,3 +1,4 @@
+import { NHL_SEASON_VALUE_VERSION } from "../src/lib/utils/domain/rating-versions";
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import { nhlSeasonFinalization } from "./lib/nhlSeasonValueFields";
@@ -51,7 +52,7 @@ export const finalize2019 = internalMutation({
           .eq("seasonId", args.seasonId)
           .eq("gameType", 2)
           .eq("profile", "core")
-          .eq("modelVersion", "nhl-season-value-v3"),
+          .eq("modelVersion", NHL_SEASON_VALUE_VERSION),
       )
       .take(1001);
     if (

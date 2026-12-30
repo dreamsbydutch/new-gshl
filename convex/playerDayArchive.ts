@@ -3,6 +3,8 @@ import { requireServerSecret } from "./lib/auth";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
+import { restartIndex } from "./playerDayPerformanceIndex";
+import { requireRatingVersions } from "../src/lib/utils/domain/rating-versions";
 
 const ARCHIVE_VERSION = 1;
 const MAX_DELETE_BATCH = 20;
@@ -151,6 +153,7 @@ export const upsertHighlightsBatch = mutationGeneric({
             .eq("sourcePlayerDayId", sourcePlayerDayId),
         )
         .first();
+      requireRatingVersions("playerDayStatLines", raw);
       const doc = { ...raw };
       delete doc.id;
       delete doc._id;
@@ -385,6 +388,8 @@ export const completeRestore = mutationGeneric({
     ) {
       throw new Error("Archive checksum does not match the restored source");
     }
+    // Rows that were already live may predate transactional index writes.
+    await restartIndex(ctx as any, "playerDayStatLines", args.seasonId);
     const now = Date.now();
     await ctx.db.patch(archive._id, {
       status: "restored",

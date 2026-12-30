@@ -6,7 +6,7 @@ import {
 } from "../src/lib/utils/domain/gshl-performance-rating";
 import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { scheduleAfter } from "./lib/scheduling";
-import { isCategoryImpactRating } from "../src/lib/utils/features/stat-rating";
+import { isVersionedRating } from "../src/lib/utils/domain/rating-versions";
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/prefer-optional-chain */
 import { ConvexError, v } from "convex/values";
 import {
@@ -613,7 +613,7 @@ async function buildSource(
     const selected = new Map(
       ordered
         .filter((row, index) =>
-          isCategoryImpactRating(row.ratingVersion)
+          isVersionedRating(row.ratingVersion)
             ? index < 3
             : row.rating >= 85 || index < 3,
         )

@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 import { createHash } from "node:crypto";
 import {
   rankNhlReplacementPreview,
@@ -20,7 +21,7 @@ import {
 } from "./official-on-goal-coverage";
 
 export const NHL_HOCKEY_OVERALL_PUBLICATION = {
-  modelVersion: "nhl-hockey-overall-reviewed-v1",
+  modelVersion: NHL_HOCKEY_OVERALL_VERSION,
   revision: "2026-10-19-reviewed-annual-crossfit",
   units: "goals-above-same-position-reference",
   reference: "annual-depth-proxy",

@@ -1,4 +1,5 @@
 import type { GenericDatabaseReader, GenericDataModel } from "convex/server";
+import { ConvexError } from "convex/values";
 import { timestampFieldsForTable, toUtcTimestamp } from "./timestamps";
 type Row = Record<string, unknown>;
 export type CompatibilityRow = Row & { _id: string; _creationTime: number };
@@ -7,6 +8,8 @@ export interface ReadOptions {
   orderBy?: Record<string, "asc" | "desc">;
   skip?: number;
   take?: number;
+  /** Fail instead of reading more candidate rows than this. */
+  maxRows?: number;
 }
 export interface CompatibilityIndexPlan {
   indexName: string;
@@ -308,6 +311,17 @@ const validatedIdFieldsByTable: Record<string, readonly string[]> = {
   teamSeasonStatLines: ["seasonId", "gshlTeamId"],
 };
 
+/** Writers store these as fixed keys, so an index match cannot miss a row. */
+const EXACT_KEYS: Record<string, RegExp> = {
+  date: /^\d{4}-\d{2}-\d{2}$/,
+  seasonType: /^(RS|PO|LT)$/,
+};
+function isExactKey(table: string, field: string, value: string) {
+  return table.endsWith("StatLines") || table === "playerDayHighlights"
+    ? (EXACT_KEYS[field]?.test(value) ?? false)
+    : false;
+}
+
 /** Numeric compatibility and timestamp equality cannot use type-exact indexes.
  * Null also matches absent fields, so it must remain a residual predicate. */
 export function compatibilityIndexPlan(
@@ -321,6 +335,7 @@ export function compatibilityIndexPlan(
       value === null ||
       typeof comparable(value) === "number" ||
       (typeof value === "string" &&
+        !isExactKey(table, field, value) &&
         (!validatedIdFields.includes(field) || value !== value.trim())) ||
       typeof value === "object"
     )
@@ -360,14 +375,22 @@ export async function readCandidateRows(
   args: ReadOptions,
 ): Promise<CompatibilityRow[]> {
   const query = compatibilityQuery(ctx.db, table, args.where);
-  const rows = await (args.take !== undefined &&
-  !args.orderBy &&
-  canTakeRowsBeforeFiltering(
-    args.where ?? {},
-    compatibilityIndexPlan(table, args.where),
-  )
-    ? query.take((args.skip ?? 0) + args.take)
-    : query.collect());
+  const limit =
+    args.take !== undefined &&
+    !args.orderBy &&
+    canTakeRowsBeforeFiltering(
+      args.where ?? {},
+      compatibilityIndexPlan(table, args.where),
+    )
+      ? (args.skip ?? 0) + args.take
+      : Infinity;
+  const max = args.maxRows ?? Infinity;
+  const bound = Math.min(limit, max + 1);
+  const rows = await (bound === Infinity ? query.collect() : query.take(bound));
+  if (rows.length > max)
+    throw new ConvexError(
+      "This request covers too many records. Choose a narrower season, week, player or date.",
+    );
   // Convex includes both system fields on every stored document; its generic
   // (schema-independent) reader type does not express that guarantee.
   return rows as CompatibilityRow[];

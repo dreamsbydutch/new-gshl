@@ -68,7 +68,7 @@ void test("category contribution keeps signed totals and suppresses incompatible
     totals: totals.map((row) => ({
       ...row,
       rating: -250,
-      ratingVersion: "gshl-category-impact-v3-retrospective",
+      ratingVersion: "gshl-category-impact-v3-market-v1",
     })),
     signingValues: new Map([
       ["5", { salary: 4_000_000, expectedRating: null, value: null }],

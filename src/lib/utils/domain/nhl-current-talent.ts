@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "./rating-versions";
 import war23 from "../../data/nhl-war23.json";
 import { predictNhlWar2, projectedNhlWarRate } from "./nhl-war2";
 import type { NhlConditionalTalentArtifact } from "../../types/nhl-conditional-talent";
@@ -165,7 +166,7 @@ export function snapshotCurrentNhlTalent(
     throw Error("Invalid current NHL talent identity or scope");
   result.basis = "current-unrated";
   if (
-    current.modelVersion !== "nhl-hockey-overall-reviewed-v1" ||
+    current.modelVersion !== NHL_HOCKEY_OVERALL_VERSION ||
     current.qualification !== "ranked" ||
     current.goalsAboveReplacement === null ||
     current.minutes === 0

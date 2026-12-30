@@ -1,9 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
-import type { Doc, Id } from "./_generated/dataModel";
-import type { StatsRow } from "../src/lib/types/stats-browser";
+import type { Id } from "./_generated/dataModel";
+import type { StatsResult, StatsRow } from "../src/lib/types/stats-browser";
 import {
-  selectStatsPage,
+  finishStatsPage,
+  statsPageLines,
   statsColumns,
 } from "../src/lib/utils/features/stats-browser";
 import { performanceDisplayStats } from "../src/lib/utils/features/performances";
@@ -27,7 +28,7 @@ export const browse = query({
     direction: v.union(v.literal("asc"), v.literal("desc")),
     page: v.number(),
   },
-  handler: async (ctx, args) => {
+  handler: async (ctx, args): Promise<StatsResult> => {
     if (
       !Number.isInteger(args.page) ||
       args.page < 0 ||
@@ -76,52 +77,77 @@ export const browse = query({
       throw new ConvexError(
         "This selection is too large. Choose a team or a single week.",
       );
-    const players = new Map<Id<"players">, Doc<"players"> | null>();
-    const teams = new Map<Id<"teams">, Doc<"teams"> | null>();
-    const franchises = new Map<Id<"franchises">, Doc<"franchises"> | null>();
-    const rows: StatsRow[] = [];
-    for (const row of source) {
-      if (!players.has(row.playerId))
-        players.set(row.playerId, await ctx.db.get(row.playerId));
-      const player = players.get(row.playerId);
-      const ids =
-        "gshlTeamId" in row ? [row.gshlTeamId] : (row.gshlTeamIds ?? []);
-      const labels: StatsRow["teams"] = [];
-      for (const id of ids) {
-        if (!teams.has(id)) teams.set(id, await ctx.db.get(id));
-        const team = teams.get(id);
-        if (!team) continue;
-        if (!franchises.has(team.franchiseId))
-          franchises.set(team.franchiseId, await ctx.db.get(team.franchiseId));
-        const franchise = franchises.get(team.franchiseId);
-        labels.push({
-          id,
-          name: franchise?.abbr ?? franchise?.name ?? "Team",
-          ownerId: franchise?.ownerId ?? null,
-        });
-      }
-      rows.push({
-        id: row._id,
-        playerId: row.playerId,
-        name: player?.fullName ?? "Unknown player",
-        positions: row.nhlPos?.length
-          ? row.nhlPos
-          : player?.nhlPos?.length
-            ? player.nhlPos
-            : [row.posGroup],
-        nhlTeams: row.nhlTeam ?? [],
-        teams: labels,
-        stats: performanceDisplayStats(
-          args.weekId
-            ? "playerWeek"
-            : args.teamId
-              ? "playerSplit"
-              : "playerTotal",
-          row,
-          season,
-        ),
-      });
-    }
-    return selectStatsPage(rows, args);
+    const memo = <K extends string, T>(read: (id: K) => Promise<T>) => {
+      const values = new Map<K, Promise<T>>();
+      return (id: K) => {
+        const value = values.get(id) ?? read(id);
+        values.set(id, value);
+        return value;
+      };
+    };
+    const playerOf = memo((id: Id<"players">) => ctx.db.get(id));
+    const franchiseOf = memo((id: Id<"franchises">) => ctx.db.get(id));
+    const teamOf = memo(async (id: Id<"teams">) => {
+      const team = await ctx.db.get(id);
+      if (!team) return null;
+      const franchise = await franchiseOf(team.franchiseId);
+      return {
+        id,
+        name: franchise?.abbr ?? franchise?.name ?? "Team",
+        ownerId: franchise?.ownerId ?? null,
+      };
+    });
+    const kind = args.weekId
+      ? "playerWeek"
+      : args.teamId
+        ? "playerSplit"
+        : "playerTotal";
+    const columns = statsColumns(args.position);
+    const lines = await Promise.all(
+      source
+        .filter((row) => Number(row.GP) > 0)
+        .map(async (row) => {
+          const stats = performanceDisplayStats(kind, row, season);
+          return {
+            id: row._id,
+            row,
+            // Old lines without positions fall back to the player's.
+            positions: row.nhlPos?.length
+              ? row.nhlPos
+              : await playerOf(row.playerId).then((player) =>
+                  player?.nhlPos?.length ? player.nhlPos : [row.posGroup],
+                ),
+            stats: Object.fromEntries(
+              columns.map((stat) => [stat, stats[stat] ?? null]),
+            ),
+          };
+        }),
+    );
+    const { lines: candidates, skip, ...page } = statsPageLines(lines, args);
+    const named = await Promise.all(
+      candidates.map(async (line) => ({
+        ...line,
+        name: (await playerOf(line.row.playerId))?.fullName ?? "Unknown player",
+      })),
+    );
+    // Only the visible rows need team labels.
+    const rows = await Promise.all(
+      finishStatsPage(named, args.stat, skip).map(
+        async ({ row, ...line }): Promise<StatsRow> => ({
+          ...line,
+          playerId: row.playerId,
+          nhlTeams: row.nhlTeam ?? [],
+          teams: (
+            await Promise.all(
+              ("gshlTeamId" in row
+                ? [row.gshlTeamId]
+                : (row.gshlTeamIds ?? [])
+              ).map(teamOf),
+            )
+          ).filter((team) => team !== null),
+        }),
+      ),
+    );
+    return { ...page, rows };
   },
 });

@@ -404,9 +404,15 @@ export function PlayerProfileContent({
                                   {showRanks && (
                                     <td
                                       className={tier?.subtle}
-                                      title={tier?.range}
+                                      title={
+                                        rating?.rank === null
+                                          ? "Too few games to rank"
+                                          : tier?.range
+                                      }
                                     >
-                                      {rating ? `#${rating.rank}` : "\u2014"}
+                                      {rating?.rank != null
+                                        ? `#${rating.rank}`
+                                        : "\u2014"}
                                     </td>
                                   )}
                                   {metricsInOrder.map(

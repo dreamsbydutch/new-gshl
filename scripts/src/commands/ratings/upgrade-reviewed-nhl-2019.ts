@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION as model } from "../../../../src/lib/utils/domain/rating-versions";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile, lstat } from "node:fs/promises";
 import { resolve, relative, dirname, isAbsolute, sep } from "node:path";
@@ -9,7 +10,6 @@ import { capturedCli } from "../../integrations/data/production-operator-cli";
 const deployment = "polished-tern-709";
 const version = "nhl-reviewed-season-atomic-upgrade-plan-v2";
 const legacyVersion = "nhl-reviewed-2019-atomic-upgrade-plan-v1";
-const model = "nhl-hockey-overall-reviewed-v1";
 const hash = (bytes: Buffer | string) =>
   createHash("sha256").update(bytes).digest("hex");
 const equal = (a: unknown, b: unknown) =>

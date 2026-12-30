@@ -1,5 +1,5 @@
 import { playerWeekPerformanceRating } from "../domain/player-week-rating";
-import { isCategoryImpactRating } from "./stat-rating";
+import { isVersionedRating } from "../domain/rating-versions";
 import type { PlayerWeekStatLine } from "@gshl-types";
 
 export function sortWeeklyGames<
@@ -67,7 +67,7 @@ export function weeklyPlayerLeaders<
       )
         return [];
       const legacy =
-        !isCategoryImpactRating(row.ratingVersion) &&
+        !isVersionedRating(row.ratingVersion) &&
         row.Rating != null &&
         String(row.Rating).trim() !== ""
           ? Number(row.Rating)

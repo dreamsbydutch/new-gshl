@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -68,7 +69,7 @@ function validateReconciliation(
     value.rows.some(
       (r) =>
         !r.hockeyRating ||
-        r.hockeyRating.modelVersion !== "nhl-hockey-overall-reviewed-v1",
+        r.hockeyRating.modelVersion !== NHL_HOCKEY_OVERALL_VERSION,
     )
   )
     throw Error("Invalid reconciliation response");
@@ -191,7 +192,7 @@ if (values.help) {
         !source ||
         source.seasonId !== entry.expectedRow.seasonId ||
         source.nhlPlayerId !== override.nhlPlayerId ||
-        source.modelVersion !== "nhl-hockey-overall-reviewed-v1" ||
+        source.modelVersion !== NHL_HOCKEY_OVERALL_VERSION ||
         (source.hockeyOverall as { sourceArtifactHash?: string })
           ?.sourceArtifactHash !== override.evidence.canonicalSourceSha256
       )

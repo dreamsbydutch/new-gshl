@@ -55,6 +55,36 @@ export function isCareerPerformance(kind: PerformanceKind) {
   return kind === "playerCareer" || kind === "teamCareer";
 }
 
+/** Combine careers summed separately, such as per batch of seasons. */
+export function mergeCareers(
+  current: ReadonlyMap<string, CareerAggregate>,
+  careers: Iterable<[string, CareerAggregate]>,
+): Map<string, CareerAggregate> {
+  const next = new Map(current);
+  for (const [key, career] of careers) {
+    const previous = next.get(key);
+    if (!previous) {
+      next.set(key, career);
+      continue;
+    }
+    const stats = { ...previous.row.stats };
+    for (const [stat, value] of Object.entries(career.row.stats))
+      if (value != null) stats[stat] = (stats[stat] ?? 0) + value;
+    next.set(key, {
+      row: {
+        ...career.row,
+        teamIds: [
+          ...new Set([...previous.row.teamIds, ...career.row.teamIds]),
+        ],
+        stats,
+      },
+      completeGaa: previous.completeGaa && career.completeGaa,
+      completeSvp: previous.completeSvp && career.completeSvp,
+    });
+  }
+  return next;
+}
+
 /** Retain every contributor until aggregation finishes; page-level tops lose career leaders. */
 export function addCareerPerformances(
   current: ReadonlyMap<string, CareerAggregate>,

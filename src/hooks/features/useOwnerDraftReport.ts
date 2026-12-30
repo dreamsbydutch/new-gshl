@@ -20,13 +20,8 @@ import {
   draftSeasonStats,
   leagueDraftStandings,
 } from "@gshl-utils/features/draft-comparison";
+import { useDraftPicksByTeams } from "../main/useDraftPick";
 import {
-  publishedPickRatings,
-  scoreDraftPicks,
-} from "@gshl-utils/domain/draft-merit";
-import { useDraftPicks, useDraftPicksByTeams } from "../main/useDraftPick";
-import {
-  useDraftSeasonStats,
   useLeagueDraftRatings,
   useOwnerDraftHistory,
 } from "../main/useOwnerDraftHistory";
@@ -68,6 +63,7 @@ export function useOwnerDraftReport(
   const query = useOwnerDraftHistory(
     view === "draftOwners" || waiting || !requestedId ? null : ownerId,
     requestedId ?? null,
+    bySeason,
   );
   const [previous, setPrevious] = useState<{
     ownerId: typeof ownerId;
@@ -80,54 +76,13 @@ export function useOwnerDraftReport(
       : undefined);
 
   const selectedId = bySeason ? (data?.selectedSeasonId ?? null) : null;
-  const published = data?.seasons.find(
-    (s) => s.id === selectedId,
-  )?.calderRating;
-  const {
-    totals,
-    splits,
-    isLoading: statsLoading,
-  } = useDraftSeasonStats(selectedId, published != null);
-  const draft = useDraftPicks({
-    seasonId: selectedId ?? undefined,
-    enabled: !!selectedId && published != null,
-  });
-  const selections = useMemo(() => {
-    if (!selectedId || !data) return [];
-    const count = teams.filter((t) => t.seasonId === selectedId).length;
-    const picks = data.picks.filter((p) => p.playerId && !p.signing);
-    if (!totals || !splits || draft.isLoading || published == null || count < 2)
-      return picks;
-    // The public queries project display grades. Calder uses signed impact.
-    const scores = scoreDraftPicks(
-      draft.data.map((p) => ({ ...p })),
-      totals.map((t) => ({
-        playerId: t.playerId,
-        seasonType: t.seasonType,
-        Rating: t.categoryImpact,
-      })),
-      splits.map((t) => ({
-        playerId: t.playerId,
-        gshlTeamId: t.gshlTeamId,
-        seasonType: t.seasonType,
-        Rating: t.categoryImpact,
-      })),
-      new Map(),
-      count,
-    );
-    const ratings = publishedPickRatings(scores, ownerTeamIds, published);
-    return picks.map((p) => ({ ...p, pickRating: ratings?.get(p.id) ?? null }));
-  }, [
-    selectedId,
-    data,
-    teams,
-    totals,
-    splits,
-    draft.data,
-    draft.isLoading,
-    published,
-    ownerTeamIds,
-  ]);
+  const selections = useMemo(
+    () =>
+      selectedId
+        ? (data?.picks ?? []).filter((pick) => pick.playerId && !pick.signing)
+        : [],
+    [selectedId, data?.picks],
+  );
   const selectedSeason = useMemo(
     () => seasons.find((entry) => entry.id === data?.selectedSeasonId),
     [seasons, data?.selectedSeasonId],
@@ -137,8 +92,8 @@ export function useOwnerDraftReport(
     [bySeason, selectedSeason?.categories],
   );
   const stats = useMemo(
-    () => draftSeasonStats(selectedId, categories, totals ?? []),
-    [selectedId, categories, totals],
+    () => draftSeasonStats(selectedId, categories, data?.totals ?? []),
+    [selectedId, categories, data?.totals],
   );
   const draftHistory = useMemo(
     () => draftHistoryByYear(data?.seasons ?? [], seasons),
@@ -233,7 +188,6 @@ export function useOwnerDraftReport(
     },
     selections,
     stats,
-    statsLoading: statsLoading || draft.isLoading,
     career,
     ...neighbors,
     season: draftHistory.find((entry) => entry.id === data?.selectedSeasonId),

@@ -1,6 +1,12 @@
 import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { ConvexError, v } from "convex/values";
-import { action, internalQuery } from "./_generated/server";
+import {
+  action,
+  internalMutation,
+  internalQuery,
+  type ActionCtx,
+  type QueryCtx,
+} from "./_generated/server";
 import { internal } from "./_generated/api";
 import { requireActiveUser } from "./lib/auth";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -10,6 +16,7 @@ import {
 } from "./lib/playerDayPerformanceIndex";
 import type {
   PerformanceFilters,
+  PerformanceLine,
   PerformanceResult,
   PerformanceRow,
 } from "../src/lib/types/performances";
@@ -18,27 +25,38 @@ import {
   addCareerPerformances,
   careerLeaders,
   isCareerPerformance,
+  mergeCareers,
 } from "../src/lib/utils/features/records";
 import {
-  performanceDisplayStats,
   performanceStats,
-  qualifiesForPerformance,
   topPerformances,
 } from "../src/lib/utils/features/performances";
+import {
+  PERFORMANCE_TABLES,
+  performanceLine,
+  SNAPSHOT_KINDS,
+  seasonPerformances,
+  snapshotColumns,
+  snapshotFields,
+  snapshotLines,
+  snapshotVersion,
+  type SnapshotTable,
+} from "../src/lib/utils/features/performance-snapshot";
 
-const filterFields = {
-  kind: v.union(
-    v.literal("playerDay"),
-    v.literal("playerWeek"),
-    v.literal("playerSplit"),
-    v.literal("playerTotal"),
-    v.literal("playerNhl"),
-    v.literal("teamDay"),
-    v.literal("teamWeek"),
-    v.literal("teamSeason"),
-    v.literal("playerCareer"),
-    v.literal("teamCareer"),
-  ),
+const kindValidator = v.union(
+  v.literal("playerDay"),
+  v.literal("playerWeek"),
+  v.literal("playerSplit"),
+  v.literal("playerTotal"),
+  v.literal("playerNhl"),
+  v.literal("teamDay"),
+  v.literal("teamWeek"),
+  v.literal("teamSeason"),
+  v.literal("playerCareer"),
+  v.literal("teamCareer"),
+);
+const filtersValidator = v.object({
+  kind: kindValidator,
   stat: v.string(),
   direction: v.union(v.literal("asc"), v.literal("desc")),
   position: v.union(v.literal("all"), v.literal("skater"), v.literal("goalie")),
@@ -46,27 +64,17 @@ const filterFields = {
   startDate: v.string(),
   endDate: v.string(),
   minimumGames: v.optional(v.number()),
-};
-const filtersValidator = v.object({
-  ...filterFields,
   seasonIds: v.array(v.id("seasons")),
 });
-const seasonFiltersValidator = v.object({
-  ...filterFields,
-  seasonId: v.id("seasons"),
-});
-const tables = {
-  playerDay: "playerDayStatLines",
-  playerWeek: "playerWeekStatLines",
-  playerSplit: "playerSplitStatLines",
-  playerTotal: "playerTotalStatLines",
-  playerNhl: "playerNhlStatLines",
-  teamDay: "teamDayStatLines",
-  teamWeek: "teamWeekStatLines",
-  teamSeason: "teamSeasonStatLines",
-  playerCareer: "playerTotalStatLines",
-  teamCareer: "teamSeasonStatLines",
-} as const;
+const snapshotTable = v.union(
+  v.literal("playerWeekStatLines"),
+  v.literal("playerSplitStatLines"),
+  v.literal("playerTotalStatLines"),
+  v.literal("playerNhlStatLines"),
+  v.literal("teamDayStatLines"),
+  v.literal("teamWeekStatLines"),
+  v.literal("teamSeasonStatLines"),
+);
 
 function validateFilters(filters: Omit<PerformanceFilters, "seasonIds">) {
   if (filters.minimumGames !== undefined && filters.kind.endsWith("Day"))
@@ -105,248 +113,380 @@ function validateFilters(filters: Omit<PerformanceFilters, "seasonIds">) {
     throw new Error("Date ranges apply to daily performances");
 }
 
-// Player days use normalized score indexes; no request-time source scan.
-export const page = internalQuery({
+/** Keeps each ranking query well inside its read limit. */
+const SEASONS_PER_QUERY = 10;
+type SeasonFilters = Omit<PerformanceFilters, "seasonIds">;
+
+/** Player days use normalized score indexes; no request-time source scan. */
+async function dayLeaders(
+  ctx: QueryCtx,
+  filters: SeasonFilters,
+  seasonId: Id<"seasons">,
+): Promise<{ rows: PerformanceRow[]; highlightsOnly: boolean }> {
+  const archive = await ctx.db
+    .query("seasonDataArchives")
+    .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
+    .unique();
+  if (archive?.status === "deleting" || archive?.status === "failed")
+    throw new Error(
+      "This season's archive is being updated. Please try again later.",
+    );
+  const highlightsOnly = archive?.status === "archived";
+  const source = highlightsOnly ? "playerDayHighlights" : "playerDayStatLines";
+  const coverage = await ctx.db
+    .query("playerDayPerformanceCoverage")
+    .withIndex("by_source_season", (q) =>
+      q.eq("source", source).eq("seasonId", seasonId),
+    )
+    .unique();
+  if (!coverage?.ready)
+    throw new ConvexError(
+      "Player-day comparisons are not ready for this season yet. The league administrator needs to prepare its performance index.",
+    );
+  if (!PLAYER_DAY_SCORES.includes(filters.stat as PlayerDayScore))
+    throw new Error("Invalid player-day statistic");
+  const stat = filters.stat as PlayerDayScore;
+  const positions =
+    filters.position === "all"
+      ? (["skater", "goalie"] as const)
+      : [filters.position];
+  let candidates;
+  if (filters.startDate || filters.endDate) {
+    // Date-first index prevents examining unrelated days. Refuse oversized
+    // ranges instead of silently scanning a season or returning partial tops.
+    candidates = await ctx.db
+      .query("playerDayPerformanceIndex")
+      .withIndex("by_source_seasonId_date", (q) => {
+        const range = q.eq("source", source).eq("seasonId", seasonId);
+        if (filters.startDate && filters.endDate)
+          return range
+            .gte("date", filters.startDate)
+            .lte("date", filters.endDate);
+        if (filters.startDate) return range.gte("date", filters.startDate);
+        return range.lte("date", filters.endDate);
+      })
+      .take(1001);
+    if (candidates.length > 1000)
+      throw new ConvexError(
+        "This date range includes too many player days. Shorten the date range, or remove the date filter to compare indexed season leaders.",
+      );
+  } else {
+    const index =
+      `by_source_seasonId_position_scores_${stat}_sourceId` as const;
+    const field = `scores.${stat}` as const;
+    candidates = (
+      await Promise.all(
+        positions.map((position) =>
+          ctx.db
+            .query("playerDayPerformanceIndex")
+            .withIndex(index, (q) =>
+              q
+                .eq("source", source)
+                .eq("seasonId", seasonId)
+                .eq("position", position)
+                .gte(field, -Number.MAX_VALUE),
+            )
+            .order(filters.direction)
+            .take(100),
+        ),
+      )
+    ).flat();
+  }
+  // Hydration fills in the rest for the final winners.
+  const rows: PerformanceRow[] = candidates
+    .filter(
+      (row) =>
+        positions.includes(row.position) && row.scores[stat] !== undefined,
+    )
+    .map((row) => ({
+      id: row.sourceId,
+      season: "",
+      playerId: null,
+      teamIds: [],
+      weekId: null,
+      period: "",
+      position: row.position,
+      stats: { [stat]: row.scores[stat]! },
+      name: "",
+      team: "",
+    }));
+  return {
+    rows: topPerformances(rows, stat, filters.direction),
+    highlightsOnly,
+  };
+}
+
+/** Lines of a current snapshot, or null when it needs building. */
+async function readSnapshot(
+  ctx: QueryCtx,
+  filters: SeasonFilters,
+  season: Doc<"seasons">,
+): Promise<PerformanceLine[] | null> {
+  const snapshot = await ctx.db
+    .query("performanceSnapshots")
+    .withIndex("by_seasonId_table", (q) =>
+      q
+        .eq("seasonId", season._id)
+        .eq("table", PERFORMANCE_TABLES[filters.kind]),
+    )
+    .unique();
+  if (
+    snapshot?.status !== "ready" ||
+    snapshot.version !== snapshotVersion(season)
+  )
+    return null;
+  const columns = await Promise.all(
+    snapshotFields(filters).map((name) =>
+      ctx.db
+        .query("performanceSnapshotColumns")
+        .withIndex("by_snapshotId_name", (q) =>
+          q.eq("snapshotId", snapshot._id).eq("name", name),
+        )
+        .unique(),
+    ),
+  );
+  return snapshotLines(
+    snapshot.rows,
+    columns.filter((column) => column !== null),
+  );
+}
+
+/** Careers follow the person: team, then franchise, then owner. */
+function careerOwners(ctx: QueryCtx) {
+  const teams = new Map<string, Promise<string>>();
+  const franchises = new Map<string, Promise<string>>();
+  const franchiseOwner = async (id: Id<"franchises">) => {
+    const franchise = await ctx.db.get(id);
+    if (!franchise)
+      throw new ConvexError(
+        "Historical ownership is missing. Please ask the commissioner to review this record.",
+      );
+    return String(franchise.ownerId);
+  };
+  const teamOwner = async (id: string) => {
+    const teamId = ctx.db.normalizeId("teams", id);
+    const team = teamId ? await ctx.db.get(teamId) : null;
+    if (!team)
+      throw new ConvexError(
+        "A historical team is missing. Please ask the commissioner to review this record.",
+      );
+    const owner =
+      franchises.get(team.franchiseId) ?? franchiseOwner(team.franchiseId);
+    franchises.set(team.franchiseId, owner);
+    return owner;
+  };
+  return (id: string) => {
+    const owner = teams.get(id) ?? teamOwner(id);
+    teams.set(id, owner);
+    return owner;
+  };
+}
+
+interface RankedSeasons {
+  rows: PerformanceRow[];
+  careers: [string, CareerAggregate][];
+  highlightsOnly: boolean;
+  /** Seasons without a current snapshot. */
+  missing: Id<"seasons">[];
+}
+
+/** Rank a batch of seasons from indexed scores or compact snapshots. */
+export const rank = internalQuery({
+  args: { filters: filtersValidator },
+  handler: async (ctx, { filters }): Promise<RankedSeasons> => {
+    await requireActiveUser(ctx);
+    validateFilters(filters);
+    if (filters.kind === "playerDay") {
+      const days = await Promise.all(
+        filters.seasonIds.map((id) => dayLeaders(ctx, filters, id)),
+      );
+      return {
+        rows: topPerformances(
+          days.flatMap((day) => day.rows),
+          filters.stat,
+          filters.direction,
+        ),
+        careers: [],
+        highlightsOnly: days.some((day) => day.highlightsOnly),
+        missing: [],
+      };
+    }
+    const ownerOf = careerOwners(ctx);
+    const seasons = await Promise.all(
+      filters.seasonIds.map(async (seasonId) => {
+        const season = await ctx.db.get(seasonId);
+        if (!season) return { missing: [], rows: [] };
+        const lines = await readSnapshot(ctx, filters, season);
+        if (!lines) return { missing: [seasonId], rows: [] };
+        const weeks =
+          filters.kind.endsWith("Week") && filters.seasonType
+            ? await ctx.db
+                .query("weeks")
+                .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
+                .collect()
+            : null;
+        const rows = seasonPerformances(
+          lines,
+          filters,
+          weeks
+            ? new Map(weeks.map((week) => [String(week._id), week.weekType]))
+            : undefined,
+        );
+        return {
+          missing: [],
+          rows:
+            filters.kind === "teamCareer"
+              ? await Promise.all(
+                  rows.map(async (row) => ({
+                    ...row,
+                    ownerId: await ownerOf(row.teamIds[0] ?? ""),
+                  })),
+                )
+              : rows,
+        };
+      }),
+    );
+    const rows = seasons.flatMap((season) => season.rows);
+    const career = isCareerPerformance(filters.kind);
+    return {
+      rows: career
+        ? []
+        : topPerformances(rows, filters.stat, filters.direction),
+      careers: career
+        ? [...addCareerPerformances(new Map(), rows, filters.kind)]
+        : [],
+      highlightsOnly: false,
+      missing: seasons.flatMap((season) => season.missing),
+    };
+  },
+});
+
+/** Claim a snapshot. A later claim or a source write voids this build. */
+export const beginSnapshot = internalMutation({
+  args: { table: snapshotTable, seasonId: v.id("seasons") },
+  handler: async (
+    ctx,
+    { table, seasonId },
+  ): Promise<{ id: Id<"performanceSnapshots">; build: number } | null> => {
+    const [season, existing] = await Promise.all([
+      ctx.db.get(seasonId),
+      ctx.db
+        .query("performanceSnapshots")
+        .withIndex("by_seasonId_table", (q) =>
+          q.eq("seasonId", seasonId).eq("table", table),
+        )
+        .unique(),
+    ]);
+    if (!season) return null;
+    const version = snapshotVersion(season);
+    if (existing?.status === "ready" && existing.version === version)
+      return null;
+    const build = (existing?.build ?? 0) + 1;
+    const claim = { status: "building" as const, build, version };
+    if (existing) {
+      await ctx.db.patch(existing._id, claim);
+      return { id: existing._id, build };
+    }
+    const id = await ctx.db.insert("performanceSnapshots", {
+      seasonId,
+      table,
+      rows: 0,
+      ...claim,
+    });
+    return { id, build };
+  },
+});
+
+/** One page of a season's source rows, reduced to what leaderboards use. */
+export const scan = internalQuery({
   args: {
-    filters: seasonFiltersValidator,
+    table: snapshotTable,
+    seasonId: v.id("seasons"),
     cursor: v.union(v.string(), v.null()),
   },
   handler: async (
     ctx,
-    { filters, cursor },
-  ): Promise<{
-    rows: PerformanceRow[];
-    cursor: string;
-    done: boolean;
-    highlightsOnly: boolean;
-  }> => {
-    await requireActiveUser(ctx);
-    validateFilters(filters);
-    const season = await ctx.db.get(filters.seasonId);
-    const archive =
-      filters.kind === "playerDay"
-        ? await ctx.db
-            .query("seasonDataArchives")
-            .withIndex("by_seasonId", (q) => q.eq("seasonId", filters.seasonId))
-            .unique()
-        : null;
-    if (archive?.status === "deleting" || archive?.status === "failed")
-      throw new Error(
-        "This season's archive is being updated. Please try again later.",
-      );
-    const highlightsOnly = archive?.status === "archived";
-    const table = highlightsOnly ? "playerDayHighlights" : tables[filters.kind];
-    if (filters.kind === "playerDay") {
-      const source = highlightsOnly
-        ? "playerDayHighlights"
-        : "playerDayStatLines";
-      const coverage = await ctx.db
-        .query("playerDayPerformanceCoverage")
-        .withIndex("by_source_season", (q) =>
-          q.eq("source", source).eq("seasonId", filters.seasonId),
-        )
-        .unique();
-      if (!coverage?.ready)
-        throw new ConvexError(
-          "Player-day comparisons are not ready for this season yet. The league administrator needs to prepare its performance index.",
-        );
-      if (!PLAYER_DAY_SCORES.includes(filters.stat as PlayerDayScore))
-        throw new Error("Invalid player-day statistic");
-      const stat = filters.stat as PlayerDayScore;
-      const positions =
-        filters.position === "all"
-          ? (["skater", "goalie"] as const)
-          : [filters.position];
-      let candidates;
-      if (filters.startDate || filters.endDate) {
-        // Date-first index prevents examining unrelated days. Refuse oversized
-        // ranges instead of silently scanning a season or returning partial tops.
-        candidates = await ctx.db
-          .query("playerDayPerformanceIndex")
-          .withIndex("by_source_seasonId_date", (q) => {
-            const range = q
-              .eq("source", source)
-              .eq("seasonId", filters.seasonId);
-            if (filters.startDate && filters.endDate)
-              return range
-                .gte("date", filters.startDate)
-                .lte("date", filters.endDate);
-            if (filters.startDate) return range.gte("date", filters.startDate);
-            return range.lte("date", filters.endDate);
-          })
-          .take(1001);
-        if (candidates.length > 1000)
-          throw new ConvexError(
-            "This date range includes too many player days. Shorten the date range, or remove the date filter to compare indexed season leaders.",
-          );
-      } else {
-        const index =
-          `by_source_seasonId_position_scores_${stat}_sourceId` as const;
-        const field = `scores.${stat}` as const;
-        candidates = (
-          await Promise.all(
-            positions.map((position) =>
-              ctx.db
-                .query("playerDayPerformanceIndex")
-                .withIndex(index, (q) =>
-                  q
-                    .eq("source", source)
-                    .eq("seasonId", filters.seasonId)
-                    .eq("position", position)
-                    .gte(field, -Number.MAX_VALUE),
-                )
-                .order(filters.direction)
-                .take(100),
-            ),
-          )
-        ).flat();
-      }
-      const rows: PerformanceRow[] = candidates
-        .filter(
-          (row) =>
-            positions.includes(row.position) && row.scores[stat] !== undefined,
-        )
-        .map((row) => ({
-          id: row.sourceId,
-          season: season?.name ?? "Unknown season",
-          playerId: null,
-          teamIds: [],
-          weekId: null,
-          period: row.date ?? "Season",
-          position: row.position,
-          stats: Object.fromEntries(
-            Object.entries(row.scores).filter(
-              (entry): entry is [string, number] => entry[1] !== undefined,
-            ),
-          ),
-          name: "",
-          team: "",
-        }));
-      return {
-        rows: topPerformances(rows, stat, filters.direction),
-        cursor: "",
-        done: true,
-        highlightsOnly,
-      };
-    }
-    const query =
-      table === "playerDayStatLines" ||
-      table === "playerDayHighlights" ||
-      table === "teamDayStatLines"
-        ? ctx.db.query(table).withIndex("by_seasonId_date", (q) => {
-            const range = q.eq("seasonId", filters.seasonId);
-            if (filters.startDate && filters.endDate)
-              return range
-                .gte("date", filters.startDate)
-                .lte("date", filters.endDate);
-            if (filters.startDate) return range.gte("date", filters.startDate);
-            if (filters.endDate) return range.lte("date", filters.endDate);
-            return range;
-          })
-        : ctx.db
-            .query(table)
-            .withIndex("by_seasonId", (q) =>
-              q.eq("seasonId", filters.seasonId),
-            );
-    const result = await query.paginate({ cursor, numItems: 500 });
-    const career = isCareerPerformance(filters.kind);
-    const weeks =
-      filters.kind.endsWith("Week") && filters.seasonType
-        ? await ctx.db
-            .query("weeks")
-            .withIndex("by_seasonId", (q) => q.eq("seasonId", filters.seasonId))
-            .collect()
-        : [];
-    const weekTypes = new Map(
-      weeks.map((week) => [String(week._id), week.weekType]),
-    );
-    const teamOwners = new Map<string, string>();
-    const franchiseOwners = new Map<string, string>();
-    const rows: PerformanceRow[] = [];
-    for (const document of result.page) {
-      const row: Record<string, unknown> = document;
-      if (
-        filters.kind === "playerCareer" &&
-        filters.position === "skater" &&
-        ["W", "GA", "GAA", "SV", "SA", "SVP", "SO"].includes(filters.stat)
-      )
-        continue;
-      const qualification = career
-        ? {
-            ...filters,
-            minimumGames: 1,
-            stat: "GP",
-            position:
-              ["W", "GA", "GAA", "SV", "SA", "SVP", "SO"].includes(
-                filters.stat,
-              ) && filters.kind === "playerCareer"
-                ? ("goalie" as const)
-                : filters.position,
-          }
-        : filters;
-      const source = weekTypes.size
-        ? { ...row, seasonType: weekTypes.get(String(row.weekId)) }
-        : row;
-      if (!qualifiesForPerformance(source, qualification)) continue;
-      let ownerId: string | undefined;
-      if (filters.kind === "teamCareer" && typeof row.gshlTeamId === "string") {
-        ownerId = teamOwners.get(row.gshlTeamId);
-        if (!ownerId) {
-          const teamId = ctx.db.normalizeId("teams", row.gshlTeamId);
-          const team = teamId ? await ctx.db.get(teamId) : null;
-          if (!team)
-            throw new ConvexError(
-              "A historical team is missing. Please ask the commissioner to review this record.",
-            );
-          ownerId = franchiseOwners.get(team.franchiseId);
-          if (!ownerId) {
-            const franchise = await ctx.db.get(team.franchiseId);
-            if (!franchise)
-              throw new ConvexError(
-                "Historical ownership is missing. Please ask the commissioner to review this record.",
-              );
-            ownerId = String(franchise.ownerId);
-            franchiseOwners.set(team.franchiseId, ownerId);
-          }
-          teamOwners.set(row.gshlTeamId, ownerId);
-        }
-      }
-      rows.push({
-        id: document._id,
-        ...(ownerId ? { ownerId } : {}),
-        season: season?.name ?? "Unknown season",
-        playerId: typeof row.playerId === "string" ? row.playerId : null,
-        teamIds:
-          typeof row.gshlTeamId === "string"
-            ? [row.gshlTeamId]
-            : Array.isArray(row.gshlTeamIds)
-              ? row.gshlTeamIds.filter(
-                  (id): id is string => typeof id === "string",
-                )
-              : [],
-        weekId: typeof row.weekId === "string" ? row.weekId : null,
-        period:
-          typeof row.date === "string"
-            ? row.date
-            : typeof row.seasonType === "string"
-              ? row.seasonType
-              : "Season",
-        position: typeof row.posGroup === "string" ? row.posGroup : "",
-        stats: performanceDisplayStats(filters.kind, row, season ?? undefined),
-        name: "",
-        team: Array.isArray(row.nhlTeam) ? row.nhlTeam.join(" / ") : "",
-      });
-    }
+    { table, seasonId, cursor },
+  ): Promise<{ lines: PerformanceLine[]; cursor: string; done: boolean }> => {
+    const season = await ctx.db.get(seasonId);
+    const result = await ctx.db
+      .query(table)
+      .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
+      .paginate({ cursor, numItems: 500 });
     return {
-      rows: career
-        ? rows
-        : topPerformances(rows, filters.stat, filters.direction),
+      lines: result.page.map((row) =>
+        performanceLine(SNAPSHOT_KINDS[table], row, season ?? {}),
+      ),
       cursor: result.continueCursor,
       done: result.isDone,
-      highlightsOnly,
     };
   },
 });
+
+export const storeSnapshot = internalMutation({
+  args: {
+    id: v.id("performanceSnapshots"),
+    build: v.number(),
+    rows: v.number(),
+    columns: v.array(v.object({ name: v.string(), values: v.string() })),
+  },
+  handler: async (ctx, { id, build, rows, columns }) => {
+    const snapshot = await ctx.db.get(id);
+    if (snapshot?.status !== "building" || snapshot.build !== build) return;
+    const stored = new Map(
+      (
+        await ctx.db
+          .query("performanceSnapshotColumns")
+          .withIndex("by_snapshotId_name", (q) => q.eq("snapshotId", id))
+          .collect()
+      ).map((column) => [column.name, column]),
+    );
+    for (const { name, values } of columns) {
+      const column = stored.get(name);
+      stored.delete(name);
+      if (!column)
+        await ctx.db.insert("performanceSnapshotColumns", {
+          snapshotId: id,
+          name,
+          values,
+        });
+      else if (column.values !== values)
+        await ctx.db.patch(column._id, { values });
+    }
+    for (const column of stored.values()) await ctx.db.delete(column._id);
+    await ctx.db.patch(id, { status: "ready", rows });
+  },
+});
+
+async function buildSnapshot(
+  ctx: ActionCtx,
+  table: SnapshotTable,
+  seasonId: Id<"seasons">,
+) {
+  const claim = await ctx.runMutation(internal.performances.beginSnapshot, {
+    table,
+    seasonId,
+  });
+  if (!claim) return;
+  const lines: PerformanceLine[] = [];
+  let cursor: string | null = null;
+  for (;;) {
+    const page: { lines: PerformanceLine[]; cursor: string; done: boolean } =
+      await ctx.runQuery(internal.performances.scan, {
+        table,
+        seasonId,
+        cursor,
+      });
+    lines.push(...page.lines);
+    if (page.done) break;
+    cursor = page.cursor;
+  }
+  await ctx.runMutation(internal.performances.storeSnapshot, {
+    ...claim,
+    rows: lines.length,
+    columns: snapshotColumns(lines),
+  });
+}
 
 const rowValidator = v.object({
   id: v.string(),
@@ -364,8 +504,8 @@ const rowValidator = v.object({
   ownerName: v.optional(v.string()),
 });
 export const hydrate = internalQuery({
-  args: { rows: v.array(rowValidator) },
-  handler: async (ctx, { rows }): Promise<PerformanceRow[]> => {
+  args: { kind: kindValidator, rows: v.array(rowValidator) },
+  handler: async (ctx, { kind, rows }): Promise<PerformanceRow[]> => {
     await requireActiveUser(ctx);
     if (rows.length > 100) throw new Error("Too many performances");
     type TeamIdentity = { name: string; ownerId?: Id<"owners"> };
@@ -418,50 +558,69 @@ export const hydrate = internalQuery({
       }
       return name;
     };
+    const memo = <T>(read: (id: string) => Promise<T>) => {
+      const values = new Map<string, Promise<T>>();
+      return (id: string) => {
+        const value = values.get(id) ?? read(id);
+        values.set(id, value);
+        return value;
+      };
+    };
+    const seasonOf = memo((id) => ctx.db.get(id as Id<"seasons">));
+    const weekOf = memo((id) => ctx.db.get(id as Id<"weeks">));
+    const playerOf = memo(async (id) => {
+      const playerId = ctx.db.normalizeId("players", id);
+      return playerId
+        ? ctx.db.get(playerId)
+        : ctx.db
+            .query("players")
+            .withIndex("by_legacyId", (q) => q.eq("legacyId", id))
+            .first();
+    });
+    const table = PERFORMANCE_TABLES[kind];
     return Promise.all(
       rows.map(async (row) => {
         // Only the final combined winners need their full source documents.
-        const dayId =
-          ctx.db.normalizeId("playerDayStatLines", row.id) ??
-          ctx.db.normalizeId("playerDayHighlights", row.id);
-        if (dayId) {
-          const day = await ctx.db.get(dayId);
-          if (!day)
+        if (!isCareerPerformance(kind)) {
+          const id =
+            ctx.db.normalizeId(table, row.id) ??
+            (kind === "playerDay"
+              ? ctx.db.normalizeId("playerDayHighlights", row.id)
+              : null);
+          const document: Record<string, unknown> | null = id
+            ? await ctx.db.get(id)
+            : null;
+          if (!document)
             throw new ConvexError(
               "Performance records changed. Please run the comparison again.",
             );
+          const season = await seasonOf(String(document.seasonId));
+          const { date, seasonType, ...line } = performanceLine(
+            kind,
+            { ...document, _id: row.id },
+            season ?? {},
+          );
           row = {
             ...row,
-            playerId: day.playerId,
-            teamIds: [day.gshlTeamId],
-            weekId: day.weekId,
-            position: day.posGroup,
-            stats: performanceDisplayStats("playerDay", day),
+            ...line,
+            season: season?.name ?? "Unknown season",
+            period: date ?? seasonType ?? "Season",
+            team: Array.isArray(document.nhlTeam)
+              ? document.nhlTeam.join(" / ")
+              : "",
           };
         }
-        const playerId = row.playerId
-          ? ctx.db.normalizeId("players", row.playerId)
-          : null;
-        const player = playerId
-          ? await ctx.db.get(playerId)
-          : row.playerId
-            ? await ctx.db
-                .query("players")
-                .withIndex("by_legacyId", (q) =>
-                  q.eq("legacyId", row.playerId!),
-                )
-                .first()
-            : null;
-        const identities = await Promise.all(row.teamIds.map(teamIdentity));
+        const [player, identities, week] = await Promise.all([
+          row.playerId ? playerOf(row.playerId) : null,
+          Promise.all(row.teamIds.map(teamIdentity)),
+          row.period === "Season" && row.weekId ? weekOf(row.weekId) : null,
+        ]);
         const teamNames = [...new Set(identities.map((team) => team.name))];
         const ownerId = !row.playerId
           ? row.ownerId
             ? ctx.db.normalizeId("owners", row.ownerId)
             : identities[0]?.ownerId
           : undefined;
-        const week = row.weekId
-          ? await ctx.db.get(row.weekId as Id<"weeks">)
-          : null;
         return {
           ...row,
           ...(ownerId ? { ownerId, ownerName: await ownerName(ownerId) } : {}),
@@ -469,15 +628,14 @@ export const hydrate = internalQuery({
             ? (player?.fullName ?? "Unknown player")
             : teamNames.join(" / "),
           team: teamNames.join(" / ") || row.team,
-          period:
-            row.period === "Season" && week
-              ? formatWeekLabel(
-                  week,
-                  week.weekType === "PO" || week.isPlayoffs
-                    ? await calendar(week.seasonId)
-                    : [],
-                )
-              : row.period,
+          period: week
+            ? formatWeekLabel(
+                week,
+                week.weekType === "PO" || week.isPlayoffs
+                  ? await calendar(week.seasonId)
+                  : [],
+              )
+            : row.period,
         };
       }),
     );
@@ -488,55 +646,60 @@ export const leaderboard = action({
   args: { filters: filtersValidator },
   handler: async (ctx, { filters }): Promise<PerformanceResult> => {
     validateFilters(filters);
-    const { seasonIds, ...commonFilters } = filters;
+    const seasonIds = [...new Set(filters.seasonIds)];
     if (seasonIds.length === 0 || seasonIds.length > 100)
       throw new Error("Select between 1 and 100 seasons");
     let rows: PerformanceRow[] = [];
     let careers = new Map<string, CareerAggregate>();
     let highlightsOnly = false;
-    for (const seasonId of new Set(seasonIds)) {
-      let cursor: string | null = null;
-      let seasonHighlightsOnly: boolean | undefined;
-      for (;;) {
-        const result: {
-          rows: PerformanceRow[];
-          cursor: string;
-          done: boolean;
-          highlightsOnly: boolean;
-        } = await ctx.runQuery(internal.performances.page, {
-          filters: { ...commonFilters, seasonId },
-          cursor,
-        });
-        if (
-          seasonHighlightsOnly !== undefined &&
-          seasonHighlightsOnly !== result.highlightsOnly
-        )
-          throw new Error("Season archive changed. Please refresh results.");
-        seasonHighlightsOnly = result.highlightsOnly;
-        highlightsOnly ||= result.highlightsOnly;
-        if (isCareerPerformance(filters.kind)) {
-          careers = addCareerPerformances(careers, result.rows, filters.kind);
-        } else {
-          rows = topPerformances(
-            [...rows, ...result.rows],
-            filters.stat,
-            filters.direction,
+    // The first pass authorizes the user before any snapshot is built.
+    let pending = seasonIds;
+    for (let attempt = 0; pending.length; attempt++) {
+      if (attempt === 3)
+        throw new ConvexError(
+          "These statistics are being updated. Please try again in a moment.",
+        );
+      if (attempt > 0)
+        for (const seasonId of pending)
+          await buildSnapshot(
+            ctx,
+            PERFORMANCE_TABLES[filters.kind] as SnapshotTable,
+            seasonId,
           );
-        }
-        if (result.done) break;
-        cursor = result.cursor;
+      const batches: Promise<RankedSeasons>[] = [];
+      for (let start = 0; start < pending.length; start += SEASONS_PER_QUERY)
+        batches.push(
+          ctx.runQuery(internal.performances.rank, {
+            filters: {
+              ...filters,
+              seasonIds: pending.slice(start, start + SEASONS_PER_QUERY),
+            },
+          }),
+        );
+      const results = await Promise.all(batches);
+      for (const result of results) {
+        rows.push(...result.rows);
+        careers = mergeCareers(careers, result.careers);
+        highlightsOnly ||= result.highlightsOnly;
       }
+      pending = results.flatMap((result) => result.missing);
     }
-    if (isCareerPerformance(filters.kind))
-      rows = careerLeaders(
-        careers,
-        filters.kind,
-        filters.stat,
-        filters.direction,
-        filters.minimumGames,
-      );
+    rows = isCareerPerformance(filters.kind)
+      ? careerLeaders(
+          careers,
+          filters.kind,
+          filters.stat,
+          filters.direction,
+          filters.minimumGames,
+        )
+      : topPerformances(rows, filters.stat, filters.direction);
     return {
-      rows: await ctx.runQuery(internal.performances.hydrate, { rows }),
+      rows: rows.length
+        ? await ctx.runQuery(internal.performances.hydrate, {
+            kind: filters.kind,
+            rows,
+          })
+        : [],
       highlightsOnly,
     };
   },

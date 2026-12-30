@@ -194,7 +194,11 @@ export async function prepareNightlyNhlRefresh(
   const entries = players.map((player) => {
     const playerId = people.get(player.nhlPlayerId)!;
     const seasonRating = byId.get(playerId)?.seasonRating;
-    if (typeof seasonRating !== "number" || !Number.isFinite(seasonRating))
+    // Null is an ungraded appearance, such as a goalie who faced no shots.
+    if (
+      seasonRating !== null &&
+      (typeof seasonRating !== "number" || !Number.isFinite(seasonRating))
+    )
       throw Error("NHL category season rating unavailable");
     return {
       nhlPlayerId: player.nhlPlayerId,

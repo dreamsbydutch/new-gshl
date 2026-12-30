@@ -1,6 +1,5 @@
 import type {
   MarketPositionSlot,
-  PlayerNHLStatLine,
   TradeRatingLookup,
   WaiverPlayer,
   WaiverScheduleDay,
@@ -131,7 +130,10 @@ export function indexWeeklySchedule(
 
 export function enrichWaiverPlayerTeams(
   players: readonly WaiverPlayer[],
-  seasonStats: readonly Pick<PlayerNHLStatLine, "playerId" | "nhlTeam">[] = [],
+  seasonStats: readonly {
+    playerId: string;
+    nhlTeam?: string | string[] | null;
+  }[] = [],
   categoryRows: readonly { id: number; teams: string }[] = [],
 ): WaiverPlayer[] {
   const teamByPlayerId = new Map<string, string[]>();
@@ -172,7 +174,8 @@ export function filterWaiverPlayers(
   const goaliesOnly = positions.includes("G");
   return players.filter((player) => {
     if ((player.posGroup === "G") !== goaliesOnly) return false;
-    if (!goaliesOnly && !matchesMarketPositions(player, positions)) return false;
+    if (!goaliesOnly && !matchesMarketPositions(player, positions))
+      return false;
     if (!query) return true;
     const haystack = [
       player.fullName,

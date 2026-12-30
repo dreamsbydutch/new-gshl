@@ -292,8 +292,8 @@ test("GSHL follows the season category mask while NHL always uses modern scoring
     positionalNhlRating({ ...row, PM: 40, PIM: 150 }, 2015),
   );
   assert.ok(
-    positionalNhlRating(row, 2015) >
-      positionalNhlRating({ ...row, P: 0 }, 2015),
+    positionalNhlRating(row, 2015)! >
+      positionalNhlRating({ ...row, P: 0 }, 2015)!,
   );
 });
 
@@ -334,12 +334,12 @@ test("team days recover exceptional offense without changing player or weekly sc
   const score = (scope: Parameters<typeof periodValue>[5]) =>
     100 * periodValue(line, 7, 2, 0, market, scope);
   assert.ok(Math.abs(score("teamDay") - 26.71077946) < 1e-7);
-  assert.ok(Math.abs(score("day") - 24.26655863) < 1e-7);
+  assert.ok(Math.abs(score("teamDayBase") - 24.26655863) < 1e-7);
   assert.ok(Math.abs(score("teamWeek") - 10.2264879) < 1e-7);
   const typical = { ...line, G: 2, A: 3, P: 5, PPP: 1 };
   assert.equal(
     periodValue(typical, 7, 2, 0, market, "teamDay"),
-    periodValue(typical, 7, 2, 0, market, "day"),
+    periodValue(typical, 7, 2, 0, market, "teamDayBase"),
   );
   const historical = marketForYear(2016, [
     "G",
@@ -371,6 +371,63 @@ test("team days recover exceptional offense without changing player or weekly sc
   assert.equal(team(15), team(0));
 });
 
+test("extra starts of equal quality never lower a goalie week", async () => {
+  const { marketForYear, periodValue } = await import(
+    "../../runtime/fantasy-market"
+  );
+  for (const year of [2016, 2022, 2025, 2027]) {
+    const market = marketForYear(year);
+    for (const [SV, GA] of [
+      [30, 0],
+      [32, 1],
+      [28, 2],
+    ] as const) {
+      const values = [1, 2, 3, 4, 5].map(
+        (n) =>
+          100 *
+          periodValue(
+            { W: n, GA: GA * n, SV: SV * n, SA: (SV + GA) * n, TOI: 60 * n },
+            0,
+            0,
+            n,
+            market,
+            "week",
+          ),
+      );
+      // A saturated week can move by a fraction of its simulated ties.
+      for (let i = 1; i < values.length; i++)
+        assert.ok(values[i]! > values[i - 1]! - 0.15, values.join());
+      assert.ok(values[4]! > values[1]!);
+    }
+  }
+});
+
+test("only seasons and lineups discount concentrated peripherals", async () => {
+  const { marketForYear, periodValue } = await import(
+    "../../runtime/fantasy-market"
+  );
+  const market = marketForYear(2025);
+  const { spotStarts } = market.model;
+  const score = (scope: Parameters<typeof periodValue>[5], supply: number[]) =>
+    periodValue(
+      { G: 0, A: 0, P: 0, PPP: 0, SOG: 1, HIT: 9, BLK: 0 },
+      1,
+      0,
+      0,
+      {
+        ...market,
+        model: { ...market.model, spotStarts: { ...spotStarts, supply } },
+      },
+      scope,
+    );
+  // Supply reaches the score directly only through the concentration discount.
+  const none = spotStarts.supply.map(() => 0);
+  for (const scope of ["day", "week"] as const)
+    assert.equal(score(scope, spotStarts.supply), score(scope, none));
+  for (const scope of ["season", "teamDay", "teamDayBase"] as const)
+    assert.ok(score(scope, spotStarts.supply) < score(scope, none));
+});
+
 test("team-day goalie weights preserve historical saves and shutouts", async () => {
   const { marketForYear, periodValue } = await import(
     "../../runtime/fantasy-market"
@@ -384,7 +441,7 @@ test("team-day goalie weights preserve historical saves and shutouts", async () 
     ["SO", 1],
   ] as const) {
     const market = marketForYear(2015, [category], 1);
-    const original = periodValue(line, 0, 0, 1, market, "day");
+    const original = periodValue(line, 0, 0, 1, market, "teamDayBase");
     assert.ok(original > 0);
     assert.ok(
       Math.abs(
@@ -394,7 +451,7 @@ test("team-day goalie weights preserve historical saves and shutouts", async () 
   }
 });
 
-test("scheduled writes refresh player display fields alongside market contributions", async () => {
+test("scheduled writes send only calibrated display fields", async () => {
   const { compactRatedRecord } = await import(
     "../../integrations/data/convex-store"
   );
@@ -404,16 +461,14 @@ test("scheduled writes refresh player display fields alongside market contributi
     ...row,
     performanceValue: 1,
   });
-  assert.equal(day.performanceValue, 8);
-  assert.equal(day.performanceRating, 90);
-  assert.equal(day.performanceRatingVersion, ratingVersion);
-  assert.equal(
+  assert.deepEqual(day, row);
+  assert.deepEqual(
     compactRatedRecord("PlayerWeekStatLine", {
       ...row,
-      Rating: 0,
-      ratingAppearances: 0,
-    }).performanceRating,
-    null,
+      performanceRating: 90,
+      performanceRatingVersion: ratingVersion,
+    }),
+    row,
   );
   const graded = {
     ...row,
@@ -432,14 +487,6 @@ test("scheduled writes refresh player display fields alongside market contributi
       }),
     /Invalid positional grade/,
   );
-  const playoff = compactRatedRecord("PlayerTotalStatLine", {
-    ...row,
-    Rating: 29,
-    seasonType: "PO",
-    ratingVersion: "gshl-category-impact-v3-market-playoff-v1",
-  });
-  assert.equal(playoff.performanceRating, 90);
-  assert.equal(playoff.performanceRatingVersion, playoff.ratingVersion);
   assert.deepEqual(compactRatedRecord("TeamWeekStatLine", row), row);
   assert.deepEqual(compactRatedRecord("PlayerDayStatLine", { G: 1 }), { G: 1 });
 });

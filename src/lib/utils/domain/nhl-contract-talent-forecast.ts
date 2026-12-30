@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION as officialModel } from "./rating-versions";
 import type {
   NhlContractTalentPrediction,
   NhlTalentAnnualPlayer,
@@ -59,7 +60,6 @@ const features = [
   "knownGarSeasons",
 ] as const;
 const positions = ["F", "D", "G"] as const;
-const officialModel = "nhl-hockey-overall-reviewed-v1";
 const parsedArtifacts = new WeakSet<object>();
 type Season = NhlTalentAnnualSeason & {
   byId: Map<number, NhlTalentAnnualPlayer>;

@@ -26,7 +26,7 @@ export const nightlyPlayerFields = {
   QS: stat,
   RBS: stat,
   TOI: stat,
-  seasonRating: v.number(),
+  seasonRating: v.union(v.number(), v.null()),
 };
 export const nightlyTeamFields = {
   GP: v.number(),

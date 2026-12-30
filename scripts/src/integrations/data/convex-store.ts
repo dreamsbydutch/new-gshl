@@ -1,9 +1,10 @@
 import {
-  PLAYER_DAY_GRADE_VERSION,
+  isPlayerDayGradeVersion,
   gshlPerformanceRating,
   isGshlRatingPeriod,
   hasPeriodGrade,
   isMarketImpactVersion,
+  requireRatingVersions,
 } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
@@ -339,11 +340,15 @@ function compactRecord(
   return toConvexValue(record) as Record<string, unknown>;
 }
 
-/** Keep the indexed display fields in the same write as the signed impact. */
+/**
+ * Send a calibrated grade and its version as one pair. Without one, send
+ * neither: the Convex write keeps the stored pair or grades the contribution.
+ */
 export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
   const record = compactRecord(row);
-  if (!isMarketImpactVersion(record.ratingVersion)) return record;
   const table = getConvexTableName(model);
+  requireRatingVersions(table, record);
+  if (!isMarketImpactVersion(record.ratingVersion)) return record;
   if (!table.startsWith("player") || !isGshlRatingPeriod(table)) return record;
   if (
     typeof record.Rating !== "number" ||
@@ -367,7 +372,7 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
   if (
     table === "playerDayStatLines" &&
     record.ratingAppearances === 1 &&
-    record.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION
+    isPlayerDayGradeVersion(record.performanceRatingVersion)
   ) {
     const grade = record.performanceRating;
     if (
@@ -380,12 +385,10 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
       throw Error("Invalid player day grade");
     return { ...record, performanceValue: record.Rating };
   }
-  return {
-    ...record,
-    performanceRating: gshlPerformanceRating(record, table),
-    performanceValue: record.ratingAppearances ? record.Rating : null,
-    performanceRatingVersion: record.ratingVersion,
-  };
+  delete record.performanceRating;
+  delete record.performanceRatingVersion;
+  delete record.performanceValue;
+  return record;
 }
 
 export async function fetchDailyPlayers(

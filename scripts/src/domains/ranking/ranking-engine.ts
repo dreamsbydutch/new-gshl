@@ -1,3 +1,5 @@
+import { findSeasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
+import { requireContributionVersion } from "../../../../src/lib/utils/domain/rating-versions";
 import { positionalNhlRating } from "./period-grades";
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -189,6 +191,8 @@ function createRankingEngineContext(
     console,
     RankingEngine: {},
     LeagueRuntime: {
+      requireContributionVersion,
+      findSeasonCategoryKey,
       historicalFirstPickPoints,
       calderPickPoints(seasonId: string) {
         return calderPickPoints(
@@ -308,9 +312,7 @@ export async function rankRowsWithRankingEngine(
   if (
     (!options.outputField || options.outputField === "Rating") &&
     (!options.dataContext ||
-      rows.some((row) =>
-        String(row.ratingVersion).startsWith("gshl-category-impact-v3"),
-      ))
+      rows.some((row) => requireContributionVersion(row.ratingVersion)))
   ) {
     const target =
       options.mutate === false ? rows.map((row) => ({ ...row })) : rows;

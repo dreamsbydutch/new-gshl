@@ -1,3 +1,4 @@
+import { NHL_HOCKEY_OVERALL_VERSION as METHOD } from "../../../../src/lib/utils/domain/rating-versions";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -11,7 +12,6 @@ import {
 } from "../../runtime/nhl-overall-rating";
 import { rankNhlPooledGoalieReferencePreview } from "../../runtime/nhl-pooled-goalie-reference";
 
-const METHOD = "nhl-hockey-overall-reviewed-v1";
 const gateKeys = [
   "officialSeasonExposureMatches",
   "completeDownload",

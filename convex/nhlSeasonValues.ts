@@ -1,5 +1,7 @@
+import { NHL_HOCKEY_OVERALL_VERSION as reviewedHockeyModel, NHL_HOCKEY_OVERALL_VERSION, NHL_SEASON_VALUE_VERSION, NHL_SEASON_VALUE_V1 } from "../src/lib/utils/domain/rating-versions";
 import { v, type Infer } from "convex/values";
 import { canonicalJson } from "./lib/canonicalJson";
+import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
 import { internalMutation } from "./_generated/server";
 import {
   nhlSeasonValueMetadata,
@@ -10,10 +12,10 @@ import type { Doc, Id } from "./_generated/dataModel";
 
 export function validateSeasonValue(
   result: Infer<typeof nhlSeasonValueResult>,
-  modelVersion = "nhl-season-value-v1",
+  modelVersion = NHL_SEASON_VALUE_V1,
 ) {
-  const gameModel = modelVersion === "nhl-season-value-v3";
-  const overallModel = modelVersion === "nhl-hockey-overall-reviewed-v1";
+  const gameModel = modelVersion === NHL_SEASON_VALUE_VERSION;
+  const overallModel = modelVersion === NHL_HOCKEY_OVERALL_VERSION;
   if (gameModel !== Boolean(result.gameValue))
     throw new Error("Model version and game-value details differ");
   if (overallModel !== Boolean(result.hockeyOverall))
@@ -146,7 +148,7 @@ function validateHockeyOverall(result: Infer<typeof nhlSeasonValueResult>) {
   const positiveRank = (value: number | null) =>
     value === null || (Number.isInteger(value) && value > 0);
   if (
-    detail.method !== "nhl-hockey-overall-reviewed-v1" ||
+    detail.method !== NHL_HOCKEY_OVERALL_VERSION ||
     detail.revision !== "2026-10-19-reviewed-annual-crossfit" ||
     detail.reference !== "annual-depth-proxy" ||
     detail.units !== "goals-above-same-position-reference" ||
@@ -278,14 +280,14 @@ export const importBatch = internalMutation({
       throw new Error("Import batches are limited to 250 players");
     if (
       ![
-        "nhl-season-value-v1",
-        "nhl-season-value-v3",
-        "nhl-hockey-overall-reviewed-v1",
+        NHL_SEASON_VALUE_V1,
+        NHL_SEASON_VALUE_VERSION,
+        NHL_HOCKEY_OVERALL_VERSION,
       ].includes(args.modelVersion)
     )
       throw new Error("Unsupported NHL rating version");
     if (
-      args.modelVersion === "nhl-hockey-overall-reviewed-v1" &&
+      args.modelVersion === NHL_HOCKEY_OVERALL_VERSION &&
       (args.gameType !== 2 || args.profile !== "core")
     )
       throw new Error(
@@ -393,7 +395,6 @@ export const importBatch = internalMutation({
   },
 });
 
-const reviewedHockeyModel = "nhl-hockey-overall-reviewed-v1" as const;
 
 const repairStatFields = [
   "GP",
@@ -485,9 +486,10 @@ function repairCompleteStats(row: Record<string, unknown>) {
       throw new Error("NHL counting statistics must be integers");
   }
   if (
-    typeof row.seasonRating !== "number" ||
-    !Number.isFinite(row.seasonRating) ||
-    row.seasonRating < 0
+    row.seasonRating !== null &&
+    (typeof row.seasonRating !== "number" ||
+      !Number.isFinite(row.seasonRating) ||
+      row.seasonRating < 0)
   )
     throw new Error("Repair requires a finite category season rating");
   if (
@@ -1028,6 +1030,11 @@ export const repairNhlSeasonData = internalMutation({
             id!,
             op.fields as Partial<Doc<"playerNhlStatLines">>,
           );
+        await invalidatePerformanceSnapshot(
+          ctx.db,
+          "playerNhlStatLines",
+          args.seasonId,
+        );
       }
       results.push({
         kind: `stat-${op.kind}`,
@@ -1074,7 +1081,7 @@ export const reconcileStatLineRatings = internalMutation({
         statLineId: v.id("playerNhlStatLines"),
         expectedRow: v.any(),
         expectedSeasonRating: v.optional(v.union(v.number(), v.null())),
-        fantasySeasonRating: v.optional(v.number()),
+        fantasySeasonRating: v.optional(v.union(v.number(), v.null())),
         reviewedSource: v.optional(
           v.object({
             sourceId: v.id("nhlSeasonValues"),
@@ -1115,7 +1122,7 @@ export const reconcileStatLineRatings = internalMutation({
           "Existing reviewed-source association requires fresh reviewed-source evidence",
         );
       if (
-        entry.fantasySeasonRating !== undefined &&
+        entry.fantasySeasonRating != null &&
         (!Number.isFinite(entry.fantasySeasonRating) ||
           entry.fantasySeasonRating < 0)
       )
@@ -1306,6 +1313,7 @@ export const reconcileStatLineRatings = internalMutation({
         seasonRatingChanged;
       plans.push({
         statLineId: row._id,
+        seasonId: row.seasonId,
         hockeyRating,
         seasonRatingChanged,
         ...(entry.fantasySeasonRating !== undefined
@@ -1317,13 +1325,20 @@ export const reconcileStatLineRatings = internalMutation({
     // All reviewed preconditions and source identities pass before any write.
     if (args.apply)
       for (const plan of plans)
-        if (plan.changed)
+        if (plan.changed) {
           await ctx.db.patch(plan.statLineId, {
             hockeyRating: plan.hockeyRating,
             ...(plan.seasonRatingChanged
               ? { seasonRating: plan.fantasySeasonRating }
               : {}),
           });
+          if (plan.seasonRatingChanged)
+            await invalidatePerformanceSnapshot(
+              ctx.db,
+              "playerNhlStatLines",
+              plan.seasonId,
+            );
+        }
     const changed = plans.filter((plan) => plan.changed).length;
     return {
       apply: args.apply ?? false,
