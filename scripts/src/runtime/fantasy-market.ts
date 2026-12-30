@@ -99,9 +99,8 @@ export function marketForYear(
 }
 type Market = ReturnType<typeof marketForYear>;
 type Goalie = Extract<Line, { posGroup: "G" }>;
-/** One scale for every position. Keeper prices were fitted to it. Stored season
- * ratings use the position curves in player-period-grade.ts instead. */
-export function nhlSeasonRating(row: DatabaseRecord, year: number) {
+/** Unrounded expected wins above replacement, comparable across positions. */
+export function nhlSeasonValue(row: DatabaseRecord, year: number) {
   const GP = Number(row.GP ?? 0);
   if (GP === 0) return 0;
   const posGroup = String(row.posGroup);
@@ -132,10 +131,14 @@ export function nhlSeasonRating(row: DatabaseRecord, year: number) {
     playerId: String(row.playerId),
   } as Line;
   const { model, sample } = marketForYear(year);
-  return rating(
-    value(evaluate(player, model, sample, true, weeks), model.leverage),
-    seasonAnchor,
-  );
+  return value(evaluate(player, model, sample, true, weeks), model.leverage);
+}
+
+/** One scale for every position. Stored season ratings use the position curves
+ * in player-period-grade.ts instead. Keeper prices use nhlSeasonValue. */
+export function nhlSeasonRating(row: DatabaseRecord, year: number) {
+  if (Number(row.GP ?? 0) === 0) return 0;
+  return rating(nhlSeasonValue(row, year), seasonAnchor);
 }
 
 // A day or week has known appearances and wins. Pool them with a background

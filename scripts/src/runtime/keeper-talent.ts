@@ -1,8 +1,12 @@
 import { relaunchAnnualSalary } from "./relaunch-salary-curve";
-import { seasonAnchor } from "./fantasy-market";
+import { nhlSeasonValue, seasonAnchor } from "./fantasy-market";
 import { nhlSeasonGames as length, rating } from "./nhl-fantasy-impact";
 
-export const keeperVersion = "nhl-keeper-v2";
+export const keeperVersion = "nhl-keeper-v3";
+// A GSHL lineup starts one goalie, so teams realize a smaller share of a
+// goalie's NHL value than a skater's. Frozen from seasons ending 2015-2026.
+// See RATINGS-VALIDATION.md.
+export const goalieValueShare = 0.55;
 export const keeperHorizonWeights = Object.freeze([0.75, 0.18, 0.07]);
 type Position = "F" | "D" | "G";
 type Stat =
@@ -300,15 +304,12 @@ export function forwardMarket(input: Forward[]) {
   });
 }
 
-function outcome(row?: KeeperLine) {
+export function outcome(row?: KeeperLine) {
   if (!row?.GP) return 0;
-  const grade = row.seasonRating;
-  if (typeof grade !== "number" || !(grade > 0 && grade < 100))
-    throw Error("Missing NHL market grade");
-  return Math.max(
-    0,
-    (Math.log(grade / (100 - grade)) * seasonAnchor) / Math.log(9),
-  );
+  // Score the raw line. Published season grades are scaled within a position,
+  // so converting them back would distort values between positions.
+  const value = Math.max(0, nhlSeasonValue(row, row.year));
+  return row.posGroup === "G" ? goalieValueShare * value : value;
 }
 
 export function keeperBoard(source: KeeperSource) {
@@ -339,6 +340,14 @@ export function keeperBoard(source: KeeperSource) {
     seasons.set(r.year, r);
     byPlayer.set(r.playerId, seasons);
   }
+  // Each season is the target of up to three earlier seasons.
+  const outcomes = new Map<KeeperLine, number>();
+  const target = (row?: KeeperLine) => {
+    if (!row) return 0;
+    const known = outcomes.get(row) ?? outcome(row);
+    outcomes.set(row, known);
+    return known;
+  };
   const examples: Example[] = [];
   const candidates = [];
   for (const p of players) {
@@ -357,7 +366,7 @@ export function keeperBoard(source: KeeperSource) {
         year: r.year,
         f: features(data, Number(r.age) || 27, length(r.year)),
         target: [1, 2, 3].map((t) =>
-          r.year + t < year ? outcome(seasons?.get(r.year + t)) : 0,
+          r.year + t < year ? target(seasons?.get(r.year + t)) : 0,
         ),
       });
     }
