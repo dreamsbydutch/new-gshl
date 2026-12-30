@@ -141,7 +141,9 @@ function fixture(source: DatabaseRecord[] = [day()]) {
         }
       return true;
     },
-    updateDay: async (id,patch) => { patches.push({id,patch}); },
+    updateDay: async (id, patch) => {
+      patches.push({ id, patch });
+    },
     replace: async (model, _id, rows, deleteStale) => {
       writes.push({ model, rows, deleteStale });
       return { modelName: model, seasonRows: rows.length };
@@ -187,7 +189,7 @@ test("frequent publishes signed PD/PW/TD/TW v3 only and preserves day source/leg
         averageRating: -50,
         ratingVersion: "gshl-category-impact-v3",
         ratingAppearances: 1,
-        legacyId:"legacy-day",
+        legacyId: "legacy-day",
       },
     },
   ]);

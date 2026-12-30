@@ -233,70 +233,6 @@ void test("position, season type, and games-played qualification precede ranking
   );
 });
 
-void test("NHL seasonRating leaderboards exclude small samples and zero-exposure goalies", () => {
-  const nhlFilters: Omit<PerformanceFilters, "seasonIds"> = {
-    ...filters,
-    kind: "playerNhl",
-    stat: "seasonRating",
-  };
-  assert.equal(
-    qualifiesForPerformance(
-      { posGroup: "F", GP: 1, seasonRating: 49.35 },
-      nhlFilters,
-      2026,
-    ),
-    false,
-  );
-  assert.equal(
-    qualifiesForPerformance(
-      { posGroup: "F", GP: 29, seasonRating: 55 },
-      nhlFilters,
-      2026,
-    ),
-    false,
-  );
-  assert.equal(
-    qualifiesForPerformance(
-      { posGroup: "F", GP: 30, seasonRating: 45 },
-      nhlFilters,
-      2026,
-    ),
-    true,
-  );
-  assert.equal(
-    qualifiesForPerformance(
-      { posGroup: "F", GP: 20, seasonRating: 45 },
-      nhlFilters,
-      2021,
-    ),
-    true,
-  );
-  assert.equal(
-    qualifiesForPerformance(
-      { posGroup: "G", GP: 14, TOI: 800, SA: 400, seasonRating: 55 },
-      nhlFilters,
-      2026,
-    ),
-    false,
-  );
-  assert.equal(
-    qualifiesForPerformance(
-      { posGroup: "G", GP: 15, TOI: 800, SA: 400, seasonRating: 55 },
-      nhlFilters,
-      2026,
-    ),
-    true,
-  );
-  assert.equal(
-    qualifiesForPerformance(
-      { posGroup: "G", GP: 20, TOI: 0, SA: 0, seasonRating: 50 },
-      nhlFilters,
-      2026,
-    ),
-    false,
-  );
-});
-
 void test("published grades govern team qualification and weekly ties", () => {
   const week = { GP: 2, teamGrade: 88, teamWeeklyImpact: 0.6 };
   assert.equal(
@@ -361,17 +297,33 @@ void test("published grades govern team qualification and weekly ties", () => {
     null,
   );
 });
-void test("player season grades use the supplied schedule year", () => {
-  const line = {
+void test("performanceDisplayStats forwards seasonYear for regular-season totals and splits", () => {
+  const source = {
+    Rating: 150,
+    ratingVersion: MARKET_RATING_VERSION,
+    ratingAppearances: 55,
     seasonType: "RS",
     posGroup: "F",
-    Rating: 80,
-    ratingAppearances: 60,
-    ratingVersion: "gshl-category-impact-v3-market-v1",
+    GP: 55,
+    GS: 55,
   };
-  for (const kind of ["playerSplit", "playerTotal"] as const)
-    assert.notEqual(
-      performanceDisplayStats(kind, line, 2020).Rating,
-      performanceDisplayStats(kind, line, 2022).Rating,
+  for (const [kind, period] of [
+    ["playerTotal", "playerTotalStatLines"],
+    ["playerSplit", "playerSplitStatLines"],
+  ] as const) {
+    for (const year of [2020, 2021]) {
+      const expected = gshlPerformanceRating(source, period, year);
+      const fallback = gshlPerformanceRating(source, period);
+      assert.notEqual(expected, fallback);
+      assert.equal(
+        performanceDisplayStats(kind, source, year).Rating,
+        expected,
+      );
+    }
+    const playoffs = { ...source, seasonType: "PO" };
+    assert.equal(
+      performanceDisplayStats(kind, playoffs, 2020).Rating,
+      gshlPerformanceRating(playoffs, period, 2020),
     );
+  }
 });

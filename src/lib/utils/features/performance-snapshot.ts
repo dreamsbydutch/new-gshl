@@ -56,7 +56,7 @@ export function isSnapshotTable(table: string): table is SnapshotTable {
 }
 
 /** Bump when the columns or their meaning change. */
-const SNAPSHOT_FORMAT = 1;
+const SNAPSHOT_FORMAT = 2;
 // Sample grades change with the rating formula, so a deployed recalibration
 // retires stored grades without a manual version bump.
 const ratingFingerprint = Object.values(PERFORMANCE_TABLES)
@@ -177,7 +177,7 @@ export function snapshotFields(filters: SeasonFilters): string[] {
       "position",
       "GP",
       stat,
-      ...(stat === "Rating" ? ["categoryImpact"] : []),
+      ...(stat === "Rating" ? ["performanceImpact", "performanceRating"] : []),
       ...(filters.startDate || filters.endDate ? ["date"] : []),
       ...(filters.seasonType
         ? [kind.endsWith("Week") ? "weekId" : "seasonType"]

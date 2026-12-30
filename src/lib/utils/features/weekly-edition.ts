@@ -13,7 +13,8 @@ function editionPerformanceRating(
 ): number {
   const raw = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(raw)) return 0;
-  if (version === GSHL_PERFORMANCE_RATING_VERSION && period.startsWith("team")) return raw;
+  if (version === GSHL_PERFORMANCE_RATING_VERSION && period.startsWith("team"))
+    return raw;
   if (isVersionedRating(version))
     return (
       gshlPerformanceRating(

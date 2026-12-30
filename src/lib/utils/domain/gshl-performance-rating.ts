@@ -405,12 +405,20 @@ export function projectGshlPerformanceRating<T extends RatingSource>(
   const Rating = gshlPerformanceRating(row, period, season);
   return {
     ...row,
-    ...(period === "teamDayStatLines" ? { performanceRating: Rating, performanceImpact: performanceImpact(row,period) } : {}),
-    categoryImpact: period.startsWith("team") && row.performanceRating !== undefined ? performanceImpact(row,period) : projected
-      ? numeric(row.categoryImpact)
-      : isContributionVersion(row.ratingVersion)
-        ? numeric(row.Rating)
-        : null,
+    ...(period === "teamDayStatLines"
+      ? {
+          performanceRating: Rating,
+          performanceImpact: performanceImpact(row, period),
+        }
+      : {}),
+    categoryImpact:
+      period.startsWith("team") && row.performanceRating !== undefined
+        ? performanceImpact(row, period)
+        : projected
+          ? numeric(row.categoryImpact)
+          : isContributionVersion(row.ratingVersion)
+            ? numeric(row.Rating)
+            : null,
     categoryImpactVersion:
       typeof sourceVersion === "string" ? sourceVersion : null,
     Rating,

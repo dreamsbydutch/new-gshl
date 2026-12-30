@@ -893,7 +893,8 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
       seasonFor,
     );
     if (existing) {
-      if (args.table === "matchups") await checkMatchupPreview(ctx.db, existing, row);
+      if (args.table === "matchups")
+        await checkMatchupPreview(ctx.db, existing, row);
       const patch = {
         ...((args.merge ?? true)
           ? {}

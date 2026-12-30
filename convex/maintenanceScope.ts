@@ -538,7 +538,8 @@ export const patchRowsById = mutationGeneric({
       }
       const patch = { ...entry.data };
       requireRatingVersions(args.table, patch);
-      if (args.table === "matchups") await checkMatchupPreview(ctx.db, existing, patch);
+      if (args.table === "matchups")
+        await checkMatchupPreview(ctx.db, existing, patch);
       if (args.table === "playerSplitStatLines") {
         const date: unknown = patch.lastRosterDate;
         if (

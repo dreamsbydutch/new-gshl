@@ -1,5 +1,8 @@
 import { matchupRatings } from "../src/lib/utils/domain/matchup-rating";
-import {weeklyForm,weeklyTalent} from "../src/lib/utils/domain/team-week-power";
+import {
+  weeklyForm,
+  weeklyTalent,
+} from "../src/lib/utils/domain/team-week-power";
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import {
   indexPeerFields,
@@ -1075,24 +1078,30 @@ export const rosterRankings = query({
   },
 });
 
+type LadderRow = ReturnType<typeof compactOwnerRankings>["rankings"][number];
 export const ownerRankings = query({
   args: {},
   handler: async (ctx) => {
     const saved = await rankingSnapshot(ctx, "owners");
     return {
-      rankings: (saved && !Array.isArray(saved.payload) ? saved.payload.rankings : []).map(
+      rankings: (saved && !Array.isArray(saved.payload)
+        ? saved.payload.rankings
+        : []
+      ).map(
         ({
           rating,
           elo: _elo,
           ...entry
-        }: {
+        }: Omit<LadderRow, "gmLadderRating"> & {
           rating?: number;
           elo?: number;
           gmLadderRating?: number;
-        }) => ({
-          ...entry,
-          gmLadderRating: entry.gmLadderRating ?? rating,
-        }),
+        }): LadderRow => {
+          const gmLadderRating = entry.gmLadderRating ?? rating;
+          if (gmLadderRating === undefined)
+            throw Error("Missing owner ladder grade");
+          return { ...entry, gmLadderRating };
+        },
       ),
       publishedAt: saved?.publishedAt ?? null,
     };
@@ -1113,7 +1122,9 @@ export const saveOwnerRankings = internalMutation({
       ratings.set(id, entry.gmLadderRating);
     }
     const ids = new Set(ratings.keys());
-    for (const entry of prior && !Array.isArray(prior.payload) ? prior.payload.rankings : []) {
+    for (const entry of prior && !Array.isArray(prior.payload)
+      ? prior.payload.rankings
+      : []) {
       const id = ctx.db.normalizeId("owners", entry.owner.id);
       if (id) ids.add(id);
     }

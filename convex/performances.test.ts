@@ -643,3 +643,28 @@ void test("signed-out users cannot trigger a snapshot build", async () => {
   assert.deepEqual(f.rows("performanceSnapshots"), []);
   assert.ok(!f.calls.includes("beginSnapshot"));
 });
+
+void test("cached team grades retain signed impact for ties and exclude null scores", async () => {
+  const f = league();
+  for (const [id, performanceRating, performanceImpact] of [
+    ["a", 80, 2],
+    ["z", 80, 1],
+    ["skip", null, null],
+  ] as const)
+    f.put("teamWeekStatLines", id, {
+      seasonId: "new",
+      weekId: "w1",
+      gshlTeamId: "t1",
+      GP: 1,
+      performanceRating,
+      performanceImpact,
+      teamGrade: 99,
+    });
+  for (let i = 0; i < 2; i++) {
+    const result = await f.read({ kind: "teamWeek", stat: "Rating" });
+    assert.deepEqual(
+      result.rows.map((row) => row.id),
+      ["a", "z"],
+    );
+  }
+});

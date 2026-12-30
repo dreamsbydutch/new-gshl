@@ -73,7 +73,8 @@ const defaults: DailyAggregationDependencies = {
     fetchPlayerDayDate<DatabaseRecord>(seasonId, date),
   fetchSeasons: () => fetchModel<DatabaseRecord>("Season"),
   rank: rankUniformImpactSets,
-  updateDay: (id, patch) => updateById<DatabaseRecord>("PlayerDayStatLine", id, patch),
+  updateDay: (id, patch) =>
+    updateById<DatabaseRecord>("PlayerDayStatLine", id, patch),
   replace: replaceModelRowsForSeason,
 };
 const ratingKeys = new Set([

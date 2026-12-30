@@ -11,10 +11,6 @@ import {
   type GshlRatingPeriod,
   type RatingSeason,
 } from "../domain/gshl-performance-rating";
-import {
-  hasNhlGoalieExposure,
-  nhlSeasonMinGames,
-} from "../domain/nhl-season-qualification";
 
 export const PERFORMANCE_KINDS: { value: PerformanceKind; label: string }[] = [
   { value: "playerDay", label: "Player days" },
@@ -215,11 +211,7 @@ export function performanceDisplayStats(
     kind !== "playerCareer" &&
     kind !== "teamCareer"
   ) {
-    stats.performanceRating = gshlPerformanceRating(
-      row,
-      periods[kind],
-      season,
-    );
+    stats.performanceRating = gshlPerformanceRating(row, periods[kind], season);
     stats.Rating = stats.performanceRating;
     if (kind === "teamWeek") {
       stats.formRating = weeklyForm(row);
@@ -242,9 +234,6 @@ export function qualifiesForPerformance(
     if (filters.position === "skater" && goalie) return false;
     if (goalieStats.has(filters.stat) && !goalie) return false;
   }
-  const nhlRating =
-    filters.kind === "playerNhl" && filters.stat === "seasonRating";
-  if (nhlRating && !hasNhlGoalieExposure(row)) return false;
   // Availability stats can be meaningful on a day without a game played.
   const availabilityStat = [
     "days",
@@ -255,9 +244,7 @@ export function qualifiesForPerformance(
     "MS",
     "BS",
   ].includes(filters.stat);
-  const minimumGames =
-    filters.minimumGames ??
-    (nhlRating ? nhlSeasonMinGames(row.posGroup, { year: seasonYear }) : 1);
+  const minimumGames = filters.minimumGames ?? 1;
   if (
     filters.kind === "teamWeek" &&
     (filters.stat === "formRating" || filters.stat === "talentRating")
