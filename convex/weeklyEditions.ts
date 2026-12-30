@@ -270,13 +270,11 @@ function editionPlayerGrade(
     return {
       rating: gshlPerformanceRating(row, period) ?? 0,
       ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
-      averageRating: undefined,
     };
   }
   return {
     rating: asNumber(row.Rating),
     ratingVersion: row.ratingVersion ?? undefined,
-    averageRating: row.averageRating ?? undefined,
   };
 }
 const asNumber = (value: unknown) => {
@@ -675,7 +673,6 @@ async function buildSource(
         Number(season.year),
       ),
       ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
-      averageRating: row.averageRating ?? undefined,
       stats: performanceStats(row),
     })),
   );
@@ -692,7 +689,6 @@ async function buildSource(
         Number(season.year),
       ),
       ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
-      averageRating: row.averageRating ?? undefined,
       stats: performanceStats(row),
     })),
   );
@@ -710,7 +706,6 @@ async function buildSource(
         Number(season.year),
       ),
       ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
-      averageRating: row.averageRating ?? undefined,
       stats: performanceStats(row),
     })),
   );

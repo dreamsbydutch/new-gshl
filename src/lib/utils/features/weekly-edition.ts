@@ -838,7 +838,6 @@ export function buildWeeklyEditionEditorialCandidates(
         teamName: player.teamName,
         rating: numberValue(player.rating),
         ratingVersion: player.ratingVersion,
-        averageRating: player.averageRating,
         stats: {
           P: numberValue(player.points),
           W: numberValue(player.wins),

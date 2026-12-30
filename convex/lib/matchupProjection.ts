@@ -90,7 +90,6 @@ type PlayerWeekSource = TeamWeekSource & {
   MS?: StatValue;
   BS?: StatValue;
   Rating?: StatValue;
-  averageRating?: number | null;
   ratingVersion?: string | null;
 };
 
@@ -217,7 +216,6 @@ export function projectMatchupPlayerWeekRow(
     SVP: stats.SVP ?? null,
     SO: stats.SO ?? null,
     Rating: stats.Rating ?? null,
-    averageRating: stats.averageRating ?? null,
     ratingVersion: stats.ratingVersion ?? null,
   });
 }

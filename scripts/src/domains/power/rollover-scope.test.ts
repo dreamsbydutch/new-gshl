@@ -4,11 +4,11 @@ import { matchupRatings } from "../../../../src/lib/utils/domain/matchup-rating"
 import { scopePowerRolloverUpdates } from "./rollover-scope";
 
 test("the final blend uses the published preview even if underlying projections changed", () => {
-  for (const ratingPre of [40, "40", 0]) {
+  for (const previewRating of [40, "40", 0]) {
     const { matchupUpdates } = scopePowerRolloverUpdates(
       "w",
       [{ id: "w", weekNum: 1 }],
-      [{ id: "m", weekId: "w", ratingPre }],
+      [{ id: "m", weekId: "w", previewRating }],
       {
         weekUpdates: [],
         matchupUpdates: [
@@ -22,12 +22,12 @@ test("the final blend uses the published preview even if underlying projections 
     );
     assert.equal(
       matchupRatings(matchupUpdates[0]!).rating,
-      ratingPre === 0 ? 60 : 70,
+      previewRating === 0 ? 60 : 70,
     );
     assert.deepEqual(matchupUpdates, [
       {
         id: "m",
-        previewRating: Number(ratingPre),
+        previewRating: Number(previewRating),
         performanceRating: 80,
       },
     ]);

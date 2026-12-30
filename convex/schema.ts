@@ -98,10 +98,17 @@ const timestampValue = optionalNullable(requiredTimestampValue);
 const dateOnlyValue = timestampValue;
 const dateKeyValue = optionalNullableString;
 
-const playerPerformanceFields = {
+const impactFields = {
+  Rating: ratingValue,
+  averageRating: optionalNullableNumber,
+  ratingVersion: optionalNullableString,
+  ratingAppearances: optionalNullableNumber,
+} satisfies TableShape;
+
+const playerRatingFields = {
+  ...impactFields,
   performanceRating: optionalNullableNumber,
   performanceRatingVersion: optionalNullableString,
-  performanceValue: optionalNullableNumber,
 } satisfies TableShape;
 
 const statFields = {
@@ -128,10 +135,6 @@ const statFields = {
   SVP: statValue,
   SO: statValue,
   TOI: statValue,
-  Rating: ratingValue,
-  averageRating: optionalNullableNumber,
-  ratingVersion: optionalNullableString,
-  ratingAppearances: optionalNullableNumber,
   ADD: statValue,
   MS: statValue,
   BS: statValue,
@@ -946,15 +949,8 @@ export default defineSchema({
       awayWin: optionalNullableBool,
       tie: optionalNullableBool,
       isComplete: optionalNullableBool,
-      rating: optionalNullableNumber,
       previewRating: optionalNullableNumber,
       performanceRating: optionalNullableNumber,
-      // Previous matchup snapshots remain readable.
-      ratingPre: ratingValue,
-      ratingRealized: ratingValue,
-      ratingCompetitive: ratingValue,
-      ratingImportance: ratingValue,
-      ratingRosterStrength: ratingValue,
       createdAt: timestampValue,
       updatedAt: timestampValue,
     },
@@ -1114,7 +1110,7 @@ export default defineSchema({
       opp: optionalNullableString,
       score: optionalNullableString,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     [
       "seasonId",
@@ -1145,7 +1141,7 @@ export default defineSchema({
       opp: optionalNullableString,
       score: optionalNullableString,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
       sourcePlayerDayId: stringValue,
       sourceKey: stringValue,
       ratingRank: optionalNullableNumber,
@@ -1210,7 +1206,7 @@ export default defineSchema({
       posGroup: stringValue,
       nhlTeam: optionalNullableStringArray,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     [
       "seasonId",
@@ -1234,7 +1230,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     [
       "seasonId",
@@ -1255,7 +1251,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     [
       "seasonId",
@@ -1274,7 +1270,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     [
       "gshlTeamId",
@@ -1293,7 +1289,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     ["playerId", "seasonType", ["playerId", "seasonType"]],
   ),
@@ -1361,6 +1357,7 @@ export default defineSchema({
       weekId: id("weeks"),
       date: dateKeyValue,
       ...statFields,
+      ...impactFields,
     },
     [
       "seasonId",
@@ -1375,9 +1372,6 @@ export default defineSchema({
 
   teamWeekStatLines: table(
     {
-      // Historical team weeks use teamGrade and teamWeeklyImpact.
-      teamGrade: optionalNullableNumber,
-      teamWeeklyImpact: optionalNullableNumber,
       performanceRating: optionalNullableNumber,
       performanceImpact: optionalNullableNumber,
       seasonId: id("seasons"),
@@ -1387,16 +1381,6 @@ export default defineSchema({
       powerRating: optionalNullableNumber,
       formRating: optionalNullableNumber,
       talentRating: optionalNullableNumber,
-      // Legacy snapshots retain the old power inputs.
-      powerElo: optionalNullableNumber,
-      powerEloPre: optionalNullableNumber,
-      powerEloPost: optionalNullableNumber,
-      powerEloDelta: optionalNullableNumber,
-      powerEloExpected: optionalNullableNumber,
-      powerEloK: optionalNullableNumber,
-      powerStatScore: optionalNullableNumber,
-      powerStatEwma: optionalNullableNumber,
-      powerTalent: optionalNullableNumber,
       powerTalentModel: v.optional(v.string()),
       powerTalentDetails: v.optional(
         v.object({
@@ -1420,10 +1404,6 @@ export default defineSchema({
           goalieQualification: v.number(),
         }),
       ),
-      gmLadderRating: optionalNullableNumber,
-      powerGmScore: optionalNullableNumber,
-      powerHistoryPrior: optionalNullableNumber,
-      powerComposite: optionalNullableNumber,
       powerRk: optionalNullableNumber,
     },
     ["seasonId", "gshlTeamId", "weekId", ["seasonId", "weekId", "gshlTeamId"]],
@@ -1432,7 +1412,6 @@ export default defineSchema({
   teamSeasonStatLines: table(
     {
       performanceRating: optionalNullableNumber,
-      teamGrade: optionalNullableNumber,
       seasonId: id("seasons"),
       seasonType: stringValue,
       gshlTeamId: id("teams"),

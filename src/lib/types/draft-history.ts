@@ -18,7 +18,6 @@ export interface DraftPerformance {
   days: number | string | null | undefined;
   position: string;
   ratingVersion?: string;
-  averageRating?: number | null;
 }
 
 export interface DraftHistoryPick {

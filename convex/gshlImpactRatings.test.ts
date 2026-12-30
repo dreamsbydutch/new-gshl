@@ -541,7 +541,8 @@ void test("market-only publication preserves calibrated player days", async () =
     });
     assert.equal(f.get("line")?.performanceRating, 1.1);
     assert.equal(f.get("line")?.performanceRatingVersion, "gshl-day-v1");
-    assert.equal(f.get("line")?.performanceValue, -3);
+    assert.equal(f.get("line")?.Rating, -3);
+    assert.equal(f.get("line")?.performanceValue, undefined);
   }));
 
 void test("market-only publication keeps a position grade until its contribution changes", async () =>

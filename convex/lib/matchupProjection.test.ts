@@ -117,7 +117,7 @@ void test("player-week projection joins only display identity and scoring fields
       result.Rating <= 100,
   );
   assert.equal(result.categoryImpact, 8.5);
-  assert.equal(result.averageRating, null);
+  assert.equal("averageRating" in result, false);
   assert.equal(result.ratingVersion, "gshl-performance-rating-100-v1");
   assert.deepEqual(
     [result.MG, result.IR, result.IRplus, result.ADD, result.MS, result.BS],

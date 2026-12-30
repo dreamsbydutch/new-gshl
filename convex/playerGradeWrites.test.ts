@@ -65,10 +65,11 @@ void test("operator writes move a grade and its version together", async () => {
           ...row,
           performanceRating: 76.1,
           performanceRatingVersion: version,
-          performanceValue: 8,
         });
         const write = async (values: Record<string, unknown>) => {
           const data = compactRatedRecord(model, { ...row, ...values });
+          // Simulate a legacy client even after operator compaction.
+          data.performanceValue = -99;
           if (path === "aggregate")
             await invokeMutation(upsertAggregateRows, f.ctx, {
               serverSecret,
@@ -90,6 +91,7 @@ void test("operator writes move a grade and its version together", async () => {
               rows: [data],
             });
           const saved = f.get("line");
+          assert.equal(saved?.performanceValue, undefined);
           return [saved?.performanceRating, saved?.performanceRatingVersion];
         };
         // Unchanged source without a grade, even with a synthesized one.

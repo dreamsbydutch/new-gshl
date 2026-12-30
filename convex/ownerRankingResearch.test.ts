@@ -337,13 +337,13 @@ void test("published ranks preserve prior grades, ties and corrections and rejec
   assert.equal(f.rows("rankingSnapshots").length, 2);
 });
 
-void test("older owner snapshots expose only the canonical ladder score", async () => {
+void test("owner snapshots expose the published ladder score unchanged", async () => {
   const f = fixture();
-  f.put("rankingSnapshots", "old", {
+  f.put("rankingSnapshots", "ladder", {
     key: "owners",
     publishedAt: 1,
     payload: {
-      rankings: [{ owner: { id: "owner-1" }, rating: 1490, elo: 1520 }],
+      rankings: [{ owner: { id: "owner-1" }, gmLadderRating: 1490 }],
     },
   });
   const view = await invokeMutation(ownerRankings, f.ctx, {});

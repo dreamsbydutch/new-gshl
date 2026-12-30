@@ -80,12 +80,6 @@ export interface Matchup {
   rating?: number | null;
   previewRating?: number | null;
   performanceRating?: number | null;
-  /** Legacy matchup fields. */
-  ratingPre?: number | null;
-  ratingRealized?: number | null;
-  ratingCompetitive?: number | null;
-  ratingImportance?: number | null;
-  ratingRosterStrength?: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -102,12 +96,6 @@ export interface MatchupMetadata {
   rating?: number | null;
   previewRating?: number | null;
   performanceRating?: number | null;
-  /** Legacy matchup fields. */
-  ratingPre?: number | null;
-  ratingRealized?: number | null;
-  ratingCompetitive?: number | null;
-  ratingImportance?: number | null;
-  ratingRosterStrength?: number | null;
   createdAt: Date;
 }
 

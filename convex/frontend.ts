@@ -1,8 +1,4 @@
 import { matchupRatings } from "../src/lib/utils/domain/matchup-rating";
-import {
-  weeklyForm,
-  weeklyTalent,
-} from "../src/lib/utils/domain/team-week-power";
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import {
   indexPeerFields,
@@ -323,58 +319,7 @@ function list(table: TableNames) {
       if (table === "playerNhlStatLines")
         return result.map((row) => pickDefinedFields(row, PLAYER_NHL_FIELDS));
       if (table === "matchups")
-        return result.map((row) => {
-          const game: OpenRow = { ...row, ...matchupRatings(row) };
-          for (const key of [
-            "ratingPre",
-            "ratingRealized",
-            "ratingCompetitive",
-            "ratingImportance",
-            "ratingRosterStrength",
-          ])
-            delete game[key];
-          return game;
-        });
-      if (period === "teamSeasonStatLines")
-        return result.map((row) => {
-          const season = projectGshlPerformanceRating(row, period);
-          delete season.teamGrade;
-          return { ...season, performanceRating: season.Rating };
-        });
-      if (period === "teamWeekStatLines")
-        return result.map((row) => {
-          const projected = projectGshlPerformanceRating(row, period);
-          // Preserve the common Rating display alias for record comparisons.
-          const week: OpenRow = {
-            ...projected,
-            performanceRating: projected.Rating,
-            performanceImpact:
-              row.performanceImpact !== undefined
-                ? row.performanceImpact
-                : (row.teamWeeklyImpact ?? null),
-            formRating: weeklyForm(row),
-            talentRating: weeklyTalent(row),
-          };
-          for (const field of [
-            "teamGrade",
-            "teamWeeklyImpact",
-            "gmLadderRating",
-            "powerGmScore",
-            "powerElo",
-            "powerEloPre",
-            "powerEloPost",
-            "powerEloDelta",
-            "powerEloExpected",
-            "powerEloK",
-            "powerStatScore",
-            "powerStatEwma",
-            "powerTalent",
-            "powerHistoryPrior",
-            "powerComposite",
-          ])
-            delete week[field];
-          return week;
-        });
+        return result.map((row) => ({ ...row, ...matchupRatings(row) }));
       return isGshlRatingPeriod(period)
         ? result.map((row) => projectGshlPerformanceRating(row, period))
         : result;
@@ -468,12 +413,7 @@ export const ownerDraftHistory = query({
             complete: end != null && end < dayStart,
             teamRating:
               (toUtcTimestamp(season.startDate) ?? Infinity) <= dayStart &&
-              stats.some((row) =>
-                row.performanceRating !== undefined
-                  ? row.performanceRating !== null
-                  : row.teamGrade != null ||
-                    (draftNumber(row.Rating) ?? 0) !== 0,
-              )
+              stats.some((row) => row.performanceRating != null)
                 ? stat
                   ? gshlPerformanceRating(stat, "teamSeasonStatLines")
                   : null
@@ -738,7 +678,6 @@ export const ownerDraftHistory = query({
           playerId: row.playerId,
           rating: row.Rating,
           ratingVersion: row.ratingVersion ?? undefined,
-          averageRating: row.averageRating ?? undefined,
           days: row.days,
           position: row.posGroup,
         })),
@@ -747,7 +686,6 @@ export const ownerDraftHistory = query({
           teamId: row.gshlTeamId,
           rating: row.Rating,
           ratingVersion: row.ratingVersion ?? undefined,
-          averageRating: row.averageRating ?? undefined,
           days: row.days,
           position: row.posGroup,
         })),
@@ -760,7 +698,6 @@ export const ownerDraftHistory = query({
             days: row.days,
             rating: row.Rating,
             ratingVersion: row.ratingVersion ?? undefined,
-            averageRating: row.averageRating ?? undefined,
             position: row.posGroup,
           })),
         players: players.map((player) => ({
@@ -1084,25 +1021,10 @@ export const ownerRankings = query({
   handler: async (ctx) => {
     const saved = await rankingSnapshot(ctx, "owners");
     return {
-      rankings: (saved && !Array.isArray(saved.payload)
-        ? saved.payload.rankings
-        : []
-      ).map(
-        ({
-          rating,
-          elo: _elo,
-          ...entry
-        }: Omit<LadderRow, "gmLadderRating"> & {
-          rating?: number;
-          elo?: number;
-          gmLadderRating?: number;
-        }): LadderRow => {
-          const gmLadderRating = entry.gmLadderRating ?? rating;
-          if (gmLadderRating === undefined)
-            throw Error("Missing owner ladder grade");
-          return { ...entry, gmLadderRating };
-        },
-      ),
+      rankings:
+        saved && !Array.isArray(saved.payload)
+          ? (saved.payload.rankings as LadderRow[])
+          : [],
       publishedAt: saved?.publishedAt ?? null,
     };
   },
@@ -1115,18 +1037,18 @@ export const saveOwnerRankings = internalMutation({
     if (prior && prior.publishedAt > startedAt) return;
     // Publish the same career ladder on each person and in the leaderboard atomically.
     const ratings = new Map<Id<"owners">, number>();
-    for (const entry of rankings) {
+    rankings.forEach((entry: LadderRow) => {
       const id = ctx.db.normalizeId("owners", entry.owner.id);
       if (!id || ratings.has(id) || !Number.isFinite(entry.gmLadderRating))
         throw Error("Invalid owner ladder entry");
       ratings.set(id, entry.gmLadderRating);
-    }
+    });
     const ids = new Set(ratings.keys());
-    for (const entry of prior && !Array.isArray(prior.payload)
-      ? prior.payload.rankings
-      : []) {
-      const id = ctx.db.normalizeId("owners", entry.owner.id);
-      if (id) ids.add(id);
+    if (prior && !Array.isArray(prior.payload)) {
+      prior.payload.rankings.forEach((entry: Pick<LadderRow, "owner">) => {
+        const id = ctx.db.normalizeId("owners", entry.owner.id);
+        if (id) ids.add(id);
+      });
     }
     for (const id of ids) {
       const owner = await ctx.db.get(id);

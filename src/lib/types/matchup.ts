@@ -88,7 +88,6 @@ export interface MatchupPlayerWeekRow {
   SVP: MatchupStatValue;
   SO: MatchupStatValue;
   Rating: MatchupStatValue;
-  averageRating?: number | null;
   ratingVersion?: string | null;
   categoryImpact?: MatchupStatValue;
 }

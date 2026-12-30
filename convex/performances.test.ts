@@ -658,7 +658,6 @@ void test("cached team grades retain signed impact for ties and exclude null sco
       GP: 1,
       performanceRating,
       performanceImpact,
-      teamGrade: 99,
     });
   for (let i = 0; i < 2; i++) {
     const result = await f.read({ kind: "teamWeek", stat: "Rating" });

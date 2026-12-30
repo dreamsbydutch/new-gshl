@@ -234,9 +234,6 @@ export interface PowerRankingWeeklyStat {
   weekId: string;
   formRating?: number | null;
   talentRating?: number | null;
-  /** Older standings responses use raw power inputs. */
-  powerStatEwma?: number | null;
-  powerTalent?: number | null;
   powerTalentModel?: string | null;
   powerTalentDetails?: {
     rosterSize: number;

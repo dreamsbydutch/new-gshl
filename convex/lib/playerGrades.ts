@@ -52,12 +52,13 @@ export async function withPlayerGrade(
   seasonFor: SeasonFor,
 ): Promise<Row> {
   requireRatingVersions(table, incoming);
-  if (
-    !table.startsWith("player") ||
-    !isGshlRatingPeriod(table) ||
-    !isMarketImpactVersion(incoming.ratingVersion)
-  )
-    return incoming;
+  if (!table.startsWith("player") || !isGshlRatingPeriod(table)) return incoming;
+  // Older clients may still send a duplicate of the raw Rating.
+  if ("performanceValue" in incoming) {
+    incoming = { ...incoming };
+    delete incoming.performanceValue;
+  }
+  if (!isMarketImpactVersion(incoming.ratingVersion)) return incoming;
   const merged: Row = { ...stored, ...incoming };
   const day = table === "playerDayStatLines";
   const appearances =
@@ -82,10 +83,6 @@ export async function withPlayerGrade(
       : null;
   return {
     ...incoming,
-    performanceValue:
-      appearances !== null && appearances > 0
-        ? performanceNumber(merged.Rating)
-        : null,
     performanceRating: source
       ? source.performanceRating
       : gshlPerformanceRating(

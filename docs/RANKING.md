@@ -38,18 +38,16 @@ Team weeks publish `performanceImpact` (unrounded team contribution),
 `performanceRating` (display grade), `powerRating` (entering strength),
 `formRating`, `talentRating` and `powerRk`. Form and talent use the existing
 0-100 standings display scales. The model computes power from unrounded prior
-impacts and dated roster evidence before display conversion. Historical
-weekly inputs are converted on read. Roster details and the talent model
-remain attached to the entering snapshot.
+impacts and dated roster evidence before display conversion. Roster details
+and the talent model remain attached to the entering snapshot.
 
 The owner ladder publication updates `owners.gmLadderRating` and the owner
 leaderboard together. The career score belongs to the person across teams.
 The preseason model continues to use its own dated owner evidence.
 
 Team seasons publish only `performanceRating` alongside separate award scores
-and ranks. The category-impact writer skips team weeks and seasons. Historical rows may still use
-`teamWeeklyImpact` and `teamGrade`. An explicit null in a new field takes
-precedence over older data.
+and ranks. The category-impact writer skips team weeks and seasons. A null
+grade records an ungraded period.
 
 The reviewed team publication uses `team-period-grades.ts` and
 `team-rating-study.ts` under `scripts/src/domains/ranking`. Its fixed
@@ -1862,7 +1860,9 @@ evaluation snapshots, not the current publication state.
 The `gshl-category-impact-v3` profile stores signed expected category points,
 multiplied by 100, in `Rating`. `averageRating` divides contribution by
 `ratingAppearances`, with five-decimal publication precision; empty periods
-have zero total, average and appearances.
+have zero total, average and appearances. The app exposes the signed contribution
+as `categoryImpact` and the display grade as `Rating`. The average stays internal
+for aggregate validation. Each player line stores its contribution once.
 These units apply to GSHL stat lines, preserving NHL value, talent, salaries,
 awards and team power scores.
 

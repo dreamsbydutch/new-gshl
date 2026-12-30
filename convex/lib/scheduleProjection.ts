@@ -21,11 +21,8 @@ type WeeklyScheduleMatchupSource = {
   awayWin?: boolean | null;
   tie?: boolean | null;
   isComplete?: boolean | null;
-  rating?: number | null;
   previewRating?: number | null;
   performanceRating?: number | null;
-  ratingPre?: string | number | null;
-  ratingRealized?: string | number | null;
 };
 
 type WeeklyScheduleTeamSource = {

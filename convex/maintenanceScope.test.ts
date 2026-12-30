@@ -68,7 +68,6 @@ void test("upsertAggregateRows syncs performance rating fields across all player
       ratingAppearances: 2,
       ratingVersion: MARKET_RATING_VERSION,
       performanceRating: 60,
-      performanceValue: 4,
       performanceRatingVersion: "stale-version",
     });
     await invokeMutation(upsertAggregateRows, fixture.ctx, {
@@ -98,7 +97,8 @@ void test("upsertAggregateRows syncs performance rating fields across all player
       ],
     });
     assert.equal(fixture.get("week-1")?.performanceRating, 90);
-    assert.equal(fixture.get("week-1")?.performanceValue, 13);
+    assert.equal(fixture.get("week-1")?.Rating, 13);
+    assert.equal(fixture.get("week-1")?.performanceValue, undefined);
     assert.equal(
       fixture.get("week-1")?.performanceRatingVersion,
       MARKET_RATING_VERSION,
@@ -107,7 +107,8 @@ void test("upsertAggregateRows syncs performance rating fields across all player
       .rows("playerWeekStatLines")
       .find((row) => row.playerId === "player-2");
     assert.equal(zeroWeek?.performanceRating, null);
-    assert.equal(zeroWeek?.performanceValue, null);
+    assert.equal(zeroWeek?.Rating, 0);
+    assert.equal(zeroWeek?.performanceValue, undefined);
     assert.equal(zeroWeek?.performanceRatingVersion, MARKET_RATING_VERSION);
 
     // 2. Playoff playerTotalStatLines and playerSplitStatLines
@@ -132,7 +133,8 @@ void test("upsertAggregateRows syncs performance rating fields across all player
       });
       const row = fixture.rows(table).find((r) => r.playerId === "player-po");
       assert.equal(row?.performanceRating, 90);
-      assert.equal(row?.performanceValue, 29);
+      assert.equal(row?.Rating, 29);
+      assert.equal(row?.performanceValue, undefined);
       assert.equal(row?.performanceRatingVersion, PLAYOFF_RATING_VERSION);
     }
 
@@ -156,7 +158,8 @@ void test("upsertAggregateRows syncs performance rating fields across all player
       .rows("playerTotalStatLines")
       .find((r) => r.playerId === "player-rs");
     assert.equal(rsRow?.performanceRating, 69.45);
-    assert.equal(rsRow?.performanceValue, 25);
+    assert.equal(rsRow?.Rating, 25);
+    assert.equal(rsRow?.performanceValue, undefined);
     assert.equal(rsRow?.performanceRatingVersion, MARKET_RATING_VERSION);
 
     // 4. Career player tables
@@ -184,7 +187,8 @@ void test("upsertAggregateRows syncs performance rating fields across all player
         .rows(table)
         .find((r) => r.playerId === "player-career");
       assert.equal(row?.performanceRating, 90);
-      assert.equal(row?.performanceValue, anchor);
+      assert.equal(row?.Rating, anchor);
+      assert.equal(row?.performanceValue, undefined);
       assert.equal(row?.performanceRatingVersion, MARKET_RATING_VERSION);
     }
 
@@ -235,12 +239,14 @@ void test("upsertAggregateRows syncs performance rating fields across all player
       fixture.get("day-calibrated")?.performanceRatingVersion,
       PLAYER_DAY_GRADE_VERSION,
     );
-    assert.equal(fixture.get("day-calibrated")?.performanceValue, 4);
+    assert.equal(fixture.get("day-calibrated")?.Rating, 4);
+    assert.equal(fixture.get("day-calibrated")?.performanceValue, undefined);
     const uncalibratedDay = fixture
       .rows("playerDayStatLines")
       .find((r) => r.playerId === "player-2");
     assert.equal(uncalibratedDay?.performanceRating, 90);
-    assert.equal(uncalibratedDay?.performanceValue, 8);
+    assert.equal(uncalibratedDay?.Rating, 8);
+    assert.equal(uncalibratedDay?.performanceValue, undefined);
     assert.equal(
       uncalibratedDay?.performanceRatingVersion,
       MARKET_RATING_VERSION,

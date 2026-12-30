@@ -478,7 +478,8 @@ test("scheduled writes send only calibrated display fields", async () => {
   const week = compactRatedRecord("PlayerWeekStatLine", graded);
   assert.equal(week.performanceRating, 71.5);
   assert.equal(week.performanceRatingVersion, "gshl-position-v1");
-  assert.equal(week.performanceValue, 8);
+  assert.equal(week.Rating, 8);
+  assert.equal(week.performanceValue, undefined);
   assert.throws(
     () =>
       compactRatedRecord("PlayerWeekStatLine", {

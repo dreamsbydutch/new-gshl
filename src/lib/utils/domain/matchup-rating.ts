@@ -3,9 +3,6 @@ import { seasonCategoryKey } from "./season-category";
 type RatingSource = {
   previewRating?: unknown;
   performanceRating?: unknown;
-  ratingPre?: unknown;
-  ratingRealized?: unknown;
-  rating?: unknown;
 };
 
 function score(value: unknown) {
@@ -21,22 +18,12 @@ export function finalMatchupRating(preview: number, realized: number) {
 }
 
 export function matchupRatings(row: RatingSource) {
-  const previewRating = score(
-    row.previewRating === undefined ? row.ratingPre : row.previewRating,
-  );
-  const performanceRating = score(
-    row.performanceRating === undefined
-      ? row.ratingRealized
-      : row.performanceRating,
-  );
-  const legacy =
-    row.previewRating === undefined && row.performanceRating === undefined;
+  const previewRating = score(row.previewRating);
+  const performanceRating = score(row.performanceRating);
   const rating =
     previewRating !== null && performanceRating !== null
       ? finalMatchupRating(previewRating, performanceRating)
-      : ((legacy ? score(row.rating) : null) ??
-        previewRating ??
-        performanceRating);
+      : (previewRating ?? performanceRating);
   return { previewRating, performanceRating, rating };
 }
 
@@ -60,7 +47,6 @@ export function matchupCompetitiveness(
     homeScore?: unknown;
     awayScore?: unknown;
     isComplete?: unknown;
-    ratingCompetitive?: unknown;
   },
   categories: readonly string[],
 ) {
@@ -74,6 +60,6 @@ export function matchupCompetitiveness(
     !count ||
     Math.abs(home - away) > count
   )
-    return score(game.ratingCompetitive);
+    return null;
   return 100 * (1 - Math.abs(home - away) / count);
 }

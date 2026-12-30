@@ -348,8 +348,9 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
   const record = compactRecord(row);
   const table = getConvexTableName(model);
   requireRatingVersions(table, record);
-  if (!isMarketImpactVersion(record.ratingVersion)) return record;
   if (!table.startsWith("player") || !isGshlRatingPeriod(table)) return record;
+  delete record.performanceValue;
+  if (!isMarketImpactVersion(record.ratingVersion)) return record;
   if (
     typeof record.Rating !== "number" ||
     !Number.isFinite(record.Rating) ||
@@ -361,11 +362,7 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
     const grade = gshlPerformanceRating(record, table);
     if ((grade !== null) !== Boolean(record.ratingAppearances))
       throw Error("Invalid positional grade");
-    return {
-      ...record,
-      performanceRating: grade,
-      performanceValue: record.ratingAppearances ? record.Rating : null,
-    };
+    return { ...record, performanceRating: grade };
   }
   // Rating-only patches omit GP. Preserve the calibrated grade, including
   // an explicit null for a disputed source line.
@@ -383,11 +380,10 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
         grade > 100)
     )
       throw Error("Invalid player day grade");
-    return { ...record, performanceValue: record.Rating };
+    return record;
   }
   delete record.performanceRating;
   delete record.performanceRatingVersion;
-  delete record.performanceValue;
   return record;
 }
 

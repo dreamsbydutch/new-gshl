@@ -7,12 +7,12 @@ import {
 } from "./matchup-rating";
 
 void test("previews stand alone until completion, including after a correction", () => {
-  const row = { previewRating: 40, rating: 92, ratingRealized: 90 };
+  const row = { previewRating: 40 };
   assert.equal(matchupRatings({ ...row, performanceRating: null }).rating, 40);
   assert.equal(matchupRatings({ ...row, performanceRating: 0 }).rating, 10);
-  assert.equal(matchupRatings({ rating: 71 }).rating, 71);
+  assert.equal(matchupRatings({ performanceRating: 71 }).rating, 71);
   assert.equal(
-    matchupRatings({ ratingPre: "40", ratingRealized: "80" }).rating,
+    matchupRatings({ previewRating: "40", performanceRating: "80" }).rating,
     70,
   );
   assert.equal(
@@ -43,8 +43,5 @@ void test("editorial scores use game type and distinct official categories", () 
     ),
     null,
   );
-  assert.equal(
-    matchupCompetitiveness({ ratingCompetitive: "75" }, categories),
-    75,
-  );
+  assert.equal(matchupCompetitiveness({}, categories), null);
 });

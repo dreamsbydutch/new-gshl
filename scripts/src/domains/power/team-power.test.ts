@@ -24,9 +24,7 @@ function replayWeek(
     gshlTeamId: id,
     GS: 20,
     performanceRating: 60,
-    teamGrade: null,
     talentRating: 61,
-    teamWeeklyImpact: null,
     performanceImpact: [impact, 0.4, 0.5, 0.6][i]!,
     powerTalentModel: "weekly-roster-overall-v1",
     powerTalentDetails: {
@@ -202,8 +200,8 @@ void test("future power uses dated talent, prior form and the official result", 
       weekId: w.id,
       gshlTeamId: id,
       GS: 12,
-      teamWeeklyImpact: 1 - i,
-      teamGrade: 85 - i * 60,
+      performanceImpact: 1 - i,
+      performanceRating: 85 - i * 60,
       powerTalentDetails: {
         snapshotDate: w.startDate,
         expectedCategoryPoints: i + 1,
@@ -256,9 +254,9 @@ void test("future power uses dated talent, prior form and the official result", 
       categories: 8,
     }).realized,
   );
-  teamWeeks[2]!.teamWeeklyImpact = -1;
+  teamWeeks[2]!.performanceImpact = -1;
   assert.deepEqual(replay(), r);
-  teamWeeks[0]!.teamWeeklyImpact = -1;
+  teamWeeks[0]!.performanceImpact = -1;
   assert.equal(replay().weekUpdates![0]!.powerRating, w[0]!.powerRating);
   assert.notEqual(replay().weekUpdates![2]!.powerRating, w[2]!.powerRating);
   const scoped = scopePowerRolloverUpdates("w1", weeks, matchups, {

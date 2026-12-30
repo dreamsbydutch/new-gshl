@@ -116,9 +116,6 @@ type StandingsPowerStatSource = {
   weekId: string;
   formRating?: NumericStat;
   talentRating?: NumericStat;
-  powerStatEwma?: NumericStat;
-  powerEloPre?: NumericStat;
-  powerTalent?: NumericStat;
   powerTalentModel?: string | null;
   powerTalentDetails?: StandingsPowerHistory["weeklyStats"][number]["powerTalentDetails"];
   powerRating?: NumericStat;

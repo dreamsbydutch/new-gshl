@@ -234,14 +234,14 @@ void test("position, season type, and games-played qualification precede ranking
 });
 
 void test("published grades govern team qualification and weekly ties", () => {
-  const week = { GP: 2, teamGrade: 88, teamWeeklyImpact: 0.6 };
+  const week = { GP: 2, performanceRating: 88, performanceImpact: 0.6 };
   assert.equal(
     qualifiesForPerformance(week, { ...filters, kind: "teamWeek" }),
     true,
   );
   assert.equal(
     qualifiesForPerformance(
-      { ...week, Rating: 10, teamGrade: null },
+      { ...week, Rating: 10, performanceRating: null },
       { ...filters, kind: "teamSeason" },
     ),
     false,
@@ -268,19 +268,23 @@ void test("published grades govern team qualification and weekly ties", () => {
   const display = performanceDisplayStats("teamWeek", current);
   assert.equal(display.Rating, 102);
   assert.equal(display.performanceImpact, 0);
-  const legacy = { ...week, powerStatEwma: 0.5, powerTalent: 65 };
-  assert.equal(performanceDisplayStats("teamWeek", legacy).formRating, 70);
-  assert.equal(performanceDisplayStats("teamWeek", legacy).talentRating, 40);
+  const ratedWeek = { ...week, formRating: 70, talentRating: 40 };
+  assert.equal(performanceDisplayStats("teamWeek", ratedWeek).formRating, 70);
+  assert.equal(performanceDisplayStats("teamWeek", ratedWeek).talentRating, 40);
   for (const stat of ["formRating", "talentRating"]) {
     assert.ok(
-      qualifiesForPerformance(legacy, { ...filters, kind: "teamWeek", stat }),
+      qualifiesForPerformance(ratedWeek, {
+        ...filters,
+        kind: "teamWeek",
+        stat,
+      }),
     );
     assert.equal(
-      performanceDisplayStats("teamWeek", { ...legacy, [stat]: 0 })[stat],
+      performanceDisplayStats("teamWeek", { ...ratedWeek, [stat]: 0 })[stat],
       0,
     );
     assert.equal(
-      performanceDisplayStats("teamWeek", { ...legacy, [stat]: null })[stat],
+      performanceDisplayStats("teamWeek", { ...ratedWeek, [stat]: null })[stat],
       null,
     );
   }
@@ -292,7 +296,7 @@ void test("published grades govern team qualification and weekly ties", () => {
   assert.equal(empty.Rating, null);
   assert.equal(empty.performanceImpact, null);
   assert.equal(
-    performanceDisplayStats("teamSeason", { Rating: 10, teamGrade: 88 })
+    performanceDisplayStats("teamSeason", { Rating: 10, performanceRating: 88 })
       .performanceImpact,
     null,
   );

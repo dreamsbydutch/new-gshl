@@ -155,12 +155,11 @@ const marketAnchors: Record<
   teamSeasonStatLines: 650,
 };
 type RatingSource = {
+  averageRating?: unknown;
   performanceRating?: unknown;
   performanceRatingVersion?: unknown;
   ratingPeriod?: unknown;
   performanceImpact?: unknown;
-  teamWeeklyImpact?: unknown;
-  teamGrade?: unknown;
   seasonType?: unknown;
   posGroup?: unknown;
   Rating?: unknown;
@@ -271,14 +270,6 @@ export function gshlPerformanceRating(
       ? grade
       : null;
   }
-  // Null explicitly excludes consolation-only seasons. Absent means legacy.
-  if (
-    (period === "teamWeekStatLines" || period === "teamSeasonStatLines") &&
-    row.teamGrade !== undefined
-  ) {
-    const grade = numeric(row.teamGrade);
-    return grade !== null && grade >= 0 ? grade : null;
-  }
   const value = numeric(row.Rating);
   if (value === null) return null;
   if (row.ratingVersion === TEAM_DAY_PERCENTILE_VERSION)
@@ -365,7 +356,6 @@ type ProjectedRating<T> = Omit<
   | "categoryImpactVersion"
 > & {
   Rating: number | null;
-  averageRating: null;
   ratingVersion: string;
   ratingPeriod: GshlRatingPeriod;
   categoryImpact: number | null;
@@ -374,18 +364,11 @@ type ProjectedRating<T> = Omit<
 
 /** Signed contribution for ordering equally graded performances. */
 export function performanceImpact(row: RatingSource, period: GshlRatingPeriod) {
-  if (
-    period === "teamSeasonStatLines" &&
-    (row.performanceRating !== undefined || row.teamGrade !== undefined)
-  )
-    return null;
+  if (period === "teamSeasonStatLines") return null;
+  if (period === "teamWeekStatLines" && row.performanceRating !== undefined)
+    return numeric(row.performanceImpact);
   if (row.performanceImpact !== undefined)
     return numeric(row.performanceImpact);
-  if (
-    period === "teamWeekStatLines" &&
-    (row.performanceRating !== undefined || row.teamGrade !== undefined)
-  )
-    return numeric(row.teamWeeklyImpact);
   if (row.categoryImpact !== undefined) return numeric(row.categoryImpact);
   return isContributionVersion(row.ratingVersion) ? numeric(row.Rating) : null;
 }
@@ -403,26 +386,30 @@ export function projectGshlPerformanceRating<T extends RatingSource>(
     ? row.categoryImpactVersion
     : row.ratingVersion;
   const Rating = gshlPerformanceRating(row, period, season);
-  return {
+  const hasTeamGrade =
+    period.startsWith("team") && row.performanceRating !== undefined;
+  const impact =
+    hasTeamGrade || period === "teamDayStatLines"
+      ? performanceImpact(row, period)
+      : null;
+  const result = {
     ...row,
     ...(period === "teamDayStatLines"
       ? {
           performanceRating: Rating,
-          performanceImpact: performanceImpact(row, period),
+          performanceImpact: impact,
         }
       : {}),
-    categoryImpact:
-      period.startsWith("team") && row.performanceRating !== undefined
-        ? performanceImpact(row, period)
-        : projected
-          ? numeric(row.categoryImpact)
-          : isContributionVersion(row.ratingVersion)
-            ? numeric(row.Rating)
-            : null,
+    categoryImpact: hasTeamGrade
+      ? impact
+      : projected
+        ? numeric(row.categoryImpact)
+        : isContributionVersion(row.ratingVersion)
+          ? numeric(row.Rating)
+          : null,
     categoryImpactVersion:
       typeof sourceVersion === "string" ? sourceVersion : null,
     Rating,
-    averageRating: null,
     ratingVersion:
       period === "teamDayStatLines" &&
       (sourceVersion === MARKET_RATING_VERSION ||
@@ -432,6 +419,8 @@ export function projectGshlPerformanceRating<T extends RatingSource>(
         : GSHL_PERFORMANCE_RATING_VERSION,
     ratingPeriod: period,
   };
+  delete result.averageRating;
+  return result;
 }
 
 /** Compact facts omit workload; nonzero signed contribution proves an appearance. */

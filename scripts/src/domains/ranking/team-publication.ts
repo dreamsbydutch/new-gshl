@@ -24,15 +24,7 @@ export const awardFields = awardKeys.flatMap((k) => [k + "Rating", k + "Rk"]);
 export function refreshStandingsCredit(previous: Row[], updates: Row[]) {
   const regular = previous.filter((t) => t.seasonType === "RS");
   // No race is published until the whole league has recorded starts.
-  if (
-    regular.length < 2 ||
-    regular.some(
-      (t) =>
-        (t.performanceRating !== undefined
-          ? t.performanceRating
-          : t.teamGrade) == null,
-    )
-  )
+  if (regular.length < 2 || regular.some((t) => t.performanceRating == null))
     return;
   const cohort = updates
     .filter((t) => t.seasonType === "RS")
