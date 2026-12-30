@@ -185,3 +185,188 @@ export function teamRecords(
       a.team.localeCompare(b.team),
   );
 }
+
+const groups = [
+  "Big Six",
+  "Cinderellas",
+  "Division 2",
+  "Combined teams",
+] as const;
+function groupOf(team: string) {
+  if (
+    ["Canada", "Russia", "USA", "Sweden", "Finland", "Czechia"].includes(team)
+  )
+    return groups[0];
+  if (["Slovakia", "Switzerland", "Germany"].includes(team)) return groups[1];
+  if (["North America", "Europe"].includes(team)) return groups[3];
+  return groups[2];
+}
+function emptySplit() {
+  return { W: 0, L: 0, T: 0, Pts: 0, GF: 0, GA: 0 };
+}
+export function recordGrid(
+  games: readonly InternationalGame[],
+  focus: string,
+  byOpponent: boolean,
+) {
+  const rows = new Map<string, Map<string, ReturnType<typeof emptySplit>>>();
+  const teams = new Set<string>();
+  const rounds = [
+    "prelim",
+    "consolation",
+    "summit",
+    "placement",
+    "relegation",
+    "championship",
+    "group",
+    "1st rd",
+    "quarter",
+    "semi",
+    "seventh",
+    "fifth",
+    "bronze",
+    "gold",
+  ];
+  for (const { teamA, teamB, phase } of games) {
+    for (const [side, other] of [
+      [teamA, teamB],
+      [teamB, teamA],
+    ] as const) {
+      teams.add(side.team);
+      function add(row: string, section: string) {
+        const cells =
+          rows.get(row) ?? new Map<string, ReturnType<typeof emptySplit>>();
+        const stats = cells.get(section) ?? emptySplit();
+        stats[side.result]++;
+        stats.Pts += side.points;
+        stats.GF += side.score;
+        stats.GA += other.score;
+        cells.set(section, stats);
+        rows.set(row, cells);
+      }
+      for (const row of [side.team, groupOf(side.team)]) {
+        add(row, "Overall");
+        add(row, phase);
+        add(row, groupOf(other.team));
+      }
+      if (side.team === focus) {
+        add(other.team, "vs");
+        add(groupOf(other.team), "vs");
+      }
+    }
+  }
+  const buckets = groups.filter((g) => rows.has(g));
+  const order = [...teams].sort(
+    (a, b) =>
+      groups.indexOf(groupOf(a)) - groups.indexOf(groupOf(b)) ||
+      (rows.get(b)?.get("Overall")?.Pts ?? 0) -
+        (rows.get(a)?.get("Overall")?.Pts ?? 0) ||
+      a.localeCompare(b),
+  );
+  const record = ["W", "L", "T", "GF", "GA"] as const;
+  const sections = [
+    { key: "vs", title: focus + " vs", fields: record },
+    {
+      key: "Overall",
+      title: "Overall",
+      fields: ["W", "L", "T", "Pts", "GF", "GA"] as const,
+    },
+    ...(byOpponent
+      ? buckets.map((key) => ({ key, title: key, fields: record }))
+      : rounds
+          .filter((key) => games.some((g) => g.phase === key))
+          .map((key) => ({
+            key,
+            title: phaseName(key),
+            fields:
+              rounds.indexOf(key) < 7
+                ? (["W", "L", "T", "Pts"] as const)
+                : (["W", "L"] as const),
+          }))),
+  ];
+  return {
+    sections,
+    rows: [...order, ...buckets].map((team) => ({
+      team,
+      group: groups.find((g) => g === team) ?? groupOf(team),
+      summary: !teams.has(team),
+      cells: sections.map((section) => {
+        const stats = rows.get(team)?.get(section.key);
+        return section.fields.map((field) => stats?.[field] ?? null);
+      }),
+    })),
+  };
+}
+
+export function tournamentHistory(
+  competition: Competition,
+  games: readonly InternationalGame[],
+) {
+  const medals = medalTable(competition, games);
+  return [...new Set(games.map((g) => g.year))]
+    .sort((a, b) => b - a)
+    .map((year) => {
+      const matches = games.filter((g) => g.year === year);
+      const teams = [
+        ...new Set(matches.flatMap((g) => [g.teamA.team, g.teamB.team])),
+      ].sort();
+      const summit = competition === "best-on-best" && year <= 1974;
+      const finals = matches.filter((g) =>
+        summit
+          ? [g.teamA.team, g.teamB.team].sort().join("/") === "Canada/Russia"
+          : g.phase === "gold",
+      );
+      const wins = (name: string) =>
+        finals.filter((g) =>
+          [g.teamA, g.teamB].some((s) => s.team === name && s.result === "W"),
+        ).length;
+      const pair =
+        wins("Canada") === wins("Russia")
+          ? []
+          : ["Canada", "Russia"].sort((a, b) => wins(b) - wins(a));
+      const medal = (color: "gold" | "silver" | "bronze") =>
+        medals.find((m) => m[color].includes(year))?.team;
+      const winner = summit ? pair[0] : medal("gold"),
+        second = summit ? pair[1] : medal("silver");
+      const losers = (phase: string) =>
+        matches
+          .filter((g) => g.phase === phase)
+          .flatMap((g) =>
+            [g.teamA, g.teamB]
+              .filter((s) => s.result === "L")
+              .map((s) => s.team),
+          );
+      const remaining = new Set(teams);
+      function take(names: (string | undefined)[], series = false) {
+        return names.flatMap((team) =>
+          team && remaining.delete(team)
+            ? [
+                {
+                  team,
+                  label:
+                    series && finals.length > 1
+                      ? team + " (" + wins(team) + ")"
+                      : team,
+                },
+              ]
+            : [],
+        );
+      }
+      const cells = [
+        take([winner], true),
+        take([second], true),
+        take([medal("bronze")]),
+        take(losers("bronze")),
+        take(losers("semi")),
+        take(losers("quarter")),
+        take(losers("1st rd")),
+        take([...remaining]),
+      ];
+      return {
+        year,
+        title: edition(competition, year).slice(5),
+        count: teams.length,
+        cells,
+      };
+    });
+}

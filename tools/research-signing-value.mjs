@@ -10,7 +10,7 @@ import {
 import { gshlPerformanceRating } from "../src/lib/utils/domain/gshl-performance-rating.ts";
 
 const source = fs.readFileSync(
-  process.argv[2] ?? ".local-data/signing-value-20261230/source.json",
+  process.argv[2] ?? ".local-data/signing-value-20261230/source-position.json",
 );
 const d = JSON.parse(source);
 const day = (value) =>

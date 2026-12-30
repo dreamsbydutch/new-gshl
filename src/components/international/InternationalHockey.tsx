@@ -1,5 +1,5 @@
 "use client";
-import { Globe2 } from "lucide-react";
+import { Globe2, Minus, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 import { useInternationalHockey } from "@gshl-hooks/features/useInternationalHockey";
 import { edition, phaseName } from "@gshl-utils/features/international";
@@ -20,6 +20,378 @@ const selectStyle =
   "mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm font-medium text-slate-950";
 const card =
   "min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm";
+const groupColors = {
+  "Big Six": "bg-orange-50",
+  Cinderellas: "bg-emerald-50",
+  "Division 2": "bg-pink-50",
+  "Combined teams": "bg-indigo-50",
+};
+const finishes = [
+  "Champion",
+  "Runner-up",
+  "Third",
+  "Fourth",
+  "Semifinal exits",
+  "Quarterfinal exits",
+  "First round exits",
+  "Other teams",
+];
+const goalsLabel = "GF / GA (±)";
+function Goals({
+  gf,
+  ga,
+}: {
+  gf: number | null | undefined;
+  ga: number | null | undefined;
+}) {
+  if (gf == null || ga == null)
+    return <span className="text-slate-400">–</span>;
+  const diff = gf - ga;
+  return (
+    <>
+      {gf} / {ga}{" "}
+      <span
+        className={
+          "font-bold " +
+          (diff > 0
+            ? "text-emerald-800"
+            : diff < 0
+              ? "text-red-700"
+              : "text-slate-600")
+        }
+      >
+        ({diff > 0 ? "+" : ""}
+        {diff})
+      </span>
+    </>
+  );
+}
+function ArchiveTables({
+  model: m,
+}: {
+  model: ReturnType<typeof useInternationalHockey>;
+}) {
+  const { grid, focus } = m;
+  const sections =
+    grid?.sections.map(({ key, title, fields }) => {
+      const size = fields[2] === "T" ? 3 : 2;
+      return {
+        key,
+        title,
+        size,
+        fields: [
+          fields.slice(0, size).join("-"),
+          ...fields
+            .slice(size)
+            .filter((f) => f !== "GA")
+            .map((f) => (f === "GF" ? goalsLabel : f)),
+        ],
+      };
+    }) ?? [];
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  function sectionButton(key: string, label: string) {
+    const closed = collapsed.has(key);
+    const Icon = closed ? Plus : Minus;
+    const action = (closed ? "Expand " : "Collapse ") + label;
+    return (
+      <button
+        type="button"
+        aria-expanded={!closed}
+        aria-label={action}
+        title={action}
+        className={
+          "flex w-full items-center justify-center gap-1 hover:bg-sky-700 focus-visible:outline-2 focus-visible:-outline-offset-2 " +
+          (closed
+            ? "min-h-14 flex-col bg-slate-700 px-1 text-[10px] text-sky-100"
+            : "min-h-10 px-2")
+        }
+        onClick={() =>
+          setCollapsed((previous) => {
+            const next = new Set(previous);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+          })
+        }
+      >
+        <Icon size={14} aria-hidden="true" />
+        {closed
+          ? label
+              .split(" ")
+              .map((word) => word.slice(0, 3))
+              .join(" ")
+          : label}
+      </button>
+    );
+  }
+  const foldedCell = (key: string) => (
+    <td
+      key={key}
+      className="border-b border-l border-slate-200 bg-slate-100/80"
+    />
+  );
+  const title = grid
+    ? m.view === "groups"
+      ? "All-time records by opponent group"
+      : "All-time records by round"
+    : "Tournament history";
+  return (
+    <section className={card}>
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="max-w-2xl">
+          <h2 className="text-lg font-bold text-slate-950">{title}</h2>
+          <p className="mt-1 text-xs text-slate-600">
+            Select a column heading to collapse or expand it.
+            {collapsed.size > 0 && (
+              <button
+                type="button"
+                className="ml-2 font-semibold text-sky-800 underline"
+                onClick={() => setCollapsed(new Set())}
+              >
+                Expand all
+              </button>
+            )}
+          </p>
+          <p className="mt-1 text-sm text-slate-600">
+            {grid ? (
+              <>
+                The first block shows {focus}’s record against each row. All
+                other columns show the row team’s results. Group totals count
+                each team’s games.
+              </>
+            ) : (
+              <>
+                Select a year to see its games. Numbers in parentheses show
+                series wins. Teams without a recorded finish or knockout exit
+                appear under Other teams.
+              </>
+            )}
+          </p>
+        </div>
+        <label className="text-xs font-semibold text-slate-600">
+          {grid ? "Compare against" : "Highlight team"}
+          <select
+            className={selectStyle}
+            value={focus}
+            onChange={(e) => m.change("focus", e.target.value)}
+          >
+            {m.teams.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div
+        role="region"
+        aria-label={title}
+        tabIndex={0}
+        className="max-h-[70vh] overflow-auto focus-visible:outline-sky-600"
+      >
+        <table className="w-full border-separate border-spacing-0 whitespace-nowrap text-center text-xs tabular-nums text-slate-800">
+          <caption className="sr-only">{title}</caption>
+          {grid ? (
+            <>
+              <thead className="sticky top-0 z-20 bg-slate-900 text-white">
+                <tr>
+                  <th
+                    scope="col"
+                    rowSpan={2}
+                    className="sticky left-0 z-10 bg-slate-900 px-3 text-left"
+                  >
+                    Team
+                  </th>
+                  {sections.map((s) => (
+                    <th
+                      key={s.key}
+                      scope={collapsed.has(s.key) ? "col" : "colgroup"}
+                      rowSpan={collapsed.has(s.key) ? 2 : 1}
+                      colSpan={collapsed.has(s.key) ? 1 : s.fields.length}
+                      className={
+                        "border-l border-white/20 p-0 " +
+                        (s.key === "vs" ? "bg-sky-800" : "")
+                      }
+                    >
+                      {sectionButton(s.key, s.title)}
+                    </th>
+                  ))}
+                </tr>
+                <tr className="bg-slate-700">
+                  {sections
+                    .filter((s) => !collapsed.has(s.key))
+                    .map((s) => (
+                      <Fragment key={s.key}>
+                        {s.fields.map((field) => (
+                          <th
+                            key={field}
+                            scope="col"
+                            className={
+                              "px-2 py-1.5 " +
+                              (field.startsWith("W-")
+                                ? "border-l border-white/20"
+                                : "")
+                            }
+                          >
+                            {field}
+                          </th>
+                        ))}
+                      </Fragment>
+                    ))}
+                </tr>
+              </thead>
+              <tbody>
+                {grid.rows.map((r) => (
+                  <tr
+                    key={r.team}
+                    className={
+                      groupColors[r.group] +
+                      (r.summary ? " font-bold" : "") +
+                      " hover:brightness-95"
+                    }
+                  >
+                    <th
+                      scope="row"
+                      className={
+                        "sticky left-0 z-10 border-b border-slate-200 px-3 py-2 text-left " +
+                        groupColors[r.group] +
+                        (r.team === focus ? " text-rose-800" : "")
+                      }
+                    >
+                      {r.team}
+                      <span className="block text-[10px] font-medium text-slate-600 sm:ml-2 sm:inline">
+                        {r.summary ? "Total" : r.group}
+                      </span>
+                    </th>
+                    {sections.map(({ key, size, fields }, i) => {
+                      if (collapsed.has(key)) return foldedCell(key);
+                      const values = r.cells[i]!;
+                      const record =
+                        values[0] === null
+                          ? null
+                          : values.slice(0, size).join("-");
+                      return (
+                        <Fragment key={key}>
+                          {fields.map((field, j) => (
+                            <td
+                              key={field}
+                              className={
+                                "border-b border-slate-200 px-2 " +
+                                (j === 0 ? "border-l border-l-slate-300" : "") +
+                                (field === "Pts" ? "font-semibold" : "") +
+                                (record === null ? "text-slate-400" : "")
+                              }
+                            >
+                              {record === null ? (
+                                "–"
+                              ) : field === goalsLabel ? (
+                                <Goals gf={values.at(-2)} ga={values.at(-1)} />
+                              ) : field === "Pts" ? (
+                                values[size]
+                              ) : (
+                                record
+                              )}
+                            </td>
+                          ))}
+                        </Fragment>
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </>
+          ) : (
+            <>
+              <thead className="sticky top-0 z-20 bg-slate-900 text-white">
+                <tr>
+                  {["Year", "Tournament", "Teams", ...finishes].map((label) => (
+                    <th
+                      key={label}
+                      scope="col"
+                      className={
+                        label === "Year"
+                          ? "sticky left-0 bg-slate-900 px-3 py-3"
+                          : "border-l border-white/20 p-0"
+                      }
+                    >
+                      {label === "Year" ? label : sectionButton(label, label)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {m.history.map((row) => (
+                  <tr
+                    key={row.year}
+                    className="even:bg-slate-50 hover:bg-sky-50"
+                  >
+                    <th
+                      scope="row"
+                      className="sticky left-0 border-b border-slate-200 bg-white"
+                    >
+                      <button
+                        className="min-h-11 px-3 font-bold text-sky-800 underline underline-offset-2"
+                        onClick={() => m.change("edition", String(row.year))}
+                      >
+                        {row.year}
+                      </button>
+                    </th>
+                    {collapsed.has("Tournament") ? (
+                      foldedCell("Tournament")
+                    ) : (
+                      <td className="border-b border-slate-200 px-3 text-left">
+                        {row.title}
+                      </td>
+                    )}
+                    {collapsed.has("Teams") ? (
+                      foldedCell("Teams")
+                    ) : (
+                      <td className="border-b border-slate-200">{row.count}</td>
+                    )}
+                    {row.cells.map((teams, i) =>
+                      collapsed.has(finishes[i]!) ? (
+                        foldedCell(finishes[i]!)
+                      ) : (
+                        <td
+                          key={finishes[i]}
+                          className={
+                            "border-b border-l border-slate-200 px-2 py-2 " +
+                            (i === 0 ? "bg-amber-50 font-bold" : "")
+                          }
+                        >
+                          <div className="mx-auto flex w-max max-w-64 flex-wrap justify-center gap-1">
+                            {teams.length
+                              ? teams.map((t) => (
+                                  <span
+                                    key={t.team}
+                                    className={
+                                      t.team === focus
+                                        ? "rounded bg-rose-100 px-1 font-bold text-rose-900"
+                                        : "px-1"
+                                    }
+                                  >
+                                    {t.label}
+                                  </span>
+                                ))
+                              : "–"}
+                          </div>
+                        </td>
+                      ),
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </>
+          )}
+        </table>
+      </div>
+      {grid && (
+        <p className="p-3 text-xs text-slate-600">
+          W / L / T = wins, losses and ties · Pts = archive points · GF / GA =
+          goals for and against · – = no games
+        </p>
+      )}
+    </section>
+  );
+}
 function Records({
   records,
   select,
@@ -42,26 +414,17 @@ function Records({
         </caption>
         <thead className="bg-slate-100 text-xs text-slate-600">
           <tr>
-            {[
-              "Team",
-              "GP",
-              "W",
-              "L",
-              "T",
-              "GF",
-              "GA",
-              "+/-",
-              "Pts",
-              "Win %",
-            ].map((label) => (
-              <th
-                key={label}
-                scope="col"
-                className="bg-slate-100 px-2 py-3 first:sticky first:left-0 first:pl-4 first:text-left last:pr-4"
-              >
-                {label}
-              </th>
-            ))}
+            {["Team", "GP", "W-L-T", goalsLabel, "Pts", "Win %"].map(
+              (label) => (
+                <th
+                  key={label}
+                  scope="col"
+                  className="bg-slate-100 px-2 py-3 first:sticky first:left-0 first:pl-4 first:text-left last:pr-4"
+                >
+                  {label}
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
@@ -87,25 +450,13 @@ function Records({
                   {r.team}
                 </button>
               </th>
-              {[
-                r.gp,
-                r.wins,
-                r.losses,
-                r.ties,
-                r.gf,
-                r.ga,
-                r.diff > 0 ? "+" + r.diff : r.diff,
-                r.points,
-                r.winPct.toFixed(1) + "%",
-              ].map((v, j) => (
-                <td
-                  key={j}
-                  className="px-2 last:pr-4 data-[points=true]:font-bold"
-                  data-points={j === 7}
-                >
-                  {v}
-                </td>
-              ))}
+              <td className="px-2">{r.gp}</td>
+              <td className="px-2">{[r.wins, r.losses, r.ties].join("-")}</td>
+              <td className="px-2">
+                <Goals gf={r.gf} ga={r.ga} />
+              </td>
+              <td className="px-2 font-semibold">{r.points}</td>
+              <td className="px-2 pr-4">{r.winPct.toFixed(1)}%</td>
             </tr>
           ))}
         </tbody>
@@ -303,13 +654,13 @@ export function InternationalHockey() {
           ))}
         </div>
       </header>
-      <div className="flex gap-2 border-b border-slate-200">
-        {["Games", "All-time medals"].map((label, i) => (
+      <div className="flex flex-wrap gap-x-2 border-b border-slate-200">
+        {m.views.map(([key, label]) => (
           <button
             key={label}
             className="min-h-11 border-b-2 border-transparent px-3 text-sm font-semibold text-slate-600 aria-pressed:border-sky-700 aria-pressed:text-sky-800"
-            aria-pressed={m.showMedals === (i === 1)}
-            onClick={() => change("view", i === 1 ? "medals" : "")}
+            aria-pressed={m.view === key}
+            onClick={() => change("view", key)}
           >
             {label}
           </button>
@@ -321,7 +672,9 @@ export function InternationalHockey() {
         <p role="status">Loading games…</p>
       ) : !m.years.length ? (
         <p>No games have been added yet.</p>
-      ) : m.showMedals ? (
+      ) : m.grid || m.view === "history" ? (
+        <ArchiveTables key={competition + m.view} model={m} />
+      ) : m.view === "medals" ? (
         <MedalTable
           key={competition}
           competition={competition}

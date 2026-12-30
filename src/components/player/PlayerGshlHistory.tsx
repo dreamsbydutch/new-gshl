@@ -2,6 +2,7 @@
 import { usePlayerStats } from "@gshl-hooks/main/usePlayerStats";
 import { useWeeks } from "@gshl-hooks/main/useWeek";
 import { useContracts } from "@gshl-hooks/main/useContract";
+import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { formatMoney } from "@gshl-utils/core/format";
 import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
 import { useState } from "react";
@@ -62,6 +63,10 @@ export function PlayerGshlHistory({
         }
       : undefined,
   );
+  const regularSeasonLive = weeks.data.some(
+    (w) =>
+      w.weekType === "RS" && (normalizeDateOnlyValue(w.endDate) ?? "") >= today,
+  );
   const hasData = rows.some((row) => row.hasData);
   const teamsById = new Map(summary.teams.map((team) => [team.id, team]));
   return (
@@ -76,6 +81,9 @@ export function PlayerGshlHistory({
         setPhase={setPhase}
         totals={hasData ? sumHistoryStats(rows) : undefined}
         truncated={summary.truncated}
+        inProgressSeasonId={
+          phase === "RS" && regularSeasonLive ? activeSeason?.id : undefined
+        }
       />
       {contracts.data.length > 0 && (
         <section className="rounded-xl border bg-slate-50 p-3">

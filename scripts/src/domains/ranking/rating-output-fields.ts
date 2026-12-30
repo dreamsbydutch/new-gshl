@@ -1,4 +1,7 @@
-import { PLAYER_DAY_GRADE_VERSION } from "../../../../src/lib/utils/domain/gshl-performance-rating";
+import {
+  PLAYER_DAY_GRADE_VERSION,
+  PLAYER_PERIOD_GRADE_VERSION,
+} from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import type { DatabaseRecord } from "../../integrations/data/records";
 
 /** A rating-only write must carry the units and average from the same calculation. */
@@ -20,11 +23,12 @@ export function ratingOutputFields(row: DatabaseRecord): DatabaseRecord {
       "Versioned contribution requires complete finite rating metadata",
     );
   return {
-    ...(row.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION &&
-    row.ratingAppearances === 1
+    ...((row.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION &&
+      row.ratingAppearances === 1) ||
+    row.performanceRatingVersion === PLAYER_PERIOD_GRADE_VERSION
       ? {
           performanceRating: row.performanceRating,
-          performanceRatingVersion: PLAYER_DAY_GRADE_VERSION,
+          performanceRatingVersion: row.performanceRatingVersion,
         }
       : {}),
     Rating: rating,

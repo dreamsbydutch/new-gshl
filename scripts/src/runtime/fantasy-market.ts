@@ -7,6 +7,7 @@ import {
   goalieImpact,
   goalieRules,
   evaluate,
+  nhlSeasonWeeks,
   policy,
   rating,
   skaterImpact,
@@ -98,15 +99,18 @@ export function marketForYear(
 }
 type Market = ReturnType<typeof marketForYear>;
 type Goalie = Extract<Line, { posGroup: "G" }>;
+/** One scale for every position. Keeper prices were fitted to it. Stored season
+ * ratings use the position curves in player-period-grade.ts instead. */
 export function nhlSeasonRating(row: DatabaseRecord, year: number) {
   const GP = Number(row.GP ?? 0);
   if (GP === 0) return 0;
   const posGroup = String(row.posGroup);
+  const weeks = nhlSeasonWeeks(year);
   if (
     !["F", "D", "G"].includes(posGroup) ||
     !Number.isSafeInteger(GP) ||
     GP < 0 ||
-    GP > 104
+    GP > weeks * 4
   )
     throw Error("Invalid NHL rating scope");
   const fields = posGroup === "G" ? ["W", "TOI", "SA", "SV", "GA"] : skaterKeys;
@@ -129,7 +133,7 @@ export function nhlSeasonRating(row: DatabaseRecord, year: number) {
   } as Line;
   const { model, sample } = marketForYear(year);
   return rating(
-    value(evaluate(player, model, sample), model.leverage),
+    value(evaluate(player, model, sample, true, weeks), model.leverage),
     seasonAnchor,
   );
 }
@@ -284,11 +288,15 @@ export function periodValue(
   goalies: number,
   market: Market,
   scope: "day" | "week" | "season" | "teamDay" | "teamWeek",
+  // Weeks a season scope was played over. The result is always reported as the
+  // equivalent of a full season.
+  seasonWeeks = policy.weeks,
 ) {
   const { sample, model } = market;
   let total = 0;
   if (forwards + defense) {
-    const weeks = scope === "season" ? policy.weeks : 1;
+    const season = scope === "season";
+    const weeks = season ? seasonWeeks : 1;
     const delta = skaterKeys.map((k, i) =>
       market.enabled.has(k)
         ? ((raw[k] ?? 0) - forwards * model.F[i] - defense * model.D[i]) / weeks
@@ -304,7 +312,9 @@ export function periodValue(
             weeks,
         );
     const impact = skaterImpact(adjusted, sample);
-    total += (value(impact, model.leverage) * weeks) / policy.weeks;
+    total +=
+      (value(impact, model.leverage) * (season ? policy.weeks : 1)) /
+      policy.weeks;
     if (scope === "teamDay") total += teamDayScoringCredit(adjusted, market);
   }
   if (goalies || scope === "teamWeek") {
@@ -327,6 +337,7 @@ export function periodValue(
               { ...model.G, SO: (market.extra?.G.SO ?? 0) * model.G.GP },
               sample,
               market.rules,
+              seasonWeeks,
             ),
             model.leverage,
           )

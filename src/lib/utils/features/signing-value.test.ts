@@ -66,7 +66,7 @@ void test("only projected grades are compared with the salary expectation", () =
 
 void test("salary curve matches the historical fit and refuses unsupported prices", () => {
   assert.ok(
-    Math.abs(expectedSigningRating(4_000_000)! - 63.7614799976121) < 1e-9,
+    Math.abs(expectedSigningRating(4_000_000)! - 61.41138211897758) < 1e-9,
   );
   assert.ok(
     expectedSigningRating(12_500_000)! > expectedSigningRating(1_000_000)!,

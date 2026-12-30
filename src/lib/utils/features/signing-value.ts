@@ -17,7 +17,7 @@ export function expectedSigningRating(salary: number | null): number | null {
   )
     return null;
   const millions = salary / 1_000_000;
-  return 38.65006039126577 + 12.555709803173167 * Math.sqrt(millions);
+  return 22.8182359600303 + 19.29657307947364 * Math.sqrt(millions);
 }
 
 export function openingSigningSalary(

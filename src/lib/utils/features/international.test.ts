@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { InternationalGame } from "../../types/international";
-import { filterGames, teamRecords, edition, medalTable } from "./international";
+import {
+  filterGames,
+  teamRecords,
+  edition,
+  medalTable,
+  recordGrid,
+  tournamentHistory,
+} from "./international";
 
 const final: InternationalGame = {
   id: "final",
@@ -22,6 +29,46 @@ const tie: InternationalGame = {
   teamB: { team: "Russia", score: 4, result: "T", points: 2 },
 };
 
+void test("comparison records use the selected team's perspective and preserve group totals", () => {
+  const game = { ...final, teamB: { ...final.teamB, team: "Germany" } };
+  const { rows } = recordGrid([game, tie], "Canada", true);
+  const germany = rows.find((r) => r.team === "Germany")!;
+  assert.deepEqual(germany.cells[0], [0, 1, 0, 1, 2]);
+  assert.deepEqual(germany.cells[2], [1, 0, 0, 2, 1]);
+  assert.deepEqual(
+    rows.find((r) => r.team === "Big Six")?.cells[1],
+    [0, 1, 2, 5, 9, 10],
+  );
+  assert.deepEqual(
+    recordGrid([game], "Germany", false).rows[0]?.cells[0],
+    [1, 0, 0, 2, 1],
+  );
+});
+void test("Summit Series wins exclude exhibitions and ties do not determine a winner", () => {
+  const win = {
+    ...tie,
+    teamA: { ...final.teamB, team: "Canada" },
+    teamB: { ...final.teamA, team: "Russia" },
+  };
+  const exhibition = { ...win, teamB: { ...win.teamB, team: "Sweden" } };
+  const [row] = tournamentHistory("best-on-best", [tie, win, exhibition]);
+  assert.deepEqual(
+    row?.cells.flat().map((t) => t.label),
+    ["Canada (1)", "Russia (0)", "Sweden"],
+  );
+  assert.deepEqual(tournamentHistory("best-on-best", [tie])[0]?.cells[0], []);
+});
+void test("semifinal losses without a bronze game remain unranked", () => {
+  const semi = {
+    ...final,
+    phase: "semi",
+    teamA: { ...final.teamA, team: "Sweden" },
+  };
+  const [row] = tournamentHistory("best-on-best", [semi, final]);
+  assert.deepEqual(row?.cells[2], []);
+  assert.equal(row?.cells[4]?.[0]?.team, "Sweden");
+  assert.equal(row?.count, 3);
+});
 void test("filters match either side without changing the original order", () => {
   const games = Object.freeze([final, tie]);
   assert.deepEqual(filterGames(games, "", "", "USA", "Canada"), [final]);

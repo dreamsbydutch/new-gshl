@@ -2,6 +2,7 @@ import {
   PLAYER_DAY_GRADE_VERSION,
   gshlPerformanceRating,
   isGshlRatingPeriod,
+  hasPeriodGrade,
   isMarketImpactVersion,
 } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import { ConvexHttpClient } from "convex/browser";
@@ -351,6 +352,16 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
     Number(record.ratingAppearances) < 0
   )
     throw Error("Incomplete market rating");
+  if (hasPeriodGrade(record, table)) {
+    const grade = gshlPerformanceRating(record, table);
+    if ((grade !== null) !== Boolean(record.ratingAppearances))
+      throw Error("Invalid positional grade");
+    return {
+      ...record,
+      performanceRating: grade,
+      performanceValue: record.ratingAppearances ? record.Rating : null,
+    };
+  }
   // Rating-only patches omit GP. Preserve the calibrated grade, including
   // an explicit null for a disputed source line.
   if (

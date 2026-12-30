@@ -266,3 +266,48 @@ void test("upsertAggregateRows syncs performance rating fields across all player
     else process.env.CONVEX_SERVER_SECRET = previous;
   }
 });
+
+void test("upsertAggregateRows keeps a position grade only with its own contribution", async () => {
+  const previous = process.env.CONVEX_SERVER_SECRET;
+  const secret = crypto.randomUUID();
+  process.env.CONVEX_SERVER_SECRET = secret;
+  try {
+    const fixture = mutationFixture();
+    const row = {
+      seasonId: "season-2022",
+      gshlTeamId: "team-1",
+      playerId: "player-1",
+      weekId: "week-1",
+      posGroup: "F",
+      Rating: 4,
+      ratingAppearances: 2,
+      ratingVersion: MARKET_RATING_VERSION,
+    };
+    const position = {
+      performanceRating: 60,
+      performanceRatingVersion: "gshl-position-v1",
+    };
+    fixture.put("playerWeekStatLines", "week-1", { ...row, ...position });
+    const upsert = async (values: Record<string, unknown>) => {
+      await invokeMutation(upsertAggregateRows, fixture.ctx, {
+        serverSecret: secret,
+        table: "playerWeekStatLines",
+        rows: [{ ...row, ...values }],
+      });
+      const saved = fixture.get("week-1");
+      return [saved?.performanceRating, saved?.performanceRatingVersion];
+    };
+    // Unchanged contribution keeps the stored grade.
+    assert.deepEqual(await upsert({}), [60, "gshl-position-v1"]);
+    // A supplied grade is published with its own version.
+    assert.deepEqual(
+      await upsert({ ...position, Rating: 5, performanceRating: 64 }),
+      [64, "gshl-position-v1"],
+    );
+    // A new contribution without a grade falls back to the shared scale.
+    assert.deepEqual(await upsert({ Rating: 13 }), [90, MARKET_RATING_VERSION]);
+  } finally {
+    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
+    else process.env.CONVEX_SERVER_SECRET = previous;
+  }
+});

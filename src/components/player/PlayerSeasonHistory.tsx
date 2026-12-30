@@ -18,6 +18,7 @@ export function PlayerSeasonHistory({
   setPhase,
   totals,
   truncated,
+  inProgressSeasonId,
 }: {
   league: "GSHL" | "NHL";
   goalie: boolean;
@@ -31,6 +32,7 @@ export function PlayerSeasonHistory({
   setPhase: (value: string) => void;
   totals?: PlayerHistorySplit["stats"];
   truncated?: boolean;
+  inProgressSeasonId?: string;
 }) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const columns = groupStats([
@@ -98,6 +100,11 @@ export function PlayerSeasonHistory({
           {rows.map(({ season, stats, teams }) => {
             const key = [phase, season.id].join(":");
             const open = !!expanded[key];
+            const toDate = season.id === inProgressSeasonId && (
+              <span className="text-[11px] font-normal text-slate-500">
+                Season to date
+              </span>
+            );
             const single = teams[0] && teamsById.get(teams[0].teamId);
             return (
               <tbody key={key}>
@@ -129,6 +136,7 @@ export function PlayerSeasonHistory({
                           })}
                         </span>
                         {season.name}
+                        {toDate}
                         <span className="sr-only">{teams.length} teams</span>
                         <ChevronRight
                           aria-hidden="true"
@@ -148,6 +156,7 @@ export function PlayerSeasonHistory({
                           <span className="w-[22px] text-center">-</span>
                         )}
                         {season.name}
+                        {toDate}
                       </div>
                     )}
                   </th>

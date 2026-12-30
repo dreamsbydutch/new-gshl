@@ -4,9 +4,11 @@ import { requireServerSecret } from "./lib/auth";
 import { ratingSeason } from "./lib/ratingSeasonYear";
 import {
   gshlPerformanceRating,
+  hasPeriodGrade,
   isGshlRatingPeriod,
   isMarketImpactVersion,
   PLAYER_DAY_GRADE_VERSION,
+  PLAYER_PERIOD_GRADE_VERSION,
 } from "../src/lib/utils/domain/gshl-performance-rating";
 import { query } from "./_generated/server";
 import { mutationGeneric, queryGeneric } from "convex/server";
@@ -420,13 +422,26 @@ export const upsertAggregateRows = mutationGeneric({
             args.table === "playerDayStatLines" &&
             merged.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION &&
             appearances === 1;
+          // A stored position grade only describes the contribution it was
+          // published with. Never relabel it or carry it to a new Rating.
+          const keepPeriodGrade =
+            hasPeriodGrade(doc, args.table) ||
+            (existing !== null &&
+              hasPeriodGrade(existing, args.table) &&
+              finiteNumber(existing.Rating) === rating &&
+              finiteNumber(existing.ratingAppearances) ===
+                finiteNumber(merged.ratingAppearances));
           if (!keepDayGrade) {
             doc.performanceRating = gshlPerformanceRating(
-              merged,
+              keepPeriodGrade
+                ? merged
+                : { ...merged, performanceRatingVersion: undefined },
               args.table,
               await seasonFor(merged),
             );
-            doc.performanceRatingVersion = doc.ratingVersion;
+            doc.performanceRatingVersion = keepPeriodGrade
+              ? PLAYER_PERIOD_GRADE_VERSION
+              : doc.ratingVersion;
           }
         }
         await invalidateDay(

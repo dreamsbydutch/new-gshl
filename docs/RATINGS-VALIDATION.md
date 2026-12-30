@@ -257,7 +257,7 @@ defense gaps at 4.27 and 3.78.
 
 ## Regular-season split anchor
 
-The market-v1 split grade measures **stint standing among equivalent stints**.
+For splits without a position grade, the market-v1 grade measures **stint standing among equivalent stints**.
 Use counted starts with one team, pooling positions after the calendar and
 workload adjustments above. Keep the operator's signed season-block impact
 intact for career aggregation. Only the display anchor changes.
@@ -290,8 +290,9 @@ down from 3,236. These are in-sample results. No live refit is needed.
 ## Playoff run anchor
 
 The full-season scale left 94% of player playoff totals between 45 and 55,
-with a best grade of 67.33. Playoff totals and splits now add the
-contribution of each counted week and use their own logistic anchor.
+with a best grade of 67.33. Position grades now replace it on every played row.
+The fallback for rows without one adds the contribution of each counted week
+and uses its own logistic anchor.
 
 Sum the stored market-v1 weekly contributions over PO weeks for each player
 in the seasons ending 2015–2026. This gives 2,058 played totals over one to
