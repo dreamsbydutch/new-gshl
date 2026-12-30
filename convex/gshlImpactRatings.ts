@@ -1,4 +1,4 @@
-import { ratingSeasonYear } from "./lib/ratingSeasonYear";
+import { ratingSeason } from "./lib/ratingSeasonYear";
 import { requireServerSecret } from "./lib/auth";
 import { mutation } from "./_generated/server";
 import {
@@ -361,7 +361,7 @@ export const applyMarketBatch = mutationGeneric({
       nhl ? "playerDayStatLines" : args.table,
       args.rows.map((r) => r.id),
     );
-    const yearFor = ratingSeasonYear(ctx.db);
+    const seasonFor = ratingSeason(ctx.db);
     const changes: { id: string; patch: Row; postimage: Row }[] = [];
     for (const { id, expected, next } of args.rows) {
       expectedIdentity(expected, id);
@@ -401,7 +401,7 @@ export const applyMarketBatch = mutationGeneric({
                 posGroup: expected.posGroup,
               },
               args.table,
-              await yearFor(expected),
+              await seasonFor(expected),
             );
             patch.performanceRatingVersion = MARKET_RATING_VERSION;
           }

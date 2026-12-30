@@ -69,6 +69,31 @@ The conditional model's uncertainty and minute weights are unchanged. The WAR 2.
 Participation-adjusted forecasts and keeper grades are unchanged.
 Earlier audits below describe the retired fixed-rank projections.
 
+## Midseason projection update (WAR 2.3)
+
+WAR 2.3 changes current-season projected rates only. Recorded WAR stays on
+the WAR 2.2 blend above. The [nightly update](../../src/lib/utils/domain/nhl-current-talent.ts)
+adds 90% of a fitted correction to the updated rate of forwards and goalies.
+Defensemen keep the WAR 2.2 rate.
+
+- **When it applies.** The nightly job attaches the signals once the league
+  has completed 672 of 1,344 games. The 50% fit is used through 1,007 games
+  and the 75% fit from 1,008. Before 672 games nothing changes.
+- **Correction.** Sum the fitted bias, the player's event signal, and the
+  weighted observed-minus-prior rate, log minutes and current-season weight.
+  Goalies also add their frozen prior shift times one minus that weight.
+  Goalies without a frozen shift receive no correction.
+- **Matching evidence.** The signal must share the snapshot's date, source
+  hash, fetch time, minutes and GAR. The player also needs a preseason rate.
+  Otherwise the WAR 2.2 projection stands. Only 2026-27 is supported.
+- **Source.** [export_war23.py](../../scripts/python/nhl_rating/export_war23.py)
+  writes the coefficients in nhl-war23.json from completed seasons.
+  [war23-events.ts](../../scripts/src/domains/nhl/war23-events.ts) derives the
+  nightly signals with a frozen shot model verified by digest.
+
+No reviewed replay report for the 90% strength is checked in. Rerun
+war23_hybrid.py before changing it.
+
 ## Position audit on December 29, 2026
 
 Historical rows are rated observations from the conditional talent artifact

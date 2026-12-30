@@ -27,8 +27,7 @@ export function seasonPeerSnapshot(
     regular,
     playerId,
     season,
-    (row) =>
-      gshlPerformanceRating(row, "playerTotalStatLines", Number(season?.year)),
+    (row) => gshlPerformanceRating(row, "playerTotalStatLines", season),
     (row) => row.GS,
   );
 }

@@ -209,8 +209,11 @@ Sum games played across clubs in the [NHL standings on that date](https://api-we
 and divide by two. Repeat for the final NHL regular-season standings.
 Use actual completed games in shortened seasons, including the
 [March 11, 2020 standings](https://api-web.nhle.com/v1/standings/2020-03-11).
-The schedule tuples in the shared projection contain these two counts
-followed by club count. Each season uses one league-wide share so a trade
+Store these counts with the club count in `seasons.nhlSchedule` as
+`cutoffGames`, `totalGames` and `clubs`. Seasons through 2027 fall back to
+the frozen tuples in the shared projection. Any later season without a valid
+stored schedule logs a warning and assumes 70 of 82 games, so set it before
+the season starts. Each season uses one league-wide share so a trade
 or missed games cannot change the denominator for an individual player.
 
 For an upcoming cutoff, count regular-season games (gameType 2) in every

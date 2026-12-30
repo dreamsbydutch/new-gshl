@@ -150,3 +150,18 @@ test("provisional seasons remain unranked, signed rates stay ordered, and bad in
     rankNhlPerformance([{ ...player(1, 82), teamSeasonGames: 0 }]),
   );
 });
+
+test("floating-point noise does not split a rank", () => {
+  const rows = rankNhlPerformance([
+    player(1, 82, 0.5 + 1e-12),
+    player(2, 82, 0.5),
+    player(3, 82, 0),
+    player(4, 82, -1),
+    player(5, 82, 1),
+  ]);
+  assert.notEqual(rows[0]!.performanceRating, rows[1]!.performanceRating);
+  assert.deepEqual(
+    rows.map((row) => row.performanceRank),
+    [2, 2, 4, 5, 1],
+  );
+});

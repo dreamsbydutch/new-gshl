@@ -253,8 +253,8 @@ export const summary = query({
       Promise.all(seasonIds.map((id) => ctx.db.get(id))),
       Promise.all(teamIds.map((id) => ctx.db.get(id))),
     ]);
-    const years = new Map(
-      seasonRows.flatMap((s) => (s ? [[s._id, Number(s.year)] as const] : [])),
+    const seasonsById = new Map(
+      seasonRows.flatMap((s) => (s ? [[s._id, s] as const] : [])),
     );
     const franchises = await Promise.all(
       [...new Set(teamRows.flatMap((r) => (r ? [r.franchiseId] : [])))].map(
@@ -296,7 +296,7 @@ export const summary = query({
           Rating: gshlPerformanceRating(
             row,
             "playerTotalStatLines",
-            years.get(row.seasonId),
+            seasonsById.get(row.seasonId),
           ),
         },
       })),
@@ -313,7 +313,7 @@ export const summary = query({
           Rating: gshlPerformanceRating(
             row,
             "playerSplitStatLines",
-            years.get(row.seasonId),
+            seasonsById.get(row.seasonId),
           ),
         },
       })),

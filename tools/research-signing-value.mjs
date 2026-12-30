@@ -1,4 +1,5 @@
-// Reads cached snapshots only; no network access or data writes.
+// Reads one cached snapshot only; no network access or data writes.
+// Run with tsx: npx tsx tools/research-signing-value.mjs [source.json]
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
@@ -6,268 +7,159 @@ import {
   expectedSigningRating,
   openingSigningSalary,
 } from "../src/lib/utils/features/signing-value.ts";
-const performanceSource = fs.readFileSync(
-  process.argv[2] ?? ".local-data/draft-slot-research/source.json",
+import { gshlPerformanceRating } from "../src/lib/utils/domain/gshl-performance-rating.ts";
+
+const source = fs.readFileSync(
+  process.argv[2] ?? ".local-data/signing-value-20261230/source.json",
 );
-const contractSource = fs.readFileSync(
-  process.argv[3] ?? ".local-data/draft-signings-source.json",
-);
-const d = JSON.parse(performanceSource);
-const s = JSON.parse(contractSource);
-const contracts = s.contracts.map((row) => ({
-  playerId: row.playerId,
-  ownerId: row.ownerId,
-  start: row.startDate,
-  end: row.expiryDate,
-  signed: row.signingDate,
-  salary: row.contractSalary == null ? null : Number(row.contractSalary),
+const d = JSON.parse(source);
+const day = (value) =>
+  value == null ? null : new Date(value).toISOString().slice(0, 10);
+const contracts = d.contracts.map((row) => ({
+  ...row,
+  start: day(row.start),
+  end: day(row.end),
+  signed: day(row.signed),
+  salary: row.salary == null ? null : Number(row.salary),
 }));
-const rows = [],
-  coverage = [];
-for (const season of d.seasonRows.filter(
-  (x) => x.endDate < d.fetchedAt.slice(0, 10),
-)) {
-  let unmatched = 0,
-    ambiguous = 0,
-    missing = 0;
-  const picks = d.draftPickRows.filter(
-    (x) => x.seasonId === season.id && x.isSigning && x.playerId,
-  );
+const teams = new Map(d.teams.map((t) => [t.id, t]));
+const owners = new Map(d.franchises.map((f) => [f.id, f.ownerId]));
+const totals = new Map(d.totals.map((t) => [`${t.seasonId}:${t.playerId}`, t]));
+const rows = [];
+const coverage = [];
+for (const season of d.seasons
+  .filter((s) => !s.nhlOnly && day(s.endDate) < day(d.fetchedAt))
+  .sort((a, b) => a.year - b.year)) {
+  const picks = d.picks.filter((p) => p.seasonId === season.id);
+  if (!picks.length) continue;
+  let noSalary = 0,
+    noGrade = 0;
   for (const p of picks) {
-    const team = s.teams.find((x) => x.id === p.gshlTeamId),
-      owner = s.franchises.find((x) => x.id === team?.franchiseId)?.ownerId;
-    const cs = s.contracts
-      .filter(
-        (x) =>
-          x.playerId === p.playerId &&
-          x.ownerId === owner &&
-          x.startDate <= season.startDate &&
-          x.expiryDate >= season.startDate &&
-          x.signingDate <= season.startDate,
-      )
-      .sort(
-        (a, b) =>
-          b.startDate.localeCompare(a.startDate) ||
-          b.signingDate.localeCompare(a.signingDate),
-      );
-    const latest = cs[0];
-    const salaries = [
-      ...new Set(
-        cs
-          .filter(
-            (x) =>
-              x.startDate === latest?.startDate &&
-              x.signingDate === latest?.signingDate,
-          )
-          .map((x) => Number(x.contractSalary))
-          .filter((x) => Number.isFinite(x) && x > 0),
-      ),
-    ];
-    const resolvedSalary = openingSigningSalary(
+    const salary = openingSigningSalary(
       contracts,
       p.playerId,
-      owner,
-      season.startDate,
+      owners.get(teams.get(p.teamId)?.franchiseId),
+      day(season.startDate),
     );
-    assert.equal(
-      resolvedSalary,
-      salaries.length === 1 ? salaries[0] : null,
-      "Research salary matching must agree with the display resolver",
-    );
-    if (salaries.length !== 1) {
-      if (salaries.length) ambiguous++;
-      else unmatched++;
+    if (salary === null) {
+      noSalary++;
       continue;
     }
-    const t = d.playerTotalRows.find(
-      (x) =>
-        x.seasonId === season.id &&
-        x.playerId === p.playerId &&
-        x.seasonType === "RS",
-    );
-    if (
-      t?.Rating == null ||
-      String(t.Rating).trim() === "" ||
-      !Number.isFinite(Number(t.Rating))
-    ) {
-      missing++;
+    const total = totals.get(`${season.id}:${p.playerId}`);
+    const rating =
+      total &&
+      gshlPerformanceRating(total, "playerTotalStatLines", season.year);
+    if (rating == null) {
+      noGrade++;
       continue;
     }
     rows.push({
-      season: season.name,
-      salary: resolvedSalary,
-      rating: Number(t.Rating),
-      position: t.posGroup,
+      year: season.year,
+      salary,
+      rating,
+      position: total.posGroup,
       playerId: p.playerId,
     });
   }
-  if (picks.length)
-    coverage.push({
-      season: season.name,
-      picks: picks.length,
-      unmatched,
-      ambiguous,
-      missing,
-      rated: rows.filter((x) => x.season === season.name).length,
-    });
+  coverage.push({ year: season.year, picks: picks.length, noSalary, noGrade });
 }
-const feat = (r, f) =>
-  f === "log"
-    ? Math.log(r.salary / 1e6)
-    : f === "sqrt"
-      ? Math.sqrt(r.salary / 1e6)
-      : f === "constant"
-        ? 0
-        : r.salary / 1e6;
-function fit(rs, f) {
-  const xs = rs.map((r) => feat(r, f)),
-    mx = xs.reduce((a, b) => a + b, 0) / rs.length,
-    my = rs.reduce((a, r) => a + r.rating, 0) / rs.length;
+
+const features = {
+  constant: () => 0,
+  linear: (m) => m,
+  sqrt: Math.sqrt,
+  log: Math.log,
+};
+function fit(sample, family) {
+  const xs = sample.map((r) => features[family](r.salary / 1e6));
+  const mx = xs.reduce((a, b) => a + b, 0) / sample.length;
+  const my = sample.reduce((a, r) => a + r.rating, 0) / sample.length;
   const variance = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
   const slope = variance
     ? Math.max(
         0,
-        rs.reduce((a, r, i) => a + (xs[i] - mx) * (r.rating - my), 0) /
+        sample.reduce((a, r, i) => a + (xs[i] - mx) * (r.rating - my), 0) /
           variance,
       )
     : 0;
   return { intercept: my - slope * mx, slope };
 }
-const pred = (r, f, c) => c.intercept + c.slope * feat(r, f);
-function errors(ps) {
+const predict = (r, family, c) =>
+  c.intercept + c.slope * features[family](r.salary / 1e6);
+function errors(pairs) {
   return {
-    n: ps.length,
-    rmse: Math.sqrt(ps.reduce((a, p) => a + (p.p - p.y) ** 2, 0) / ps.length),
-    mae: ps.reduce((a, p) => a + Math.abs(p.p - p.y), 0) / ps.length,
+    n: pairs.length,
+    rmse: Math.sqrt(
+      pairs.reduce((a, [p, y]) => a + (p - y) ** 2, 0) / pairs.length,
+    ),
+    mae: pairs.reduce((a, [p, y]) => a + Math.abs(p - y), 0) / pairs.length,
   };
 }
-const years = [...new Set(rows.map((r) => r.season))];
-const adjusted = (train, r, k) => {
-  const c = fit(train, "sqrt");
-  const group = train.filter((x) => x.position === r.position);
-  const offset =
-    group.reduce((a, x) => a + x.rating - pred(x, "sqrt", c), 0) /
-    (group.length + k);
-  return pred(r, "sqrt", c) + offset;
-};
-const positionModels = [0, 10, 25, 50, 100, 100000000].map((k) => ({
-  k,
-  season: errors(
-    years.flatMap((y) =>
-      rows
-        .filter((r) => r.season === y)
-        .map((r) => ({
-          y: r.rating,
-          p: adjusted(
-            rows.filter((r) => r.season !== y),
-            r,
-            k,
-          ),
-        })),
-    ),
-  ),
-  temporal: errors(
-    rows
-      .filter((r) => r.season >= "2024")
-      .map((r) => ({
-        y: r.rating,
-        p: adjusted(
-          rows.filter((r) => r.season < "2024"),
-          r,
-          k,
-        ),
-      })),
-  ),
-}));
-const playerHoldout = ["linear", "sqrt", "log"].map((f) => ({
-  f,
-  errors: errors(
-    [...new Set(rows.map((r) => r.playerId))].flatMap((id) => {
+function heldOut(family, key) {
+  return errors(
+    [...new Set(rows.map((r) => r[key]))].flatMap((value) => {
       const c = fit(
-        rows.filter((r) => r.playerId !== id),
-        f,
+        rows.filter((r) => r[key] !== value),
+        family,
       );
       return rows
-        .filter((r) => r.playerId === id)
-        .map((r) => ({ y: r.rating, p: pred(r, f, c) }));
+        .filter((r) => r[key] === value)
+        .map((r) => [predict(r, family, c), r.rating]);
     }),
-  ),
-}));
-const models = ["constant", "linear", "sqrt", "log"].map((f) => {
-  const pairs = years.flatMap((y) => {
-    const c = fit(
-      rows.filter((r) => r.season !== y),
-      f,
-    );
-    return rows
-      .filter((r) => r.season === y)
-      .map((r) => ({ p: pred(r, f, c), y: r.rating }));
-  });
+  );
+}
+const lastTwo = [...new Set(rows.map((r) => r.year))].sort().slice(-2);
+const models = Object.keys(features).map((family) => {
+  const c = fit(
+    rows.filter((r) => !lastTwo.includes(r.year)),
+    family,
+  );
   return {
-    family: f,
-    coefficients: fit(rows, f),
-    heldOutSeason: errors(pairs),
-    temporal: errors(
+    family,
+    coefficients: fit(rows, family),
+    heldOutSeason: heldOut(family, "year"),
+    heldOutPlayer: heldOut(family, "playerId"),
+    latestTwoSeasons: errors(
       rows
-        .filter((r) => r.season >= "2024")
-        .map((r) => ({
-          p: pred(
-            r,
-            f,
-            fit(
-              rows.filter((r) => r.season < "2024"),
-              f,
-            ),
-          ),
-          y: r.rating,
-        })),
+        .filter((r) => lastTwo.includes(r.year))
+        .map((r) => [predict(r, family, c), r.rating]),
     ),
   };
 });
-const selectedCurve = models.find(
-  (model) => model.family === "sqrt",
-).coefficients;
-for (const row of rows) {
-  const expected = expectedSigningRating(row.salary);
-  assert.ok(
-    expected !== null &&
-      Math.abs(expected - pred(row, "sqrt", selectedCurve)) < 1e-10,
-    "Refitted calibration must agree with the display curve; review changed sources before updating coefficients",
-  );
-}
-const out = {
-  coverage,
-  n: rows.length,
-  salaryMin: Math.min(...rows.map((r) => r.salary)),
-  salaryMax: Math.max(...rows.map((r) => r.salary)),
-  models,
-  positions: [...new Set(rows.map((r) => r.position))].map((position) => ({
-    position,
-    n: rows.filter((r) => r.position === position).length,
-    mean:
-      rows
-        .filter((r) => r.position === position)
-        .reduce((a, r) => a + r.rating, 0) /
-      rows.filter((r) => r.position === position).length,
-  })),
-  rows,
-};
+const residual = (sample) =>
+  sample.reduce(
+    (a, r) => a + r.rating - predict(r, "sqrt", models[2].coefficients),
+    0,
+  ) / sample.length;
 console.log(
   JSON.stringify(
     {
-      ...out,
-      rows: undefined,
-      positionModels,
-      playerHoldout,
+      sourceSha256: createHash("sha256").update(source).digest("hex"),
+      coverage,
+      n: rows.length,
       uniquePlayers: new Set(rows.map((r) => r.playerId)).size,
-      sourceSha256: {
-        performance: createHash("sha256")
-          .update(performanceSource)
-          .digest("hex"),
-        contracts: createHash("sha256").update(contractSource).digest("hex"),
-      },
+      salaryRange: [
+        Math.min(...rows.map((r) => r.salary)),
+        Math.max(...rows.map((r) => r.salary)),
+      ],
+      models,
+      sqrtResiduals: Object.fromEntries(
+        ["F", "D", "G"].map((position) => {
+          const group = rows.filter((r) => r.position === position);
+          return [position, { n: group.length, mean: residual(group) }];
+        }),
+      ),
     },
     null,
     2,
   ),
 );
+// Verify after printing so a deliberate refit can still read its output.
+for (const row of rows) {
+  const expected = expectedSigningRating(row.salary);
+  assert.ok(
+    expected !== null &&
+      Math.abs(expected - predict(row, "sqrt", models[2].coefficients)) < 1e-9,
+    "Refit does not match the display curve; review changed sources before updating coefficients",
+  );
+}

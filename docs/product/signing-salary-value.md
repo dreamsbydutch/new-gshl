@@ -5,8 +5,8 @@ the historical performance expected at their contracted salary. This is a
 display-only benchmark; it contributes nothing to Calder ratings or winners.
 
 ```text
-expectedRating = 34.482782976600674
-               + 17.762094214653004 * sqrt(contractSalary / 1,000,000)
+expectedRating = 38.65006039126577
+               + 12.555709803173167 * sqrt(contractSalary / 1,000,000)
 valueOverSalary = actualRegularSeasonOverallRating - expectedRating
 teamSigningValue = mean(valueOverSalary for graded signings)
 ```
@@ -45,74 +45,55 @@ changing this rating target.
 
 ## Coverage and reproducibility
 
-[research-signing-value.mjs](../../tools/research-signing-value.mjs) reads cached
-JSON only, prints aggregate results, and performs no database access or writes.
-With Node 24, run `node tools/research-signing-value.mjs` with the original cached files, or pass
-performance and contract snapshot paths as its two positional arguments. It
-reproduces coverage, fitted coefficients, validation, and source hashes.
+[research-signing-value.mjs](../../tools/research-signing-value.mjs) reads one
+cached JSON snapshot, prints aggregate results, and performs no database access
+or writes. Run `npx tsx tools/research-signing-value.mjs <source.json>`. It
+reproduces every number below and fails if the refit disagrees with the display
+curve. The snapshot is `.local-data/signing-value-20261230/source.json`, read
+from production on December 30, 2026, with SHA-256
+`40eb1cc3ad93ebab670136c277ac1651078a1ede94c8fb9e6d12fd425aa47d49`.
+Refit whenever the season grade scale changes.
 
-| Snapshot                                      | SHA-256                                                            |
-| --------------------------------------------- | ------------------------------------------------------------------ |
-| `.local-data/draft-slot-research/source.json` | `6efe2230f7b9b37a51a5d9bc882cb3433248fdfbd9e21d8fe00fff84c5400489` |
-| `.local-data/draft-signings-source.json`      | `8f4a33e7ead5c2c896a94292861be3c5b867257b505b09d073d8f8d931fb0f05` |
+The cohort has **256 player-seasons, 112 distinct players and five completed
+seasons**. Two signings never started a counted game and have no grade.
 
-The performance snapshot was collected at `2026-09-22T01:01:03.388Z`. Include
-only seasons whose stored end date precedes that collection date, using the
-snapshot's canonical IDs and signing selections. The resulting cohort has
-**258 player-season observations, 112 distinct players, and five completed
-seasons**. Every matched signing has an observed RS rating; none has a conflicting
-qualifying salary. These coverage counts and all numerical findings below come
-from the linked reproducible analysis.
-
-| Season  | Signing selections | Graded salary/rating pairs | Missing contract salary |
-| ------- | -----------------: | -------------------------: | ----------------------: |
-| 2018-19 |                  1 |                          0 |                       1 |
-| 2019-20 |                  1 |                          0 |                       1 |
-| 2021-22 |                 48 |                         48 |                       0 |
-| 2022-23 |                 49 |                         46 |                       3 |
-| 2023-24 |                 62 |                         62 |                       0 |
-| 2024-25 |                 50 |                         50 |                       0 |
-| 2025-26 |                 52 |                         52 |                       0 |
+| Season  | Signing selections | Graded pairs | Missing salary | No grade |
+| ------- | -----------------: | -----------: | -------------: | -------: |
+| 2021-22 |                 48 |           48 |              0 |        0 |
+| 2022-23 |                 49 |           46 |              3 |        0 |
+| 2023-24 |                 62 |           61 |              0 |        1 |
+| 2024-25 |                 50 |           49 |              0 |        1 |
+| 2025-26 |                 52 |           52 |              0 |        0 |
 
 ## Model comparison
 
 Fit ordinary least squares with nonnegative slope to salary in millions, its
-square root, or its natural logarithm. Compare a constant mean as the baseline.
-Every held-out season refits its coefficients using the remaining seasons. The
-temporal check trains on 2021-22 through 2023-24 and predicts the latest two
-seasons, comprising 102 observations. Final coefficients refit all 258 rows.
+square root, or its natural logarithm, against a constant mean. Every held-out
+season or player refits on the remaining rows. The latest-seasons check trains
+on 2021-22 through 2023-24 and predicts the 101 later observations. Final
+coefficients refit all 256 rows.
 
-| Model                  | Held-out season RMSE | Held-out season MAE | Latest two seasons RMSE |
-| ---------------------- | -------------------: | ------------------: | ----------------------: |
-| Constant mean          |               22.503 |              18.819 |                  23.622 |
-| Linear salary          |               18.471 |              14.523 |                  17.844 |
-| **Square-root salary** |           **18.307** |          **14.380** |              **17.599** |
-| Log salary             |               18.380 |              14.488 |                  17.716 |
+| Model                  | Held-out season RMSE | Held-out season MAE | Held-out player RMSE | Latest two seasons RMSE |
+| ---------------------- | -------------------: | ------------------: | -------------------: | ----------------------: |
+| Constant mean          |               14.891 |              12.661 |               14.772 |                  15.592 |
+| Linear salary          |               11.756 |               9.552 |               11.491 |                  11.985 |
+| **Square-root salary** |           **11.692** |           **9.422** |           **11.444** |              **11.964** |
+| Log salary             |               11.822 |               9.510 |               11.594 |                  12.220 |
 
-As a repeat-player sensitivity check, withholding all seasons for each player
-yields RMSE 18.265 for square root, 18.457 for linear, and 18.305 for log. This
-supports square root without depending on repeated contracts appearing in both
-training and validation.
+The margin over linear is small. One curve serves every position. Its mean
+residual is -0.6 for 191 forwards, +0.6 for 46 defensemen and +4.2 for 19
+goalies, so signed goalies look slightly better than their price here. This is
+retrospective benchmarking, not a forecast available on signing day.
 
-Position adjustments were investigated: 192 forward, 46 defense, and 20 goalie
-observations. Adding each position's mean residual reduced held-out season RMSE
-to 17.727; shrinking that residual toward zero with 25 pseudo-observations gave
-17.847. The chosen shared curve favors a simple salary comparison and avoids
-separate estimates from only 20 goalie observations. Its position-specific
-errors remain a limitation. No year offset is fitted: the display uses one fixed
-historical expectation, with the temporal check measuring sensitivity to later
-seasons. This is retrospective benchmarking, not a reconstruction of forecasts
-available on each signing day.
-
-| Salary | Expected overall rating |
-| ------ | ----------------------: |
-| $1m    |                    52.2 |
-| $2m    |                    59.6 |
-| $4m    |                    70.0 |
-| $6m    |                    78.0 |
-| $8m    |                    84.7 |
-| $10m   |                    90.7 |
-| $12.5m |                    97.3 |
+| Salary | Expected grade |
+| ------ | -------------: |
+| $1m    |           51.2 |
+| $2m    |           56.4 |
+| $4m    |           63.8 |
+| $6m    |           69.4 |
+| $8m    |           74.2 |
+| $10m   |           78.4 |
+| $12.5m |           83.0 |
 
 ## Team display ranking
 
@@ -126,7 +107,7 @@ coverage so missing contracts cannot look like a complete evaluation.
 This is realized overall player value relative to salary, not value per game or
 team-specific production. It does not measure contract term risk, draft picks
 forfeited for keepers, or buyout liabilities. One-signing averages are volatile,
-and the roughly 18-point individual prediction error argues against treating
+and the roughly 12-point individual prediction error argues against treating
 small surplus differences as precise estimates. The existing Calder calculation
 and its non-signing selection cohort remain unchanged, as specified by
 [RANKING.md](../RANKING.md).

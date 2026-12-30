@@ -10,6 +10,12 @@ lambda 4. Preserve the GLM comparator as an audit arm; never switch learners
 because one season's comparator looks better. This is retrospective contribution,
 not a prospective forecast or a claim of complete causal hockey talent.
 
+This policy covers the stored goals above replacement. The app then applies
+the WAR 2.2 position and goalie-reference adjustment at display time, so
+leaderboard WAR is not stored value divided by 6.08. See
+[NHL wins above replacement](nhl-war.md) for that layer and the midseason
+WAR 2.3 projection update.
+
 Use the existing deterministic five outer folds (SHA256 of
 `season:gameId:retrospective-v1:14731`, first eight hex digits modulo five).
 Within each outer training set, use the existing 40%/60% date boundaries for

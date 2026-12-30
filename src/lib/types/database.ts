@@ -32,6 +32,7 @@ export interface Season {
   endDate: string;
   isActive: boolean;
   usesLegacyTies: boolean;
+  nhlSchedule?: { cutoffGames: number; totalGames: number; clubs: number };
   signingEndDate: string;
   draftStartAt?: string | null;
   createdAt: Date;

@@ -752,7 +752,7 @@ var RankingEngine = RankingEngine || {};
       false,
     );
     var rawGaa = limitDistribution(
-      sortedValues(baselineRows, "GAA"),
+      sortedValuesByGetter(baselineRows, goalieGaa),
       distributionLimit,
       true,
     );
@@ -1047,6 +1047,27 @@ var RankingEngine = RankingEngine || {};
     return Math.min(score, toiCap);
   }
 
+  // A blank GAA is missing evidence, not a perfect zero. Rebuild it from goals
+  // and minutes when both are recorded, otherwise report it as missing.
+  function goalieGaa(row) {
+    var raw = row && row.GAA;
+    if (raw !== undefined && raw !== null && String(raw).trim() !== "") {
+      var value = Number(raw);
+      if (isFinite(value)) return value;
+    }
+    var goals = row && row.GA;
+    var minutes = getGoalieToiValue(row);
+    if (
+      goals === undefined ||
+      goals === null ||
+      String(goals).trim() === "" ||
+      !isFinite(Number(goals)) ||
+      minutes <= 0
+    )
+      return NaN;
+    return (Number(goals) * 60) / minutes;
+  }
+
   function rankGoalieGroup(rows, poolRows, dataModelName, outputField) {
     ensureDeps();
 
@@ -1071,20 +1092,23 @@ var RankingEngine = RankingEngine || {};
       }
 
       var scoreMode = distributions.scoreMode || "distribution";
+      var gaa = goalieGaa(row);
       var coreScores = {
         W: computeGoalieWinScore(row, profile, distributions, dataModelName),
-        GAA: clampCategoryScore(
-          computeAggregateCategoryScore(
-            toNumber(row && row.GAA),
-            distributions.raw.GAA,
-            distributions.rawMax.GAA,
-            true,
-            scoreMode,
-            distributions.rawFloor.GAA,
-            distributions.rawBest.GAA,
-          ),
-          dataModelName,
-        ),
+        GAA: isFinite(gaa)
+          ? clampCategoryScore(
+              computeAggregateCategoryScore(
+                gaa,
+                distributions.raw.GAA,
+                distributions.rawMax.GAA,
+                true,
+                scoreMode,
+                distributions.rawFloor.GAA,
+                distributions.rawBest.GAA,
+              ),
+              dataModelName,
+            )
+          : 0,
         SVP: clampCategoryScore(
           computeAggregateCategoryScore(
             toNumber(row && row.SVP),

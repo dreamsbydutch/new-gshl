@@ -384,3 +384,37 @@ void test("team grades preserve the signed source, exceptional scores and explic
   );
   assert.notEqual(gshlPerformanceRating(row, "playerWeekStatLines"), 107.5);
 });
+
+void test("a stored season schedule outranks the frozen table and bad ones warn", (t) => {
+  const warn = t.mock.method(console, "warn", () => undefined);
+  const row = {
+    Rating: 100,
+    ratingVersion: MARKET_RATING_VERSION,
+    ratingAppearances: 72,
+    seasonType: "RS",
+    posGroup: "F",
+  };
+  const grade = (season?: Parameters<typeof gshlPerformanceRating>[2]) =>
+    gshlPerformanceRating(row, "playerTotalStatLines", season);
+  const nhlSchedule = { cutoffGames: 1137, totalGames: 1344, clubs: 32 };
+  // The document stores the year as a string.
+  assert.equal(grade({ year: "2028", nhlSchedule }), grade(2027));
+  assert.notEqual(
+    grade({ year: "2026", nhlSchedule: { ...nhlSchedule, cutoffGames: 900 } }),
+    grade(2026),
+  );
+  assert.equal(grade({ year: "2026" }), grade(2026));
+  assert.equal(warn.mock.callCount(), 0);
+
+  assert.equal(grade({ year: "2041" }), grade());
+  assert.equal(grade({ year: "2041" }), grade());
+  assert.equal(warn.mock.callCount(), 1);
+  assert.match(String(warn.mock.calls[0]?.arguments[0]), /2041/);
+  for (const bad of [
+    { ...nhlSchedule, cutoffGames: 1345 },
+    { ...nhlSchedule, cutoffGames: 0 },
+    { ...nhlSchedule, clubs: undefined },
+  ])
+    assert.equal(grade({ year: "2026", nhlSchedule: bad }), grade(2026));
+  assert.equal(warn.mock.callCount(), 2);
+});

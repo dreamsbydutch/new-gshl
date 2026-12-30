@@ -1,25 +1,26 @@
 import type { Id } from "../_generated/dataModel";
+import type { RatingSeason } from "../../src/lib/utils/domain/gshl-performance-rating";
 
 // Share one season read across every total or split in this query or batch.
-export function ratingSeasonYear(db: {
+export function ratingSeason(db: {
   normalizeId(table: "seasons", id: string): Id<"seasons"> | null;
   get(id: Id<"seasons">): Promise<unknown>;
 }) {
-  const years = new Map<string, Promise<number | undefined>>();
+  const seasons = new Map<string, Promise<RatingSeason | undefined>>();
   return (row: { seasonId?: unknown; seasonType?: unknown }) => {
     if (row.seasonType !== "RS" || typeof row.seasonId !== "string") return;
-    const cached = years.get(row.seasonId);
+    const cached = seasons.get(row.seasonId);
     if (cached) return cached;
     const id = db.normalizeId("seasons", row.seasonId);
     if (!id) return;
-    const year = db
+    const season = db
       .get(id)
-      .then((season) =>
-        season && typeof season === "object" && "year" in season
-          ? Number(season.year)
+      .then((value) =>
+        value && typeof value === "object" && "year" in value
+          ? (value as RatingSeason)
           : undefined,
       );
-    years.set(id, year);
-    return year;
+    seasons.set(id, season);
+    return season;
   };
 }

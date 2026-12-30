@@ -170,3 +170,47 @@ for (const [dataModelName, expected] of Object.entries(expectedRatings)) {
     assert.deepEqual(rows, original);
   });
 }
+
+test("a blank goalie GAA is rebuilt from goals and minutes or earns no credit", async () => {
+  const goalie = (id: string, GA: number | null, GAA: number | null) => ({
+    id,
+    playerId: id,
+    gshlTeamId: id,
+    seasonId: "1",
+    weekId: "w1",
+    seasonType: "RS",
+    posGroup: "G",
+    GP: 1,
+    GS: 1,
+    MG: 0,
+    W: 1,
+    SV: 27,
+    SA: 30,
+    SVP: 0.9,
+    SO: 0,
+    TOI: 60,
+    GA,
+    GAA,
+  });
+  for (const dataModelName of ["PlayerWeekStatLine", "PlayerTotalStatLine"]) {
+    const rate = async (GA: number | null, GAA: number | null) => {
+      const result = await rankRowsWithRankingEngine(
+        [goalie("x", GA, GAA), goalie("best", 1, 1), goalie("worst", 5, 5)],
+        {
+          dataModelName,
+          outputField: "Rating",
+          mutate: false,
+          dataContext: {
+            seasonRows: [
+              { id: "1", seasonYear: 2025, categories: ["W", "GAA", "SVP"] },
+            ],
+          },
+        },
+      );
+      return result.map((row) => Number(row.Rating));
+    };
+    assert.deepEqual(await rate(3, null), await rate(3, 3));
+    const [missing, best] = await rate(null, null);
+    assert.ok(missing! < best!, dataModelName);
+  }
+});

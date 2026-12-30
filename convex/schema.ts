@@ -474,6 +474,15 @@ export default defineSchema({
     endDate: dateOnlyValue,
     isActive: boolValue,
     usesLegacyTies: boolValue,
+    // NHL games through the GSHL regular-season cutoff, in the full season,
+    // and the club count. Scales regular-season grades.
+    nhlSchedule: v.optional(
+      v.object({
+        cutoffGames: v.number(),
+        totalGames: v.number(),
+        clubs: v.number(),
+      }),
+    ),
     signingEndDate: dateOnlyValue,
     draftStartAt: timestampValue,
     createdAt: timestampValue,

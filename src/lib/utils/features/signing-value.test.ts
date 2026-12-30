@@ -10,6 +10,7 @@ import {
   openingSigningSalary,
 } from "./signing-value";
 import { buildDraftHistoryPicks } from "./draft-history";
+import { GSHL_PERFORMANCE_RATING_VERSION as ratingVersion } from "../domain/gshl-performance-rating";
 
 const contract: DraftSigningContract = {
   id: "contract",
@@ -33,37 +34,39 @@ const input = {
   teams: [{ id: "team", ownerId: "owner" }],
   contracts: [contract],
   seasonStart: "2024-10-01",
-  ratings: [{ playerId: "player", rating: 80 }],
+  ratings: [{ playerId: "player", rating: 80, ratingVersion }],
 };
 
-void test("category contribution is never subtracted from the legacy salary expectation", () => {
-  const result = buildSigningValues({
-    ...input,
-    ratings: [
-      {
-        playerId: "player",
-        rating: 800,
-        ratingVersion: "gshl-category-impact-v3",
-      },
-    ],
-  });
-  assert.deepEqual(result.values.get("pick"), {
+void test("only projected grades are compared with the salary expectation", () => {
+  for (const version of [
+    "gshl-category-impact-v3",
+    "gshl-category-impact-v3-market-v1",
+    undefined,
+  ]) {
+    const result = buildSigningValues({
+      ...input,
+      ratings: [{ playerId: "player", rating: 800, ratingVersion: version }],
+    });
+    assert.deepEqual(result.values.get("pick"), {
+      salary: 4_000_000,
+      expectedRating: null,
+      value: null,
+    });
+    assert.equal(result.teams[0]?.score, null);
+    assert.equal(result.teams[0]?.graded, 0);
+    assert.equal(result.teams[0]?.total, 1);
+  }
+  const expected = expectedSigningRating(4_000_000)!;
+  assert.deepEqual(buildSigningValues(input).values.get("pick"), {
     salary: 4_000_000,
-    expectedRating: null,
-    value: null,
+    expectedRating: expected,
+    value: 80 - expected,
   });
-  assert.equal(result.teams[0]?.score, null);
-  assert.equal(result.teams[0]?.graded, 0);
-  assert.equal(result.teams[0]?.total, 1);
-  assert.equal(
-    buildSigningValues(input).values.get("pick")?.expectedRating,
-    expectedSigningRating(4_000_000),
-  );
 });
 
 void test("salary curve matches the historical fit and refuses unsupported prices", () => {
   assert.ok(
-    Math.abs(expectedSigningRating(4_000_000)! - 70.00697140590668) < 1e-9,
+    Math.abs(expectedSigningRating(4_000_000)! - 63.7614799976121) < 1e-9,
   );
   assert.ok(
     expectedSigningRating(12_500_000)! > expectedSigningRating(1_000_000)!,
@@ -128,8 +131,8 @@ void test("team value averages rated unique signings, with competition ties and 
     ],
     contracts: [contract, { ...contract, id: "third", playerId: "third" }],
     ratings: [
-      { playerId: "player", rating: expected + 10 },
-      { playerId: "third", rating: expected - 5 },
+      { playerId: "player", rating: expected + 10, ratingVersion },
+      { playerId: "third", rating: expected - 5, ratingVersion },
     ],
   };
   const before = structuredClone(fixture);
@@ -165,7 +168,7 @@ void test("team value averages rated unique signings, with competition ties and 
   assert.deepEqual(fixture, before);
   const zero = buildSigningValues({
     ...input,
-    ratings: [{ playerId: "player", rating: 0 }],
+    ratings: [{ playerId: "player", rating: 0, ratingVersion }],
   }).values.get("pick");
   assert.equal(zero?.value, -expected);
   const missing = buildSigningValues({ ...input, ratings: [] }).values.get(
@@ -181,8 +184,8 @@ void test("team value averages rated unique signings, with competition ties and 
       { ...contract, id: "second-contract", playerId: "second-player" },
     ],
     ratings: [
-      { playerId: "player", rating: expected + 10 },
-      { playerId: "second-player", rating: expected + 30 },
+      { playerId: "player", rating: expected + 10, ratingVersion },
+      { playerId: "second-player", rating: expected + 30, ratingVersion },
     ],
   });
   assert.equal(multiple.teams[0]?.score, 20);
@@ -194,13 +197,26 @@ void test("signing value fields cannot turn signings into graded draft picks", (
   const result = buildDraftHistoryPicks({
     picks: [pick],
     teamIds: ["team"],
-    totals: [{ playerId: "player", rating: 80, days: 180, position: "F" }],
+    totals: [
+      {
+        playerId: "player",
+        rating: 80,
+        ratingVersion,
+        days: 180,
+        position: "F",
+      },
+    ],
     splits: [],
     players: [],
     signingValues: values,
   });
   assert.equal(result[0]?.salary, 4_000_000);
+  assert.notEqual(result[0]?.signingValue, null);
   assert.equal(result[0]?.signingValue, values.get("pick")?.value);
+  assert.equal(
+    result[0]?.salaryExpectedRating,
+    values.get("pick")?.expectedRating,
+  );
   assert.equal(result[0]?.expectedRating, null);
   assert.equal(result[0]?.surplus, null);
 });

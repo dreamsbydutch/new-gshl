@@ -13,7 +13,6 @@ import {
   upsertAggregateRows,
   verifyAggregateMaintenanceFunctions,
 } from "@gshl-lib/data/convex-store";
-import { rankRowsWithRankingEngine } from "@gshl-lib/ranking/ranking-engine";
 import { rankUniformImpactSets } from "../../integrations/ranking/uniform-impact";
 import { teamSourceDays } from "../../integrations/ranking/team-publication";
 import { awardFields } from "../ranking/team-publication";
@@ -458,7 +457,9 @@ function computePlayerDayGsValue(playerDay: DatabaseRecord): string {
 }
 
 function normalizeSeasonCategory(category: unknown): string | null {
-  const alias = seasonCategoryKey(toTrimmedString(category));
+  const name = toTrimmedString(category);
+  if (!name) return null;
+  const alias = seasonCategoryKey(name);
 
   const supportedCategories = new Set<string>([
     ...TEAM_SKATER_STARTER_FIELDS,
@@ -1918,36 +1919,6 @@ function hasAggregateRowChanges(
   });
 }
 
-async function rankBaseStatRows(
-  rows: DatabaseRecord[],
-  dataModelName: WritableSeasonStatModelName,
-  outputField = "Rating",
-  seasonRows: DatabaseRecord[] = [],
-): Promise<void> {
-  if (rows.length === 0) return;
-
-  await rankRowsWithRankingEngine(rows, {
-    dataModelName,
-    outputField,
-    mutate: true,
-    dataContext: { seasonRows },
-  });
-
-  for (const row of rows) {
-    const normalizedRating =
-      row[outputField] === "" ||
-      row[outputField] === null ||
-      row[outputField] === undefined
-        ? 0
-        : row[outputField];
-    row[outputField] = normalizedRating;
-    if (outputField !== "Rating") {
-      row.Rating = row[outputField];
-    }
-    normalizeAggregateRowPrecision(row);
-  }
-}
-
 function isCareerPlayerStatModel(
   modelName: WritableSeasonStatModelName,
 ): boolean {
@@ -2303,7 +2274,8 @@ export async function aggregateSeasonStats(
     currentSeason: { seasonId, splits, totals },
   });
 
-  const impactRated = await rankUniformImpactSets(
+  // Always the uniform v3 rating. It throws rather than fall back to legacy.
+  await rankUniformImpactSets(
     {
       playerDayStatLines: playerDays,
       playerWeekStatLines: playerWeeks,
@@ -2317,42 +2289,6 @@ export async function aggregateSeasonStats(
     },
     { daysBySeason: new Map([[seasonId, playerDays]]) },
   );
-  if (!impactRated) {
-    await rankBaseStatRows(
-      playerDays,
-      "PlayerDayStatLine",
-      "Rating",
-      seasonRows,
-    );
-    await rankBaseStatRows(
-      playerWeeks,
-      "PlayerWeekStatLine",
-      "Rating",
-      seasonRows,
-    );
-    await rankBaseStatRows(splits, "PlayerSplitStatLine", "Rating", seasonRows);
-    await rankBaseStatRows(totals, "PlayerTotalStatLine", "Rating", seasonRows);
-    await rankBaseStatRows(
-      careerSplits,
-      "PlayerCareerSplitStatLine",
-      "Rating",
-      seasonRows,
-    );
-    await rankBaseStatRows(
-      careerTotals,
-      "PlayerCareerTotalStatLine",
-      "Rating",
-      seasonRows,
-    );
-    await rankBaseStatRows(teamDays, "TeamDayStatLine", "Rating", seasonRows);
-    await rankBaseStatRows(teamWeeks, "TeamWeekStatLine", "Rating", seasonRows);
-    await rankBaseStatRows(
-      teamSeasons,
-      "TeamSeasonStatLine",
-      "Rating",
-      seasonRows,
-    );
-  }
 
   return {
     playerDays,

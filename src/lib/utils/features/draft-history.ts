@@ -126,10 +126,9 @@ export function buildDraftHistoryPicks(input: {
         round: pick.round,
         signing: pick.isSigning,
         salary: signingValue?.salary ?? null,
-        salaryExpectedRating: categoryImpact
-          ? null
-          : (signingValue?.expectedRating ?? null),
-        signingValue: categoryImpact ? null : (signingValue?.value ?? null),
+        // buildSigningValues already withholds incompatible rating units.
+        salaryExpectedRating: signingValue?.expectedRating ?? null,
+        signingValue: signingValue?.value ?? null,
         pickRating:
           pick.isSigning || !pick.playerId
             ? null

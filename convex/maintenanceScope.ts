@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
 import { invalidateDay } from "./lib/activityDays";
 import { requireServerSecret } from "./lib/auth";
-import { ratingSeasonYear } from "./lib/ratingSeasonYear";
+import { ratingSeason } from "./lib/ratingSeasonYear";
 import {
   gshlPerformanceRating,
   MARKET_RATING_VERSION,
@@ -372,7 +372,7 @@ export const upsertAggregateRows = mutationGeneric({
     const now = Date.now();
     let updated = 0;
     let inserted = 0;
-    const yearFor = ratingSeasonYear(ctx.db);
+    const seasonFor = ratingSeason(ctx.db);
     for (const rawRow of args.rows) {
       const doc = normalizeAggregateDoc(args.table, rawRow);
       if (
@@ -384,7 +384,7 @@ export const upsertAggregateRows = mutationGeneric({
         doc.performanceRating = gshlPerformanceRating(
           doc,
           args.table,
-          await yearFor(doc),
+          await seasonFor(doc),
         );
       }
       try {

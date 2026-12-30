@@ -71,7 +71,7 @@ void test("category contribution keeps signed totals and suppresses incompatible
       ratingVersion: "gshl-category-impact-v3-retrospective",
     })),
     signingValues: new Map([
-      ["5", { salary: 4_000_000, expectedRating: 70, value: 55 }],
+      ["5", { salary: 4_000_000, expectedRating: null, value: null }],
     ]),
   });
   for (const row of result.filter((row) => row.ratingVersion)) {
