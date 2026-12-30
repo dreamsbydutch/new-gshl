@@ -13,6 +13,102 @@ export function edition(competition: Competition, year: number) {
   return year + " Olympics";
 }
 
+// IIHF Guide & Record Book, All Medallists Year-by-Year, World Junior Championship.
+// https://content-delivery-api.iihf.com/media/upzdr0kh/2027-iihf-gr-5-nov.pdf
+// Before 1996 the archive lacks a full medal round. Use its historical team aliases.
+const juniorPodiums: Record<number, readonly [string, string, string]> = {
+  1977: ["Russia", "Canada", "Czechia"],
+  1978: ["Russia", "Sweden", "Canada"],
+  1979: ["Russia", "Czechia", "Sweden"],
+  1980: ["Russia", "Finland", "Sweden"],
+  1981: ["Sweden", "Finland", "Russia"],
+  1982: ["Canada", "Czechia", "Finland"],
+  1983: ["Russia", "Czechia", "Canada"],
+  1984: ["Russia", "Finland", "Czechia"],
+  1985: ["Canada", "Czechia", "Russia"],
+  1986: ["Russia", "Canada", "USA"],
+  1987: ["Finland", "Czechia", "Sweden"],
+  1988: ["Canada", "Russia", "Finland"],
+  1989: ["Russia", "Sweden", "Czechia"],
+  1990: ["Canada", "Russia", "Czechia"],
+  1991: ["Canada", "Russia", "Czechia"],
+  1992: ["Russia", "Sweden", "USA"],
+  1993: ["Canada", "Sweden", "Czechia"],
+  1994: ["Canada", "Sweden", "Russia"],
+  1995: ["Canada", "Russia", "Sweden"],
+};
+
+export function medalTable(
+  competition: Competition,
+  games: readonly InternationalGame[],
+) {
+  const byYear = new Map<number, InternationalGame[]>();
+  for (const game of games) {
+    const group = byYear.get(game.year) ?? [];
+    group.push(game);
+    byYear.set(game.year, group);
+  }
+  const rows = new Map<
+    string,
+    { team: string; gold: number[]; silver: number[]; bronze: number[] }
+  >();
+  function award(
+    year: number,
+    team: string,
+    medal: "gold" | "silver" | "bronze",
+  ) {
+    if (!rows.has(team))
+      rows.set(team, { team, gold: [], silver: [], bronze: [] });
+    const row = rows.get(team)!;
+    row[medal].push(year);
+    rows.set(team, row);
+  }
+  for (const [year, group] of [...byYear].sort(([a], [b]) => b - a)) {
+    const podium =
+      competition === "world-juniors" ? juniorPodiums[year] : undefined;
+    if (podium) {
+      award(year, podium[0], "gold");
+      award(year, podium[1], "silver");
+      award(year, podium[2], "bronze");
+      continue;
+    }
+    const wins = new Map<string, number>();
+    for (const game of group) {
+      if (game.phase !== "gold") continue;
+      for (const side of [game.teamA, game.teamB]) {
+        wins.set(
+          side.team,
+          (wins.get(side.team) ?? 0) + Number(side.result === "W"),
+        );
+      }
+    }
+    const [first, second] = [...wins].sort((a, b) => b[1] - a[1]);
+    const series =
+      competition === "best-on-best" &&
+      [1976, 1984, 1987, 1991, 1996, 2016].includes(year);
+    if (
+      first &&
+      second &&
+      first[1] > second[1] &&
+      first[1] >= (series ? 2 : 1)
+    ) {
+      award(year, first[0], "gold");
+      award(year, second[0], "silver");
+    }
+    const bronze = group.find((g) => g.phase === "bronze");
+    const winner =
+      bronze && [bronze.teamA, bronze.teamB].find((s) => s.result === "W");
+    if (winner) award(year, winner.team, "bronze");
+  }
+  return [...rows.values()].sort(
+    (a, b) =>
+      b.gold.length - a.gold.length ||
+      b.silver.length - a.silver.length ||
+      b.bronze.length - a.bronze.length ||
+      a.team.localeCompare(b.team),
+  );
+}
+
 export function phaseName(phase: string) {
   const labels: Record<string, string> = {
     "1st rd": "First round",

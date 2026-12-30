@@ -1,7 +1,11 @@
 "use client";
 import { useAppSearchParams, useAppRouter } from "../main/useNextNavigation";
 import { useInternationalGames } from "../main/useInternationalGames";
-import { filterGames, teamRecords } from "@gshl-utils/features/international";
+import {
+  filterGames,
+  medalTable,
+  teamRecords,
+} from "@gshl-utils/features/international";
 
 const sorts = ["points", "wins", "winPct", "diff", "gf", "gp"] as const;
 export function useInternationalHockey() {
@@ -13,6 +17,7 @@ export function useInternationalHockey() {
       : "best-on-best";
   const { games, signedOut } = useInternationalGames(competition);
   const archive = games ?? [];
+  const showMedals = searchParams.get("view") === "medals";
   const years = [...new Set(archive.map((g) => String(g.year)))];
   const teams = [
     ...new Set(archive.flatMap((g) => [g.teamA.team, g.teamB.team])),
@@ -57,6 +62,8 @@ export function useInternationalHockey() {
   }
   return {
     competition,
+    showMedals,
+    medals: showMedals ? medalTable(competition, archive) : [],
     years,
     teams,
     phases,

@@ -1,5 +1,6 @@
 "use client";
 import { Globe2 } from "lucide-react";
+import { Fragment, useState } from "react";
 import { useInternationalHockey } from "@gshl-hooks/features/useInternationalHockey";
 import { edition, phaseName } from "@gshl-utils/features/international";
 import type {
@@ -149,6 +150,127 @@ function Score({ game: g }: { game: InternationalGame }) {
   );
 }
 
+function MedalTable({
+  medals,
+  competition,
+}: Pick<ReturnType<typeof useInternationalHockey>, "medals" | "competition">) {
+  const [expanded, setExpanded] = useState("");
+  const juniors = competition === "world-juniors";
+  return (
+    <section className={card}>
+      <div className="p-4 sm:p-6">
+        <h2 className="text-xl font-bold">
+          {juniors ? "World Juniors" : "Best-on-Best"} · All-time medals
+        </h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Ranked by gold, then silver, then bronze. Select a team to see its
+          medal years.
+        </p>
+      </div>
+      {!medals.length ? (
+        <p className="p-4">No medal results yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-center text-xs tabular-nums sm:text-sm">
+            <caption className="sr-only">All-time medals by team</caption>
+            <thead className="bg-slate-100 text-slate-700">
+              <tr>
+                <th className="pl-3 text-left sm:pl-6" scope="col">
+                  Team
+                </th>
+                <th
+                  className="bg-amber-100 px-1 py-3 text-amber-950"
+                  scope="col"
+                >
+                  Gold
+                </th>
+                <th className="bg-slate-200 px-1 text-slate-900" scope="col">
+                  Silver
+                </th>
+                <th className="bg-orange-100 px-1 text-orange-950" scope="col">
+                  Bronze
+                </th>
+                <th className="px-2" scope="col">
+                  Total
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {medals.map((r) => (
+                <Fragment key={r.team}>
+                  <tr className="border-t border-slate-100">
+                    <th scope="row" className="pl-3 text-left sm:pl-6">
+                      <button
+                        aria-expanded={expanded === r.team}
+                        className="min-h-11 text-left font-semibold text-sky-800 hover:underline"
+                        onClick={() =>
+                          setExpanded(expanded === r.team ? "" : r.team)
+                        }
+                      >
+                        <span aria-hidden="true">
+                          {expanded === r.team ? "−" : "+"}{" "}
+                        </span>
+                        {r.team}
+                      </button>
+                    </th>
+                    <td className="bg-amber-50">{r.gold.length}</td>
+                    <td className="bg-slate-50">{r.silver.length}</td>
+                    <td className="bg-orange-50">{r.bronze.length}</td>
+                    <td className="font-bold">
+                      {r.gold.length + r.silver.length + r.bronze.length}
+                    </td>
+                  </tr>
+                  {expanded === r.team && (
+                    <tr>
+                      <td
+                        colSpan={5}
+                        className="bg-slate-50 px-4 py-3 text-left leading-6"
+                      >
+                        {(["gold", "silver", "bronze"] as const).map(
+                          (color) =>
+                            r[color].length > 0 && (
+                              <p key={color}>
+                                <strong className="mr-2 capitalize">
+                                  {color}
+                                </strong>
+                                {r[color].join(", ")}
+                              </p>
+                            ),
+                        )}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="space-y-1 border-t p-4 text-xs leading-5 text-slate-600">
+        <p>
+          {juniors ? (
+            <>
+              The 1977–1995 podiums come from the{" "}
+              <a
+                className="underline"
+                href="https://content-delivery-api.iihf.com/media/upzdr0kh/2027-iihf-gr-5-nov.pdf"
+              >
+                IIHF record book
+              </a>
+              . Later medals come from the final and bronze games.
+            </>
+          ) : (
+            "Champions and runners-up count as gold and silver, once per tournament. Bronze requires a third-place game. Summit Series results are excluded."
+          )}
+        </p>
+        <p>
+          Russia includes Soviet results. Czechia includes Czechoslovak results.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 export function InternationalHockey() {
   const m = useInternationalHockey();
   const { change, competition } = m;
@@ -181,12 +303,30 @@ export function InternationalHockey() {
           ))}
         </div>
       </header>
+      <div className="flex gap-2 border-b border-slate-200">
+        {["Games", "All-time medals"].map((label, i) => (
+          <button
+            key={label}
+            className="min-h-11 border-b-2 border-transparent px-3 text-sm font-semibold text-slate-600 aria-pressed:border-sky-700 aria-pressed:text-sky-800"
+            aria-pressed={m.showMedals === (i === 1)}
+            onClick={() => change("view", i === 1 ? "medals" : "")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       {m.signedOut ? (
         <p role="alert">Sign in again to access the archive.</p>
       ) : m.loading ? (
         <p role="status">Loading games…</p>
       ) : !m.years.length ? (
         <p>No games have been added yet.</p>
+      ) : m.showMedals ? (
+        <MedalTable
+          key={competition}
+          competition={competition}
+          medals={m.medals}
+        />
       ) : (
         <>
           <section
