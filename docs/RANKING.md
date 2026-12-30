@@ -259,7 +259,8 @@ an expected win and expects [summed weekly contributions](RATINGS-VALIDATION.md#
 Rebuilds do not publish it. Both versions use the same signed units, so careers
 can add them together.
 
-NHL season grades for 2013, 2020 and 2021 use weekly rates from the shortened
+NHL season grades use the `nhl` position curves from the same reference file.
+Grades for 2013, 2020 and 2021 use weekly rates from the shortened
 schedule (48, 70 and 56 of 82 games) and then report 26-week-equivalent impact.
 Reducing the week count alone would shrink the season total with it. A season in
 progress keeps the full 26 weeks: its grade is the value earned so far, labeled

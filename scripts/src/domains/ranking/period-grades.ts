@@ -76,3 +76,8 @@ export function createPeriodGrader(seasons: Stats[], weeks: Stats[]) {
   }
   return { grade, careers };
 }
+
+/** NHL seasons share the position curves and are never ranked against each other. */
+export function positionalNhlRating(row: Stats, year: number) {
+  return periodGrade(periodScorer(year)(row, "nhl"), "nhl") ?? 0;
+}

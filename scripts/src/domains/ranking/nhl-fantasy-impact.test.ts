@@ -220,15 +220,16 @@ test("published NHL season path replays the reviewed complete-season scores", as
   });
   assert.deepEqual(
     scored.map((x) => x.seasonRating),
-    [90.44, 57.67],
+    [96.28, 73.04],
   );
   assert.ok(!("seasonRating" in rows[0]));
 });
 
 test("GSHL follows the season category mask while NHL always uses modern scoring", async () => {
-  const { marketForYear, periodValue, nhlSeasonRating } = await import(
+  const { marketForYear, periodValue } = await import(
     "../../runtime/fantasy-market"
   );
+  const { positionalNhlRating } = await import("./period-grades");
   const early = marketForYear(2015, [
     "G",
     "A",
@@ -287,11 +288,12 @@ test("GSHL follows the season category mask while NHL always uses modern scoring
     BLK: 40,
   };
   assert.equal(
-    nhlSeasonRating(row, 2015),
-    nhlSeasonRating({ ...row, PM: 40, PIM: 150 }, 2015),
+    positionalNhlRating(row, 2015),
+    positionalNhlRating({ ...row, PM: 40, PIM: 150 }, 2015),
   );
   assert.ok(
-    nhlSeasonRating(row, 2015) > nhlSeasonRating({ ...row, P: 0 }, 2015),
+    positionalNhlRating(row, 2015) >
+      positionalNhlRating({ ...row, P: 0 }, 2015),
   );
 });
 
@@ -445,6 +447,7 @@ test("scheduled writes refresh player display fields alongside market contributi
 test("NHL grades require a known season year and valid goalie win probability", async () => {
   const { rankRowsWithRankingEngine } = await import("./ranking-engine");
   const { nhlSeasonRating } = await import("../../runtime/fantasy-market");
+  const { positionalNhlRating } = await import("./period-grades");
   const row = { ...goalie, seasonId: "s" };
   const score = (season: { _id: string; id?: string; year?: number }) =>
     rankRowsWithRankingEngine([row], {
@@ -454,7 +457,12 @@ test("NHL grades require a known season year and valid goalie win probability", 
     });
   await assert.rejects(score({ _id: "s" }), /Unknown NHL rating season/);
   const [rated] = await score({ _id: "s", id: "legacy", year: 2015 });
-  assert.equal(rated!.seasonRating, nhlSeasonRating(row, 2015));
+  assert.equal(rated!.seasonRating, positionalNhlRating(row, 2015));
+  for (const W of [row.GP + 1, 1.5])
+    assert.throws(
+      () => positionalNhlRating({ ...row, W }, 2026),
+      /Wins exceed|Invalid W/,
+    );
   for (const W of [row.GP + 1, 1.5])
     assert.throws(() => nhlSeasonRating({ ...row, W }, 2026), /goalie wins/);
 });
@@ -506,6 +514,94 @@ test("modern season impact matches NHL grades before GSHL calendar adjustments",
       );
     }
   }
+});
+
+test("position grades score shortened NHL seasons over the weeks played", async () => {
+  const { marketForYear, periodValue } = await import(
+    "../../runtime/fantasy-market"
+  );
+  const { nhlSeasonWeeks, policy } = await import(
+    "../../runtime/nhl-fantasy-impact"
+  );
+  const { periodGrade, periodScorer } = await import(
+    "../../runtime/player-period-grade"
+  );
+  const { positionalNhlRating } = await import("./period-grades");
+  const market = marketForYear(2025);
+  const cut = (line: Record<string, number>, share: number) =>
+    Object.fromEntries(Object.entries(line).map(([k, v]) => [k, v * share]));
+  const pace = {
+    F: { GP: 82, G: 35, A: 45, P: 80, PPP: 25, SOG: 260, HIT: 60, BLK: 40 },
+    D: { GP: 82, G: 15, A: 45, P: 60, PPP: 20, SOG: 190, HIT: 80, BLK: 130 },
+    G: { GP: 60, W: 36, TOI: 3540, SA: 1740, SV: 1595, GA: 145 },
+  };
+  for (const [position, stats] of Object.entries(pace))
+    for (const year of [2013, 2020, 2021]) {
+      const weeks = nhlSeasonWeeks(year);
+      const share = weeks / policy.weeks;
+      const score = (
+        line: Record<string, number>,
+        from = market,
+        over?: number,
+      ) =>
+        100 *
+        periodValue(
+          line,
+          position === "F" ? line.GP! : 0,
+          position === "D" ? line.GP! : 0,
+          position === "G" ? line.GP! : 0,
+          from,
+          "season",
+          over,
+        );
+      const { G } = market.model;
+      const scaled = {
+        ...market,
+        model: {
+          ...market.model,
+          G: {
+            ...G,
+            GP: G.GP * share,
+            W: G.W * share,
+            TOI: G.TOI * share,
+            SA: G.SA * share,
+            SV: G.SV * share,
+            GA: G.GA * share,
+          },
+        },
+      };
+      const full = score(stats);
+      const short = cut(stats, share);
+      // Scaling a goalie line can break exact ties in the simulation.
+      assert.ok(Math.abs(score(short, scaled, weeks) - full) < 0.2);
+      assert.ok(score(short) < full - 2, `${position} ${year}`);
+    }
+  // Production grades use the same weeks. Full schedules are unchanged.
+  const forward = { ...pace.F, posGroup: "F", GP: 50 };
+  const raw = (year: number, weeks?: number) =>
+    100 *
+    periodValue(
+      forward as never,
+      50,
+      0,
+      0,
+      marketForYear(year),
+      "season",
+      weeks,
+    );
+  assert.equal(
+    positionalNhlRating(forward, 2021),
+    periodGrade(
+      { position: "F", impact: raw(2021, nhlSeasonWeeks(2021)) },
+      "nhl",
+    ),
+  );
+  assert.equal(periodScorer(2026)(forward, "nhl")!.impact, raw(2026));
+  // The simulated goalie cannot appear more than four times a week.
+  assert.throws(
+    () => positionalNhlRating({ ...goalie, GP: 72 }, 2021),
+    /NHL workload/,
+  );
 });
 
 test("shortened NHL seasons keep the full-season scale at equal pace", async () => {

@@ -1,4 +1,4 @@
-import { nhlSeasonRating } from "../../runtime/fantasy-market";
+import { positionalNhlRating } from "./period-grades";
 import fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -291,7 +291,7 @@ export async function rankRowsWithRankingEngine(
     for (const r of result) {
       const year = years.get(String(r.seasonId));
       if (!year) throw Error("Unknown NHL rating season");
-      r.seasonRating = nhlSeasonRating(r, year);
+      r.seasonRating = positionalNhlRating(r, year);
     }
     return result;
   }
