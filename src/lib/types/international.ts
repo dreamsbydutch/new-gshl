@@ -7,6 +7,7 @@ export interface InternationalSide {
 }
 export interface InternationalGame {
   id: string;
+  sourceRow?: number;
   year: number;
   phase: string;
   teamA: InternationalSide;

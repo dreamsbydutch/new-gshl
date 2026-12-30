@@ -35,11 +35,24 @@ export async function GET() {
     "best-on-best": [],
     "world-juniors": [],
   };
-  for (const { competition, id, year, phase, teamA, teamB, ot, note } of [
-    ...games,
-  ].sort((a, b) => b.year - a.year || b.sourceRow - a.sourceRow)) {
+  for (const {
+    competition,
+    id,
+    sourceRow,
+    year,
+    phase,
+    teamA,
+    teamB,
+    ot,
+    note,
+  } of [...games].sort(
+    (a, b) => b.year - a.year || b.sourceRow - a.sourceRow,
+  )) {
     archive[competition].push({
       id,
+      ...(competition === "world-juniors" && year === 2027
+        ? { sourceRow }
+        : {}),
       year,
       phase,
       teamA,
