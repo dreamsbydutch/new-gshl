@@ -20,6 +20,243 @@ const selectStyle =
   "mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm font-medium text-slate-950";
 const card =
   "min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm";
+const groupColors = {
+  "Big Six": "bg-orange-50",
+  Cinderellas: "bg-emerald-50",
+  "Division 2": "bg-pink-50",
+  "Combined teams": "bg-indigo-50",
+};
+const finishes = [
+  "Champion",
+  "Runner-up",
+  "Third",
+  "Fourth",
+  "Semifinal exits",
+  "Quarterfinal exits",
+  "First round exits",
+  "Other teams",
+];
+function ArchiveTables({
+  model: m,
+}: {
+  model: ReturnType<typeof useInternationalHockey>;
+}) {
+  const { grid, focus } = m;
+  const title = grid
+    ? m.view === "groups"
+      ? "All-time records by opponent group"
+      : "All-time records by round"
+    : "Tournament history";
+  return (
+    <section className={card}>
+      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+        <div className="max-w-2xl">
+          <h2 className="text-lg font-bold text-slate-950">{title}</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            {grid ? (
+              <>
+                The first block shows {focus}’s record against each row. All
+                other columns show the row team’s results. Group totals count
+                each team’s games.
+              </>
+            ) : (
+              <>
+                Select a year to see its games. Numbers in parentheses show
+                series wins. Teams without a recorded finish or knockout exit
+                appear under Other teams.
+              </>
+            )}
+          </p>
+        </div>
+        <label className="text-xs font-semibold text-slate-600">
+          {grid ? "Compare against" : "Highlight team"}
+          <select
+            className={selectStyle}
+            value={focus}
+            onChange={(e) => m.change("focus", e.target.value)}
+          >
+            {m.teams.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div
+        role="region"
+        aria-label={title}
+        tabIndex={0}
+        className="max-h-[70vh] overflow-auto focus-visible:outline-sky-600"
+      >
+        <table className="w-full border-separate border-spacing-0 whitespace-nowrap text-center text-xs tabular-nums text-slate-800">
+          <caption className="sr-only">{title}</caption>
+          {grid ? (
+            <>
+              <thead className="sticky top-0 z-20 bg-slate-900 text-white">
+                <tr>
+                  <th
+                    scope="col"
+                    rowSpan={2}
+                    className="sticky left-0 z-10 bg-slate-900 px-3 text-left"
+                  >
+                    Team
+                  </th>
+                  {grid.sections.map((s) => (
+                    <th
+                      key={s.key}
+                      scope="colgroup"
+                      colSpan={s.fields.length}
+                      className={
+                        "border-l border-white/20 px-2 py-2 " +
+                        (s.key === "vs" ? "bg-sky-800" : "")
+                      }
+                    >
+                      {s.title}
+                    </th>
+                  ))}
+                </tr>
+                <tr className="bg-slate-700">
+                  {grid.sections.map((s) => (
+                    <Fragment key={s.key}>
+                      {s.fields.map((field) => (
+                        <th
+                          key={field}
+                          scope="col"
+                          className={
+                            "px-2 py-1.5 " +
+                            (field === "W" ? "border-l border-white/20" : "")
+                          }
+                        >
+                          {field}
+                        </th>
+                      ))}
+                    </Fragment>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {grid.rows.map((r) => (
+                  <tr
+                    key={r.team}
+                    className={
+                      groupColors[r.group] +
+                      (r.summary ? " font-bold" : "") +
+                      " hover:brightness-95"
+                    }
+                  >
+                    <th
+                      scope="row"
+                      className={
+                        "sticky left-0 z-10 border-b border-slate-200 px-3 py-2 text-left " +
+                        groupColors[r.group] +
+                        (r.team === focus ? " text-rose-800" : "")
+                      }
+                    >
+                      {r.team}
+                      <span className="block text-[10px] font-medium text-slate-600 sm:ml-2 sm:inline">
+                        {r.summary ? "Total" : r.group}
+                      </span>
+                    </th>
+                    {r.cells.map((values, i) => (
+                      <Fragment key={grid.sections[i]!.key}>
+                        {values.map((value, j) => (
+                          <td
+                            key={grid.sections[i]!.fields[j]}
+                            className={
+                              "border-b border-slate-200 px-2 " +
+                              (j === 0 ? "border-l border-l-slate-300" : "") +
+                              (value === null ? "text-slate-400" : "")
+                            }
+                          >
+                            {value ?? "–"}
+                          </td>
+                        ))}
+                      </Fragment>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </>
+          ) : (
+            <>
+              <thead className="sticky top-0 z-20 bg-slate-900 text-white">
+                <tr>
+                  {["Year", "Tournament", "Teams", ...finishes].map((label) => (
+                    <th
+                      key={label}
+                      scope="col"
+                      className={
+                        "px-3 py-3 " +
+                        (label === "Year" ? "sticky left-0 bg-slate-900" : "")
+                      }
+                    >
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {m.history.map((row) => (
+                  <tr
+                    key={row.year}
+                    className="even:bg-slate-50 hover:bg-sky-50"
+                  >
+                    <th
+                      scope="row"
+                      className="sticky left-0 border-b border-slate-200 bg-white"
+                    >
+                      <button
+                        className="min-h-11 px-3 font-bold text-sky-800 underline underline-offset-2"
+                        onClick={() => m.change("edition", String(row.year))}
+                      >
+                        {row.year}
+                      </button>
+                    </th>
+                    <td className="border-b border-slate-200 px-3 text-left">
+                      {row.title}
+                    </td>
+                    <td className="border-b border-slate-200">{row.count}</td>
+                    {row.cells.map((teams, i) => (
+                      <td
+                        key={finishes[i]}
+                        className={
+                          "border-b border-l border-slate-200 px-2 py-2 " +
+                          (i === 0 ? "bg-amber-50 font-bold" : "")
+                        }
+                      >
+                        <div className="mx-auto flex w-max max-w-64 flex-wrap justify-center gap-1">
+                          {teams.length
+                            ? teams.map((t) => (
+                                <span
+                                  key={t.team}
+                                  className={
+                                    t.team === focus
+                                      ? "rounded bg-rose-100 px-1 font-bold text-rose-900"
+                                      : "px-1"
+                                  }
+                                >
+                                  {t.label}
+                                </span>
+                              ))
+                            : "–"}
+                        </div>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </>
+          )}
+        </table>
+      </div>
+      {grid && (
+        <p className="p-3 text-xs text-slate-600">
+          W / L / T = wins, losses and ties · Pts = archive points · GF / GA =
+          goals for and against · – = no games
+        </p>
+      )}
+    </section>
+  );
+}
 function Records({
   records,
   select,
@@ -303,13 +540,13 @@ export function InternationalHockey() {
           ))}
         </div>
       </header>
-      <div className="flex gap-2 border-b border-slate-200">
-        {["Games", "All-time medals"].map((label, i) => (
+      <div className="flex flex-wrap gap-x-2 border-b border-slate-200">
+        {m.views.map(([key, label]) => (
           <button
             key={label}
             className="min-h-11 border-b-2 border-transparent px-3 text-sm font-semibold text-slate-600 aria-pressed:border-sky-700 aria-pressed:text-sky-800"
-            aria-pressed={m.showMedals === (i === 1)}
-            onClick={() => change("view", i === 1 ? "medals" : "")}
+            aria-pressed={m.view === key}
+            onClick={() => change("view", key)}
           >
             {label}
           </button>
@@ -321,7 +558,9 @@ export function InternationalHockey() {
         <p role="status">Loading games…</p>
       ) : !m.years.length ? (
         <p>No games have been added yet.</p>
-      ) : m.showMedals ? (
+      ) : m.grid || m.view === "history" ? (
+        <ArchiveTables key={competition + m.view} model={m} />
+      ) : m.view === "medals" ? (
         <MedalTable
           key={competition}
           competition={competition}

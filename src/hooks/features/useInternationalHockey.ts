@@ -4,10 +4,19 @@ import { useInternationalGames } from "../main/useInternationalGames";
 import {
   filterGames,
   medalTable,
+  recordGrid,
+  tournamentHistory,
   teamRecords,
 } from "@gshl-utils/features/international";
 
 const sorts = ["points", "wins", "winPct", "diff", "gf", "gp"] as const;
+const views = [
+  ["games", "Games"],
+  ["rounds", "By round"],
+  ["groups", "Opponent groups"],
+  ["history", "History"],
+  ["medals", "All-time medals"],
+] as const;
 export function useInternationalHockey() {
   const { searchParams } = useAppSearchParams();
   const { replaceInPlace } = useAppRouter();
@@ -17,7 +26,8 @@ export function useInternationalHockey() {
       : "best-on-best";
   const { games, signedOut } = useInternationalGames(competition);
   const archive = games ?? [];
-  const showMedals = searchParams.get("view") === "medals";
+  const view =
+    views.find(([key]) => key === searchParams.get("view"))?.[0] ?? "games";
   const years = [...new Set(archive.map((g) => String(g.year)))];
   const teams = [
     ...new Set(archive.flatMap((g) => [g.teamA.team, g.teamB.team])),
@@ -27,6 +37,7 @@ export function useInternationalHockey() {
     const value = searchParams.get(key);
     return value && options.includes(value) ? value : "";
   }
+  const focus = chosen("focus", teams) || "Canada";
   const year = searchParams.has("year")
     ? chosen("year", years)
     : (years[0] ?? "");
@@ -47,6 +58,11 @@ export function useInternationalHockey() {
   );
   function change(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
+    if (key === "edition") {
+      params.delete("view");
+      key = "year";
+      for (const k of ["team", "opponent", "phase"]) params.delete(k);
+    }
     if (key === "competition" || key === "reset") {
       for (const k of ["year", "team", "opponent", "phase", "sort"])
         params.delete(k);
@@ -62,8 +78,15 @@ export function useInternationalHockey() {
   }
   return {
     competition,
-    showMedals,
-    medals: showMedals ? medalTable(competition, archive) : [],
+    view,
+    views,
+    focus,
+    grid:
+      view === "rounds" || view === "groups"
+        ? recordGrid(archive, focus, view === "groups")
+        : null,
+    history: view === "history" ? tournamentHistory(competition, archive) : [],
+    medals: view === "medals" ? medalTable(competition, archive) : [],
     years,
     teams,
     phases,
