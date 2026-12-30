@@ -7,6 +7,7 @@ import {
   goalieImpact,
   goalieRules,
   evaluate,
+  nhlSeasonWeeks,
   policy,
   rating,
   skaterImpact,
@@ -102,11 +103,12 @@ export function nhlSeasonRating(row: DatabaseRecord, year: number) {
   const GP = Number(row.GP ?? 0);
   if (GP === 0) return 0;
   const posGroup = String(row.posGroup);
+  const weeks = nhlSeasonWeeks(year);
   if (
     !["F", "D", "G"].includes(posGroup) ||
     !Number.isSafeInteger(GP) ||
     GP < 0 ||
-    GP > 104
+    GP > weeks * 4
   )
     throw Error("Invalid NHL rating scope");
   const fields = posGroup === "G" ? ["W", "TOI", "SA", "SV", "GA"] : skaterKeys;
@@ -129,7 +131,7 @@ export function nhlSeasonRating(row: DatabaseRecord, year: number) {
   } as Line;
   const { model, sample } = marketForYear(year);
   return rating(
-    value(evaluate(player, model, sample), model.leverage),
+    value(evaluate(player, model, sample, true, weeks), model.leverage),
     seasonAnchor,
   );
 }

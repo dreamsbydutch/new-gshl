@@ -482,3 +482,53 @@ test("modern season impact matches NHL grades before GSHL calendar adjustments",
     }
   }
 });
+
+test("shortened NHL seasons keep the full-season scale at equal pace", async () => {
+  const { marketForYear, nhlSeasonRating, seasonAnchor } = await import(
+    "../../runtime/fantasy-market"
+  );
+  const { evaluate, nhlSeasonWeeks, policy, value } = await import(
+    "../../runtime/nhl-fantasy-impact"
+  );
+  const { model, sample } = marketForYear(2025);
+  const pace = {
+    F: { GP: 82, G: 35, A: 45, P: 80, PPP: 25, SOG: 260, HIT: 60, BLK: 40 },
+    D: { GP: 82, G: 15, A: 45, P: 60, PPP: 20, SOG: 190, HIT: 80, BLK: 130 },
+    G: { GP: 60, W: 36, TOI: 3540, SA: 1740, SV: 1595, GA: 145 },
+  };
+  for (const [posGroup, stats] of Object.entries(pace))
+    for (const year of [2013, 2020, 2021]) {
+      const share = nhlSeasonWeeks(year) / policy.weeks;
+      const cut = (line: Record<string, number>) =>
+        Object.fromEntries(
+          Object.entries(line).map(([k, v]) => [k, v * share]),
+        );
+      const score = (line: object, G: object, weeks?: number) =>
+        rating(
+          value(
+            evaluate(
+              { ...line, posGroup, playerId: "p" } as Parameters<
+                typeof evaluate
+              >[0],
+              { ...model, G: { ...model.G, ...G } },
+              sample,
+              true,
+              weeks,
+            ),
+            model.leverage,
+          ),
+          seasonAnchor,
+        );
+      const { playerId: _id, posGroup: _pos, ...reference } = model.G;
+      const full = score(stats, {});
+      const short = cut(stats);
+      const equivalent = score(short, cut(reference), nhlSeasonWeeks(year));
+      assert.ok(Math.abs(equivalent - full) < 0.011, `${posGroup} ${year}`);
+      assert.ok(score(short, {}) < full - 2);
+    }
+  // The simulated goalie cannot appear more than four times a week.
+  assert.throws(
+    () => nhlSeasonRating({ ...goalie, GP: 72 }, 2021),
+    /rating scope/,
+  );
+});
