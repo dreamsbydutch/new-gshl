@@ -320,6 +320,12 @@ function list(table: TableNames) {
         return result.map((row) => pickDefinedFields(row, PLAYER_NHL_FIELDS));
       if (table === "matchups")
         return result.map((row) => ({ ...row, ...matchupRatings(row) }));
+      if (period === "teamWeekStatLines")
+        return result.map((source) => {
+          const row = { ...source };
+          delete row.powerTalentDetails;
+          return projectGshlPerformanceRating(row, period);
+        });
       return isGshlRatingPeriod(period)
         ? result.map((row) => projectGshlPerformanceRating(row, period))
         : result;
@@ -352,6 +358,44 @@ export const playerNhlStats = list("playerNhlStatLines");
 export const teamDayStats = list("teamDayStatLines");
 export const teamWeekStats = list("teamWeekStatLines");
 export const teamSeasonStats = list("teamSeasonStatLines");
+
+export const ownerSeasonStandings = query({
+  args: {
+    teams: v.array(
+      v.object({ teamId: v.id("teams"), seasonId: v.id("seasons") }),
+    ),
+  },
+  handler: async (ctx, { teams }) => {
+    if (
+      teams.length > 40 ||
+      new Set(teams.map(({ teamId }) => teamId)).size !== teams.length
+    )
+      throw new ConvexError("Select up to 40 distinct season teams");
+    const standings = await Promise.all(
+      teams.map(({ teamId, seasonId }) =>
+        ctx.db
+          .query("teamSeasonStatLines")
+          .withIndex("by_seasonId_seasonType_gshlTeamId", (q) =>
+            q.eq("seasonId", seasonId).eq("seasonType", "RS").eq("gshlTeamId", teamId),
+          )
+          .order("desc")
+          .first(),
+      ),
+    );
+    return standings.filter((row) => row !== null).map((row) => ({
+      gshlTeamId: row.gshlTeamId,
+      teamW: row.teamW ?? null,
+      teamL: row.teamL ?? null,
+      teamT: row.teamT ?? null,
+      teamHW: row.teamHW ?? null,
+      teamHL: row.teamHL ?? null,
+      conferenceRk: row.conferenceRk ?? null,
+      overallRk: row.overallRk ?? null,
+      wildcardRk: row.wildcardRk ?? null,
+      powerRk: row.powerRk ?? null,
+    }));
+  },
+});
 
 export const ownerDraftHistory = query({
   args: {

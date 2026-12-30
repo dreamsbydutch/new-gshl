@@ -26,7 +26,6 @@ import type {
 } from "@gshl-types";
 
 import type { Id } from "../../../convex/_generated/dataModel";
-import { SeasonType } from "@gshl-utils";
 
 export function useSetArenaName(franchiseId: string) {
   const save = useMutation(api.frontend.setArenaName);
@@ -136,28 +135,38 @@ export function useTeamSeasonStats(options: UseTeamSeasonStatsOptions = {}) {
   return useTeamCollection(seasonStatsQuery, options, EMPTY_SEASON_STATS, true);
 }
 
-/** One indexed summary per season team. Empty input opens no subscriptions. */
+/** Standings use bounded subscriptions and an indexed row per season team. */
 export function useOwnerSeasonStats(
   teams: readonly Pick<GSHLTeam, "id" | "seasonId">[],
 ) {
-  const requests = useMemo<RequestForQueries>(
-    () =>
-      Object.fromEntries(
-        teams.map(({ id, seasonId }) => [
-          id,
-          {
-            query: seasonStatsQuery,
-            args: {
-              where: {
-                seasonId,
-                gshlTeamId: id,
-                seasonType: SeasonType.REGULAR_SEASON,
-              },
-            },
-          },
-        ]),
-      ),
-    [teams],
-  );
-  return useQueryRows<TeamSeasonStatLine>(requests);
+  const requests = useMemo<RequestForQueries>(() => {
+    const ids = [...new Map(teams.map((team) => [team.id, team])).values()];
+    const batches: RequestForQueries = {};
+    for (let offset = 0; offset < ids.length; offset += 40)
+      batches[String(offset)] = {
+        query: api.frontend.ownerSeasonStandings,
+        args: {
+          teams: ids.slice(offset, offset + 40).map(({ id, seasonId }) => ({
+            teamId: id as Id<"teams">,
+            seasonId: seasonId as Id<"seasons">,
+          })),
+        },
+      };
+    return batches;
+  }, [teams]);
+  return useQueryRows<
+    Pick<
+      TeamSeasonStatLine,
+      | "gshlTeamId"
+      | "teamW"
+      | "teamL"
+      | "teamT"
+      | "teamHW"
+      | "teamHL"
+      | "conferenceRk"
+      | "overallRk"
+      | "wildcardRk"
+      | "powerRk"
+    >
+  >(requests);
 }
