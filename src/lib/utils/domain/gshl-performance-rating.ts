@@ -2,6 +2,7 @@ import reference from "./gshl-performance-rating-reference.json";
 import teamDayReference from "./team-day-rating-reference.json";
 
 export const GSHL_PERFORMANCE_RATING_VERSION = reference.version;
+export const PLAYER_DAY_GRADE_VERSION = "gshl-day-v1";
 export type GshlRatingPeriod = keyof typeof reference.periods;
 export const MARKET_RATING_VERSION = "gshl-category-impact-v3-market-v1";
 // Frozen regular-season impact medians and interquartile ranges, with each
@@ -75,6 +76,8 @@ const marketAnchors: Record<
   teamSeasonStatLines: 650,
 };
 type RatingSource = {
+  performanceRating?: unknown;
+  performanceRatingVersion?: unknown;
   teamGrade?: unknown;
   seasonType?: unknown;
   posGroup?: unknown;
@@ -147,6 +150,15 @@ export function gshlPerformanceRating(
   period: GshlRatingPeriod,
   seasonYear?: number,
 ): number | null {
+  if (
+    period === "playerDayStatLines" &&
+    row.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION
+  ) {
+    const grade = numeric(row.performanceRating);
+    return grade !== null && grade >= 0 && grade <= 100 && numeric(row.GP) === 1
+      ? grade
+      : null;
+  }
   // Null explicitly excludes consolation-only seasons. Absent means legacy.
   if (
     (period === "teamWeekStatLines" || period === "teamSeasonStatLines") &&

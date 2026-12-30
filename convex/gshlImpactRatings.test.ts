@@ -505,6 +505,39 @@ void test("scheduled aggregates replace the generic grade using the season calen
     assert.equal(f.get("line")?.Rating, 25);
   }));
 
+void test("market-only publication preserves calibrated player days", async () =>
+  authenticated(async () => {
+    const table = "playerDayStatLines";
+    const f = fixture(table);
+    const expected = {
+      ...f.expected,
+      GP: 1,
+      performanceRatingVersion: "gshl-day-v1",
+      performanceRating: 1.1,
+    };
+    f.put(table, "line", expected);
+    await invokeMutation(applyMarketBatch, f.ctx, {
+      serverSecret: secret,
+      table,
+      apply: true,
+      rows: [
+        {
+          id: "line",
+          expected,
+          next: {
+            Rating: -3,
+            averageRating: -3,
+            ratingAppearances: 1,
+            ratingVersion: "gshl-category-impact-v3-market-v1",
+          },
+        },
+      ],
+    });
+    assert.equal(f.get("line")?.performanceRating, 1.1);
+    assert.equal(f.get("line")?.performanceRatingVersion, "gshl-day-v1");
+    assert.equal(f.get("line")?.performanceValue, -3);
+  }));
+
 void test("market publication uses the stored season type for the display grade", async () =>
   authenticated(async () => {
     for (const seasonType of ["RS", "PO"]) {
