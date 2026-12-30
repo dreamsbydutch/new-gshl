@@ -2,6 +2,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { scopePowerRolloverUpdates } from "./rollover-scope";
 
+test("catch-up skips already finalized weeks and their matchup ranks", () => {
+  const weeks = [
+    { id: "w1", weekNum: 1 },
+    { id: "w2", weekNum: 2, weeklyRefreshCompletedAt: 123 },
+    { id: "w3", weekNum: 3 },
+  ];
+  const games = weeks.map((w) => ({ id: "m" + w.weekNum, weekId: w.id }));
+  const scoped = scopePowerRolloverUpdates("w1", weeks, games, {
+    weekUpdates: weeks.map((w) => ({ weekId: w.id, powerRk: 1 })),
+    matchupUpdates: games.map((m) => ({ id: m.id, homeRank: 1 })),
+  });
+  assert.deepEqual(scoped.weekUpdates, [{ weekId: "w3", powerRk: 1 }]);
+  assert.deepEqual(scoped.matchupUpdates, [{ id: "m3", homeRank: 1 }]);
+});
+
 test("Week 4 rollover publishes Week 5 power without rewriting Weeks 1–4 entering ranks", () => {
   const weeks = [
     { id: "w2", weekNum: 2 },

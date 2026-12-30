@@ -5,6 +5,110 @@ import { matchupMerit, projectTeamPower } from "../ranking/team-rating-study";
 import { refreshStandingsCredit } from "../ranking/team-publication";
 import { scopePowerRolloverUpdates } from "./rollover-scope";
 
+function replayWeek(status: boolean | null | "bye", impact: number) {
+  const teams = ["a", "b", "c", "d"].map((id) => ({ id }));
+  const weeks = [1, 2].map((weekNum) => ({
+    id: "w" + weekNum,
+    weekNum,
+    weekType: "RS",
+    startDate: "2030-01-0" + weekNum,
+  }));
+  const teamWeeks = teams.map(({ id }, i) => ({
+    weekId: "w1",
+    gshlTeamId: id,
+    GS: 20,
+    teamGrade: 60,
+    teamWeeklyImpact: [impact, 0.4, 0.5, 0.6][i]!,
+    powerTalentModel: "weekly-roster-overall-v1",
+    powerTalentDetails: {
+      snapshotDate: "2030-01-01",
+      expectedCategoryPoints: 4,
+    },
+  }));
+  const match = { weekId: "w1", homeScore: 6, awayScore: 4 };
+  const matchups = [
+    { ...match, id: "cd", homeTeamId: "c", awayTeamId: "d", isComplete: true },
+    ...(status === "bye"
+      ? []
+      : [
+          {
+            ...match,
+            id: "ab",
+            homeTeamId: "a",
+            awayTeamId: "b",
+            isComplete: status,
+          },
+        ]),
+  ];
+  return ratePowerUpdates(
+    {
+      dryRun: true,
+      updatedWeekRows: 8,
+      updatedSeasonRows: 0,
+      updatedMatchupRows: matchups.length,
+      weekUpdates: weeks.flatMap((week) =>
+        teams.map(({ id }) => ({
+          weekId: week.id,
+          gshlTeamId: id,
+          powerTalentModel: "weekly-roster-overall-v1",
+          powerTalentDetails: {
+            snapshotDate: week.startDate,
+            expectedCategoryPoints: 8,
+            overallGrades: { p: [{ date: week.startDate, grade: 75 }] },
+          },
+        })),
+      ),
+      matchupUpdates: matchups.map(({ id }) => ({ id })),
+    },
+    {
+      season: {
+        categories: [
+          "G",
+          "A",
+          "P",
+          "PPP",
+          "SOG",
+          "HIT",
+          "BLK",
+          "W",
+          "GAA",
+          "SVP",
+        ],
+      },
+      teams,
+      weeks,
+      teamWeeks,
+      matchups,
+      projections: teams.map(({ id }) => ({
+        teamId: id,
+        rosterScore: 0,
+        ownerScore: 0,
+      })),
+    },
+  );
+}
+
+void test("bye and unfinished stat lines cannot move the next week's power cohort", () => {
+  for (const status of ["bye", false] as const) {
+    const replay = replayWeek(status, 0.9);
+    assert.deepEqual(replay, replayWeek(status, 0.1));
+    assert.equal(replay.weekUpdates![4]!.powerRating, 50);
+    assert.equal(replay.weekUpdates![7]!.powerStatEwma, 0.6);
+    if (status === false)
+      assert.equal(replay.matchupUpdates![1]!.ratingRealized, null);
+  }
+  assert.notDeepEqual(replayWeek(true, 0.9), replayWeek(true, 0.1));
+  assert.deepEqual(replayWeek(null, 0.9), replayWeek(true, 0.9));
+});
+
+void test("preserving the opening roster retains new dated grades for the next week", () => {
+  assert.deepEqual(replayWeek(true, 0.9).weekUpdates![0]!.powerTalentDetails, {
+    snapshotDate: "2030-01-01",
+    expectedCategoryPoints: 4,
+    overallGrades: { p: [{ date: "2030-01-01", grade: 75 }] },
+  });
+});
+
 void test("future power uses dated talent, prior form and the official result", () => {
   const teams = [{ id: "a" }, { id: "b" }],
     weeks = [1, 2].map((weekNum) => ({

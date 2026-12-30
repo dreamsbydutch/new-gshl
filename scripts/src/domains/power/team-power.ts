@@ -4,6 +4,16 @@ import { matchupMerit, projectTeamPower } from "../ranking/team-rating-study";
 import { impactDate, impactId } from "../ranking/uniform-impact";
 import type { PowerRankingEngineResult } from "./power-engine";
 
+// Match PowerRankingsAlgo's legacy score fallback. An explicit false means
+// the displayed scores are live, even when both teams have scored.
+function completed(game: Row) {
+  if (!game.homeTeamId || !game.awayTeamId) return false;
+  if (typeof game.isComplete === "boolean") return game.isComplete;
+  return [game.homeScore, game.awayScore].every(
+    (score) => score != null && score !== "",
+  );
+}
+
 /** Keep the runtime's eligible weeks and diagnostic Elo/GM ladder. Compute
  * every published forecast using only evidence available entering that week. */
 export function ratePowerUpdates(
@@ -33,6 +43,9 @@ export function ratePowerUpdates(
     const rows = teamWeeks.filter((t) => t.weekId === wid),
       updates = patches.filter((t) => t.weekId === wid);
     const fixtures = matchups.filter((t) => t.weekId === wid);
+    const played = new Set(
+      fixtures.filter(completed).flatMap((m) => [m.homeTeamId, m.awayTeamId]),
+    );
     const selected = games.filter((g) =>
       fixtures.some((m) => impactId(m) === g.id),
     );
@@ -57,12 +70,20 @@ export function ratePowerUpdates(
               !fresh?.snapshotDate ||
               String(fresh.snapshotDate) <= String(saved.snapshotDate));
           if (update && useSaved && stored) {
+            // The roster is frozen, but the runtime also carries forward the
+            // league's dated NHL observations for the next opening lineup.
+            const grades =
+              update.powerTalentModel === stored.powerTalentModel
+                ? fresh?.overallGrades
+                : undefined;
             for (const field of [
               "powerTalentDetails",
               "powerTalentModel",
               "powerTalent",
             ])
               update[field] = stored[field];
+            if (grades != null)
+              update.powerTalentDetails = { ...saved, overallGrades: grades };
           }
           const points = (useSaved ? saved : fresh)?.expectedCategoryPoints;
           return {
@@ -115,15 +136,14 @@ export function ratePowerUpdates(
             throw Error("Missing completed team week grade");
           return grade;
         };
-        const outcome =
-          m.isComplete === true
-            ? {
-                homeGrade: actual(home.id),
-                awayGrade: actual(away.id),
-                margin: Number(m.homeScore) - Number(m.awayScore),
-                categories,
-              }
-            : undefined;
+        const outcome = completed(m)
+          ? {
+              homeGrade: actual(home.id),
+              awayGrade: actual(away.id),
+              margin: Number(m.homeScore) - Number(m.awayScore),
+              categories,
+            }
+          : undefined;
         const g = matchupMerit(
           home.percentile,
           away.percentile,
@@ -146,16 +166,8 @@ export function ratePowerUpdates(
       }
     }
     for (const id of ids) {
-      const t = row(id);
-      if (
-        t &&
-        Number(t.GS) > 0 &&
-        t.teamWeeklyImpact == null &&
-        fixtures.some(
-          (m) =>
-            m.isComplete === true && [m.homeTeamId, m.awayTeamId].includes(id),
-        )
-      )
+      const t = played.has(id) ? row(id) : undefined;
+      if (t && Number(t.GS) > 0 && t.teamWeeklyImpact == null)
         throw Error("Rebuild team weekly impact before power");
       history
         .get(id)!

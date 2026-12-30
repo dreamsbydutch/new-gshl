@@ -12,7 +12,11 @@ export function scopePowerRolloverUpdates(
     throw new Error("Power rollover boundary week is unavailable");
   const future = new Set(
     weeks
-      .filter((week) => Number(week.weekNum) > Number(boundary.weekNum))
+      .filter(
+        (week) =>
+          !week.weeklyRefreshCompletedAt &&
+          Number(week.weekNum) > Number(boundary.weekNum),
+      )
       .map((week) => String(week.id)),
   );
   const knownWeeks = new Set(weeks.map((week) => String(week.id)));
