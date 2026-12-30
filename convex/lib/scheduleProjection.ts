@@ -4,6 +4,7 @@ import {
   resolveMatchupCategories,
   resolveMatchupScore,
 } from "../../src/lib/utils/features/matchup-details";
+import { matchupRatings } from "../../src/lib/utils/domain/matchup-rating";
 import { projectMatchupTeamWeekStats } from "./matchupProjection";
 import { projectMatchupOutcome } from "./publicProjection";
 
@@ -21,6 +22,10 @@ type WeeklyScheduleMatchupSource = {
   tie?: boolean | null;
   isComplete?: boolean | null;
   rating?: number | null;
+  previewRating?: number | null;
+  performanceRating?: number | null;
+  ratingPre?: string | number | null;
+  ratingRealized?: string | number | null;
 };
 
 type WeeklyScheduleTeamSource = {
@@ -49,7 +54,11 @@ export function projectWeeklyScheduleMatchups(
   },
 ) {
   return [...rows]
-    .sort((left, right) => (right.rating ?? 0) - (left.rating ?? 0))
+    .sort(
+      (left, right) =>
+        (matchupRatings(right).rating ?? 0) -
+        (matchupRatings(left).rating ?? 0),
+    )
     .map((row) => {
       const outcome = projectMatchupOutcome(row);
       let homeScore = row.homeScore ?? null;

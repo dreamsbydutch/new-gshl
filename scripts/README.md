@@ -28,7 +28,8 @@ The command below is for legacy v3 snapshots only. It cannot publish over
 market ratings. It does not replay the one-time market migration.
 
 `src/commands/ratings/rebuild-gshl-impact.ts` previews and applies the reviewed
-category-contribution profile to all nine GSHL stat-line tables. Run its `--help`
+category-contribution profile to seven GSHL stat-line tables. Team weeks and seasons use
+the dedicated team performance model. Run its `--help`
 for current modes and arguments. Preview is local; preflight validates live
 full-row preimages; apply changes rating fields only; verify requires every
 planned row to match; rollback restores prior field presence and values.
@@ -260,6 +261,8 @@ keeps the reference cohorts, common goal-unit contributions, cross-position rank
 and fixed narrower/wider depth sensitivities. This is a depth-proxy estimate,
 not an independently validated replacement-talent or WAR model. Sustainable
 ability is separate. Run `--help` for current flags; output directories must be new.
+Passing the previous season selects the research v2 references described in
+[docs/RANKING.md](../docs/RANKING.md#v2-replacement-references-research).
 
 The v3 candidate adds official game-level reconciliation, adjusted on-ice impact,
 an independently labeled NHL shot-quality model, event penalty values, separate

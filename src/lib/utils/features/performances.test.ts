@@ -233,33 +233,145 @@ void test("position, season type, and games-played qualification precede ranking
   );
 });
 
-void test("performanceDisplayStats forwards seasonYear for regular-season totals and splits", () => {
-  const source = {
-    Rating: 150,
-    ratingVersion: MARKET_RATING_VERSION,
-    ratingAppearances: 55,
-    seasonType: "RS",
-    posGroup: "F",
-    GP: 55,
-    GS: 55,
+void test("NHL seasonRating leaderboards exclude small samples and zero-exposure goalies", () => {
+  const nhlFilters: Omit<PerformanceFilters, "seasonIds"> = {
+    ...filters,
+    kind: "playerNhl",
+    stat: "seasonRating",
   };
-  for (const [kind, period] of [
-    ["playerTotal", "playerTotalStatLines"],
-    ["playerSplit", "playerSplitStatLines"],
-  ] as const) {
-    for (const year of [2020, 2021]) {
-      const expected = gshlPerformanceRating(source, period, year);
-      const fallback = gshlPerformanceRating(source, period);
-      assert.notEqual(expected, fallback);
-      assert.equal(
-        performanceDisplayStats(kind, source, year).Rating,
-        expected,
-      );
-    }
-    const playoffs = { ...source, seasonType: "PO" };
+  assert.equal(
+    qualifiesForPerformance(
+      { posGroup: "F", GP: 1, seasonRating: 49.35 },
+      nhlFilters,
+      2026,
+    ),
+    false,
+  );
+  assert.equal(
+    qualifiesForPerformance(
+      { posGroup: "F", GP: 29, seasonRating: 55 },
+      nhlFilters,
+      2026,
+    ),
+    false,
+  );
+  assert.equal(
+    qualifiesForPerformance(
+      { posGroup: "F", GP: 30, seasonRating: 45 },
+      nhlFilters,
+      2026,
+    ),
+    true,
+  );
+  assert.equal(
+    qualifiesForPerformance(
+      { posGroup: "F", GP: 20, seasonRating: 45 },
+      nhlFilters,
+      2021,
+    ),
+    true,
+  );
+  assert.equal(
+    qualifiesForPerformance(
+      { posGroup: "G", GP: 14, TOI: 800, SA: 400, seasonRating: 55 },
+      nhlFilters,
+      2026,
+    ),
+    false,
+  );
+  assert.equal(
+    qualifiesForPerformance(
+      { posGroup: "G", GP: 15, TOI: 800, SA: 400, seasonRating: 55 },
+      nhlFilters,
+      2026,
+    ),
+    true,
+  );
+  assert.equal(
+    qualifiesForPerformance(
+      { posGroup: "G", GP: 20, TOI: 0, SA: 0, seasonRating: 50 },
+      nhlFilters,
+      2026,
+    ),
+    false,
+  );
+});
+
+void test("published grades govern team qualification and weekly ties", () => {
+  const week = { GP: 2, teamGrade: 88, teamWeeklyImpact: 0.6 };
+  assert.equal(
+    qualifiesForPerformance(week, { ...filters, kind: "teamWeek" }),
+    true,
+  );
+  assert.equal(
+    qualifiesForPerformance(
+      { ...week, Rating: 10, teamGrade: null },
+      { ...filters, kind: "teamSeason" },
+    ),
+    false,
+  );
+  const stats = performanceDisplayStats("teamWeek", { ...week, Rating: 10 });
+  assert.equal(stats.Rating, 88);
+  assert.equal(stats.performanceRating, 88);
+  assert.equal(stats.performanceImpact, 0.6);
+  assert.ok(
+    qualifiesForPerformance(week, {
+      ...filters,
+      kind: "teamWeek",
+      stat: "performanceImpact",
+    }),
+  );
+  assert.deepEqual(performanceColumns("teamWeek", "ratings", "Rating"), [
+    "Rating",
+    "powerRating",
+    "formRating",
+    "talentRating",
+    "powerRk",
+  ]);
+  const current = { ...week, performanceRating: 102, performanceImpact: 0 };
+  const display = performanceDisplayStats("teamWeek", current);
+  assert.equal(display.Rating, 102);
+  assert.equal(display.performanceImpact, 0);
+  const legacy = { ...week, powerStatEwma: 0.5, powerTalent: 65 };
+  assert.equal(performanceDisplayStats("teamWeek", legacy).formRating, 70);
+  assert.equal(performanceDisplayStats("teamWeek", legacy).talentRating, 40);
+  for (const stat of ["formRating", "talentRating"]) {
+    assert.ok(
+      qualifiesForPerformance(legacy, { ...filters, kind: "teamWeek", stat }),
+    );
     assert.equal(
-      performanceDisplayStats(kind, playoffs, 2020).Rating,
-      gshlPerformanceRating(playoffs, period, 2020),
+      performanceDisplayStats("teamWeek", { ...legacy, [stat]: 0 })[stat],
+      0,
+    );
+    assert.equal(
+      performanceDisplayStats("teamWeek", { ...legacy, [stat]: null })[stat],
+      null,
     );
   }
+  const empty = performanceDisplayStats("teamWeek", {
+    ...current,
+    performanceRating: null,
+    performanceImpact: null,
+  });
+  assert.equal(empty.Rating, null);
+  assert.equal(empty.performanceImpact, null);
+  assert.equal(
+    performanceDisplayStats("teamSeason", { Rating: 10, teamGrade: 88 })
+      .performanceImpact,
+    null,
+  );
+});
+void test("player season grades use the supplied schedule year", () => {
+  const line = {
+    seasonType: "RS",
+    posGroup: "F",
+    Rating: 80,
+    ratingAppearances: 60,
+    ratingVersion: "gshl-category-impact-v3-market-v1",
+  };
+  for (const kind of ["playerSplit", "playerTotal"] as const)
+    assert.notEqual(
+      performanceDisplayStats(kind, line, 2020).Rating,
+      performanceDisplayStats(kind, line, 2022).Rating,
+    );
 });

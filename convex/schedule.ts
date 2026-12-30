@@ -1,3 +1,4 @@
+import { gshlPerformanceRating } from "../src/lib/utils/domain/gshl-performance-rating";
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import {
   isFantasySeason,
@@ -503,7 +504,7 @@ export const publishBuilderSchedule = mutation({
  * The indexed matchup read and related point reads keep both the payload and
  * the query's reactive dependency set bounded to the selected week.
  */
-function weeklyReader(ctx: QueryCtx) {
+function weeklyReader(ctx: QueryCtx, includeRatings = false) {
   const reads = new Map<string, Promise<unknown>>();
   function get<
     T extends "seasons" | "weeks" | "teams" | "franchises" | "conferences",
@@ -570,23 +571,26 @@ function weeklyReader(ctx: QueryCtx) {
           !matchup.awayWin &&
           !matchup.tie,
       );
-    const liveStats = isInProgress
-      ? await Promise.all(
-          referencedTeamIds.map((teamId) =>
-            ctx.db
-              .query("teamWeekStatLines")
-              .withIndex("by_seasonId_weekId_gshlTeamId", (q) =>
-                q
-                  .eq("seasonId", args.seasonId)
-                  .eq("weekId", args.weekId)
-                  .eq("gshlTeamId", teamId),
-              )
-              .first(),
-          ),
-        )
-      : [];
+    const liveStats =
+      isInProgress || (includeRatings && hasStarted)
+        ? await ctx.db
+            .query("teamWeekStatLines")
+            .withIndex("by_seasonId_weekId_gshlTeamId", (q) =>
+              q.eq("seasonId", args.seasonId).eq("weekId", args.weekId),
+            )
+            .collect()
+        : [];
 
     return {
+      ...(includeRatings
+        ? {
+            teamStats: liveStats.map((row) => ({
+              gshlTeamId: String(row.gshlTeamId),
+              Rating: gshlPerformanceRating(row, "teamWeekStatLines"),
+              ADD: Number(row.ADD) || 0,
+            })),
+          }
+        : {}),
       matchups: projectWeeklyScheduleMatchups(matchupRows, {
         isInProgress,
         categories: season?.categories ?? [],
@@ -609,7 +613,7 @@ function weeklyReader(ctx: QueryCtx) {
 
 export const weeklySchedule = query({
   args: { seasonId: v.id("seasons"), weekId: v.id("weeks") },
-  handler: (ctx, args) => weeklyReader(ctx)(args),
+  handler: (ctx, args) => weeklyReader(ctx, true)(args),
 });
 
 export const scoreboard = query({

@@ -1,5 +1,6 @@
 import { NHL_HOCKEY_OVERALL_VERSION as MODEL } from "../src/lib/utils/domain/rating-versions";
 import { mutation, query } from "./_generated/server";
+import { seasonLink } from "./lib/nhlSeasonLink";
 import { v, type Infer } from "convex/values";
 import { requireServerSecret } from "./lib/auth";
 import {
@@ -267,6 +268,11 @@ function validatePlayer(fields: Infer<typeof playerFields>) {
     !fields.nhlTeam.length
   )
     throw Error("Positive games and explicit NHL role/team required");
+  if (
+    fields.seasonRating === null &&
+    !(fields.posGroup === "G" && (fields.TOI === 0 || fields.SA === 0))
+  )
+    throw Error("Invalid or incomplete native NHL statistic");
   if (fields.posGroup === "G") {
     if (
       fields.GS! > fields.GP ||
@@ -497,21 +503,27 @@ export const refreshBatch = mutation({
           source.games === entry.fields.GP &&
           source.position === entry.fields.posGroup &&
           officialMinutes === Math.round(entry.fields.TOI! * 100) / 100;
-        hockeyRating = {
-          ...hockeyRating,
-          sourceId: source._id,
-          sourceFetchedAt: source.sourceFetchedAt,
-          sourceGames: source.games,
-          sourcePosition: source.position,
-          ...(matchesSource
-            ? {
-                seasonValue: source.seasonValue,
-                rank: source.rank,
-                qualification: source.hockeyOverall!.qualification,
-                reasons: [...source.missing, ...source.hockeyOverall!.warnings],
-              }
-            : {}),
-        };
+        hockeyRating = seasonLink(
+          {
+            ...hockeyRating,
+            sourceId: source._id,
+            sourceFetchedAt: source.sourceFetchedAt,
+            sourceGames: source.games,
+            sourcePosition: source.position,
+            ...(matchesSource
+              ? {
+                  seasonValue: source.seasonValue,
+                  rank: source.rank,
+                  qualification: source.hockeyOverall!.qualification,
+                  reasons: [
+                    ...source.missing,
+                    ...source.hockeyOverall!.warnings,
+                  ],
+                }
+              : {}),
+          },
+          source.sourceHash,
+        );
       }
       const fields = {
         ...entry.fields,

@@ -1,4 +1,5 @@
 import { NHL_HOCKEY_OVERALL_VERSION as reviewedHockeyModel, NHL_HOCKEY_OVERALL_VERSION, NHL_SEASON_VALUE_VERSION, NHL_SEASON_VALUE_V1 } from "../src/lib/utils/domain/rating-versions";
+import { seasonLink } from "./lib/nhlSeasonLink";
 import { v, type Infer } from "convex/values";
 import { canonicalJson } from "./lib/canonicalJson";
 import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
@@ -931,30 +932,33 @@ export const repairNhlSeasonData = internalMutation({
           throw new Error(
             "Authoritative hockey source identity, games or goalie role differs",
           );
-        hockeyRating = {
-          modelVersion: reviewedHockeyModel,
-          units: "goals-above-same-position-reference",
-          sourceId: source._id,
-          sourceFetchedAt: source.sourceFetchedAt,
-          nhlPlayerId: source.nhlPlayerId,
-          sourceGames: source.games,
-          sourcePosition: source.position,
-          identityResolution: "canonical",
-          seasonValue: source.seasonValue,
-          rank: source.rank,
-          qualification: source.hockeyOverall!.qualification,
-          reasons: [
-            ...new Set([
-              ...source.missing,
-              ...source.hockeyOverall!.warnings,
-              ...(desired.posGroup !== source.position
-                ? [
-                    `Source position ${source.position} differs from stat-line position ${desired.posGroup}.`,
-                  ]
-                : []),
-            ]),
-          ],
-        };
+        hockeyRating = seasonLink(
+          {
+            modelVersion: reviewedHockeyModel,
+            units: "goals-above-same-position-reference",
+            sourceId: source._id,
+            sourceFetchedAt: source.sourceFetchedAt,
+            nhlPlayerId: source.nhlPlayerId,
+            sourceGames: source.games,
+            sourcePosition: source.position,
+            identityResolution: "canonical",
+            seasonValue: source.seasonValue,
+            rank: source.rank,
+            qualification: source.hockeyOverall!.qualification,
+            reasons: [
+              ...new Set([
+                ...source.missing,
+                ...source.hockeyOverall!.warnings,
+                ...(desired.posGroup !== source.position
+                  ? [
+                      `Source position ${source.position} differs from stat-line position ${desired.posGroup}.`,
+                    ]
+                  : []),
+              ]),
+            ],
+          },
+          source.sourceHash,
+        );
       } else if (
         desired.GP === 0 ||
         (Number(desired.GP) > 0 && desired.TOI === 0)
@@ -1185,32 +1189,35 @@ export const reconcileStatLineRatings = internalMutation({
           .take(2);
         if (identities.length !== 1 || identities[0]!._id !== source._id)
           throw new Error("Duplicate reviewed NHL season value");
-        hockeyRating = {
-          modelVersion: reviewedHockeyModel,
-          units: "goals-above-same-position-reference",
-          sourceId: source._id,
-          sourceFetchedAt: source.sourceFetchedAt,
-          nhlPlayerId: source.nhlPlayerId,
-          sourceGames: source.games,
-          sourcePosition: source.position,
-          seasonValue: source.seasonValue,
-          rank: source.rank,
-          qualification: source.hockeyOverall!.qualification,
-          identityResolution: "reviewed-source",
-          identityReviewHash: review.reviewHash,
-          reasons: [
-            ...new Set([
-              ...source.missing,
-              ...source.hockeyOverall!.warnings,
-              `Reviewed source association: ${review.reason.trim()}`,
-              ...(row.posGroup && row.posGroup !== source.position
-                ? [
-                    `Source position ${source.position} differs from stat-line position ${row.posGroup}.`,
-                  ]
-                : []),
-            ]),
-          ],
-        };
+        hockeyRating = seasonLink(
+          {
+            modelVersion: reviewedHockeyModel,
+            units: "goals-above-same-position-reference",
+            sourceId: source._id,
+            sourceFetchedAt: source.sourceFetchedAt,
+            nhlPlayerId: source.nhlPlayerId,
+            sourceGames: source.games,
+            sourcePosition: source.position,
+            seasonValue: source.seasonValue,
+            rank: source.rank,
+            qualification: source.hockeyOverall!.qualification,
+            identityResolution: "reviewed-source",
+            identityReviewHash: review.reviewHash,
+            reasons: [
+              ...new Set([
+                ...source.missing,
+                ...source.hockeyOverall!.warnings,
+                `Reviewed source association: ${review.reason.trim()}`,
+                ...(row.posGroup && row.posGroup !== source.position
+                  ? [
+                      `Source position ${source.position} differs from stat-line position ${row.posGroup}.`,
+                    ]
+                  : []),
+              ]),
+            ],
+          },
+          source.sourceHash,
+        );
       } else if (games !== null && Number.isFinite(games) && games <= 0) {
         hockeyRating.qualification = "no-nhl-games";
         hockeyRating.reasons = ["Stat line reports no NHL games played"];
@@ -1271,37 +1278,40 @@ export const reconcileStatLineRatings = internalMutation({
               ["F", "D", "G"].includes(row.posGroup) &&
               (row.posGroup === "G") !== (source.position === "G");
             const sourceMatches = games === source.games && !goalieRoleMismatch;
-            hockeyRating = {
-              modelVersion: reviewedHockeyModel,
-              units: "goals-above-same-position-reference",
-              sourceId: source._id,
-              nhlPlayerId,
-              sourceFetchedAt: source.sourceFetchedAt,
-              sourceGames: source.games,
-              sourcePosition: source.position,
-              identityResolution: "canonical",
-              seasonValue: sourceMatches ? source.seasonValue : null,
-              rank: sourceMatches ? source.rank : null,
-              qualification: sourceMatches
-                ? source.hockeyOverall!.qualification
-                : "source-stat-mismatch",
-              reasons: [
-                ...new Set([
-                  ...source.missing,
-                  ...source.hockeyOverall!.warnings,
-                  ...(games !== source.games
-                    ? [
-                        `Hockey source covers ${source.games} games; stat line reports ${games ?? "unknown"}. Association withheld pending source reconciliation.`,
-                      ]
-                    : []),
-                  ...(row.posGroup && row.posGroup !== source.position
-                    ? [
-                        `Source position ${source.position} differs from stat-line position ${row.posGroup}.`,
-                      ]
-                    : []),
-                ]),
-              ],
-            };
+            hockeyRating = seasonLink(
+              {
+                modelVersion: reviewedHockeyModel,
+                units: "goals-above-same-position-reference",
+                sourceId: source._id,
+                nhlPlayerId,
+                sourceFetchedAt: source.sourceFetchedAt,
+                sourceGames: source.games,
+                sourcePosition: source.position,
+                identityResolution: "canonical",
+                seasonValue: sourceMatches ? source.seasonValue : null,
+                rank: sourceMatches ? source.rank : null,
+                qualification: sourceMatches
+                  ? source.hockeyOverall!.qualification
+                  : "source-stat-mismatch",
+                reasons: [
+                  ...new Set([
+                    ...source.missing,
+                    ...source.hockeyOverall!.warnings,
+                    ...(games !== source.games
+                      ? [
+                          `Hockey source covers ${source.games} games; stat line reports ${games ?? "unknown"}. Association withheld pending source reconciliation.`,
+                        ]
+                      : []),
+                    ...(row.posGroup && row.posGroup !== source.position
+                      ? [
+                          `Source position ${source.position} differs from stat-line position ${row.posGroup}.`,
+                        ]
+                      : []),
+                  ]),
+                ],
+              },
+              source.sourceHash,
+            );
           }
         }
       }

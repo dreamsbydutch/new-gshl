@@ -48,6 +48,13 @@ export type PowerRankingRunOptions = {
 };
 
 export type PowerRankingInputOverrides = {
+  /** Complete inputs already loaded by a full team rating rebuild. */
+  rebuild?: {
+    seasons: DatabaseRecord[];
+    weeks: DatabaseRecord[];
+    playerDays: DatabaseRecord[];
+    teamWeeks: DatabaseRecord[];
+  };
   playerWeeks?: DatabaseRecord[];
   teamWeeks?: DatabaseRecord[];
 };
@@ -179,7 +186,9 @@ async function loadModelCache(
   seasonId: string,
   inputOverrides: PowerRankingInputOverrides = {},
 ): Promise<ModelCache> {
-  const seasons = await fetchModel<DatabaseRecord>("Season");
+  const rebuild = inputOverrides.rebuild;
+  const seasons =
+    rebuild?.seasons ?? (await fetchModel<DatabaseRecord>("Season"));
   const orderedSeasons = sortSeasonsChronologically(seasons);
   const targetSeasonIndex = orderedSeasons.findIndex(
     (season) =>
@@ -207,22 +216,30 @@ async function loadModelCache(
     draftPicks,
     teamSeasons,
   ] = await Promise.all([
-    fetchSeasonHistory("Week", replaySeasonIds),
+    rebuild
+      ? rebuild.weeks.filter((row) =>
+          replaySeasonIds.includes(String(row.seasonId)),
+        )
+      : fetchSeasonHistory("Week", replaySeasonIds),
     fetchSeasonHistory("Team", replaySeasonIds),
     fetchModel<DatabaseRecord>("Franchise"),
     fetchModel<DatabaseRecord>("TeamAward"),
-    fetchSeasonModel<DatabaseRecord>("PlayerDayStatLine", seasonId),
+    rebuild?.playerDays ??
+      fetchSeasonModel<DatabaseRecord>("PlayerDayStatLine", seasonId),
     fetchSeasonModel<DatabaseRecord>("PlayerWeekStatLine", seasonId),
     fetchSeasonHistory("PlayerNHLStatLine", replaySeasonIds),
     fetchSeasonHistory("Matchup", replaySeasonIds),
-    fetchSeasonHistory("TeamWeekStatLine", replaySeasonIds),
+    fetchSeasonHistory(
+      "TeamWeekStatLine",
+      rebuild ? priorSeasonIds : replaySeasonIds,
+    ),
     fetchSeasonDraftPicks<DatabaseRecord>(seasonId),
     fetchSeasonHistory("TeamSeasonStatLine", priorSeasonIds.slice(-4)),
   ]);
   const effectivePlayerWeeks = inputOverrides.playerWeeks ?? playerWeeks;
   const effectiveTeamWeeks = mergeTeamWeekRows(
     teamWeeks,
-    inputOverrides.teamWeeks,
+    rebuild?.teamWeeks ?? inputOverrides.teamWeeks,
   );
   const modelCacheEntries: Array<[string, DatabaseRecord[]]> = [
     ["Season", seasons],
@@ -381,6 +398,7 @@ async function loadPowerRankingsAlgo(
         returnRows: true,
       });
       const rated = ratePowerUpdates(result, {
+        todayDate: typeof opts?.todayDate === "string" ? opts.todayDate : undefined,
         season: modelCache.get("Season")!.find((t) => t.id === id)!,
         weeks: scoped("Week"),
         teams: scoped("Team"),

@@ -166,6 +166,7 @@ void test("current player and contract WAR use one live baseline without alterin
             0.12072193516847736 * hours)
         : 0.2 * raw + 0.8 * factors[row.position] * raw;
     assert.ok(Math.abs(row.goalsAboveReplacement! - expected) < 1e-10);
+    assert.equal(row.winsAboveReplacement, nhlWar(row.goalsAboveReplacement));
     assert.ok(
       Math.abs(
         updated[i]!.goalsAboveReplacement! -

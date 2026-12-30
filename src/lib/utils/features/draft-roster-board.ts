@@ -1,3 +1,4 @@
+import { rosterTalentScores } from "../domain/roster-talent";
 import type {
   DraftRosterConferenceView,
   DraftRosterTeamView,
@@ -83,10 +84,6 @@ export const DRAFT_ROSTER_LINEUP_SLOTS: readonly {
   },
 ];
 
-export const DRAFT_ROSTER_FULL_TEAM_WEIGHT =
-  DRAFT_ROSTER_LINEUP_SLOTS.reduce((total, slot) => total + slot.weight, 0) +
-  DRAFT_ROSTER_BENCH_SLOTS * DRAFT_ROSTER_BENCH_WEIGHT;
-
 function getPositionWeights(lineupPos: string): readonly number[] {
   if (
     lineupPos === RosterPosition.LW ||
@@ -111,12 +108,12 @@ function getPositionWeights(lineupPos: string): readonly number[] {
   return [];
 }
 
-function calculateDraftRosterTalentMetrics(
+export function calculateDraftRosterTalentPoints(
   roster: readonly {
     lineupPos?: string | null;
     overallRating?: string | number | null;
   }[],
-): { points: number; weight: number } {
+): number {
   let weightedRating = 0;
   const ratingsByLineupPosition = new Map<string, number[]>();
   const benchRatings: number[] = [];
@@ -159,29 +156,7 @@ function calculateDraftRosterTalentMetrics(
     weightedRating += rating * DRAFT_ROSTER_BENCH_WEIGHT;
   }
 
-  return {
-    points: weightedRating,
-    weight: DRAFT_ROSTER_FULL_TEAM_WEIGHT,
-  };
-}
-
-export function calculateDraftRosterTalentPoints(
-  roster: readonly {
-    lineupPos?: string | null;
-    overallRating?: string | number | null;
-  }[],
-): number {
-  return calculateDraftRosterTalentMetrics(roster).points;
-}
-
-export function calculateDraftRosterTalentRating(
-  roster: readonly {
-    lineupPos?: string | null;
-    overallRating?: string | number | null;
-  }[],
-): number | null {
-  const { points, weight } = calculateDraftRosterTalentMetrics(roster);
-  return weight > 0 ? points / weight : null;
+  return weightedRating;
 }
 
 export function selectLatestActiveFranchiseTeams(
@@ -231,12 +206,15 @@ export function groupDraftRosterTeamsByConference(
 ): DraftRosterConferenceView[] {
   const conferences = new Map<string, DraftRosterConferenceView>();
 
-  for (const team of teams) {
+  const ratings = rosterTalentScores(
+    teams.map((team) =>
+      calculateDraftRosterTalentPoints(buildCurrentRoster([...players], team)),
+    ),
+  );
+  for (const [index, team] of teams.entries()) {
     const teamView: DraftRosterTeamView = {
       ...team,
-      talentRating: calculateDraftRosterTalentRating(
-        buildCurrentRoster([...players], team),
-      ),
+      talentRating: ratings[index]!.talentRating,
     };
     const conferenceId = String(
       team.confId ?? team.confAbbr ?? team.confName ?? "unassigned",

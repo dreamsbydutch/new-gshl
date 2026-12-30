@@ -151,15 +151,12 @@ function curve(k: number[], v: number) {
   );
 }
 
-export function teamSeasonGrade(
+// Expose the same aggregate component for offline calibration comparisons.
+export function teamSeasonAggregate(
   format: number,
   values: Stats,
-  impacts: number[],
   playoffs: boolean,
 ) {
-  const n = impacts.length;
-  if (!n) return null;
-  if (playoffs && n > 3) throw Error("Invalid championship duration");
   const ref = playoffs ? reference.playoffs : reference.regular;
   const pool = ref.reference.filter((t) => t.format === format);
   if (!pool.length) throw Error("Unknown season format");
@@ -169,7 +166,7 @@ export function teamSeasonGrade(
       ? 1 / pool.length
       : 1 / years.size / pool.filter((u) => u.y === t.y).length,
   );
-  const aggregate = weighted(Object.keys(pool[0]!.val), (k) => {
+  return weighted(Object.keys(pool[0]!.val), (k) => {
     const v = values[k]!;
     if (!Number.isFinite(v)) throw Error("Invalid season category " + k);
     const a = pool.map((t) => (t.val as Partial<Stats>)[k]!);
@@ -206,6 +203,19 @@ export function teamSeasonGrade(
         : 0)
     );
   });
+}
+
+export function teamSeasonGrade(
+  format: number,
+  values: Stats,
+  impacts: number[],
+  playoffs: boolean,
+) {
+  const n = impacts.length;
+  if (!n) return null;
+  if (playoffs && n > 3) throw Error("Invalid championship duration");
+  const ref = playoffs ? reference.playoffs : reference.regular;
+  const aggregate = teamSeasonAggregate(format, values, playoffs);
   const z =
     (0.75 * (mean(impacts) - ref.weeklyMean)) / ref.weeklySD +
     (0.25 * (aggregate - ref.aggregateMean)) / ref.aggregateSD;

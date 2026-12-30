@@ -32,7 +32,6 @@ export interface OwnerRankingEntry {
   primaryTeam: OwnerRankingTeamSummary | null;
   seasonsPlayed: number;
   rating: number;
-  elo: number;
   seedRating: number;
   matchupDelta: number;
   performanceAdjustment: number;
@@ -89,7 +88,6 @@ export type OwnerRankingBrowserEntry = Pick<
   | "displayName"
   | "primaryTeam"
   | "seasonsPlayed"
-  | "rating"
   | "weeksAtNumberOne"
   | "weeksInTopThree"
   | "weeksInBottomThree"
@@ -104,7 +102,7 @@ export type OwnerRankingBrowserEntry = Pick<
   | "gmAwards"
   | "otherAwards"
   | "brophyAwards"
->;
+> & { gmLadderRating: number };
 
 export interface OwnerRankingsBrowserViewModel {
   rankings: OwnerRankingBrowserEntry[];

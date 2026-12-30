@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { matchupRatings } from "../../../../src/lib/utils/domain/matchup-rating";
 import { scopePowerRolloverUpdates } from "./rollover-scope";
 
 test("the final blend uses the published preview even if underlying projections changed", () => {
@@ -13,20 +14,21 @@ test("the final blend uses the published preview even if underlying projections 
         matchupUpdates: [
           {
             id: "m",
-            ratingPre: 60,
-            ratingRealized: 80,
-            rating: 75,
-            ratingCompetitive: 90,
+            previewRating: 60,
+            performanceRating: 80,
           },
         ],
       },
     );
+    assert.equal(
+      matchupRatings(matchupUpdates[0]!).rating,
+      ratingPre === 0 ? 60 : 70,
+    );
     assert.deepEqual(matchupUpdates, [
       {
         id: "m",
-        rating: ratingPre === 0 ? 60 : 70,
-        ratingRealized: 80,
-        ratingCompetitive: 90,
+        previewRating: Number(ratingPre),
+        performanceRating: 80,
       },
     ]);
   }

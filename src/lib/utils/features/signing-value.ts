@@ -1,3 +1,4 @@
+import { surplusValue } from "../domain/performance-value";
 import type {
   DraftResultInput,
   DraftSigningContract,
@@ -93,10 +94,7 @@ export function buildSigningValues(input: {
       performance.ratingVersion === GSHL_PERFORMANCE_RATING_VERSION;
     const expectedRating = comparable ? expectedSigningRating(salary) : null;
     const rating = performance?.rating;
-    const value =
-      expectedRating !== null && rating != null && Number.isFinite(rating)
-        ? rating - expectedRating
-        : null;
+    const value = surplusValue(rating, expectedRating);
     values.set(pick.id, { salary, expectedRating, value });
     const group = groups.get(pick.teamId) ?? {
       total: 0,

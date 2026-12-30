@@ -574,7 +574,6 @@ export function buildOwnerRankings(params: {
       primaryTeam: state.primaryTeam,
       seasonsPlayed: state.seasonIds.size,
       rating: ladderRating(state),
-      elo: state.elo,
       seedRating: state.seedRating,
       matchupDelta: state.lastDelta,
       performanceAdjustment: performanceAdjustment(state),
@@ -626,7 +625,7 @@ export function compactOwnerRankings(
           }
         : null,
       seasonsPlayed: ranking.seasonsPlayed,
-      rating: ranking.rating,
+      gmLadderRating: ranking.rating,
       weeksAtNumberOne: ranking.weeksAtNumberOne,
       weeksInTopThree: ranking.weeksInTopThree,
       weeksInBottomThree: ranking.weeksInBottomThree,

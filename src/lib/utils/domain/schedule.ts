@@ -1,3 +1,4 @@
+import { matchupRatings } from "./matchup-rating";
 import { leagueDay } from "../core/league-day";
 /**
  * Schedule Domain Utilities
@@ -330,7 +331,9 @@ export function sortMatchups(
   if (by === "rating") {
     return [...matchups].sort(
       (left, right) =>
-        ((left.rating ?? 0) - (right.rating ?? 0)) * directionFactor,
+        ((matchupRatings(left).rating ?? 0) -
+          (matchupRatings(right).rating ?? 0)) *
+        directionFactor,
     );
   }
 

@@ -159,13 +159,11 @@ export interface PowerRankingEntry {
   rating: number | null;
   ratingChange: number | null;
   performance?: number | null;
-  elo?: number | null;
   talent?: number | null;
   talentExplanation?: string;
   ratingChanges?: {
     rating: number | null;
     performance: number | null;
-    elo: number | null;
     talent: number | null;
   };
   previousRank: number | null;
@@ -234,8 +232,10 @@ export interface PowerRankingsPreview {
 export interface PowerRankingWeeklyStat {
   gshlTeamId: string;
   weekId: string;
+  formRating?: number | null;
+  talentRating?: number | null;
+  /** Older standings responses use raw power inputs. */
   powerStatEwma?: number | null;
-  powerEloPre?: number | null;
   powerTalent?: number | null;
   powerTalentModel?: string | null;
   powerTalentDetails?: {

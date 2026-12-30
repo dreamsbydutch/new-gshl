@@ -1,3 +1,4 @@
+import { nhlWar } from "./nhl-war-units";
 import calibration from "../../data/nhl-war22.json";
 import goalieQuality from "../../data/nhl-goalie-quality.json";
 import type { NhlContractTalentSeason } from "../../types/nhl-contract-talent";
@@ -103,6 +104,17 @@ export function recordedNhlWarGoals(
   return gar + calibration.strength * (adjusted - gar);
 }
 
+/** Current-season WAR needs the nightly cohort baseline, even for skaters. */
+export function historicalSeasonWar(
+  year: number,
+  position: string,
+  minutes: number,
+  goals: number | null,
+) {
+  if (year === current.seasonStartYear) return null;
+  return nhlWar(recordedSeasonWarGoals(year, position, minutes, goals));
+}
+
 export function recordedWarRow<
   T extends Pick<
     NhlContractTalentSeason,
@@ -134,6 +146,13 @@ export function currentRecordedWar(snapshot: typeof bundledTalent) {
     const { position, minutes, goalsAboveReplacement } = row;
     if (position !== "F" && position !== "D" && position !== "G")
       throw Error("Invalid NHL position");
+    const adjusted = recordedSeasonWarGoals(
+      seasonStartYear,
+      position,
+      minutes,
+      goalsAboveReplacement,
+      goalieSavingPer60,
+    );
     return {
       ...row,
       position,
@@ -146,13 +165,8 @@ export function currentRecordedWar(snapshot: typeof bundledTalent) {
       teamGames: null,
       complete: false,
       qualification: "ranked",
-      goalsAboveReplacement: recordedSeasonWarGoals(
-        seasonStartYear,
-        position,
-        minutes,
-        goalsAboveReplacement,
-        goalieSavingPer60,
-      ),
+      goalsAboveReplacement: adjusted,
+      winsAboveReplacement: nhlWar(adjusted),
     } as const;
   });
 }

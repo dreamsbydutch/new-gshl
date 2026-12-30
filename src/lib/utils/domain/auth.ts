@@ -1,4 +1,4 @@
-import type { AppRole } from "@gshl-types";
+import type { AppRole } from "../../types/auth";
 
 export function isCommissioner(role: AppRole | undefined): boolean {
   return role === "commissioner";

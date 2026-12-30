@@ -222,14 +222,12 @@ void test("compares rating values with the prior snapshot without inventing miss
       {
         ...weekly("a", 1, 2, 48),
         powerStatEwma: 0,
-        powerEloPre: 1510,
         powerTalent: 65,
       },
       {
         ...weekly("a", 2, 1, 55),
-        powerStatEwma: 1.2,
-        powerEloPre: 1500,
-        powerTalent: 65,
+        formRating: 98,
+        talentRating: 40,
       },
       weekly("b", 2, 2, 45),
     ],
@@ -238,16 +236,13 @@ void test("compares rating values with the prior snapshot without inventing miss
   assert.deepEqual(result.entries[0]?.ratingChanges, {
     rating: 7,
     performance: 48,
-    elo: -10,
     talent: 0,
   });
   assert.deepEqual(result.entries[1]?.ratingChanges, {
     rating: null,
     performance: null,
-    elo: null,
     talent: null,
   });
-  assert.equal(result.entries[0]?.elo, 1500);
 });
 
 void test("labels playoff snapshots for the accessible history table", () => {
@@ -349,7 +344,6 @@ void test("journey defaults to owner then leader, respects selection, and leaves
       {
         ...weekly("a", 3, 1, 60),
         powerStatEwma: 1.2,
-        powerEloPre: 1510,
         powerTalent: 65,
       },
       weekly("b", 3, 2, 40),
@@ -358,12 +352,8 @@ void test("journey defaults to owner then leader, respects selection, and leaves
   });
   assert.equal(result.regularSeasonLastWeek, 4);
   assert.deepEqual(
-    [
-      result.entries[0]?.performance,
-      result.entries[0]?.elo,
-      result.entries[0]?.talent,
-    ],
-    [98, 1510, 40],
+    [result.entries[0]?.performance, result.entries[0]?.talent],
+    [98, 40],
   );
   assert.equal(
     buildPowerRankingJourney(result, "owner-b").focused?.team.id,

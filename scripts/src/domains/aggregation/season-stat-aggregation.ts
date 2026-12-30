@@ -244,13 +244,10 @@ type TeamSeasonBucket = {
 } & Record<(typeof TEAM_STAT_FIELDS)[number], number>;
 
 const TEAM_WEEK_MANAGED_FIELDS = new Set<string>([
-  "teamGrade",
-  "teamWeeklyImpact",
+  "performanceRating",
+  "performanceImpact",
   "powerTalentModel",
   "powerTalentDetails",
-  "averageRating",
-  "ratingVersion",
-  "ratingAppearances",
   "seasonId",
   "gshlTeamId",
   "weekId",
@@ -258,30 +255,15 @@ const TEAM_WEEK_MANAGED_FIELDS = new Set<string>([
   ...TEAM_STAT_FIELDS,
   "GAA",
   "SVP",
-  "Rating",
   "powerRating",
-  "powerElo",
-  "powerEloPre",
-  "powerEloPost",
-  "powerEloDelta",
-  "powerEloExpected",
-  "powerEloK",
-  "powerStatScore",
-  "powerStatEwma",
-  "powerTalent",
-  "gmLadderRating",
-  "powerGmScore",
-  "powerHistoryPrior",
-  "powerComposite",
+  "formRating",
+  "talentRating",
   "powerRk",
 ]);
 
 const TEAM_SEASON_STAT_FIELDS = new Set<string>([
-  "teamGrade",
+  "performanceRating",
   ...awardFields,
-  "averageRating",
-  "ratingVersion",
-  "ratingAppearances",
   "seasonId",
   "seasonType",
   "gshlTeamId",
@@ -289,7 +271,6 @@ const TEAM_SEASON_STAT_FIELDS = new Set<string>([
   ...TEAM_STAT_FIELDS,
   "GAA",
   "SVP",
-  "Rating",
   "playersUsed",
   "powerRk",
 ]);
@@ -1369,7 +1350,6 @@ function buildTeamWeekRow(
     TOI: fieldConfig.activeStarterFields.has("TOI")
       ? formatNumber(week.TOI)
       : "",
-    Rating: "",
     ADD: formatNumber(week.ADD),
     MS: formatNumber(week.MS),
     BS: formatNumber(week.BS),
@@ -1441,7 +1421,6 @@ function buildTeamSeasonRow(
     TOI: fieldConfig.activeStarterFields.has("TOI")
       ? formatNumber(seasonBucket.TOI)
       : "",
-    Rating: "",
     ADD: formatNumber(seasonBucket.ADD),
     MS: formatNumber(seasonBucket.MS),
     BS: formatNumber(seasonBucket.BS),
@@ -1943,7 +1922,7 @@ export function prepareSeasonAggregateWriteRow(
             managedFields.has(field) &&
             (!awardFields.includes(field) ||
               value === null ||
-              (row.teamGrade != null && value !== "")),
+              (row.performanceRating != null && value !== "")),
         ),
       )
     : { ...row };
@@ -2348,19 +2327,8 @@ function wrapWritePermissionError(
 
 const TEAM_WEEK_POWER_FIELDS = [
   "powerRating",
-  "powerElo",
-  "powerEloPre",
-  "powerEloPost",
-  "powerEloDelta",
-  "powerEloExpected",
-  "powerEloK",
-  "powerStatScore",
-  "powerStatEwma",
-  "powerTalent",
-  "gmLadderRating",
-  "powerGmScore",
-  "powerHistoryPrior",
-  "powerComposite",
+  "formRating",
+  "talentRating",
   "powerRk",
 ] as const;
 

@@ -13,10 +13,8 @@ import { useOwnerDraftReport } from "@gshl-hooks/features/useOwnerDraftReport";
 import { DraftPickListSkeleton } from "@gshl-skeletons";
 import type { TeamDraftPickHistoryProps } from "@gshl-types";
 import { TableViewport } from "@gshl-ui";
-import { compactGshlPerformanceRating } from "@gshl-utils/domain/gshl-performance-rating";
 import { findCurrentSeason } from "@gshl-utils/domain/season";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
-import { isVersionedRating } from "@gshl-utils/domain/rating-versions";
 
 const formatRating = (value: number | null | undefined) =>
   formatPlayerProfileStat(value, 1);
@@ -210,7 +208,10 @@ export function TeamDraftPickHistory({
                   Roster status
                 </th>
                 <th scope="col" data-stat-group="rating" className="px-2 py-2">
-                  Player rating
+                  Performance
+                </th>
+                <th scope="col" data-stat-group="rating" className="px-2 py-2">
+                  Surplus
                 </th>
                 <th scope="col" data-stat-group="rating" className="px-2 py-2">
                   Pick rating
@@ -238,10 +239,13 @@ export function TeamDraftPickHistory({
                 return (
                   <tr key={pick.id} className="group hover:bg-slate-50">
                     <td className="px-2 py-1.5 text-left text-slate-500">
-                      R{pick.round} ·{" "}
-                      <strong className="text-slate-800">
-                        #{pick.pick ?? "—"}
-                      </strong>
+                      {pick.signing ? (
+                        "Signing"
+                      ) : (
+                        <strong>
+                          R{pick.round} #{pick.pick ?? "-"}{" "}
+                        </strong>
+                      )}
                     </td>
                     <th
                       scope="row"
@@ -265,15 +269,13 @@ export function TeamDraftPickHistory({
                       data-stat-group="rating"
                       className="px-2 py-1.5 font-semibold"
                     >
-                      {formatRating(
-                        isVersionedRating(pick.ratingVersion)
-                          ? compactGshlPerformanceRating(
-                              pick.overallRating,
-                              pick.ratingVersion,
-                              "playerTotalStatLines",
-                            )
-                          : pick.overallRating,
-                      )}
+                      {formatRating(pick.performanceRating)}
+                    </td>
+                    <td
+                      data-stat-group="rating"
+                      className="px-2 py-1.5 font-semibold"
+                    >
+                      {formatRating(pick.surplusValue)}
                     </td>
                     <td
                       data-stat-group="rating"
@@ -302,6 +304,11 @@ export function TeamDraftPickHistory({
             </tbody>
           </table>
         </TableViewport>
+        <p className="text-xs leading-5 text-slate-600">
+          Surplus shows performance points above or below the expected grade for
+          the draft slot or opening salary. Signings are excluded from pick
+          ratings.
+        </p>
         {report.selections.some((pick) => pick.pickRating != null) && (
           <p className="text-xs leading-5 text-slate-600">
             Pick ratings weigh value above the draft slot (50%), production for

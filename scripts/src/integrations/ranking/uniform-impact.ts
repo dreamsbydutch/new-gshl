@@ -187,11 +187,13 @@ export async function rankUniformImpactSets(
       season,
       weeks: sw,
       days,
-      tables: scoped,
+      tables: { ...scoped, teamWeekStatLines: [], teamSeasonStatLines: [] },
       marketYear: Number(season.year),
     });
     for (const [table, rows] of Object.entries(scoped))
       for (const row of rows ?? []) {
+        if (table === "teamWeekStatLines" || table === "teamSeasonStatLines")
+          continue;
         const fields = result.scores
           .get(table as ImpactTable)
           ?.get(impactRowKey(table as ImpactTable, row));

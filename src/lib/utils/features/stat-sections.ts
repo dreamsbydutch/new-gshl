@@ -6,8 +6,10 @@ const sections = {
     "seasonRating",
     "overallRating",
     "Power",
+    "performanceImpact",
     "powerRating",
-    "gmLadderRating",
+    "formRating",
+    "talentRating",
   ],
   usage: [
     "days",

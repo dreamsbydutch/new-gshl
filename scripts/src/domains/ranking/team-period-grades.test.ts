@@ -1,4 +1,5 @@
-﻿import assert from "node:assert/strict";
+import reference from "./team-grade-reference.json";
+import assert from "node:assert/strict";
 import test from "node:test";
 import { frozenTeamWeekScorer, teamSeasonGrade } from "./team-period-grades";
 
@@ -73,4 +74,35 @@ void test("regular-season shrinkage expires after six completed weeks", () => {
   assert.equal(score(1), 67.41);
   assert.equal(score(6), 102.23);
   assert.equal(score(21), 102.23);
+});
+
+void test("all frozen season lines stay finite and monotone as weekly impact improves", () => {
+  for (const playoffs of [false, true]) {
+    const pool = playoffs ? reference.playoffs : reference.regular;
+    for (const { format, val } of pool.reference) {
+      const values = Object.fromEntries(
+        Object.entries(val).map(([k, v]) => [k, Number(v)]),
+      );
+      const grades = [-1, 0, 1].map(
+        (z) =>
+          teamSeasonGrade(
+            format,
+            values,
+            Array(playoffs ? 3 : 6).fill(pool.weeklyMean + z * pool.weeklySD),
+            playoffs,
+          )!,
+      );
+      assert(grades.every(Number.isFinite));
+      assert(grades[0]! <= grades[1]! && grades[1]! <= grades[2]!);
+      const shortened = teamSeasonGrade(
+        format,
+        values,
+        [pool.weeklyMean],
+        playoffs,
+      )!;
+      assert(Number.isFinite(shortened));
+      if (!playoffs)
+        assert(Math.abs(shortened - 50) <= Math.abs(grades[1]! - 50));
+    }
+  }
 });

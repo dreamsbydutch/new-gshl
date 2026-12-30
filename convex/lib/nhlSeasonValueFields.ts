@@ -7,8 +7,10 @@ export const nhlStatLineHockeyRating = v.object({
   sourceId: v.optional(v.id("nhlSeasonValues")),
   modelVersion: v.literal(NHL_HOCKEY_OVERALL_VERSION),
   units: v.literal("goals-above-same-position-reference"),
-  seasonValue: nullableNumber,
-  rank: nullableNumber,
+  // Legacy links copied both scores. New ranked links pin the source revision.
+  sourceHash: v.optional(v.string()),
+  seasonValue: v.optional(nullableNumber),
+  rank: v.optional(nullableNumber),
   qualification: v.union(
     v.literal("ranked"),
     v.literal("provisional"),

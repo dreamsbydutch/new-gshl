@@ -5,6 +5,9 @@ import {
   projectNhlContractTalentSeason,
   talentPopulationDigest,
 } from "./lib/nhlContractTalent";
+import { seasonLink } from "./lib/nhlSeasonLink";
+import { recordedWarRow } from "../src/lib/utils/domain/nhl-recorded-war";
+import { nhlWar } from "../src/lib/utils/domain/nhl-war-units";
 import { talentSeason } from "./nhlContractAnalytics";
 import {
   mutationFixture,
@@ -121,6 +124,45 @@ void test("wrong model, identity, exposure, profile and unqualified sources cann
     assert.equal(result.populationComplete, false);
   }
 });
+void test("compact and legacy sources produce identical WAR and preserve fantasy grades", async () => {
+  const original = stat().hockeyRating!;
+  const revision = source();
+  const link = seasonLink(
+    { ...original, sourceFetchedAt: revision.sourceFetchedAt },
+    revision.sourceHash,
+  );
+  assert.equal(link.seasonValue, undefined);
+  assert.equal(link.rank, undefined);
+  const project = async (hockeyRating: typeof original) =>
+    (
+      await projectNhlContractTalentSeason({
+        rows: [stat({ hockeyRating, seasonRating: 84, overallRating: 91 })],
+        sources: new Map([["source", revision]]),
+        seasonStartYear: 2020,
+        currentSeasonStartYear: 2026,
+      })
+    ).observations[0]!;
+  const row = await project(link);
+  assert.deepEqual(row, await project(original));
+  assert.equal(row.fantasySeasonRating, 84);
+  assert.equal(row.fantasyOverallRating, 91);
+  assert.equal(
+    row.winsAboveReplacement,
+    nhlWar(recordedWarRow(row).goalsAboveReplacement),
+  );
+  assert.ok(row.winsAboveReplacement! < 0);
+  for (const invalid of [
+    { sourceHash: "wrong" },
+    { sourceFetchedAt: 2 },
+    { seasonValue: -2 },
+    { sourceHash: undefined },
+  ]) {
+    const withheld = await project({ ...link, ...invalid });
+    assert.equal(withheld.winsAboveReplacement, null);
+    assert.equal(withheld.goalsAboveReplacement, null);
+  }
+});
+
 void test("current source remains raw contribution without invented full-season schedule", async () => {
   const result = await projectNhlContractTalentSeason({
     rows: [stat()],
@@ -130,6 +172,7 @@ void test("current source remains raw contribution without invented full-season 
   });
   assert.equal(result.populationComplete, false);
   assert.equal(result.teamGames, null);
+  assert.equal(result.observations[0]?.winsAboveReplacement, null);
   assert.equal(result.observations[0]?.goalsAboveReplacement, -2);
   await assert.rejects(
     () => talentPopulationDigest([stat(), stat()]),

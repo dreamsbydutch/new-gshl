@@ -1,5 +1,7 @@
+import { checkMatchupPreview } from "./lib/matchupRating";
 import { NHL_HOCKEY_OVERALL_VERSION } from "../src/lib/utils/domain/rating-versions";
 import { ratingSeason } from "./lib/ratingSeasonYear";
+import type { DatabaseReader } from "./_generated/server";
 import { requireServerSecret } from "./lib/auth";
 import { mutation } from "./_generated/server";
 import {
@@ -198,6 +200,13 @@ export const applyBatch = mutationGeneric({
     let already = 0;
     for (const entry of args.rows) {
       expectedIdentity(entry.expected, entry.id);
+      if (
+        args.table === "teamWeekStatLines" ||
+        args.table === "teamSeasonStatLines"
+      )
+        throw Error(
+          "Use team performance publication for team weeks and seasons. A positional rating is player-only.",
+        );
       validNext(entry.next);
       const normalized: unknown = ctx.db.normalizeId(
         args.table as never,
@@ -602,6 +611,13 @@ export const applyMarketBatch = mutationGeneric({
       args.rows.map((r) => r.id),
     );
     const seasonFor = ratingSeason(ctx.db);
+    if (
+      args.table === "teamWeekStatLines" ||
+      args.table === "teamSeasonStatLines"
+    )
+      throw Error(
+        "Use team performance publication for team weeks and seasons. A positional rating is player-only.",
+      );
     const changes: { id: string; patch: Row; postimage: Row }[] = [];
     for (const { id, expected, next } of args.rows) {
       expectedIdentity(expected, id);
@@ -818,35 +834,24 @@ const teamRatingFields: Record<string, readonly string[]> = {
   teamDayStatLines: [...FIELDS, "BS"],
   teamWeekStatLines: [
     "BS",
-    "teamGrade",
-    "teamWeeklyImpact",
+    "performanceRating",
+    "performanceImpact",
     "powerRating",
     "powerRk",
-    "powerComposite",
-    "powerStatScore",
-    "powerStatEwma",
-    "powerTalent",
+    "formRating",
+    "talentRating",
     "powerTalentModel",
     "powerTalentDetails",
   ],
   teamSeasonStatLines: [
     "BS",
-    "teamGrade",
+    "performanceRating",
     "powerRk",
     ...["hart", "norris", "vezina", "calder", "jackAdams", "GMOY"].flatMap(
       (key) => [key + "Rating", key + "Rk"],
     ),
   ],
-  matchups: [
-    "homeRank",
-    "awayRank",
-    "rating",
-    "ratingPre",
-    "ratingRealized",
-    "ratingCompetitive",
-    "ratingImportance",
-    "ratingRosterStrength",
-  ],
+  matchups: ["homeRank", "awayRank", "previewRating", "performanceRating"],
 };
 
 /** Publish reviewed ratings only if the entire source document is unchanged.
@@ -876,6 +881,17 @@ export const publishTeamBatch = mutationGeneric({
     for (const { id, expected, next } of args.rows) {
       expectedIdentity(expected, id);
       if (
+        args.table === "teamWeekStatLines" &&
+        ("performanceRating" in next || "performanceImpact" in next) &&
+        !(next.performanceRating === null && next.performanceImpact === null) &&
+        !(
+          typeof next.performanceRating === "number" &&
+          next.performanceRating >= 0 &&
+          typeof next.performanceImpact === "number"
+        )
+      )
+        throw Error("Incomplete weekly performance");
+      if (
         !Object.keys(next).length ||
         Object.entries(next).some(
           ([key, value]) =>
@@ -889,6 +905,8 @@ export const publishTeamBatch = mutationGeneric({
       const current: unknown = await ctx.db.get(normalized);
       if (equal(current, { ...expected, ...next })) continue;
       if (!equal(current, expected)) throw Error("Team rating source changed");
+      if (args.table === "matchups")
+        await checkMatchupPreview(ctx.db as DatabaseReader, expected, next);
       changes.push({ id, patch: next, seasonId: expected.seasonId });
     }
     if (args.apply === true) {

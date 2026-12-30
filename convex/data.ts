@@ -2,6 +2,7 @@
 import type { Id } from "./_generated/dataModel";
 import { invalidateDay as invalidateActivityDay } from "./lib/activityDays";
 import { normalizeIdList } from "../src/lib/utils/core/ids";
+import { checkMatchupPreview } from "./lib/matchupRating";
 import { requireServerSecret } from "./lib/auth";
 import { listQueryArgs } from "./lib/validators";
 import { mutationGeneric, queryGeneric } from "convex/server";
@@ -892,6 +893,7 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
       seasonFor,
     );
     if (existing) {
+      if (args.table === "matchups") await checkMatchupPreview(ctx.db, existing, row);
       const patch = {
         ...((args.merge ?? true)
           ? {}

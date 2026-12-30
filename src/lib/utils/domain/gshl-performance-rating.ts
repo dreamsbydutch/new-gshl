@@ -157,6 +157,9 @@ const marketAnchors: Record<
 type RatingSource = {
   performanceRating?: unknown;
   performanceRatingVersion?: unknown;
+  ratingPeriod?: unknown;
+  performanceImpact?: unknown;
+  teamWeeklyImpact?: unknown;
   teamGrade?: unknown;
   seasonType?: unknown;
   posGroup?: unknown;
@@ -237,6 +240,17 @@ export function gshlPerformanceRating(
   period: GshlRatingPeriod,
   season?: number | RatingSeason,
 ): number | null {
+  if (
+    (period === "teamDayStatLines" ||
+      period === "teamWeekStatLines" ||
+      period === "teamSeasonStatLines") &&
+    row.performanceRatingVersion == null &&
+    (row.ratingPeriod === undefined || row.ratingPeriod === period) &&
+    row.performanceRating !== undefined
+  ) {
+    const grade = numeric(row.performanceRating);
+    return grade !== null && grade >= 0 ? grade : null;
+  }
   if (
     period === "playerDayStatLines" &&
     isPlayerDayGradeVersion(row.performanceRatingVersion)
@@ -358,6 +372,24 @@ type ProjectedRating<T> = Omit<
   categoryImpactVersion: string | null;
 };
 
+/** Signed contribution for ordering equally graded performances. */
+export function performanceImpact(row: RatingSource, period: GshlRatingPeriod) {
+  if (
+    period === "teamSeasonStatLines" &&
+    (row.performanceRating !== undefined || row.teamGrade !== undefined)
+  )
+    return null;
+  if (row.performanceImpact !== undefined)
+    return numeric(row.performanceImpact);
+  if (
+    period === "teamWeekStatLines" &&
+    (row.performanceRating !== undefined || row.teamGrade !== undefined)
+  )
+    return numeric(row.teamWeeklyImpact);
+  if (row.categoryImpact !== undefined) return numeric(row.categoryImpact);
+  return isContributionVersion(row.ratingVersion) ? numeric(row.Rating) : null;
+}
+
 /** Public rating projection. Native stats and signed contribution units stay intact. */
 export function projectGshlPerformanceRating<T extends RatingSource>(
   row: T,
@@ -370,16 +402,18 @@ export function projectGshlPerformanceRating<T extends RatingSource>(
   const sourceVersion = projected
     ? row.categoryImpactVersion
     : row.ratingVersion;
+  const Rating = gshlPerformanceRating(row, period, season);
   return {
     ...row,
-    categoryImpact: projected
+    ...(period === "teamDayStatLines" ? { performanceRating: Rating, performanceImpact: performanceImpact(row,period) } : {}),
+    categoryImpact: period.startsWith("team") && row.performanceRating !== undefined ? performanceImpact(row,period) : projected
       ? numeric(row.categoryImpact)
       : isContributionVersion(row.ratingVersion)
         ? numeric(row.Rating)
         : null,
     categoryImpactVersion:
       typeof sourceVersion === "string" ? sourceVersion : null,
-    Rating: gshlPerformanceRating(row, period, season),
+    Rating,
     averageRating: null,
     ratingVersion:
       period === "teamDayStatLines" &&

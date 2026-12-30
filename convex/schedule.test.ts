@@ -155,6 +155,10 @@ void test("weekly scores survive UTC midnight and delayed matchup finalization",
     seasonId: "season",
     weekId: "liveweek",
     gshlTeamId: "team0",
+    teamGrade: 88,
+    Rating: 10,
+    ADD: "2",
+    powerTalentDetails: { overallGrades: [99] },
     G: "4",
     A: "2",
     SOG: "20",
@@ -182,7 +186,12 @@ void test("weekly scores survive UTC midnight and delayed matchup finalization",
       seasonId: args.seasonId,
       weekIds: [args.weekId, args.weekId],
     });
-    assert.deepEqual(strip, [{ weekId: args.weekId, ...result }]);
+    const { teamStats, ...summary } = result;
+    assert.deepEqual(strip, [{ weekId: args.weekId, ...summary }]);
+    assert.deepEqual(
+      teamStats?.find((row) => row.gshlTeamId === "team0"),
+      { gshlTeamId: "team0", Rating: 88, ADD: 2 },
+    );
     assert.equal(result.matchups[0]?.homeScore, 2, instant);
     assert.equal(result.matchups[0]?.awayScore, 1, instant);
   }
@@ -194,6 +203,10 @@ void test("weekly scores survive UTC midnight and delayed matchup finalization",
     awayScore: 2,
   });
   const final = await handler(weeklySchedule)(f.ctx, args);
+  assert.equal(
+    final.teamStats?.find((row) => row.gshlTeamId === "team0")?.Rating,
+    88,
+  );
   assert.equal(final.matchups[0]?.homeScore, 1);
   assert.equal(final.matchups[0]?.awayScore, 2);
   Object.assign(f.get("live")!, {
@@ -205,6 +218,7 @@ void test("weekly scores survive UTC midnight and delayed matchup finalization",
   });
   t.mock.method(Date, "now", () => Date.parse("2026-10-18T23:00:00Z"));
   const future = await handler(weeklySchedule)(f.ctx, args);
+  assert.deepEqual(future.teamStats, []);
   assert.equal(future.matchups[0]?.homeScore, null);
   assert.equal(future.matchups[0]?.awayScore, null);
 });

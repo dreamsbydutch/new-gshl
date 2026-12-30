@@ -3,6 +3,10 @@ import {
   resolveTeamMatchupOutcome,
 } from "../../src/lib/utils/domain/matchup-outcome";
 import { matchupWindow } from "../../src/lib/utils/domain/matchup-window";
+import {
+  weeklyForm,
+  weeklyTalent,
+} from "../../src/lib/utils/domain/team-week-power";
 import { formatWeekLabel } from "../../src/lib/utils/domain/week-label";
 import type {
   StandingsPowerHistory,
@@ -110,6 +114,8 @@ type StandingsPowerStatSource = {
   [key: string]: unknown;
   gshlTeamId: string;
   weekId: string;
+  formRating?: NumericStat;
+  talentRating?: NumericStat;
   powerStatEwma?: NumericStat;
   powerEloPre?: NumericStat;
   powerTalent?: NumericStat;
@@ -174,9 +180,8 @@ export function projectStandingsPowerHistory(options: {
         {
           gshlTeamId: String(stat.gshlTeamId),
           weekId: String(stat.weekId),
-          powerStatEwma: normalizedNumeric(stat.powerStatEwma),
-          powerEloPre: normalizedNumeric(stat.powerEloPre),
-          powerTalent: normalizedNumeric(stat.powerTalent),
+          formRating: weeklyForm(stat),
+          talentRating: weeklyTalent(stat),
           powerTalentModel: stat.powerTalentModel ?? null,
           powerTalentDetails: stat.powerTalentDetails
             ? {

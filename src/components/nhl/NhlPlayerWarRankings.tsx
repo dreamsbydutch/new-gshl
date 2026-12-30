@@ -1,13 +1,13 @@
 "use client";
 
-import { formatNhlWar as war } from "../../lib/utils/domain/nhl-war";
+import { formatRecordedWins as war } from "../../lib/utils/domain/nhl-war";
 import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Button, ErrorBoundary } from "@gshl-ui";
 import { formatNhlSeasonSpan as season } from "@gshl-utils";
-import { useNhlPlayerGarRankings } from "../../hooks/features/useNhlPlayerGarRankings";
+import { useNhlPlayerWarRankings } from "../../hooks/features/useNhlPlayerWarRankings";
 
 const ProjectedTalent = dynamic(
   () =>
@@ -17,7 +17,7 @@ const ProjectedTalent = dynamic(
   { loading: () => <p role="status">Loading talent model…</p> },
 );
 
-export function NhlPlayerGarRankings() {
+export function NhlPlayerWarRankings() {
   const [basis, setBasis] = useState<"recorded" | "talent">("recorded");
   return (
     <ErrorBoundary
@@ -53,14 +53,14 @@ export function NhlPlayerGarRankings() {
             Projected talent
           </Button>
         </div>
-        {basis === "recorded" ? <PlayerGarTable /> : <ProjectedTalent />}
+        {basis === "recorded" ? <PlayerWarTable /> : <ProjectedTalent />}
       </div>
     </ErrorBoundary>
   );
 }
 
-function PlayerGarTable() {
-  const view = useNhlPlayerGarRankings();
+function PlayerWarTable() {
+  const view = useNhlPlayerWarRankings();
   return (
     <section className="mx-auto max-w-7xl space-y-5">
       <div>
@@ -195,19 +195,19 @@ function PlayerGarTable() {
                       data-stat-group="rating"
                       className="px-4 py-3 font-semibold tabular-nums"
                     >
-                      {war(row.goalsAboveReplacement)}
+                      {war(row.winsAboveReplacement)}
                     </td>
                     <td
                       data-stat-group="rating"
                       className="px-4 py-3 tabular-nums"
                     >
-                      {war(row.gar60, 4)}
+                      {war(row.war60, 4)}
                     </td>
                     <td
                       data-stat-group="rating"
                       className="px-4 py-3 tabular-nums"
                     >
-                      {war(row.gar82)}
+                      {war(row.war82)}
                     </td>
                   </tr>
                 ))}

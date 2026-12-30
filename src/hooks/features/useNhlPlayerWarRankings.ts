@@ -2,14 +2,14 @@
 import { useNightlyTalent } from "../main/useNightlyTalent";
 import {
   currentRecordedWar,
-  recordedWarRow,
+  historicalSeasonWar,
 } from "../../lib/utils/domain/nhl-recorded-war";
 
 import { useMemo, useState } from "react";
 import { useNhlPlayerTalent } from "../main/useNhlPlayerTalent";
 
 const PAGE_SIZE = 50;
-export function useNhlPlayerGarRankings() {
+export function useNhlPlayerWarRankings() {
   const [year, setYear] = useState<number | null>(null);
   const snapshot = useNightlyTalent();
   const [search, setSearch] = useState("");
@@ -26,31 +26,39 @@ export function useNhlPlayerGarRankings() {
     );
     const observations = nightly
       ? currentRecordedWar(nightly)
-      : (data.population?.observations ?? [])
-          .map(recordedWarRow)
-          .map((row) => ({
-            ...row,
-            name: people.get(row.playerId)?.name ?? "Unknown player",
-            teams: people.get(row.playerId)?.teams ?? [],
-          }));
+      : (data.population?.observations ?? []).map((row) => ({
+          ...row,
+          // Older deployments return only the uncalibrated source input.
+          winsAboveReplacement:
+            row.winsAboveReplacement === undefined
+              ? historicalSeasonWar(
+                  row.seasonStartYear,
+                  row.position,
+                  row.minutes,
+                  row.goalsAboveReplacement,
+                )
+              : row.winsAboveReplacement,
+          name: people.get(row.playerId)?.name ?? "Unknown player",
+          teams: people.get(row.playerId)?.teams ?? [],
+        }));
     const ranked = observations
       .map((row) => ({
         ...row,
-        gar60:
-          row.goalsAboveReplacement !== null && row.minutes > 0
-            ? (row.goalsAboveReplacement * 60) / row.minutes
+        war60:
+          row.winsAboveReplacement !== null && row.minutes > 0
+            ? (row.winsAboveReplacement * 60) / row.minutes
             : null,
-        gar82:
-          row.goalsAboveReplacement !== null &&
+        war82:
+          row.winsAboveReplacement !== null &&
           row.teamGames !== null &&
           row.teamGames > 0
-            ? (row.goalsAboveReplacement * 82) / row.teamGames
+            ? (row.winsAboveReplacement * 82) / row.teamGames
             : null,
       }))
       .sort(
         (a, b) =>
-          (b.goalsAboveReplacement ?? -Infinity) -
-            (a.goalsAboveReplacement ?? -Infinity) ||
+          (b.winsAboveReplacement ?? -Infinity) -
+            (a.winsAboveReplacement ?? -Infinity) ||
           a.name.localeCompare(b.name),
       );
     let rank = 0;
@@ -58,14 +66,14 @@ export function useNhlPlayerGarRankings() {
     return ranked
       .map((row, index) => {
         if (
-          row.goalsAboveReplacement !== null &&
-          row.goalsAboveReplacement !== previous
+          row.winsAboveReplacement !== null &&
+          row.winsAboveReplacement !== previous
         )
           rank = index + 1;
-        previous = row.goalsAboveReplacement;
+        previous = row.winsAboveReplacement;
         return {
           ...row,
-          rank: row.goalsAboveReplacement === null ? null : rank,
+          rank: row.winsAboveReplacement === null ? null : rank,
         };
       })
       .filter(

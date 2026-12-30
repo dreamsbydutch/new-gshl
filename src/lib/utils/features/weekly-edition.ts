@@ -13,6 +13,7 @@ function editionPerformanceRating(
 ): number {
   const raw = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(raw)) return 0;
+  if (version === GSHL_PERFORMANCE_RATING_VERSION && period.startsWith("team")) return raw;
   if (isVersionedRating(version))
     return (
       gshlPerformanceRating(
@@ -3091,7 +3092,7 @@ export function buildWeeklyEditionChatGptPrompt(
       playerRating:
         "Overall player rating. Higher is better and it is the baseline measure of individual quality.",
       teamTalentRating:
-        "The same tiered roster-talent rating shown in the Draft Hub, calculated across a full 15-player roster with empty slots counting as zero: primary starters count most, followed by secondary starters and goalie, utility, then bench. Higher is better.",
+        "League-relative roster talent on a 0-100 scale, with 50 at the league mean. The 15-player lineup counts empty slots as zero points. Weighting follows the Draft Hub: primary starters count most, followed by secondary starters and goalie, utility, then bench. Higher is better.",
       gmRating:
         "The historical GM Ladder rating based on results and accomplishments. It measures the manager's record, not current roster talent.",
     },

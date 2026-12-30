@@ -218,9 +218,9 @@ const indexFieldsByTable: Record<string, readonly (readonly string[])[]> = {
   ],
   teamSeasonStatLines: [
     ["legacyId"],
+    ["gshlTeamId"],
     ["seasonId"],
     ["seasonType"],
-    ["gshlTeamId"],
     ["seasonId", "seasonType", "gshlTeamId"],
   ],
 };
@@ -341,6 +341,13 @@ export function compatibilityIndexPlan(
     )
       nonExact.add(field);
   }
+  const date = where.date;
+  if (
+    table === "teamDayStatLines" &&
+    typeof date === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(date)
+  )
+    nonExact.delete("date");
   return selectCompatibilityIndexPlan(
     indexFieldsByTable[table] ?? [["legacyId"]],
     where,

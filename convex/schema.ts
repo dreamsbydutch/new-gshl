@@ -564,6 +564,7 @@ export default defineSchema({
     nickName: optionalNullableString,
     email: optionalNullableString,
     owing: numberValue,
+    gmLadderRating: optionalNullableNumber,
     isActive: boolValue,
     createdAt: timestampValue,
     updatedAt: timestampValue,
@@ -934,6 +935,9 @@ export default defineSchema({
       tie: optionalNullableBool,
       isComplete: optionalNullableBool,
       rating: optionalNullableNumber,
+      previewRating: optionalNullableNumber,
+      performanceRating: optionalNullableNumber,
+      // Previous matchup snapshots remain readable.
       ratingPre: ratingValue,
       ratingRealized: ratingValue,
       ratingCompetitive: ratingValue,
@@ -1359,13 +1363,19 @@ export default defineSchema({
 
   teamWeekStatLines: table(
     {
+      // Historical team weeks use teamGrade and teamWeeklyImpact.
       teamGrade: optionalNullableNumber,
       teamWeeklyImpact: optionalNullableNumber,
+      performanceRating: optionalNullableNumber,
+      performanceImpact: optionalNullableNumber,
       seasonId: id("seasons"),
       gshlTeamId: id("teams"),
       weekId: id("weeks"),
       ...statFields,
       powerRating: optionalNullableNumber,
+      formRating: optionalNullableNumber,
+      talentRating: optionalNullableNumber,
+      // Legacy snapshots retain the old power inputs.
       powerElo: optionalNullableNumber,
       powerEloPre: optionalNullableNumber,
       powerEloPost: optionalNullableNumber,
@@ -1409,6 +1419,7 @@ export default defineSchema({
 
   teamSeasonStatLines: table(
     {
+      performanceRating: optionalNullableNumber,
       teamGrade: optionalNullableNumber,
       seasonId: id("seasons"),
       seasonType: stringValue,

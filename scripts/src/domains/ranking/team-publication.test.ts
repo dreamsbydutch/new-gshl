@@ -85,7 +85,8 @@ void test("a future season refresh grades the live week without moving earlier s
   assert(
     input.teamWeeks.every(
       (t) =>
-        Number.isFinite(t.teamGrade) && Number.isFinite(t.teamWeeklyImpact),
+        Number.isFinite(t.performanceRating) &&
+        Number.isFinite(t.performanceImpact),
     ),
   );
   assert(
@@ -102,7 +103,10 @@ void test("a future season refresh grades the live week without moving earlier s
   for (const row of [...input.seasons, ...input.splits]) row.GS = 2;
   rateTeamPeriods(input);
   assert(input.seasons.every((t) => t.BS === "1"));
-  assert.notEqual(input.seasons[0]!.teamGrade, prior[0]!.teamGrade);
+  assert.notEqual(
+    input.seasons[0]!.performanceRating,
+    prior[0]!.performanceRating,
+  );
 });
 
 void test("Vezina combines full-precision weekly shares before weighting", () => {
@@ -151,10 +155,10 @@ void test("a team without goalie minutes cannot earn shutout credit", () => {
       BLK: 32,
     });
   rateTeamPeriods(input);
-  const empty = input.seasons[0]!.teamGrade;
+  const empty = input.seasons[0]!.performanceRating;
   Object.assign(input.seasons[0]!, { TOI: 60, GA: 3, SV: 27, SA: 30 });
   rateTeamPeriods(input);
-  assert(Number(input.seasons[0]!.teamGrade) > Number(empty));
+  assert(Number(input.seasons[0]!.performanceRating) > Number(empty));
   assert(
     Number(input.seasons[0]!.vezinaRating) >
       Number(input.seasons[1]!.vezinaRating),
@@ -192,10 +196,10 @@ void test("a correction removing all starts clears published week and season gra
   rateTeamPeriods(input);
   assert(
     input.teamWeeks.every(
-      (t) => t.teamGrade === null && t.teamWeeklyImpact === null,
+      (t) => t.performanceRating === null && t.performanceImpact === null,
     ),
   );
-  assert(input.seasons.every((t) => t.teamGrade === null));
+  assert(input.seasons.every((t) => t.performanceRating === null));
   assert(input.seasons.every((t) => awardFields.every((k) => t[k] === null)));
 });
 
@@ -223,4 +227,24 @@ void test("standings require a complete table and cannot revive a withdrawn race
   assert(input.seasons.every((t) => awardFields.every((k) => t[k] === null)));
   refreshStandingsCredit(input.seasons, updates);
   assert(updates.every((t) => !("hartRating" in t)));
+});
+
+void test("consolation weeks never add to championship grades", () => {
+  const input = fixture();
+  for (const row of input.seasons)
+    Object.assign(row, { seasonType: "PO", GS: 2 });
+  for (const week of input.weeks) week.weekType = "PO";
+  input.fixtures = [
+    { weekId: "w1", homeTeamId: "a", awayTeamId: "c", gameType: "QF" },
+    { weekId: "w2", homeTeamId: "a", awayTeamId: "b", gameType: "LT" },
+  ];
+  rateTeamPeriods(input);
+  const grade = input.seasons[0]!.performanceRating;
+  assert(Number.isFinite(grade));
+  assert.equal(input.seasons[1]!.performanceRating, null);
+  for (const t of [...input.teamWeeks, ...input.teamDays])
+    if (t.weekId === "w2") t.G = 50;
+  rateTeamPeriods(input);
+  assert.equal(input.seasons[0]!.performanceRating, grade);
+  assert.equal(input.seasons[1]!.performanceRating, null);
 });

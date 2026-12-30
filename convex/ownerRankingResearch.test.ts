@@ -30,11 +30,11 @@ async function publish(f: ReturnType<typeof fixture>, preview = false) {
     const name = getFunctionName(ref).split(":")[1] as keyof typeof frontend;
     return invokeMutation(frontend[name], f.ctx, args);
   };
-  return (await invokeMutation(
+  return invokeMutation(
     publishOwnerRankings,
     { runQuery: call, runMutation: call } as unknown as typeof f.ctx,
     { preview },
-  )) as OwnerRankingsBrowserViewModel;
+  );
 }
 
 function fixture() {
@@ -156,7 +156,7 @@ void test("research rankings match the actual Owner Ladder facade for the same c
   for (const entry of publicView.rankings) {
     const fact = research.find((row) => row.ownerId === entry.owner.id)!;
     assert.equal(fact.rank, entry.rank);
-    assert.equal(fact.rating, entry.rating);
+    assert.equal(fact.rating, entry.gmLadderRating);
     assert.equal(fact.overallWins, entry.overallRecord.wins);
     assert.equal(fact.overallLosses, entry.overallRecord.losses);
     assert.equal(fact.cups, entry.cups);
@@ -319,7 +319,15 @@ void test("published ranks preserve prior grades, ties and corrections and rejec
   const before = await publish(f, true);
   assert.ok(before.rankings.length);
   assert.equal(f.rows("rankingSnapshots").length, 1);
+  assert.ok(
+    f.rows("owners").every((owner) => owner.gmLadderRating === undefined),
+  );
   await publish(f);
+  for (const entry of before.rankings)
+    assert.equal(f.get(entry.owner.id)?.gmLadderRating, entry.gmLadderRating);
+  assert.ok(
+    f.rows("teamWeekStatLines").every((row) => !("gmLadderRating" in row)),
+  );
   const after = (await invokeMutation(
     ownerRankings,
     f.ctx,
@@ -327,4 +335,19 @@ void test("published ranks preserve prior grades, ties and corrections and rejec
   )) as OwnerRankingsBrowserViewModel;
   assert.deepEqual(before.rankings, after.rankings);
   assert.equal(f.rows("rankingSnapshots").length, 2);
+});
+
+void test("older owner snapshots expose only the canonical ladder score", async () => {
+  const f = fixture();
+  f.put("rankingSnapshots", "old", {
+    key: "owners",
+    publishedAt: 1,
+    payload: {
+      rankings: [{ owner: { id: "owner-1" }, rating: 1490, elo: 1520 }],
+    },
+  });
+  const view = await invokeMutation(ownerRankings, f.ctx, {});
+  assert.deepEqual(view.rankings, [
+    { owner: { id: "owner-1" }, gmLadderRating: 1490 },
+  ]);
 });

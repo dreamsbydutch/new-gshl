@@ -4,11 +4,17 @@ import type {
   PerformanceKind,
   PerformanceRow,
 } from "../../types/performances";
+import { weeklyForm, weeklyTalent } from "../domain/team-week-power";
 import {
   gshlPerformanceRating,
+  performanceImpact,
   type GshlRatingPeriod,
   type RatingSeason,
 } from "../domain/gshl-performance-rating";
+import {
+  hasNhlGoalieExposure,
+  nhlSeasonMinGames,
+} from "../domain/nhl-season-qualification";
 
 export const PERFORMANCE_KINDS: { value: PerformanceKind; label: string }[] = [
   { value: "playerDay", label: "Player days" },
@@ -88,19 +94,8 @@ export function performanceStats(kind: PerformanceKind): string[] {
     return [
       ...commonStats,
       "powerRating",
-      "powerElo",
-      "powerEloPre",
-      "powerEloPost",
-      "powerEloDelta",
-      "powerEloExpected",
-      "powerEloK",
-      "powerStatScore",
-      "powerStatEwma",
-      "powerTalent",
-      "gmLadderRating",
-      "powerGmScore",
-      "powerHistoryPrior",
-      "powerComposite",
+      "formRating",
+      "talentRating",
       "powerRk",
     ];
   if (kind === "teamSeason")
@@ -192,7 +187,19 @@ export function performanceNumber(value: unknown): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
-/** Display metadata stays separate from selectable/indexed ranking metrics. */
+const periods: Record<
+  Exclude<PerformanceKind, "playerNhl" | "playerCareer" | "teamCareer">,
+  GshlRatingPeriod
+> = {
+  playerDay: "playerDayStatLines",
+  playerWeek: "playerWeekStatLines",
+  playerSplit: "playerSplitStatLines",
+  playerTotal: "playerTotalStatLines",
+  teamDay: "teamDayStatLines",
+  teamWeek: "teamWeekStatLines",
+  teamSeason: "teamSeasonStatLines",
+};
+
 export function performanceDisplayStats(
   kind: PerformanceKind,
   row: Record<string, unknown>,
@@ -208,27 +215,25 @@ export function performanceDisplayStats(
     kind !== "playerCareer" &&
     kind !== "teamCareer"
   ) {
-    const periods: Record<
-      Exclude<PerformanceKind, "playerNhl" | "playerCareer" | "teamCareer">,
-      GshlRatingPeriod
-    > = {
-      playerDay: "playerDayStatLines",
-      playerWeek: "playerWeekStatLines",
-      playerSplit: "playerSplitStatLines",
-      playerTotal: "playerTotalStatLines",
-      teamDay: "teamDayStatLines",
-      teamWeek: "teamWeekStatLines",
-      teamSeason: "teamSeasonStatLines",
-    };
-    stats.Rating = gshlPerformanceRating(row, periods[kind], season);
+    stats.performanceRating = gshlPerformanceRating(
+      row,
+      periods[kind],
+      season,
+    );
+    stats.Rating = stats.performanceRating;
+    if (kind === "teamWeek") {
+      stats.formRating = weeklyForm(row);
+      stats.talentRating = weeklyTalent(row);
+    }
     // Keep the signed unit as hidden ordering metadata when percentile rounding ties.
-    stats.categoryImpact = performanceNumber(row.categoryImpact ?? row.Rating);
+    stats.performanceImpact = performanceImpact(row, periods[kind]);
   }
   return stats;
 }
 export function qualifiesForPerformance(
   row: Record<string, unknown>,
   filters: Omit<PerformanceFilters, "seasonIds">,
+  seasonYear?: number,
 ): boolean {
   if (filters.seasonType && row.seasonType !== filters.seasonType) return false;
   if (filters.kind.startsWith("player")) {
@@ -237,6 +242,9 @@ export function qualifiesForPerformance(
     if (filters.position === "skater" && goalie) return false;
     if (goalieStats.has(filters.stat) && !goalie) return false;
   }
+  const nhlRating =
+    filters.kind === "playerNhl" && filters.stat === "seasonRating";
+  if (nhlRating && !hasNhlGoalieExposure(row)) return false;
   // Availability stats can be meaningful on a day without a game played.
   const availabilityStat = [
     "days",
@@ -247,11 +255,29 @@ export function qualifiesForPerformance(
     "MS",
     "BS",
   ].includes(filters.stat);
+  const minimumGames =
+    filters.minimumGames ??
+    (nhlRating ? nhlSeasonMinGames(row.posGroup, { year: seasonYear }) : 1);
+  if (
+    filters.kind === "teamWeek" &&
+    (filters.stat === "formRating" || filters.stat === "talentRating")
+  )
+    return (
+      (performanceNumber(row.GP) ?? 0) >= minimumGames &&
+      (filters.stat === "formRating" ? weeklyForm(row) : weeklyTalent(row)) !==
+        null
+    );
   // Empty/non-playing rows must not win rate-stat or shutout leaderboards.
   return (
-    (availabilityStat ||
-      (performanceNumber(row.GP) ?? 0) >= (filters.minimumGames ?? 1)) &&
-    performanceNumber(row[filters.stat]) !== null
+    (availabilityStat || (performanceNumber(row.GP) ?? 0) >= minimumGames) &&
+    (filters.stat === "Rating" &&
+    (filters.kind === "teamWeek" ||
+      filters.kind === "teamSeason" ||
+      filters.kind === "teamDay")
+      ? gshlPerformanceRating(row, periods[filters.kind], seasonYear) !== null
+      : filters.kind === "teamWeek" && filters.stat === "performanceImpact"
+        ? performanceImpact(row, "teamWeekStatLines") !== null
+        : performanceNumber(row[filters.stat]) !== null)
   );
 }
 export function topPerformances(
@@ -266,9 +292,9 @@ export function topPerformances(
         (a.stats[stat]! - b.stats[stat]!) * (direction === "asc" ? 1 : -1);
       const impactDifference =
         stat === "Rating" &&
-        a.stats.categoryImpact != null &&
-        b.stats.categoryImpact != null
-          ? (a.stats.categoryImpact - b.stats.categoryImpact) *
+        a.stats.performanceImpact != null &&
+        b.stats.performanceImpact != null
+          ? (a.stats.performanceImpact - b.stats.performanceImpact) *
             (direction === "asc" ? 1 : -1)
           : 0;
       return (

@@ -24,7 +24,16 @@ export const awardFields = awardKeys.flatMap((k) => [k + "Rating", k + "Rk"]);
 export function refreshStandingsCredit(previous: Row[], updates: Row[]) {
   const regular = previous.filter((t) => t.seasonType === "RS");
   // No race is published until the whole league has recorded starts.
-  if (regular.length < 2 || regular.some((t) => t.teamGrade == null)) return;
+  if (
+    regular.length < 2 ||
+    regular.some(
+      (t) =>
+        (t.performanceRating !== undefined
+          ? t.performanceRating
+          : t.teamGrade) == null,
+    )
+  )
+    return;
   const cohort = updates
     .filter((t) => t.seasonType === "RS")
     .map((next) => ({
@@ -70,7 +79,7 @@ export function refreshStandingsCredit(previous: Row[], updates: Row[]) {
 }
 export function teamRatingFields(row: Row) {
   return Object.fromEntries(
-    ["teamGrade", "teamWeeklyImpact", "BS", ...awardFields]
+    ["performanceRating", "performanceImpact", "BS", ...awardFields]
       .filter((k) => row[k] !== undefined && row[k] !== "")
       .map((k) => [k, row[k]]),
   );
@@ -183,8 +192,8 @@ export function rateTeamPeriods(input: TeamInputs) {
   }
   for (const r of teamWeeks) {
     if (number(r, "GS") > 0) continue;
-    r.teamGrade = null;
-    r.teamWeeklyImpact = null;
+    r.performanceRating = null;
+    r.performanceImpact = null;
   }
   const history = teamWeeks
     .filter((r) => number(r, "GS") > 0)
@@ -207,8 +216,8 @@ export function rateTeamPeriods(input: TeamInputs) {
         q,
         stats,
       });
-      r.teamGrade = result.grade;
-      r.teamWeeklyImpact = result.impact;
+      r.performanceRating = result.grade;
+      r.performanceImpact = result.impact;
       if (rs && bad.has(key)) r.BS = String(bad.get(key));
       const championship =
         !rs &&
@@ -275,7 +284,7 @@ export function rateTeamPeriods(input: TeamInputs) {
         (t) => t.id === id && (rs ? t.rs : t.championship),
       );
     if (!group.length) {
-      r.teamGrade = null;
+      r.performanceRating = null;
       continue;
     }
     const ids = new Set(group.map((t) => t.weekId)),
@@ -317,7 +326,7 @@ export function rateTeamPeriods(input: TeamInputs) {
       group.map((t) => t.impact),
       !rs,
     )!;
-    r.teamGrade = performance;
+    r.performanceRating = performance;
     if (!rs) continue;
     const roster = rosters.get(id);
     if (!roster?.size) throw Error("Missing opening roster for team awards");

@@ -13,6 +13,9 @@ const controlClass =
   "w-full rounded-md border border-gray-300 min-h-11 bg-white px-2 py-2 text-sm text-gray-900";
 const labels: Record<string, string> = {
   Rating: "Rating",
+  powerRating: "Power rating",
+  formRating: "Form rating",
+  talentRating: "Talent rating",
   ADD: "Adds",
   seasonRating: "Season rating",
   overallRating: "Overall rating",
@@ -21,12 +24,16 @@ const labels: Record<string, string> = {
   IRplus: "IR+",
   TOI: "TOI (min)",
 };
-const label = (stat: string) => labels[stat] ?? stat;
 
 export function Performances() {
   const view = usePerformanceExplorer();
   const columns = groupStats(view.visibleStats, (key) => key);
   const { filters } = view;
+  const label = (stat: string) =>
+    (filters.kind === "teamWeek" || filters.kind === "teamSeason") &&
+    stat === "Rating"
+      ? "Performance rating"
+      : (labels[stat] ?? stat);
   return (
     <section aria-labelledby="performances-heading" className="space-y-2">
       <div>

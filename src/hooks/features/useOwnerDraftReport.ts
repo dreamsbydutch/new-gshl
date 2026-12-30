@@ -79,7 +79,7 @@ export function useOwnerDraftReport(
   const selections = useMemo(
     () =>
       selectedId
-        ? (data?.picks ?? []).filter((pick) => pick.playerId && !pick.signing)
+        ? (data?.picks ?? []).filter((pick) => pick.playerId)
         : [],
     [selectedId, data?.picks],
   );

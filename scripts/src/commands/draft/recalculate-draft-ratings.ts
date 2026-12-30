@@ -11,6 +11,7 @@ import {
   planCalderBackfill,
   type CalderPatch,
 } from "../../domains/ranking/calder-backfill";
+import { projectGshlPerformanceRating } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import { scoreDraftPicks } from "../../../../src/lib/utils/domain/draft-merit";
 import { buildDraftHistoryPicks } from "../../../../src/lib/utils/features/draft-history";
 
@@ -119,15 +120,26 @@ async function main() {
       roster,
     );
     patches.push(...changes);
-    const performance = (row: DatabaseRecord) => ({
-      playerId: String(row.playerId),
-      teamId: String(row.gshlTeamId),
-      rating: row.Rating as number | string | null,
-      ratingVersion:
-        typeof row.ratingVersion === "string" ? row.ratingVersion : undefined,
-      days: row.days as number | string | null,
-      position: String(row.posGroup),
-    });
+    const performance =
+      (period: "playerTotalStatLines" | "playerSplitStatLines") =>
+      (source: DatabaseRecord) => {
+        const row = projectGshlPerformanceRating(
+          source,
+          period,
+          Number(season.year),
+        );
+        return {
+          playerId: String(row.playerId),
+          teamId: String(row.gshlTeamId),
+          rating: row.Rating as number | string | null,
+          ratingVersion:
+            typeof row.ratingVersion === "string"
+              ? row.ratingVersion
+              : undefined,
+          days: row.days as number | string | null,
+          position: String(row.posGroup),
+        };
+      };
     const scores = scoreDraftPicks(
       draft,
       totals,
@@ -146,8 +158,12 @@ async function main() {
         isSigning: [true, "true", 1, "1"].includes(pick.isSigning as string),
       })),
       teamIds: [...new Set(draft.map((pick) => String(pick.gshlTeamId)))],
-      totals: totals.filter((row) => row.seasonType === "RS").map(performance),
-      splits: splits.filter((row) => row.seasonType === "RS").map(performance),
+      totals: totals
+        .filter((row) => row.seasonType === "RS")
+        .map(performance("playerTotalStatLines")),
+      splits: splits
+        .filter((row) => row.seasonType === "RS")
+        .map(performance("playerSplitStatLines")),
       players: [],
     }).map(
       ({
@@ -156,20 +172,20 @@ async function main() {
         pick,
         signing,
         pickRating,
-        overallRating,
+        performanceRating,
         ratingVersion,
         expectedRating,
-        surplus,
+        surplusValue,
       }) => ({
         id,
         playerId,
         pick,
         signing,
         pickRating,
-        overallRating,
+        performanceRating,
         ratingVersion,
         expectedRating,
-        surplus,
+        surplusValue,
       }),
     );
     reports.push({

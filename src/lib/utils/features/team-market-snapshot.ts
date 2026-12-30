@@ -41,7 +41,9 @@ function formatShortSeasonLabel(year: number): string {
   return `${start}-${end}`;
 }
 
-function playerSlots(player: Pick<Player, "nhlPos" | "posGroup">): MarketPositionSlot[] {
+function playerSlots(
+  player: Pick<Player, "nhlPos" | "posGroup">,
+): MarketPositionSlot[] {
   const raw = Array.isArray(player.nhlPos)
     ? player.nhlPos
     : player.nhlPos
@@ -71,17 +73,18 @@ function playerSlots(player: Pick<Player, "nhlPos" | "posGroup">): MarketPositio
 function resolvePositionStatus(
   playerCount: number,
   targetStarters: number,
-  starterAvgRating: number | null,
+  averageStarterRating: number | null,
 ): MarketPositionGroup["status"] {
   if (playerCount < targetStarters) return "hole";
-  if (starterAvgRating != null && starterAvgRating < 58) return "hole";
+  if (averageStarterRating != null && averageStarterRating < 58) return "hole";
   if (
     playerCount === targetStarters ||
-    (starterAvgRating != null && starterAvgRating < 68)
+    (averageStarterRating != null && averageStarterRating < 68)
   ) {
     return "thin";
   }
-  if (starterAvgRating != null && starterAvgRating >= 78) return "strong";
+  if (averageStarterRating != null && averageStarterRating >= 78)
+    return "strong";
   return "solid";
 }
 
@@ -207,7 +210,7 @@ export function buildTeamMarketSnapshot({
         .slice(0, targetStarters)
         .map((p) => p.overallRating)
         .filter((rating): rating is number => rating != null);
-      const starterAvgRating = starterRatings.length
+      const averageStarterRating = starterRatings.length
         ? Math.round(
             (starterRatings.reduce((sum, r) => sum + r, 0) /
               starterRatings.length) *
@@ -220,11 +223,11 @@ export function buildTeamMarketSnapshot({
         label,
         targetStarters,
         playerCount: list.length,
-        starterAvgRating,
+        averageStarterRating,
         status: resolvePositionStatus(
           list.length,
           targetStarters,
-          starterAvgRating,
+          averageStarterRating,
         ),
         players: list,
       };

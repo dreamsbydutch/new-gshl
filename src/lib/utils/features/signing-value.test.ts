@@ -211,12 +211,11 @@ void test("signing value fields cannot turn signings into graded draft picks", (
     signingValues: values,
   });
   assert.equal(result[0]?.salary, 4_000_000);
-  assert.notEqual(result[0]?.signingValue, null);
-  assert.equal(result[0]?.signingValue, values.get("pick")?.value);
+  assert.notEqual(result[0]?.surplusValue, null);
+  assert.equal(result[0]?.surplusValue, values.get("pick")?.value);
   assert.equal(
-    result[0]?.salaryExpectedRating,
+    result[0]?.expectedRating,
     values.get("pick")?.expectedRating,
   );
-  assert.equal(result[0]?.expectedRating, null);
-  assert.equal(result[0]?.surplus, null);
+  assert.equal(result[0]?.pickRating, null);
 });

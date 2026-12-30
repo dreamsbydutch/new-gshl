@@ -1,5 +1,14 @@
+import {
+  weeklyForm,
+  weeklyTalent,
+} from "../../../../src/lib/utils/domain/team-week-power";
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
+import { leagueDay } from "../../../../src/lib/utils/core/league-day";
+import {
+  matchupRatings,
+  matchupImportance,
+} from "../../../../src/lib/utils/domain/matchup-rating";
 import { openingSignals } from "../ranking/team-publication";
 import { matchupMerit, projectTeamPower } from "../ranking/team-rating-study";
 import { impactDate, impactId } from "../ranking/uniform-impact";
@@ -33,7 +42,7 @@ function officialMargin(game: Row, categories: number) {
   return home - away;
 }
 
-/** Keep the runtime's eligible weeks and diagnostic Elo/GM ladder. Compute
+/** Keep the runtime's eligible weeks. Diagnostic inputs stay internal. Compute
  * every published forecast using only evidence available entering that week. */
 export function ratePowerUpdates(
   result: PowerRankingEngineResult,
@@ -43,6 +52,7 @@ export function ratePowerUpdates(
     teams: Row[];
     teamWeeks: Row[];
     matchups: Row[];
+    todayDate?: string | null;
     projections: Parameters<typeof openingSignals>[1];
   },
 ) {
@@ -50,6 +60,7 @@ export function ratePowerUpdates(
   const ids = teams.map(impactId),
     categories = new Set((season.categories as string[]).map(seasonCategoryKey))
       .size;
+  const today = source.todayDate ?? leagueDay();
   const history = new Map(ids.map((id) => [id, [] as (number | null)[]]));
   const latest = new Map<string, number>();
   const patches = result.weekUpdates ?? [],
@@ -100,6 +111,7 @@ export function ratePowerUpdates(
               "powerTalentDetails",
               "powerTalentModel",
               "powerTalent",
+              "talentRating",
             ])
               update[field] = stored[field];
             if (grades != null)
@@ -130,9 +142,8 @@ export function ratePowerUpdates(
         Object.assign(update, {
           powerRating: p.grade,
           powerRk: p.rank,
-          powerComposite: (p.index - 50) / 25,
-          powerStatEwma: p.form,
-          powerStatScore: p.formScore,
+          formRating: weeklyForm({ powerStatEwma: p.form }),
+          talentRating: weeklyTalent(update),
         });
         processed.add(update);
         if (
@@ -145,13 +156,13 @@ export function ratePowerUpdates(
         const m = fixtures.find((t) => impactId(t) === patch.id)!,
           home = get(m.homeTeamId),
           away = get(m.awayTeamId);
-        const importance = rs
-          ? 55
-          : ({ LT: 48, QF: 68, SF: 74, F: 80 } as Record<string, number>)[
-              String(m.gameType)
-            ]!;
+        const importance = matchupImportance(m.gameType);
         const actual = (id: string) => {
-          const grade = row(id)?.teamGrade;
+          const weekRow = row(id);
+          const grade =
+            weekRow?.performanceRating !== undefined
+              ? weekRow.performanceRating
+              : weekRow?.teamGrade;
           if (typeof grade !== "number")
             throw Error("Missing completed team week grade");
           return grade;
@@ -171,26 +182,26 @@ export function ratePowerUpdates(
           outcome,
           impactDate(week.startDate),
         );
+        const frozen = completed(m) || impactDate(week.startDate) <= today;
+        const preview = frozen ? matchupRatings(m).previewRating : null;
         Object.assign(patch, {
           homeRank: home.rank,
           awayRank: away.rank,
-          rating: g.grade,
-          ratingPre: g.pre,
-          ratingRealized: g.realized,
-          ratingCompetitive: g.competitive,
-          ratingImportance: importance,
-          ratingRosterStrength: (home.percentile + away.percentile) / 2,
+          previewRating: preview ?? g.pre,
+          performanceRating: g.realized,
         });
         processed.add(patch);
       }
     }
     for (const id of ids) {
       const t = played.has(id) ? row(id) : undefined;
-      if (t && Number(t.GS) > 0 && t.teamWeeklyImpact == null)
+      const impact =
+        t?.performanceImpact !== undefined
+          ? t.performanceImpact
+          : t?.teamWeeklyImpact;
+      if (t && Number(t.GS) > 0 && impact == null)
         throw Error("Rebuild team weekly impact before power");
-      history
-        .get(id)!
-        .push(t?.teamWeeklyImpact == null ? null : Number(t.teamWeeklyImpact));
+      history.get(id)!.push(impact == null ? null : Number(impact));
     }
   }
   if (processed.size !== patches.length + games.length)
@@ -202,5 +213,33 @@ export function ratePowerUpdates(
     return true;
   });
   result.updatedSeasonRows = result.seasonUpdates.length;
+  // The legacy runtime also emits intermediate scores. Only persist the two snapshots.
+  result.matchupUpdates = games.map(
+    ({ id, homeRank, awayRank, previewRating, performanceRating }) => ({
+      id,
+      homeRank,
+      awayRank,
+      previewRating,
+      performanceRating,
+    }),
+  );
+  // Publish only the entering snapshot, never the legacy engine diagnostics.
+  result.weekUpdates = patches.map((row) =>
+    Object.fromEntries(
+      [
+        "seasonId",
+        "weekId",
+        "gshlTeamId",
+        "powerRating",
+        "powerRk",
+        "formRating",
+        "talentRating",
+        "powerTalentModel",
+        "powerTalentDetails",
+      ]
+        .filter((key) => row[key] !== undefined)
+        .map((key) => [key, row[key]]),
+    ),
+  );
   return result;
 }

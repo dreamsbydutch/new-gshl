@@ -1,3 +1,4 @@
+import { mergeTeamSourceDays } from "../../integrations/ranking/team-publication";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DatabaseRecord } from "../../integrations/data/records";
@@ -123,8 +124,8 @@ function fixture(source: DatabaseRecord[] = [day()]) {
           });
           if (table === "teamWeekStatLines")
             Object.assign(row, {
-              teamGrade: 102,
-              teamWeeklyImpact: 0.88,
+              performanceRating: 102,
+              performanceImpact: 0.88,
               powerRating: 99,
               powerRk: 1,
               gmLadderRating: 44,
@@ -132,7 +133,7 @@ function fixture(source: DatabaseRecord[] = [day()]) {
             });
           if (table === "teamSeasonStatLines")
             Object.assign(row, {
-              teamGrade: 67,
+              performanceRating: 67,
               GMOYRating: 76,
               GMOYRk: 2,
               overallRk: 5,
@@ -140,9 +141,7 @@ function fixture(source: DatabaseRecord[] = [day()]) {
         }
       return true;
     },
-    updateDay: async (id, patch) => {
-      patches.push({ id, patch });
-    },
+    updateDay: async (id,patch) => { patches.push({id,patch}); },
     replace: async (model, _id, rows, deleteStale) => {
       writes.push({ model, rows, deleteStale });
       return { modelName: model, seasonRows: rows.length };
@@ -188,14 +187,27 @@ test("frequent publishes signed PD/PW/TD/TW v3 only and preserves day source/leg
         averageRating: -50,
         ratingVersion: "gshl-category-impact-v3",
         ratingAppearances: 1,
-        legacyId: "legacy-day",
+        legacyId:"legacy-day",
       },
     },
   ]);
   for (const write of f.writes) {
     assert.equal(write.deleteStale, false);
     assert.ok(
-      write.rows.every((r) => r.ratingVersion === "gshl-category-impact-v3"),
+      write.rows.every((r) =>
+        write.model === "TeamWeekStatLine"
+          ? r.performanceRating === 102 &&
+            r.performanceImpact === 0.88 &&
+            ![
+              "Rating",
+              "averageRating",
+              "ratingVersion",
+              "ratingAppearances",
+              "teamGrade",
+              "teamWeeklyImpact",
+            ].some((k) => k in r)
+          : r.ratingVersion === "gshl-category-impact-v3",
+      ),
     );
     assert.ok(
       write.rows.every(
@@ -215,7 +227,11 @@ test("overnight preserves explicit withdrawals of award scores and ranks", async
   f.dependencies.rank = async (sets, options) => {
     const result = await rank(sets, options);
     for (const row of sets.teamSeasonStatLines ?? [])
-      Object.assign(row, { teamGrade: null, GMOYRating: null, GMOYRk: null });
+      Object.assign(row, {
+        performanceRating: null,
+        GMOYRating: null,
+        GMOYRk: null,
+      });
     return result;
   };
   await refreshDailySeasonAggregates(
@@ -263,9 +279,18 @@ test("overnight includes all six rollups and careers from bounded historical pub
     false,
   );
   const weekly = f.writes.find((w) => w.model === "TeamWeekStatLine")!.rows[0]!;
-  assert.equal(weekly.teamGrade, 102);
-  assert.equal(weekly.teamWeeklyImpact, 0.88);
+  assert.equal(weekly.performanceRating, 102);
+  assert.equal(weekly.performanceImpact, 0.88);
   const race = f.writes.find((w) => w.model === "TeamSeasonStatLine")!.rows[0]!;
+  assert.equal(race.performanceRating, 67);
+  for (const key of [
+    "Rating",
+    "averageRating",
+    "ratingAppearances",
+    "ratingVersion",
+    "teamGrade",
+  ])
+    assert.ok(!(key in race));
   assert.equal(race.GMOYRating, 76);
   assert.equal(race.GMOYRk, 2);
   assert.equal(race.overallRk, undefined);
@@ -438,11 +463,11 @@ test("already published day metadata is idempotent and GP0 pending days get expl
   assert.equal(f.patches.length, 1);
   assert.equal(f.patches[0]!.id, "pending");
   assert.deepEqual(f.patches[0]!.patch, {
+    legacyId: "legacy-day",
     Rating: 0,
     averageRating: 0,
     ratingVersion: "gshl-category-impact-v3",
     ratingAppearances: 0,
-    legacyId: "legacy-day",
   });
 });
 
@@ -597,4 +622,11 @@ test("weekly publication computes full totals without writing finalized day/week
   );
   assert.ok(f.reads.includes("PlayerDayStatLine:s"));
   assert.ok(f.writes.every((row) => row.deleteStale === false));
+});
+
+test("partial live weeks retain archived players and prefer live corrections", () => {
+  const a = day();
+  const b = { ...a, playerId: "other" };
+  assert.deepEqual(mergeTeamSourceDays([a], [{ ...a, G: 99 }, b]), [a, b]);
+  assert.throws(() => mergeTeamSourceDays([], [a, a]), /Duplicate archived/);
 });

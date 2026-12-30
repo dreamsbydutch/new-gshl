@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
+import { checkMatchupPreview } from "./lib/matchupRating";
 import { invalidateDay } from "./lib/activityDays";
 import { requireServerSecret } from "./lib/auth";
 import { ratingSeason } from "./lib/ratingSeasonYear";
@@ -537,6 +538,7 @@ export const patchRowsById = mutationGeneric({
       }
       const patch = { ...entry.data };
       requireRatingVersions(args.table, patch);
+      if (args.table === "matchups") await checkMatchupPreview(ctx.db, existing, patch);
       if (args.table === "playerSplitStatLines") {
         const date: unknown = patch.lastRosterDate;
         if (

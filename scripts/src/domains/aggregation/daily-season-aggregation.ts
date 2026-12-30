@@ -8,6 +8,7 @@ import {
 import type { DatabaseRecord } from "../../integrations/data/records";
 import {
   buildSeasonStatLines,
+  prepareSeasonAggregateWriteRow,
   replaceModelRowsForSeason,
 } from "./season-stat-aggregation";
 import type { RosterMetadata } from "../yahoo/daily-roster";
@@ -72,8 +73,7 @@ const defaults: DailyAggregationDependencies = {
     fetchPlayerDayDate<DatabaseRecord>(seasonId, date),
   fetchSeasons: () => fetchModel<DatabaseRecord>("Season"),
   rank: rankUniformImpactSets,
-  updateDay: (id, patch) =>
-    updateById<DatabaseRecord>("PlayerDayStatLine", id, patch),
+  updateDay: (id, patch) => updateById<DatabaseRecord>("PlayerDayStatLine", id, patch),
   replace: replaceModelRowsForSeason,
 };
 const ratingKeys = new Set([
@@ -90,7 +90,7 @@ function writableStats(row: DatabaseRecord): DatabaseRecord {
         ratingKeys.has(field) ||
         (awardFields.includes(field) &&
           (row[field] === null ||
-            (row.teamGrade != null && row[field] !== ""))) ||
+            (row.performanceRating != null && row[field] !== ""))) ||
         !/rating$|rk$|^power|^gmLadder/i.test(field),
     ),
   );
@@ -253,8 +253,27 @@ export async function refreshDailySeasonAggregates(
   if (!(await dependencies.rank(sets, rankingOptions)))
     throw Error("Uniform v3 rating calculation required for daily aggregation");
   // Validate every rating before any write; no partial legacy/metadata-only publication.
-  for (const rows of Object.values(sets))
+  for (const [table, rows] of Object.entries(sets))
     for (const row of rows ?? []) {
+      if (table === "teamSeasonStatLines") {
+        if (
+          row.performanceRating !== null &&
+          !Number.isFinite(row.performanceRating)
+        )
+          throw Error("Missing season team performance");
+        continue;
+      }
+      if (table === "teamWeekStatLines") {
+        const { performanceRating, performanceImpact } = row;
+        if (
+          Number(row.GS) > 0
+            ? !Number.isFinite(performanceRating) ||
+              !Number.isFinite(performanceImpact)
+            : performanceRating !== null || performanceImpact !== null
+        )
+          throw Error("Missing weekly team performance");
+        continue;
+      }
       if (!isUniformImpactVersion(row.ratingVersion))
         throw Error("Missing daily aggregation v3 rating");
       ratingOutputFields(row);
@@ -331,7 +350,13 @@ export async function refreshDailySeasonAggregates(
       )
     )
       continue;
-    const stats = rows.map(writableStats);
+    const stats = rows.map((row) =>
+      writableStats(
+        modelName === "TeamWeekStatLine" || modelName === "TeamSeasonStatLine"
+          ? prepareSeasonAggregateWriteRow(modelName, row)
+          : row,
+      ),
+    );
     summaries.push(
       apply
         ? await dependencies.replace(modelName, season.id, stats, false)
