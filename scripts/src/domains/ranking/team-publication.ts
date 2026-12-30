@@ -1,4 +1,5 @@
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
+import { seasonCategoryKey } from "../../runtime/season-category";
 import { impactDate, impactId } from "./uniform-impact";
 import { frozenTeamWeekScorer, teamSeasonGrade } from "./team-period-grades";
 import {
@@ -162,7 +163,6 @@ export function openingRosters(days: Row[]) {
 export function rateTeamPeriods(input: TeamInputs) {
   const {
     year,
-    cats,
     weeks,
     days,
     teamDays,
@@ -177,6 +177,7 @@ export function rateTeamPeriods(input: TeamInputs) {
     projections,
     decisions,
   } = input;
+  const cats = [...new Set(input.cats.map(seasonCategoryKey))];
   const format =
     year >= 2025 ? 2025 : year >= 2021 ? 2021 : year >= 2017 ? 2017 : year;
   const score = frozenTeamWeekScorer();
@@ -201,6 +202,11 @@ export function rateTeamPeriods(input: TeamInputs) {
       k,
       (alternatives.get(k) ?? 0) + (decision?.alternatives ?? 0),
     );
+  }
+  for (const r of teamWeeks) {
+    if (number(r, "GS") > 0) continue;
+    r.teamGrade = null;
+    r.teamWeeklyImpact = null;
   }
   const history = teamWeeks
     .filter((r) => number(r, "GS") > 0)
@@ -291,7 +297,7 @@ export function rateTeamPeriods(input: TeamInputs) {
         (t) => t.id === id && (rs ? t.rs : t.championship),
       );
     if (!group.length) {
-      if (!rs) r.teamGrade = null;
+      r.teamGrade = null;
       continue;
     }
     const ids = new Set(group.map((t) => t.weekId)),
@@ -302,21 +308,22 @@ export function rateTeamPeriods(input: TeamInputs) {
       total = sum(group.map((t) => t.games));
     const games =
       rs && frozen && Math.abs(frozen - total) < 1e-10 ? frozen : total;
+    // The frozen regular-season reference stores negative GA per minute.
+    // Playoffs and awards use negative GA per 60. Missing rates rank below
+    // measured performances, including a genuine zero-goal shutout.
+    const workload = (k: string) => (rs ? number(r, k) : count(k));
+    const minutes = workload("TOI"),
+      shots = workload("SA");
+    const gaa = (unit: number) =>
+      minutes > 0 ? (-unit * workload("GA")) / minutes : -100;
+    const svp = shots > 0 ? workload("SV") / shots : -1;
     const val = Object.fromEntries(
       cats.map((k) => [
         k,
         k === "GAA"
-          ? rs
-            ? -number(r, "GA") / (number(r, "TOI") || 1)
-            : count("TOI")
-              ? (-60 * count("GA")) / count("TOI")
-              : -100
+          ? gaa(rs ? 1 : 60)
           : k === "SVP"
-            ? rs
-              ? number(r, "SV") / (number(r, "SA") || 1)
-              : count("SA")
-                ? count("SV") / count("SA")
-                : -1
+            ? svp
             : (rs
                 ? k === "W"
                   ? count(k)
@@ -368,11 +375,7 @@ export function rateTeamPeriods(input: TeamInputs) {
           : 0;
       }),
       goalieSeason: g.map((k) =>
-        k === "GAA"
-          ? (-60 * number(r, "GA")) / (number(r, "TOI") || 1)
-          : k === "SVP"
-            ? number(r, "SV") / (number(r, "SA") || 1)
-            : number(r, k),
+        k === "GAA" ? gaa(60) : k === "SVP" ? svp : number(r, k),
       ),
       missed: number(r, "MS"),
       starts: number(r, "GS"),

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { rateTeamPeriods, type TeamInputs } from "./team-publication";
 
-void test("a future season refresh grades the live week without moving earlier season awards", () => {
+function fixture() {
   const input: TeamInputs = {
     year: 2030,
     cats: ["G", "A", "P", "PPP", "SOG", "HIT", "BLK", "W", "GAA", "SVP"],
@@ -69,6 +69,11 @@ void test("a future season refresh grades the live week without moving earlier s
       });
     }
   }
+  return input;
+}
+
+void test("a future season refresh grades the live week without moving earlier season awards", () => {
+  const input = fixture();
   rateTeamPeriods(input);
   const prior = structuredClone(input.seasons);
   assert(
@@ -92,4 +97,65 @@ void test("a future season refresh grades the live week without moving earlier s
   rateTeamPeriods(input);
   assert(input.seasons.every((t) => t.BS === "1"));
   assert.notEqual(input.seasons[0]!.teamGrade, prior[0]!.teamGrade);
+});
+
+void test("a team without goalie minutes cannot earn shutout credit", () => {
+  const input = fixture();
+  // Hold the weekly component fixed to isolate the season rate categories.
+  for (const row of input.teamWeeks)
+    Object.assign(row, {
+      G: 12,
+      A: 19,
+      P: 31,
+      PPP: 8,
+      SOG: 95,
+      HIT: 45,
+      BLK: 32,
+    });
+  rateTeamPeriods(input);
+  const empty = input.seasons[0]!.teamGrade;
+  Object.assign(input.seasons[0]!, { TOI: 60, GA: 3, SV: 27, SA: 30 });
+  rateTeamPeriods(input);
+  assert(Number(input.seasons[0]!.teamGrade) > Number(empty));
+  assert(
+    Number(input.seasons[0]!.vezinaRating) >
+      Number(input.seasons[1]!.vezinaRating),
+  );
+});
+
+void test("week and season grades recognize the same aliases as team days", () => {
+  const canonical = fixture();
+  canonical.teamWeeks[0]!.SOG = 110;
+  const aliases = structuredClone(canonical);
+  aliases.cats = [
+    "G",
+    "A",
+    "P",
+    "PPP",
+    " shots ",
+    "HITS",
+    "BLOCKS",
+    "WINS",
+    "GAA",
+    "SV%",
+    "SOG",
+  ];
+  rateTeamPeriods(canonical);
+  rateTeamPeriods(aliases);
+  assert.deepEqual(aliases.teamWeeks, canonical.teamWeeks);
+  assert.deepEqual(aliases.seasons, canonical.seasons);
+});
+
+void test("a correction removing all starts clears published week and season grades", () => {
+  const input = fixture();
+  rateTeamPeriods(input);
+  for (const row of [...input.teamWeeks, ...input.seasons, ...input.splits])
+    row.GS = 0;
+  rateTeamPeriods(input);
+  assert(
+    input.teamWeeks.every(
+      (t) => t.teamGrade === null && t.teamWeeklyImpact === null,
+    ),
+  );
+  assert(input.seasons.every((t) => t.teamGrade === null));
 });
