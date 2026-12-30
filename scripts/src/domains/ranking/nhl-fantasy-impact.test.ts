@@ -413,6 +413,23 @@ test("scheduled writes refresh player display fields alongside market contributi
     }).performanceRating,
     null,
   );
+  const graded = {
+    ...row,
+    performanceRating: 71.5,
+    performanceRatingVersion: "gshl-position-v1",
+  };
+  const week = compactRatedRecord("PlayerWeekStatLine", graded);
+  assert.equal(week.performanceRating, 71.5);
+  assert.equal(week.performanceRatingVersion, "gshl-position-v1");
+  assert.equal(week.performanceValue, 8);
+  assert.throws(
+    () =>
+      compactRatedRecord("PlayerWeekStatLine", {
+        ...graded,
+        performanceRating: null,
+      }),
+    /Invalid positional grade/,
+  );
   const playoff = compactRatedRecord("PlayerTotalStatLine", {
     ...row,
     Rating: 29,

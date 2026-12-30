@@ -73,6 +73,8 @@ type TeamWeekSource = {
 };
 
 type PlayerWeekSource = TeamWeekSource & {
+  performanceRating?: number | null;
+  performanceRatingVersion?: string | null;
   _id: string;
   gshlTeamId: string;
   nhlPos?: string[] | null;
@@ -175,6 +177,8 @@ export function projectMatchupPlayerWeekRow(
   player: PlayerSource | null,
 ) {
   return projectPlayerWeekRating({
+    performanceRating: stats.performanceRating ?? null,
+    performanceRatingVersion: stats.performanceRatingVersion ?? null,
     id: player?._id ?? stats._id,
     gshlTeamId: stats.gshlTeamId,
     firstName: player?.firstName ?? "",
@@ -241,6 +245,8 @@ export function projectMatchupPlayerDayRow(
   return projectGshlPerformanceRating(
     {
       ...projectMatchupPlayerWeekRow(stats, player),
+      performanceRating: stats.performanceRating ?? null,
+      performanceRatingVersion: stats.performanceRatingVersion ?? null,
       Rating: stats.Rating ?? null,
       ratingVersion: stats.ratingVersion ?? null,
       nhlPos: stats.nhlPos ?? player?.nhlPos ?? [],

@@ -15,7 +15,15 @@ import {
 
 const MODEL = "nhl-hockey-overall-reviewed-v1";
 type Row = Record<string, unknown>;
-const playerFields = v.object(nightlyPlayerFields);
+const playerFields = v.object({
+  ...nightlyPlayerFields,
+  seasonTalent: v.optional(v.number()),
+  seasonTalentRank: v.optional(v.number()),
+  seasonTalentLeagueRank: v.optional(v.number()),
+  seasonTalentStatus: v.optional(
+    v.union(v.literal("live"), v.literal("live-native"), v.literal("no-shots")),
+  ),
+});
 function authorize(secret: string) {
   requireServerSecret(secret, "Unauthorized NHL refresh");
 }
@@ -40,8 +48,11 @@ function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
   if (Array.isArray(a))
-    return Array.isArray(b) && a.length === b.length &&
-      a.every((value: unknown, index) => sameValue(value, b[index]));
+    return (
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((value: unknown, index) => sameValue(value, b[index]))
+    );
   if (Array.isArray(b)) return false;
   const keys = Object.keys(a);
   if (keys.length !== Object.keys(b).length) return false;
@@ -54,7 +65,7 @@ function sameValue(a: unknown, b: unknown): boolean {
 
 function sameStatsPopulation(current: Row[], expected: unknown[]) {
   if (current.length !== expected.length) return false;
-  const remaining = new Map(current.map(row => [row._id, row]));
+  const remaining = new Map(current.map((row) => [row._id, row]));
   for (const row of expected) {
     if (!row || typeof row !== "object" || !("_id" in row)) return false;
     if (!sameValue(remaining.get(row._id), row)) return false;
@@ -231,18 +242,19 @@ function validatePlayer(fields: Infer<typeof playerFields>) {
       ? ["GP", "GS", "W", "GA", "GAA", "SV", "SA", "SO", "QS", "RBS", "TOI"]
       : ["GP", "G", "A", "P", "PM", "PIM", "PPP", "SOG", "HIT", "BLK", "TOI"];
   if (
-    Object.keys(fields).some((k) => !Object.hasOwn(nightlyPlayerFields, k)) ||
+    Object.keys(fields).some((k) => !Object.hasOwn(playerFields.fields, k)) ||
     Object.keys(nightlyPlayerFields).some((k) => !Object.hasOwn(fields, k))
   )
     throw Error("Complete native fields required; protected fields forbidden");
   for (const [key, value] of Object.entries(fields)) {
-    if (["posGroup", "nhlPos", "nhlTeam"].includes(key)) continue;
+    if (["posGroup", "nhlPos", "nhlTeam", "seasonTalentStatus"].includes(key))
+      continue;
     if (value === null && !required.includes(key)) continue;
     if (
       typeof value !== "number" ||
       !Number.isFinite(value) ||
       (key !== "PM" && value < 0) ||
-      (!["TOI", "GAA", "SVP", "seasonRating"].includes(key) &&
+      (!["TOI", "GAA", "SVP", "seasonRating", "seasonTalent"].includes(key) &&
         !Number.isSafeInteger(value))
     )
       throw Error("Invalid or incomplete native NHL statistic");
@@ -379,6 +391,29 @@ export const refreshBatch = mutation({
     }[] = [];
     for (const entry of args.players) {
       validatePlayer(entry.fields);
+      const {
+        seasonTalent: grade,
+        seasonTalentRank: rank,
+        seasonTalentLeagueRank: league,
+        seasonTalentStatus: status,
+      } = entry.fields;
+      if (
+        [grade, rank, league, status].some((x) => x !== undefined) &&
+        (Number(season.year) < 2027 ||
+          grade === undefined ||
+          grade > 115 ||
+          rank === undefined ||
+          league === undefined ||
+          rank < 1 ||
+          rank > league ||
+          league > 2000 ||
+          !status ||
+          (status === "no-shots" &&
+            (entry.fields.posGroup !== "G" ||
+              entry.fields.SA !== 0 ||
+              grade !== 70)))
+      )
+        throw Error("Invalid live season talent");
       if (!Number.isSafeInteger(entry.nhlPlayerId) || entry.nhlPlayerId <= 0)
         throw Error("Invalid NHL identity");
       const token = String(entry.nhlPlayerId);

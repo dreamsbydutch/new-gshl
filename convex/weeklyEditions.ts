@@ -1,4 +1,9 @@
 import { leagueDay } from "../src/lib/utils/core/league-day";
+import {
+  GSHL_PERFORMANCE_RATING_VERSION,
+  gshlPerformanceRating,
+  hasPeriodGrade,
+} from "../src/lib/utils/domain/gshl-performance-rating";
 import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { scheduleAfter } from "./lib/scheduling";
 import { isCategoryImpactRating } from "../src/lib/utils/features/stat-rating";
@@ -16,6 +21,7 @@ import {
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
+
 import { requireCommissioner, requireServerSecret } from "./lib/auth";
 import { buildLeagueActivity } from "../src/lib/utils/features/league-activity";
 import { buildOwnerRankingFacts } from "./lib/ownerRankingResearch";
@@ -249,6 +255,24 @@ const publicReaderRow = (row: EditionRow | null) => {
     inactiveSectionIds: row.inactiveSectionIds,
   });
 };
+function editionPlayerGrade(
+  row: Doc<"playerWeekStatLines"> | Doc<"playerTotalStatLines">,
+) {
+  const period =
+    "weekId" in row ? "playerWeekStatLines" : "playerTotalStatLines";
+  if (hasPeriodGrade(row, period)) {
+    return {
+      rating: gshlPerformanceRating(row, period) ?? 0,
+      ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
+      averageRating: undefined,
+    };
+  }
+  return {
+    rating: asNumber(row.Rating),
+    ratingVersion: row.ratingVersion ?? undefined,
+    averageRating: row.averageRating ?? undefined,
+  };
+}
 const asNumber = (value: unknown) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -618,9 +642,7 @@ async function buildSource(
         playerById.get(String(row.playerId))?.fullName ?? "Unknown player",
       teamId: String(row.gshlTeamId),
       teamName: teamById.get(String(row.gshlTeamId))?.name ?? "Unknown team",
-      rating: asNumber(row.Rating),
-      ratingVersion: row.ratingVersion ?? undefined,
-      averageRating: row.averageRating ?? undefined,
+      ...editionPlayerGrade(row),
       stats: performanceStats(row),
     })),
   );
@@ -692,9 +714,7 @@ async function buildSource(
                 "Unknown player",
               teamId,
               teamName: teamById.get(teamId)?.name ?? "Unknown team",
-              rating: asNumber(row.Rating),
-              ratingVersion: row.ratingVersion ?? undefined,
-              averageRating: row.averageRating ?? undefined,
+              ...editionPlayerGrade(row),
               stats: performanceStats(row),
             };
           }),
@@ -1228,9 +1248,7 @@ async function buildSource(
         playerName: player?.fullName ?? "Unknown player",
         teamId: String(row.gshlTeamId),
         teamName: team?.name ?? "Unknown team",
-        rating: row.Rating,
-        ratingVersion: row.ratingVersion ?? undefined,
-        averageRating: row.averageRating ?? undefined,
+        ...editionPlayerGrade(row),
         points: row.P,
         wins: row.W,
       };
@@ -1899,9 +1917,7 @@ async function buildMilestoneSource(
             teamName:
               sourceTeamById.get(String(row.gshlTeamId))?.name ??
               "Unknown team",
-            rating: row.Rating,
-            ratingVersion: row.ratingVersion ?? undefined,
-            averageRating: row.averageRating ?? undefined,
+            ...editionPlayerGrade(row),
             points: row.P,
             wins: row.W,
           }))

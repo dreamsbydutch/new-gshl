@@ -6,6 +6,7 @@ import {
   applyBatch,
   publishKeeperBatch,
   applyMarketBatch,
+  completeSeasonTalentBatch,
   rollbackBatch,
   readScopeIds,
   readInventory,
@@ -740,4 +741,100 @@ void test("team publication protects official results, rejects drift and retries
       already: 1,
     });
     await assert.rejects(run({ rating: 74 }, true), /source changed/);
+  }));
+
+void test("position grades change only display fields on verified market periods", async () =>
+  authenticated(async () => {
+    const next = {
+      performanceRating: 83.2,
+      performanceRatingVersion: "gshl-position-v1",
+    };
+    const publish = async (table: string, source = {}, patch = {}) => {
+      const f = fixture(table);
+      const expected = {
+        ...f.expected,
+        ratingVersion: "gshl-category-impact-v3-market-v1",
+        Rating: 12,
+        ratingAppearances: 6,
+        GS: 6,
+        ...source,
+      };
+      f.put(table, "line", expected);
+      const run = () =>
+        invokeMutation(applyMarketBatch, f.ctx, {
+          serverSecret: secret,
+          table,
+          apply: true,
+          rows: [{ id: "line", expected, next: { ...next, ...patch } }],
+        });
+      await run();
+      assert.deepEqual(f.get("line"), { ...expected, ...next, ...patch });
+      await run();
+    };
+    for (const table of [
+      "playerWeekStatLines",
+      "playerSplitStatLines",
+      "playerTotalStatLines",
+      "playerCareerSplitStatLines",
+      "playerCareerTotalStatLines",
+    ])
+      await publish(table);
+    await publish(
+      "playerTotalStatLines",
+      { Rating: 0, ratingAppearances: 0, GS: 0 },
+      { performanceRating: null },
+    );
+    for (const [table, source, patch] of [
+      ["playerDayStatLines", {}, {}],
+      ["teamWeekStatLines", {}, {}],
+      ["playerTotalStatLines", { GS: 7 }, {}],
+      ["playerTotalStatLines", {}, { performanceRating: 101 }],
+      ["playerTotalStatLines", {}, { performanceRating: null }],
+      [
+        "playerTotalStatLines",
+        { ratingVersion: "gshl-category-impact-v3-market-playoff-v1" },
+        {},
+      ],
+    ] as const)
+      await assert.rejects(publish(table, source, patch), /positional rating/);
+  }));
+
+void test("live season talent publishes once and rejects drift and invalid ranks", async () =>
+  authenticated(async () => {
+    const table = "playerNhlStatLines";
+    const f = fixture(table);
+    f.put("seasons", "season", { year: "2027" });
+    const expected = {
+      ...f.expected,
+      GP: 20,
+      nhlStatsSourceSha256: "hash",
+      hockeyRating: {},
+    };
+    f.put(table, "line", expected);
+    const talent = {
+      seasonTalent: 88.12,
+      seasonTalentRank: 3,
+      seasonTalentLeagueRank: 9,
+      seasonTalentStatus: "live",
+    };
+    const run = (apply: boolean, patch = {}, serverSecret = secret) =>
+      invokeMutation(completeSeasonTalentBatch, f.ctx, {
+        serverSecret,
+        apply,
+        rows: [{ id: "line", expected, ...talent, ...patch }],
+      });
+    await assert.rejects(run(true, {}, "wrong"), /Unauthorized/);
+    await assert.rejects(run(true, { seasonTalentRank: 10 }), /season talent/);
+    assert.deepEqual(await run(false), {
+      total: 1,
+      already: 0,
+      updated: 0,
+      wouldUpdate: 1,
+    });
+    assert.deepEqual(f.get("line"), expected);
+    await run(true);
+    assert.deepEqual(f.get("line"), { ...expected, ...talent });
+    assert.equal(((await run(true)) as { already: number }).already, 1);
+    f.put(table, "line", { ...expected, GP: 21 });
+    await assert.rejects(run(true), /preimage changed/);
   }));

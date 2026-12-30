@@ -7,6 +7,7 @@ import {
   compactGshlPerformanceRating,
   gshlPerformanceRating,
   MARKET_RATING_VERSION,
+  PLAYER_PERIOD_GRADE_VERSION,
   PLAYOFF_RATING_VERSION,
   teamDayImpactVersion,
   projectGshlPerformanceRating,
@@ -453,4 +454,38 @@ void test("team grades preserve the signed source, exceptional scores and explic
     null,
   );
   assert.notEqual(gshlPerformanceRating(row, "playerWeekStatLines"), 107.5);
+});
+
+void test("position grades replace the shared scale only for played player periods", () => {
+  const row = {
+    ratingVersion: MARKET_RATING_VERSION,
+    Rating: 12,
+    ratingAppearances: 6,
+    seasonType: "PO",
+    performanceRating: 83.21,
+    performanceRatingVersion: PLAYER_PERIOD_GRADE_VERSION,
+  };
+  for (const period of [
+    "playerWeekStatLines",
+    "playerSplitStatLines",
+    "playerTotalStatLines",
+    "playerCareerSplitStatLines",
+    "playerCareerTotalStatLines",
+  ] as const) {
+    assert.equal(gshlPerformanceRating(row, period, 2026), 83.21);
+    const projected = projectGshlPerformanceRating(row, period);
+    assert.equal(projected.categoryImpact, 12);
+    assert.deepEqual(
+      projectGshlPerformanceRating(projected, period),
+      projected,
+    );
+    for (const invalid of [
+      { ratingAppearances: 0 },
+      { performanceRating: null },
+      { performanceRating: 101 },
+    ])
+      assert.equal(gshlPerformanceRating({ ...row, ...invalid }, period), null);
+  }
+  for (const period of ["playerDayStatLines", "teamWeekStatLines"] as const)
+    assert.notEqual(gshlPerformanceRating(row, period), 83.21);
 });

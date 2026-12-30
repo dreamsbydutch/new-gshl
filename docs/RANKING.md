@@ -171,9 +171,8 @@ Keep actual wins and losses in the matchup and standings records.
 
 Days and weeks score observed workloads against the distribution of matchup
 margins. Weeks pool counted starts and goalie workload before scoring. Player
-regular seasons spread production over a 26-week reference schedule. Player
-playoff totals and splits (PO and LT) score each counted week as its own
-block and add the signed weekly contributions. Team seasons
+seasons and playoff runs spread production over a 26-week reference schedule.
+Team seasons
 combine weekly contributions and aggregate production. Unplayed GSHL lines
 are unrated. Team grades use the frozen period-specific curves above.
 The signed contribution remains separate from the displayed grade.
@@ -243,14 +242,22 @@ enter the calculation. Compact facts without position or workload use only
 the calendar adjustment. Replacement stays at 50 and the signed impact used
 in career aggregation is unchanged. Other periods retain their existing scales.
 
-Playoff player totals and splits are stored as
-`gshl-category-impact-v3-market-playoff-v1`. They earn a 90 at 29 hundredths
-of an expected win instead of the full-season 183.82, with replacement at 50
-and no calendar or workload adjustment. The anchor is
-[frozen from historical runs](RATINGS-VALIDATION.md#playoff-run-anchor).
-A deeper run can earn more because it adds more counted weeks. Playoff rows
-still stored as market-v1 keep the full-season scale until they are rebuilt.
-Both versions use the same signed units, so careers can add them together.
+Stored player weeks, splits, totals and careers carry a `gshl-position-v1`
+grade in `performanceRating`. When it is present, readers return it instead of
+the display scale above. [Period grades](../scripts/src/domains/ranking/period-grades.ts)
+compare a contribution with frozen forward, defense and goalie curves, with
+separate curves for playoffs and careers. Replacement is 50, the strong
+threshold is 75 and the elite threshold is 90. Goalie wins count for a quarter
+of their market value and short relief appearances are scaled down. The raw
+`Rating` never changes. The curves in
+`scripts/src/runtime/player-period-reference.json` were fitted through 2025 to
+market-v1 contributions, so changing how those are scored requires new curves.
+
+The `gshl-category-impact-v3-market-playoff-v1` scale is a fallback for playoff
+totals and splits without a position grade. It earns a 90 at 29 hundredths of
+an expected win and expects [summed weekly contributions](RATINGS-VALIDATION.md#playoff-run-anchor).
+Rebuilds do not publish it. Both versions use the same signed units, so careers
+can add them together.
 
 NHL season grades for 2013, 2020 and 2021 use weekly rates from the shortened
 schedule (48, 70 and 56 of 82 games) and then report 26-week-equivalent impact.

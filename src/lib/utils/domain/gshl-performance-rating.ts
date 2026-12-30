@@ -3,6 +3,7 @@ import teamDayReference from "./team-day-rating-reference.json";
 
 export const GSHL_PERFORMANCE_RATING_VERSION = reference.version;
 export const PLAYER_DAY_GRADE_VERSION = "gshl-day-v1";
+export const PLAYER_PERIOD_GRADE_VERSION = "gshl-position-v1";
 export type GshlRatingPeriod = keyof typeof reference.periods;
 export const MARKET_RATING_VERSION = "gshl-category-impact-v3-market-v1";
 // Playoff player totals and splits sum weekly blocks. The units still match
@@ -107,6 +108,20 @@ type RatingSource = {
   categoryImpactVersion?: unknown;
 };
 
+/** Weeks, splits, totals and careers store grades against their own position. */
+export function hasPeriodGrade(row: RatingSource, period: string): boolean {
+  return (
+    row.performanceRatingVersion === PLAYER_PERIOD_GRADE_VERSION &&
+    [
+      "playerWeekStatLines",
+      "playerSplitStatLines",
+      "playerTotalStatLines",
+      "playerCareerSplitStatLines",
+      "playerCareerTotalStatLines",
+    ].includes(period)
+  );
+}
+
 function logisticGrade(impact: number, anchor: number): number {
   return (
     Math.round(10000 / (1 + Math.exp((-Math.log(9) * impact) / anchor))) / 100
@@ -179,6 +194,17 @@ export function gshlPerformanceRating(
   ) {
     const grade = numeric(row.performanceRating);
     return grade !== null && grade >= 0 && grade <= 100 && numeric(row.GP) === 1
+      ? grade
+      : null;
+  }
+  if (hasPeriodGrade(row, period)) {
+    const grade = numeric(row.performanceRating);
+    const appearances = numeric(row.ratingAppearances) ?? numeric(row.GS);
+    return grade !== null &&
+      grade >= 0 &&
+      grade <= 100 &&
+      appearances !== null &&
+      appearances > 0
       ? grade
       : null;
   }
