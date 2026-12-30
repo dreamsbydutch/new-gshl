@@ -424,12 +424,13 @@ export const upsertAggregateRows = mutationGeneric({
             appearances === 1;
           // A stored position grade only describes the contribution it was
           // published with. Never relabel it or carry it to a new Rating.
+          const stored: Record<string, unknown> | null = existing;
           const keepPeriodGrade =
             hasPeriodGrade(doc, args.table) ||
-            (existing !== null &&
-              hasPeriodGrade(existing, args.table) &&
-              finiteNumber(existing.Rating) === rating &&
-              finiteNumber(existing.ratingAppearances) ===
+            (stored !== null &&
+              hasPeriodGrade(stored, args.table) &&
+              finiteNumber(stored.Rating) === rating &&
+              finiteNumber(stored.ratingAppearances) ===
                 finiteNumber(merged.ratingAppearances));
           if (!keepDayGrade) {
             doc.performanceRating = gshlPerformanceRating(
