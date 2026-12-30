@@ -19,20 +19,25 @@ const CLUB_ALIASES = new Map([
   ["SJ", "SJS"],
 ]);
 
-function matchesReviewedOfficialCounts(
-  row: DatabaseRecord,
-  opponent: string,
-): boolean {
+function opponentCode(row: DatabaseRecord) {
+  return String(row.opp ?? "")
+    .trim()
+    .replace(/^(?:@|vs\.?)\s*/i, "")
+    .toUpperCase();
+}
+
+export function reviewedGoalieCounts(row: DatabaseRecord) {
+  const opponent = opponentCode(row);
   const clubs = Array.isArray(row.nhlTeam)
     ? row.nhlTeam
     : typeof row.nhlTeam === "string"
       ? row.nhlTeam.split(",")
       : [];
-  if (clubs.length !== 1 || typeof clubs[0] !== "string") return false;
+  if (clubs.length !== 1 || typeof clubs[0] !== "string") return undefined;
   const club = clubs[0].trim().toUpperCase();
   const team = CLUB_ALIASES.get(club) ?? club;
   const opponentClub = CLUB_ALIASES.get(opponent) ?? opponent;
-  return OFFICIAL_GOALIE_ACCOUNTING_EXCEPTIONS.some(
+  return OFFICIAL_GOALIE_ACCOUNTING_EXCEPTIONS.find(
     (entry) =>
       row.date === entry.date &&
       team === entry.team &&
@@ -46,7 +51,7 @@ function matchesReviewedOfficialCounts(
             (typeof row[field] === "string" && row[field].trim() !== "")) &&
           Number(row[field]) === value,
       ),
-  );
+  )?.tuple;
 }
 
 export function assertLeagueGameSourceDays(
@@ -56,10 +61,7 @@ export function assertLeagueGameSourceDays(
   for (const row of rows) {
     if (!(Number(row.GP) > 0)) continue;
     const label = `${row._id ?? row.id ?? row.playerId}/${String(row.date)}`;
-    const opponent = String(row.opp ?? "")
-      .trim()
-      .replace(/^(?:@|vs\.?)\s*/i, "")
-      .toUpperCase();
+    const opponent = opponentCode(row);
     if (
       Number(row.GP) > 1 ||
       (EXHIBITION_OPPONENTS.has(opponent) &&
@@ -76,7 +78,7 @@ export function assertLeagueGameSourceDays(
     ) {
       if (
         Number(row.GA) + Number(row.SV) !== Number(row.SA) &&
-        !matchesReviewedOfficialCounts(row, opponent)
+        !reviewedGoalieCounts(row)
       )
         issues.push(`${label}: goalie SV + GA does not equal SA`);
     }

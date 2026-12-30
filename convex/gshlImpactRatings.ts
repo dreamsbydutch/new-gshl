@@ -4,6 +4,7 @@ import { mutation } from "./_generated/server";
 import {
   MARKET_RATING_VERSION,
   PLAYOFF_RATING_VERSION,
+  PLAYER_DAY_GRADE_VERSION,
   gshlPerformanceRating,
   isGshlRatingPeriod,
   isPlayoffSeasonType,
@@ -399,17 +400,25 @@ export const applyMarketBatch = mutationGeneric({
         )
           throw Error("Inconsistent market average");
         if (args.table.startsWith("player") && isGshlRatingPeriod(args.table)) {
-          patch.performanceRating = gshlPerformanceRating(
-            {
-              ...next,
-              seasonType: expected.seasonType,
-              posGroup: expected.posGroup,
-            },
-            args.table,
-            await yearFor(expected),
-          );
           patch.performanceValue = next.ratingAppearances ? next.Rating : null;
-          patch.performanceRatingVersion = next.ratingVersion;
+          // A market-only rebuild has no new positional grade. Keep the
+          // calibrated display fields from the verified source document.
+          const keepDayGrade =
+            args.table === "playerDayStatLines" &&
+            expected.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION &&
+            next.ratingAppearances === 1;
+          if (!keepDayGrade) {
+            patch.performanceRating = gshlPerformanceRating(
+              {
+                ...next,
+                seasonType: expected.seasonType,
+                posGroup: expected.posGroup,
+              },
+              args.table,
+              await yearFor(expected),
+            );
+            patch.performanceRatingVersion = next.ratingVersion;
+          }
         }
       }
       const normalized: unknown = ctx.db.normalizeId(args.table as never, id);
