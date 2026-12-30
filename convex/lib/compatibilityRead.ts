@@ -328,6 +328,16 @@ export function compatibilityIndexPlan(
   table: string,
   where: ReadOptions["where"] = {},
 ): CompatibilityIndexPlan | null {
+  if (
+    (table === "intlGames" || table === "intlEditions") &&
+    typeof where.competition === "string" &&
+    /^[a-z][a-z0-9-]*$/.test(where.competition)
+  ) {
+    return {
+      indexName: "by_competition_year",
+      constrainedFields: ["competition"],
+    };
+  }
   const nonExact = new Set<string>(timestampFieldsForTable(table));
   const validatedIdFields = validatedIdFieldsByTable[table] ?? [];
   for (const [field, value] of Object.entries(where)) {

@@ -213,6 +213,18 @@ export default defineSchema({
     year: v.number(),
     source: v.string(),
   }).index("by_playerId", ["playerId"]),
+  intlEditions: defineTable({
+    competition: v.union(v.literal("u18"), v.literal("world-championship"), v.literal("olympics")),
+    year: v.number(),
+    sourceUrl: v.string(),
+    podium: v.array(v.string()),
+    games: v.array(v.object({
+      phase: v.string(),
+      teamA: internationalSide,
+      teamB: internationalSide,
+      ot: v.union(v.null(), v.literal("OT"), v.literal("2OT"), v.literal("SO")),
+    })),
+  }).index("by_competition_year", ["competition", "year"]),
   intlGames: defineTable({
     competition: v.union(v.literal("best-on-best"), v.literal("world-juniors")),
     year: v.number(),

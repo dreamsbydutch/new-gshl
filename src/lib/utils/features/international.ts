@@ -4,13 +4,43 @@ import type {
   InternationalRecord,
 } from "../../types/international";
 
+export const competitionNames = {
+  "best-on-best": "Best-on-Best",
+  u18: "Men’s U18",
+  "world-juniors": "World Juniors",
+  "world-championship": "Men’s World Championship",
+  olympics: "Men’s Olympics",
+  "four-nations": "4 Nations Face-Off",
+  "world-cup": "World Cup of Hockey",
+  "summit-series": "Summit Series",
+  "canada-cup": "Canada Cup",
+} satisfies Record<Competition, string>;
+
+export function parseCompetition(
+  value: string | null,
+): Competition | undefined {
+  return value && Object.hasOwn(competitionNames, value)
+    ? (value as Competition)
+    : undefined;
+}
+
+// Only the original Best-on-Best archive uses year as the event identifier.
+export const nhlOlympicYears = [1998, 2002, 2006, 2010, 2014, 2026];
+
+export function seniorEvent(year: number): Competition | undefined {
+  if (year === 2025) return "four-nations";
+  if ([1972, 1974].includes(year)) return "summit-series";
+  if ([1976, 1981, 1984, 1987, 1991].includes(year)) return "canada-cup";
+  if ([1996, 2004, 2016].includes(year)) return "world-cup";
+  if (nhlOlympicYears.includes(year)) return "olympics";
+}
+
 export function edition(competition: Competition, year: number) {
-  if (competition === "world-juniors") return year + " World Juniors";
-  if (year === 2025) return "2025 4 Nations Face-Off";
-  if (year <= 1974) return year + " Summit Series";
-  if (year <= 1991) return year + " Canada Cup";
-  if ([1996, 2004, 2016].includes(year)) return year + " World Cup";
-  return year + " Olympics";
+  const event =
+    competition === "best-on-best" ? seniorEvent(year) : competition;
+  if (competition === "best-on-best" && event === "world-cup")
+    return year + " World Cup";
+  return year + " " + competitionNames[event ?? competition];
 }
 
 // IIHF Guide & Record Book, All Medallists Year-by-Year, World Junior Championship.
@@ -65,8 +95,10 @@ export function medalTable(
   }
   for (const [year, group] of [...byYear].sort(([a], [b]) => b - a)) {
     const podium =
-      competition === "world-juniors" ? juniorPodiums[year] : undefined;
-    if (podium) {
+      competition === "world-juniors"
+        ? juniorPodiums[year]
+        : group.find((g) => g.podium)?.podium;
+    if (podium?.[0] && podium[1] && podium[2]) {
       award(year, podium[0], "gold");
       award(year, podium[1], "silver");
       award(year, podium[2], "bronze");
@@ -84,7 +116,7 @@ export function medalTable(
     }
     const [first, second] = [...wins].sort((a, b) => b[1] - a[1]);
     const series =
-      competition === "best-on-best" &&
+      ["best-on-best", "world-cup", "canada-cup"].includes(competition) &&
       [1976, 1984, 1987, 1991, 1996, 2016].includes(year);
     if (
       first &&
@@ -310,7 +342,9 @@ export function tournamentHistory(
       const teams = [
         ...new Set(matches.flatMap((g) => [g.teamA.team, g.teamB.team])),
       ].sort();
-      const summit = competition === "best-on-best" && year <= 1974;
+      const summit =
+        competition === "summit-series" ||
+        (competition === "best-on-best" && year <= 1974);
       const finals = matches.filter((g) =>
         summit
           ? [g.teamA.team, g.teamB.team].sort().join("/") === "Canada/Russia"
@@ -369,4 +403,40 @@ export function tournamentHistory(
         cells,
       };
     });
+}
+
+export type ArchiveKey =
+  | "best-on-best"
+  | "world-juniors"
+  | "world-championship"
+  | "u18";
+export type ArchiveCache = Partial<Record<ArchiveKey, InternationalGame[]>>;
+
+export function archiveKeys(competition: Competition): ArchiveKey[] {
+  switch (competition) {
+    case "world-juniors":
+    case "world-championship":
+    case "u18":
+      return [competition];
+    default:
+      return ["best-on-best"];
+  }
+}
+
+export function competitionGames(
+  competition: Competition,
+  cache: ArchiveCache,
+) {
+  const keys = archiveKeys(competition);
+  if (keys.some((key) => !cache[key])) return undefined;
+  return keys
+    .flatMap((key) => {
+      const games = cache[key] ?? [];
+      if (key !== "best-on-best") return games;
+      return games.filter((g) => {
+        const event = seniorEvent(g.year);
+        return event && (competition === key || event === competition);
+      });
+    })
+    .sort((a, b) => b.year - a.year || (b.sourceRow ?? 0) - (a.sourceRow ?? 0));
 }

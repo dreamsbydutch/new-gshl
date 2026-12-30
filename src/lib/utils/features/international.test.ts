@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { InternationalGame } from "../../types/international";
 import {
+  competitionGames,
+  archiveKeys,
+  parseCompetition,
   filterGames,
   teamRecords,
   edition,
@@ -150,4 +153,71 @@ void test("medal years are newest first and gold ranks ahead of multiple silvers
   );
   assert.deepEqual(rows[2]?.silver, [2026, 2025]);
   assert.deepEqual(rows[3]?.bronze, [2026]);
+});
+
+void test("the same year can host distinct competitions without duplicating senior results", () => {
+  const archive = {
+    "best-on-best": [tie, final],
+    u18: [{ ...final, id: "junior" }],
+  };
+  assert.deepEqual(
+    competitionGames("olympics", archive)?.map((g) => g.id),
+    ["final"],
+  );
+  assert.deepEqual(competitionGames("best-on-best", archive), [final, tie]);
+  assert.deepEqual(competitionGames("summit-series", archive), [tie]);
+  assert.deepEqual(
+    competitionGames("u18", archive)?.map((g) => g.id),
+    ["junior"],
+  );
+  assert.equal(competitionGames("world-championship", archive), undefined);
+  assert.equal(parseCompetition("constructor"), undefined);
+  assert.equal(parseCompetition("four-nations"), "four-nations");
+  assert.equal(
+    edition("world-championship", 1972),
+    "1972 Men’s World Championship",
+  );
+});
+
+void test("Olympic records and medals only include NHL participation years", () => {
+  const years = [1998, 2002, 2006, 2010, 2014, 2026];
+  const archive = {
+    "best-on-best": [...years, 1994, 2018, 2022].map((year) => ({
+      ...final,
+      year,
+    })),
+  };
+  assert.deepEqual(archiveKeys("olympics"), ["best-on-best"]);
+  for (const competition of ["olympics", "best-on-best"] as const) {
+    const games = competitionGames(competition, archive) ?? [];
+    assert.deepEqual(
+      games.map((g) => g.year),
+      [...years].reverse(),
+    );
+    assert.deepEqual(
+      medalTable(competition, games)[0]?.gold,
+      [...years].reverse(),
+    );
+  }
+});
+
+void test("standings podiums and series winners are scoped to their edition", () => {
+  const game = {
+    ...tie,
+    phase: "group",
+    teamA: { ...tie.teamA, team: "Czechia" },
+    podium: ["Czechia", "Russia", "Sweden"],
+  };
+  assert.equal(
+    tournamentHistory("world-championship", [game])[0]?.cells[0]?.[0]?.team,
+    "Czechia",
+  );
+  assert.deepEqual(medalTable("world-cup", [{ ...final, year: 1996 }]), []);
+  assert.equal(
+    medalTable("canada-cup", [
+      { ...final, year: 1984 },
+      { ...final, year: 1984, id: "second" },
+    ])[0]?.team,
+    "USA",
+  );
 });

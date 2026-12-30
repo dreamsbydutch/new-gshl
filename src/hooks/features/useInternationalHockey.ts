@@ -2,6 +2,7 @@
 import { useAppSearchParams, useAppRouter } from "../main/useNextNavigation";
 import { useInternationalGames } from "../main/useInternationalGames";
 import {
+  parseCompetition,
   filterGames,
   medalTable,
   recordGrid,
@@ -21,9 +22,7 @@ export function useInternationalHockey() {
   const { searchParams } = useAppSearchParams();
   const { replaceInPlace } = useAppRouter();
   const competition =
-    searchParams.get("competition") === "world-juniors"
-      ? "world-juniors"
-      : "best-on-best";
+    parseCompetition(searchParams.get("competition")) ?? "best-on-best";
   const views =
     competition === "best-on-best"
       ? [...archiveViews, ["rosters", "Projected rosters"] as const]

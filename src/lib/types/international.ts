@@ -1,4 +1,13 @@
-export type Competition = "best-on-best" | "world-juniors";
+export type Competition =
+  | "best-on-best"
+  | "world-juniors"
+  | "u18"
+  | "world-championship"
+  | "olympics"
+  | "four-nations"
+  | "world-cup"
+  | "summit-series"
+  | "canada-cup";
 export interface InternationalSide {
   team: string;
   score: number;
@@ -7,6 +16,7 @@ export interface InternationalSide {
 }
 export interface InternationalGame {
   id: string;
+  podium?: readonly string[];
   sourceRow?: number;
   year: number;
   phase: string;

@@ -1,4 +1,9 @@
 "use client";
+import {
+  archiveKeys,
+  competitionGames,
+  type ArchiveCache,
+} from "@gshl-utils/features/international";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import {
@@ -15,33 +20,44 @@ export function useInternationalGames(
   competition: Competition,
   enabled = true,
 ) {
-  const [archive, setArchive] =
-    useState<Record<Competition, InternationalGame[]>>();
+  const [archive, setArchive] = useState<ArchiveCache>({});
   const [signedOut, setSignedOut] = useState(false);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!enabled || archive) return;
+    if (!enabled) return;
+    const missing = archiveKeys(competition).filter((key) => !archive[key]);
+    if (!missing.length) return;
     const controller = new AbortController();
     async function load() {
-      const response = await fetch("/api/international", {
-        signal: controller.signal,
-      });
-      if (response.status === 401) {
-        setSignedOut(true);
-        return;
-      }
-      if (!response.ok) throw new Error("Archive unavailable");
-      const data = (await response.json()) as Record<
-        Competition,
-        InternationalGame[]
-      >;
-      if (!controller.signal.aborted) setArchive(data);
+      const entries = await Promise.all(
+        missing.map(async (key) => {
+          const response = await fetch(
+            "/api/international?competition=" + key,
+            { signal: controller.signal },
+          );
+          if (response.status === 401) {
+            setSignedOut(true);
+            return null;
+          }
+          if (!response.ok) throw new Error("Archive unavailable");
+          return [key, (await response.json()) as InternationalGame[]] as const;
+        }),
+      );
+      if (
+        !controller.signal.aborted &&
+        entries.every((entry) => entry !== null)
+      )
+        setArchive((prev) => ({ ...prev, ...Object.fromEntries(entries) }));
     }
     void load().catch(() => {
       if (!controller.signal.aborted) setFailed(true);
     });
     return () => controller.abort();
-  }, [enabled, archive]);
+  }, [enabled, competition, archive]);
+  const games = useMemo(
+    () => competitionGames(competition, archive),
+    [competition, archive],
+  );
 
   const [cursor, setCursor] = useState<number | null>(null);
   const results = archive?.["world-juniors"];
@@ -89,7 +105,7 @@ export function useInternationalGames(
   useEffect(() => {
     if (!latest?.length) return;
     setArchive((prev) => {
-      if (!prev) return prev;
+      if (!prev["world-juniors"]) return prev;
       const games = prev["world-juniors"];
       const additions = latest.filter(
         (g) => !games.some((old) => old.id === g.id),
@@ -106,5 +122,5 @@ export function useInternationalGames(
     });
   }, [latest]);
   if (failed && enabled) throw new Error("Archive unavailable");
-  return { games: archive?.[competition], signedOut };
+  return { games, signedOut };
 }
