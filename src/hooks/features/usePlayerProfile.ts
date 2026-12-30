@@ -99,6 +99,8 @@ export function usePlayerProfile(
     );
   });
   const activeSeason = seasons.data.find((s) => s.isActive && !s.nhlOnly);
+  const inProgress = (s?: { isActive: boolean; endDate: string }) =>
+    !!s?.isActive && (normalizeDateOnlyValue(s.endDate) ?? "") >= today;
   const expiryDate = normalizeDateOnlyValue(currentContract?.expiryDate);
   const remainingContractYears =
     expiryDate && activeSeason
@@ -187,7 +189,7 @@ export function usePlayerProfile(
       ["Last week", 7, rolling.data?.week],
       ["Last 2 weeks", 14, rolling.data?.fortnight],
       ["Last 4 weeks", 28, rolling.data?.month],
-      ["Season", "season", null],
+      [inProgress(season) ? "Season to date" : "Season", "season", null],
     ] as const
   ).map(([label, days, report]) => {
     const totals =
@@ -239,6 +241,10 @@ export function usePlayerProfile(
     nhl,
     nhlStats,
     nhlSeasonRatings,
+    inProgressNhlSeasonId:
+      activeSeason && inProgress(activeSeason)
+        ? `${Number(activeSeason.year) - 1}${activeSeason.year}`
+        : undefined,
     currentContract,
     remainingContractYears,
     currentTeam: currentTeams.data[0],

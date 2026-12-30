@@ -1,6 +1,6 @@
 import { relaunchAnnualSalary } from "./relaunch-salary-curve";
 import { seasonAnchor } from "./fantasy-market";
-import { rating } from "./nhl-fantasy-impact";
+import { nhlSeasonGames as length, rating } from "./nhl-fantasy-impact";
 
 export const keeperVersion = "nhl-keeper-v2";
 export const keeperHorizonWeights = Object.freeze([0.75, 0.18, 0.07]);
@@ -54,8 +54,6 @@ const sum = (a: number[]) => a.reduce((x, y) => x + y, 0),
   avg = (a: number[]) => sum(a) / a.length,
   clip = (a: number, l: number, h: number) => Math.min(h, Math.max(l, a)),
   dot = (a: number[], b: readonly number[]) => sum(a.map((x, i) => x * b[i]));
-const length = (y: number) =>
-  y === 2013 ? 48 : y === 2020 ? 70 : y === 2021 ? 56 : 82;
 const priorWeights = [1, 0.55, 0.55 ** 2, 0.55 ** 3, 0.55 ** 4];
 
 export function gamesAvailable(

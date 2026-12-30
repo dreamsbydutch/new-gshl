@@ -516,6 +516,7 @@ export function PlayerProfileContent({
                 <PlayerNhlDetails
                   key={playerId}
                   ratings={profile.nhlSeasonRatings}
+                  inProgressSeasonId={profile.inProgressNhlSeasonId}
                   data={profile.nhlStats.data}
                   loading={profile.nhlStats.isLoading}
                   error={profile.nhlStats.error}

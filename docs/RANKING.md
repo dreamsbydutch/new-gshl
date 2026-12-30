@@ -241,6 +241,12 @@ the calendar adjustment. Replacement stays at 50 and the signed impact used
 in career aggregation is unchanged. Playoffs and other periods retain their
 existing scales.
 
+NHL season grades for 2013, 2020 and 2021 use weekly rates from the shortened
+schedule (48, 70 and 56 of 82 games) and then report 26-week-equivalent impact.
+Reducing the week count alone would shrink the season total with it. A season in
+progress keeps the full 26 weeks: its grade is the value earned so far, labeled
+"Season to date" on player profiles, and is not projected to a full year.
+
 ### Legacy ranking runtime
 
 The legacy runtime exposes `rankRows`, `rankPerformance`, and

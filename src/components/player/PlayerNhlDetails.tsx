@@ -9,11 +9,13 @@ export function PlayerNhlDetails({
   loading,
   ratings,
   error,
+  inProgressSeasonId,
 }: {
   data?: NhlPlayerProfile;
   loading: boolean;
   ratings: ReadonlyMap<number | undefined, string>;
   error?: string;
+  inProgressSeasonId?: string;
 }) {
   const [phase, setPhase] = useState("RS");
   if (loading) return <p role="status">Loading NHL information…</p>;
@@ -35,6 +37,7 @@ export function PlayerNhlDetails({
         goalie={data.position === "G"}
         phase={phase}
         setPhase={setPhase}
+        inProgressSeasonId={phase === "RS" ? inProgressSeasonId : undefined}
         {...history}
       />
       <p className="text-xs text-slate-500">

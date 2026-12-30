@@ -30,6 +30,12 @@ export const policy = {
   rateShare: 0.2,
   rateFloor: 40,
 };
+/** Typical team schedule by season ending year. Partial current seasons stay
+ * at full length, so their totals accumulate instead of being paced. */
+export const nhlSeasonGames = (year: number) =>
+  year === 2013 ? 48 : year === 2020 ? 70 : year === 2021 ? 56 : 82;
+export const nhlSeasonWeeks = (year: number) =>
+  (policy.weeks * nhlSeasonGames(year)) / 82;
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 const mean = (xs: number[]) => sum(xs) / xs.length;
 const clip = (x: number) => Math.min(1, Math.max(-1, x));
@@ -187,15 +193,20 @@ export function goalieImpact(
   ref: Netminder,
   sample: Context[],
   rules = currentGoalieRules,
+  weeks = policy.weeks,
 ): Impact {
   // Only charge the occupied portion of a season for a short stint.
   const active = Math.min(1, x.GP / ref.GP);
-  const a = goalieOutcomes(x, sample, policy.weeks * active, rules),
-    b = scale(goalieOutcomes(ref, sample, policy.weeks, rules), active);
-  return {
-    wins: a.wins - b.wins,
-    categories: a.categories.map((v, i) => v - b.categories[i]),
-  };
+  const a = goalieOutcomes(x, sample, weeks * active, rules),
+    b = scale(goalieOutcomes(ref, sample, weeks, rules), active);
+  // Simulate the weeks played, then report full-season-equivalent impact.
+  return scale(
+    {
+      wins: a.wins - b.wins,
+      categories: a.categories.map((v, i) => v - b.categories[i]),
+    },
+    policy.weeks / weeks,
+  );
 }
 
 export function replacementMarket(
@@ -334,10 +345,14 @@ export function evaluate(
   model: ReturnType<typeof fit>,
   sample: Context[],
   adjust = true,
+  weeks = policy.weeks,
 ) {
-  if (x.posGroup === "G") return goalieImpact(x, model.G, sample);
+  if (x.posGroup === "G")
+    return goalieImpact(x, model.G, sample, undefined, weeks);
+  // Weekly margins use the weeks played. skaterImpact always totals a
+  // standard season, so shortened seasons share the full-season scale.
   const delta = skaterKeys.map(
-    (k, i) => (x[k] - model[x.posGroup][i] * x.GP) / policy.weeks,
+    (k, i) => (x[k] - model[x.posGroup][i] * x.GP) / weeks,
   );
   return skaterImpact(
     adjust ? adjustForSpotStarts(delta, model.spotStarts) : delta,
