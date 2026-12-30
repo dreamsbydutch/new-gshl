@@ -8,6 +8,7 @@ import {
   edition,
   nhlOlympicYears,
   phaseName,
+  tournamentGroups,
 } from "@gshl-utils/features/international";
 import type {
   InternationalGame,
@@ -664,10 +665,17 @@ export function InternationalHockey() {
             value={competition}
             onChange={(e) => change("competition", e.target.value)}
           >
-            {Object.entries(competitionNames).map(([key, name]) => (
-              <option key={key} value={key}>
-                {name}
-              </option>
+            {tournamentGroups.map(({ label, events, combined }) => (
+              <optgroup key={label} label={label}>
+                {combined && (
+                  <option value="best-on-best">All Best-on-Best events</option>
+                )}
+                {events.map((key) => (
+                  <option key={key} value={key}>
+                    {competitionNames[key]}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </label>

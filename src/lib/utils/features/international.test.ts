@@ -11,7 +11,28 @@ import {
   medalTable,
   recordGrid,
   tournamentHistory,
+  tournamentGroups,
 } from "./international";
+
+void test("only the five Best-on-Best events share an archive", () => {
+  const [best, championships] = tournamentGroups;
+  assert.deepEqual(best.events, [
+    "olympics",
+    "world-cup",
+    "four-nations",
+    "canada-cup",
+    "summit-series",
+  ]);
+  assert.deepEqual(championships.events, [
+    "u18",
+    "world-juniors",
+    "world-championship",
+  ]);
+  for (const event of best.events)
+    assert.deepEqual(archiveKeys(event), ["best-on-best"]);
+  for (const event of championships.events)
+    assert.deepEqual(archiveKeys(event), [event]);
+});
 
 const final: InternationalGame = {
   id: "final",

@@ -16,6 +16,25 @@ export const competitionNames = {
   "canada-cup": "Canada Cup",
 } satisfies Record<Competition, string>;
 
+export const tournamentGroups = [
+  {
+    label: "Best-on-Best",
+    combined: true,
+    events: [
+      "olympics",
+      "world-cup",
+      "four-nations",
+      "canada-cup",
+      "summit-series",
+    ],
+  },
+  {
+    label: "IIHF World Championships",
+    combined: false,
+    events: ["u18", "world-juniors", "world-championship"],
+  },
+] as const;
+
 export function parseCompetition(
   value: string | null,
 ): Competition | undefined {
@@ -418,7 +437,12 @@ export function archiveKeys(competition: Competition): ArchiveKey[] {
     case "world-championship":
     case "u18":
       return [competition];
-    default:
+    case "best-on-best":
+    case "olympics":
+    case "world-cup":
+    case "four-nations":
+    case "canada-cup":
+    case "summit-series":
       return ["best-on-best"];
   }
 }
