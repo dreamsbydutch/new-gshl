@@ -1,3 +1,4 @@
+import war23 from "../../data/nhl-war23.json";
 import { predictNhlWar2, projectedNhlWarRate } from "./nhl-war2";
 import type { NhlConditionalTalentArtifact } from "../../types/nhl-conditional-talent";
 import type { NhlCurrentTalentSnapshot } from "../../types/nhl-current-talent";
@@ -5,7 +6,14 @@ import type { NhlContractTalentSeason } from "../../types/nhl-contract-talent";
 import { predictConditionalNhlTalent } from "./nhl-conditional-talent";
 import reviewed from "../../data/nhl-current-talent.json";
 
-function indexed(snapshot: typeof reviewed) {
+type Nightly = typeof reviewed & {
+  war23?: {
+    games: number;
+    through: string;
+    players: Record<number, { pos: string; value: number }>;
+  };
+};
+function indexed(snapshot: Nightly) {
   return {
     ...snapshot,
     byId: new Map(snapshot.rows.map((r) => [r.nhlPlayerId, r])),
@@ -14,7 +22,7 @@ function indexed(snapshot: typeof reviewed) {
 export const bundledTalent = indexed(reviewed);
 
 export function parseNightlyTalent(input: unknown) {
-  const s = input as typeof reviewed;
+  const s = input as Nightly;
   if (
     s?.seasonStartYear !== reviewed.seasonStartYear ||
     !Number.isFinite(s.goalieSavingPer60) ||
@@ -45,6 +53,22 @@ export function parseNightlyTalent(input: unknown) {
         r.minutes > 0 &&
         Number.isFinite(r.goalsAboveReplacement),
     )
+  )
+    return;
+  const extra = s.war23;
+  if (
+    extra !== undefined &&
+    (extra?.through !== s.through ||
+      !Number.isInteger(extra.games) ||
+      extra.games < 672 ||
+      extra.games > 1344 ||
+      !extra.players ||
+      !s.rows.every(
+        (r) =>
+          r.position === "D" ||
+          (extra.players[r.nhlPlayerId]?.pos === r.position &&
+            Number.isFinite(extra.players[r.nhlPlayerId]?.value)),
+      ))
   )
     return;
   const result = indexed(s);
@@ -181,7 +205,39 @@ export function snapshotCurrentNhlTalent(
           snapshot.goalieSavingPer60,
         )
       : rawRate;
-  const updated = prior + gain * (observed - prior);
+  let updated = prior + gain * (observed - prior);
+  const extra = snapshot.war23;
+  const pos = current.position;
+  const signal = extra?.players[nhlPlayerId];
+  const saved = snapshot.byId.get(nhlPlayerId);
+  if (
+    model === "war2" &&
+    targetYear === 2027 &&
+    extra &&
+    extra.games >= 672 &&
+    extra.games <= 1344 &&
+    (pos === "F" || pos === "G") &&
+    signal?.pos === pos &&
+    prediction.ratePer60 !== null &&
+    current.sourceHash === snapshot.sourceHash &&
+    current.sourceFetchedAt === snapshot.sourceFetchedAt &&
+    saved?.minutes === current.minutes &&
+    saved.goalsAboveReplacement === current.goalsAboveReplacement
+  ) {
+    const fit = war23.fits[`${pos}${extra.games >= 1008 ? 75 : 50}`];
+    const goalieShift = (war23.goalies as Record<number, number>)[nhlPlayerId];
+    if (pos === "F" || goalieShift !== undefined) {
+      const w = fit.weights;
+      const correction =
+        fit.bias +
+        signal.value +
+        w.signal * (observed - prior) +
+        w.exposure * Math.log1p(current.minutes) +
+        w.weight * gain +
+        (pos === "G" ? (1 - gain) * goalieShift : 0);
+      updated += 0.9 * correction;
+    }
+  }
   if (!Number.isFinite(updated)) throw Error("Current NHL talent overflow");
   return {
     ...result,

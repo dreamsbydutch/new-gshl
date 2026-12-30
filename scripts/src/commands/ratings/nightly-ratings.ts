@@ -72,7 +72,18 @@ function run(name: string, ...args: string[]) {
       "scripts/src/commands/ratings/" + name + ".ts",
       ...args,
     ],
-    { windowsHide: true, stdio: "ignore", timeout: 7200000 },
+    {
+      windowsHide: true,
+      stdio: "ignore",
+      timeout: 7200000,
+      env: {
+        ...process.env,
+        GSHL_WAR23_OUTPUT:
+          name === "rebuild-nhl-hockey-overall"
+            ? join(work, "war23.json")
+            : undefined,
+      },
+    },
   );
 }
 const endpoint =
@@ -148,7 +159,7 @@ function retain(from: string, to: string, stable: Set<number>) {
     }
   }
 }
-async function hockey(through: string, stable: Set<number>) {
+async function hockey(through: string, stable: Set<number>, games: number) {
   const previous = remote();
   if (previous.data.through > through || previous.data.seasonStartYear !== 2026)
     throw Error("Schedule regressed");
@@ -198,6 +209,22 @@ async function hockey(through: string, stable: Set<number>) {
   if (plans.length !== 1 || plans[0].metadata.seasonId !== seasonId)
     throw Error("Wrong season");
   const data = publicTalent(plans[0], through);
+  if (games >= 672) {
+    const signals = JSON.parse(readFileSync(join(work, "war23.json"), "utf8"));
+    if (signals.games !== games || signals.through !== through || games > 1344)
+      throw Error("WAR schedule mismatch");
+    for (const row of data.rows) {
+      if (row.position === "D") continue;
+      const signal = signals.players[row.nhlPlayerId];
+      if (
+        !signal ||
+        signal.pos !== row.position ||
+        !Number.isFinite(signal.value)
+      )
+        throw Error("WAR signal mismatch");
+    }
+    Object.assign(data, { war23: signals });
+  }
   if (
     data.rows.length < previous.data.rows.length ||
     data.sourceFetchedAt <= previous.data.sourceFetchedAt ||
@@ -244,7 +271,7 @@ try {
   );
   for (const [name, execute] of [
     ["keepers", () => keepers(counts)],
-    ["hockey", () => hockey(through, stable)],
+    ["hockey", () => hockey(through, stable, games.length)],
   ] as const) {
     step = name;
     try {
