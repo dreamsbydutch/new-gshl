@@ -525,8 +525,7 @@ export const applySeasonTalentBatch = mutation({
       const source = await ctx.db.get(h.sourceId);
       const value = source?.hockeyOverall;
       if (
-        !source ||
-        source.gameType !== 2 ||
+        source?.gameType !== 2 ||
         source.seasonId !== line.seasonId ||
         source.nhlPlayerId !== h.nhlPlayerId ||
         source.position !== h.sourcePosition ||
@@ -607,7 +606,7 @@ export const applyMarketBatch = mutationGeneric({
         )
           throw Error("Invalid NHL season rating");
       } else if ("performanceRating" in next) {
-        const starts = expected.ratingAppearances;
+        const starts: unknown = expected.ratingAppearances;
         const grade = next.performanceRating;
         if (
           !hasPeriodGrade(next, args.table) ||
