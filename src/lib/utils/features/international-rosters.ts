@@ -109,12 +109,6 @@ function pureCentre(p: Candidate) {
     !p.positions.some((pos) => ["LW", "RW", "L", "R", "W"].includes(pos))
   );
 }
-function centreOrder(players: Candidate[]) {
-  return [
-    ...players.filter(pureCentre),
-    ...players.filter((p) => centre(p) && !pureCentre(p)),
-  ];
-}
 function fits(p: Candidate, slot: string) {
   if (p.nhlPlayerId === marnerId) return slot === "RW";
   if (p.position === "D") {
@@ -130,7 +124,17 @@ function fits(p: Candidate, slot: string) {
 }
 
 // Keep each side in selection order while minimizing off-side assignments.
-function assign(players: Candidate[], slots: string[], depth: number) {
+function assign(
+  players: Candidate[],
+  slots: string[],
+  depth: number,
+  costFor?: (
+    player: Candidate,
+    slot: string,
+    rank: number,
+    line: number,
+  ) => number,
+) {
   const cache = new Map<string, { cost: number; choices: number[] }>();
   function place(counts: number[]): { cost: number; choices: number[] } {
     const index = counts.reduce((a, b) => a + b, 0);
@@ -143,14 +147,14 @@ function assign(players: Candidate[], slots: string[], depth: number) {
     slots.forEach((slot, i) => {
       if (player.nhlPlayerId === marnerId && slot !== "RW") return;
       if (counts[i]! >= depth) return;
+      const line = counts[i]!;
+      const penalty = costFor?.(player, slot, index, line);
+      if (penalty === Infinity) return;
       const next = place(counts.map((n, j) => n + Number(j === i)));
-      const natural = fits(player, slot);
-      const cost =
-        next.cost +
-        (natural
-          ? 0
-          : (pureCentre(player) ? 100 : 1000) + players.length - index) +
-        counts[i]!;
+      const sidePenalty = fits(player, slot)
+        ? 0
+        : (pureCentre(player) ? 100 : 1000) + players.length - index;
+      const cost = next.cost + (penalty ?? sidePenalty + line);
       if (cost < best.cost) best = { cost, choices: [i, ...next.choices] };
     });
     cache.set(key, best);
@@ -165,7 +169,39 @@ function assign(players: Candidate[], slots: string[], depth: number) {
   }));
 }
 
+// Compare complete lines in WAR order. Moving up a line is worth more
+// than playing centre, but within a line favour the strongest centre.
+// Costs use rank so the tradeoffs are independent of the team's WAR scale.
+function forwardCost(p: Candidate, slot: string, rank: number, line: number) {
+  const strength = 12 - rank;
+  if (slot === "C" && !centre(p)) return Infinity;
+  const depth = line * strength;
+  const buriedStar = rank < 4 && line >= 2 ? 40 : 0;
+  // Prefer natural centres over dual-eligible wingers at similar WAR.
+  // A centre can switch wings more readily than a specialist winger.
+  let fit: number;
+  if (slot === "C") fit = (pureCentre(p) ? 0 : 1.5) - 0.55 * strength;
+  else if (pureCentre(p)) fit = fits(p, slot) ? 2 : 6;
+  else fit = fits(p, slot) ? 0 : 12;
+  return depth + buriedStar + fit;
+}
+
 function forwardLines(players: Candidate[]) {
+  const eligible = players.filter(centre);
+  if (players.length === 12 && eligible.length > 4) {
+    // A clear WAR leader should anchor the first line even with wing eligibility.
+    const spread = players[0]!.rating - players[11]!.rating;
+    const lead = eligible[0]!.rating - eligible[1]!.rating;
+    const anchor = spread ? (12 * lead) / spread : 0;
+    return assign(
+      players,
+      ["LW", "C", "RW"],
+      4,
+      (p, slot, rank, line) =>
+        forwardCost(p, slot, rank, line) -
+        (slot === "C" && p === eligible[0] ? anchor : 0),
+    );
+  }
   const centres = players.filter(pureCentre).slice(0, 4);
   // Dual-eligible wingers only move inside when the wing slots are full.
   const needed = Math.max(0, players.length - 8 - centres.length);
@@ -177,10 +213,12 @@ function forwardLines(players: Candidate[]) {
     .reverse()
     .slice(0, needed - fill.length)
     .reverse();
-  const middle = [...centres, ...fill, ...emergency].map((p) => ({
-    ...p,
-    adjusted: !centre(p),
-  }));
+  const middle = [...selectionOrder([...centres, ...fill]), ...emergency].map(
+    (p) => ({
+      ...p,
+      adjusted: !centre(p),
+    }),
+  );
   const sides = assign(
     players.filter((p) => !middle.some((c) => c.id === p.id)),
     ["LW", "RW"],
@@ -273,11 +311,17 @@ function lineup({
   g,
   ...roster
 }: ReturnType<typeof selectRosters>[number]) {
-  // Keep the four preferred centres in the lineup even if one ranks 13th.
-  const middle = centreOrder(f).slice(0, 4);
+  // A fifth centre can free a top-six forward to play wing even when
+  // that depth centre ranks 13th. Otherwise dress the strongest 12.
+  const centres = f.filter(centre);
+  const needDepthCentre =
+    centres.length === 5 &&
+    (f.slice(0, 4).filter(centre).length >= 3 ||
+      f.slice(0, 6).filter(centre).length >= 4);
+  const spareCentre = centres.length > 4 && !needDepthCentre;
   const extraForward =
     f.length === 13
-      ? [...f].reverse().find((p) => !middle.includes(p))
+      ? [...f].reverse().find((p) => spareCentre || !centre(p))
       : undefined;
   return {
     ...roster,

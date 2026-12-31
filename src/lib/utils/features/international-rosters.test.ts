@@ -350,7 +350,7 @@ void test("dual eligible wings cover shortfalls before single-position wings", (
   const [team] = projectRosters(f);
   assert.deepEqual(
     team?.forwards[1]?.players.map((p) => p.id),
-    ["F4", "F7", "F10", "F2"],
+    ["F2", "F4", "F7", "F10"],
   );
 });
 void test("a lower-ranked centre cannot displace a top-13 winger on a national or combined roster", () => {
@@ -386,7 +386,7 @@ void test("roster A keeps its top forwards even when B lacks centres", () => {
   assert.deepEqual(teams[1]?.members, players.slice(13));
   assert.deepEqual(
     teams[0]?.forwards[1]?.players.map((p) => p.id),
-    ["F0", "F1", "F2", "F3"],
+    ["F0", "F3", "F6", "F7"],
   );
   assert.equal(teams[0]?.extraForward?.id, "F12");
   assert.equal(teams[1]?.extraForward, undefined);
@@ -394,4 +394,72 @@ void test("roster A keeps its top forwards even when B lacks centres", () => {
   const scarce = projectRosters(players.slice(5, 17))[0]!;
   assert.equal(scarce.forwards[1]?.players.filter((p) => p.adjusted).length, 1);
   assert.equal(scarce.forwards[1]?.players.at(-1)?.id, "F16");
+});
+
+void test("three leading centres stay in the top six when another centre can step in", () => {
+  const players = pool("F", 13);
+  for (const i of [0, 1, 3, 7, 10]) players[i]!.positions = ["C"];
+  players[3]!.hand = "L";
+  players[4]!.positions = ["LW"];
+  const [team] = projectRosters(players);
+  const topSix = team!.forwards.flatMap((c) =>
+    c.players.slice(0, 2).map((p) => p.id),
+  );
+  for (const id of ["F0", "F1", "F3"]) assert.ok(topSix.includes(id));
+  assert.deepEqual(
+    team!.forwards[1]!.players.map((p) => p.id),
+    ["F0", "F1", "F7", "F10"],
+  );
+});
+
+void test("Europe's highest WAR centre anchors line one despite wing eligibility", () => {
+  const war = [
+    3.75, 2.36, 2.34, 2.31, 1.71, 1.61, 1.55, 1.42, 1.35, 1.32, 1.29, 1.12,
+    1.02,
+  ];
+  const slots = [
+    "C/LW/RW",
+    "C",
+    "C/LW",
+    "LW",
+    "LW",
+    "C/LW",
+    "LW/RW",
+    "LW/RW",
+    "LW/RW",
+    "LW/RW",
+    "RW",
+    "C/LW",
+    "C/LW",
+  ];
+  const forwards = pool("F", 13).map((p, i) => ({
+    ...p,
+    hand: "L",
+    rating: war[i]! * NHL_GOALS_PER_WIN,
+    positions: slots[i]!.split("/"),
+  }));
+  const [team] = projectRosters(forwards);
+  assert.deepEqual(
+    team!.forwards[1]!.players.slice(0, 2).map((p) => p.id),
+    ["F0", "F1"],
+  );
+  assert.ok(
+    team!.forwards.some((c) =>
+      c.players.slice(0, 2).some((p) => p.id === "F2"),
+    ),
+  );
+});
+
+void test("the 13th forward can cover 4C to free a star for the top six", () => {
+  const players = pool("F", 13);
+  for (const i of [0, 1, 3, 7, 12]) players[i]!.positions = ["C"];
+  players[4]!.positions = ["LW"];
+  players[10]!.positions = ["RW"];
+  const team = projectRosters(players)[0]!;
+  assert.equal(team.extraForward?.id, "F11");
+  assert.equal(team.forwards[1]!.players[3]!.id, "F12");
+  const topSix = team.forwards.flatMap((c) =>
+    c.players.slice(0, 2).map((p) => p.id),
+  );
+  for (const id of ["F0", "F1", "F3"]) assert.ok(topSix.includes(id));
 });

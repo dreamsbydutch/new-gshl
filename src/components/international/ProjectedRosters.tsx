@@ -370,9 +370,9 @@ export function ProjectedRosters() {
             <p className="mt-1 text-sm text-slate-600">
               Each roster takes the next 13 forwards, 7 defenders and 3 goalies
               by projected NHL WAR alone. Tournament experience and age do not
-              affect selection. Each team then fills its four centre spots,
-              prioritizing pure centres. Dual-eligible wingers cover gaps, and
-              surplus centres can play wing based on shooting hand.
+              affect selection. With enough centres, the lineup favours strong
+              centres on each line and moves surplus centres to wing to keep top
+              forwards in the top six. Shooting hand guides wing assignments.
             </p>
             <p className="mt-2 text-xs text-slate-600">
               Teams use international appearances and hockey nationality
