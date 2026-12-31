@@ -391,13 +391,25 @@ export function recordGrid(
 }
 
 export function historyFinishes(competition: Competition) {
-  if (competition === "world-juniors") {
+  if (competition === "world-juniors" || competition === "u18") {
     return [
       "Champion",
       "Runner-up",
       "Third",
       "Fourth",
       "QF / Group exits",
+      "Relegation winner",
+      "Relegated",
+    ] as const;
+  }
+  if (competition === "world-championship") {
+    return [
+      "Champion",
+      "Runner-up",
+      "Third",
+      "Fourth",
+      "Quarterfinal exits",
+      "Group exits",
       "Relegation winner",
       "Relegated",
     ] as const;
@@ -409,9 +421,40 @@ export function historyFinishes(competition: Competition) {
     "Fourth",
     "Semifinal exits",
     "Quarterfinal exits",
-    "First round exits",
-    "Other teams",
+    "Group / 1st rd exits",
   ] as const;
+}
+
+function groupComponents(games: readonly InternationalGame[]) {
+  const adj = new Map<string, Set<string>>();
+  for (const g of games) {
+    const a = g.teamA.team,
+      b = g.teamB.team;
+    if (!adj.has(a)) adj.set(a, new Set());
+    if (!adj.has(b)) adj.set(b, new Set());
+    adj.get(a)!.add(b);
+    adj.get(b)!.add(a);
+  }
+  const seen = new Set<string>();
+  const comps: string[][] = [];
+  for (const start of adj.keys()) {
+    if (seen.has(start)) continue;
+    const comp: string[] = [];
+    const stack = [start];
+    seen.add(start);
+    while (stack.length) {
+      const cur = stack.pop()!;
+      comp.push(cur);
+      for (const nxt of adj.get(cur) ?? []) {
+        if (!seen.has(nxt)) {
+          seen.add(nxt);
+          stack.push(nxt);
+        }
+      }
+    }
+    comps.push(comp);
+  }
+  return comps;
 }
 
 function rankPool(teams: string[], pool: readonly InternationalGame[]) {
@@ -461,7 +504,8 @@ function rankPool(teams: string[], pool: readonly InternationalGame[]) {
   );
 }
 
-function juniorRelegation(
+function iihfRelegation(
+  competition: "world-juniors" | "u18" | "world-championship",
   year: number,
   teams: string[],
   matches: readonly InternationalGame[],
@@ -470,13 +514,42 @@ function juniorRelegation(
     .filter((g) => g.phase === "relegation")
     .sort((a, b) => (a.sourceRow ?? 0) - (b.sourceRow ?? 0));
   if (!rel.length) {
-    // Completed single-group round-robin years (1977, 1982-1994) relegated last place directly.
-    // 1995 expanded from 8 to 10 teams with no relegation; 2021-2022 had no relegation.
-    if (year <= 1994 && teams.length >= 2) {
-      const group = matches.filter((g) => g.phase === "group");
-      if (group.length > 0) {
-        const ranked = rankPool(teams, group);
-        return { winners: [] as string[], relegated: ranked.slice(-1) };
+    const group = matches.filter((g) => g.phase === "group");
+    if (!group.length || teams.length < 2) {
+      return { winners: [] as string[], relegated: [] as string[] };
+    }
+    if (competition === "world-juniors") {
+      // Single-group round-robin years (1977, 1982-1994) relegated last place directly.
+      // 1995 expanded 8->10; 2021-2022 had no relegation.
+      if (year <= 1994) {
+        return {
+          winners: [] as string[],
+          relegated: rankPool(teams, group).slice(-1),
+        };
+      }
+      return { winners: [] as string[], relegated: [] as string[] };
+    }
+    if (competition === "world-championship") {
+      // 1975 expanded 6->8; 2021 had no relegation due to COVID.
+      if (year === 1975 || year === 2021) {
+        return { winners: [] as string[], relegated: [] as string[] };
+      }
+      if (year >= 2012) {
+        // Two 8-team preliminary groups: bottom team from each group is relegated.
+        const comps = groupComponents(group);
+        const relegated = comps.flatMap((comp) => {
+          const compGames = group.filter(
+            (g) => comp.includes(g.teamA.team) && comp.includes(g.teamB.team),
+          );
+          return rankPool(comp, compGames).slice(-1);
+        });
+        return { winners: [] as string[], relegated };
+      }
+      if (year <= 1974 || year === 1982) {
+        return {
+          winners: [] as string[],
+          relegated: rankPool(teams, group).slice(-1),
+        };
       }
     }
     return { winners: [] as string[], relegated: [] as string[] };
@@ -518,10 +591,23 @@ function juniorRelegation(
       !played.has(pairKey(g.teamA.team, g.teamB.team)),
   );
   const ranked = rankPool(relTeams, [...rel, ...carry]);
-  const relegatedCount = year >= 2003 && year <= 2011 ? 2 : 1;
+  let relegatedCount = 1;
+  if (competition === "world-juniors") {
+    relegatedCount = year >= 2003 && year <= 2011 ? 2 : 1;
+  } else if (competition === "u18") {
+    relegatedCount =
+      year === 2001 ? 0 : year === 2002 ? 3 : year >= 2003 && year <= 2011 ? 2 : 1;
+  } else {
+    relegatedCount =
+      year === 1991 || year === 1999
+        ? 0
+        : year === 1976 || year === 1998 || (year >= 2001 && year <= 2011)
+          ? 2
+          : 1;
+  }
   return {
     winners: ranked.slice(0, ranked.length - relegatedCount),
-    relegated: ranked.slice(ranked.length - relegatedCount),
+    relegated: relegatedCount ? ranked.slice(ranked.length - relegatedCount) : [],
   };
 }
 
@@ -581,21 +667,23 @@ export function tournamentHistory(
             : [],
         );
       }
+      const champRound = [
+        ...new Set(
+          matches
+            .filter((g) => g.phase === "championship")
+            .flatMap((g) => [g.teamA.team, g.teamB.team]),
+        ),
+      ];
+      const hasBronze = matches.some((g) => g.phase === "bronze");
+      const fourthCandidates = hasBronze ? losers("bronze") : champRound;
       const cells =
-        competition === "world-juniors"
+        competition === "world-juniors" || competition === "u18"
           ? (() => {
-              const rel = juniorRelegation(year, teams, matches);
+              const rel = iihfRelegation(competition, year, teams, matches);
               const champ = take([winner], true);
               const runner = take([second], true);
               const third = take([medal("bronze")]);
-              const champRound = [
-                ...new Set(
-                  matches
-                    .filter((g) => g.phase === "championship")
-                    .flatMap((g) => [g.teamA.team, g.teamB.team]),
-                ),
-              ];
-              const fourth = take([...losers("bronze"), ...champRound]);
+              const fourth = take(fourthCandidates);
               const relWin = take(rel.winners);
               const relOut = take(rel.relegated);
               const qfExits = take(losers("quarter"));
@@ -610,16 +698,47 @@ export function tournamentHistory(
                 relOut,
               ];
             })()
-          : [
-              take([winner], true),
-              take([second], true),
-              take([medal("bronze")]),
-              take(losers("bronze")),
-              take(losers("semi")),
-              take(losers("quarter")),
-              take(losers("1st rd")),
-              take([...remaining]),
-            ];
+          : competition === "world-championship"
+            ? (() => {
+                const rel = iihfRelegation(competition, year, teams, matches);
+                const champ = take([winner], true);
+                const runner = take([second], true);
+                const third = take([medal("bronze")]);
+                const fourth = take(fourthCandidates);
+                const relWin = take(rel.winners);
+                const relOut = take(rel.relegated);
+                const qfExits = take(losers("quarter"));
+                const groupExits = winner ? take([...remaining]) : [];
+                return [
+                  champ,
+                  runner,
+                  third,
+                  fourth,
+                  qfExits,
+                  groupExits,
+                  relWin,
+                  relOut,
+                ];
+              })()
+            : (() => {
+                const champ = take([winner], true);
+                const runner = take([second], true);
+                const third = take([medal("bronze")]);
+                const fourth = take(losers("bronze"));
+                const semiExits = take(losers("semi"));
+                const qfExits = take(losers("quarter"));
+                const firstRdExits = take(losers("1st rd"));
+                const groupExits = winner ? take([...remaining]) : [];
+                return [
+                  champ,
+                  runner,
+                  third,
+                  fourth,
+                  semiExits,
+                  qfExits,
+                  [...firstRdExits, ...groupExits],
+                ];
+              })();
       return {
         year,
         title: edition(competition, year).slice(5),

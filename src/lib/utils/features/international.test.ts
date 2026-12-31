@@ -424,3 +424,77 @@ void test("World Juniors history omits semi/1st-rd exits and separates relegatio
     ["Norway"],
   );
 });
+
+void test("World Championship, U18 and Best-on-Best history tables omit Other teams", () => {
+  assert.deepEqual(historyFinishes("u18"), historyFinishes("world-juniors"));
+  assert.deepEqual(historyFinishes("world-championship"), [
+    "Champion",
+    "Runner-up",
+    "Third",
+    "Fourth",
+    "Quarterfinal exits",
+    "Group exits",
+    "Relegation winner",
+    "Relegated",
+  ]);
+  assert.deepEqual(historyFinishes("best-on-best"), [
+    "Champion",
+    "Runner-up",
+    "Third",
+    "Fourth",
+    "Semifinal exits",
+    "Quarterfinal exits",
+    "Group / 1st rd exits",
+  ]);
+  const g = (
+    id: string,
+    year: number,
+    phase: string,
+    a: string,
+    sa: number,
+    pa: number,
+    b: string,
+    sb: number,
+    pb: number,
+  ) => ({
+    ...final,
+    id,
+    year,
+    phase,
+    teamA: { team: a, score: sa, result: sa > sb ? ("W" as const) : ("L" as const), points: pa },
+    teamB: { team: b, score: sb, result: sb > sa ? ("W" as const) : ("L" as const), points: pb },
+  });
+  // World Championship 2025: 2 groups -> last in each group relegated, others in Group exits.
+  const wc2025 = tournamentHistory("world-championship", [
+    g("ga1", 2025, "group", "Sweden", 5, 3, "Austria", 2, 0),
+    g("ga2", 2025, "group", "Austria", 4, 3, "France", 1, 0),
+    g("gb1", 2025, "group", "USA", 5, 3, "Norway", 2, 0),
+    g("gb2", 2025, "group", "Norway", 4, 3, "Kazakhstan", 1, 0),
+    g("q1", 2025, "quarter", "USA", 4, 3, "Finland", 1, 0),
+    g("b", 2025, "bronze", "Sweden", 3, 3, "Denmark", 1, 0),
+    g("f", 2025, "gold", "USA", 1, 3, "Switzerland", 0, 0),
+  ]);
+  assert.deepEqual(
+    wc2025[0]?.cells.map((c) => c.map((t) => t.team)),
+    [
+      ["USA"],
+      ["Switzerland"],
+      ["Sweden"],
+      ["Denmark"],
+      ["Finland"],
+      ["Austria", "Norway"],
+      [],
+      ["France", "Kazakhstan"],
+    ],
+  );
+  // Best-on-Best 2025 (4 Nations): non-finalists go to Group / 1st rd exits.
+  const bob2025 = tournamentHistory("best-on-best", [
+    g("g1", 2025, "group", "Canada", 4, 3, "Sweden", 3, 0),
+    g("g2", 2025, "group", "USA", 6, 3, "Finland", 1, 0),
+    g("f", 2025, "gold", "Canada", 3, 3, "USA", 2, 0),
+  ]);
+  assert.deepEqual(
+    bob2025[0]?.cells.map((c) => c.map((t) => t.team)),
+    [["Canada"], ["USA"], [], [], [], [], ["Finland", "Sweden"]],
+  );
+});
