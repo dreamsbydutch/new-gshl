@@ -65,6 +65,7 @@ export function canTakeRowsBeforeFiltering(
 }
 
 const indexFieldsByTable: Record<string, readonly (readonly string[])[]> = {
+  intlPlayerAppearances: [["gshlPlayerId"]],
   seasons: [["legacyId"]],
   weeks: [
     ["legacyId"],
@@ -285,6 +286,7 @@ export function compareRows(
 // Unconstrained strings (legacyId, abbr, seasonType, sourcePlayerDayId, etc.)
 // can contain stored whitespace even when the requested value is trimmed.
 const validatedIdFieldsByTable: Record<string, readonly string[]> = {
+  intlPlayerAppearances: ["gshlPlayerId"],
   weeks: ["seasonId"],
   teams: ["seasonId", "franchiseId", "confId"],
   franchises: ["ownerId", "confId"],

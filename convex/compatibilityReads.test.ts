@@ -600,6 +600,13 @@ void test("browser stat reads reject unscoped requests before querying", async (
   assert.deepEqual(f.calls, []);
 });
 
+void test("international profile reads use the linked GSHL player index", () => {
+  assert.deepEqual(
+    compatibilityIndexPlan("intlPlayerAppearances", { gshlPlayerId: "playerA" }),
+    { indexName: "by_gshlPlayerId", constrainedFields: ["gshlPlayerId"] },
+  );
+});
+
 void test("international archive reads use the competition prefix", () => {
   for (const table of ["intlGames", "intlEditions"]) {
     assert.deepEqual(

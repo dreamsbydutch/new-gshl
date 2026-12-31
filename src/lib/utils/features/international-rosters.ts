@@ -238,15 +238,29 @@ function selectionOrder(pool: readonly Candidate[]) {
     .map(({ player }) => player);
 }
 
+function extraSkater(player?: Candidate) {
+  if (!player) return undefined;
+  const defence = player.position === "D";
+  const left = defence ? "LD" : "LW";
+  const right = defence ? "RD" : "RW";
+  const preferred = player.hand === "R" ? right : left;
+  const slot =
+    !defence && pureCentre(player)
+      ? "C"
+      : ([preferred, left, right].find((side) => fits(player, side)) ??
+        preferred);
+  return { ...player, slot };
+}
+
 export function projectRosters(pool: readonly Candidate[]) {
   const sorted = selectionOrder(pool);
-  const forwards = sorted.filter((p) => p.position === "F").slice(0, 24);
+  const forwards = sorted.filter((p) => p.position === "F").slice(0, 26);
   const centres = centreOrder(forwards);
   const first = new Set(centres.slice(0, 4));
   // Leave enough centres for B's lines, but let surplus centres play wing on A.
   const reserve = Math.min(
     4,
-    Math.max(0, forwards.length - 20),
+    Math.max(0, forwards.length - 13 - 8),
     Math.max(0, centres.length - 4),
   );
   const remaining = centres.slice(4);
@@ -257,7 +271,7 @@ export function projectRosters(pool: readonly Candidate[]) {
     ...remaining.slice(remaining.length - (reserve - keep)),
   ]);
   for (const p of forwards) {
-    if (first.size === 12) break;
+    if (first.size === 13) break;
     if (!reserved.has(p)) first.add(p);
   }
   const take = (pos: string, size: number, tier: number) =>
@@ -266,13 +280,21 @@ export function projectRosters(pool: readonly Candidate[]) {
       .slice(size * tier, size * (tier + 1));
   return ["A", "B"].map((name, tier) => {
     const f = forwards.filter((p) => first.has(p) === (tier === 0)),
-      d = take("D", 6, tier),
+      d = take("D", 7, tier),
       g = take("G", 3, tier);
+    // Keep the four preferred centres in the lineup even if one ranks 13th.
+    const middle = centreOrder(f).slice(0, 4);
+    const extraForward =
+      f.length === 13
+        ? [...f].reverse().find((p) => !middle.includes(p))
+        : undefined;
     return {
       name,
       count: f.length + d.length + g.length,
-      forwards: forwardLines(f),
-      defence: assign(d, ["LD", "RD"], 3),
+      forwards: forwardLines(f.filter((p) => p !== extraForward)),
+      defence: assign(d.slice(0, 6), ["LD", "RD"], 3),
+      extraForward: extraSkater(extraForward),
+      extraDefender: extraSkater(d[6]),
       goalies: g,
     };
   });

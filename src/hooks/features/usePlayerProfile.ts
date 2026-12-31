@@ -11,6 +11,7 @@ import { rollingRanksSchema } from "@gshl-utils/features/nhl-period-ranks";
 import { useState } from "react";
 import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
 import { usePlayersByIds } from "../main/usePlayer";
+import { usePlayerInternationalHistory } from "../main/usePlayerInternationalHistory";
 import {
   usePlayerNhlStatsByPlayers,
   useSeasonNhlStats,
@@ -64,6 +65,10 @@ export function usePlayerProfile(
     includeTotals: false,
   });
   const player = playerQuery.data[0];
+  const international = usePlayerInternationalHistory(
+    playerId,
+    tab === "international" && !!player,
+  );
   const nhl = useNhlPlayerProfile(player?.nhlApiId);
   const nhlStats = useNhlPlayerStats(player?.nhlApiId, tab === "nhl");
   const nhlRatings = usePlayerNhlStatsByPlayers(
@@ -239,6 +244,7 @@ export function usePlayerProfile(
     context.seasonId === seasonId ? context.weekId : undefined;
   return {
     player,
+    international,
     nhl,
     nhlStats,
     nhlSeasonRatings,

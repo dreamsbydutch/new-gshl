@@ -82,23 +82,29 @@ function pool(position: string, count: number): Candidate[] {
     rating: 100 - i,
   }));
 }
-void test("two distinct top-21 teams with ranked lines, pairs and goalies", () => {
+void test("two distinct 23-player teams with ranked lines, pairs, extras and goalies", () => {
   const players = Object.freeze(
     [...pool("F", 26), ...pool("D", 14), ...pool("G", 8)].reverse(),
   );
   const teams = projectRosters(players);
   const ids = new Set<string>();
   teams.forEach((team, i) => {
-    assert.equal(team.count, 21);
+    assert.equal(team.count, 23);
     assert.deepEqual(
       team.forwards.map((c) => c.players[0]?.id),
-      ["F" + i * 12, "F" + (i * 12 + 1), "F" + (i * 12 + 2)],
+      i === 0 ? ["F0", "F1", "F2"] : ["F15", "F13", "F14"],
     );
     assert.deepEqual(
       team.defence.map((c) => c.players[0]?.id),
-      ["D" + i * 6, "D" + (i * 6 + 1)],
+      i === 0 ? ["D0", "D1"] : ["D8", "D7"],
     );
     assert.equal(team.goalies[0]?.id, "G" + i * 3);
+    assert.equal(team.extraForward?.id, i === 0 ? "F12" : "F25");
+    assert.equal(team.extraDefender?.id, i === 0 ? "D6" : "D13");
+    assert.equal(team.extraForward?.slot, i === 0 ? "LW" : "C");
+    assert.equal(team.extraDefender?.slot, i === 0 ? "LD" : "RD");
+    ids.add(team.extraForward.id);
+    ids.add(team.extraDefender.id);
     for (const col of [...team.forwards, ...team.defence])
       for (const p of col.players) {
         assert.equal(p.adjusted, false);
@@ -106,7 +112,24 @@ void test("two distinct top-21 teams with ranked lines, pairs and goalies", () =
       }
     for (const g of team.goalies) ids.add(g.id);
   });
-  assert.equal(ids.size, 42);
+  assert.equal(ids.size, 46);
+});
+void test("extras respect wing and defence eligibility and leave four lines and three pairs intact", () => {
+  const forwards = pool("F", 13);
+  forwards[12]!.positions = ["C", "RW"];
+  const defence = pool("D", 7);
+  defence[6]!.positions = ["RD"];
+  const [team] = projectRosters([...forwards, ...defence]);
+  assert.equal(team?.extraForward?.slot, "RW");
+  assert.equal(team?.extraDefender?.slot, "RD");
+  assert.deepEqual(
+    team?.forwards.map((c) => c.players.length),
+    [4, 4, 4],
+  );
+  assert.deepEqual(
+    team?.defence.map((c) => c.players.length),
+    [3, 3],
+  );
 });
 void test("pure centres move to their shooting side behind the top four centres", () => {
   const teams = projectRosters(
@@ -176,10 +199,10 @@ void test("balance scarce centres across both lineups before using a winger at c
   for (const team of teams) {
     assert.equal(team.forwards[1]?.players.length, 4);
     assert.ok(team.forwards[1]?.players.every((p) => !p.adjusted));
-    assert.ok(
-      !team.forwards.flatMap((c) => c.players).some((p) => p.id === "F24"),
-    );
   }
+  assert.equal(teams[0]?.extraForward?.id, "F16");
+  assert.equal(teams[1]?.extraForward, undefined);
+  assert.equal(teams[1]?.count, 12);
   const scarce = projectRosters(players.slice(5, 17))[0]!;
   assert.equal(scarce.forwards[1]?.players.filter((p) => p.adjusted).length, 1);
   assert.equal(scarce.forwards[1]?.players.at(-1)?.id, "F16");

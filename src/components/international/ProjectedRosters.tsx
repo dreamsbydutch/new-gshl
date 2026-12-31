@@ -89,10 +89,11 @@ export function ProjectedRosters() {
         <div className="max-w-2xl">
           <h2 className="text-xl font-bold">{country} projected rosters</h2>
           <p className="mt-1 text-sm text-slate-600">
-            GSHL projected NHL WAR leads selection for the top 24 forwards, 12
-            defenders and 6 goalies. Pure centres get priority down the middle.
-            Players eligible at both centre and wing stay on the wing unless a
-            centre is needed. Extra centres play wing based on shooting hand.
+            GSHL projected NHL WAR leads selection for each roster of 13
+            forwards, 7 defenders and 3 goalies. Pure centres get priority down
+            the middle. Players eligible at both centre and wing stay on the
+            wing unless a centre is needed. Extra centres play wing based on
+            shooting hand.
           </p>
           <p className="mt-2 text-xs text-slate-600">
             Confirmed Best-on-Best appearances add up to 0.08 WAR for selection,
@@ -143,13 +144,25 @@ export function ProjectedRosters() {
             >
               <h3 className="font-bold">Projected roster {r.name}</h3>
               <span className="text-xs font-semibold">
-                {r.count} / 21 players
+                {r.count} / 23 players
               </span>
             </header>
             <div className="space-y-4 p-2 sm:p-4">
               {[
-                { title: "Forwards", cols: r.forwards, depth: 4 },
-                { title: "Defence", cols: r.defence, depth: 3 },
+                {
+                  title: "Forwards",
+                  cols: r.forwards,
+                  depth: 4,
+                  extra: r.extraForward,
+                  openSlot: "C",
+                },
+                {
+                  title: "Defence",
+                  cols: r.defence,
+                  depth: 3,
+                  extra: r.extraDefender,
+                  openSlot: "LD",
+                },
                 {
                   title: "Goalies",
                   cols: ["G1", "G2", "G3"].map((slot, i) => ({
@@ -158,7 +171,7 @@ export function ProjectedRosters() {
                   })),
                   depth: 1,
                 },
-              ].map(({ title, cols, depth }) => {
+              ].map(({ title, cols, depth, extra, openSlot }) => {
                 const labels = cols.map((c) => c.slot);
                 return (
                   <div key={title}>
@@ -184,6 +197,21 @@ export function ProjectedRosters() {
                             player={cols[j]?.players[i]}
                           />
                         )),
+                      )}
+                      {openSlot && (
+                        <div
+                          style={{
+                            gridColumnStart:
+                              labels.indexOf(extra?.slot ?? openSlot) + 1,
+                          }}
+                        >
+                          <span className="sr-only">
+                            {openSlot === "C"
+                              ? "13th forward"
+                              : "7th defenceman"}
+                          </span>
+                          <Player player={extra} />
+                        </div>
                       )}
                     </div>
                   </div>

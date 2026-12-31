@@ -207,6 +207,37 @@ const internationalSide = v.object({
 });
 
 export default defineSchema({
+  intlPlayerAppearances: defineTable({
+    gshlPlayerId: v.optional(v.id("players")),
+    intlPlayerId: v.string(),
+    nhlApiId: v.optional(v.string()),
+    competition: v.union(
+      v.literal("best-on-best"),
+      v.literal("world-juniors"),
+      v.literal("world-championship"),
+      v.literal("u18"),
+    ),
+    year: v.number(),
+    team: v.string(),
+    position: v.union(v.string(), v.null()),
+    sourceName: v.string(),
+    rosterSource: v.string(),
+    status: v.union(
+      v.literal("played"),
+      v.literal("rostered"),
+      v.literal("didNotPlay"),
+    ),
+    gamesPlayed: v.optional(v.number()),
+    minimumGamesPlayed: v.optional(v.number()),
+    conflictingGamesPlayed: v.optional(v.boolean()),
+    gpDisputed: v.optional(v.boolean()),
+    statsSource: v.optional(v.string()),
+    nhlStats: v.optional(v.record(v.string(), v.number())),
+    nhlSource: v.optional(v.string()),
+    birthDate: v.optional(v.string()),
+    birthSource: v.optional(v.string()),
+    matchMethod: v.optional(v.string()),
+  }).index("by_gshlPlayerId", ["gshlPlayerId"]),
   intlPlayerNationalities: defineTable({
     playerId: v.id("players"),
     nhlApiId: v.optional(v.string()),

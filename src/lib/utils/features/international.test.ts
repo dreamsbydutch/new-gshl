@@ -12,7 +12,70 @@ import {
   recordGrid,
   tournamentHistory,
   tournamentGroups,
+  playerTournamentHistory,
 } from "./international";
+
+void test("player history keeps same-year tournaments distinct and counts only confirmed play", () => {
+  const cup = {
+    competition: "best-on-best",
+    year: 2016,
+    team: "North America",
+    status: "played",
+    gamesPlayed: 3,
+  } as const;
+  const groups = playerTournamentHistory(
+    Object.freeze([
+      cup,
+      {
+        ...cup,
+        competition: "world-championship",
+        team: "Canada",
+        gamesPlayed: 10,
+      },
+      { ...cup, year: 2025, team: "Canada", status: "rostered" },
+      {
+        ...cup,
+        year: 2026,
+        team: "Canada",
+        status: "didNotPlay",
+        gamesPlayed: 0,
+      },
+      { ...cup, year: 2022, team: "Canada" },
+      {
+        ...cup,
+        year: 2015,
+        team: "Canada",
+        competition: "world-juniors",
+        gpDisputed: true,
+      },
+      {
+        ...cup,
+        year: 2013,
+        team: "Canada",
+        competition: "u18",
+        gamesPlayed: undefined,
+        minimumGamesPlayed: 2,
+      },
+    ]),
+  );
+  assert.deepEqual(
+    groups.map((g) => g.played),
+    [1, 3],
+  );
+  assert.deepEqual(
+    groups[0]?.rows.map((r) => [r.tournament, r.team, r.games]),
+    [
+      ["Men’s Olympics", "Canada", "Did not play"],
+      ["4 Nations Face-Off", "Canada", "Roster only"],
+      ["World Cup of Hockey", "North America", "3"],
+    ],
+  );
+  assert.deepEqual(
+    groups[1]?.rows.map((r) => r.games),
+    ["10", "Played", "2+"],
+  );
+  assert.deepEqual(playerTournamentHistory([]), []);
+});
 
 void test("only the five Best-on-Best events share an archive", () => {
   const [best, championships] = tournamentGroups;

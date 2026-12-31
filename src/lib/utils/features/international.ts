@@ -1,5 +1,7 @@
 import type {
   Competition,
+  InternationalAppearance,
+  PlayerInternationalHistoryResult,
   InternationalGame,
   InternationalRecord,
 } from "../../types/international";
@@ -60,6 +62,45 @@ export function edition(competition: Competition, year: number) {
   if (competition === "best-on-best" && event === "world-cup")
     return year + " World Cup";
   return year + " " + competitionNames[event ?? competition];
+}
+
+export function playerTournamentHistory(
+  appearances: readonly InternationalAppearance[],
+): NonNullable<PlayerInternationalHistoryResult["groups"]> {
+  return tournamentGroups.flatMap(({ label, combined }) => {
+    const rows = appearances
+      .flatMap((a) => {
+        if (combined !== (a.competition === "best-on-best")) return [];
+        const event =
+          a.competition === "best-on-best"
+            ? seniorEvent(a.year)
+            : a.competition;
+        if (!event) return [];
+        let games = "Played";
+        if (a.status === "rostered") games = "Roster only";
+        else if (a.status === "didNotPlay") games = "Did not play";
+        else if (!a.gpDisputed && !a.conflictingGamesPlayed) {
+          if (a.gamesPlayed != null) games = String(a.gamesPlayed);
+          else if (a.minimumGamesPlayed != null)
+            games = a.minimumGamesPlayed + "+";
+        }
+        return [
+          {
+            year: a.year,
+            tournament: competitionNames[event],
+            team: a.team,
+            games,
+            played: a.status === "played",
+          },
+        ];
+      })
+      .sort(
+        (a, b) => b.year - a.year || a.tournament.localeCompare(b.tournament),
+      );
+    return rows.length
+      ? [{ label, rows, played: rows.filter((r) => r.played).length }]
+      : [];
+  });
 }
 
 // IIHF Guide & Record Book, All Medallists Year-by-Year, World Junior Championship.
