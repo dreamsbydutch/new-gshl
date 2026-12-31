@@ -1,3 +1,4 @@
+import { isStartingPosition } from "../src/lib/utils/domain/lineup";
 import { mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { requireServerSecret } from "./lib/auth";
@@ -71,9 +72,7 @@ export const applyBatch = mutation({
         } else if (daily && ["fullPos", "bestPos"].includes(field)) {
           if (
             typeof value !== "string" ||
-            !["C", "LW", "RW", "D", "G", "UTIL", "BN"].includes(
-              value.toUpperCase(),
-            )
+            (!isStartingPosition(value) && value.toUpperCase() !== "BN")
           )
             throw Error("Invalid hindsight lineup position");
         } else if (

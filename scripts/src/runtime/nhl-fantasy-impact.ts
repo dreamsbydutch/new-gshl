@@ -327,6 +327,7 @@ export function adjustForSpotStarts(
     supply,
     weights,
   }: Pick<ReturnType<typeof fit>["spotStarts"], "rates" | "supply" | "weights">,
+  scope: "playerSeason" | "lineup" | "keeper" = "playerSeason",
 ) {
   // Compare edges in units of typical weekly margins. The part of either
   // leading peripheral beyond the third-best edge gets less credit.
@@ -337,7 +338,12 @@ export function adjustForSpotStarts(
     // Scoring events affect linked categories. Only peripherals get a
     // further concentration discount beyond the market adjustment.
     const excess = i < 4 ? 0 : Math.max(0, v - support / rates[i]);
-    return v * weights[i] - excess * policy.specialistDiscount * supply[i];
+    const category = skaterKeys[i];
+    const discount =
+      scope === "playerSeason" && (category === "SOG" || category === "BLK")
+        ? policy.specialistDiscount / 2
+        : policy.specialistDiscount;
+    return v * weights[i] - excess * discount * supply[i];
   });
 }
 
@@ -347,6 +353,7 @@ export function evaluate(
   sample: Context[],
   adjust = true,
   weeks = policy.weeks,
+  scope: "playerSeason" | "keeper" = "playerSeason",
 ) {
   if (x.posGroup === "G")
     return goalieImpact(x, model.G, sample, undefined, weeks);
@@ -356,7 +363,7 @@ export function evaluate(
     (k, i) => (x[k] - model[x.posGroup][i] * x.GP) / weeks,
   );
   return skaterImpact(
-    adjust ? adjustForSpotStarts(delta, model.spotStarts) : delta,
+    adjust ? adjustForSpotStarts(delta, model.spotStarts, scope) : delta,
     sample,
   );
 }

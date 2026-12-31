@@ -49,11 +49,11 @@ const sample = (id: string): AwardEvidence => ({
   starts: 30,
   openingRoster: 0,
   additionsImpact: 10,
-  draft: [65],
+  draft: 65,
 });
 void test("award evidence is order-independent, ties are equal and an absent draft is ineligible", () => {
   const a = sample("a"),
-    b = { ...sample("b"), draft: [] };
+    b = { ...sample("b"), draft: null };
   const scores = teamAwardCandidates([a, b]);
   assert.deepEqual(scores, [...teamAwardCandidates([b, a])].reverse());
   assert.equal(scores[0]?.hart, scores[1]?.hart);
@@ -62,18 +62,19 @@ void test("award evidence is order-independent, ties are equal and an absent dra
   assert.throws(() => teamAwardCandidates([a, a]));
   assert.throws(() => teamAwardCandidates([a, { ...b, goalieWeeks: [] }]));
 });
-void test("equal rank gains and equal bench rates earn identical coaching credit", () => {
+void test("Jack Adams halves the opening advantage and preserves tied adjusted gains", () => {
   for (const n of [12, 14, 16]) {
     const teams = Array.from({ length: n }, (_, i) => ({
       ...sample(String(i)),
-      openingRoster: i,
-      performance: (i + 1) % n,
+      // Each pair starts tied. One finishes in each half of the league.
+      openingRoster: i % (n / 2),
+      performance: i,
       bad: i,
       alternatives: 3 * i,
     }));
     const scores = teamAwardCandidates(teams);
-    for (const score of scores.slice(0, -1)) {
-      assert.equal(score.evidence.above, 50 + 50 / n);
+    for (const [i, score] of scores.entries()) {
+      assert.equal(score.evidence.above, i < n / 2 ? 25 : 75);
       assert.equal(score.evidence.decisions, 50);
     }
     assert.deepEqual(scores, teamAwardCandidates(teams.reverse()).reverse());
@@ -102,8 +103,8 @@ void test("defense, goalie forfeits, lineup misses and pickups affect the releva
 });
 void test("GM weights acquisitions, draft, production and standings 56/17/17/10", () => {
   const [a, b] = teamAwardCandidates([
-    { ...sample("a"), additionsImpact: 20, draft: [0] },
-    { ...sample("b"), additionsImpact: 10, draft: [100] },
+    { ...sample("a"), additionsImpact: 20, draft: 0 },
+    { ...sample("b"), additionsImpact: 10, draft: 100 },
   ]);
   assert.equal(a!.GMOY.toFixed(2), "55.50");
   assert.equal(b!.GMOY.toFixed(2), "44.50");

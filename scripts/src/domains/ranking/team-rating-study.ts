@@ -1,4 +1,5 @@
 ﻿import {
+  DRAFT_GM_WEIGHT,
   rankBalance,
   percentile,
 } from "../../../../src/lib/utils/domain/draft-merit";
@@ -7,154 +8,11 @@ export {
   draftMerit,
   type DraftContribution,
 } from "../../../../src/lib/utils/domain/draft-merit";
-/**
- * Team grades for publication and validation. Inputs are completed regular
- * seasons or season-to-date snapshots with a common cutoff across all teams.
- * Keep the underlying impact, standings, and published awards intact.
- */
-const powerKnots = [
-  [-2.302, 1],
-  [-1.664, 5],
-  [-1.298, 10],
-  [-1.081, 15],
-  [-0.922, 20],
-  [-0.74, 25],
-  [-0.582, 30],
-  [-0.434, 35],
-  [-0.282, 40],
-  [-0.11, 45],
-  [0, 50],
-  [0.197, 55],
-  [0.324, 60],
-  [0.462, 65],
-  [0.611, 70],
-  [0.754, 75],
-  [0.904, 80],
-  [1.108, 85],
-  [1.319, 90],
-  [1.586, 95],
-  [1.975, 99],
-] as const;
-
-/** Equal-season reference, 2014–15 to 2025–26. The opening projection
- * disperses much more than a rolling average. Freeze the spread by exposure
- * so adding teams, weeks or seasons never refits the display scale. */
-function powerPercentile(index: number, completed: number) {
-  if (!Number.isFinite(index) || !Number.isInteger(completed) || completed < 0)
-    throw Error("Invalid power index or completed week count");
-  const spread = [25, 16, 13.4, 11.5, 11][completed] ?? 10.5;
-  const x = (index - 50) / spread;
-  const [floor] = powerKnots[0];
-  if (x < floor)
-    return Math.exp(((x - floor) * 4) / (powerKnots[1][0] - floor));
-  const upper = powerKnots.findIndex(([v]) => v > x);
-  const j = upper < 0 ? powerKnots.length - 1 : upper;
-  const [a, p] = powerKnots[j - 1]!;
-  const [b, q] = powerKnots[j]!;
-  return p + ((q - p) * (x - a)) / (b - a);
-}
-
-/** Map the historical 5th and 95th percentiles to 20 and 80 without clipping. */
-function displayPower(percentile: number) {
-  return 50 + (percentile - 50) * (30 / 45);
-}
-
-export function powerGrade(index: number, completed: number) {
-  return displayPower(powerPercentile(index, completed));
-}
-
-/** Supply one cohort entering the same week. History is chronological,
- * unrounded weekly impact, excluding the week being predicted. Null is a bye. */
-export function projectTeamPower(
-  teams: readonly {
-    id: string;
-    openingRoster: number;
-    ownerScore: number;
-    impact: readonly (number | null)[];
-    expectedCategoryPoints: number | null;
-  }[],
-) {
-  const completed = teams[0]?.impact.length ?? 0;
-  if (
-    teams.length < 2 ||
-    new Set(teams.map((t) => t.id)).size !== teams.length ||
-    teams.some((t) => t.impact.length !== completed || !t.id)
-  )
-    throw Error("Expected a common entering week and distinct teams");
-  const standardize = (values: readonly number[]) => {
-    if (!values.every(Number.isFinite)) throw Error("Non-finite team signal");
-    const mean = average(values);
-    const sd = Math.sqrt(average(values.map((v) => (v - mean) ** 2)));
-    return (v: number) => (sd > 1e-9 ? (v - mean) / sd : 0);
-  };
-  const opening = teams.map((t) => (t.openingRoster + t.ownerScore) / 2);
-  const startZ = standardize(opening);
-  const weights = Array.from(
-    { length: completed },
-    (_, i) => 0.5 ** ((completed - 1 - i) / 4),
-  );
-  const observations = teams.map(
-    (t) => t.impact.filter((v) => v !== null).length,
-  );
-  const form = teams.map((t) => {
-    let total = 0,
-      weight = 0;
-    t.impact.forEach((v, i) => {
-      if (v === null) return;
-      total += v * weights[i]!;
-      weight += weights[i]!;
-    });
-    return weight ? total / weight : 0;
-  });
-  const formZ = standardize(form.filter((_, i) => observations[i]! > 0));
-  const talent = teams.flatMap((t) =>
-    t.expectedCategoryPoints === null ? [] : [t.expectedCategoryPoints],
-  );
-  const talentZ = standardize(talent);
-  // Frozen within-week spreads replace the old matchup-dependent form scale.
-
-  return teams.map((t, i) => {
-    const played = observations[i]!;
-    const spread = [0, 0.7, 0.53, 0.44, 0.41][played] ?? 0.4;
-    const category =
-      t.expectedCategoryPoints === null ? 0 : talentZ(t.expectedCategoryPoints);
-    const index = enteringPowerIndex(
-      startZ(opening[i]!),
-      spread * formZ(form[i]!),
-      category,
-      played,
-    );
-    const percentile = powerPercentile(index, played);
-    return {
-      id: t.id,
-      index,
-      percentile,
-      form: form[i]!,
-      formScore: spread * formZ(form[i]!),
-      grade: displayPower(percentile),
-    };
-  });
-}
-
-export function enteringPowerIndex(
-  openingZ: number,
-  form: number,
-  categoryZ: number,
-  completed: number,
-) {
-  if (
-    !Number.isInteger(completed) ||
-    completed < 0 ||
-    !Number.isFinite(openingZ)
-  )
-    throw Error("Invalid opening power inputs");
-  if (!completed) return 50 + 25 * openingZ;
-  if (!Number.isFinite(form) || !Number.isFinite(categoryZ))
-    throw Error("Invalid in-season power inputs");
-  const p = 0.5 / (completed + 0.5);
-  return 50 + 25 * (p * openingZ + (1 - p) * (0.95 * form + 0.05 * categoryZ));
-}
-
+export {
+  powerGrade,
+  projectTeamPower,
+  enteringPowerIndex,
+} from "../../../../src/lib/utils/domain/team-power";
 const average = (a: readonly number[]) =>
   a.reduce((s, v) => s + v, 0) / a.length;
 
@@ -172,7 +30,7 @@ export type AwardEvidence = {
   alternatives: number;
   openingRoster: number;
   additionsImpact: number;
-  draft: readonly number[];
+  draft: number | null;
 };
 
 /** One full cohort. Category values must be oriented so higher is better.
@@ -200,12 +58,12 @@ export function teamAwardCandidates(teams: readonly AwardEvidence[]) {
   // Scale by league opportunities so equivalent rates stay tied.
   const bench = (t: AwardEvidence) =>
     -(t.bad * alternatives + 10 * bad) / (t.alternatives + 10);
-  // Equal gains must stay tied even when a rank step is a repeating decimal.
-  // Counting teams below minus teams above preserves half-rank ties.
+  // Rank balances are centered at 50 in percentile space. Twice the gain
+  // over a halfway-regressed opening projection keeps tied gains exact.
   const performances = teams.map((t) => t.performance);
   const projections = teams.map((t) => t.openingRoster);
   const expectation = (t: AwardEvidence) =>
-    rankBalance(performances, t.performance) -
+    2 * rankBalance(performances, t.performance) -
     rankBalance(projections, t.openingRoster);
   return teams.map((t) => {
     if (
@@ -224,14 +82,14 @@ export function teamAwardCandidates(teams: readonly AwardEvidence[]) {
       ) ||
       t.standing < 1 ||
       t.standing > teams.length ||
-      [...t.draft, ...t.goalieWeeks].some(
+      [...(t.draft === null ? [] : [t.draft]), ...t.goalieWeeks].some(
         (v) => !Number.isFinite(v) || v < 0 || v > 100,
       )
     )
       throw Error("Incomplete team award evidence");
     const standing = pct(t, (v) => -v.standing),
       production = percentile(performances, t.performance);
-    const draft = t.draft.length ? average(t.draft) : null;
+    const draft = t.draft;
     const pickup = pct(t, (v) => v.additionsImpact);
     const above = pct(t, expectation);
     const decisions = pct(t, bench),
@@ -241,13 +99,13 @@ export function teamAwardCandidates(teams: readonly AwardEvidence[]) {
       hart: 0.85 * production + standingsWeights.hart * standing,
       norris: scoreCategory(t, "defense"),
       vezina:
-        0.65 * average(t.goalieWeeks) + 0.35 * scoreCategory(t, "goalieSeason"),
+        0.85 * average(t.goalieWeeks) + 0.15 * scoreCategory(t, "goalieSeason"),
       calder: draft,
       jackAdams:
         0.55 * coverage + 0.2 * decisions + 0.15 * above + 0.1 * production,
       GMOY:
         0.56 * pickup +
-        0.17 * (draft ?? 50) +
+        DRAFT_GM_WEIGHT * (draft ?? 50) +
         0.17 * production +
         standingsWeights.GMOY * standing,
       evidence: { standing, production, coverage, decisions, above, pickup },

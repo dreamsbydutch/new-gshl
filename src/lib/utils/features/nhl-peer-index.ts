@@ -1,12 +1,8 @@
+import { finiteStatNumber as peerNumber } from "../core/data";
 import { mostGamesByPosition, sampleStatus } from "../domain/sample-status";
 
 export type PeerField = { field: string; values: number[] };
-export function peerNumber(value: unknown) {
-  return typeof value === "number" ||
-    (typeof value === "string" && value.trim())
-    ? Number(value)
-    : null;
-}
+export { peerNumber };
 
 export function indexPeerFields(
   rows: readonly Record<string, unknown>[],

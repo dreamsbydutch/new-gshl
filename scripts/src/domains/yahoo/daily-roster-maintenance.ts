@@ -83,6 +83,9 @@ export function planDailyRosterMaintenance(input: {
   });
   const lineup = reconcileRosterLineups({
     players: eligiblePlayers,
+    currentPositions: new Map(
+      input.days.map((row) => [row.playerId, row.dailyPos]),
+    ),
     rosterAssignments: assignments,
     findBestLineup: input.findBestLineup,
   });

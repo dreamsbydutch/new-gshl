@@ -176,6 +176,12 @@ test("lineup slots and current IR status limit contribution", () => {
   input.playerDays[0]!.dailyPos = "IR+";
   const injured = snapshot(input);
   assert.equal(injured.unavailablePlayers, 1);
+  for (const alias of ["IRplus", "IL", "IL+"]) {
+    input.playerDays[0]!.dailyPos = alias;
+    const actual = snapshot(input);
+    assert.equal(actual.unavailablePlayers, 1);
+    assert.deepEqual(actual.projectedWeeklyStats, injured.projectedWeeklyStats);
+  }
   assert.ok(injured.projectedWeeklyStats.G! < baseline.projectedWeeklyStats.G!);
 });
 

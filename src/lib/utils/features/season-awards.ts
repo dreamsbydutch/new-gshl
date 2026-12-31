@@ -18,9 +18,9 @@ import type {
   PlayerAwardWinner,
   AwardsList as AwardsListType,
   GSHLTeam,
-  Player,
+  AwardPlayer,
   PlayerAward,
-  PlayerTotalStatLine,
+  AwardTotal,
   Season,
   SeasonAwardWinnerCard,
   SeasonType as SeasonTypeValue,
@@ -260,8 +260,8 @@ export function buildSeasonAwardCards(
  */
 export function buildAllStarTeamCards(
   awards: PlayerAward[],
-  players: Player[],
-  playerTotals: PlayerTotalStatLine[],
+  players: AwardPlayer[],
+  playerTotals: AwardTotal[],
   teams: GSHLTeam[],
 ): AllStarTeamCard[] {
   const playerById = new Map(
@@ -328,8 +328,8 @@ export function buildAllStarTeamCards(
  */
 export function buildPlayerAwardSections(
   awards: PlayerAward[],
-  players: Player[],
-  playerTotals: PlayerTotalStatLine[],
+  players: AwardPlayer[],
+  playerTotals: AwardTotal[],
   teams: GSHLTeam[],
 ): PlayerAwardSection[] {
   const playersById = new Map(

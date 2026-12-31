@@ -28,6 +28,8 @@ export interface DraftClockState {
 }
 
 export interface DraftHubTeamSummary {
+  draftDay?: number;
+  capitalRating?: number;
   draftAuto?: boolean;
   id: string;
   franchiseId: string;
@@ -98,7 +100,16 @@ export interface DraftHubStatusData {
   status: DraftHubStatus;
 }
 
+export interface DraftPlayerProjection {
+  draftOvr: number;
+  draftValue: number;
+  projectedStarts: number;
+  projectedImpact: number;
+}
+
 export interface DraftHubEligiblePlayerView extends Player {
+  draftCompositeRank?: number;
+  projection?: DraftPlayerProjection | null;
   nhlTeamLogoUrl: string | null;
   stats: UfaStatView | null;
 }
@@ -114,6 +125,7 @@ export type DraftPlayerSortKey =
   | "fullName"
   | "nhlPosition"
   | "draftRk"
+  | keyof DraftPlayerProjection
   | "overallRk"
   | "yahooDraftRk"
   | "dailyFaceoffRk"
@@ -134,7 +146,14 @@ export interface UseDraftHubStatusOptions {
 }
 
 export interface DraftHubBoardViewModel {
+  classStrength: { index: number; drop: number; after: string | null } | null;
   pickValues: {
+    expectedImpact: number;
+    impactLow: number;
+    impactHigh: number;
+    eliteImpactRate: number;
+    keeperProbability?: number;
+    historicalPoints: number;
     eliteSelectionProbability?: number;
     favorite?: { id: string; name?: string; probability: number };
     round: string;

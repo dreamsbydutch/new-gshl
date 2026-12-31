@@ -219,7 +219,9 @@ void test("full cohort checks ignore row and field order but reject duplicate ID
   process.env.CONVEX_SERVER_SECRET = "test-only";
   const f = fixture();
   f.put("playerNhlStatLines", "other", {
-    seasonId: "season", playerId: "other-player", nhlPos: ["C", "LW"],
+    seasonId: "season",
+    playerId: "other-player",
+    nhlPos: ["C", "LW"],
   });
   const input = args(f);
   input.expectedStatsPopulation.reverse();
@@ -232,10 +234,17 @@ void test("full cohort checks ignore row and field order but reject duplicate ID
   });
   for (const population of [
     [input.expectedStatsPopulation[1], input.expectedStatsPopulation[1]],
-    [{ ...input.expectedStatsPopulation[0], nhlPos: ["LW", "C"] }, input.expectedStatsPopulation[1]],
+    [
+      { ...input.expectedStatsPopulation[0], nhlPos: ["LW", "C"] },
+      input.expectedStatsPopulation[1],
+    ],
   ]) {
     await assert.rejects(
-      invokeMutation(refreshBatch, f.ctx, { ...input, expectedStatsPopulation: population, apply: true }),
+      invokeMutation(refreshBatch, f.ctx, {
+        ...input,
+        expectedStatsPopulation: population,
+        apply: true,
+      }),
       /population snapshot changed/,
     );
   }
@@ -308,5 +317,35 @@ void test("new canonical team summaries insert without touching NHL team metadat
       apply: true,
     }),
     /Invalid NHL team/,
+  );
+});
+
+void test("revision batches keep published grades during refresh and reject concurrent changes", async () => {
+  process.env.CONVEX_SERVER_SECRET = "test-only";
+  const f = fixture();
+  f.put("nhlSeasonRatings", "saved", { seasonId: "season", rows: [] });
+  const input = {
+    ...args(f),
+    expectedStatsPopulation: undefined,
+    expectedStatsRevision: 0,
+  };
+  input.players[0]!.fields.G = 2;
+  input.players[0]!.fields.P = 3;
+  await invokeMutation(refreshBatch, f.ctx, input);
+  assert.equal(f.rows("performanceSnapshots").length, 0);
+  const result = (await invokeMutation(refreshBatch, f.ctx, {
+    ...input,
+    apply: true,
+  })) as { statsRevision: number; rows: unknown[] };
+  assert.equal(result.statsRevision, 1);
+  assert.deepEqual(result.rows, []);
+  assert.equal(f.rows("nhlSeasonRatings").length, 1);
+  await assert.rejects(
+    invokeMutation(refreshBatch, f.ctx, input),
+    /population snapshot changed/,
+  );
+  await assert.rejects(
+    invokeMutation(refreshBatch, f.ctx, { ...input, expectedStatsRevision: 1 }),
+    /player row snapshot changed/,
   );
 });

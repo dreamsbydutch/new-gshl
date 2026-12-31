@@ -1,3 +1,8 @@
+import {
+  lineupPosition,
+  isStartingPosition,
+  reservePosition,
+} from "../../../../src/lib/utils/domain/lineup";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -128,7 +133,6 @@ const DEFAULT_RETRY_BASE_DELAY_MS = 2000;
 const DEFAULT_REQUEST_JITTER_MS = 1500;
 const DEFAULT_REQUEST_DENIED_COOLDOWN_MS = 8 * 60 * 1000;
 const DEFAULT_BROWSER_WAIT_MS = 180000;
-const STARTING_POSITIONS = new Set(["C", "LW", "RW", "D", "G", "Util"]);
 const USER_AGENT =
   process.env.YAHOO_USER_AGENT?.trim() ??
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36";
@@ -316,7 +320,7 @@ function computePlayedGame(values: string[]): string {
 }
 
 function computeStartedGame(dailyPos: string, gp: string): string {
-  return gp === "1" && STARTING_POSITIONS.has(dailyPos) ? "1" : "0";
+  return gp === "1" && isStartingPosition(dailyPos) ? "1" : "0";
 }
 
 export function normalizeYahooLineupPosition(value: string): string {
@@ -333,24 +337,12 @@ export function normalizeYahooLineupPosition(value: string): string {
     .replace(/[^A-Za-z0-9+]/g, "")
     .trim();
 
-  const upper = normalized.toUpperCase();
-  if (upper === "C") return "C";
-  if (upper === "LW") return "LW";
-  if (upper === "RW") return "RW";
-  if (upper === "UTIL" || upper === "U") return "Util";
-  if (upper === "G") return "G";
-  if (upper === "D") return "D";
-  if (upper === "IR" || upper === "IL") return "IR";
-  if (
-    upper === "IR+" ||
-    upper === "IRPLUS" ||
-    upper === "IL+" ||
-    upper === "ILPLUS"
-  ) {
-    return "IR+";
-  }
-  if (upper === "BN" || upper === "BENCH") return "BN";
-
+  const pos = lineupPosition(normalized);
+  if (isStartingPosition(pos)) return pos;
+  if (pos === "U") return "Util";
+  if (reservePosition(pos)) return pos === "IRplus" ? "IR+" : "IR";
+  if (pos === "BN" || pos === "BENCH") return "BN";
+  if (pos === "NA") return pos;
   return "";
 }
 
@@ -387,7 +379,7 @@ export function extractYahooLineupSlotFromCell(html: string): string {
   const directPos = normalizeYahooLineupPosition(visibleText);
   if (directPos) return directPos;
 
-  const tokenMatch = /\b(IR\+|IL\+|Util|BN|IR|IL|LW|RW|C|D|G)\b/i.exec(
+  const tokenMatch = /\b(I[RL](?:\+|plus)?|Util|BN|LW|RW|C|D|F|G|NA)(?!\w)/i.exec(
     visibleText,
   );
   return tokenMatch ? normalizeYahooLineupPosition(tokenMatch[1] ?? "") : "";

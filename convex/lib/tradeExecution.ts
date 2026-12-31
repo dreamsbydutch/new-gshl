@@ -123,12 +123,14 @@ export async function executePreparedTrade(
   }
 
   if (plan.transferredPlayers.length) {
+    const season = await ctx.db.get(request.seasonId);
     for (const [ownerId, teamId] of [
       [franchiseA.ownerId, request.teamAId],
       [franchiseB.ownerId, request.teamBId],
     ] as const) {
       await rebuildTeamLineup(ctx, {
         policy: "signing",
+        rosterSpots: season?.rosterSpots,
         ownerId,
         teamId,
         updatedAt: now,

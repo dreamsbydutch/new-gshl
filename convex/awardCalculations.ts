@@ -1,3 +1,7 @@
+import {
+  rankedAwardKeys,
+  rankedTeamPodiums,
+} from "../src/lib/utils/domain/award-rankings";
 type Row = Record<string, unknown>;
 
 export type TeamAwardOutput = {
@@ -115,22 +119,6 @@ function podium(
     : null;
 }
 
-function rankPodium(rows: Row[], field: string): Podium | null {
-  const candidates: Candidate[] = rows
-    .flatMap((row): Candidate[] => {
-      const result = candidate(row, number(row[field]));
-      return result ? [{ ...result, rank: result.value }] : [];
-    })
-    .sort((a, b) => compareRank(a.rank, b.rank) || compareDesc(a, b));
-  const winner = candidates[0];
-  return winner
-    ? {
-        winnerId: winner.teamId,
-        nomineeIds: candidates.slice(1, 3).map((row) => row.teamId),
-      }
-    : null;
-}
-
 function cupPodium(matchups: Row[], weeks: Row[]): Podium | null {
   const weekOrder = new Map(
     weeks.map((week) => [
@@ -230,6 +218,7 @@ export function calculateTeamAwards(input: {
         : (goals ?? 0) + (assists ?? 0))
     );
   };
+  const ranked = rankedTeamPodiums(rows, teamOwner);
   const definitions: Array<[string, Podium | null]> = [
     ["rocket", podium(rows, (row) => number(row.G))],
     ["artRoss", podium(rows, points)],
@@ -243,12 +232,7 @@ export function calculateTeamAwards(input: {
           : (hits ?? 0) + (blocks ?? 0);
       }),
     ],
-    ["hart", rankPodium(rows, "hartRk")],
-    ["vezina", rankPodium(rows, "vezinaRk")],
-    ["norris", rankPodium(rows, "norrisRk")],
-    ["calder", rankPodium(rows, "calderRk")],
-    ["gmoy", rankPodium(rows, "GMOYRk")],
-    ["jackAdams", rankPodium(rows, "jackAdamsRk")],
+    ...rankedAwardKeys.map((key): [string, Podium | null] => [key, ranked[key]]),
     ["ladyByng", podium(rows, (row) => number(row.playersUsed))],
     ["gshlCup", cupPodium(input.matchups, input.weeks)],
     ["brophy", podium(rows, (row) => number(row.overallRk), "desc", false)],

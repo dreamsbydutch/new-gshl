@@ -7,7 +7,10 @@ import {
   nightlyTeamFields,
 } from "./lib/nightlyNhlStatFields";
 import { type nhlStatLineHockeyRating } from "./lib/nhlSeasonValueFields";
-import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
+import {
+  invalidatePerformanceSnapshot,
+  sourceRevision,
+} from "./lib/performanceSnapshots";
 import { validateSeasonValue } from "./nhlSeasonValues";
 
 import {
@@ -314,6 +317,11 @@ export const snapshot = query({
       throw Error("NHL snapshot exceeds bounded population guard");
     return {
       season,
+      statsRevision: await sourceRevision(
+        ctx.db,
+        args.seasonId,
+        "playerNhlStatLines",
+      ),
       players: players.map((p) => ({ _id: p._id, nhlApiId: p.nhlApiId })),
       stats,
       teams,
@@ -330,7 +338,8 @@ export const refreshBatch = mutation({
     sourceFetchedAt: v.number(),
     sourceSha256: v.string(),
     expectedSeason: v.any(),
-    expectedStatsPopulation: v.array(v.any()),
+    expectedStatsPopulation: v.optional(v.array(v.any())),
+    expectedStatsRevision: v.optional(v.number()),
     players: v.array(
       v.object({
         nhlPlayerId: v.number(),
@@ -371,14 +380,40 @@ export const refreshBatch = mutation({
     const season = await ctx.db.get(args.seasonId);
     if (!season || stable(season) !== stable(args.expectedSeason))
       throw Error("Canonical season snapshot changed");
-    const current = await ctx.db
-      .query("playerNhlStatLines")
-      .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
-      .take(2001);
+    const revision = await sourceRevision(
+      ctx.db,
+      args.seasonId,
+      "playerNhlStatLines",
+    );
+    const scoped = args.expectedStatsRevision !== undefined;
     if (
-      current.length > 2000 ||
-      args.expectedStatsPopulation.length > 2000 ||
-      !sameStatsPopulation(current, args.expectedStatsPopulation)
+      scoped &&
+      (revision !== args.expectedStatsRevision || args.expectedStatsPopulation)
+    )
+      throw Error("NHL category population snapshot changed");
+    // Older operators continue to supply and verify the complete cohort.
+    const current = scoped
+      ? (
+          await Promise.all(
+            args.players.map(({ playerId }) =>
+              ctx.db
+                .query("playerNhlStatLines")
+                .withIndex("by_seasonId_playerId", (q) =>
+                  q.eq("seasonId", args.seasonId).eq("playerId", playerId),
+                )
+                .take(2),
+            ),
+          )
+        ).flat()
+      : await ctx.db
+          .query("playerNhlStatLines")
+          .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
+          .take(2001);
+    if (
+      !scoped &&
+      (!args.expectedStatsPopulation ||
+        current.length > 2000 ||
+        !sameStatsPopulation(current, args.expectedStatsPopulation))
     )
       throw Error("NHL category population snapshot changed");
     const byPlayer = new Map<string, (typeof current)[number] | null>();
@@ -598,15 +633,24 @@ export const refreshBatch = mutation({
         if (plan.changed) {
           if (id) await ctx.db.patch(id as never, plan.fields);
           else id = await ctx.db.insert(plan.table, plan.fields as never);
-          await invalidatePerformanceSnapshot(
-            ctx.db,
-            plan.table,
-            args.seasonId,
-          );
+          // Invalidate once after all changed rows in this transaction.
         }
-        rows.push({ table: plan.table, row: await ctx.db.get(id! as never) });
+        if (!scoped)
+          rows.push({ table: plan.table, row: await ctx.db.get(id! as never) });
       }
+    const changedNhl =
+      args.apply &&
+      plans.some((p) => p.changed && p.table === "playerNhlStatLines");
+    const statsRevision = changedNhl
+      ? await invalidatePerformanceSnapshot(
+          ctx.db,
+          "playerNhlStatLines",
+          args.seasonId,
+          scoped,
+        )
+      : revision;
     return {
+      statsRevision,
       apply: args.apply ?? false,
       matched: plans.length,
       changed: plans.filter((p) => p.changed).length,

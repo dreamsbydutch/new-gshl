@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { rankedTeamPodiums } from "../src/lib/utils/domain/award-rankings";
+import {
+  mutationFixture,
+  invokeMutation,
+} from "../tools/testing/convexMutationFixture";
+import { processAwardsBackfill } from "./jobRunner";
 import {
   calculatePlayerAwards,
   calculatePlayerAllStarAwards,
@@ -24,6 +30,99 @@ const statRow = (teamId: string, rank: number, goals: number) => ({
   calderRk: rank,
   GMOYRk: rank,
   jackAdamsRk: rank,
+});
+
+void test("ranked awards require complete competition ranks and distinct owners", () => {
+  const rows = [statRow("a", 1, 10), statRow("b", 2, 8), statRow("c", 3, 6)];
+  const owners = new Map(rows.map((r) => [r.gshlTeamId, r.gshlTeamId]));
+  const tied = [{ ...rows[1]!, hartRk: 1 }, rows[0]!, rows[2]!];
+  assert.deepEqual(rankedTeamPodiums(tied, owners).hart, {
+    winnerId: "a",
+    nomineeIds: ["b", "c"],
+  });
+  assert.equal(rankedTeamPodiums(rows.slice(1), owners).hart, null);
+  assert.equal(
+    rankedTeamPodiums([rows[0]!, rows[0]!, rows[2]!], owners).hart,
+    null,
+  );
+  for (const hartRk of [null, 0, 2.5, 4]) {
+    const result = rankedTeamPodiums(
+      [{ ...rows[0]!, hartRk }, ...rows.slice(1)],
+      owners,
+    );
+    assert.equal(result.hart, null);
+    assert.equal(result.norris?.winnerId, "a");
+  }
+  assert.equal(
+    rankedTeamPodiums([...tied.slice(0, 2), { ...rows[2]!, hartRk: 2 }], owners)
+      .hart,
+    null,
+  );
+  assert.equal(
+    rankedTeamPodiums(rows, new Map(owners).set("c", "")).hart,
+    null,
+  );
+  assert.equal(
+    rankedTeamPodiums(rows, new Map(owners).set("b", "a")).hart,
+    null,
+  );
+  const unranked = { ...rows[2]!, calderRk: null };
+  for (const draftMeritSnapshot of [undefined, "{", '{"picks":[1]}']) {
+    assert.equal(
+      rankedTeamPodiums(
+        [...rows.slice(0, 2), { ...unranked, draftMeritSnapshot }],
+        owners,
+      ).calder,
+      null,
+    );
+  }
+  assert.deepEqual(
+    rankedTeamPodiums(
+      [
+        ...rows.slice(0, 2),
+        {
+          ...unranked,
+          draftMeritSnapshot: '{"version":4,"picks":[]}',
+        },
+      ],
+      owners,
+    ).calder,
+    { winnerId: "a", nomineeIds: ["b"] },
+  );
+});
+
+void test("award job preserves incomplete races while replacing a complete race", async () => {
+  const f = mutationFixture();
+  const seasonId = "season";
+  f.put("seasons", seasonId, { year: "2026", legacyId: "12" });
+  f.put("jobRuns", "run", {
+    status: "running",
+    apply: true,
+    args: { seasonId },
+  });
+  for (const [i, id] of ["a", "b", "c"].entries()) {
+    f.put("teams", id, { seasonId, franchiseId: "f" + id });
+    f.put("franchises", "f" + id, { ownerId: "o" + id });
+    f.put("teamSeasonStatLines", "s" + id, {
+      ...statRow(id, i + 1, 10 - i),
+      seasonId,
+      jackAdamsRk: null,
+      hartRk: i ? i + 1 : null,
+    });
+  }
+  for (const award of ["hart", "jackAdams", "norris"])
+    f.put("teamAwards", award, {
+      seasonId,
+      award,
+      ownerId: "oc",
+      nomineeIds: ["ob"],
+    });
+  await invokeMutation(processAwardsBackfill, f.ctx, { runId: "run" });
+  for (const award of ["hart", "jackAdams", "norris"]) {
+    const results = f.rows("teamAwards").filter((r) => r.award === award);
+    assert.equal(results.length, 1);
+    assert.equal(results[0]!.ownerId, award === "norris" ? "oa" : "oc");
+  }
 });
 
 void test("calculates Convex team awards with owner winners and nominees", () => {

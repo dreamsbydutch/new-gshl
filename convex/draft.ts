@@ -21,19 +21,23 @@ import {
   requireCommissioner,
   requireOwnerOrCommissioner,
 } from "./lib/auth";
-import type {
-  DraftHubPlayerSummary,
-  DraftHubTeamSummary,
-  DraftPick,
-} from "../src/lib/types";
+import type { DraftHubTeamSummary, DraftPick } from "../src/lib/types";
 import {
+  draftRankingFields,
   getDraftPickClockMs,
   findLatestCompletedLiveDraftPick,
   resolveDraftClockState,
   serializeDraftHubPick,
 } from "../src/lib/utils/features/draft-hub";
 import { rebuildTeamLineup, toLineupCandidate } from "./lib/teamLineup";
-import { ContractStatus } from "../src/lib/utils/domain/constants";
+import {
+  scoreDraftPicks,
+  teamDraftGrades,
+} from "../src/lib/utils/domain/draft-merit";
+import { withFrozenDraft, freezeDraftBoard } from "./lib/draftForecast";
+import { refreshCorrectedDraft } from "./lib/draftRatings";
+import { draftContractRows } from "./lib/draftContracts";
+import { contractCoversDraft } from "../src/lib/utils/domain/contracts";
 import { toUtcTimestamp } from "./lib/timestamps";
 
 function toDate(value: unknown, fallback: number): Date {
@@ -116,40 +120,8 @@ async function loadTeamSummaries(
   return new Map(entries);
 }
 
-function playerSummary(
-  player: Doc<"players"> | null,
-): DraftHubPlayerSummary | null {
-  if (!player) return null;
-  return {
-    id: String(player._id),
-    fullName: player.fullName,
-    nhlPos: player.nhlPos ?? [],
-    nhlTeam: player.nhlTeam ?? [],
-  };
-}
-
 function parseTime(value: unknown): number | null {
   return toUtcTimestamp(value);
-}
-
-function contractCoversDraft(
-  contract: Doc<"contracts">,
-  draftDate: number,
-): boolean {
-  if (
-    contract.expiryStatus === ContractStatus.BUYOUT ||
-    contract.signingStatus === ContractStatus.BUYOUT
-  ) {
-    return false;
-  }
-  const startDate = parseTime(contract.startDate);
-  const expiryDate = parseTime(contract.capHitEndDate ?? contract.expiryDate);
-  return (
-    startDate !== null &&
-    expiryDate !== null &&
-    startDate <= draftDate &&
-    expiryDate >= draftDate
-  );
 }
 
 export const adminPicks = query({
@@ -289,7 +261,7 @@ export const correctPicks = mutation({
       }
     }
     // Correct draft history independently of current player ownership.
-    // Only draft picks and their audit records are written below.
+    // Refresh the affected award cohort in the same transaction as the corrections.
     const changedRows = rows.filter(
       (row) =>
         edits.has(row._id) &&
@@ -299,6 +271,15 @@ export const correctPicks = mutation({
           ),
     );
     if (!changedRows.length) throw new Error("No changes to save");
+    const affectsMerit = changedRows.some((row) => {
+      const next = edits.get(row._id)!.changes;
+      return (
+        row.gshlTeamId !== next.gshlTeamId ||
+        row.playerId !== next.playerId ||
+        row.isSigning !== next.isSigning ||
+        Number(row.pick) !== next.pick
+      );
+    });
     const now = Date.now();
     for (const row of changedRows) {
       const changes = edits.get(row._id)!.changes;
@@ -317,6 +298,12 @@ export const correctPicks = mutation({
         createdAt: now,
       });
     }
+    if (affectsMerit)
+      await refreshCorrectedDraft(
+        ctx.db,
+        season,
+        rows.map((row) => ({ ...row, ...edits.get(row._id)?.changes })),
+      );
     return { correctedCount: changedRows.length };
   },
 });
@@ -366,11 +353,43 @@ export const state = query({
     const now = new Date();
     const draftStartAt = toUtcTimestamp(season.draftStartAt);
     const clock = resolveDraftClockState(draftPicks, draftStartAt, now);
-    const selectedPlayers = await Promise.all(
-      orderedRows.map((row) =>
-        row.playerId ? ctx.db.get(row.playerId) : Promise.resolve(null),
-      ),
-    );
+    // Only the pre-season wrap-up needs the frozen board. Suppress outcome
+    // components until the regular-season publication has actual results.
+    if (
+      clock.status === "complete" &&
+      draftStartAt != null &&
+      draftStartAt <= now.getTime() &&
+      now.getTime() < (toUtcTimestamp(season.startDate) ?? 0) &&
+      teamById.size >= 2
+    ) {
+      const frozen = await withFrozenDraft(
+        ctx.db,
+        String(args.seasonId),
+        draftStartAt,
+        orderedRows,
+      );
+      if (frozen.some((p) => p.frozenDraft)) {
+        const selected = scoreDraftPicks(
+          frozen,
+          [],
+          [],
+          new Map(),
+          teamById.size,
+          Number(season.year),
+        );
+        for (const [id, { review }] of teamDraftGrades(selected)) {
+          const team = teamById.get(id);
+          if (team && review)
+            teamById.set(id, {
+              ...team,
+              capitalRating: Math.round(review.capitalRating),
+              ...(review.day == null
+                ? {}
+                : { draftDay: Math.round(review.day) }),
+            });
+        }
+      }
+    }
 
     return {
       season: {
@@ -390,14 +409,7 @@ export const state = query({
       clockExpiresAt: toUtcTimestamp(clock.clockExpiresAt),
       recentPickIds: clock.recentPicks.map((pick) => pick.id),
       upcomingPickIds: clock.upcomingPicks.map((pick) => pick.id),
-      picks: draftPicks.map((pick, index) => ({
-        pick: serializeDraftHubPick(pick),
-        team: teamById.get(String(pick.gshlTeamId)) ?? null,
-        originalTeam: pick.originalTeamId
-          ? (teamById.get(String(pick.originalTeamId)) ?? null)
-          : null,
-        player: playerSummary(selectedPlayers[index] ?? null),
-      })),
+      picks: draftPicks.map(serializeDraftHubPick),
     };
   },
 });
@@ -526,6 +538,7 @@ async function completePick(
   };
   const lineupAssignments = await rebuildTeamLineup(ctx, {
     policy: "draft",
+    rosterSpots: season.rosterSpots,
     ownerId: franchise.ownerId,
     teamId: activeTeam._id,
     updatedAt: nowTimestamp,
@@ -678,6 +691,7 @@ export const undoPick = mutation({
     });
     await rebuildTeamLineup(ctx, {
       policy: "draft",
+      rosterSpots: season.rosterSpots,
       ownerId: franchise.ownerId,
       teamId: team._id,
       updatedAt: nowTimestamp,
@@ -697,6 +711,8 @@ export const undoPick = mutation({
     }
 
     const draftStartAt = toUtcTimestamp(season.draftStartAt) ?? nowTimestamp;
+    if (season.draftWatch)
+      await ctx.db.patch(season._id, { draftWatch: undefined });
     const restartedAt = Math.max(nowTimestamp, draftStartAt);
     await ctx.db.patch(latestCompletedPick._id, {
       playerId: null,
@@ -720,18 +736,30 @@ export const undoPick = mutation({
 export const notifyState = internalMutation({
   args: {
     seasonId: v.id("seasons"),
+    expectedStart: v.optional(v.number()),
     expectedPickId: v.optional(v.id("draftPicks")),
     expectedClockStartedAt: v.optional(v.number()),
   },
   handler: async (
     ctx,
-    { seasonId, expectedPickId, expectedClockStartedAt },
+    { seasonId, expectedStart, expectedPickId, expectedClockStartedAt },
   ) => {
     const season = await ctx.db.get(seasonId);
     if (!season) return;
     const now = Date.now(),
       start = toUtcTimestamp(season.draftStartAt);
-    if (start === null) return;
+    if (
+      start === null ||
+      (expectedStart !== undefined && start !== expectedStart)
+    )
+      return;
+    const watch =
+      season.draftWatch?.start === start ? season.draftWatch.status : undefined;
+    if (watch === "complete" || (now < start && watch === "armed")) return;
+    if (expectedPickId) {
+      const target = await ctx.db.get(expectedPickId);
+      if (target?.seasonId !== seasonId || target.playerId) return;
+    }
     const rows = await ctx.db
       .query("draftPicks")
       .withIndex("by_seasonId_round_pick", (q) => q.eq("seasonId", seasonId))
@@ -745,6 +773,7 @@ export const notifyState = internalMutation({
         clock.clockStartedAt !== expectedClockStartedAt)
     )
       return;
+    let activeTeam: Doc<"teams"> | null = null;
     if (
       clock.activePick &&
       (clock.status === "on_clock" || clock.status === "commissioner_required")
@@ -755,6 +784,7 @@ export const notifyState = internalMutation({
       const team = active.gshlTeamId
         ? await ctx.db.get(active.gshlTeamId)
         : null;
+      activeTeam = team;
       if (
         team &&
         (team.draftAuto || clock.status === "commissioner_required")
@@ -767,7 +797,7 @@ export const notifyState = internalMutation({
             .query("players")
             .withIndex("by_isActive", (q) => q.eq("isActive", true))
             .collect(),
-          ctx.db.query("contracts").collect(),
+          draftContractRows(ctx.db, draftDate),
         ]);
         const covered = contracts.filter((contract) =>
           contractCoversDraft(contract, draftDate),
@@ -792,14 +822,7 @@ export const notifyState = internalMutation({
         const candidates = players.map((player) => ({
           ...toLineupCandidate(player),
           fullName: player.fullName,
-          yahooDraftRk:
-            player.yahooDraftRk == null ? null : Number(player.yahooDraftRk),
-          dailyFaceoffRk:
-            player.dailyFaceoffRk == null
-              ? null
-              : Number(player.dailyFaceoffRk),
-          nhlRk: player.nhlRk == null ? null : Number(player.nhlRk),
-          overallRk: player.overallRk == null ? null : Number(player.overallRk),
+          ...draftRankingFields(player),
         }));
         const selected = selectAutoDraftPlayer(
           candidates.filter(
@@ -818,7 +841,7 @@ export const notifyState = internalMutation({
         );
         return;
       }
-      if (clock.clockExpiresAt)
+      if (clock.clockExpiresAt && !expectedPickId)
         await scheduleAt(
           ctx,
           clock.clockExpiresAt,
@@ -836,6 +859,11 @@ export const notifyState = internalMutation({
       now >= start - 15 * 60000 &&
       picks.some((pick) => !pick.isSigning)
     ) {
+      const ready = await freezeDraftBoard(ctx.db, season, rows, now);
+      const status = ready ? "armed" : "waiting";
+      if (watch !== status)
+        await ctx.db.patch(seasonId, { draftWatch: { start, status } });
+      if (watch === "waiting") return;
       await emitNotification(ctx, {
         ...base,
         key: `start:${seasonId}:${start}`,
@@ -845,10 +873,15 @@ export const notifyState = internalMutation({
       });
       await scheduleAt(ctx, start, internal.draft.notifyState, {
         seasonId,
+        expectedStart: start,
       });
       return;
     }
     if (clock.status === "complete") {
+      if (now >= start && picks.some((pick) => !pick.isSigning))
+        await ctx.db.patch(seasonId, {
+          draftWatch: { start, status: "complete" },
+        });
       const lastEnded = Math.max(
         0,
         ...rows.map((row) => toUtcTimestamp(row.onClockEndedAt) ?? 0),
@@ -873,9 +906,23 @@ export const notifyState = internalMutation({
       return;
     const expiresAt = toUtcTimestamp(clock.clockExpiresAt)!;
     const clockStartedAt = toUtcTimestamp(clock.clockStartedAt)!;
-    const teamById = await loadTeamSummaries(ctx, seasonId);
-    const ownerFor = (pick: DraftPick) =>
-      teamById.get(pick.gshlTeamId)?.ownerId as Id<"owners"> | undefined;
+    const recipients = [clock.activePick, ...clock.upcomingPicks.slice(0, 2)];
+    const ids = new Set(
+      recipients.map((pick) => pick.gshlTeamId).filter(Boolean),
+    );
+    const owners = new Map<string, Id<"owners">>();
+    await Promise.all(
+      [...ids].map(async (id) => {
+        const team =
+          activeTeam?._id === id
+            ? activeTeam
+            : await ctx.db.get(id as Id<"teams">);
+        if (team?.seasonId !== seasonId) return;
+        const franchise = await ctx.db.get(team.franchiseId);
+        if (franchise?.ownerId) owners.set(id, franchise.ownerId);
+      }),
+    );
+    const ownerFor = (pick: DraftPick) => owners.get(pick.gshlTeamId);
     const active = rows.find(
       (row) => String(row._id) === clock.activePick!.id,
     )!;

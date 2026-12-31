@@ -980,6 +980,7 @@ async function resolveRosterSource(
     const playerDays = await fetchPlayerDayDate<RosterPlayerDay>(
       calendar.playerDaySeasonId,
       finalDate,
+      { projection: "roster" },
     );
     return {
       kind: "signingPeriodFinalRoster",
@@ -991,6 +992,7 @@ async function resolveRosterSource(
   const todayRows = await fetchPlayerDayDate<RosterPlayerDay>(
     calendar.playerDaySeasonId,
     calendar.referenceDate,
+    { projection: "roster" },
   );
   if (todayRows.length > 0) {
     return {
@@ -1003,6 +1005,7 @@ async function resolveRosterSource(
   const previousRows = await fetchPlayerDayDate<RosterPlayerDay>(
     calendar.playerDaySeasonId,
     calendar.previousDate,
+    { projection: "roster" },
   );
   if (previousRows.length > 0) {
     return {
@@ -1024,6 +1027,7 @@ async function resolveRosterSource(
   const latestRows = await fetchPlayerDayDate<RosterPlayerDay>(
     calendar.playerDaySeasonId,
     latestDate,
+    { projection: "roster" },
   );
   return {
     kind: "playerDayLatestInSeason",
@@ -1434,6 +1438,11 @@ export async function runPlayerBioSync(
     });
     const lineupReconciliation = reconcileRosterLineups({
       players: playersForLineup,
+      currentPositions: rosterSource.kind.startsWith("playerDay")
+        ? new Map(
+            rosterSource.playerDays.map((row) => [toText(row.playerId), row.dailyPos]),
+          )
+        : undefined,
       rosterAssignments: rosterReconciliation.assignments,
       findBestLineup: (players) =>
         lineupBuilder.findBestLineup(players as never, false, lineupSlots),

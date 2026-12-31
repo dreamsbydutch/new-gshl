@@ -353,7 +353,7 @@ export function careerDraftProfile(
   players: readonly Pick<Player, "id" | "posGroup" | "fullName">[],
   history: readonly Pick<
     DraftHistorySeason,
-    "id" | "year" | "complete" | "calderRating"
+    "id" | "year" | "complete" | "calderRating" | "capitalEfficiency"
   >[],
 ): CareerDraftProfile {
   const byId = new Map(players.map((player) => [player.id, player]));
@@ -389,6 +389,13 @@ export function careerDraftProfile(
       draftsWithRounds.add(pick.seasonId);
     }
   }
+  const efficiencies = history.flatMap((s) =>
+    s.complete &&
+    s.capitalEfficiency != null &&
+    Number.isFinite(s.capitalEfficiency)
+      ? [s.capitalEfficiency]
+      : [],
+  );
   const trend = history
     .flatMap(({ year, complete, calderRating }) =>
       complete &&
@@ -439,6 +446,16 @@ export function careerDraftProfile(
     repeat,
     form,
     trend,
+    ...(efficiencies.length
+      ? {
+          capitalAdjusted: {
+            drafts: efficiencies.length,
+            rating:
+              (efficiencies.reduce((a, b) => a + b, 0) + 50 * priorDrafts) /
+              (efficiencies.length + priorDrafts),
+          },
+        }
+      : {}),
     averageRating: ratings.length ? average(ratings) : null,
     redrafts,
     draftsWithRounds: draftsWithRounds.size,

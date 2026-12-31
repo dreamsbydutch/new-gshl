@@ -1,3 +1,4 @@
+import { leagueDay } from "../src/lib/utils/core/league-day";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Id } from "./_generated/dataModel";
@@ -74,6 +75,7 @@ function signingFixture() {
     deadlineAt: 0,
   });
   f.put("ufaOffers", "winner", {
+    franchiseId: "franchise",
     groupId: "group",
     ownerId: "owner",
     playerId: "player",
@@ -173,12 +175,7 @@ for (const [label, fn, args] of [
       assert.equal(contract.ownerId, "owner");
       assert.equal(contract.seasonId, "signing");
       assert.equal(contract.contractLength, 2);
-      const signingDay = new Intl.DateTimeFormat("en-CA", {
-        timeZone: "America/Toronto",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date());
+      const signingDay = leagueDay(Number(contract.signingDate));
       assert.equal(
         contract.startDate,
         Date.parse(label === "UFA" ? "2027-10-01" : signingDay),

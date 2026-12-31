@@ -199,6 +199,17 @@ export function DraftCareer({ report }: { report: OwnerDraftReport }) {
           </dd>
         </div>
       </dl>
+      {career.capitalAdjusted && (
+        <p className="rounded-xl border bg-white p-3 text-sm">
+          <strong>
+            Career capital efficiency {career.capitalAdjusted.rating.toFixed(1)}
+            /100
+          </strong>{" "}
+          across {career.capitalAdjusted.drafts} completed drafts with published
+          benchmarks. This compares returns against pick quality and adds three
+          league-average drafts to stabilize short careers.
+        </p>
+      )}
       {averageRating !== null && (
         <figure className="rounded-xl border bg-white p-3 sm:p-4">
           <figcaption className="flex flex-wrap items-baseline justify-between gap-1">

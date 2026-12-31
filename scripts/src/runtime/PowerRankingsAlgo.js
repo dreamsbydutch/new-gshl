@@ -1337,7 +1337,6 @@ var PowerRankingsAlgo = (function buildPowerRankingsAlgo() {
     var allTeamWeekRows = tryReadModel("TeamWeekStatLine") || [];
     var allTeamAwards =
       tryReadModel("TeamAwards") || tryReadModel("TeamAward") || [];
-    var allPlayerWeekRows = tryReadModel("PlayerWeekStatLine") || [];
     var allMatchups = tryReadModel("Matchup") || [];
 
     var allWeeks = readModel("Week");
@@ -1600,21 +1599,23 @@ var PowerRankingsAlgo = (function buildPowerRankingsAlgo() {
         gmReplay.states,
       );
 
-      var prePowerMaps = computePregamePowerMaps(
-        teamIds,
-        eloByTeam,
-        statEwmaByTeam,
-        talentZByTeam,
-        gmMaps.zByTeam,
-        historyPriorByTeam,
-        previousWeekScoreByTeam,
-        weekNumber,
-        opts,
-        completedWeeksByTeam,
-      );
-      var preCompositeByTeam = prePowerMaps.compositeByTeam;
-      var preRatingByTeam = prePowerMaps.ratingByTeam;
-      var preRankByTeam = buildRankMapFromCompositeMap(preCompositeByTeam);
+      if (!LeagueRuntime.publishWeek) {
+        var prePowerMaps = computePregamePowerMaps(
+          teamIds,
+          eloByTeam,
+          statEwmaByTeam,
+          talentZByTeam,
+          gmMaps.zByTeam,
+          historyPriorByTeam,
+          previousWeekScoreByTeam,
+          weekNumber,
+          opts,
+          completedWeeksByTeam,
+        );
+        var preCompositeByTeam = prePowerMaps.compositeByTeam;
+        var preRatingByTeam = prePowerMaps.ratingByTeam;
+        var preRankByTeam = buildRankMapFromCompositeMap(preCompositeByTeam);
+      }
 
       // Snapshot Elo at the start of the week (pre-matchup).
       var eloPreByTeam = new Map();
@@ -1634,135 +1635,137 @@ var PowerRankingsAlgo = (function buildPowerRankingsAlgo() {
 
       // Track the per-team matchup parameters for this week (best-effort).
       var matchupParamsByTeam = new Map();
-      var matchupUpdateById = new Map();
-      weekMatchups.forEach(function (matchup) {
-        var homeId = String(matchup.homeTeamId || "");
-        var awayId = String(matchup.awayTeamId || "");
-        if (!homeId || !awayId) return;
+      if (!LeagueRuntime.publishWeek) {
+        var matchupUpdateById = new Map();
+        weekMatchups.forEach(function (matchup) {
+          var homeId = String(matchup.homeTeamId || "");
+          var awayId = String(matchup.awayTeamId || "");
+          if (!homeId || !awayId) return;
 
-        var isComplete = isMatchupEffectivelyComplete(matchup);
-        var pregame = buildPregameMatchupRating(
-          matchup,
-          weekType,
-          playoffRoundIndex,
-          preRatingByTeam,
-          (function () {
-            var rosterStrengthByTeamForWeek = new Map();
-            teamIds.forEach(function (teamId) {
-              rosterStrengthByTeamForWeek.set(
-                String(teamId),
-                toNumber(
-                  rosterStrengthByWeekTeamKey.get(
-                    weekId + "::" + String(teamId),
-                  ) || 0,
-                ),
-              );
-            });
-            return rosterStrengthByTeamForWeek;
-          })(),
-          !isComplete,
-          opts,
-        );
-        if (!pregame) return;
+          var isComplete = isMatchupEffectivelyComplete(matchup);
+          var pregame = buildPregameMatchupRating(
+            matchup,
+            weekType,
+            playoffRoundIndex,
+            preRatingByTeam,
+            (function () {
+              var rosterStrengthByTeamForWeek = new Map();
+              teamIds.forEach(function (teamId) {
+                rosterStrengthByTeamForWeek.set(
+                  String(teamId),
+                  toNumber(
+                    rosterStrengthByWeekTeamKey.get(
+                      weekId + "::" + String(teamId),
+                    ) || 0,
+                  ),
+                );
+              });
+              return rosterStrengthByTeamForWeek;
+            })(),
+            !isComplete,
+            opts,
+          );
+          if (!pregame) return;
 
-        matchupUpdateById.set(String(matchup.id), {
-          id: String(matchup.id),
-          homeTeamId: homeId,
-          awayTeamId: awayId,
-          ratingPre: pregame.ratingPre,
-          ratingRealized: "",
-          ratingCompetitive: pregame.ratingCompetitive,
-          ratingImportance: pregame.ratingImportance,
-          ratingRosterStrength: pregame.ratingRosterStrength,
-          rating: pregame.ratingPre,
+          matchupUpdateById.set(String(matchup.id), {
+            id: String(matchup.id),
+            homeTeamId: homeId,
+            awayTeamId: awayId,
+            ratingPre: pregame.ratingPre,
+            ratingRealized: "",
+            ratingCompetitive: pregame.ratingCompetitive,
+            ratingImportance: pregame.ratingImportance,
+            ratingRosterStrength: pregame.ratingRosterStrength,
+            rating: pregame.ratingPre,
+          });
         });
-      });
 
-      // Matchup-derived weekly metrics.
-      var matchupMetrics = buildMatchupMetricsForWeek(weekMatchups);
+        // Matchup-derived weekly metrics.
+        var matchupMetrics = buildMatchupMetricsForWeek(weekMatchups);
 
-      // Weekly performance score (z-based) + accumulated season evidence.
-      var categoryZ = computeWeeklyStatScores(weekTeamMap, teamIds);
+        // Weekly performance score (z-based) + accumulated season evidence.
+        var categoryZ = computeWeeklyStatScores(weekTeamMap, teamIds);
 
-      // Matchup points z-score.
-      var ptsVals = teamIds.map(function (tid) {
-        var p = matchupMetrics.pointsByTeam.get(String(tid));
-        return p === undefined ? 0 : toNumber(p);
-      });
-      var ptsMeta = computeZFromArray(ptsVals);
-      var ptsZ = new Map();
-      teamIds.forEach(function (tid) {
-        var p = matchupMetrics.pointsByTeam.get(String(tid));
-        var pn = p === undefined ? 0 : toNumber(p);
-        ptsZ.set(String(tid), (pn - ptsMeta.mean) / ptsMeta.std);
-      });
+        // Matchup points z-score.
+        var ptsVals = teamIds.map(function (tid) {
+          var p = matchupMetrics.pointsByTeam.get(String(tid));
+          return p === undefined ? 0 : toNumber(p);
+        });
+        var ptsMeta = computeZFromArray(ptsVals);
+        var ptsZ = new Map();
+        teamIds.forEach(function (tid) {
+          var p = matchupMetrics.pointsByTeam.get(String(tid));
+          var pn = p === undefined ? 0 : toNumber(p);
+          ptsZ.set(String(tid), (pn - ptsMeta.mean) / ptsMeta.std);
+        });
 
-      // Matchup score margin z-score.
-      var marginVals = teamIds.map(function (tid) {
-        var d = matchupMetrics.marginByTeam.get(String(tid));
-        return d === undefined ? 0 : toNumber(d);
-      });
-      var marginMeta = computeZFromArray(marginVals);
-      var marginZ = new Map();
-      teamIds.forEach(function (tid) {
-        var d = matchupMetrics.marginByTeam.get(String(tid));
-        var dn = d === undefined ? 0 : toNumber(d);
-        marginZ.set(String(tid), (dn - marginMeta.mean) / marginMeta.std);
-      });
+        // Matchup score margin z-score.
+        var marginVals = teamIds.map(function (tid) {
+          var d = matchupMetrics.marginByTeam.get(String(tid));
+          return d === undefined ? 0 : toNumber(d);
+        });
+        var marginMeta = computeZFromArray(marginVals);
+        var marginZ = new Map();
+        teamIds.forEach(function (tid) {
+          var d = matchupMetrics.marginByTeam.get(String(tid));
+          var dn = d === undefined ? 0 : toNumber(d);
+          marginZ.set(String(tid), (dn - marginMeta.mean) / marginMeta.std);
+        });
 
-      // Combine into a single weekly performance score.
-      var weeklyPerfScore = new Map();
-      var teamHasSignal = new Map();
-      var wCat = toNumber(opts.perfCategoryWeight);
-      var wPts = toNumber(opts.perfMatchupPointsWeight);
-      var wMar = toNumber(opts.perfMatchupMarginWeight);
-      if (!isFinite(wCat)) wCat = 0.5;
-      if (!isFinite(wPts)) wPts = 0.25;
-      if (!isFinite(wMar)) wMar = 0.25;
+        // Combine into a single weekly performance score.
+        var weeklyPerfScore = new Map();
+        var teamHasSignal = new Map();
+        var wCat = toNumber(opts.perfCategoryWeight);
+        var wPts = toNumber(opts.perfMatchupPointsWeight);
+        var wMar = toNumber(opts.perfMatchupMarginWeight);
+        if (!isFinite(wCat)) wCat = 0.5;
+        if (!isFinite(wPts)) wPts = 0.25;
+        if (!isFinite(wMar)) wMar = 0.25;
 
-      teamIds.forEach(function (tid) {
-        var key = String(tid);
-        var row = weekTeamMap.get(key);
-        var hasStatSignal = hasTeamWeekPerformanceData(row);
-        var hasMatchupSignal =
-          matchupMetrics.pointsByTeam.has(key) ||
-          matchupMetrics.marginByTeam.has(key);
-        var hasSignal = hasStatSignal || hasMatchupSignal;
-        teamHasSignal.set(key, hasSignal);
-        if (!hasSignal) {
-          weeklyPerfScore.set(key, 0);
-          return;
-        }
-        var s =
-          wCat * toNumber(categoryZ.get(key)) +
-          wPts * toNumber(ptsZ.get(key)) +
-          wMar * toNumber(marginZ.get(key));
-        weeklyPerfScore.set(key, s);
-      });
+        teamIds.forEach(function (tid) {
+          var key = String(tid);
+          var row = weekTeamMap.get(key);
+          var hasStatSignal = hasTeamWeekPerformanceData(row);
+          var hasMatchupSignal =
+            matchupMetrics.pointsByTeam.has(key) ||
+            matchupMetrics.marginByTeam.has(key);
+          var hasSignal = hasStatSignal || hasMatchupSignal;
+          teamHasSignal.set(key, hasSignal);
+          if (!hasSignal) {
+            weeklyPerfScore.set(key, 0);
+            return;
+          }
+          var s =
+            wCat * toNumber(categoryZ.get(key)) +
+            wPts * toNumber(ptsZ.get(key)) +
+            wMar * toNumber(marginZ.get(key));
+          weeklyPerfScore.set(key, s);
+        });
 
-      teamIds.forEach(function (tid) {
-        var teamKey = String(tid);
-        if (!weekStatus.isComplete) return;
-        var curr = weeklyPerfScore.get(teamKey) || 0;
-        previousWeekScoreByTeam.set(teamKey, curr);
-        if (!teamHasSignal.get(teamKey)) return;
-        completedWeeksByTeam.set(
-          teamKey,
-          (completedWeeksByTeam.get(teamKey) || 0) + 1,
-        );
-        var prev = statEwmaByTeam.get(teamKey) || 0;
-        // Normalize exponentially decayed weights across all observed season weeks.
-        // Tracking weight mass avoids giving the first week an oversized EWMA seed.
-        var elapsed =
-          weekNumber - (lastStatWeekByTeam.get(teamKey) || weekNumber);
-        var retainedWeight =
-          (statWeightByTeam.get(teamKey) || 0) *
-          computeRecencyWeight(elapsed, opts.performanceHalfLifeWeeks);
-        var next = (prev * retainedWeight + curr) / (retainedWeight + 1);
-        statEwmaByTeam.set(teamKey, next);
-        statWeightByTeam.set(teamKey, retainedWeight + 1);
-        lastStatWeekByTeam.set(teamKey, weekNumber);
-      });
+        teamIds.forEach(function (tid) {
+          var teamKey = String(tid);
+          if (!weekStatus.isComplete) return;
+          var curr = weeklyPerfScore.get(teamKey) || 0;
+          previousWeekScoreByTeam.set(teamKey, curr);
+          if (!teamHasSignal.get(teamKey)) return;
+          completedWeeksByTeam.set(
+            teamKey,
+            (completedWeeksByTeam.get(teamKey) || 0) + 1,
+          );
+          var prev = statEwmaByTeam.get(teamKey) || 0;
+          // Normalize exponentially decayed weights across all observed season weeks.
+          // Tracking weight mass avoids giving the first week an oversized EWMA seed.
+          var elapsed =
+            weekNumber - (lastStatWeekByTeam.get(teamKey) || weekNumber);
+          var retainedWeight =
+            (statWeightByTeam.get(teamKey) || 0) *
+            computeRecencyWeight(elapsed, opts.performanceHalfLifeWeeks);
+          var next = (prev * retainedWeight + curr) / (retainedWeight + 1);
+          statEwmaByTeam.set(teamKey, next);
+          statWeightByTeam.set(teamKey, retainedWeight + 1);
+          lastStatWeekByTeam.set(teamKey, weekNumber);
+        });
+      }
 
       // Elo updates from matchups in this week.
       weekMatchups.forEach(function (m) {
@@ -1840,15 +1843,17 @@ var PowerRankingsAlgo = (function buildPowerRankingsAlgo() {
           powerEloExpected:
             meta && meta.expected !== undefined && meta.expected !== null
               ? meta.expected
-              : "",
+              : null,
           powerEloK:
-            meta && meta.K !== undefined && meta.K !== null ? meta.K : "",
+            meta && meta.K !== undefined && meta.K !== null ? meta.K : null,
           powerStatScore: previousWeekScorePreByTeam.get(tidKey) || 0,
           powerStatEwma: statEwmaPreByTeam.get(tidKey) || 0,
           powerTalent: talentSnapshot ? talentSnapshot.rating : null,
           powerTalentModel: talentSnapshot ? talentSnapshot.model : "",
           powerTalentDetails: talentSnapshot ? {
-            overallGrades: talentSnapshot.overallGrades,
+            ...(Object.keys(talentSnapshot.overallGrades).length
+              ? { overallGrades: talentSnapshot.overallGrades }
+              : {}),
             rosterSize: talentSnapshot.rosterSize,
             unprovenPlayers: talentSnapshot.unprovenPlayers,
             unavailablePlayers: talentSnapshot.unavailablePlayers,
@@ -1867,9 +1872,9 @@ var PowerRankingsAlgo = (function buildPowerRankingsAlgo() {
             : GM_BASE_RATING,
           powerGmScore: gmMaps.zByTeam.get(tidKey) || 0,
           powerHistoryPrior: historyPriorByTeam.get(tidKey) || 0,
-          powerComposite: preCompositeByTeam.get(tidKey) || 0,
-          powerRating: preRatingByTeam.get(tidKey) || 0,
-          powerRk: preRankByTeam.get(tidKey) || "",
+          powerComposite: preCompositeByTeam && preCompositeByTeam.get(tidKey),
+          powerRating: preRatingByTeam && preRatingByTeam.get(tidKey),
+          powerRk: preRankByTeam && preRankByTeam.get(tidKey),
         };
       });
       if (emitWeek) {
@@ -1877,91 +1882,101 @@ var PowerRankingsAlgo = (function buildPowerRankingsAlgo() {
         weekUpdatesByWeekId.set(weekId, teamSnapshots.slice());
       }
 
-      var snapshotByTeamId = new Map();
-      teamSnapshots.forEach(function (snapshot) {
-        snapshotByTeamId.set(String(snapshot.gshlTeamId), snapshot);
-      });
-
-      if (emitWeek)
-        weekMatchups.forEach(function (matchup) {
-          var matchupId =
-            matchup && matchup.id !== undefined && matchup.id !== null
-              ? String(matchup.id)
-              : "";
-          if (!matchupId || !matchupUpdateById.has(matchupId)) return;
-
-          var baseUpdate = matchupUpdateById.get(matchupId);
-          var complete = isMatchupEffectivelyComplete(matchup);
-          var homeRank =
-            preRankByTeam.get(String(baseUpdate.homeTeamId || "")) || "";
-          var awayRank =
-            preRankByTeam.get(String(baseUpdate.awayTeamId || "")) || "";
-          if (!complete) {
-            matchupUpdates.push({
-              id: matchupId,
-              homeRank: homeRank,
-              awayRank: awayRank,
-              ratingPre: baseUpdate.ratingPre,
-              ratingRealized: baseUpdate.ratingRealized,
-              ratingCompetitive: baseUpdate.ratingCompetitive,
-              ratingImportance: baseUpdate.ratingImportance,
-              ratingRosterStrength: baseUpdate.ratingRosterStrength,
-              rating: baseUpdate.rating,
-            });
-            return;
-          }
-
-          var homeSnapshot = snapshotByTeamId.get(
-            String(matchup.homeTeamId || ""),
-          );
-          var awaySnapshot = snapshotByTeamId.get(
-            String(matchup.awayTeamId || ""),
-          );
-          var realized = buildRealizedMatchupRating(
-            homeSnapshot,
-            awaySnapshot,
-            matchup,
-            opts,
-          );
-          if (!realized) {
-            matchupUpdates.push({
-              id: matchupId,
-              homeRank: homeRank,
-              awayRank: awayRank,
-              ratingPre: baseUpdate.ratingPre,
-              ratingRealized: baseUpdate.ratingRealized,
-              ratingCompetitive: baseUpdate.ratingCompetitive,
-              ratingImportance: baseUpdate.ratingImportance,
-              ratingRosterStrength: baseUpdate.ratingRosterStrength,
-              rating: baseUpdate.rating,
-            });
-            return;
-          }
-
-          var finalRating =
-            toNumber(opts.matchupPregameBlend) *
-              toNumber(baseUpdate.ratingPre) +
-            toNumber(opts.matchupRealizedBlend) *
-              toNumber(realized.ratingRealized);
-          var finalCompetitive =
-            toNumber(opts.matchupPregameBlend) *
-              toNumber(baseUpdate.ratingCompetitive) +
-            toNumber(opts.matchupRealizedBlend) *
-              toNumber(realized.ratingCompetitive);
-
-          matchupUpdates.push({
-            id: matchupId,
-            homeRank: homeRank,
-            awayRank: awayRank,
-            ratingPre: baseUpdate.ratingPre,
-            ratingRealized: realized.ratingRealized,
-            ratingCompetitive: finalCompetitive,
-            ratingImportance: baseUpdate.ratingImportance,
-            ratingRosterStrength: baseUpdate.ratingRosterStrength,
-            rating: finalRating,
-          });
+      if (!LeagueRuntime.publishWeek) {
+        var snapshotByTeamId = new Map();
+        teamSnapshots.forEach(function (snapshot) {
+          snapshotByTeamId.set(String(snapshot.gshlTeamId), snapshot);
         });
 
+        if (emitWeek)
+          weekMatchups.forEach(function (matchup) {
+            var matchupId =
+              matchup && matchup.id !== undefined && matchup.id !== null
+                ? String(matchup.id)
+                : "";
+            if (!matchupId || !matchupUpdateById.has(matchupId)) return;
+
+            var baseUpdate = matchupUpdateById.get(matchupId);
+            var complete = isMatchupEffectivelyComplete(matchup);
+            var homeRank =
+              preRankByTeam.get(String(baseUpdate.homeTeamId || "")) || "";
+            var awayRank =
+              preRankByTeam.get(String(baseUpdate.awayTeamId || "")) || "";
+            if (!complete) {
+              matchupUpdates.push({
+                id: matchupId,
+                homeRank: homeRank,
+                awayRank: awayRank,
+                ratingPre: baseUpdate.ratingPre,
+                ratingRealized: baseUpdate.ratingRealized,
+                ratingCompetitive: baseUpdate.ratingCompetitive,
+                ratingImportance: baseUpdate.ratingImportance,
+                ratingRosterStrength: baseUpdate.ratingRosterStrength,
+                rating: baseUpdate.rating,
+              });
+              return;
+            }
+
+            var homeSnapshot = snapshotByTeamId.get(
+              String(matchup.homeTeamId || ""),
+            );
+            var awaySnapshot = snapshotByTeamId.get(
+              String(matchup.awayTeamId || ""),
+            );
+            var realized = buildRealizedMatchupRating(
+              homeSnapshot,
+              awaySnapshot,
+              matchup,
+              opts,
+            );
+            if (!realized) {
+              matchupUpdates.push({
+                id: matchupId,
+                homeRank: homeRank,
+                awayRank: awayRank,
+                ratingPre: baseUpdate.ratingPre,
+                ratingRealized: baseUpdate.ratingRealized,
+                ratingCompetitive: baseUpdate.ratingCompetitive,
+                ratingImportance: baseUpdate.ratingImportance,
+                ratingRosterStrength: baseUpdate.ratingRosterStrength,
+                rating: baseUpdate.rating,
+              });
+              return;
+            }
+
+            var finalRating =
+              toNumber(opts.matchupPregameBlend) *
+                toNumber(baseUpdate.ratingPre) +
+              toNumber(opts.matchupRealizedBlend) *
+                toNumber(realized.ratingRealized);
+            var finalCompetitive =
+              toNumber(opts.matchupPregameBlend) *
+                toNumber(baseUpdate.ratingCompetitive) +
+              toNumber(opts.matchupRealizedBlend) *
+                toNumber(realized.ratingCompetitive);
+
+            matchupUpdates.push({
+              id: matchupId,
+              homeRank: homeRank,
+              awayRank: awayRank,
+              ratingPre: baseUpdate.ratingPre,
+              ratingRealized: realized.ratingRealized,
+              ratingCompetitive: finalCompetitive,
+              ratingImportance: baseUpdate.ratingImportance,
+              ratingRosterStrength: baseUpdate.ratingRosterStrength,
+              rating: finalRating,
+            });
+          });
+      }
+
+      // Finalize entering ranks before the GM ladder consumes them.
+      if (LeagueRuntime.publishWeek) {
+        var publishedGames = emitWeek ? weekMatchups
+          .filter(function (game) { return game.id && game.homeTeamId && game.awayTeamId; })
+          .map(function (game) { return { id: String(game.id) }; }) : [];
+        LeagueRuntime.publishWeek(week, teamSnapshots, publishedGames);
+        matchupUpdates.push.apply(matchupUpdates, publishedGames);
+      }
       if (weekStatus.isComplete) {
         weekMatchups.forEach(function (matchup) {
           if (!isMatchupEffectivelyComplete(matchup)) return;

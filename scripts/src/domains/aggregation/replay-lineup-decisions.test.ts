@@ -78,10 +78,23 @@ void test("a goalie on an open bench is not a skater miss and incomplete evidenc
   const replay = (rows: Parameters<typeof replayLineupDecisions>[0]) =>
     replayLineupDecisions(rows, slots, () => true);
   assert.equal(replay([g]).missed.length, 0);
+  assert.equal(replay([g]).alternatives, 0);
   assert.throws(() => replay([g, g]));
   assert.throws(() => replay([{ ...g, Rating: "" }]));
   assert.throws(() => replay([{ ...g, lineupAccountingFinalized: false }]));
   assert.throws(() =>
     replay([player("one", "G", ["G"], 1), player("two", "G", ["G"], 2)]),
+  );
+});
+
+void test("missing appearances cannot justify starts", () => {
+  assert.throws(
+    () =>
+      replayLineupDecisions(
+        [{ ...player("a", "C", ["C"], 2), GP: undefined }],
+        [],
+        () => true,
+      ),
+    /Invalid appearance/,
   );
 });

@@ -12,6 +12,7 @@ void test("v3 team rows replay cohort draft merit locally without invoking the m
     averageRating: 50,
     ratingVersion: "gshl-category-impact-v3",
     ratingAppearances: 20,
+    teamGrade: 50,
     calderRating: 0,
     calderRk: null,
   }));
@@ -32,6 +33,7 @@ void test("v3 team rows replay cohort draft merit locally without invoking the m
     ratingAppearances: 20,
   }));
   const context = {
+    teamIds: ["a", "b"],
     seasonRows: [{ id: "s", year: 2025, categories: ["G", "A", "P", "SOG"] }],
     teamSeasonRows: teams,
     playerTotalRows: totals,
@@ -42,6 +44,7 @@ void test("v3 team rows replay cohort draft merit locally without invoking the m
     })),
     draftPickRows: totals.map((r, i) => ({
       seasonId: "s",
+      id: "pick" + i,
       gshlTeamId: r.playerId,
       playerId: r.playerId,
       pick: 1 + i * 50,
@@ -54,34 +57,40 @@ void test("v3 team rows replay cohort draft merit locally without invoking the m
   assert.ok(patches.every((p) => Number.isFinite(p.data.calderRating)));
   assert.deepEqual(
     patches.map((p) => p.data.calderRating),
-    [50, 50],
+    // Identical impact earns more surplus at the later open slot.
+    [37.5, 62.5],
   );
   assert.ok(
     patches.every(
-      (p) => Object.keys(p.data).sort().join() === "calderRating,calderRk",
+      (p) =>
+        Object.keys(p.data).sort().join() ===
+        "calderRating,calderRk,draftMeritSnapshot",
     ),
   );
   assert.deepEqual({ teams, context }, before);
 });
 
-void test("Calder ties equal production against the same peers and patches only Calder fields", async () => {
+void test("The pre-benchmark Calder fallback ties equal production against the same peers and patches only Calder fields and snapshots", async () => {
   const rows = ["a", "b"].map((team) => ({
     id: team,
     seasonId: "s",
     seasonType: "RS",
     gshlTeamId: team,
     Rating: 50,
+    teamGrade: 50,
     calderRating: 0,
     calderRk: null,
   }));
   const context = {
-    seasonRows: [{ id: "s", year: 2025 }],
+    teamIds: ["a", "b"],
+    seasonRows: [{ id: "s", year: 2015 }],
     teamSeasonRows: rows,
     playerTotalRows: ["a", "b"].map((playerId) => ({
       playerId,
       seasonId: "s",
       seasonType: "RS",
       Rating: 80,
+      ratingVersion: "gshl-category-impact-v3",
     })),
     playerSplitRows: ["a", "b"].map((playerId) => ({
       playerId,
@@ -89,12 +98,14 @@ void test("Calder ties equal production against the same peers and patches only 
       seasonId: "s",
       seasonType: "RS",
       Rating: 80,
+      ratingVersion: "gshl-category-impact-v3",
       days: 167,
     })),
     draftPickRows: ["a", "b"].map((playerId, index) => ({
       playerId,
       gshlTeamId: playerId,
       seasonId: "s",
+      id: "pick" + index,
       pick: index === 0 ? 1 : 100,
       isSigning: false,
     })),
@@ -110,6 +121,7 @@ void test("Calder ties equal production against the same peers and patches only 
   assert.deepEqual(Object.keys(patches[0]!.data).sort(), [
     "calderRating",
     "calderRk",
+    "draftMeritSnapshot",
   ]);
   assert.deepEqual(rows, original);
   const updated = rows.map((row) => ({
@@ -151,6 +163,7 @@ void test("Calder ties equal production against the same peers and patches only 
         playerId: "playoffs-only",
         gshlTeamId: "a",
         seasonId: "s",
+        id: "unused",
         pick: 50,
         isSigning: false,
       },

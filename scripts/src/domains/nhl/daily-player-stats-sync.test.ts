@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildUpdatedPlayerDayRow,
+  dailyPlayerPatch,
   orderLeaguePlayerDays,
 } from "./daily-player-stats-sync";
 import { PositionGroup, RosterPosition } from "../../types/enums";
@@ -212,4 +213,50 @@ test("shared week pages preserve team and creation order and reject out-of-scope
     /scope/,
   );
   assert.throws(() => orderLeaguePlayerDays(rows, "s", ["w"], ["a"]), /scope/);
+});
+
+test("generic forwards receive starts in daily sync", () => {
+  const result = buildUpdatedPlayerDayRow(
+    { ...day, dailyPos: "F" as RosterPosition },
+    boxscore,
+    new Set(),
+    "TOR",
+    undefined,
+    true,
+  );
+  assert.equal(result.GS, "1");
+});
+
+test("unknown slots cannot silently erase historical starts", () => {
+  for (const pos of ["", "unknown", "BN"])
+    assert.throws(
+      () =>
+        buildUpdatedPlayerDayRow(
+          { ...day, dailyPos: pos as RosterPosition, GP: "1", GS: "1" },
+          boxscore,
+          new Set(),
+          "TOR",
+        ),
+      /evidence/,
+    );
+});
+test("daily patches omit unchanged fields and retain coupled rating metadata", () => {
+  assert.equal(dailyPlayerPatch(day, { ...day, GS: "0" }), null);
+  assert.deepEqual(
+    dailyPlayerPatch(day, { ...day, bestPos: RosterPosition.BN }),
+    { bestPos: "BN" },
+  );
+  const next = {
+    ...day,
+    Rating: 3,
+    averageRating: 3,
+    ratingVersion: "gshl-category-impact-v3",
+    ratingAppearances: 1,
+  } as unknown as typeof day;
+  assert.deepEqual(dailyPlayerPatch(day, next), {
+    Rating: 3,
+    averageRating: 3,
+    ratingVersion: next.ratingVersion,
+    ratingAppearances: 1,
+  });
 });

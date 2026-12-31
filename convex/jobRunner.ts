@@ -1,7 +1,10 @@
+import { rankedAwardKeys } from "../src/lib/utils/domain/award-rankings";
+import { lineupFlag } from "../src/lib/utils/domain/lineup";
+import { computePlayerDayLineupFlags } from "../src/lib/utils/domain/lineup-flags";
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import { scheduleAfter } from "./lib/scheduling";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-base-to-string */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion */
 import {
   internalActionGeneric,
   internalMutationGeneric,
@@ -157,25 +160,6 @@ function targetTable(jobName: string) {
   }
 }
 
-function lineupFlags(row: Record<string, unknown>) {
-  const token = (value: unknown) =>
-    String(value ?? "")
-      .trim()
-      .toUpperCase();
-  if (token(row.posGroup) === "G" || token(row.GP) !== "1")
-    return { MS: "", BS: "" };
-  const dailyPos = token(row.dailyPos);
-  const fullPos = token(row.fullPos);
-  const bestPos = token(row.bestPos);
-  const MS =
-    ["BN", "IR", "IR+"].includes(dailyPos) &&
-    ["LW", "C", "RW", "D", "UTIL"].includes(fullPos)
-      ? "1"
-      : "";
-  const BS = fullPos === "BN" && bestPos !== "" && bestPos !== "BN" ? "1" : "";
-  return { MS, BS };
-}
-
 export const processNativeBatch = internalMutationGeneric({
   args: { runId: v.id("jobRuns") },
   handler: async (ctx, args) => {
@@ -206,10 +190,14 @@ export const processNativeBatch = internalMutationGeneric({
     for (const raw of page.page) {
       const row = raw as Record<string, unknown> & { _id: string };
       if (run.jobName === "lineup-recalculation") {
-        const next = lineupFlags(row);
-        const changed = row.MS !== next.MS || row.BS !== next.BS;
+        const next = computePlayerDayLineupFlags(row);
+        const changed =
+          lineupFlag(row.MS) !== next.MS || lineupFlag(row.BS) !== next.BS;
         if (changed && run.apply) {
-          await ctx.db.patch(row._id as never, next as never);
+          await ctx.db.patch(
+            row._id as never,
+            { ...next, updatedAt: Date.now() } as never,
+          );
           await syncPlayerDayPerformanceIndex(ctx.db as never, table, row._id, {
             ...row,
             ...next,
@@ -422,8 +410,13 @@ export const processAwardsBackfill = internalMutationGeneric({
           );
         }
       }
+      // Missing ranks can be provisional. Preserve prior results until the race is complete.
+      const skippedRankedAwards = rankedAwardKeys.filter(
+        (key) => !calculatedTeamAwards.some((award) => award.award === key),
+      );
       const deletedTeamRows = existingTeamAwards.filter(
         (award) =>
+          !skippedRankedAwards.some((key) => key === award.award) &&
           !incomingTeamKeys.has(
             `${String(award.award)}|${String(award.ownerId ?? "")}`,
           ),
@@ -512,6 +505,7 @@ export const processAwardsBackfill = internalMutationGeneric({
         seasonId,
         legacyId: season.legacyId,
         teamAwardsComputed: calculatedTeamAwards.length,
+        skippedRankedAwards,
         playerAwardsComputed: calculatedPlayerAwards.length,
         inserted,
         updated,

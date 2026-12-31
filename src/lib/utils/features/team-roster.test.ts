@@ -276,3 +276,13 @@ void test("roster badges rank published NHL overalls across teams, preserve zero
     ],
   );
 });
+
+void test("generic forwards fill centered rows of three", () => {
+  const roster = Array.from({ length: 4 }, (_, i) =>
+    player(String(i), { lineupPos: RosterPosition.F }),
+  );
+  assert.deepEqual(buildTeamLineup(roster)[0], [
+    roster.slice(0, 3),
+    [null, null, roster[3], null, null],
+  ]);
+});

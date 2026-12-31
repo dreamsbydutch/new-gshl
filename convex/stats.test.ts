@@ -1,3 +1,12 @@
+import {
+  mutationFixture,
+  invokeMutation,
+} from "../tools/testing/convexMutationFixture";
+import {
+  performanceLine,
+  snapshotColumns,
+  snapshotVersion,
+} from "../src/lib/utils/features/performance-snapshot";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { browse } from "./stats";
@@ -49,6 +58,8 @@ function fixture(source: Record<string, unknown>[]) {
               },
             };
             callback(q);
+            if (table === "performanceSnapshots")
+              return { unique: async () => null };
             indexes.push({ table, index, scope });
             return {
               take: (limit: number) => Promise.resolve(source.slice(0, limit)),
@@ -148,4 +159,39 @@ void test("browse passes the season calendar year to performanceDisplayStats for
     stat: "Rating",
   });
   assert.equal(splitResult.rows[0]?.stats.Rating, expectedSplit);
+});
+
+void test("season browsing reuses compact totals with matching positions and grades", async () => {
+  const f = mutationFixture();
+  const season = { year: 2027 };
+  f.put("seasons", "season", season);
+  f.put("players", "player", { fullName: "Test Player" });
+  f.put("performanceSnapshots", "snap", {
+    table: "playerTotalStatLines",
+    seasonId: "season",
+    status: "ready",
+    rows: 1,
+    version: snapshotVersion(season),
+  });
+  const line = performanceLine(
+    "playerTotal",
+    {
+      ...performance,
+      ratingAppearances: 2,
+      performanceRating: 79,
+      performanceRatingVersion: "gshl-position-v1",
+    },
+    season,
+  );
+  for (const column of snapshotColumns([line]))
+    f.put("performanceSnapshotColumns", column.name, {
+      ...column,
+      snapshotId: "snap",
+    });
+  const result = await invokeMutation(browse, f.ctx, {
+    ...args,
+    position: "LW",
+  });
+  assert.equal(result.rows[0]?.stats.Rating, 79);
+  assert.deepEqual(result.rows[0]?.nhlTeams, ["TOR"]);
 });

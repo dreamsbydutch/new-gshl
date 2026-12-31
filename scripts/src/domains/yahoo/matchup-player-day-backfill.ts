@@ -713,6 +713,7 @@ function inferFallbackNhlPos(
   }
 
   if (
+    yahoo.dailyPos === RosterPosition.F ||
     yahoo.dailyPos === RosterPosition.C ||
     yahoo.dailyPos === RosterPosition.LW ||
     yahoo.dailyPos === RosterPosition.RW ||

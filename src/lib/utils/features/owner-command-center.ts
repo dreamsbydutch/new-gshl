@@ -1,3 +1,4 @@
+import { lineupPosition } from "../domain/lineup";
 import type { Contract, Season } from "@gshl-types";
 import type {
   OwnerCommandCenterActivityItem,
@@ -30,6 +31,7 @@ const POSITION_ORDER = [
   RosterPosition.LW,
   RosterPosition.C,
   RosterPosition.RW,
+  RosterPosition.F,
   RosterPosition.D,
   RosterPosition.G,
   RosterPosition.Util,
@@ -39,6 +41,7 @@ const POSITION_LABELS: Record<string, string> = {
   [RosterPosition.LW]: "LW",
   [RosterPosition.C]: "C",
   [RosterPosition.RW]: "RW",
+  [RosterPosition.F]: "F",
   [RosterPosition.D]: "D",
   [RosterPosition.G]: "G",
   [RosterPosition.Util]: "Util",
@@ -51,12 +54,7 @@ const FALLBACK_ROSTER_SPOTS = [
   ),
 ];
 
-function normalizeRosterSpot(value: string | null | undefined) {
-  const normalized = String(value ?? "").trim();
-  if (normalized.toUpperCase() === "UTIL") return RosterPosition.Util;
-  if (normalized.toUpperCase() === "IR+") return RosterPosition.IRplus;
-  return normalized;
-}
+const normalizeRosterSpot = lineupPosition;
 
 function countValues(values: readonly string[]) {
   const counts = new Map<string, number>();

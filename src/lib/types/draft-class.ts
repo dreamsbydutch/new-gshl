@@ -1,11 +1,11 @@
-import type { Contract, Player } from "./database";
+import type { DraftContract, Player } from "./database";
 
 export type DraftClassCertainty = "all" | "guaranteed" | "projected";
 export type DraftClassPosition = "all" | "F" | "D" | "G";
 
 export interface DraftClassRow {
   player: Player;
-  expiringContract?: Contract;
+  expiringContract?: DraftContract;
   isGuaranteedUfa: boolean;
 }
 

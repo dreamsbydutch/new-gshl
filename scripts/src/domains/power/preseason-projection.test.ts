@@ -7,7 +7,11 @@ import {
   seasonCategories,
   type PreseasonInput,
 } from "../../runtime/preseason-projection";
-import { runPowerRankingsFixture } from "./power-engine";
+import { powerGrade } from "../ranking/team-rating-study";
+import {
+  runPowerRankingsFixture,
+  runLegacyPowerDiagnosticsFixture,
+} from "./power-engine";
 import type { DatabaseRecord } from "../../integrations/data/records";
 
 void test("owner-aware standings seed replay consistently and never use current-season owner results", async () => {
@@ -55,7 +59,7 @@ void test("owner-aware standings seed replay consistently and never use current-
     buildPreseasonStandingsProjections({ ...input, ...ownerInput }),
     before,
   );
-  const result = await runPowerRankingsFixture(
+  const result = await runLegacyPowerDiagnosticsFixture(
     "next",
     {
       seasons: input.seasons,
@@ -266,7 +270,10 @@ void test("draft rosters seed Week 1 before stat rows exist and rated-week play 
   for (const row of result.weekUpdates ?? []) {
     assert.equal(
       row.powerRating,
-      projection.find((team) => team.teamId === row.gshlTeamId)!.rating,
+      powerGrade(
+        projection.find((team) => team.teamId === row.gshlTeamId)!.rating,
+        0,
+      ),
     );
   }
   const withResults = await runPowerRankingsFixture(
@@ -305,7 +312,7 @@ void test("opening evidence shrinks smoothly as completed-week evidence accumula
         : `2026-10-${String(7 + 7 * index).padStart(2, "0")}`,
     isActive: index === 4,
   }));
-  const result = await runPowerRankingsFixture(
+  const result = await runLegacyPowerDiagnosticsFixture(
     "next",
     {
       seasons: input.seasons,
@@ -387,7 +394,7 @@ void test("an opening upset can overturn a stronger preseason forecast", async (
       isActive: true,
     },
   ];
-  const result = await runPowerRankingsFixture(
+  const result = await runLegacyPowerDiagnosticsFixture(
     "next",
     {
       seasons: input.seasons,
@@ -444,7 +451,7 @@ void test("an opening upset can overturn a stronger preseason forecast", async (
 
 void test("a week without results does not consume preseason confidence", async () => {
   const input = fixture();
-  const result = await runPowerRankingsFixture(
+  const result = await runLegacyPowerDiagnosticsFixture(
     "next",
     {
       seasons: input.seasons,
@@ -492,4 +499,64 @@ void test("a week without results does not consume preseason confidence", async 
       row.powerRating,
       projections.find((team) => team.teamId === row.gshlTeamId)!.rating,
     );
+});
+
+void test("publication uses only prior impacts and the supplied observation day", async () => {
+  const input = fixture();
+  const weeks = [1, 2].map((weekNum) => ({
+    id: "w" + weekNum,
+    seasonId: "next",
+    weekNum,
+    weekType: "RS",
+    startDate: weekNum === 1 ? "2026-10-01" : "2026-10-08",
+    endDate: weekNum === 1 ? "2026-10-07" : "2026-10-14",
+    isActive: weekNum === 2,
+  }));
+  const data = {
+    seasons: input.seasons,
+    teams: input.teams,
+    franchises: [],
+    weeks,
+    playerNhlRows: [
+      ...input.playerNhlRows,
+      { seasonId: "next", playerId: "a-C", overallRating: 88 },
+    ],
+    draftPicks: input.rosters.map((r) => ({ ...r, seasonId: "next" })),
+    teamWeeks: input.teams.map((t) => ({
+      seasonId: "next",
+      gshlTeamId: t.id,
+      weekId: "w1",
+      teamGrade: 50,
+      teamWeeklyImpact: t.id === "a" ? 1 : -1,
+      GP: 10,
+    })),
+    matchups: [
+      {
+        id: "m",
+        seasonId: "next",
+        weekId: "w1",
+        homeTeamId: "a",
+        awayTeamId: "b",
+        isComplete: true,
+        homeScore: 5,
+        awayScore: 4,
+        gameType: "CC",
+      },
+    ],
+  };
+  const run = () =>
+    runPowerRankingsFixture("next", data, { todayDate: "2026-10-08" });
+  const before = await run();
+  const row = (r: typeof before, w: string) =>
+    r.weekUpdates!.find((t) => t.weekId === w && t.gshlTeamId === "a")!;
+  assert.equal(row(before, "w2").powerStatEwma, 1);
+  assert.equal(row(before, "w2").powerStatScore, 0.7);
+  assert.match(
+    JSON.stringify(before.weekUpdates),
+    /"date":"2026-10-08","grade":88/,
+  );
+  data.teamWeeks.forEach((t) => (t.teamWeeklyImpact *= -1));
+  const after = await run();
+  assert.equal(row(before, "w1").powerRating, row(after, "w1").powerRating);
+  assert.notEqual(row(before, "w2").powerRating, row(after, "w2").powerRating);
 });

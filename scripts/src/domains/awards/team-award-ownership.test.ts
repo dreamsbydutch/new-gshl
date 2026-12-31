@@ -1,6 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mapTeamAwardPodiumToOwners } from "./team-award-ownership";
+import {
+  assertRankedAwardsComplete,
+  mapTeamAwardPodiumToOwners,
+} from "./team-award-ownership";
+
+void test("a missing podium blocks the entire operator replacement before writes", () => {
+  const awards = ["hart", "norris", "vezina", "calder", "jackAdams", "gmoy"]
+    .map((award) => ({ award }));
+  const first = { seasonId: "first", awards };
+  assert.doesNotThrow(() => assertRankedAwardsComplete([first]));
+  for (const { award } of awards) {
+    assert.throws(
+      () => assertRankedAwardsComplete([
+        first,
+        { seasonId: "second", awards: awards.filter((row) => row.award !== award) },
+      ]),
+      new RegExp("second: " + award),
+    );
+  }
+});
 
 void test("maps team award winners and nominees to owner IDs", () => {
   const result = mapTeamAwardPodiumToOwners(

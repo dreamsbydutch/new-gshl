@@ -1,7 +1,19 @@
-import { scoreDraftPicks } from "../../../../src/lib/utils/domain/draft-merit";
+import {
+  goalieMinimum,
+  openingWeek,
+  openingRosters,
+} from "../../../../src/lib/utils/domain/award-rankings";
+import {
+  awardRank,
+  draftCohortReady,
+  draftSnapshot,
+  teamDraftGrades,
+  assertDraftMembership,
+  publicationScores,
+} from "../../../../src/lib/utils/domain/draft-merit";
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
-import { impactDate, impactId } from "./uniform-impact";
+import { counted, impactDate, impactId } from "./uniform-impact";
 import { frozenTeamWeekScorer, teamSeasonGrade } from "./team-period-grades";
 import {
   teamAwardCandidates,
@@ -18,7 +30,10 @@ export const awardKeys = [
   "jackAdams",
   "GMOY",
 ] as const;
-export const awardFields = awardKeys.flatMap((k) => [k + "Rating", k + "Rk"]);
+export const awardFields = [
+  "draftMeritSnapshot",
+  ...awardKeys.flatMap((k) => [k + "Rating", k + "Rk"]),
+];
 /** The standings transaction runs after aggregation. Replace just the
  * standings credit so both awards reflect the newly official table. */
 export function refreshStandingsCredit(previous: Row[], updates: Row[]) {
@@ -64,13 +79,19 @@ export function refreshStandingsCredit(previous: Row[], updates: Row[]) {
     });
     cohort.forEach(({ next }, i) => {
       next[key + "Rating"] = scores[i]!;
-      next[key + "Rk"] = 1 + scores.filter((v) => v > scores[i]! + 1e-9).length;
+      next[key + "Rk"] = awardRank(scores, scores[i]!);
     });
   }
 }
 export function teamRatingFields(row: Row) {
   return Object.fromEntries(
-    ["teamGrade", "teamWeeklyImpact", "BS", ...awardFields]
+    [
+      "teamGrade",
+      "teamWeeklyImpact",
+      "BS",
+      "awardOpeningRoster",
+      ...awardFields,
+    ]
       .filter((k) => row[k] !== undefined && row[k] !== "")
       .map((k) => [k, row[k]]),
   );
@@ -98,18 +119,47 @@ const team = (r: Row) => String(r.gshlTeamId);
 const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
 const number = (r: Row, k: string) => Number(r[k] ?? 0);
 const goalie = ["W", "SVP", "GAA", "SO", "SV"];
-export function draftScores(
-  picks: Row[],
-  totals: Row[],
-  splits: Row[],
-  opening: Map<string, Set<string>>,
-  count: number,
+
+/** Benchmark only acquired starts, using the same signed impact as the GM race. */
+export function adjustedAcquisitionImpact(
+  splits: readonly Row[],
+  rosters: ReadonlyMap<string, ReadonlySet<string>>,
 ) {
-  const valid = scoreDraftPicks(picks, totals, splits, opening, count);
-  return (id: string) =>
-    valid.filter((p) => p.teamId === id).map((p) => p.merit);
+  const pools = new Map<string, { starts: number; impact: number }>();
+  const acquisitions = [];
+  for (const row of splits) {
+    if (row.seasonType !== "RS") continue;
+    const id = team(row);
+    const roster = rosters.get(id);
+    if (!roster || roster.has(String(row.playerId))) continue;
+    const starts = number(row, "GS");
+    const impact = number(row, "Rating");
+    if (starts === 0 && impact === 0) continue;
+    const position = String(row.posGroup);
+    if (
+      !["F", "D", "G"].includes(position) ||
+      !Number.isSafeInteger(starts) ||
+      starts <= 0 ||
+      !Number.isFinite(impact) ||
+      !String(row.Rating ?? "").trim()
+    )
+      throw Error("Invalid regular-season acquisition evidence");
+    const pool = pools.get(position) ?? { starts: 0, impact: 0 };
+    pool.starts += starts;
+    pool.impact += impact;
+    pools.set(position, pool);
+    acquisitions.push({ id, starts, impact, pool });
+  }
+  const adjusted = new Map<string, number>();
+  for (const { id, starts, impact, pool } of acquisitions) {
+    const expected = starts * (pool.impact / pool.starts);
+    adjusted.set(id, (adjusted.get(id) ?? 0) + (impact - 0.5 * expected));
+  }
+  return adjusted;
 }
+
 export type TeamInputs = {
+  today?: string;
   year: number;
   cats: string[];
   weeks: Row[];
@@ -121,22 +171,14 @@ export type TeamInputs = {
   splits: Row[];
   totals: Row[];
   picks: Row[];
+  draftProgress: number;
+  teamIds: string[];
   standings: Row[];
   exposure: Map<string, number>;
   projections: Parameters<typeof openingSignals>[1];
   decisions: Map<string, { bad: number; alternatives: number }>;
 };
-export function openingRosters(days: Row[]) {
-  const start = days.map((r) => impactDate(r.date)).sort()[0];
-  const result = new Map<string, Set<string>>();
-  for (const r of days)
-    if (impactDate(r.date) === start) {
-      const id = team(r);
-      if (!result.has(id)) result.set(id, new Set());
-      result.get(id)!.add(String(r.playerId));
-    }
-  return result;
-}
+
 /** Inputs belong to one season. Only derived team rows are mutated. */
 export function rateTeamPeriods(input: TeamInputs) {
   const {
@@ -165,15 +207,19 @@ export function rateTeamPeriods(input: TeamInputs) {
     alternatives = new Map<string, number>();
   for (const d of days) {
     const key = team(d) + "|" + d.weekId;
-    if (d.posGroup === "G" && Number(d.GS) === 1)
+    if (d.posGroup === "G" && Number(d.GP) === 1 && counted(d))
       starts.set(key, (starts.get(key) ?? 0) + 1);
   }
+  const missingDecisions = new Set<string>();
   for (const d of teamDays) {
     if (calendar.get(String(d.weekId))?.weekType !== "RS") continue;
     const id = team(d),
       k = id + "|" + d.weekId,
       decision = decisions.get(id + "|" + impactDate(d.date));
-    if (!decision && Number(d.GP) > 0) continue;
+    if (!decision && Number(d.GP) > 0) {
+      missingDecisions.add(k);
+      continue;
+    }
     d.BS = String(decision?.bad ?? 0);
     bad.set(k, (bad.get(k) ?? 0) + Number(d.BS));
     alternatives.set(
@@ -193,7 +239,7 @@ export function rateTeamPeriods(input: TeamInputs) {
         key = team(r) + "|" + weekId,
         w = calendar.get(weekId)!;
       const rs = w.weekType === "RS",
-        q = (starts.get(key) ?? 0) >= (year === 2015 ? 1 : 2),
+        q = (starts.get(key) ?? 0) >= goalieMinimum(year),
         games = exposure.get(weekId)!;
       const stats = Object.fromEntries(
         [...cats, "GA", "SA", "SV", "TOI"].map((k) => [k, number(r, k)]),
@@ -254,19 +300,48 @@ export function rateTeamPeriods(input: TeamInputs) {
     if (excess !== 0)
       throw Error("Season grade requires matching weekly starts");
   }
-  const published = history.filter((t) => included.has(t));
+  // Compare full weekly schedules only after the goalie deadline.
+  const complete = (weekId: string) => {
+    const w = calendar.get(weekId)!;
+    if (w.isComplete === true) return true;
+    if (input.today && w.endDate) return impactDate(w.endDate) < input.today;
+    return w.isComplete !== false;
+  };
+  const published = history.filter(
+    (t) => included.has(t) && (!t.rs || complete(t.weekId)),
+  );
+  const partial = history.some(
+    (t) => included.has(t) && t.rs && !complete(t.weekId),
+  );
   const regular = seasons.filter((r) => r.seasonType === "RS");
   const regularWeeks = [
     ...new Set(published.filter((t) => t.rs).map((t) => t.weekId)),
   ];
-  const rosters = openingRosters(days);
-  const draft = draftScores(
-    picks,
-    totals,
-    splits,
-    rosters,
-    regular.length || 2,
+  const first = openingWeek(weeks);
+  const rosters = openingRosters(
+    days
+      .filter((d) => first && d.weekId === impactId(first))
+      .map((d) => ({
+        teamId: team(d),
+        playerId: String(d.playerId),
+        date: impactDate(d.date),
+      })),
   );
+  if (regular.length) assertDraftMembership(regular, input.teamIds);
+  const draft =
+    regular.length && picks.length
+      ? publicationScores(
+          picks,
+          totals,
+          splits,
+          rosters,
+          input.teamIds,
+          year,
+          input.draftProgress,
+        )
+      : [];
+  const draftGrades = teamDraftGrades(draft);
+  const acquisitions = adjustedAcquisitionImpact(splits, rosters);
   const evidence = [];
   for (const r of seasons) {
     const id = team(r),
@@ -274,6 +349,9 @@ export function rateTeamPeriods(input: TeamInputs) {
       group = published.filter(
         (t) => t.id === id && (rs ? t.rs : t.championship),
       );
+    if (rs && year > 2027) {
+      r.awardOpeningRoster = openingSignals(id, projections).openingRoster;
+    }
     if (!group.length) {
       r.teamGrade = null;
       continue;
@@ -289,11 +367,11 @@ export function rateTeamPeriods(input: TeamInputs) {
     // The frozen regular-season reference stores negative GA per minute.
     // Playoffs and awards use negative GA per 60. Missing rates rank below
     // measured performances, including a genuine zero-goal shutout.
-    const workload = (k: string) => (rs ? number(r, k) : count(k));
+    const workload = (k: string) => (rs && !partial ? number(r, k) : count(k));
     const minutes = workload("TOI"),
       shots = workload("SA");
     const gaa = (unit: number) =>
-      minutes > 0 ? (-unit * workload("GA")) / minutes : -100;
+      minutes > 0 ? (-unit * workload("GA")) / minutes : -Number.MAX_VALUE;
     const svp = shots > 0 ? workload("SV") / shots : -1;
     const val = Object.fromEntries(
       cats.map((k) => [
@@ -303,7 +381,7 @@ export function rateTeamPeriods(input: TeamInputs) {
           : k === "SVP"
             ? svp
             : (rs
-                ? k === "W"
+                ? k === "W" || k === "SO"
                   ? count(k)
                   : sum(group.map((t) => t.stats[k]!))
                 : k === "P"
@@ -331,6 +409,8 @@ export function rateTeamPeriods(input: TeamInputs) {
       line?.overallRk || r.overallRk || (regular.length + 1) / 2,
     );
     r.BS = String(sum(group.map((t) => number(t.row, "BS"))));
+    const openingRoster = openingSignals(id, projections).openingRoster;
+
     evidence.push({
       id,
       performance,
@@ -345,46 +425,52 @@ export function rateTeamPeriods(input: TeamInputs) {
           ),
         ),
       goalieWeeks: regularWeeks.map((weekId) => {
-        // A live week can have starts for only part of the league.
+        // No qualifying appearances in a completed week earn zero credit.
         const t = group.find((w) => w.weekId === weekId);
         return t?.q ? (100 * sum(g.map((k) => t.shares[k]!))) / g.length : 0;
       }),
       goalieSeason: g.map((k) =>
-        k === "GAA" ? gaa(60) : k === "SVP" ? svp : number(r, k),
+        k === "GAA" ? gaa(60) : k === "SVP" ? svp : workload(k),
       ),
-      missed: number(r, "MS"),
-      starts: number(r, "GS"),
-      bad: number(r, "BS"),
+      missed: workload("MS"),
+      starts: workload("GS"),
+      bad: group.some((t) => missingDecisions.has(id + "|" + t.weekId))
+        ? 0
+        : number(r, "BS"),
       alternatives: sum(
         group.map((t) => alternatives.get(id + "|" + t.weekId) ?? 0),
       ),
-      openingRoster: openingSignals(id, projections).openingRoster,
-      additionsImpact: sum(
-        a
-          .filter((t) => !roster.has(String(t.playerId)))
-          .map((t) => number(t, "Rating")),
-      ),
-      draft: draft(id),
+      openingRoster,
+      additionsImpact: acquisitions.get(id) ?? 0,
+      draft: draftGrades.get(id)?.score ?? null,
     });
   }
   if (regular.length < 2) return;
-  if (evidence.length !== regular.length) {
+  if (evidence.length !== regular.length || !draftCohortReady(regular)) {
     // A correction can invalidate an already published race.
     for (const row of regular)
       for (const field of awardFields) row[field] = null;
     return;
   }
+  const incompleteBench = published.some(
+    (t) => t.rs && missingDecisions.has(t.id + "|" + t.weekId),
+  );
   const grades = teamAwardCandidates(evidence);
   for (const a of grades) {
     const row = regular.find((r) => team(r) === a.id)!;
+    row.draftMeritSnapshot = draftSnapshot(
+      draft,
+      a.id,
+      draftGrades.get(a.id)?.components,
+      draftGrades.get(a.id)?.review,
+    );
     for (const k of awardKeys) {
-      const value = a[k];
+      const value = k === "jackAdams" && incompleteBench ? null : a[k];
       row[k + "Rating"] = value;
-      row[k + "Rk"] =
-        value === null
-          ? null
-          : 1 +
-            grades.filter((v) => v[k] !== null && v[k]! > value + 1e-9).length;
+      row[k + "Rk"] = awardRank(
+        grades.map((v) => v[k]),
+        value,
+      );
     }
   }
 }

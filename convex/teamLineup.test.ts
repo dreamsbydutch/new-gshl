@@ -3,7 +3,6 @@ import { test } from "node:test";
 import type { Id } from "./_generated/dataModel";
 import { rebuildTeamLineup, toLineupCandidate } from "./lib/teamLineup";
 import { rebuildTeamLineup as operatorRebuild } from "./data";
-import { generateLineupAssignments } from "../src/lib/utils/features/draft-admin";
 import {
   mutationFixture,
   invokeMutation,
@@ -103,24 +102,22 @@ void test("normalization shares valid positions and zero-score semantics for mis
       id === "number" ? 12 : id === "zero" ? 0 : null,
     );
   }
-  const candidates = (await f.ctx.db.query("players").collect()).map(
-    toLineupCandidate,
-  );
-  // Signing previously converted a stored null to 0. The assignments are
-  // unchanged because the algorithm already gives missing ratings zero weight.
-  const legacySigning = generateLineupAssignments(
-    candidates.map((candidate) => ({
-      ...candidate,
-      overallRating: candidate.id === "null" ? 0 : candidate.overallRating,
-    })),
-  );
   const draft = await rebuildTeamLineup(f.ctx, { ...request, policy: "draft" });
   const signing = await rebuildTeamLineup(f.ctx, {
     ...request,
     policy: "signing",
   });
   assert.deepEqual(signing, draft);
-  assert.deepEqual(signing, legacySigning);
+  assert.deepEqual(
+    Object.fromEntries(signing.map((a) => [a.playerId, a.lineupPos])),
+    {
+      number: "C",
+      invalid: "C",
+      missing: "Util",
+      null: "BN",
+      zero: "BN",
+    },
+  );
 });
 
 void test("operator rebuild preserves signing policy and checks owner plus server secret", async () => {
@@ -162,4 +159,61 @@ void test("operator rebuild preserves signing policy and checks owner plus serve
     if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
     else process.env.CONVEX_SERVER_SECRET = previous;
   }
+});
+
+void test("repeating a rebuild leaves unchanged player timestamps alone", async () => {
+  const f = rosterFixture();
+  await rebuildTeamLineup(f.ctx, { ...request, policy: "signing" });
+  await rebuildTeamLineup(f.ctx, {
+    ...request,
+    policy: "signing",
+    updatedAt: 99,
+  });
+  assert.equal(f.get("both")?.updatedAt, undefined);
+  assert.equal(f.get("owned")?.updatedAt, 42);
+});
+
+void test("stored rosters use season ratings, season capacity and both IR spellings", async () => {
+  const f = mutationFixture();
+  for (const [id, seasonRating, overallRating, lineupPos] of [
+    ["star", 88, 50, "BN"],
+    ["other", 20, 95, "C"],
+    ["injured", 99, 99, "IR+"],
+  ] as const) {
+    f.put("players", id, {
+      ownerId: "owner",
+      isActive: true,
+      nhlPos: ["C"],
+      seasonRating,
+      overallRating,
+      lineupPos,
+    });
+  }
+  await rebuildTeamLineup(f.ctx, {
+    ...request,
+    policy: "signing",
+    rosterSpots: ["C", "BN"],
+  });
+  assert.equal(f.get("star")?.lineupPos, "C");
+  assert.equal(f.get("other")?.lineupPos, "BN");
+  assert.equal(f.get("injured")?.lineupPos, "IRplus");
+});
+
+void test("generic forwards preserve combined eligibility and blank grades", async () => {
+  const f = mutationFixture();
+  f.put("players", "wing", {
+    ownerId: "owner",
+    isActive: true,
+    nhlPos: ["C/LW"],
+    overallRating: "",
+  });
+  const player = await f.ctx.db.get("wing" as Id<"players">);
+  assert.ok(player);
+  assert.equal(toLineupCandidate(player).overallRating, null);
+  await rebuildTeamLineup(f.ctx, {
+    ...request,
+    policy: "signing",
+    rosterSpots: ["F"],
+  });
+  assert.equal(f.get("wing")?.lineupPos, "F");
 });

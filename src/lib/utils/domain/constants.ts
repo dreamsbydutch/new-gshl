@@ -13,6 +13,7 @@ import type {
 } from "@gshl-types";
 
 export const RosterPosition = {
+  F: "F",
   BN: "BN",
   IR: "IR",
   IRplus: "IRplus",

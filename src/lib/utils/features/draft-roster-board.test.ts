@@ -218,3 +218,11 @@ void test("selects the latest team row for every active franchise", () => {
     ["Current Amber"],
   );
 });
+
+void test("generic forwards use the same tiers as the three forward lanes", () => {
+  const score = (slots: string[]) =>
+    calculateDraftRosterTalentRating(
+      slots.map((lineupPos, i) => ({ lineupPos, overallRating: 90 - i })),
+    );
+  assert.equal(score(["F", "F", "F", "F"]), score(["LW", "C", "RW", "LW"]));
+});

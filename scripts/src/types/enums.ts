@@ -4,6 +4,7 @@ export enum RosterPosition {
   BN = "BN",
   IR = "IR",
   IRplus = "IRplus",
+  F = "F",
   LW = "LW",
   C = "C",
   RW = "RW",

@@ -213,8 +213,12 @@ export default defineSchema({
     teamB: internationalSide,
     ot: v.union(v.null(), v.literal("OT"), v.literal("2OT"), v.literal("SO")),
     note: v.optional(v.string()),
-    carryovers: v.optional(v.array(v.object({ sourceRow: v.number(), phase: v.string() }))),
-    seriesDeciders: v.optional(v.array(v.object({ sourceRow: v.number(), reason: v.string() }))),
+    carryovers: v.optional(
+      v.array(v.object({ sourceRow: v.number(), phase: v.string() })),
+    ),
+    seriesDeciders: v.optional(
+      v.array(v.object({ sourceRow: v.number(), reason: v.string() })),
+    ),
   }).index("by_competition_year", ["competition", "year", "sourceRow"]),
   transactionLookups: defineTable({
     seasonId: v.id("seasons"),
@@ -289,6 +293,55 @@ export default defineSchema({
       v.object({ field: v.string(), values: v.array(v.number()) }),
     ),
   }).index("by_season_position", ["seasonId", "position"]),
+  // RotoWire's feed holds only its latest five items, so keep them as they land.
+  playerNews: defineTable({
+    sourceId: v.string(),
+    nameKey: v.string(),
+    headline: v.string(),
+    url: v.string(),
+    publishedAt: v.number(),
+  })
+    .index("by_sourceId", ["sourceId"])
+    .index("by_nameKey_publishedAt", ["nameKey", "publishedAt"])
+    .index("by_publishedAt", ["publishedAt"]),
+  powerSnapshots: defineTable({
+    seasonId: v.id("seasons"),
+    rankings: v.array(
+      v.object({
+        weekId: v.id("weeks"),
+        gshlTeamId: v.id("teams"),
+        powerRating: v.union(v.number(), v.null()),
+        powerRk: v.number(),
+      }),
+    ),
+  }).index("by_seasonId", ["seasonId"]),
+  preseasonSnapshots: defineTable({
+    seasonId: v.id("seasons"),
+    day: v.string(),
+    rankings: v.array(
+      v.object({
+        teamId: v.string(),
+        rank: v.number(),
+        rating: v.number(),
+        projectedWeeklyStats: v.record(v.string(), v.number()),
+        rosterSize: v.number(),
+        goalieQualification: v.number(),
+      }),
+    ),
+  }).index("by_seasonId", ["seasonId"]),
+  powerObservations: defineTable({
+    seasonId: v.id("seasons"),
+    weekId: v.id("weeks"),
+    gshlTeamId: v.id("teams"),
+    grades: v.record(
+      v.string(),
+      v.array(v.object({ date: v.string(), grade: v.number() })),
+    ),
+  }).index("by_seasonId_weekId_gshlTeamId", [
+    "seasonId",
+    "weekId",
+    "gshlTeamId",
+  ]),
   rankingSnapshots: defineTable({
     key: v.string(),
     publishedAt: v.number(),
@@ -391,6 +444,7 @@ export default defineSchema({
   // Compact copy of one season's stat table, one JSON column per field.
   // Built on demand by leaderboards and retired when a source row changes.
   performanceSnapshots: defineTable({
+    sourceRevision: v.optional(v.number()),
     seasonId: v.id("seasons"),
     table: v.string(),
     status: v.union(
@@ -536,6 +590,16 @@ export default defineSchema({
     ),
     signingEndDate: dateOnlyValue,
     draftStartAt: timestampValue,
+    draftWatch: v.optional(
+      v.object({
+        start: v.number(),
+        status: v.union(
+          v.literal("waiting"),
+          v.literal("armed"),
+          v.literal("complete"),
+        ),
+      }),
+    ),
     createdAt: timestampValue,
     updatedAt: timestampValue,
   }).index("by_draftStartAt", ["draftStartAt"]),
@@ -736,6 +800,8 @@ export default defineSchema({
       "ownerId",
       "seasonId",
       "signingDate",
+      "expiryDate",
+      "capHitEndDate",
       ["seasonId", "signingDate"],
     ],
   ),
@@ -1018,7 +1084,13 @@ export default defineSchema({
       createdAt: timestampValue,
       updatedAt: timestampValue,
     },
-    ["seasonId", "ownerId", "teamId", ["seasonId", "ownerId"]],
+    [
+      "seasonId",
+      "ownerId",
+      "teamId",
+      ["seasonId", "ownerId"],
+      ["seasonId", "award"],
+    ],
   ),
 
   draftPicks: table(
@@ -1098,6 +1170,7 @@ export default defineSchema({
       "weekId",
       "date",
       ["seasonId", "date"],
+      ["seasonId", "gshlTeamId", "date"],
       ["seasonId", "weekId", "gshlTeamId"],
       ["seasonId", "playerId", "date"],
       ["seasonId", "gshlTeamId", "playerId", "weekId", "date"],
@@ -1367,6 +1440,7 @@ export default defineSchema({
       powerStatEwma: optionalNullableNumber,
       powerTalent: optionalNullableNumber,
       powerTalentModel: v.optional(v.string()),
+      powerObservationId: v.optional(v.id("powerObservations")),
       powerTalentDetails: v.optional(
         v.object({
           overallGrades: v.optional(
@@ -1429,6 +1503,8 @@ export default defineSchema({
       vezinaRk: optionalNullableNumber,
       calderRating: ratingValue,
       calderRk: optionalNullableNumber,
+      awardOpeningRoster: optionalNullableNumber,
+      draftMeritSnapshot: optionalNullableString,
       jackAdamsRating: ratingValue,
       jackAdamsRk: optionalNullableNumber,
       GMOYRating: ratingValue,

@@ -218,3 +218,19 @@ void test("cancelled runs do no work, commissioner authorization and global lock
     buildLockKey("active-roster-refresh", { seasonId: "season" }),
   );
 });
+
+void test("in-season assignments use current IR slots in both directions", async () => {
+  const f = fixture();
+  f.put("players", "player1", { ...f.get("player1"), lineupPos: "IR" });
+  for (const n of [1, 2])
+    f.put("playerDayStatLines", "day" + n, {
+      seasonId: "season",
+      date: "2026-10-04",
+      playerId: "player" + n,
+      gshlTeamId: "team" + n,
+      dailyPos: n === 1 ? "BN" : "IL+",
+    });
+  await refreshActiveRoster(f.ctx, { apply: true, now: time("2026-10-05") });
+  assert.equal(f.get("player1")?.lineupPos, "C");
+  assert.equal(f.get("player2")?.lineupPos, "IRplus");
+});

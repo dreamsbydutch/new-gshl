@@ -77,6 +77,7 @@ export const DRAFT_ROSTER_LINEUP_SLOTS: readonly {
       RosterPosition.LW,
       RosterPosition.C,
       RosterPosition.RW,
+      RosterPosition.F,
       RosterPosition.D,
     ],
     weight: DRAFT_ROSTER_UTILITY_WEIGHT,
@@ -88,6 +89,15 @@ export const DRAFT_ROSTER_FULL_TEAM_WEIGHT =
   DRAFT_ROSTER_BENCH_SLOTS * DRAFT_ROSTER_BENCH_WEIGHT;
 
 function getPositionWeights(lineupPos: string): readonly number[] {
+  if (lineupPos === RosterPosition.F)
+    return [
+      DRAFT_ROSTER_PRIMARY_WEIGHT,
+      DRAFT_ROSTER_PRIMARY_WEIGHT,
+      DRAFT_ROSTER_PRIMARY_WEIGHT,
+      DRAFT_ROSTER_SECONDARY_WEIGHT,
+      DRAFT_ROSTER_SECONDARY_WEIGHT,
+      DRAFT_ROSTER_SECONDARY_WEIGHT,
+    ];
   if (
     lineupPos === RosterPosition.LW ||
     lineupPos === RosterPosition.C ||

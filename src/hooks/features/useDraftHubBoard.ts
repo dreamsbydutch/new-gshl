@@ -1,4 +1,5 @@
 "use client";
+import { useDraftContracts } from "../main/useContract";
 
 import {
   buildDraftPlayerCatalog,
@@ -8,10 +9,8 @@ import { getTorontoDate } from "@gshl-utils/domain/contracts";
 import { tradeDraftWindow } from "@gshl-utils/domain/trade-draft-window";
 import { useDraftSeason } from "./useDraftSeason";
 import {
-  draftAvailability,
-  eliteDraftReturns,
-  forecastSigningSlots,
-  buildPickValues,
+  draftClassStrength,
+  forecastDraftValues,
 } from "@gshl-utils/features/draft-pick-values";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -35,7 +34,6 @@ import {
 } from "@gshl-utils";
 import {
   useAuthSession,
-  useContracts,
   useDraftHubState,
   useNHLTeams,
   useLatestPlayerNhlStats,
@@ -81,12 +79,9 @@ function withLiveStatus(
   return { ...state, status: "commissioner_required" };
 }
 
-export function useDraftHubBoard(): DraftHubBoardViewModel {
+export function useDraftHubBoard(showValues = true): DraftHubBoardViewModel {
   const { seasons, season } = useDraftSeason();
-  const stateQuery = useDraftHubState({
-    seasonId: season?.id,
-    enabled: Boolean(season?.id),
-  });
+
   const { session } = useAuthSession();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
@@ -103,6 +98,10 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
     isActive: true,
     enabled: Boolean(season?.id),
   });
+  const stateQuery = useDraftHubState(
+    { seasonId: season?.id },
+    allPlayersQuery.data,
+  );
   const teamsQuery = useTeams({
     seasonId: season?.id,
     enabled: Boolean(season?.id),
@@ -111,7 +110,7 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
     season?.id,
     Boolean(season?.id),
   );
-  const contractsQuery = useContracts();
+  const contractsQuery = useDraftContracts(season?.id, "forecast");
   const nhlTeamsQuery = useNHLTeams();
   const submitMutation = useSubmitDraftPick();
   const undoMutation = useUndoDraftPick();
@@ -260,7 +259,7 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
         contracts: contractsQuery.data,
         activeOn: season?.startDate,
         selectedPlayerIds: (state?.picks ?? []).flatMap((pick) =>
-          pick.player ? [pick.player.id] : [],
+          pick.pick.playerId ? [pick.pick.playerId] : [],
         ),
         nhlTeams,
         latestStats: latestNhlStatsByPlayer,
@@ -274,42 +273,63 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
       latestNhlStatsByPlayer,
     ],
   );
+  // Team mode and clock updates do not change the simulation inputs.
+  const slotKey = useMemo(
+    () =>
+      showValues
+        ? JSON.stringify(
+            state?.picks.map(
+              ({ pick: { round, pick, isSigning, playerId } }) => ({
+                round,
+                pick,
+                isSigning,
+                playerId,
+              }),
+            ) ?? [],
+          )
+        : null,
+    [state?.picks, showValues],
+  );
   const pickValues = useMemo(() => {
+    if (
+      !slotKey ||
+      !season ||
+      contractsQuery.isLoading ||
+      allPlayersQuery.isLoading
+    )
+      return [];
     const window = tradeDraftWindow(seasons, getTorontoDate(), Date.now());
     const nearerDraft =
       season && window.following?.startDate === season.startDate
         ? window.season?.startDate
         : undefined;
-    const picks = (state?.picks ?? []).map(({ pick }) => pick);
+    const picks = JSON.parse(slotKey) as Parameters<
+      typeof forecastDraftValues
+    >[0];
     const pending =
       season &&
       (season.id === window.season?.id || season.id === window.following?.id);
-    return buildPickValues(
-      pending
-        ? forecastSigningSlots(picks, season.startDate, contractsQuery.data)
-        : picks,
+    return forecastDraftValues(
+      picks,
       allPlayersQuery.data,
-      allPlayersQuery.data,
-      draftAvailability(
-        season?.startDate ?? "",
-        allPlayersQuery.data,
-        contractsQuery.data,
-        nearerDraft,
-      ),
-      nearerDraft ? 2 : 1,
-      eliteDraftReturns(
-        season?.startDate,
-        allPlayersQuery.data,
-        contractsQuery.data,
-      ),
-    );
+      contractsQuery.data,
+      season?.startDate ?? "",
+      nearerDraft,
+      Boolean(pending),
+    ).chart;
   }, [
-    state?.picks,
+    slotKey,
     allPlayersQuery.data,
+    allPlayersQuery.isLoading,
     contractsQuery.data,
+    contractsQuery.isLoading,
     season,
     seasons,
   ]);
+  const classStrength = useMemo(
+    () => draftClassStrength(pickValues),
+    [pickValues],
+  );
   const eligiblePlayers = useMemo(
     () =>
       filterDraftPlayerCatalog(catalog, {
@@ -450,6 +470,7 @@ export function useDraftHubBoard(): DraftHubBoardViewModel {
     mockProjectionByPickId,
     eligiblePlayers,
     pickValues,
+    classStrength,
     playerSortKey,
     playerSortDirection,
     setPlayerSort,

@@ -1,9 +1,13 @@
+import { lineupRanges, planLineupBackfill } from "./backfill-plan";
+import { lineupBuilder } from "../../runtime/lineup-builder";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
 import { convexReader } from "@gshl-lib/data/reader";
-import { fetchWeekScopedModel, updateById } from "@gshl-lib/data/convex-store";
-import { applyPlayerDayDerivedColumns } from "@gshl-lib/stats/player-day-flags";
+import {
+  fetchPlayerDayDate,
+  fetchSeasonModel,
+  patchPlayerDays,
+} from "@gshl-lib/data/convex-store";
 import { normalizeDateOnlyValue } from "@gshl-lib/utils/core/date";
-import { getLineupBuilder } from "@gshl-lib/lineup/lineup-builder";
 
 export type PlayerDayLineupBackfillOptions = {
   seasonId: string;
@@ -30,51 +34,15 @@ export type PlayerDayLineupBackfillSummary = {
   scannedGroups: number;
   changedRows: number;
   updatedRows: number;
-  repairedGroups: number;
+  skippedPendingGroups: number;
   dryRun: boolean;
 };
 
 type MatchupRecord = DatabaseRecord;
 type WeekRecord = DatabaseRecord;
 
-const PLAYER_DAY_MODEL = "PlayerDayStatLine";
-const LT_GAME_TYPE = "LT";
-const STARTING_DAILY_POSITIONS = new Set(["LW", "C", "RW", "D", "G", "UTIL"]);
-const LINEUP_SLOT_LIMITS: Record<string, number> = {
-  LW: 2,
-  C: 2,
-  RW: 2,
-  D: 3,
-  UTIL: 1,
-  G: 1,
-};
-const LINEUP_SLOT_ELIGIBILITY: Record<string, string[]> = {
-  LW: ["LW"],
-  C: ["C"],
-  RW: ["RW"],
-  D: ["D"],
-  UTIL: ["LW", "C", "RW", "D"],
-  G: ["G"],
-};
-
-type LineupSlot = {
-  position: string;
-  eligiblePositions: readonly string[];
-};
-
-type LineupSlotConfig = {
-  slots: readonly LineupSlot[];
-  startingPositions: Set<string>;
-  slotLimits: Record<string, number>;
-  slotEligibility: Record<string, string[]>;
-};
-
 function toTrimmedString(value: unknown): string {
   return String(value ?? "").trim();
-}
-
-function toUpperToken(value: unknown): string {
-  return toTrimmedString(value).toUpperCase();
 }
 
 function normalizeDateKey(value: unknown): string {
@@ -83,6 +51,8 @@ function normalizeDateKey(value: unknown): string {
 
 function normalizeOptionalDate(value: unknown): string | undefined {
   const normalized = normalizeDateKey(value);
+  if (value && !normalized)
+    throw Error("Invalid lineup date: " + String(value));
   return normalized || undefined;
 }
 
@@ -102,108 +72,12 @@ function resolveIds(
     const id = toTrimmedString(record?.id);
     if (!id) {
       throw new Error(
-        `[lineup:update-all] ${label} ${requestedId} was not found in production Convex.`,
+        `[lineup:update-all] ${label} ${requestedId} was not found in Convex.`,
       );
     }
     return id;
   });
   return Array.from(new Set(resolved));
-}
-
-function arraysEqual(left: unknown[], right: unknown[]): boolean {
-  if (left.length !== right.length) return false;
-  for (let index = 0; index < left.length; index += 1) {
-    if (left[index] !== right[index]) return false;
-  }
-  return true;
-}
-
-function computeGsValue(row: DatabaseRecord): string {
-  const dailyPos = toUpperToken(row.dailyPos);
-  const played = toTrimmedString(row.GP) === "1";
-  return played && STARTING_DAILY_POSITIONS.has(dailyPos) ? "1" : "";
-}
-
-function ratingValue(row: DatabaseRecord): number {
-  const numeric = Number(row.Rating);
-  return Number.isFinite(numeric) ? numeric : 0;
-}
-
-function buildDefaultLineupSlots(): LineupSlot[] {
-  return [
-    { position: "LW", eligiblePositions: ["LW"] },
-    { position: "LW", eligiblePositions: ["LW"] },
-    { position: "C", eligiblePositions: ["C"] },
-    { position: "C", eligiblePositions: ["C"] },
-    { position: "RW", eligiblePositions: ["RW"] },
-    { position: "RW", eligiblePositions: ["RW"] },
-    { position: "D", eligiblePositions: ["D"] },
-    { position: "D", eligiblePositions: ["D"] },
-    { position: "D", eligiblePositions: ["D"] },
-    { position: "Util", eligiblePositions: ["LW", "C", "RW", "D"] },
-    { position: "G", eligiblePositions: ["G"] },
-  ];
-}
-
-function buildLineupSlotsForSeason(
-  rosterSpots: unknown,
-  lineupBuilder?: {
-    buildLineupStructureFromRosterSpots?: (
-      spots: unknown[],
-    ) => readonly LineupSlot[];
-    internals?: {
-      buildLineupStructureFromRosterSpots?: (
-        spots: unknown[],
-      ) => readonly LineupSlot[];
-    };
-  },
-): readonly LineupSlot[] {
-  const safeRosterSpots = Array.isArray(rosterSpots) ? rosterSpots : [];
-  const buildFromBuilder =
-    lineupBuilder?.buildLineupStructureFromRosterSpots ??
-    lineupBuilder?.internals?.buildLineupStructureFromRosterSpots;
-  if (buildFromBuilder) {
-    const slots = buildFromBuilder(safeRosterSpots);
-    if (Array.isArray(slots) && slots.length > 0) {
-      return slots;
-    }
-  }
-  return buildDefaultLineupSlots();
-}
-
-function buildLineupSlotConfig(slots: readonly LineupSlot[]): LineupSlotConfig {
-  const safeSlots =
-    Array.isArray(slots) && slots.length > 0
-      ? slots
-      : buildDefaultLineupSlots();
-  const startingPositions = new Set<string>();
-  const slotLimits: Record<string, number> = {};
-  const slotEligibility: Record<string, string[]> = {};
-
-  for (const slot of safeSlots) {
-    const position = toUpperToken(slot?.position);
-    if (!position) continue;
-    startingPositions.add(position);
-    slotLimits[position] = (slotLimits[position] ?? 0) + 1;
-    if (!slotEligibility[position]) {
-      slotEligibility[position] = (slot?.eligiblePositions ?? []).map(
-        (entry: string) => toUpperToken(entry),
-      );
-    }
-  }
-
-  return {
-    slots: safeSlots,
-    startingPositions,
-    slotLimits,
-    slotEligibility,
-  };
-}
-
-function getGroupKey(row: DatabaseRecord): string {
-  return [normalizeDateKey(row.date), toTrimmedString(row.gshlTeamId)].join(
-    "|",
-  );
 }
 
 function buildWeekIdAllowList(
@@ -233,21 +107,6 @@ function buildWeekIdAllowList(
   return allowList;
 }
 
-function getMatchupGameTypeForTeamWeek(
-  matchups: MatchupRecord[],
-  teamId: string,
-  weekId: string,
-): string {
-  for (const matchup of matchups) {
-    if (toTrimmedString(matchup.weekId) !== weekId) continue;
-    const homeTeamId = toTrimmedString(matchup.homeTeamId);
-    const awayTeamId = toTrimmedString(matchup.awayTeamId);
-    if (homeTeamId !== teamId && awayTeamId !== teamId) continue;
-    return toTrimmedString(matchup.gameType);
-  }
-  return "";
-}
-
 function shouldIncludeRow(
   row: DatabaseRecord,
   options: PlayerDayLineupBackfillOptions,
@@ -272,57 +131,6 @@ function shouldIncludeRow(
   if (options.endDate && normalizedDate > options.endDate) return false;
 
   return true;
-}
-
-function clonePlayerDayRow(row: DatabaseRecord): DatabaseRecord {
-  return {
-    ...row,
-    nhlPos: Array.isArray(row.nhlPos) ? [...row.nhlPos] : row.nhlPos,
-  };
-}
-
-function sanitizeImpossibleDailyLineup(
-  players: DatabaseRecord[],
-  lineupSlotConfig: LineupSlotConfig,
-  isEligibleForPosition?: (
-    player: DatabaseRecord,
-    eligiblePositions: string[],
-  ) => boolean,
-): DatabaseRecord[] {
-  const sanitized = players.map(clonePlayerDayRow);
-  const protectedBySlot = new Map<string, DatabaseRecord[]>();
-
-  for (const row of sanitized) {
-    const dailyPos = toUpperToken(row.dailyPos);
-    const played = toTrimmedString(row.GP) === "1";
-    if (!played || !lineupSlotConfig.startingPositions.has(dailyPos)) {
-      continue;
-    }
-
-    const eligiblePositions = lineupSlotConfig.slotEligibility[dailyPos];
-    if (
-      !eligiblePositions ||
-      (isEligibleForPosition && !isEligibleForPosition(row, eligiblePositions))
-    ) {
-      row.dailyPos = "BN";
-      continue;
-    }
-
-    const bucket = protectedBySlot.get(dailyPos) ?? [];
-    bucket.push(row);
-    protectedBySlot.set(dailyPos, bucket);
-  }
-
-  for (const [slot, bucket] of protectedBySlot) {
-    const limit = lineupSlotConfig.slotLimits[slot] ?? 0;
-    if (bucket.length <= limit) continue;
-    bucket.sort((left, right) => ratingValue(right) - ratingValue(left));
-    for (const overflow of bucket.slice(limit)) {
-      overflow.dailyPos = "BN";
-    }
-  }
-
-  return sanitized;
 }
 
 function logLineupBackfill(
@@ -416,18 +224,23 @@ export function parsePlayerDayLineupBackfillOptions(
 export async function runPlayerDayLineupBackfill(
   options: PlayerDayLineupBackfillOptions,
 ): Promise<PlayerDayLineupBackfillSummary> {
-  const [weeks, matchups, seasons, teams, lineupBuilder] = await Promise.all([
-    convexReader.fetchModel<WeekRecord>("Week"),
-    convexReader.fetchModel<MatchupRecord>("Matchup"),
-    convexReader.fetchModel<DatabaseRecord>("Season"),
-    convexReader.fetchModel<DatabaseRecord>("Team"),
-    getLineupBuilder(),
-  ]);
+  const seasons = await convexReader.fetchModel<DatabaseRecord>("Season");
   const resolvedSeasonId = resolveIds(
     seasons,
     [options.seasonId],
     "Season",
   )[0]!;
+  const [weeks, matchups, teams] = await Promise.all([
+    options.weekIds.length || options.weekNums.length
+      ? fetchSeasonModel<WeekRecord>("Week", resolvedSeasonId)
+      : [],
+    options.applyLtAutoLineups
+      ? fetchSeasonModel<MatchupRecord>("Matchup", resolvedSeasonId)
+      : [],
+    options.teamIds.length
+      ? fetchSeasonModel<DatabaseRecord>("Team", resolvedSeasonId)
+      : [],
+  ]);
   const resolvedWeekIds = resolveIds(weeks, options.weekIds, "Week");
   const resolvedTeamIds = resolveIds(teams, options.teamIds, "Team");
   const resolvedOptions: PlayerDayLineupBackfillOptions = {
@@ -436,40 +249,12 @@ export async function runPlayerDayLineupBackfill(
     weekIds: resolvedWeekIds,
     teamIds: resolvedTeamIds,
   };
-  if (
-    resolvedWeekIds.some((weekId) =>
-      weeks.some(
-        (week) =>
-          toTrimmedString(week.id) === weekId &&
-          toTrimmedString(week.seasonId) !== resolvedSeasonId,
-      ),
-    )
-  ) {
-    throw new Error(
-      "[lineup:update-all] Selected weeks must belong to the season.",
-    );
-  }
-  if (
-    resolvedTeamIds.some((teamId) =>
-      teams.some(
-        (team) =>
-          toTrimmedString(team.id) === teamId &&
-          toTrimmedString(team.seasonId) !== resolvedSeasonId,
-      ),
-    )
-  ) {
-    throw new Error(
-      "[lineup:update-all] Selected teams must belong to the season.",
-    );
-  }
   const seasonRow = seasons.find(
     (row) => toTrimmedString(row.id) === resolvedSeasonId,
   );
-  const lineupSlots = buildLineupSlotsForSeason(
-    seasonRow?.rosterSpots,
-    lineupBuilder,
+  const lineupSlots = lineupBuilder.buildLineupStructureFromRosterSpots(
+    Array.isArray(seasonRow?.rosterSpots) ? seasonRow.rosterSpots : [],
   );
-  const lineupSlotConfig = buildLineupSlotConfig(lineupSlots);
 
   const weekIdAllowList = buildWeekIdAllowList(
     resolvedSeasonId,
@@ -486,48 +271,24 @@ export async function runPlayerDayLineupBackfill(
       "[lineup:update-all] No weeks matched the requested scope.",
     );
   }
-  const earliestScopedStart = weeks
-    .filter((week) => scopedWeekIds.includes(toTrimmedString(week.id)))
-    .map((week) => normalizeDateKey(week.startDate))
-    .filter(Boolean)
-    .sort()[0];
-  const previousWeekId = earliestScopedStart
-    ? weeks
-        .filter(
-          (week) =>
-            toTrimmedString(week.seasonId) === resolvedSeasonId &&
-            normalizeDateKey(week.endDate) < earliestScopedStart,
-        )
-        .sort((left, right) =>
-          normalizeDateKey(right.endDate).localeCompare(
-            normalizeDateKey(left.endDate),
-          ),
-        )
-        .map((week) => toTrimmedString(week.id))[0]
-    : undefined;
-  const contextWeekIds = previousWeekId
-    ? [...scopedWeekIds, previousWeekId]
-    : scopedWeekIds;
-  const seasonRows = scopedWeekIds.length
-    ? await fetchWeekScopedModel<DatabaseRecord>(
-        "PlayerDayStatLine",
+  const seasonRowsForSeason: DatabaseRecord[] = [];
+  for (const { from, to } of lineupRanges(
+    weeks,
+    weekIdAllowList,
+    options.startDate,
+    options.endDate,
+  )) {
+    for (const teamId of resolvedTeamIds.length
+      ? resolvedTeamIds
+      : [undefined]) {
+      const rows = await fetchPlayerDayDate<DatabaseRecord>(
         resolvedSeasonId,
-        contextWeekIds,
-        resolvedTeamIds,
-      )
-    : await convexReader.fetchPlayerDaySeason<DatabaseRecord>(resolvedSeasonId);
-
-  const seasonRowsForSeason = seasonRows
-    .filter((row) => toTrimmedString(row.seasonId) === resolvedSeasonId)
-    .map((row) => {
-      const clone = clonePlayerDayRow(row);
-      const normalizedDate = normalizeDateKey(clone.date);
-      if (normalizedDate) {
-        clone.date = normalizedDate;
-      }
-      return clone;
-    });
-
+        from,
+        { through: to, teamId, projection: "lineup" },
+      );
+      for (const row of rows) seasonRowsForSeason.push(row);
+    }
+  }
   const targetRows = seasonRowsForSeason.filter((row) =>
     shouldIncludeRow(row, resolvedOptions, weekIdAllowList),
   );
@@ -537,124 +298,17 @@ export async function runPlayerDayLineupBackfill(
     `Loaded ${seasonRowsForSeason.length} scoped PlayerDay rows for season ${resolvedSeasonId}; ${targetRows.length} match the requested filters.`,
   );
 
-  const groups = new Map<string, DatabaseRecord[]>();
-  for (const row of targetRows) {
-    const key = getGroupKey(row);
-    if (!key || key.startsWith("|")) continue;
-    const bucket = groups.get(key) ?? [];
-    bucket.push(row);
-    groups.set(key, bucket);
-  }
-
-  const seasonMatchups = matchups.filter(
-    (row) => toTrimmedString(row.seasonId) === resolvedSeasonId,
+  const { patches, scannedGroups, skippedPendingGroups } = planLineupBackfill(
+    targetRows,
+    seasonRowsForSeason,
+    lineupSlots,
+    options.applyLtAutoLineups ? matchups : [],
   );
-  const changedRows: DatabaseRecord[] = [];
-  let repairedGroups = 0;
-
-  for (const [groupKey, players] of groups) {
-    lineupBuilder.internals?.validateTeamDayRoster?.(
-      players,
-      `seasonId=${resolvedSeasonId} group=${groupKey}`,
-    );
-
-    const originals = new Map(
-      players.map(
-        (row) => [toTrimmedString(row.id), clonePlayerDayRow(row)] as const,
-      ),
-    );
-    let optimized: DatabaseRecord[];
-    try {
-      optimized = lineupBuilder.optimizeLineup(players, lineupSlots);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (!message.includes("Unable to reserve played daily-lineup slot(s)")) {
-        throw error;
-      }
-      repairedGroups += 1;
-      const sanitizedPlayers = sanitizeImpossibleDailyLineup(
-        players,
-        lineupSlotConfig,
-        lineupBuilder.internals?.isEligibleForPosition,
-      );
-      optimized = lineupBuilder.optimizeLineup(sanitizedPlayers, lineupSlots);
-      const optimizedById = new Map(
-        optimized.map((row) => [toTrimmedString(row.id), row] as const),
-      );
-      for (const row of players) {
-        const repaired = optimizedById.get(toTrimmedString(row.id));
-        if (!repaired) continue;
-        Object.assign(row, repaired);
-      }
-      optimized = players;
-    }
-
-    if (options.applyLtAutoLineups) {
-      const teamId = toTrimmedString(optimized[0]?.gshlTeamId);
-      const weekId = toTrimmedString(optimized[0]?.weekId);
-      const gameType = getMatchupGameTypeForTeamWeek(
-        seasonMatchups,
-        teamId,
-        weekId,
-      );
-      if (gameType === LT_GAME_TYPE) {
-        for (const row of optimized) {
-          const assignedBestPos = toTrimmedString(row.bestPos);
-          row.dailyPos = assignedBestPos;
-          row.bestPos = assignedBestPos;
-          row.fullPos = assignedBestPos;
-        }
-      }
-    }
-
-    for (const row of optimized) {
-      row.GS = computeGsValue(row);
-    }
-
-    applyPlayerDayDerivedColumns(optimized, seasonRowsForSeason);
-
-    for (const row of optimized) {
-      const id = toTrimmedString(row.id);
-      const original = originals.get(id);
-      if (!original) continue;
-      if (
-        toTrimmedString(original.bestPos) !== toTrimmedString(row.bestPos) ||
-        toTrimmedString(original.fullPos) !== toTrimmedString(row.fullPos) ||
-        toTrimmedString(original.dailyPos) !== toTrimmedString(row.dailyPos) ||
-        toTrimmedString(original.GS) !== toTrimmedString(row.GS) ||
-        toTrimmedString(original.ADD) !== toTrimmedString(row.ADD) ||
-        toTrimmedString(original.MS) !== toTrimmedString(row.MS) ||
-        toTrimmedString(original.BS) !== toTrimmedString(row.BS) ||
-        !arraysEqual(
-          Array.isArray(original.nhlPos) ? original.nhlPos : [original.nhlPos],
-          Array.isArray(row.nhlPos) ? row.nhlPos : [row.nhlPos],
-        )
-      ) {
-        changedRows.push(row);
-      }
-    }
-  }
-
-  let updatedRows = 0;
-  if (options.apply && changedRows.length > 0) {
-    for (const row of changedRows) {
-      const id = toTrimmedString(row.id);
-      if (!id) throw new Error("[lineup:update-all] Missing Convex row id.");
-      await updateById<DatabaseRecord>(PLAYER_DAY_MODEL, id, {
-        dailyPos: row.dailyPos,
-        bestPos: row.bestPos,
-        fullPos: row.fullPos,
-        GS: row.GS,
-        ADD: row.ADD,
-        MS: row.MS,
-        BS: row.BS,
-        nhlPos: row.nhlPos,
-        updatedAt: new Date(),
-      });
-      updatedRows += 1;
-    }
-  }
-
+  if (options.apply && patches.length)
+    await patchPlayerDays(resolvedSeasonId, patches, {
+      source: "backfill",
+      originals: targetRows,
+    });
   return {
     seasonId: resolvedSeasonId,
     apply: options.apply,
@@ -665,10 +319,10 @@ export async function runPlayerDayLineupBackfill(
     endDate: options.endDate ?? null,
     applyLtAutoLineups: options.applyLtAutoLineups,
     scannedRows: targetRows.length,
-    scannedGroups: groups.size,
-    changedRows: changedRows.length,
-    updatedRows,
-    repairedGroups,
+    scannedGroups,
+    skippedPendingGroups,
+    changedRows: patches.length,
+    updatedRows: options.apply ? patches.length : 0,
     dryRun: !options.apply,
   };
 }

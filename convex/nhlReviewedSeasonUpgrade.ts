@@ -6,6 +6,7 @@ import {
   nhlSeasonValueResult,
   type nhlStatLineHockeyRating,
 } from "./lib/nhlSeasonValueFields";
+import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
 import { validateSeasonValue } from "./nhlSeasonValues";
 import { canonicalEqual as same } from "./lib/canonicalJson";
 import type { Doc } from "./_generated/dataModel";
@@ -264,6 +265,13 @@ function reviewedUpgradeForSeason(
         for (const p of sourcePlans) await ctx.db.patch(p.id, p.patch);
         for (const p of statPlans)
           await ctx.db.patch(p.id, { hockeyRating: p.hockeyRating });
+        if (statPlans.length)
+          await invalidatePerformanceSnapshot(
+            ctx.db,
+            "playerNhlStatLines",
+            args.seasonId,
+            true,
+          );
       }
       return {
         nhlSeason,

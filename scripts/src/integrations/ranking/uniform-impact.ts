@@ -6,7 +6,6 @@ import * as store from "../data/convex-store";
 import type { DatabaseRecord } from "../data/records";
 import {
   careerImpactKey,
-  MARKET_VERSION,
   impactFields,
   impactId,
   impactRowKey,
@@ -24,6 +23,7 @@ import {
 import { currentDayFields } from "./current-day-grade";
 import { createPeriodGrader } from "../../domains/ranking/period-grades";
 import { rateTeamSets, teamSourceDays } from "./team-publication";
+import { PLAYER_SEASON_MARKET_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 
 export async function readUniformImpactInputs(
   configPath: string,
@@ -203,8 +203,12 @@ export async function rankUniformImpactSets(
           Object.assign(row, grader.grade(row, "split"));
         if (table === "playerTotalStatLines")
           Object.assign(row, grader.grade(row, "total"));
-        if (table === "playerDayStatLines" && Number(season.year) === 2027)
-          Object.assign(row, currentDayFields(row));
+        if (table === "playerDayStatLines") {
+          // A copied preimage must never masquerade as a newly calibrated grade.
+          delete row.performanceRating;
+          delete row.performanceRatingVersion;
+          Object.assign(row, currentDayFields(row, Number(season.year)));
+        }
       }
     if (
       scoped.teamDayStatLines?.length ||
@@ -257,7 +261,7 @@ export async function rankUniformImpactSets(
               ? { gshlTeamId: parts[1], seasonType: parts[2] }
               : { seasonType: parts[1] }),
             ...impactFields(value.value, value.appearances),
-            ratingVersion: MARKET_VERSION,
+            ratingVersion: PLAYER_SEASON_MARKET_VERSION,
           });
         }
       }
@@ -301,7 +305,10 @@ export async function rankUniformImpactSets(
         throw Error("Started career has no published v3 season contribution");
       Object.assign(
         row,
-        fields ?? { ...impactFields(0, 0), ratingVersion: MARKET_VERSION },
+        fields ?? {
+          ...impactFields(0, 0),
+          ratingVersion: PLAYER_SEASON_MARKET_VERSION,
+        },
       );
       Object.assign(row, grade(row));
     }

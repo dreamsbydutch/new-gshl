@@ -101,4 +101,26 @@ if (
     {},
   );
 
+if (
+  process.env.GSHL_AUTOMATION_ENABLED === "true" &&
+  scheduledFunctionsEnabled()
+)
+  crons.daily(
+    "refresh preseason power",
+    { hourUTC: 7, minuteUTC: 15 },
+    internal.standings.refreshPower,
+    {},
+  );
+
+if (
+  process.env.GSHL_AUTOMATION_ENABLED === "true" &&
+  scheduledFunctionsEnabled()
+)
+  crons.interval(
+    "collect RotoWire player news",
+    { minutes: 10 },
+    internal.playerNews.sync,
+    {},
+  );
+
 export default crons;

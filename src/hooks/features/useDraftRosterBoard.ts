@@ -1,4 +1,5 @@
 "use client";
+import { useDraftContracts } from "../main/useContract";
 
 import { buildDraftPlayerCatalog } from "@gshl-utils/features/draft-board-list";
 import { useDraftSeason } from "./useDraftSeason";
@@ -15,7 +16,6 @@ import {
   selectLatestActiveFranchiseTeams,
 } from "@gshl-utils";
 import {
-  useContracts,
   useDraftPicks,
   useFranchises,
   useNHLTeams,
@@ -24,7 +24,9 @@ import {
   useTeams,
 } from "@gshl-hooks";
 
-export function useDraftRosterBoard({ includeNhlStats = true } = {}): DraftRosterBoardViewModel {
+export function useDraftRosterBoard({
+  includeNhlStats = true,
+} = {}): DraftRosterBoardViewModel {
   const {
     seasons,
     season,
@@ -33,7 +35,7 @@ export function useDraftRosterBoard({ includeNhlStats = true } = {}): DraftRoste
   const teamsQuery = useTeams();
   const franchisesQuery = useFranchises({ isActive: true });
   const playersQuery = usePlayers({ isActive: true });
-  const contractsQuery = useContracts();
+  const contractsQuery = useDraftContracts(season?.id);
   const nhlTeamsQuery = useNHLTeams();
   const nhlSeasonId = includeNhlStats ? toNHLSeasonId(season?.year) : undefined;
   const current = useNHLLeaders(nhlSeasonId);
@@ -47,7 +49,8 @@ export function useDraftRosterBoard({ includeNhlStats = true } = {}): DraftRoste
   const source = beforeSeason ? previous : current;
   const report = source.data;
   const useStoredStats = Boolean(
-    includeNhlStats && season?.id &&
+    includeNhlStats &&
+      season?.id &&
       (!nhlSeasonId ||
         (!source.isLoading &&
           !report?.skaters.length &&

@@ -170,7 +170,8 @@ async function main() {
     );
     return;
   }
-  const stats = new Map(before.stats.map((r) => [r._id, r]));
+  let revision = before.statsRevision;
+  if (revision === undefined) throw Error("NHL source revision unavailable");
   let matched = 0,
     changed = 0,
     updated = 0;
@@ -185,7 +186,7 @@ async function main() {
   const args = (batch: (typeof batches)[number], apply: boolean) => ({
     seasonId: values["season-id"],
     expectedSeason: before.season,
-    expectedStatsPopulation: [...stats.values()],
+    expectedStatsRevision: revision,
     sourceFetchedAt: Date.parse(source.sourceFetchedAt),
     sourceSha256,
     ...batch,
@@ -203,20 +204,23 @@ async function main() {
     matched += result.matched;
     changed += result.changed;
     updated += result.updated;
-    for (const { table, row } of result.rows)
-      if (table === "playerNhlStatLines")
-        stats.set(row._id, row as (typeof before.stats)[number]);
+    revision = result.statsRevision;
   }
   stage = "verification";
   const after = await client.snapshot(values["season-id"]);
   await save("after.json", after);
-  if (values.apply)
+  if (after.statsRevision !== revision)
+    throw Error("NHL population changed during verification");
+  if (values.apply) {
     verifyNightlyNhlRefresh(
       after,
       plan,
       sourceSha256,
       Date.parse(source.sourceFetchedAt),
     );
+    stage = "ranking publication";
+    await client.publishRankings(values["season-id"], revision);
+  }
   await save("result.json", {
     status: values.apply ? "applied" : "dry-run",
     deployment: client.deployment,

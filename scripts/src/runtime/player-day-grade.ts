@@ -180,12 +180,16 @@ export function createDayMarket(year: number) {
       );
       // A relief win or perfect save rate over a few minutes is weak evidence.
       const weight = day.position === "G" ? Math.min(1, day.raw.TOI / 55) : 1;
-      const grade = (r: number) =>
-        Math.round(100 * (50 + weight * (r - 50))) / 100;
+      const grade = (r: number, scale: number) =>
+        Math.round(100 * (50 + scale * (r - 50))) / 100;
+      const leveraged = outcomes ? goalieRank(rank) : rank;
+      // Halve the minutes adjustment below neutral before rounding. Keep
+      // the diagnostic percentile and the signed market contribution intact.
+      const scale = outcomes && leveraged < 50 ? (1 + weight) / 2 : weight;
       return {
         value,
-        positionalGrade: grade(rank),
-        grade: grade(day.position === "G" ? goalieRank(rank) : rank),
+        positionalGrade: grade(rank, weight),
+        grade: grade(leveraged, scale),
       };
     };
   }

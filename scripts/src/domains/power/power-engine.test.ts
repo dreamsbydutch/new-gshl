@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
 import {
-  runPowerRankingsFixture,
+  runLegacyPowerDiagnosticsFixture,
   type PowerRankingFixtureData,
 } from "./power-engine";
 
@@ -178,7 +178,7 @@ void test("Elo seeds use 75 points of talent and 35 points of history per Z", as
       playerId: suffix,
     });
   }
-  const result = await runPowerRankingsFixture(seasonId, input, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, input, {
     todayDate: "2026-07-25",
   });
   assert.equal(
@@ -199,9 +199,13 @@ void test("Elo seeds use 75 points of talent and 35 points of history per Z", as
 });
 
 void test("the first completed week supplies the full observed form signal", async () => {
-  const result = await runPowerRankingsFixture(seasonId, fixture(4, 4), {
-    todayDate: "2026-07-25",
-  });
+  const result = await runLegacyPowerDiagnosticsFixture(
+    seasonId,
+    fixture(4, 4),
+    {
+      todayDate: "2026-07-25",
+    },
+  );
   const row = rowByTeamWeek(result.weekUpdates!, "week-2", "team-a");
   assert.ok(Number(row.powerStatScore) > 0);
   assert.equal(row.powerStatEwma, row.powerStatScore);
@@ -212,7 +216,7 @@ void test("completed form normalizes four-week half-life weights across every se
   input.weeks[2]!.isActive = false;
   input.weeks[3]!.isActive = true;
   input.matchups!.find((row) => row.weekId === "week-3")!.isComplete = true;
-  const result = await runPowerRankingsFixture(seasonId, input, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, input, {
     todayDate: "2026-08-02",
   });
   const rows = result.weekUpdates!;
@@ -243,7 +247,7 @@ void test("empty completed weeks do not dilute observed season performance", asy
   const input = fixture(4, 4);
   input.teamWeeks = input.teamWeeks!.filter((row) => row.weekId !== "week-2");
   input.matchups = input.matchups!.filter((row) => row.weekId !== "week-2");
-  const result = await runPowerRankingsFixture(seasonId, input, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, input, {
     todayDate: "2026-07-25",
   });
   for (const teamId of ["team-a", "team-b"]) {
@@ -260,7 +264,7 @@ void test("an empty week ages older evidence when the next completed performance
   input.weeks[2]!.isActive = false;
   input.weeks[3]!.isActive = true;
   input.matchups!.find((row) => row.weekId === "week-3")!.isComplete = true;
-  const result = await runPowerRankingsFixture(seasonId, input, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, input, {
     todayDate: "2026-08-02",
   });
   const first = rowByTeamWeek(result.weekUpdates!, "week-2", "team-a");
@@ -302,7 +306,7 @@ void test("recent form stays responsive late in the season while the oldest week
         ),
         teamWeek(String(entry.id), "team-b", 1),
       ]);
-    const result = await runPowerRankingsFixture(seasonId, input, {
+    const result = await runLegacyPowerDiagnosticsFixture(seasonId, input, {
       todayDate: String(input.weeks[completed]!.startDate),
     });
     return Number(
@@ -336,7 +340,7 @@ void test("forfeited goalie categories lower next-week form instead of disappear
     row.GAA = 3;
     row.SVP = 0.9;
   }
-  const qualified = await runPowerRankingsFixture(seasonId, input, {
+  const qualified = await runLegacyPowerDiagnosticsFixture(seasonId, input, {
     todayDate: "2026-07-25",
   });
   const forfeited = structuredClone(input);
@@ -346,7 +350,7 @@ void test("forfeited goalie categories lower next-week form instead of disappear
   row.W = "";
   row.GAA = "";
   row.SVP = "";
-  const result = await runPowerRankingsFixture(seasonId, forfeited, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, forfeited, {
     todayDate: "2026-07-25",
   });
   const before = rowByTeamWeek(qualified.weekUpdates!, "week-2", "team-a");
@@ -369,7 +373,7 @@ void test("one poor week does not erase an established run of strong play", asyn
   input.weeks[3]!.isActive = true;
   const loss = input.matchups!.find((row) => row.weekId === "week-3")!;
   loss.isComplete = true;
-  const result = await runPowerRankingsFixture(seasonId, input, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, input, {
     todayDate: "2026-08-02",
   });
   const a = rowByTeamWeek(result.weekUpdates!, "week-4", "team-a");
@@ -379,9 +383,13 @@ void test("one poor week does not erase an established run of strong play", asyn
 });
 
 void test("publishes only completed and active start-of-week snapshots", async () => {
-  const result = await runPowerRankingsFixture(seasonId, fixture(4, 4), {
-    todayDate: "2026-07-25",
-  });
+  const result = await runLegacyPowerDiagnosticsFixture(
+    seasonId,
+    fixture(4, 4),
+    {
+      todayDate: "2026-07-25",
+    },
+  );
   const rows = result.weekUpdates ?? [];
 
   assert.equal(rows.length, 6);
@@ -407,12 +415,20 @@ void test("publishes only completed and active start-of-week snapshots", async (
 });
 
 void test("active-week play cannot change that week's rating", async () => {
-  const quiet = await runPowerRankingsFixture(seasonId, fixture(3, 3), {
-    todayDate: "2026-07-25",
-  });
-  const dominant = await runPowerRankingsFixture(seasonId, fixture(100, 20), {
-    todayDate: "2026-07-25",
-  });
+  const quiet = await runLegacyPowerDiagnosticsFixture(
+    seasonId,
+    fixture(3, 3),
+    {
+      todayDate: "2026-07-25",
+    },
+  );
+  const dominant = await runLegacyPowerDiagnosticsFixture(
+    seasonId,
+    fixture(100, 20),
+    {
+      todayDate: "2026-07-25",
+    },
+  );
   const quietRows = quiet.weekUpdates ?? [];
   const dominantRows = dominant.weekUpdates ?? [];
 
@@ -426,9 +442,13 @@ void test("active-week play cannot change that week's rating", async () => {
 });
 
 void test("matchup ranks use the entering-week power order", async () => {
-  const result = await runPowerRankingsFixture(seasonId, fixture(4, 4), {
-    todayDate: "2026-07-25",
-  });
+  const result = await runLegacyPowerDiagnosticsFixture(
+    seasonId,
+    fixture(4, 4),
+    {
+      todayDate: "2026-07-25",
+    },
+  );
   const rows = result.weekUpdates ?? [];
   const matchups = result.matchupUpdates ?? [];
   const weekTwoMatchup = matchups.find((row) => row.id === "matchup-2");
@@ -453,7 +473,7 @@ void test("current-season awards cannot leak into weekly GM snapshots", async ()
       award: "gshlCup",
     },
   ];
-  const result = await runPowerRankingsFixture(seasonId, data, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, data, {
     todayDate: "2026-07-25",
   });
   const rows = result.weekUpdates ?? [];
@@ -481,7 +501,7 @@ void test("completed prior-season awards seed the next season", async () => {
       award: "gshlCup",
     },
   ];
-  const result = await runPowerRankingsFixture(seasonId, data, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, data, {
     todayDate: "2026-07-25",
   });
   const rows = result.weekUpdates ?? [];
@@ -587,7 +607,7 @@ void test("equal NHL overalls and availability give equal talent despite differe
     },
   ];
 
-  const result = await runPowerRankingsFixture(seasonId, data, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, data, {
     todayDate: "2026-07-25",
   });
   const rows = result.weekUpdates ?? [];
@@ -634,10 +654,10 @@ void test("category contribution totals cannot enter the legacy NHL talent blend
       ratingVersion: "gshl-category-impact-v3-market-v1",
     })),
   );
-  const versioned = await runPowerRankingsFixture(seasonId, data, {
+  const versioned = await runLegacyPowerDiagnosticsFixture(seasonId, data, {
     todayDate: "2026-07-25",
   });
-  const withoutWeeklyTalent = await runPowerRankingsFixture(
+  const withoutWeeklyTalent = await runLegacyPowerDiagnosticsFixture(
     seasonId,
     { ...data, playerWeeks: [] },
     { todayDate: "2026-07-25" },
@@ -688,7 +708,7 @@ void test("no-activity and inactive franchises still receive neutral snapshots",
     isActive: false,
   }));
 
-  const result = await runPowerRankingsFixture(seasonId, data, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, data, {
     todayDate: "2026-07-25",
   });
   const rows = result.weekUpdates ?? [];
@@ -708,7 +728,7 @@ void test("filtered playoff rebuilds replay completed regular-season state", asy
   assert.ok(playoffWeek);
   playoffWeek.weekType = "PO";
 
-  const result = await runPowerRankingsFixture(seasonId, data, {
+  const result = await runLegacyPowerDiagnosticsFixture(seasonId, data, {
     todayDate: "2026-07-25",
     weekTypes: ["PO"],
   });
@@ -723,10 +743,10 @@ void test("filtered playoff rebuilds replay completed regular-season state", asy
 
 void test("unchanged inputs replay deterministically", async () => {
   const data = fixture(4, 4);
-  const first = await runPowerRankingsFixture(seasonId, data, {
+  const first = await runLegacyPowerDiagnosticsFixture(seasonId, data, {
     todayDate: "2026-07-25",
   });
-  const second = await runPowerRankingsFixture(seasonId, data, {
+  const second = await runLegacyPowerDiagnosticsFixture(seasonId, data, {
     todayDate: "2026-07-25",
   });
 

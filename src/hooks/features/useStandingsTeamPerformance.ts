@@ -4,8 +4,7 @@ import {
   useTeams,
   useTeamSeasonStats,
   useStandingsPowerHistory,
-  usePlayerStats,
-  usePlayersByIds,
+  useAwardPlayers,
 } from "../main";
 import {
   buildPowerRankings,
@@ -50,26 +49,12 @@ export function useStandingsTeamPerformance(season: Season, teamId: string) {
   const inProgress =
     areMidseasonStandingsViewsOpen(season, today) &&
     isSeasonAwardsInProgress(season);
-  const totals = usePlayerStats({
-    seasonId: season.id,
-    enabled: inProgress,
-    includeDaily: false,
-    includeWeekly: false,
-    includeSplits: false,
-  });
-  const ids = useMemo(
-    () =>
-      totals.totals
-        .filter((row) => Number(row.GP) > 0)
-        .map((row) => row.playerId),
-    [totals.totals],
-  );
-  const { data: players, isLoading: loadingPlayers } = usePlayersByIds(
-    ids,
-    inProgress,
-  );
-  const awardsLoading =
-    loadingTeams || loadingStats || totals.status.isLoading || loadingPlayers;
+  const {
+    players,
+    totals,
+    isLoading: loadingPlayers,
+  } = useAwardPlayers(inProgress ? season.id : undefined);
+  const awardsLoading = loadingTeams || loadingStats;
   const awards = useMemo(() => {
     if (!inProgress || awardsLoading) return [];
     return buildAwardRaces({
@@ -77,7 +62,7 @@ export function useStandingsTeamPerformance(season: Season, teamId: string) {
       teams,
       teamStats,
       players,
-      playerTotals: totals.totals,
+      playerTotals: totals,
       teamAwards: [],
       playerAwards: [],
     }).flatMap((race) => {
@@ -92,7 +77,7 @@ export function useStandingsTeamPerformance(season: Season, teamId: string) {
     teams,
     teamStats,
     players,
-    totals.totals,
+    totals,
     teamId,
     inProgress,
     awardsLoading,
@@ -101,7 +86,7 @@ export function useStandingsTeamPerformance(season: Season, teamId: string) {
     journey,
     chartLoading: loadingHistory || loadingTeams || loadingStats,
     awards,
-    awardsLoading,
+    awardsLoading: awardsLoading || (loadingPlayers && !awards.length),
     inProgress,
   };
 }

@@ -92,6 +92,7 @@ type PlayerWeekSource = TeamWeekSource & {
   Rating?: StatValue;
   averageRating?: number | null;
   ratingVersion?: string | null;
+  ratingAppearances?: number | null;
 };
 
 type PlayerSource = {
@@ -176,7 +177,12 @@ export function projectMatchupPlayerWeekRow(
   stats: PlayerWeekSource,
   player: PlayerSource | null,
 ) {
-  return projectPlayerWeekRating({
+  return projectPlayerWeekRating(playerStats(stats, player));
+}
+
+function playerStats(stats: PlayerWeekSource, player: PlayerSource | null) {
+  return {
+    ratingAppearances: stats.ratingAppearances,
     performanceRating: stats.performanceRating ?? null,
     performanceRatingVersion: stats.performanceRatingVersion ?? null,
     id: player?._id ?? stats._id,
@@ -219,7 +225,7 @@ export function projectMatchupPlayerWeekRow(
     Rating: stats.Rating ?? null,
     averageRating: stats.averageRating ?? null,
     ratingVersion: stats.ratingVersion ?? null,
-  });
+  };
 }
 
 /** Day identity and lineup are source-specific, including players since dropped. */
@@ -244,11 +250,7 @@ export function projectMatchupPlayerDayRow(
     );
   return projectGshlPerformanceRating(
     {
-      ...projectMatchupPlayerWeekRow(stats, player),
-      performanceRating: stats.performanceRating ?? null,
-      performanceRatingVersion: stats.performanceRatingVersion ?? null,
-      Rating: stats.Rating ?? null,
-      ratingVersion: stats.ratingVersion ?? null,
+      ...playerStats(stats, player),
       nhlPos: stats.nhlPos ?? player?.nhlPos ?? [],
       posGroup: stats.posGroup,
       date,

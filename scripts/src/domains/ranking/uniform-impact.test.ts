@@ -544,7 +544,7 @@ test("playoff totals keep the season schedule their position curves were fitted 
     ];
   };
   const season = await run("RS");
-  assert.equal(season[1]!.ratingVersion, "gshl-category-impact-v3-market-v1");
+  assert.equal(season[1]!.ratingVersion, "gshl-category-impact-v3-market-v3");
   for (const type of ["PO", "LT"]) assert.deepEqual(await run(type), season);
 });
 

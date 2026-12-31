@@ -191,6 +191,22 @@ export const buildTeamLineup = (
 ): (Player | null)[][][] => {
   if (!currentRoster) return [];
 
+  const forwards = currentRoster.filter(
+    (p) => p.lineupPos === RosterPosition.F,
+  );
+  if (forwards.length) {
+    const lineup = buildTeamLineup(
+      currentRoster.filter((p) => p.lineupPos !== RosterPosition.F),
+    );
+    const rows = lineup[0]!.filter((row) => row.some(Boolean));
+    for (let i = 0; i < forwards.length; i += 3) {
+      const chunk = forwards.slice(i, i + 3);
+      const pad = Array<null>(3 - chunk.length).fill(null);
+      rows.push([...pad, ...chunk, ...pad]);
+    }
+    lineup[0] = rows;
+    return lineup;
+  }
   const isUtilDefender = !currentRoster
     ?.find((obj) => obj.lineupPos === RosterPosition.Util)
     ?.nhlPos.includes("D");

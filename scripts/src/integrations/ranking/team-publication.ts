@@ -1,3 +1,5 @@
+import { draftProgress } from "../../../../src/lib/utils/domain/draft-merit";
+import { leagueDay } from "../../../../src/lib/utils/core/league-day";
 import { getLineupBuilder } from "../../domains/lineup/lineup-builder";
 import { replayLineupDecisions } from "../../domains/aggregation/replay-lineup-decisions";
 import {
@@ -26,6 +28,15 @@ export async function teamSourceDays(seasonId: string, weeks: string[]) {
     seasonId,
     weeks,
   );
+  return withArchivedTeamDays(seasonId, weeks, live);
+}
+
+/** Reuse the already paged live rows; only fill wholly archived weeks. */
+export async function withArchivedTeamDays(
+  seasonId: string,
+  weeks: string[],
+  live: Row[],
+) {
   const path = resolveArchiveDbPath();
   if (!existsSync(path)) return live;
   const { DatabaseSync } = await import("node:sqlite");
@@ -70,7 +81,7 @@ export async function lineupEvidence(season: Row, weeks: Row[], days: Row[]) {
   const groups = new Map<string, Row[]>(),
     decisions: TeamInputs["decisions"] = new Map();
   for (const r of days) {
-    if (!regular.has(String(r.weekId)) || Number(r.GP) !== 1) continue;
+    if (!regular.has(String(r.weekId))) continue;
     const key = r.gshlTeamId + "|" + impactDate(r.date);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(r);
@@ -109,8 +120,7 @@ export async function rateTeamSets(
     fixtures,
     splits,
     totals,
-    picks,
-    standings,
+    { picks, teamIds, standings },
     decisions,
   ] = await Promise.all([
     sets.teamDayStatLines?.length
@@ -121,7 +131,7 @@ export async function rateTeamSets(
       : full
         ? read("TeamWeekStatLine")
         : [],
-    full ? read("Matchup") : [],
+    seasons.some((r) => r.seasonType === "PO") ? read("Matchup") : [],
     full
       ? sets.playerSplitStatLines?.length
         ? sets.playerSplitStatLines
@@ -132,8 +142,9 @@ export async function rateTeamSets(
         ? sets.playerTotalStatLines
         : read("PlayerTotalStatLine")
       : [],
-    full ? store.fetchSeasonDraftPicks<Row>(id) : [],
-    full ? read("TeamSeasonStatLine") : [],
+    full
+      ? store.readTeamDraftInputs<Row>(id, season.draftStartAt)
+      : { teamIds: [], picks: [], standings: [] },
     lineupEvidence(season, weeks, days),
   ]);
   const needed = new Set(
@@ -164,13 +175,29 @@ export async function rateTeamSets(
       w.meanGamesPerNhlTeam,
     ]),
   );
+  // Freeze the first published opening roster signal for the entire cohort.
+  const frozen = standings.flatMap((r) =>
+    typeof r.awardOpeningRoster === "number"
+      ? [
+          {
+            teamId: String(r.gshlTeamId),
+            rosterScore: r.awardOpeningRoster,
+            ownerScore: 0,
+          },
+        ]
+      : [],
+  );
   const projections =
-    full && Number(season.year) > 2027
+    full &&
+    Number(season.year) > 2027 &&
+    !teamIds.every((id) => frozen.some((r) => r.teamId === id))
       ? await (
           await import("../../domains/power/power-engine")
         ).openingProjections(id)
-      : [];
+      : frozen;
+  const today = leagueDay();
   rateTeamPeriods({
+    today,
     year: Number(season.year),
     cats: season.categories as string[],
     weeks,
@@ -182,7 +209,14 @@ export async function rateTeamSets(
     splits,
     totals,
     picks,
+    draftProgress: draftProgress(
+      weeks,
+      seasons.filter((r) => r.seasonType === "RS"),
+      today,
+      season.endDate,
+    ),
     standings,
+    teamIds,
     decisions,
     exposure,
     projections,

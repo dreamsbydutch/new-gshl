@@ -14,6 +14,7 @@ import {
   LEGACY_IMPACT_VERSION,
   MARKET_APPEARANCE_VERSION,
   MARKET_RATING_VERSION,
+  PLAYER_SEASON_MARKET_VERSION,
   marketVersion,
   PLAYER_DAY_GRADE_VERSION,
   PLAYER_PERIOD_GRADE_VERSION,
@@ -90,6 +91,11 @@ void test("writes accept a registered version only for its own periods", () => {
     for (const version of [LEGACY_IMPACT_VERSION, MARKET_RATING_VERSION])
       assert.deepEqual(accepted(field, version), [...RATING_PERIODS]);
     assert.deepEqual(accepted(field, PLAYOFF_RATING_VERSION), seasons);
+    assert.deepEqual(accepted(field, PLAYER_SEASON_MARKET_VERSION), [
+      ...seasons,
+      "playerCareerSplitStatLines",
+      "playerCareerTotalStatLines",
+    ]);
     assert.deepEqual(accepted(field, MARKET_APPEARANCE_VERSION), [
       "playerDayStatLines",
       "playerWeekStatLines",
@@ -106,6 +112,8 @@ void test("writes accept a registered version only for its own periods", () => {
   // Stored days stay readable and writable until they are graded again.
   for (const grade of [
     PLAYER_DAY_GRADE_VERSION,
+    "gshl-day-v3-retro",
+    "gshl-day-v2",
     "gshl-day-v1",
     "gshl-day-v1-retro",
   ]) {

@@ -91,19 +91,13 @@ async function main() {
         "TeamSeasonStatLine",
         String(season.id),
       )
-    ).filter(
-      (r) =>
-        r.seasonType === "RS" &&
-        Number(r.calderRating) > 0 &&
-        Number(r.calderRk) > 0,
-    );
-    if (!stats.length) {
+    ).filter((r) => r.seasonType === "RS");
+    if (!stats.some((r) => Number(r.calderRk) > 0)) {
       skipped.push({ year: season.year, reason: "No rated Calder rankings" });
       continue;
     }
-    const ranks = stats.map((r) => Number(r.calderRk)).sort((a, b) => a - b);
-    if (ranks.some((rank, index) => rank !== index + 1))
-      throw new Error(`Invalid Calder rank sequence in ${String(season.year)}`);
+    if (stats.some((r) => r.calderRk != null && !(Number(r.calderRating) > 0)))
+      throw new Error(`Missing Calder score in ${String(season.year)}`);
     if (stats.some((r) => !ownerByTeam.get(r.gshlTeamId)))
       throw new Error(`Unresolved team owner in ${String(season.year)}`);
     const existing = awards.filter(
@@ -116,7 +110,9 @@ async function main() {
     const result = calculateTeamAwards({
       seasonId: String(season.id),
       teamSeasonRows: stats,
-      teams: teams.map((t) => ({ ...t, _id: t.id })),
+      teams: teams
+        .filter((t) => t.seasonId === season.id)
+        .map((t) => ({ ...t, _id: t.id })),
       franchises: franchises.map((f) => ({ ...f, _id: f.id })),
       conferences: [],
       matchups: [],

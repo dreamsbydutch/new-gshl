@@ -1,3 +1,4 @@
+import { goalieMinimum } from "../../../../src/lib/utils/domain/award-rankings";
 /**
  * Usage:
  *   npm run standings:backfill [-- --season-id 11] [--apply]
@@ -183,8 +184,6 @@ const MATCHUP_CATEGORY_RULES = [
 type MatchupCategoryRule = (typeof MATCHUP_CATEGORY_RULES)[number];
 
 const GOALIE_CATEGORY_SET = new Set<string>(["W", "GAA", "SV", "SVP", "SO"]);
-const GOALIE_START_MINIMUM = 2;
-const SINGLE_GOALIE_START_SEASON_IDS = new Set<string>(["1"]);
 const MATCHUP_RULE_BY_FIELD = new Map<string, MatchupCategoryRule>(
   MATCHUP_CATEGORY_RULES.map((rule) => [rule.field, rule] as const),
 );
@@ -613,12 +612,6 @@ function buildGoalieStartsByTeamWeek(playerWeeks: PlayerWeekRecord[]) {
   return map;
 }
 
-function getGoalieStartMinimumForSeasonId(seasonId: string): number {
-  return SINGLE_GOALIE_START_SEASON_IDS.has(seasonId)
-    ? 1
-    : GOALIE_START_MINIMUM;
-}
-
 export function hasQualifiedGoalieStats(teamWeek: TeamWeekRecord): boolean {
   // Raw workload is retained even when a week forfeits goalie categories.
   return (
@@ -858,7 +851,7 @@ export function sortEntriesWithTiebreakers(
 }
 
 function computeMatchupScore(
-  seasonId: string,
+  goalieStartMinimum: number,
   homeWeek: TeamWeekRecord,
   awayWeek: TeamWeekRecord,
   homeGoalieStarts: number | null,
@@ -867,7 +860,7 @@ function computeMatchupScore(
 ) {
   let homeScore = 0;
   let awayScore = 0;
-  const goalieStartMinimum = getGoalieStartMinimumForSeasonId(seasonId);
+
   const homeHasGoalies =
     homeGoalieStarts !== null
       ? homeGoalieStarts >= goalieStartMinimum
@@ -1087,7 +1080,7 @@ export async function rebuildSeasonStandingsForSeasonId(
     if (!homeWeek || !awayWeek) continue;
 
     const scores = computeMatchupScore(
-      seasonId,
+      goalieMinimum(season?.year, season?.legacyId ?? seasonId),
       homeWeek,
       awayWeek,
       goalieStartsMap.has(`${homeTeamId}|${weekId}`)

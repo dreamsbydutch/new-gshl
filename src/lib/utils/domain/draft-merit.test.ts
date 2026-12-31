@@ -1,7 +1,20 @@
+import type {
+  DraftClassReview,
+  DraftPublishedGrade,
+} from "../../types/draft-history";
+import { draftHighlights } from "../features/draft-history";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
   draftMerit,
+  draftProgress,
+  draftAlternatives,
+  teamDraftGrades,
+  calderScore,
+  draftPublication,
+  individualPickGrades,
+  draftSnapshot,
+  readDraftSnapshot,
   publishedPickRatings,
   scoreDraftPicks,
   slotExpectations,
@@ -71,5 +84,280 @@ void test("pick scores use the full regular season pool before filtering the own
       2,
     ),
     scores,
+  );
+});
+
+void test("individual grades preserve the published award and keep outcomes out of expectations", () => {
+  const picks = [1, 2, 3].map((pick, i) => ({
+    pick,
+    playerId: String(i),
+    pickId: "p" + i,
+    teamId: "t",
+    merit: 50,
+    total: 10,
+    retained: 0,
+  }));
+  const forecasts = new Map([
+    ["0", { rank: 3, impact: 5 }],
+    ["1", { rank: 2, impact: 15 }],
+    ["2", { rank: 1, impact: 50 }],
+  ]);
+  const grades = individualPickGrades(picks, 2027, forecasts);
+  const best = grades.get("p2")!;
+  assert.ok(best.day! > 80);
+  assert.equal(best.production, 50);
+  assert.equal(best.retention, 50);
+  assert.ok(
+    Math.abs(best.score - (0.2 * best.day! + 0.4 * best.surplus + 20)) < 1e-8,
+  );
+  const history = individualPickGrades(picks, 2027).get("p2")!;
+  assert.equal(history.day, null);
+  assert.equal(history.score, (0.4 * history.surplus + 20) / 0.8);
+  assert.equal(individualPickGrades(picks, 2015).size, 0);
+  const changed = individualPickGrades(
+    picks.map((p) => ({ ...p, total: p.pick === 3 ? -300 : 1 })),
+    2027,
+    forecasts,
+  );
+  assert.equal(changed.get("p2")!.expected, best.expected);
+  assert.equal(changed.get("p2")!.day, best.day);
+  const snapshot = draftSnapshot(
+    picks.map((p) => ({ ...p, grade: grades.get(p.pickId) })),
+    "t",
+  );
+  const details = new Map<string, { score: number; day: number | null }>();
+  const rows = picks.map((p) => ({ ...p, id: p.pickId, gshlTeamId: "t" }));
+  assert.equal(readDraftSnapshot(snapshot, rows, "t", 49, details), undefined);
+  assert.equal(details.size, 0);
+  assert.equal(
+    readDraftSnapshot(snapshot, rows, "t", 50, details)?.get("p2"),
+    50,
+  );
+  assert.equal(details.get("p2")!.score, Number(best.score.toFixed(3)));
+});
+
+void test("Calder balances capital, production and repeated hits without changing pick credit", () => {
+  const picks = ["a", "b", "b", "c"].map((teamId, i) => ({
+    teamId,
+    pickId: "p" + i,
+    playerId: "x" + i,
+    pick: i + 1,
+    merit: 50,
+    total: [90, 45, 45, 0][i]!,
+    retained: 0,
+    grade: {
+      expected: [85, 25, 25, 5][i]!,
+      variance: 100,
+      day: null,
+      score: 50,
+      surplus: 50,
+      production: 50,
+      retention: 50,
+    },
+  }));
+  const scores = teamDraftGrades(picks);
+  const a = scores.get("a")!.components!,
+    b = scores.get("b")!.components!;
+  assert.equal(a.production, b.production);
+  assert.ok(a.efficiency < b.efficiency && a.depth < b.depth);
+  assert.equal(a.decisions, null);
+  assert.equal(
+    calderScore({ efficiency: 100, production: 0, depth: 0, decisions: null }),
+    50,
+  );
+  assert.equal(
+    calderScore({ efficiency: 100, production: 0, depth: 0, decisions: 25 }),
+    45,
+  );
+  assert.deepEqual(scores, teamDraftGrades([...picks].reverse()));
+  const rows = ["a", "b", "c", "d"].map((gshlTeamId) => ({
+    gshlTeamId,
+    teamGrade: 50,
+    calderRating: 50,
+    GMOYRating: 60,
+  }));
+  const published = draftPublication(rows, picks);
+  assert.equal(published[3]?.calderRating, null);
+  assert.equal(published[3]?.calderRk, null);
+  assert.equal(published[3]?.GMOYRating, 60);
+  const winner = published[1]!;
+  assert.equal(winner.calderRk, 1);
+  assert.equal(winner.GMOYRating, 60 + 0.17 * (winner.calderRating! - 50));
+  const owned = picks.map((p) => ({
+    ...p,
+    id: p.pickId,
+    gshlTeamId: p.teamId,
+  }));
+  const review = {};
+  assert.equal(
+    readDraftSnapshot(
+      winner.draftMeritSnapshot,
+      owned,
+      "b",
+      winner.calderRating,
+      undefined,
+      review,
+    )?.get("p1"),
+    50,
+  );
+  assert.deepEqual(review, {
+    calderBreakdown: b,
+    classReview: { capital: 50, capitalRating: 50, day: null },
+  });
+  assert.equal(
+    readDraftSnapshot(winner.draftMeritSnapshot, owned, "b", 50),
+    undefined,
+  );
+  const frozen = teamDraftGrades(
+    picks.map((p) => ({
+      ...p,
+      grade: { ...p.grade, day: p.teamId === "b" ? 90 : 10 },
+    })),
+  );
+  assert.ok(frozen.get("b")!.components!.decisions! > 50);
+  assert.ok(frozen.get("a")!.components!.decisions! < 50);
+});
+
+void test("draft decisions compare remaining alternatives at the selected position", () => {
+  const board = new Map([
+    ["a", { rank: 1, position: "D", impact: 60 }],
+    ["b", { rank: 2, position: "D", impact: 50 }],
+    ["c", { rank: 3, position: "D", impact: 35 }],
+    ["g", { rank: 4, position: "G", impact: 80 }],
+  ]);
+  const selected = draftAlternatives(board, [
+    { pick: 2, playerId: "a" },
+    { pick: 1, playerId: "b" },
+  ]);
+  assert.equal(selected.get("b")?.alternativeGap, -10);
+  assert.equal(selected.get("a")?.alternativeGap, 25);
+  assert.equal(selected.size, 2);
+});
+
+void test("regular-season exposure follows the slowest published team and ignores playoffs", () => {
+  const weeks = [
+    {
+      weekType: "RS",
+      startDate: "2026-01-01",
+      endDate: "2026-01-10",
+      gameDays: 10,
+    },
+    {
+      weekType: "RS",
+      startDate: "2026-01-11",
+      endDate: "2026-01-20",
+      gameDays: 10,
+    },
+    {
+      weekType: "PO",
+      startDate: "2026-01-21",
+      endDate: "2026-01-30",
+      gameDays: 10,
+    },
+  ];
+  const progress = (today: string, days: number) =>
+    draftProgress(weeks, [{ days }, { days: 20 }], today, "2026-01-30");
+  assert.equal(progress("2026-01-01", 20), 0);
+  assert.equal(progress("2026-01-06", 20), 0.25);
+  assert.equal(progress("2026-01-11", 2), 0.1);
+  assert.equal(progress("2026-01-16", 10), 0.5);
+  assert.equal(progress("2026-01-20", 20), 0.95);
+  assert.equal(progress("2026-01-21", 2), 0.1);
+  assert.equal(progress("2026-01-21", 20), 1);
+  assert.equal(draftProgress([], [], "2026-01-01", "2026-01-30"), 0);
+  assert.equal(draftProgress([], [], "2026-02-01", "2026-01-30"), 1);
+});
+
+void test("early drafts keep capital and day grades, then phase in Calder and GM until final publication", () => {
+  const teams = ["a", "b"].map((gshlTeamId) => ({
+    gshlTeamId,
+    teamGrade: 70,
+    GMOYRating: 60,
+    calderRating: 50,
+  }));
+  const picks = teams.map(({ gshlTeamId }, i) => ({
+    id: gshlTeamId,
+    gshlTeamId,
+    playerId: gshlTeamId,
+    pick: i + 1,
+    frozenDraft: { rank: 2 - i, impact: 60 - i * 50 },
+  }));
+  function publish(progress: number, scale = progress) {
+    const totals = teams.map(({ gshlTeamId }, i) => ({
+      seasonType: "RS",
+      playerId: gshlTeamId,
+      Rating: (i ? 0 : 100) * scale,
+    }));
+    const scores = scoreDraftPicks(
+      picks,
+      totals,
+      [],
+      new Map(),
+      2,
+      2026,
+      progress,
+    );
+    const row = draftPublication(teams, scores)[0]!;
+    const individual = new Map<string, DraftPublishedGrade>();
+    const review: { classReview?: DraftClassReview } = {};
+    const legacy = readDraftSnapshot(
+      row.draftMeritSnapshot,
+      picks,
+      "a",
+      row.calderRating,
+      individual,
+      review,
+    );
+    assert.ok(legacy);
+    return {
+      row,
+      grade: individual.get("a")!,
+      review: review.classReview!,
+      legacy,
+    };
+  }
+  const early = publish(0.1),
+    mid = publish(0.5),
+    final = publish(1);
+  for (const stage of [early, publish(0.249), publish(0.8, 0), publish(1, 0)]) {
+    assert.equal(stage.row.calderRating, null);
+    assert.equal(stage.row.calderRk, null);
+    assert.equal(stage.row.GMOYRating, 60);
+    assert.equal(stage.grade.score, undefined);
+    assert.equal(stage.grade.insight, undefined);
+    assert.equal(stage.legacy.size, 0);
+    assert.equal(stage.review.day, final.review.day);
+    assert.equal(stage.grade.day, final.grade.day);
+  }
+  assert.ok(publish(0.25).row.calderRating != null);
+  assert.equal(mid.review.progress, 0.5);
+  assert.equal(mid.review.capital, final.review.capital);
+  assert.equal(mid.review.capitalRating, final.review.capitalRating);
+  assert.equal(mid.grade.insight?.forecastDelta, 20);
+  assert.ok(
+    Math.abs(mid.grade.insight.expected * 2 - final.grade.insight!.expected) <
+      0.002,
+  );
+  assert.equal(mid.grade.score, 50 + (final.grade.score! - 50) / 2);
+  assert.equal(mid.row.calderRating, 50 + (final.row.calderRating! - 50) / 2);
+  assert.equal(mid.row.GMOYRating, 60 + 0.17 * (mid.row.calderRating - 50));
+  assert.equal(final.review.progress, undefined);
+  assert.equal(mid.grade.insight?.provisional, true);
+  assert.equal(final.grade.insight?.provisional, undefined);
+  const highlights = (grade: DraftPublishedGrade) =>
+    draftHighlights([
+      { name: "a", insight: grade.insight } as Parameters<
+        typeof draftHighlights
+      >[0][number],
+    ]);
+  assert.equal(highlights(mid.grade).steal, null);
+  assert.ok(highlights(final.grade).steal);
+  assert.equal(
+    readDraftSnapshot(early.row.draftMeritSnapshot, picks, "a", 50),
+    undefined,
+  );
+  assert.equal(
+    readDraftSnapshot(mid.row.draftMeritSnapshot, picks, "a", null),
+    undefined,
   );
 });

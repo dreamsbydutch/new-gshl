@@ -1,4 +1,4 @@
-import { ratingOutputFields } from "./rating-output-fields";
+import { ratingOutputFields, changedDayRatings } from "./rating-output-fields";
 import * as dataStore from "@gshl-lib/data/convex-store";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
 import {
@@ -510,6 +510,9 @@ async function executeScopedPlayerRatingBackfill(
     options.seasonId,
     options.weekIds,
   );
+  const originals = new Map(
+    rows.map((row) => [String(row._id ?? row.id), { ...row }]),
+  );
   await rankRowsWithRankingEngine(rows, {
     dataModelName: modelName,
     outputField: "Rating",
@@ -521,12 +524,24 @@ async function executeScopedPlayerRatingBackfill(
       teamIdSet.size === 0 || teamIdSet.has(toTrimmedString(row.gshlTeamId)),
   );
   let updatedRows = 0;
-  if (options.apply) {
+  if (options.apply && modelName === "PlayerDayStatLine") {
+    const changes = changedDayRatings(originals, targetRows);
+    if (changes.length)
+      await dataStore.patchPlayerDays(options.seasonId, changes);
+    updatedRows = changes.length;
+  } else if (options.apply) {
     for (const row of targetRows) {
       const id = toTrimmedString(row.id);
       if (!id) throw new Error("[ratings:backfill] Missing Convex row id.");
+      const fields = ratingOutputFields(row);
+      if (
+        Object.keys(fields).every((key) =>
+          Object.is(originals.get(id)?.[key], fields[key]),
+        )
+      )
+        continue;
       await updateById<DatabaseRecord>(modelName, id, {
-        ...ratingOutputFields(row),
+        ...fields,
         updatedAt: new Date(),
       });
       updatedRows += 1;
@@ -568,7 +583,9 @@ export async function executePlayerRatingModelBackfill(
     modelName,
   );
 
-  const targetRecords = prepared.targetRows.map((entry) => entry.record);
+  const targetRecords = prepared.targetRows.map((entry) =>
+    modelName === "PlayerDayStatLine" ? { ...entry.record } : entry.record,
+  );
   if (modelName === "PlayerDayStatLine") {
     applyPlayerDayDerivedColumns(
       targetRecords,
@@ -587,33 +604,44 @@ export async function executePlayerRatingModelBackfill(
     mutate: true,
   });
 
-  for (const row of targetRecords) {
-    const normalizedRating =
-      row[prepared.outputField] === "" ||
-      row[prepared.outputField] === null ||
-      row[prepared.outputField] === undefined
-        ? 0
-        : row[prepared.outputField];
-    row[prepared.outputField] = normalizedRating;
-    if (prepared.outputField !== "Rating") {
-      row.Rating = normalizedRating;
-    }
+  if (modelName === "PlayerDayStatLine") {
+    const originals = new Map(
+      prepared.targetRows.map(({ record }) => [
+        String(record._id ?? record.id),
+        record,
+      ]),
+    );
+    const changes = changedDayRatings(originals, targetRecords);
+    if (options.apply && changes.length)
+      await dataStore.patchPlayerDays(options.seasonId, changes);
+    return {
+      modelName,
+      dataModelName: prepared.dataModelName,
+      outputField: prepared.outputField,
+      matchedRows: targetRecords.length,
+      updatedRows: options.apply ? changes.length : 0,
+      dryRun: !options.apply,
+    };
   }
 
-  // Only the reviewed keeper publication may set overall and base salary.
-  // Omit even existing values so a concurrent publication cannot be undone.
-  if (modelName === "PlayerNHLStatLine")
-    for (const row of targetRecords) {
-      delete row.salary;
-      delete row.overallRating;
-    }
+  // NHL null means ungraded. Only send the season grade and its composite key,
+  // so a concurrent keeper or native stat update cannot be overwritten.
+  const writeRows =
+    modelName === "PlayerNHLStatLine"
+      ? targetRecords.map(({ seasonId, playerId, seasonRating, legacyId }) => ({
+          seasonId,
+          playerId,
+          seasonRating,
+          legacyId,
+        }))
+      : targetRecords;
 
   if (options.apply && prepared.targetRows.length > 0) {
     try {
       const result = await dataStore.upsertByCompositeKey(
         modelName as CompositeKeyModelName,
         getCompositeKeyColumnsForModel(modelName as CompositeKeyModelName),
-        targetRecords,
+        writeRows,
         {
           merge: true,
           idColumn: "id",

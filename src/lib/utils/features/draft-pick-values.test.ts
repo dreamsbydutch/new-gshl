@@ -4,6 +4,8 @@ import type { Contract } from "@gshl-types";
 import {
   buildPickValues,
   draftAvailability,
+  draftClassStrength,
+  eliteDraftReturns,
   forecastSigningSlots,
   playingPoints,
   signingTerms,
@@ -123,7 +125,7 @@ void test("an expiring second contract enters the pool at full weight and an eli
   assert.ok(weight("RFA") > 0 && weight("RFA") < 1);
 });
 
-void test("2027 elite returns outweigh stale signing reservations and have a five-percent chance to repeat", () => {
+void test("elite returns outweigh stale signing reservations and have a five-percent chance to repeat", () => {
   const players = Array.from({ length: 8 }, (_, i) => ({
     id: String(i),
     overallRating: 90 - i,
@@ -138,6 +140,17 @@ void test("2027 elite returns outweigh stale signing reservations and have a fiv
         startDate: "2024-09-01",
         expiryDate: "2027-04-19",
       }) as Contract,
+  );
+  const future = contracts.map((c) => ({ ...c, expiryDate: "2030-04-19" }));
+  const deep = players.map((p) => ({ ...p, overallRating: 89 }));
+  assert.equal(eliteDraftReturns("2030-10-07", deep, future).size, 8);
+  assert.equal(
+    eliteDraftReturns(
+      "2030-10-07",
+      players.map((p) => ({ ...p, overallRating: 60 })),
+      future,
+    ).size,
+    0,
   );
   const stale = { round: "15", pick: "", isSigning: true, playerId: "0" };
   assert.equal(
@@ -304,4 +317,53 @@ void test("the exceptional opening premium requires a positive gap over the best
     row("4").favorite!.probability,
   );
   assert.equal(row("1").eliteSelectionProbability, undefined);
+});
+
+void test("zero probability candidates cannot shift other players' simulated prices", () => {
+  const players = Array.from({ length: 21 }, (_, i) => ({
+    id: "p" + i,
+    age: 25,
+    overallRating: 96 - i,
+  }));
+  const picks = Array.from({ length: 10 }, (_, i) => ({
+    pick: String(i + 1),
+    round: "1",
+    isSigning: false,
+  }));
+  const odds = new Map([["p0", 0]]);
+  assert.deepEqual(
+    buildPickValues(picks, players, players, odds),
+    buildPickValues(picks, players.slice(1), players, odds),
+  );
+});
+
+void test("open depth drives outcomes while class strength responds to the available pool", () => {
+  const picks = Array.from({ length: 20 }, (_, i) => ({
+    pick: String(i + 1),
+    round: "1",
+    isSigning: i === 2,
+  }));
+  const pool = Array.from({ length: 25 }, (_, i) => ({
+    id: String(i),
+    overallRating: 90 - i,
+    age: 25,
+  }));
+  const history = buildPickValues(picks, [], []);
+  assert.equal(draftClassStrength(history), null);
+  assert.equal(history[0]!.keeperProbability, undefined);
+  assert.equal(history.length, 19);
+  assert.equal(history[0]!.expectedImpact.toFixed(1), "73.6");
+  assert.equal(history[0]!.eliteImpactRate.toFixed(2), "0.46");
+  const chart = buildPickValues(picks, pool, pool);
+  assert.ok(draftClassStrength(chart)!.index > 100);
+  assert.ok(draftClassStrength(chart)!.drop > 0);
+  for (const [i, r] of chart.entries()) {
+    assert.equal(r.expectedImpact, history[i]!.expectedImpact);
+    assert.ok(!i || r.expectedImpact < chart[i - 1]!.expectedImpact);
+    assert.ok(
+      r.impactLow <= r.impactHigh &&
+        r.keeperProbability! >= 0 &&
+        r.keeperProbability! <= 1,
+    );
+  }
 });

@@ -2,6 +2,7 @@
 
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
+import { useState } from "react";
 import {
   CartesianGrid,
   Legend,
@@ -437,7 +438,18 @@ function DraftStatusHero({
 }
 
 export function DraftHubBoard() {
-  const board = useDraftHubBoard();
+  const [showValues, setShowValues] = useState(false);
+  const board = useDraftHubBoard(showValues);
+  const recap = Array.from(
+    new Map(
+      (board.state?.picks ?? []).flatMap(({ team }) =>
+        team?.capitalRating != null ? [[team.id, team] as const] : [],
+      ),
+    ).values(),
+  ).sort(
+    (a, b) =>
+      (b.draftDay ?? -1) - (a.draftDay ?? -1) || a.name.localeCompare(b.name),
+  );
   if (board.isLoading) return <DraftHubBoardSkeleton />;
   if (!board.season || !board.state) {
     return (
@@ -497,7 +509,41 @@ export function DraftHubBoard() {
         onUndoLastPick={() => void board.undoLastPick()}
       />
 
-      <details className="rounded-lg border bg-white p-3">
+      {recap.length > 0 && (
+        <section className="rounded-lg border bg-white p-3">
+          <h2 className="font-semibold">Draft-day grades</h2>
+          <p className="my-2 text-xs text-slate-600">
+            Capital ranks each team&apos;s picks by expected production. Grades
+            compare selections with the frozen pre-draft board.
+          </p>
+          <table className="w-full text-right text-sm tabular-nums">
+            <thead>
+              <tr>
+                <th scope="col" className="text-left">
+                  Team
+                </th>
+                <th scope="col">Capital</th>
+                <th scope="col">Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recap.map((team) => (
+                <tr key={team.id} className="border-t">
+                  <th scope="row" className="py-1 text-left font-medium">
+                    {team.name}
+                  </th>
+                  <td>{team.capitalRating}</td>
+                  <td>{team.draftDay ?? "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      <details
+        onToggle={(event) => setShowValues(event.currentTarget.open)}
+        className="rounded-lg border bg-white p-3"
+      >
         <summary className="cursor-pointer font-semibold">
           Draft pick values · {board.state.season.name}
         </summary>
@@ -513,6 +559,19 @@ export function DraftHubBoard() {
                 ? "The projected class adjusts the historical range using its strongest and deepest rated groups. Possible signings reduce expected availability. Selection odds follow the talent gaps among available players."
                 : "Showing historical points only. The eligible class needs a rated player beyond the final selection to adjust the range."}
             </p>
+            {board.classStrength && (
+              <p className="mb-2 text-sm">
+                <strong>Class strength {board.classStrength.index}</strong> (100
+                = historical points for the same number of picks).
+                {board.classStrength.after && (
+                  <>
+                    {" "}
+                    Largest remaining drop of {board.classStrength.drop} points
+                    after pick {board.classStrength.after}.
+                  </>
+                )}
+              </p>
+            )}
             <figure>
               <figcaption className="text-sm">
                 Estimated pick value and the historical trend adjusted for class
@@ -557,6 +616,11 @@ export function DraftHubBoard() {
                 </ResponsiveContainer>
               </div>
             </figure>
+            <p className="my-2 text-xs text-muted-foreground">
+              Impact estimates regular-season production. The range and top 10%
+              rate use historical results at similar draft depth. Keeper odds
+              estimate a later signing by the drafting team.
+            </p>
             <div className="max-h-80 overflow-auto">
               <table className="w-full text-right text-sm tabular-nums">
                 <caption className="sr-only">
@@ -568,6 +632,10 @@ export function DraftHubBoard() {
                     <th>Overall pick</th>
                     <th>Most likely selection</th>
                     <th>Points</th>
+                    <th>Impact</th>
+                    <th>10th–90th percentile</th>
+                    <th>Top 10%</th>
+                    <th>Keeper odds</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -590,6 +658,17 @@ export function DraftHubBoard() {
                         )}
                       </td>
                       <td>{row.points}</td>
+                      <td>{row.expectedImpact.toFixed(1)}</td>
+                      <td>
+                        {row.impactLow.toFixed(1)} to{" "}
+                        {row.impactHigh.toFixed(1)}
+                      </td>
+                      <td>{Math.round(row.eliteImpactRate * 100)}%</td>
+                      <td>
+                        {row.keeperProbability == null
+                          ? "—"
+                          : Math.round(row.keeperProbability * 100) + "%"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

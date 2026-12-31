@@ -1,8 +1,9 @@
 import { z } from "zod";
 import type { InjuryReport, PlayerInjury } from "@gshl-lib/types/injuries";
 import { getPlayerNhlAbbreviations } from "../domain/player";
+import { playerNameKey } from "../domain/player-name";
 
-export const INJURY_REFRESH_MS = 30 * 60 * 1000;
+export const INJURY_REFRESH_MS = 5 * 60 * 1000;
 
 export function isInjuredReserveDesignation(designation: string): boolean {
   return designation === "IR" || designation === "LTIR";
@@ -72,14 +73,6 @@ export function parseEspnInjuries(
   return { fetchedAt, sourceUpdatedAt: report.timestamp, injuries };
 }
 
-function normalizedName(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
-}
-
 export function findPlayerInjury(
   injuries: readonly PlayerInjury[],
   name: string,
@@ -90,7 +83,7 @@ export function findPlayerInjury(
   if (abbreviations.length !== 1) return null;
   const matches = injuries.filter(
     (injury) =>
-      normalizedName(injury.name) === normalizedName(name) &&
+      playerNameKey(injury.name) === playerNameKey(name) &&
       injury.team === abbreviations[0],
   );
   return matches.length === 1 ? matches[0]! : null;

@@ -1,3 +1,13 @@
+import { lineupPositions } from "../../../src/lib/utils/domain/lineup";
+import {
+  rosterSlots,
+  goalieMinimum,
+  qualification,
+  lineup,
+  list,
+} from "./power-lineup";
+import type { ProjectedPlayer } from "../../../src/lib/types/team-power";
+export type { ProjectedPlayer } from "../../../src/lib/types/team-power";
 /** Pure, season-scoped projections shared by the browser facade and power replay. */
 import { projectOwners, type OwnerProjectionInput } from "./owner-projection";
 
@@ -17,20 +27,6 @@ const DEFAULT_CATEGORIES = [
   "GAA",
   "SVP",
 ];
-const DEFAULT_SLOTS = [
-  "C",
-  "C",
-  "LW",
-  "LW",
-  "RW",
-  "RW",
-  "D",
-  "D",
-  "D",
-  "UTIL",
-  "G",
-];
-
 export const PRESEASON_CONFIG = {
   ownerWeight: 0.5,
   recency: [1, 0.6, 0.3],
@@ -87,20 +83,6 @@ function number(value: unknown, fallback = 0): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 }
-function list(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String);
-  if (typeof value !== "string") return [];
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (Array.isArray(parsed)) return parsed.map(String);
-  } catch {
-    /* Operator records may use CSV. */
-  }
-  return value
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
 export function seasonCategories(season: Row): string[] {
   const aliases: Record<string, string> = {
     "+/-": "PM",
@@ -120,7 +102,7 @@ export function seasonCategories(season: Row): string[] {
   return [...new Set(fields)];
 }
 function positions(row: Row): string[] {
-  const explicit = list(row.nhlPos).map((pos) => pos.toUpperCase());
+  const explicit = lineupPositions(row.nhlPos);
   if (explicit.length) return explicit;
   return row.posGroup === "G"
     ? ["G"]
@@ -145,14 +127,6 @@ export function standardized(values: number[]): number[] {
   );
 }
 
-export type ProjectedPlayer = {
-  playerId: string;
-  positions: string[];
-  goalie: boolean;
-  availability: number;
-  rates: Record<string, number>;
-  historySeasons: number;
-};
 export type PreseasonTeamProjection = {
   teamId: string;
   rank: number;
@@ -279,49 +253,12 @@ export function projectPreseasonPlayers(
   return result;
 }
 
-function eligible(player: ProjectedPlayer, slot: string): boolean {
-  return slot === "UTIL"
-    ? !player.goalie
-    : slot === "F"
-      ? !player.goalie && !player.positions.includes("D")
-      : player.positions.includes(slot);
-}
-
-/** Highest-value feasible lineup. Augmenting paths preserve multi-position flexibility. */
-function lineup(
-  players: ProjectedPlayer[],
-  slots: string[],
-): ProjectedPlayer[] {
-  const assigned = new Map<number, ProjectedPlayer>();
-  function place(player: ProjectedPlayer, seen: Set<number>): boolean {
-    for (let index = 0; index < slots.length; index++) {
-      if (seen.has(index) || !eligible(player, slots[index]!)) continue;
-      seen.add(index);
-      const occupant = assigned.get(index);
-      if (!occupant || place(occupant, seen)) {
-        assigned.set(index, player);
-        return true;
-      }
-    }
-    return false;
-  }
-  for (const player of players) place(player, new Set());
-  return [...assigned.values()];
-}
-
 export function buildPreseasonProjections(
   input: PreseasonInput,
   options: PreseasonProjectionOptions = {},
 ): PreseasonTeamProjection[] {
   const categories = seasonCategories(input.season);
-  const configuredSlots = list(input.season.rosterSpots).map((slot) =>
-    slot.toUpperCase(),
-  );
-  const slots = configuredSlots.length
-    ? configuredSlots.filter((slot) =>
-        ["C", "LW", "RW", "D", "F", "UTIL", "G"].includes(slot),
-      )
-    : DEFAULT_SLOTS;
+  const slots = rosterSlots(input.season);
   const projections = projectPreseasonPlayers(input, options);
   const players = [...projections.values()];
   const value = new Map(players.map((player) => [player.playerId, 0]));
@@ -365,7 +302,7 @@ export function buildPreseasonProjections(
       return seed / 4294967296;
     };
     for (let sample = 0; sample < PRESEASON_CONFIG.lineupSamples; sample++) {
-      // Adding a bench player does not change every other player's schedule draw.
+      // Keep the historical sample sequence for reproducible opening projections.
       seed = (20260924 ^ Math.imul(sample + 1, 2654435761)) >>> 0;
       const available = roster.filter(
         (player) =>
@@ -386,26 +323,10 @@ export function buildPreseasonProjections(
     }
     stats.GAA = (stats.TOI ?? 0) > 0 ? (60 * (stats.GA ?? 0)) / stats.TOI! : 5;
     stats.SVP = (stats.SA ?? 0) > 0 ? (stats.SV ?? 0) / stats.SA! : 0.8;
-    let weeklyCounts = [1];
-    for (let day = 0; day < 7; day++) {
-      const next = Array.from(
-        { length: weeklyCounts.length + dailyGoalieCounts.length - 1 },
-        () => 0,
-      );
-      weeklyCounts.forEach((probability, total) =>
-        dailyGoalieCounts.forEach((daily, count) => {
-          next[total + count]! += probability * daily;
-        }),
-      );
-      weeklyCounts = next;
-    }
-    const minimum =
-      String(input.season.legacyId ?? input.season.id) === "1" ? 1 : 2;
-    const goalieQualification =
-      1 -
-      weeklyCounts
-        .slice(0, minimum)
-        .reduce((sum, probability) => sum + probability, 0);
+    const goalieQualification = qualification(
+      dailyGoalieCounts,
+      goalieMinimum(input.season),
+    );
     return {
       teamId,
       rank: 0,

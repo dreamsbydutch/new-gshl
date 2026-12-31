@@ -1,3 +1,4 @@
+import { rankedTeamPodiums } from "../../../../src/lib/utils/domain/award-rankings";
 /**
  * Usage:
  *   npm run awards:backfill
@@ -26,7 +27,10 @@ import {
   toBoolean,
   toTrimmedString,
 } from "@gshl-lib/ranking/player-rating-support";
-import { mapTeamAwardPodiumToOwners } from "../../domains/awards/team-award-ownership";
+import {
+  assertRankedAwardsComplete,
+  mapTeamAwardPodiumToOwners,
+} from "../../domains/awards/team-award-ownership";
 
 type AwardKey =
   | "rocket"
@@ -65,6 +69,7 @@ type TeamAwardKey = Exclude<AwardKey, PlayerTrophyKey | "firstAS" | "secondAS">;
 
 type AwardsBackfillOptions = {
   seasonIds: string[];
+  rankedOnly: boolean;
   apply: boolean;
   logToConsole: boolean;
   stopOnError: boolean;
@@ -285,6 +290,7 @@ Usage:
 Options:
   --season-id <id>       Backfill one season.
   --season-ids <list>    Backfill comma-separated season ids. Default: completed seasons.
+  --ranked-only          Preview the six ranked team awards only. Cannot be applied.
   --apply                Write Awards rows back to Convex. Omit for dry-run.
   --log <true|false>     Enable or disable console logging. Default: true.
   --stop-on-error        Abort immediately on the first season failure.
@@ -590,32 +596,6 @@ function selectNumericAward(
   );
 
   return podiumFromSortedCandidates(candidates, options);
-}
-
-function selectRankAward(
-  rows: TeamSeasonRecord[],
-  rankField: keyof TeamSeasonRecord,
-): AwardPodium | null {
-  const candidates = rows
-    .map((row): AwardCandidate | null => {
-      const base = getCandidateBase(row);
-      const rank = toFiniteNumber(row[rankField]);
-      if (!base || rank === null) return null;
-      return {
-        ...base,
-        value: rank,
-        rank,
-      };
-    })
-    .filter((candidate): candidate is AwardCandidate => candidate !== null);
-
-  candidates.sort((left, right) => {
-    const rankDiff = compareNullableRank(left.rank, right.rank);
-    if (rankDiff !== 0) return rankDiff;
-    return compareAwardCandidatesDesc(left, right);
-  });
-
-  return podiumFromSortedCandidates(candidates);
 }
 
 function makeTeamAwardRecord(
@@ -1017,7 +997,7 @@ async function computeAwardsForSeason(
             ownerIdByFranchiseId.get(normalizeRecordId(team.franchiseId)) ?? "",
           ] as const,
       )
-      .filter(([teamId, ownerId]) => Boolean(teamId && ownerId)),
+      .filter(([teamId]) => Boolean(teamId)),
   );
   const conferenceById = new Map<string, ConferenceRecord>();
   for (const conference of snapshot.conferences) {
@@ -1072,12 +1052,7 @@ async function computeAwardsForSeason(
         ? null
         : (hits ?? 0) + (blocks ?? 0);
     }),
-    hart: selectRankAward(regularRows, "hartRk"),
-    vezina: selectRankAward(regularRows, "vezinaRk"),
-    norris: selectRankAward(regularRows, "norrisRk"),
-    calder: selectRankAward(regularRows, "calderRk"),
-    gmoy: selectRankAward(regularRows, "GMOYRk"),
-    jackAdams: selectRankAward(regularRows, "jackAdamsRk"),
+    ...rankedTeamPodiums(regularRows, ownerIdByTeamId),
     ladyByng: selectNumericAward(regularRows, (row) =>
       toFiniteNumber(row.playersUsed),
     ),
@@ -1226,9 +1201,8 @@ function log(
   }
 }
 
-async function getCompletedSeasonIds(): Promise<string[]> {
+function getCompletedSeasonIds(seasons: SeasonRecord[]): string[] {
   const today = getTodayDateString();
-  const seasons = await convexStore.fetchModel<SeasonRecord>("Season");
 
   return seasons
     .filter((season) => {
@@ -1247,6 +1221,9 @@ async function parseOptions(args: string[]): Promise<AwardsBackfillOptions> {
     process.exit(0);
   }
 
+  const rankedOnly = hasFlag(args, "--ranked-only");
+  if (rankedOnly && hasFlag(args, "--apply"))
+    throw new Error("--ranked-only is read-only and cannot be used with --apply");
   const requestedSeasonIds = Array.from(
     new Set(
       [
@@ -1270,11 +1247,11 @@ async function parseOptions(args: string[]): Promise<AwardsBackfillOptions> {
     }
     return resolvedId;
   });
-  const completedSeasonIds = await getCompletedSeasonIds();
+  const completedSeasonIds = getCompletedSeasonIds(seasonRows);
   const completedSeasonIdSet = new Set(completedSeasonIds);
   const seasonIds = (
     resolvedRequestedSeasonIds.length
-      ? resolvedRequestedSeasonIds
+      ? [...new Set(resolvedRequestedSeasonIds)]
       : completedSeasonIds
   ).filter((seasonId) => completedSeasonIdSet.has(seasonId));
 
@@ -1286,6 +1263,7 @@ async function parseOptions(args: string[]): Promise<AwardsBackfillOptions> {
 
   return {
     seasonIds,
+    rankedOnly,
     apply: hasFlag(args, "--apply"),
     logToConsole: toBoolean(getArgValue(args, "--log"), true),
     stopOnError: hasFlag(args, "--stop-on-error"),
@@ -1329,6 +1307,7 @@ async function runAwardsBackfill(
     | { updated: number; inserted: number; deleted: number; total: number }
     | undefined;
   if (options.apply) {
+    assertRankedAwardsComplete(seasons);
     let updated = 0;
     let inserted = 0;
     let deleted = 0;
@@ -1402,6 +1381,18 @@ async function main(): Promise<void> {
     `Starting ${options.apply ? "apply" : "dry-run"} awards rebuild for ${options.seasonIds.length} season(s).`,
   );
 
+  if (options.rankedOnly) {
+    for (const seasonId of options.seasonIds) {
+      const awards = await convexStore.previewRankedAwards(seasonId);
+      const incomplete = awards.filter((row) => !row.ownerId).map((row) => row.award);
+      console.log(JSON.stringify({ seasonId, awards, incomplete }, null, 2));
+      if (incomplete.length) {
+        process.exitCode = 1;
+        if (options.stopOnError) break;
+      }
+    }
+    return;
+  }
   const summary = await runAwardsBackfill(options);
   console.log(JSON.stringify(summary, null, 2));
 

@@ -1,46 +1,66 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { transitionStudy } from "../../domains/power/transition-study";
+import {
+  prepare,
+  study,
+  type Opening,
+  type EarlyWeek,
+} from "../../domains/power/adaptive-study";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { evaluateFormModels } from "../../domains/power/evaluate-form-models";
-import type { WeeklyEvaluationHistory } from "../../domains/power/evaluate-matchup-weights";
-import type { DatabaseRecord as Row } from "../../integrations/data/records";
+import { parseArgs } from "node:util";
+import {
+  evaluateFormModels,
+  replay,
+  type History,
+} from "../../domains/power/evaluate-form-models";
 
-if (process.argv.includes("--help")) {
+const { values } = parseArgs({
+  options: {
+    transitions: { type: "boolean" },
+    grid: { type: "boolean" },
+    adaptive: { type: "boolean" },
+    help: { type: "boolean" },
+    directory: { type: "string" },
+  },
+});
+if (values.transitions && values.adaptive) throw Error("Choose one study");
+if (values.help)
   console.log(
-    "Local-only chronological form calibration using cached power history. Writes .local-data/power-objectives/form-evaluation.json; no network or league writes.",
+    "Offline power backtest. --transitions tests transition timing, decay and postseason confidence. --adaptive compares early policies using study-lineup-YYYY.json alongside each season. Add --grid for all validation scores. --directory contains after-published-YYYY.json for 2015 through 2026. No network or database writes.",
   );
-} else {
-  const root = resolve("../.local-data");
-  const source = JSON.parse(
-    await readFile(resolve(root, "draft-slot-research/source.json"), "utf8"),
-  ) as { seasonRows: Row[] };
-  const history = JSON.parse(
-    await readFile(
-      resolve(root, "power-objectives/weekly-history.json"),
-      "utf8",
-    ),
-  ) as WeeklyEvaluationHistory;
-  const report = evaluateFormModels(source.seasonRows, history);
-  await writeFile(
-    resolve(root, "power-objectives/form-evaluation.json"),
-    JSON.stringify(report, null, 2),
-  );
+else {
+  const directory = resolve(values.directory ?? "../.local-data/team-check");
+  const weeks = [];
+  const early: EarlyWeek[] = [];
+  let prior: Parameters<typeof prepare>[3] = new Map();
+  for (let year = 2015; year <= 2026; year++) {
+    const data = JSON.parse(
+      await readFile(
+        resolve(directory, "after-published-" + year + ".json"),
+        "utf8",
+      ),
+    ) as History;
+    const season = replay(year, data, [], values.transitions);
+    weeks.push(...season);
+    if (values.adaptive) {
+      const opening = JSON.parse(
+        await readFile(
+          resolve(directory, "study-lineup-" + year + ".json"),
+          "utf8",
+        ),
+      ) as Opening[];
+      const { output, next } = prepare(season, data, opening, prior);
+      early.push(...output);
+      prior = next;
+    }
+  }
   console.log(
     JSON.stringify(
-      {
-        selected: report.selected,
-        evaluation: report.selectedEvaluation,
-        baseline: report.evaluation.find(
-          (r) => !r.forfeits && r.alpha === 0.72 && r.current === 0.25,
-        ),
-        walkForward: report.walkForward,
-        baselineMaxError: Math.max(
-          ...report.seasons.map((s) => s.baselineMaxError),
-        ),
-        skippedWeeks: report.seasons.reduce(
-          (sum, row) => sum + row.skippedWeeks,
-          0,
-        ),
-      },
+      values.transitions
+        ? transitionStudy(weeks)
+        : values.adaptive
+          ? study(early, weeks, values.grid)
+          : evaluateFormModels(weeks),
       null,
       2,
     ),

@@ -308,7 +308,8 @@ export function outcome(row?: KeeperLine) {
   if (!row?.GP) return 0;
   // Score the raw line. Published season grades are scaled within a position,
   // so converting them back would distort values between positions.
-  const value = Math.max(0, nhlSeasonValue(row, row.year));
+  // Stat-line tuning must not reprice the historical keeper training set.
+  const value = Math.max(0, nhlSeasonValue(row, row.year, "keeper"));
   return row.posGroup === "G" ? goalieValueShare * value : value;
 }
 

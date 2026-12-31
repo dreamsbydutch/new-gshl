@@ -174,19 +174,6 @@ export function projectStandingsPowerHistory(options: {
         {
           gshlTeamId: String(stat.gshlTeamId),
           weekId: String(stat.weekId),
-          powerStatEwma: normalizedNumeric(stat.powerStatEwma),
-          powerEloPre: normalizedNumeric(stat.powerEloPre),
-          powerTalent: normalizedNumeric(stat.powerTalent),
-          powerTalentModel: stat.powerTalentModel ?? null,
-          powerTalentDetails: stat.powerTalentDetails
-            ? {
-                rosterSize: stat.powerTalentDetails.rosterSize,
-                unprovenPlayers: stat.powerTalentDetails.unprovenPlayers,
-                unavailablePlayers: stat.powerTalentDetails.unavailablePlayers,
-                snapshotDate: stat.powerTalentDetails.snapshotDate,
-                reference: stat.powerTalentDetails.reference,
-              }
-            : null,
           powerRating: normalizedNumeric(stat.powerRating),
           powerRk,
         },

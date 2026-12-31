@@ -4,6 +4,10 @@ import { marketVersion } from "../src/lib/utils/domain/rating-versions";
 import { upsertAggregateRows } from "./maintenanceScope";
 import {
   publishTeamBatch,
+  previewDraftRatings,
+  previewRankedAwards,
+  publishDraftRatings,
+  readTeamDraftInputs,
   applyBatch,
   publishKeeperBatch,
   applyMarketBatch,
@@ -843,6 +847,40 @@ void test("position grades change only display fields on verified market periods
       await assert.rejects(publish(table, source, patch), /positional rating/);
   }));
 
+void test("season backfill compares and writes contribution and grade atomically", async () =>
+  authenticated(async () => {
+    const table = "playerTotalStatLines";
+    const f = fixture(table);
+    const expected = { ...f.expected, GS: 2 };
+    f.put(table, "line", expected);
+    const next = {
+      Rating: 8,
+      averageRating: 4,
+      ratingAppearances: 2,
+      ratingVersion: marketVersion(table),
+      performanceRating: 72,
+      performanceRatingVersion: "gshl-position-v1",
+    };
+    const run = (apply: boolean, patch = {}) =>
+      invokeMutation(applyMarketBatch, f.ctx, {
+        serverSecret: secret,
+        table,
+        apply,
+        rows: [{ id: "line", expected, next: { ...next, ...patch } }],
+      });
+    await assert.rejects(run(true, { performanceRating: 101 }), /combined/);
+    await assert.rejects(run(true, { ratingAppearances: 3 }), /combined/);
+    await run(false);
+    assert.deepEqual(f.get("line"), expected);
+    await run(true);
+    await run(true);
+    assert.deepEqual(f.get("line"), {
+      ...expected,
+      ...next,
+      performanceValue: 8,
+    });
+  }));
+
 void test("live season talent publishes once and rejects drift and invalid ranks", async () =>
   authenticated(async () => {
     const table = "playerNhlStatLines";
@@ -881,4 +919,100 @@ void test("live season talent publishes once and rejects drift and invalid ranks
     assert.equal(((await run(true)) as { already: number }).already, 1);
     f.put(table, "line", { ...expected, GP: 21 });
     await assert.rejects(run(true), /preimage changed/);
+  }));
+
+void test("team season rebuild requires all members and checks every preimage before writing", async () =>
+  authenticated(async () => {
+    const f = mutationFixture();
+    const rows = ["a", "b"].map((team) => {
+      f.put("teams", team, { seasonId: "season" });
+      const id = "stats-" + team;
+      f.put("teamSeasonStatLines", id, {
+        seasonId: "season",
+        seasonType: "RS",
+        gshlTeamId: team,
+      });
+      return {
+        id,
+        expected: { ...f.get(id)! },
+        next: { ...next, calderRating: 50, calderRk: 1 },
+      };
+    });
+    const run = (entries: typeof rows) =>
+      invokeMutation(publishTeamBatch, f.ctx, {
+        serverSecret: secret,
+        table: "teamSeasonStatLines",
+        rebuildSeasonId: "season",
+        apply: true,
+        rows: entries,
+      });
+    await assert.rejects(run(rows.slice(0, 1)), /Incomplete team rebuild/);
+    await assert.rejects(
+      run([
+        rows[0]!,
+        { ...rows[1]!, expected: { ...rows[1]!.expected, _creationTime: 200 } },
+      ]),
+      /source changed/,
+    );
+    assert.equal(f.get(rows[0]!.id)?.calderRating, undefined);
+    assert.deepEqual(await run(rows), { changed: 2, already: 0 });
+    assert.deepEqual(await run(rows), { changed: 0, already: 2 });
+  }));
+
+void test("ranked preview reads only season teams, regular ranks and owners", async () =>
+  authenticated(async () => {
+    const f = mutationFixture();
+    const seasonId = "season";
+    const reads: string[] = [];
+    const query = f.ctx.db.query.bind(f.ctx.db);
+    f.ctx.db.query = (table) => {
+      reads.push(table);
+      return query(table);
+    };
+    await assert.rejects(
+      invokeMutation(previewRankedAwards, f.ctx, { seasonId, serverSecret: "wrong" }),
+      /Unauthorized/,
+    );
+    assert.deepEqual(reads, []);
+    for (const i of [1, 2, 3]) {
+      f.put("teams", "team" + i, { seasonId, franchiseId: "f" + i });
+      f.put("franchises", "f" + i, { ownerId: "o" + i });
+      for (const seasonType of ["RS", "PO"])
+        f.put("teamSeasonStatLines", seasonType + i, {
+          seasonId, seasonType, gshlTeamId: "team" + i, hartRk: i,
+          norrisRk: i === 1 ? null : i, draftMeritSnapshot: "private",
+        });
+    }
+    f.put("teams", "other", { seasonId: "other" });
+    const result = await invokeMutation(previewRankedAwards, f.ctx, {
+      seasonId, serverSecret: secret,
+    });
+    assert.equal(result.length, 6);
+    assert.deepEqual(result.find((r) => r.award === "hart"), {
+      award: "hart", ownerId: "o1", nomineeIds: ["o2", "o3"],
+    });
+    assert.equal(result.find((r) => r.award === "norris")?.ownerId, null);
+    assert.deepEqual(reads.sort(), ["teamSeasonStatLines", "teams"]);
+    assert.ok(!JSON.stringify(result).includes("private"));
+  }));
+
+void test("draft rating reads and writes require operator credentials", async () =>
+  authenticated(async () => {
+    const f = mutationFixture();
+    const args = { serverSecret: "wrong", seasonId: "season" };
+    await assert.rejects(
+      invokeMutation(previewDraftRatings, f.ctx, args),
+      /Unauthorized/,
+    );
+    await assert.rejects(
+      invokeMutation(readTeamDraftInputs, f.ctx, args),
+      /Unauthorized/,
+    );
+    await assert.rejects(
+      invokeMutation(publishDraftRatings, f.ctx, {
+        ...args,
+        revision: "invalid",
+      }),
+      /Unauthorized/,
+    );
   }));

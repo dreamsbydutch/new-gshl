@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ratingOutputFields } from "./rating-output-fields";
+import { ratingOutputFields, changedDayRatings } from "./rating-output-fields";
 
 test("rating-only writes preserve all four signed contribution fields and no hockey/salary/source fields", () => {
   const row = {
@@ -69,4 +69,13 @@ test("an unregistered version is rejected instead of written as legacy", () => {
         }),
       /Unsupported rating version/,
     );
+});
+
+test("rating backfill skips unchanged days and sends only rating fields for corrections", () => {
+  const day = { id: "d", Rating: 1, GP: 1, G: 2 };
+  const old = new Map([["d", day]]);
+  assert.deepEqual(changedDayRatings(old, [day]), []);
+  const [update] = changedDayRatings(old, [{ ...day, Rating: 4 }]);
+  assert.deepEqual(update?.patch, { Rating: 4 });
+  assert.ok(update?.expectedSource);
 });

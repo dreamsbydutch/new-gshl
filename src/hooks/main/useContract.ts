@@ -43,7 +43,23 @@ export function useCreateContract() {
   );
 }
 
-/** Reads contracts with server scope and optional local filtering/sorting. */
+/** Include earlier expiry windows when projecting future signing rights. */
+export function useDraftContracts(
+  seasonId?: string,
+  scope: FunctionArgs<typeof api.frontend.draftContracts>["scope"] = "board",
+  offset?: number,
+) {
+  const enabled = Boolean(seasonId);
+  const rows = useQuery(
+    api.frontend.draftContracts,
+    enabled ? { seasonId: seasonId as Id<"seasons">, scope, offset } : "skip",
+  );
+  return {
+    data: rows ?? EMPTY_CONTRACTS,
+    isLoading: enabled && rows === undefined,
+  };
+}
+
 export function useContracts(options: UseContractsOptions = {}) {
   const { filters, sort, take, enabled = true } = options;
   const serverWhere = {

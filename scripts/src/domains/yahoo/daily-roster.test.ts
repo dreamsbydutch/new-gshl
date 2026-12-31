@@ -272,3 +272,27 @@ test("reports missing existing days without deleting or silently retaining a sta
   });
   assert.match(plan.conflicts[0]!, /absent from Yahoo/);
 });
+
+test("Yahoo generic forward slots survive parsing", () => {
+  assert.equal(
+    parseDailyYahooRoster(html(row("101", "F", "LW,RW")))[0]?.dailyPos,
+    "F",
+  );
+});
+
+test("reserve aliases retain the plus in annotated slot cells", () => {
+  const roster = parseDailyYahooRoster(
+    html(row("101", "Slot: IL+ (injured)", "C")),
+  );
+  assert.equal(roster[0]?.dailyPos, "IR+");
+});
+
+test("generic Yahoo eligibility survives alone or combined", () => {
+  const rows = parseDailyYahooRoster(
+    html(row("101", "BN", "F") + row("103", "C", "C,F")),
+  );
+  assert.deepEqual(
+    rows.slice(0, 2).map((r) => r.nhlPos),
+    [["F"], ["C", "F"]],
+  );
+});

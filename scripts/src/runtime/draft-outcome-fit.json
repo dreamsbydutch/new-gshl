@@ -1,0 +1,362 @@
+{
+  "version": 1,
+  "through": 2026,
+  "benchmarks": [
+    {
+      "year": 2016,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.3,
+        "amplitude": 77.39189913039175,
+        "intercept": -2.882527294710634
+      },
+      "variance": [
+        1717,
+        594,
+        1281,
+        1056,
+        2645,
+        825,
+        523,
+        428,
+        348,
+        273
+      ],
+      "contract": null
+    },
+    {
+      "year": 2017,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.6,
+        "amplitude": 72.08748147933264,
+        "intercept": 0.6639263179674053
+      },
+      "variance": [
+        1790,
+        495,
+        1008,
+        701,
+        1451,
+        979,
+        352,
+        375,
+        275,
+        204
+      ],
+      "contract": null
+    },
+    {
+      "year": 2018,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.8,
+        "amplitude": 73.48063475325442,
+        "intercept": 4.1757680482756285
+      },
+      "variance": [
+        1803,
+        714,
+        944,
+        921,
+        1461,
+        932,
+        346,
+        732,
+        396,
+        247
+      ],
+      "contract": null
+    },
+    {
+      "year": 2019,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.6,
+        "amplitude": 73.76406371260427,
+        "intercept": 4.65093103359257
+      },
+      "variance": [
+        1730,
+        852,
+        1039,
+        1090,
+        1727,
+        824,
+        486,
+        683,
+        438,
+        303
+      ],
+      "contract": null
+    },
+    {
+      "year": 2020,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.5,
+        "amplitude": 72.57187228256606,
+        "intercept": 3.7845333903524114
+      },
+      "variance": [
+        1631,
+        859,
+        974,
+        1092,
+        1513,
+        776,
+        443,
+        639,
+        418,
+        300
+      ],
+      "contract": null
+    },
+    {
+      "year": 2021,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.7,
+        "amplitude": 73.42081974334269,
+        "intercept": 4.496655170080697
+      },
+      "variance": [
+        1732,
+        903,
+        951,
+        1140,
+        1351,
+        720,
+        502,
+        593,
+        403,
+        268
+      ],
+      "contract": null
+    },
+    {
+      "year": 2022,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.8,
+        "amplitude": 70.93845384043709,
+        "intercept": 5.386245999122117
+      },
+      "variance": [
+        1651,
+        889,
+        899,
+        1023,
+        1293,
+        671,
+        466,
+        547,
+        366,
+        318
+      ],
+      "contract": null
+    },
+    {
+      "year": 2023,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.8,
+        "amplitude": 71.21107778333058,
+        "intercept": 5.543451024486188
+      },
+      "variance": [
+        1586,
+        955,
+        855,
+        1058,
+        1290,
+        650,
+        528,
+        535,
+        423,
+        295
+      ],
+      "contract": null
+    },
+    {
+      "year": 2024,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.5,
+        "amplitude": 69.60469452442128,
+        "intercept": 5.044305719612137
+      },
+      "variance": [
+        1598,
+        950,
+        898,
+        1212,
+        1390,
+        698,
+        568,
+        569,
+        404,
+        286
+      ],
+      "contract": {
+        "family": "normalized-power",
+        "shape": 1.4,
+        "amplitude": 68.86051183351816,
+        "intercept": 0.2689739133462048
+      }
+    },
+    {
+      "year": 2025,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.5,
+        "amplitude": 70.16831922563775,
+        "intercept": 5.224478148809187
+      },
+      "variance": [
+        1605,
+        993,
+        939,
+        1201,
+        1357,
+        704,
+        560,
+        599,
+        392,
+        303
+      ],
+      "contract": {
+        "family": "normalized-power",
+        "shape": 1.6,
+        "amplitude": 70.3725040246511,
+        "intercept": 2.0317593569864663
+      }
+    },
+    {
+      "year": 2026,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.5,
+        "amplitude": 69.61322415354694,
+        "intercept": 5.566449807092543
+      },
+      "variance": [
+        1623,
+        989,
+        931,
+        1170,
+        1315,
+        669,
+        560,
+        600,
+        395,
+        303
+      ],
+      "contract": {
+        "family": "normalized-power",
+        "shape": 1.8,
+        "amplitude": 68.04368309682745,
+        "intercept": 4.581960012787768
+      }
+    },
+    {
+      "year": 2027,
+      "curve": {
+        "family": "normalized-power",
+        "shape": 2.4,
+        "amplitude": 68.52206947194618,
+        "intercept": 5.100456311250468
+      },
+      "variance": [
+        1603,
+        944,
+        903,
+        1151,
+        1293,
+        650,
+        554,
+        596,
+        391,
+        296
+      ],
+      "contract": {
+        "family": "normalized-power",
+        "shape": 1.7,
+        "amplitude": 65.89501011409033,
+        "intercept": 3.254031023711981
+      }
+    }
+  ],
+  "impactVersion": "gshl-category-impact-v3-market-v1",
+  "graded": 858,
+  "eliteGrade": 83.14,
+  "curve": {
+    "family": "normalized-power",
+    "shape": 2.4,
+    "amplitude": 68.52206947194618,
+    "intercept": 5.100456311250468
+  },
+  "elite": 73.00213,
+  "bands": [
+    {
+      "n": 267,
+      "p10": 21.06099,
+      "p90": 124.25071,
+      "eliteRate": 0.46441947565543074
+    },
+    {
+      "n": 265,
+      "p10": 9.9027,
+      "p90": 85.71957,
+      "eliteRate": 0.18867924528301888
+    },
+    {
+      "n": 264,
+      "p10": -3.76409,
+      "p90": 67.83734,
+      "eliteRate": 0.07575757575757576
+    },
+    {
+      "n": 265,
+      "p10": -4.46937,
+      "p90": 77.57652,
+      "eliteRate": 0.11320754716981132
+    },
+    {
+      "n": 261,
+      "p10": -9.3039,
+      "p90": 67.08221,
+      "eliteRate": 0.08045977011494253
+    },
+    {
+      "n": 266,
+      "p10": -14.55843,
+      "p90": 48.54389,
+      "eliteRate": 0.018796992481203006
+    },
+    {
+      "n": 265,
+      "p10": -11.7235,
+      "p90": 40.36369,
+      "eliteRate": 0.026415094339622643
+    },
+    {
+      "n": 264,
+      "p10": -14.43193,
+      "p90": 42.77881,
+      "eliteRate": 0.015151515151515152
+    },
+    {
+      "n": 265,
+      "p10": -10.87409,
+      "p90": 34.06141,
+      "eliteRate": 0.011320754716981131
+    },
+    {
+      "n": 261,
+      "p10": -14.73361,
+      "p90": 21.58036,
+      "eliteRate": 0.0038314176245210726
+    }
+  ]
+}

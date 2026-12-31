@@ -1,3 +1,4 @@
+import { daySourceRevision } from "../../../../src/lib/utils/domain/lineup";
 import {
   isPlayerDayGradeVersion,
   PLAYER_PERIOD_GRADE_VERSION,
@@ -36,4 +37,19 @@ export function ratingOutputFields(row: DatabaseRecord): DatabaseRecord {
     ratingVersion: row.ratingVersion,
     ratingAppearances: row.ratingAppearances,
   };
+}
+
+export function changedDayRatings(
+  originals: ReadonlyMap<string, DatabaseRecord>,
+  rows: readonly DatabaseRecord[],
+) {
+  return rows.flatMap((row) => {
+    const id = String(row._id ?? row.id ?? "");
+    const before = originals.get(id);
+    if (!id || !before) throw Error("Missing canonical player day source");
+    const patch = ratingOutputFields(row);
+    if (Object.keys(patch).every((key) => Object.is(before[key], patch[key])))
+      return [];
+    return [{ id, patch, expectedSource: daySourceRevision(before) }];
+  });
 }

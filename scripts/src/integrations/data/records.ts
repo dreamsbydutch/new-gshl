@@ -77,3 +77,30 @@ function normalizeMultiValueTokens(value: unknown): string[] {
 export function serializeCsvMultiValue(value: unknown): string {
   return normalizeMultiValueTokens(value).join(",");
 }
+
+function normalizeValueForComparison(value: unknown): unknown {
+  if (value instanceof Date) return value.toISOString();
+  if (Array.isArray(value)) return value.map(normalizeValueForComparison);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .filter(([, entry]) => entry !== undefined)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, entry]) => [key, normalizeValueForComparison(entry)]),
+    );
+  }
+  return value;
+}
+
+export function hasAggregateRowChanges(
+  existing: DatabaseRecord,
+  incoming: DatabaseRecord,
+): boolean {
+  return Object.entries(incoming).some(([field, nextValue]) => {
+    const previousValue = existing[field];
+    return (
+      JSON.stringify(normalizeValueForComparison(previousValue)) !==
+      JSON.stringify(normalizeValueForComparison(nextValue))
+    );
+  });
+}

@@ -68,18 +68,31 @@ rating combines 25% of the published preview with 75% of realized quality.
 The six rated awards compare regular-season teams within the same season.
 Hart weights production at 85% and standings at 15%. Norris averages the
 defense corps' percentile in each active skater category. Vezina weights
-weekly goalie category shares at 65% and season category percentiles at
-35%. Forfeits earn zero weekly credit. Weekly shares retain full precision.
+weekly goalie category shares at 85% and season category percentiles at
+15%. Forfeits earn zero weekly credit. Weekly shares retain full precision.
+The season production grade and both Vezina components use completed
+regular-season weeks. Live week grades remain visible. The first completed
+week opens the rated races. Jack Adams is withheld when a played day in a
+completed week lacks decision evidence. An available goalie slot is not a
+bench swap. From 2027-28 the first published opening roster score is saved
+on each regular-season team row and reused by later refreshes.
 
-Jack Adams weights lineup coverage at 55%, bench decisions at 20%, gains
-over the opening roster rank at 15% and production at 10%. Equal gains
+Jack Adams weights lineup coverage at 55%, bench decisions at 20%,
+improvement at 15% and production at 10%. Expected production is halfway
+between the opening roster percentile and 50. Rank teams by the difference
+between actual production percentile and that expectation. Equal gains
 share credit, including moves between tied ranks. The bench error rate
 includes ten opportunities at the league rate to temper small samples.
 If a correction leaves a team without starts, the race is withdrawn until
 the full cohort can be rated again.
 
-GM of the Year weights impact from players outside the opening roster at
-56%, draft merit at 17%, team production at 17% and standings at 10%.
+GM of the Year weights adjusted acquisition impact at 56%, draft merit
+at 17%, team production at 17% and standings at 10%. For each of F, D
+and G, divide total signed regular-season impact from players outside
+their team's opening roster by their counted starts across the league.
+Subtract half that rate times each acquisition's starts from its signed
+impact, then sum by team and rank within the season. A position without
+starts contributes nothing. Only the acquiring team's split counts.
 A team with no draft picks gets 50 for that component. Award ratings and
 ranks describe the race and leave awarded trophies intact. Brophy follows
 last place in the regular season.
@@ -281,9 +294,15 @@ in the same units. A goalie's starts replace that many of his team's starts,
 and replacement covers no more starts than the team normally plays. Extra
 starts of the same quality therefore hold or raise a week. Under v1 a goalie's
 value peaked at three identical starts and then fell. Team days, team weeks,
-splits, totals and careers stay on their published versions. Day grades use
-`gshl-day-v2`. Readers still accept `gshl-day-v1` rows until they are
-graded again.
+splits, totals and careers use their own contribution versions.
+
+Daily grades use `gshl-day-v3`. For goalie appearances under 55 minutes,
+scale the distance from 50 by minutes divided by 55 for positive outings.
+Below 50 use the midpoint between that multiplier and one. Apply the
+multiplier after goalie leverage and round once. A 20-minute outing thus
+retains 68.2% of the downside and 36.4% of the upside. Raw impact, win
+weight and weekly scoring are unchanged. Readers accept v1, v1-retro and
+v2 grades. The daily refresh skips version-only writes for matching v2 rows.
 
 The losers' tournament (`LT`) uses the playoff curves.
 
@@ -930,6 +949,138 @@ EDGE has shorter historical coverage. Before promotion beyond preview, evaluate
 multiple seasons, missingness, weight sensitivity and stability; do not calibrate
 weights solely to make a familiar leaderboard.
 
+## Draft player projections
+
+The available-player table uses a local calibration of the keeper grade. The
+grade already reflects category production, age, workload and eligibility.
+Only the prior grade and position enter a forecast. No current injury feed or
+explicit future contract premium is included.
+
+For each five-point grade from 30 through 90, historical open picks receive
+linearly decreasing weight out to ten grade points. Forecasts interpolate
+between nondecreasing estimates and clamp at the endpoints. Fewer than ten
+weighted positional observations at the interpolated grade usually suppress
+the result. Above the last supported goalie grade, the pooled impact and OVR
+remain available with at least ten weighted league observations. Goalie starts
+stay at the interpolated point where positional support drops to ten. The
+replay reports these sparse goalie forecasts separately from paired results.
+A missing season total contributes zero. The player report compares the same
+held-out picks by year, position and contract era.
+
+- Projected impact uses the league-wide mean at each grade. Draft OVR
+  interpolates its percentile among historical signed regular-season outcomes.
+- Projected starts use separate forward, defence and goalie means.
+- Draft Value subtracts final-round impact by position, stabilized with 16
+  observations at the league final-round mean. This is a draft-depth proxy.
+- Rank and auto-draft keep the existing composite. Reconstructed grades cannot
+  establish the accuracy of a new external blend without frozen rankings.
+
+## Individual pick grades
+
+Each open selection earns a grade from the full regular-season cohort.
+The four inputs use tie-aware percentiles. Draft day gets 20%, realized
+surplus 40%, total signed impact 25% and signed impact retained by the drafting
+team 15%. Missing totals and splits count as zero. Signings stay outside the
+pool. Team scoring uses the same historical expectations and frozen board.
+
+The first pre-draft reminder in the final 15 minutes freezes active, uncontracted
+players and excludes reserved players. A ranking snapshot keyed by season and
+scheduled start stores composite rank, projected impact and a class multiplier.
+A changed start invalidates the old key. The day component averages the
+percentile of open slot minus board rank and the percentile of projected impact
+minus expected impact. Each signal needs two observations. If neither is
+available, divide the remaining weighted sum by 0.8. Never reconstruct a
+draft-day board from results or current player ratings.
+
+Expected impact uses remaining open picks divided by draft size. The benchmark
+fits only earlier completed seasons. Starting with two prior contract-era
+drafts, it averages the pooled and contract-era power curves. Future drafts
+reuse the most recent fit until recalibration. The frozen class multiplier
+takes half the relative difference between projected and historical production
+at rated ranks in the opening decile. It requires at least two projections and
+coverage of half the decile. Without a board it defaults to one. This adjustment
+and the draft-day weights have no historical frozen-board validation.
+
+The local replay records components per selection and summarizes coverage and
+movement. The first season has no earlier benchmark. A version 2 team snapshot
+stores individual and draft-day grades alongside the original score. The team
+history view validates that version against the original mean. Version 3 adds
+the team breakdown described below. Older snapshots retain their original
+display until republished.
+
+## Pick outcomes and class strength
+
+The player-independent impact forecast fits a power curve to remaining open
+draft share, including the current slot. It uses 2,643 regular-season outcomes
+through 2026. The table reports empirical 10th and 90th percentiles and the rate
+of league-wide top-decile outcomes within each tenth of open draft depth.
+These are historical frequencies. They do not incorporate the current class.
+In 11 chronological folds the band covered 78.1% of 2,367 picks. RMSE fell
+from 29.56 to 29.05 versus the linear benchmark. In the contract era RMSE
+changed from 30.21 to 30.19 and mean absolute error rose from 21.83 to 21.99.
+
+Class strength divides total simulated trade points by historical points for an
+equal-sized draft and multiplies by 100. It includes completed slots. The
+largest remaining drop compares adjacent open slots only. Keeper odds average
+the chance of a subsequent signing across simulated choices at an open slot,
+conditional on a rated selection. Missing pool depth suppresses these estimates.
+The historical impact curve does not change trade currency or Calder scoring.
+Class strength and signing assumptions have no frozen historical pool backtest.
+
+## Offline draft replay
+
+The [local replay](../scripts/README.md#offline-draft-replay) evaluates
+completed drafts only. The dataset retains the official slot and the ordinal
+among open picks. Archived Calder scores and ranks are comparison values.
+Replayed merit uses the shared regular-season calculator. Signings are excluded.
+An absent total or team split contributes zero under that calculator and is
+flagged separately. Duplicate observations, unresolved slots, incompatible
+impact versions and empty outcome tables stop the run.
+
+Each validation fold fits a linear relationship between remaining open draft
+share and signed impact using only drafts whose seasons ended before the target
+draft, falling back to season start when the draft date is unknown. The first
+eligible season supplies training data only. This benchmark conditions on the
+observed open draft order. It measures outcomes in impact units, not trade points.
+Team expected capital sums those predictions. Surplus subtracts that sum from
+total impact. The report separates production, retained impact, draft size,
+rank changes and prior-season grade correlations without introducing new weights.
+
+Bias is predicted minus actual. Error summaries pool eligible selections and
+include a separate result excluding missing totals. Workload and retention
+are retrospective diagnostics and cannot establish injuries or trades.
+Reconstructed prior NHL grades are proxies. Only timestamped forecasts enter
+the matched prediction comparison. No replay publishes scores or recipients.
+
+## Draft history and comparisons
+
+A version 4 snapshot adds a compact review to each team's existing publication.
+Opening capital sums expected impact for the team's open slots. Capital rating
+is its percentile among drafting teams, and the draft-day grade averages
+available frozen day grades. Immediately after the last pick and before season
+start, the completed draft board can show these two grades using one indexed
+lookup of the pre-draft snapshot. The live class-strength index remains in the
+pick value chart. No realized scores enter the pre-season recap.
+
+The redraft rank orders all open selections by signed regular-season impact,
+with equal production sharing a rank. Open slot excludes signings. Above slot
+subtracts expected impact. A steal requires positive surplus and a surplus
+percentile over 50. A bust requires the reverse. The score is twice the distance
+from the median percentile. An 80 therefore marks the outer tenth of the
+distribution. Forecast difference subtracts frozen projected impact from
+actual impact. The difference can reflect injuries, usage or model error.
+
+Keeper yield counts unambiguous drafted contracts for the same owner and player
+starting in the calendar year the draft season ends. The display sums committed
+contract years and annual salary times term. Renewals, duplicate records and
+missing terms are excluded. This measures contractual commitments only.
+
+The owner's career capital efficiency averages completed, verified efficiency
+scores with three neutral drafts at 50, matching the existing career prior.
+The original owner standings and Calder methodology are unchanged. The
+comparison table reports available capital by draft year. Legacy reviews omit
+unavailable fields until a new snapshot is published.
+
 ## Draft expectations and Calder
 
 Legacy draft slot expectations use the historical regular-season quality curve in
@@ -943,15 +1094,81 @@ It is a fixed retrospective benchmark fitted to eight recorded drafts, rather
 than a scale stretched between each season's strongest and weakest selections.
 See [the research](product/draft-slot-quality-curve.md) for coverage and validation.
 
-The published Calder rating averages the team's eligible pick ratings.
-Each selection combines the percentile of its surplus over slot expectations
-(50%), production retained by the drafting team (30%) and total regular-season
-contribution (20%). All three use signed category impact. Signings are excluded.
-Known unused picks contribute zero raw production. A contested pick needs a
-unique opening-roster match. The draft history shows individual ratings only
-when their mean agrees with the published team rating.
+### Partial-season draft ratings
 
-For each eligible pick, average total impact over the pick and up to one
+Every publication uses one progress fraction for the league. Divide the lowest
+published regular-season team day count by scheduled regular-season game days.
+Cap that fraction at the share of the schedule elapsed before today's league day,
+prorating the current week by calendar days. Weeks without game-day counts use
+their calendar length. Playoff weeks do not contribute. An ended season uses the
+full scale. Without a usable active schedule or any signed impact from drafted
+players, keep the outcome grades pending.
+
+Before 25% progress, publish only capital and available draft-day grades.
+Calder is unranked and the GM draft component receives 50. From 25% onward,
+multiply full-season slot expectations, projected impact and pick variance by
+progress for outcome comparisons. Keep original expectations for draft capital
+and frozen board decisions. Move pick scores and the four Calder components
+from 50 toward their observed values in proportion to progress. For example,
+a raw 80 at half-season publishes as 65. The threshold and linear adjustment
+are policy choices pending validation on archived partial seasons.
+
+Version 5 snapshots store progress alongside the review. They withhold steal
+and bust labels until the final regular-season publication, which uses the
+existing full-season formula and snapshot format. Changes to GM credit use
+only the difference from the previously published draft contribution.
+
+### Team draft rating
+
+Compute all eligible teams together using open regular-season selections.
+A team without selections is unranked and receives neutral draft credit in the
+GM race. With no preceding draft to fit, the original mean remains in effect.
+Otherwise the Calder score uses four components.
+
+- **Capital efficiency (40%)** compares total impact above slot expectations
+  divided by the square root of summed historical pick variances plus two
+  average pick variances. Estimate variance by tenth of open draft depth
+  using only earlier completed seasons.
+- **Production (30%)** sums all signed regular-season impact from the class,
+  including production after a trade.
+- **Decisions (20%)** uses the frozen draft-day grade. When position and
+  projections exist, average it with the league percentile of projected impact
+  above the best remaining alternative at the chosen position (F, D or G).
+  The position is a proxy for roster need. A reverse pass restores selected
+  players to the pool. Missing decisions and two prior picks contribute 50
+  each to the team mean. If the entire draft lacks decision data, the other
+  weights become 50%, 37.5% and 12.5%.
+- **Depth (10%)** measures the fraction of picks above expectation, adding
+  one hit and one miss to stabilize small drafts.
+
+Efficiency, production and depth use midrank percentiles among drafting
+teams. The two-pick adjustment is a modeling choice. The historical replay
+compares formula changes separately from archived rankings. A difference in
+first place includes changes in ties. Signings are excluded. Known unused
+players have zero production. Contested picks need a unique opening match.
+
+Regular-season publication stores the four components and pick results in the
+draft merit snapshot (version 3 or newer). The review checks pick identities
+and recomputes the published team score from the components. Earlier snapshots
+use their original mean check. Seasons without snapshots retain the legacy replay.
+Commissioner corrections that affect merit refresh the season's Calder race,
+the 17% draft credit in an existing GM race and both rankings together.
+Publication checks the regular-season rows against the season's team IDs.
+It requires unique, consistently versioned totals and splits and one resolved
+player per open slot. Missing individual production still counts as zero.
+The draft-only backfill checks the reviewed source and outputs inside each
+season transaction. Recorded trophy recipients remain independent.
+
+**Draft release order.** Ship the Convex schema, indexes and functions before
+the frontend. The new client requires `draftContracts`, `draftReport` and the
+`detailOnly` option on `ownerDraftHistory`. Older clients omit that option
+and still receive the season list and default selection. If a rollback is
+needed, revert the frontend first and keep the compatible backend available
+while newer clients are open. Check a default owner review and an explicit
+season review across the transition. Historical regrading is a separate
+[operator workflow](../scripts/README.md#ratingsrebuild-team).
+
+For legacy scores, average total impact over the pick and up to one
 league round of eligible selections on either side. Pool adjacent increases
 using isotonic regression so later picks never face a higher expectation.
 The benchmark describes a draft after observing its outcomes. In a replay
@@ -973,9 +1190,16 @@ Calder winners and nominees to those rankings and verifies all award records.
 Week N results may affect Week N+1 but must never rewrite Week N's snapshot.
 Only active and completed weeks receive power rows.
 
-Before opening week, the power views compute a separate preseason projection
-from current season team assignments. This preview does not create a fictional
-week or write derived rows. Historical replay uses opening-day roster snapshots,
+Before opening week, a daily refresh caches the active fantasy season's
+projection from current team assignments. A cold read can compute it until
+the first refresh. During opening week a saved forecast can bridge the gap
+until the first entering ranks are published. No fictional week is created.
+Power publication updates a compact season snapshot in the same transaction.
+Older seasons can still read existing team-week rows until seeded. Dated NHL
+grade observations are stored separately on new writes and rejoined only for
+authenticated replay. Existing embedded observations remain readable.
+
+Historical replay uses opening-day roster snapshots,
 falling back to completed draft selections; it never uses today's player team
 assignments to reconstruct an old season.
 
@@ -988,7 +1212,7 @@ appearance minimum. Unproven players receive conservative position priors rather
 than disappearing from the roster average. Only the selected season's configured
 categories count, including plus/minus when configured.
 
-The opening projection receives half a week of prior weight. After N played weeks its share is `0.5 / (N + 0.5)`. Byes add no observations. The preseason preview and entering-week scores share the fixed percentile display curve.
+Through 2026-27 the opening projection receives half a week of prior weight. After N played weeks its share is `0.5 / (N + 0.5)`. Byes add no observations. The preseason preview and entering-week scores share the fixed percentile display curve.
 
 See [the preseason evaluation](product/preseason-power-projections.md) for
 historical comparison, current coverage, assumptions, and limitations.
@@ -1060,8 +1284,12 @@ standardization pool; missing membership is never treated as a known weak roster
 
 `powerTalentModel` and `powerTalentDetails` retain category forecasts and point
 estimates, roster size, unproven/IR counts, snapshot date, comparison source,
-appearance projections and goalie qualification. The talent tooltip summarizes
-coverage. The overall weights and Elo seed above use this new talent Z.
+appearance projections and goalie qualification. The displayed overall and the category projection are distinct.
+The weekly 5% adjustment uses standardized expected category points. A team
+without membership evidence is excluded from that comparison and receives a
+neutral adjustment. A standalone replay fills missing whole weeks from the
+same checksum-verified local archive used by aggregation, when available.
+The operator warns when both roster and draft evidence are missing.
 
 These are explicit modeling policies, not fitted reliability estimates or
 calibrated win probabilities. Tests cover prospective cutoffs, bench depth,
@@ -1071,6 +1299,24 @@ imperfect historical roster coverage, unobserved free-agent appearances and the
 additive lineup objective remain limitations. Actual upcoming schedule volume is
 deliberately excluded. No production recomputation accompanies this change;
 previously published entering-week snapshots remain unchanged.
+
+### Adaptive early weeks
+
+In every season, regular-season Weeks 2 through 15 use a linear taper.
+Set fade = (16 - week) / 14. Opening evidence contributes 0.5 + 0.5 × fade
+weeks, starting at one week and reaching the standard half-week in Week 16.
+For n completed team weeks, multiply the distance of the grade from 50 by
+1 + fade × (sqrt(n / (n + 4)) - 1). Teams without a completed
+week keep the opening grade. Rank and matchup strength use the adjusted
+grade and percentile. The underlying composite retains the pre-confidence
+index. Week 1, Week 16 onward and playoffs use the original calculation.
+See the [adaptive replay](product/power-replay.md#adaptive-early-season-experiment).
+
+### Published model and offline evaluation
+
+The shared team-power utility owns the profile, the grade curve and tie-aware ranks. The operator publishes these before advancing the GM ladder. The old composite and matchup scorer run only in diagnostic fixtures. Preseason and weekly roster projections share slot matching and goalie qualification.
+
+The [chronological replay](product/power-replay.md) compares the current profile with alternatives using the same calculation and cached entering evidence.
 
 ### Completed-week form
 
@@ -1969,7 +2215,7 @@ to its opening and closing deciles relative to historical classes. The near
 draft absorbs half the estimated change, the following draft one third.
 These weights are modeling choices. Existing playing rights exclude players,
 mandatory returns count fully and potential renewals reduce expected
-availability. Nearer-draft entrants can sign with their drafting franchise before the following draft. For the 2027 super draft, the seven highest-rated mandatory returners have an assumed 95% chance of being signed and unavailable for 2028. At each slot a simulated elite selection delivers its full drafted-season and signing value. Each star uses the historical one-, two- and three-year mix conditional on signing, the published drafted-player salary, a late keeper slot and a 20% annual discount. Across all draft classes, 512 repeatable simulated drafts draw uncertain entrants and select without replacement. Keeper-grade differences determine relative odds. Conditional maximum likelihood on 1,016 rated selections from the 2021 through 2026 drafts gives a five-grade advantage 3.70 times the odds against an individual rival at picks 1-3 (trained on picks 1-5), 3.17 times for the rest of round one and 1.89 times in later rounds. For the first three slots of the 2027 super draft, the portion of an elite returner's grade above the best eligible non-elite player's grade uses the steeper sensitivity fitted to historical picks 1-3. A tied or lower-rated returner gets no extra weight. This is a scenario assumption for an exceptional class. The chart reports both the favorite's probability and the chance of any of the seven returners at each slot. Scouts, injuries and owner preferences are not separate predictors. Completed choices remove the actual player before pricing later slots. Ordinary players contribute a blend of their projected production and the historical slot value, weighted toward the player as their selection becomes more certain. A recorded contract overrides the estimate. A stale signing reservation cannot exclude a mandatory returner from the projected talent pool. The evaluator separately discounts assets 20% per season.
+availability. Nearer-draft entrants can sign with their drafting franchise before the following draft. In any year, mandatory returners at or above the 99th percentile of prior grades among contract-era open selections qualify as elite. The current threshold is 83.14 across 858 grades. Their 95% signing probability remains an assumption. At each slot a simulated elite selection delivers its full drafted-season and signing value. Each star uses the historical one-, two- and three-year mix conditional on signing, the published drafted-player salary, a late keeper slot and a 20% annual discount. Across all draft classes, 512 repeatable simulated drafts draw uncertain entrants and select without replacement. Keeper-grade differences determine relative odds. Conditional maximum likelihood on 1,016 rated selections from the 2021 through 2026 drafts gives a five-grade advantage 3.70 times the odds against an individual rival at picks 1-3 (trained on picks 1-5), 3.17 times for the rest of round one and 1.89 times in later rounds. For the first three slots of each draft, the portion of an elite returner's grade above the best eligible non-elite player's grade uses the steeper sensitivity fitted to historical picks 1-3. A tied or lower-rated returner gets no extra weight. The chart reports both the favorite's probability and the chance of any elite returner at each slot. Scouts, injuries and owner preferences are not separate predictors. Completed choices remove the actual player before pricing later slots. Ordinary players contribute a blend of their projected production and the historical slot value, weighted toward the player as their selection becomes more certain. A recorded contract overrides the estimate. A stale signing reservation cannot exclude a mandatory returner from the projected talent pool. The evaluator separately discounts assets 20% per season.
 
 Playing forecasts group NHL histories by exact age and keeper grade and
 track one, two and three subsequent seasons. Signing-term frequencies are

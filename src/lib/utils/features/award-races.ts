@@ -12,14 +12,16 @@ import type {
 } from "@gshl-types";
 import { formatStandingsRecord } from "../domain/season";
 
-const rankFields: Record<string, keyof TeamSeasonStatLine> = {
-  hart: "hartRk",
-  norris: "norrisRk",
-  vezina: "vezinaRk",
-  calder: "calderRk",
-  gmoy: "GMOYRk",
-  jackAdams: "jackAdamsRk",
-};
+import {
+  playerRaces,
+  playerCandidates,
+  finalistCount,
+  awardRanks,
+  positiveRank,
+  compareAwardTeams,
+} from "../domain/award-rankings";
+const rankFields: Partial<Record<string, keyof TeamSeasonStatLine>> =
+  awardRanks;
 const number = (value: unknown): number | null =>
   value === null ||
   value === undefined ||
@@ -53,6 +55,7 @@ export function buildAwardRaces({
       teamId?: string;
       value: number;
       tie: number;
+      conferenceRk?: unknown;
       stat?: string;
     }[],
     ranked: boolean,
@@ -61,9 +64,16 @@ export function buildAwardRaces({
     const finalists = [...entries]
       .sort(
         (a, b) =>
-          b.value - a.value || b.tie - a.tie || a.id.localeCompare(b.id),
+          b.value - a.value ||
+          b.tie - a.tie ||
+          (rankFields[key]
+            ? compareAwardTeams(
+                { teamId: a.id, conferenceRk: a.conferenceRk },
+                { teamId: b.id, conferenceRk: b.conferenceRk },
+              )
+            : a.id.localeCompare(b.id)),
       )
-      .slice(0, 4);
+      .slice(0, finalistCount);
     if (!ranked)
       finalists.sort(
         (a, b) =>
@@ -102,14 +112,14 @@ export function buildAwardRaces({
             return [];
           const rank = rankFields[c.key];
           let value = rank
-            ? number(row[rank])
+            ? positiveRank(row[rank])
             : number(
                 c.key === "rocket"
                   ? row.G
                   : c.key === "artRoss"
                     ? row.P
                     : c.key === "selke"
-                      ? row.HIT + row.BLK
+                      ? (number(row.HIT) ?? 0) + (number(row.BLK) ?? 0)
                       : c.key === "ladyByng"
                         ? row.playersUsed
                         : ["sunview", "hickory"].includes(c.key)
@@ -132,7 +142,8 @@ export function buildAwardRaces({
               name: team.name ?? team.abbr ?? "GSHL",
               logoUrl: team.logoUrl ?? null,
               value,
-              tie: -(number(row.overallRk) ?? Infinity),
+              tie: -(positiveRank(row.overallRk) ?? Number.MAX_SAFE_INTEGER),
+              conferenceRk: row.conferenceRk,
               stat:
                 c.key === "rocket"
                   ? `${Number(row.G)} G`
@@ -161,37 +172,12 @@ export function buildAwardRaces({
       teamByIdOrFranchise.set(team.franchiseId, team);
     }
   }
-  const playerCards = (
-    [
-      "crosby",
-      "lidstrom",
-      "brodeur",
-      "gretzky",
-      "ovechkin",
-      "connSmythe",
-    ] as const
-  ).map((key) => {
+  const playerCards = playerRaces.map((key) => {
     const ranked = key === "gretzky" || key === "ovechkin";
-    const contenders = playerTotals
-      .filter(
-        (r) =>
-          r.seasonId === season.id &&
-          r.seasonType === (key === "connSmythe" ? "PO" : "RS") &&
-          Number(r.GP) > 0,
-      )
-      .flatMap((row) => {
-        if (key === "lidstrom" && !row.nhlPos?.includes("D")) return [];
-        if (
-          key === "brodeur" &&
-          row.posGroup !== "G" &&
-          !row.nhlPos?.includes("G")
-        )
-          return [];
-        const value = number(
-          key === "ovechkin" ? row.G : key === "gretzky" ? row.P : row.Rating,
-        );
+    const contenders = playerCandidates(key, playerTotals, season.id).flatMap(
+      ({ row, value, tie }) => {
         const player = playerById.get(row.playerId);
-        if (value === null || !player) return [];
+        if (!player) return [];
         const team = player.gshlTeamId
           ? teamByIdOrFranchise.get(player.gshlTeamId)
           : undefined;
@@ -202,11 +188,12 @@ export function buildAwardRaces({
             name: player.fullName,
             logoUrl: team?.logoUrl ?? null,
             value,
-            tie: number(row.Rating) ?? -Infinity,
+            tie,
             stat: `${value} ${key === "ovechkin" ? "G" : "P"}`,
           },
         ];
-      });
+      },
+    );
     return {
       id: `player-${key}`,
       title: getAwardLabel(key),

@@ -1,3 +1,9 @@
+import {
+  lineupPositions,
+  currentReserve,
+  isStartingPosition,
+  storedRating,
+} from "../../../../src/lib/utils/domain/lineup";
 import { toText } from "../../utils/data";
 import type { RosterPlayer } from "./player-roster";
 
@@ -57,39 +63,12 @@ function toRating(value: unknown): number {
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function normalizePositions(value: unknown): string[] {
-  const values = Array.isArray(value) ? value : [value];
-  const positions = new Set<string>();
-  for (const entry of values) {
-    if (entry === null || entry === undefined) continue;
-    let entries: unknown[] = [entry];
-    if (typeof entry === "string" && entry.trim().startsWith("[")) {
-      try {
-        const parsed = JSON.parse(entry) as unknown;
-        if (Array.isArray(parsed)) entries = parsed;
-      } catch {
-        entries = [entry];
-      }
-    }
-    for (const candidate of entries) {
-      for (const position of toText(candidate).split(/[,/|;]+/)) {
-        const normalized = position
-          .replace(/^[\[\s'"]+|[\]\s'"]+$/g, "")
-          .trim()
-          .toUpperCase();
-        if (normalized) positions.add(normalized);
-      }
-    }
-  }
-  return [...positions];
-}
-
 function optimizerPlayer(player: LineupPlayer): OptimizerPlayer {
   return {
     playerId: player.id,
-    nhlPos: normalizePositions(player.nhlPos),
+    nhlPos: lineupPositions(player.nhlPos),
     posGroup: toText(player.posGroup).toUpperCase(),
-    Rating: toRating(player.seasonRating),
+    Rating: storedRating(player.seasonRating, player.overallRating),
   };
 }
 
@@ -97,8 +76,11 @@ export function reconcileRosterLineups(options: {
   players: readonly LineupPlayer[];
   rosterAssignments: readonly RosterAssignment[];
   findBestLineup: FindBestLineup;
+  currentPositions?: ReadonlyMap<string, unknown>;
 }): LineupReconciliation {
   const { players, rosterAssignments, findBestLineup } = options;
+  const reserve = (p: LineupPlayer) =>
+    currentReserve(p.id, p.lineupPos, options.currentPositions);
   const playerById = new Map(players.map((player) => [player.id, player]));
   const rosterTeamByPlayerId = new Map(
     rosterAssignments.map((assignment) => [
@@ -128,7 +110,9 @@ export function reconcileRosterLineups(options: {
       .filter((player): player is LineupPlayer => Boolean(player))
       .sort((left, right) => left.id.localeCompare(right.id));
     const assignments = findBestLineup(
-      rosterPlayers.map(optimizerPlayer) as Array<Record<string, unknown>>,
+      rosterPlayers.filter((p) => !reserve(p)).map(optimizerPlayer) as Array<
+        Record<string, unknown>
+      >,
     );
     const rosterPlayerIds = new Set(playerIds);
     for (const assignedPlayerId of Object.keys(assignments)) {
@@ -141,9 +125,10 @@ export function reconcileRosterLineups(options: {
 
     let starters = 0;
     for (const player of rosterPlayers) {
-      const lineupPos = toText(assignments[player.id]) || "BN";
+      const lineupPos =
+        reserve(player) ?? (toText(assignments[player.id]) || "BN");
       expectedLineupPos.set(player.id, lineupPos);
-      if (lineupPos !== "BN") starters += 1;
+      if (isStartingPosition(lineupPos)) starters += 1;
     }
     teams.push({
       teamId,

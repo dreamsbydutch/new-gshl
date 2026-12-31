@@ -1,5 +1,6 @@
 import { marketForYear, periodValue } from "../../runtime/fantasy-market";
 import {
+  RATING_PERIODS,
   isContributionVersion,
   LEGACY_IMPACT_VERSION,
   MARKET_RATING_VERSION,
@@ -22,17 +23,7 @@ import { loadPeriodImpact, type PeriodImpactReference } from "./period-impact";
 export const UNIFORM_IMPACT_VERSION = LEGACY_IMPACT_VERSION;
 export const MARKET_VERSION = MARKET_RATING_VERSION;
 export const isUniformImpactVersion = isContributionVersion;
-export const IMPACT_TABLES = [
-  "playerDayStatLines",
-  "playerWeekStatLines",
-  "playerSplitStatLines",
-  "playerTotalStatLines",
-  "playerCareerSplitStatLines",
-  "playerCareerTotalStatLines",
-  "teamDayStatLines",
-  "teamWeekStatLines",
-  "teamSeasonStatLines",
-] as const;
+export const IMPACT_TABLES = RATING_PERIODS;
 export type ImpactTable = (typeof IMPACT_TABLES)[number];
 export type ImpactFields = {
   Rating: number;
@@ -191,7 +182,7 @@ function block(days: Row[], team: boolean): Block {
     role: team ? "team" : goalieAppearances ? "goalie" : "skater",
   };
 }
-function counted(day: Row): boolean {
+export function counted(day: Row): boolean {
   const pos = text(day.dailyPos).trim().toUpperCase();
   if (!pos) return Number(day.GS) === 1;
   return text(day.posGroup) === "G"

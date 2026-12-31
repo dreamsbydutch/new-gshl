@@ -1,9 +1,11 @@
-/** Lineup assignment shared by draft projections and server roster updates. */
-import type {
-  LineupAssignment,
-  LineupCandidate,
-  RosterPosition as RosterPositionType,
-} from "@gshl-types";
+import {
+  validateLineupIds,
+  reservePosition,
+  eligibleForSlot,
+  lineupPositions,
+} from "../domain/lineup";
+
+import type { LineupAssignment, LineupCandidate } from "@gshl-types";
 import { RosterPosition } from "../domain/constants";
 import {
   DRAFT_ROSTER_BENCH_WEIGHT,
@@ -12,41 +14,10 @@ import {
 
 export type { LineupAssignment } from "@gshl-types";
 
-const PROTECTED_LINEUP_POSITIONS = new Set<RosterPositionType>([
-  RosterPosition.IR,
-  RosterPosition.IRplus,
-]);
-
-/**
- * Returns player rating.
- *
- * @param player - The player to use.
- * @returns The requested player rating.
- */
 const getPlayerRating = (player: LineupCandidate): number =>
-  player.overallRating ?? 0;
+  Number.isFinite(player.overallRating) ? player.overallRating! : 0;
 
-/**
- * Checks whether eligible for slot.
- *
- * @param player - The player to use.
- * @param eligiblePositions - The eligible positions to use.
- * @returns True when eligible for slot; otherwise false.
- */
-const isEligibleForSlot = (
-  player: LineupCandidate,
-  eligiblePositions: readonly RosterPositionType[],
-): boolean => {
-  const positions = player.nhlPos ?? [];
-  return positions.some((position) => eligiblePositions.includes(position));
-};
-
-/**
- * Generate lineup assignments.
- *
- * @param players - The players to use.
- * @returns The resulting generate lineup assignments.
- */
+/** Weighted assignment for draft projections and roster displays. */
 export function generateLineupAssignments(
   players: readonly LineupCandidate[] | null | undefined,
 ): LineupAssignment[] {
@@ -54,6 +25,7 @@ export function generateLineupAssignments(
     return [];
   }
 
+  validateLineupIds(players.map((p) => p.id));
   const assignments: LineupAssignment[] = [];
   const usedPlayerIds = new Set<string>();
   const sortedPlayers = [...players].sort(
@@ -63,8 +35,9 @@ export function generateLineupAssignments(
 
   // Preserve IR slots so they are never reassigned automatically.
   for (const player of sortedPlayers) {
-    if (player.lineupPos && PROTECTED_LINEUP_POSITIONS.has(player.lineupPos)) {
-      assignments.push({ playerId: player.id, lineupPos: player.lineupPos });
+    const saved = reservePosition(player.lineupPos);
+    if (saved) {
+      assignments.push({ playerId: player.id, lineupPos: saved });
       usedPlayerIds.add(player.id);
     }
   }
@@ -72,64 +45,61 @@ export function generateLineupAssignments(
   const availablePlayers = sortedPlayers.filter(
     (player) => !usedPlayerIds.has(player.id),
   );
-  const emptySlotAssignments = Array<string | null>(
-    DRAFT_ROSTER_LINEUP_SLOTS.length,
-  ).fill(null);
-  let states = new Map<
-    number,
-    { score: number; playerIdBySlot: Array<string | null> }
-  >([[0, { score: 0, playerIdBySlot: emptySlotAssignments }]]);
-
-  for (const player of availablePlayers) {
-    const nextStates = new Map(states);
-
-    for (const [mask, state] of states) {
-      for (
-        let slotIndex = 0;
-        slotIndex < DRAFT_ROSTER_LINEUP_SLOTS.length;
-        slotIndex += 1
-      ) {
-        const slot = DRAFT_ROSTER_LINEUP_SLOTS[slotIndex];
-        const slotBit = 1 << slotIndex;
-        if (!slot || (mask & slotBit) !== 0) continue;
-        if (!isEligibleForSlot(player, slot.eligible)) continue;
-
-        const nextMask = mask | slotBit;
-        const nextScore =
-          state.score +
-          getPlayerRating(player) * (slot.weight - DRAFT_ROSTER_BENCH_WEIGHT);
-        const existing = nextStates.get(nextMask);
-        if (existing && existing.score >= nextScore) continue;
-
-        const playerIdBySlot = [...state.playerIdBySlot];
-        playerIdBySlot[slotIndex] = player.id;
-        nextStates.set(nextMask, { score: nextScore, playerIdBySlot });
+  // Descending masks prevent reusing the current player. Store only the
+  // chosen slot per layer and recover the winning path once at the end.
+  const slots = DRAFT_ROSTER_LINEUP_SLOTS;
+  const size = 1 << slots.length;
+  const scores = new Float64Array(size).fill(-Infinity);
+  scores[0] = 0;
+  const decisions = new Uint8Array(size * availablePlayers.length);
+  let reachable = 0;
+  for (const [i, player] of availablePlayers.entries()) {
+    const rating = getPlayerRating(player);
+    const positions = lineupPositions(player.nhlPos);
+    const eligible = slots.reduce(
+      (mask, slot, j) =>
+        eligibleForSlot(positions, slot.eligible) ? mask | (1 << j) : mask,
+      0,
+    );
+    for (let mask = reachable; mask >= 0; mask--) {
+      const base = scores[mask]!;
+      if (base === -Infinity) continue;
+      for (let open = eligible & ~mask; open; open &= open - 1) {
+        const bit = open & -open;
+        const j = 31 - Math.clz32(bit);
+        const next = mask | bit;
+        const score =
+          base + rating * (slots[j]!.weight - DRAFT_ROSTER_BENCH_WEIGHT);
+        if (score <= scores[next]!) continue;
+        scores[next] = score;
+        decisions[i * size + next] = j + 1;
       }
     }
-
-    states = nextStates;
+    reachable |= eligible;
   }
-
-  const bestState = [...states.entries()].reduce(
-    (best, candidate) => {
-      const [bestMask, bestValue] = best;
-      const [candidateMask, candidateValue] = candidate;
-      return candidateValue.score > bestValue.score ||
-        (candidateValue.score === bestValue.score &&
-          candidateMask.toString(2).replaceAll("0", "").length >
-            bestMask.toString(2).replaceAll("0", "").length)
-        ? candidate
-        : best;
-    },
-    [0, { score: 0, playerIdBySlot: emptySlotAssignments }] as [
-      number,
-      { score: number; playerIdBySlot: Array<string | null> },
-    ],
-  )[1];
-
-  for (const [slotIndex, playerId] of bestState.playerIdBySlot.entries()) {
-    const slot = DRAFT_ROSTER_LINEUP_SLOTS[slotIndex];
-    if (!playerId || !slot) continue;
+  let best = 0;
+  const count = (mask: number) => {
+    let n = 0;
+    for (; mask; mask &= mask - 1) n++;
+    return n;
+  };
+  for (let mask = 1; mask <= reachable; mask++) {
+    if (
+      scores[mask]! > scores[best]! ||
+      (scores[mask] === scores[best] && count(mask) > count(best))
+    )
+      best = mask;
+  }
+  const starters = new Map<number, string>();
+  for (let i = availablePlayers.length - 1; i >= 0 && best; i--) {
+    const j = decisions[i * size + best]! - 1;
+    if (j < 0) continue;
+    starters.set(j, availablePlayers[i]!.id);
+    best ^= 1 << j;
+  }
+  for (const [j, slot] of slots.entries()) {
+    const playerId = starters.get(j);
+    if (!playerId) continue;
     assignments.push({ playerId, lineupPos: slot.position });
     usedPlayerIds.add(playerId);
   }

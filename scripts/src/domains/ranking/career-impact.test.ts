@@ -38,6 +38,14 @@ test("career sums signed published ticks and source starts, then computes averag
 
 test("playoff careers add both market versions but never legacy units", () => {
   const market = { ratingVersion: "gshl-category-impact-v3-market-v1" };
+  const revised = { ratingVersion: "gshl-category-impact-v3-market-v3" };
+  assert.deepEqual(
+    sumPublishedCareerImpact([
+      period("a", 2, 2, market),
+      period("b", 3, 3, revised),
+    ]),
+    { ...impactFields(5, 5), ...revised },
+  );
   const playoff = {
     ratingVersion: "gshl-category-impact-v3-market-playoff-v1",
   };

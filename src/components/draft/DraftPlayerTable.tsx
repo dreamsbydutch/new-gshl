@@ -2,16 +2,11 @@
 
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { Button, TableViewport } from "@gshl-ui";
-import {
-  abbreviatePlayerName,
-  cn,
-  formatUfaStat,
-  getDraftCompositeRanks,
-} from "@gshl-utils";
+import { abbreviatePlayerName, cn, formatUfaStat } from "@gshl-utils";
 import type {
   DraftHubEligiblePlayerView,
   DraftHubPickView,
@@ -45,6 +40,10 @@ const GOALIE_STATS = [
 ] as const;
 const RANKINGS = [
   { key: "draftRk", label: "Rank", dividerBefore: false },
+  { key: "draftOvr", label: "Draft OVR", dividerBefore: true },
+  { key: "draftValue", label: "Draft Value", dividerBefore: false },
+  { key: "projectedImpact", label: "Proj Impact", dividerBefore: false },
+  { key: "projectedStarts", label: "Proj GS", dividerBefore: false },
   { key: "overallRk", label: "DU Rk", dividerBefore: true },
   { key: "yahooDraftRk", label: "Yahoo Rk", dividerBefore: false },
   { key: "dailyFaceoffRk", label: "DF Rk", dividerBefore: false },
@@ -80,10 +79,7 @@ export function DraftPlayerTable({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const confirmingPlayer = players.find((player) => player.id === confirmingId);
-  const compositeRanks = useMemo(
-    () => getDraftCompositeRanks(players),
-    [players],
-  );
+
   const hasSkaters = players.some((player) => player.posGroup !== "G");
   const hasGoalies = players.some((player) => player.posGroup === "G");
   const stats = groupStats(
@@ -160,14 +156,15 @@ export function DraftPlayerTable({
 
   function rankingValue(
     player: DraftHubEligiblePlayerView,
-    key: DraftPlayerSortKey,
+    key: (typeof RANKINGS)[number]["key"],
   ): number | null | undefined {
-    if (key === "draftRk") return compositeRanks.get(String(player.id));
+    if (key === "draftRk") return player.draftCompositeRank;
+
     if (key === "overallRk") return player.overallRk;
     if (key === "yahooDraftRk") return player.yahooDraftRk;
     if (key === "dailyFaceoffRk") return player.dailyFaceoffRk;
     if (key === "nhlRk") return player.nhlRk;
-    return null;
+    return player.projection?.[key];
   }
 
   return (
@@ -179,6 +176,18 @@ export function DraftPlayerTable({
       )}
       {players.length > 0 && (
         <section aria-label="Available players" className="min-w-0">
+          <details className="mb-2 text-xs text-muted-foreground">
+            <summary className="cursor-pointer">
+              How draft projections work
+            </summary>
+            <p>
+              Draft OVR shows the historical percentile of projected
+              regular-season GSHL impact. Draft Value subtracts typical
+              final-round impact at the same position. Proj GS estimates fantasy
+              starts. For top goalies with limited history, impact uses all positions and starts stay at the highest supported goalie estimate. A dash means insufficient history. Rank still blends DU,
+              Yahoo, Daily Faceoff and NHL rankings.
+            </p>
+          </details>
           <TableViewport
             ariaLabel="Available draft players"
             scrollHint="Scroll to compare rankings and stats"

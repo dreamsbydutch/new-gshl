@@ -23,14 +23,20 @@ export function isPlayoffSeasonType(seasonType: unknown): boolean {
   return seasonType === "PO" || seasonType === "LT";
 }
 
+// Bump whenever a change to display semantics requires refreshed leaderboard columns.
+export const RATING_PROJECTION_REVISION = 2;
+
 // Displayed grades.
 export const GSHL_PERFORMANCE_RATING_VERSION = "gshl-performance-rating-100-v1";
 export const TEAM_DAY_PERCENTILE_VERSION = "gshl-team-day-percentile-v1";
-export const PLAYER_DAY_GRADE_VERSION = "gshl-day-v2";
+export const PLAYER_DAY_GRADE_V2 = "gshl-day-v2";
+export const PLAYER_DAY_GRADE_VERSION = "gshl-day-v3";
 // Stored days keep their label until they are graded again. Retro marks
 // seasons whose reference includes later years.
 const playerDayGrades: ReadonlySet<unknown> = new Set([
   PLAYER_DAY_GRADE_VERSION,
+  "gshl-day-v3-retro",
+  PLAYER_DAY_GRADE_V2,
   "gshl-day-v1",
   "gshl-day-v1-retro",
 ]);
@@ -43,12 +49,20 @@ export const PLAYER_PERIOD_GRADE_VERSION = "gshl-position-v1";
 export const LEGACY_IMPACT_VERSION = "gshl-category-impact-v3";
 export const MARKET_RATING_VERSION = "gshl-category-impact-v3-market-v1";
 // Player days and weeks score a goalie's own starts in place of his team's and
-// skip the season-long concentration discount. Other periods stay on v1.
+// skip the season-long concentration discount.
 export const MARKET_APPEARANCE_VERSION = "gshl-category-impact-v3-market-v2";
+// Season lines halve the excess shots and blocks discount. Careers can
+// include older published seasons in the same expected-win units.
+export const PLAYER_SEASON_MARKET_VERSION = "gshl-category-impact-v3-market-v3";
 /** The market version new contributions carry for a period. */
-export function marketVersion(
-  period: string,
-): typeof MARKET_RATING_VERSION | typeof MARKET_APPEARANCE_VERSION {
+export function marketVersion(period: string) {
+  if (
+    period === "playerSplitStatLines" ||
+    period === "playerTotalStatLines" ||
+    period === "playerCareerSplitStatLines" ||
+    period === "playerCareerTotalStatLines"
+  )
+    return PLAYER_SEASON_MARKET_VERSION;
   return period === "playerDayStatLines" || period === "playerWeekStatLines"
     ? MARKET_APPEARANCE_VERSION
     : MARKET_RATING_VERSION;
@@ -62,6 +76,7 @@ export type TeamDayFormat = (typeof TEAM_DAY_FORMATS)[number];
 export type TeamDayImpactVersion =
   `gshl-category-impact-v3-team-day-v${1 | 2 | 3}-${TeamDayFormat}`;
 export type MarketImpactVersion =
+  | typeof PLAYER_SEASON_MARKET_VERSION
   | typeof MARKET_RATING_VERSION
   | typeof MARKET_APPEARANCE_VERSION
   | typeof PLAYOFF_RATING_VERSION;
@@ -93,6 +108,7 @@ export function isMarketImpactVersion(
 ): version is MarketImpactVersion {
   return (
     version === MARKET_RATING_VERSION ||
+    version === PLAYER_SEASON_MARKET_VERSION ||
     version === MARKET_APPEARANCE_VERSION ||
     version === PLAYOFF_RATING_VERSION
   );
@@ -122,7 +138,10 @@ export function supportsRatingPeriod(
     isTeamDayImpactVersion(version)
   )
     return period === "teamDayStatLines";
-  if (version === MARKET_APPEARANCE_VERSION)
+  if (
+    version === MARKET_APPEARANCE_VERSION ||
+    version === PLAYER_SEASON_MARKET_VERSION
+  )
     return marketVersion(period) === version;
   if (isPlayerDayGradeVersion(version)) return period === "playerDayStatLines";
   if (version === PLAYER_PERIOD_GRADE_VERSION)

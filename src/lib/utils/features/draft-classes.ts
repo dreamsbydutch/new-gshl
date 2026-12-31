@@ -1,5 +1,5 @@
 import type {
-  Contract,
+  DraftContract,
   DraftClassCertainty,
   DraftClassPosition,
   DraftClassRow,
@@ -7,19 +7,11 @@ import type {
   Player,
 } from "@gshl-types";
 import { safeParseDate } from "../core";
+import { getDraftClassCutoff, hasDraftRights } from "../domain/contracts";
 import { ContractStatus } from "../domain/constants";
 import { filterAvailableDraftPlayers } from "./draft-board-list";
 
-/**
- * Returns draft class cutoff.
- *
- * @param draftYear - The draft year to use.
- * @param offset - The offset to use.
- * @returns The requested draft class cutoff.
- */
-export function getDraftClassCutoff(draftYear: number, offset: number): Date {
-  return new Date(draftYear + offset, 3, 19);
-}
+export { getDraftClassCutoff } from "../domain/contracts";
 
 /**
  * Returns draft class offset.
@@ -44,13 +36,16 @@ export function getDraftClassOffset(selectedType: string): number {
  * @returns The matching expiring draft class contract, if one exists.
  */
 export function findExpiringDraftClassContract(
-  activeContracts: Contract[],
+  activeContracts: DraftContract[],
   playerId: string,
   previousCutoff: Date,
   cutoff: Date,
-): Contract | undefined {
+): DraftContract | undefined {
   return activeContracts
-    .filter((contract) => String(contract.playerId) === playerId)
+    .filter(
+      (contract) =>
+        String(contract.playerId) === playerId && hasDraftRights(contract),
+    )
     .filter((contract) => {
       const expiryDate = safeParseDate(contract.expiryDate);
 
@@ -73,7 +68,7 @@ export function findExpiringDraftClassContract(
 /** Builds one projected draft class without mutating source player rows. */
 export function buildDraftClassRows(options: {
   players: Player[];
-  contracts: Contract[];
+  contracts: DraftContract[];
   draftYear: number;
   offset: number;
 }): DraftClassRow[] {

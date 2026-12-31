@@ -1,3 +1,4 @@
+import type { CategoryImpactRatingFields } from "../../../src/lib/types/ratings";
 // Core database model types
 import type { NHL_HOCKEY_OVERALL_VERSION } from "../../../src/lib/utils/domain/rating-versions";
 import type {
@@ -287,7 +288,7 @@ export interface DraftPick {
 }
 
 // Player stat line types
-export interface PlayerDayStatLine {
+export interface PlayerDayStatLine extends CategoryImpactRatingFields {
   lineupAccountingFinalized?: boolean;
   id: string;
   seasonId: string;
@@ -326,9 +327,6 @@ export interface PlayerDayStatLine {
   SO: string;
   TOI: string;
   Rating: string;
-  averageRating?: number | null;
-  ratingVersion?: string | null;
-  ratingAppearances?: number | null;
   ADD: string;
   MS: string;
   BS: string;
@@ -828,6 +826,8 @@ export interface TeamSeasonStatLine {
   vezinaRk?: number | null;
   calderRating?: number | null;
   calderRk?: number | null;
+  awardOpeningRoster?: number | null;
+  draftMeritSnapshot?: string | null;
   jackAdamsRating?: number | null;
   jackAdamsRk?: number | null;
   GMOYRating?: number | null;

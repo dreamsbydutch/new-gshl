@@ -1,7 +1,9 @@
+import { lineupEvidence } from "../../integrations/ranking/team-publication";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { frozenTeamWeekScorer } from "./team-period-grades";
 import {
+  adjustedAcquisitionImpact,
   awardFields,
   rateTeamPeriods,
   refreshStandingsCredit,
@@ -26,6 +28,8 @@ function fixture() {
     splits: [],
     totals: [],
     picks: [],
+    draftProgress: 1,
+    teamIds: ["a", "b"],
     standings: [],
     exposure: new Map([
       ["w1", 3],
@@ -62,6 +66,7 @@ function fixture() {
       seasonType: "RS",
       posGroup: "D",
       Rating: 2,
+      ratingVersion: "gshl-category-impact-v3",
     });
     for (const week of input.weeks) {
       const date = String(week.startDate),
@@ -117,6 +122,7 @@ void test("Vezina combines full-precision weekly shares before weighting", () =>
       weekId: "w1",
       date: "2029-10-01",
       posGroup: "G",
+      GP: 1,
       GS: 1,
     });
   const { shares } = frozenTeamWeekScorer()({
@@ -133,8 +139,8 @@ void test("Vezina combines full-precision weekly shares before weighting", () =>
   const weekly = (100 * (shares.W! + shares.GAA! + shares.SVP!)) / 3;
   rateTeamPeriods(input);
   // Season rates are tied. Only team A qualified in the published week.
-  assert.equal(input.seasons[0]!.vezinaRating, 0.65 * weekly + 0.35 * 50);
-  assert.equal(input.seasons[1]!.vezinaRating, 0.35 * 50);
+  assert.equal(input.seasons[0]!.vezinaRating, 0.85 * weekly + 0.15 * 50);
+  assert.equal(input.seasons[1]!.vezinaRating, 0.15 * 50);
 });
 
 void test("a team without goalie minutes cannot earn shutout credit", () => {
@@ -223,4 +229,144 @@ void test("standings require a complete table and cannot revive a withdrawn race
   assert(input.seasons.every((t) => awardFields.every((k) => t[k] === null)));
   refreshStandingsCredit(input.seasons, updates);
   assert(updates.every((t) => !("hartRating" in t)));
+});
+
+void test("nightly and manual publication agree after resolving a disputed pick", async () => {
+  const { planCalderBackfill } = await import("./calder-backfill");
+  const input = fixture();
+  input.picks = [
+    { id: "first", isSigning: false, pick: 1, gshlTeamId: "a", playerId: "pa" },
+    {
+      id: "disputed",
+      isSigning: false,
+      pick: 1,
+      gshlTeamId: "b",
+      playerId: "absent",
+    },
+    {
+      id: "second",
+      isSigning: false,
+      pick: 2,
+      gshlTeamId: "b",
+      playerId: "pb",
+    },
+  ];
+  input.totals = input.splits.map((row, i) => ({
+    ...row,
+    Rating: i ? 10 : 30,
+  }));
+  for (const row of input.seasons) row.seasonId = "season";
+  rateTeamPeriods(input);
+  assert.throws(
+    () => rateTeamPeriods({ ...input, totals: input.totals.slice(1) }),
+    /Missing draft total/,
+  );
+  const context = {
+    teamIds: input.teamIds,
+    seasonRows: [{ id: "season", year: input.year }],
+    teamSeasonRows: input.seasons,
+    draftPickRows: input.picks,
+    playerTotalRows: input.totals,
+    playerSplitRows: input.splits,
+  };
+  const opening = new Map([
+    ["a", new Set(["pa"])],
+    ["b", new Set(["pb"])],
+  ]);
+  assert.match(String(input.seasons[0]!.draftMeritSnapshot), /first/);
+  assert.doesNotMatch(String(input.seasons[1]!.draftMeritSnapshot), /disputed/);
+  assert.deepEqual(
+    await planCalderBackfill(input.seasons, context, opening),
+    [],
+  );
+  for (const progress of [0.1, 0.5, 1]) {
+    input.draftProgress = progress;
+    rateTeamPeriods(input);
+    const first = input.seasons[0]!;
+    assert.equal(first.calderRating == null, progress < 0.25);
+    assert.deepEqual(
+      await planCalderBackfill(
+        input.seasons,
+        { ...context, draftProgress: progress },
+        opening,
+      ),
+      [],
+    );
+  }
+  const incomplete = input.seasons.map((row, i) => ({
+    ...row,
+    teamGrade: i ? null : row.teamGrade,
+    calderRating: null,
+  }));
+  assert.deepEqual(await planCalderBackfill(incomplete, context, opening), []);
+});
+
+void test("a missing team without selections still blocks publication", () => {
+  const input = fixture();
+  input.teamIds.push("third");
+  assert.throws(() => rateTeamPeriods(input), /membership/);
+});
+
+void test("live weeks do not forfeit Vezina or change completed production", () => {
+  const input = fixture();
+  rateTeamPeriods(input);
+  const before = input.seasons.map((r) => [r.teamGrade, r.vezinaRating]);
+  input.weeks[1]!.isComplete = false;
+  for (const row of [...input.seasons, ...input.splits]) row.GS = 2;
+  Object.assign(input.seasons[0]!, { W: 1, TOI: 60, SA: 21, SV: 21 });
+  input.teamWeeks[1]!.G = 99;
+  rateTeamPeriods(input);
+  assert.deepEqual(
+    input.seasons.map((r) => [r.teamGrade, r.vezinaRating]),
+    before,
+  );
+  input.teamDays[0]!.GP = 1;
+  input.decisions.delete("a|2029-10-01");
+  rateTeamPeriods(input);
+  assert(
+    input.seasons.every((r) => r.jackAdamsRk === null && r.hartRk != null),
+  );
+});
+
+void test("GM benchmarks non-opening regular-season impact per start by position", () => {
+  const rosters = new Map([
+    ["a", new Set(["opener"])],
+    ["b", new Set<string>()],
+  ]);
+  const base = {
+    seasonType: "RS",
+    gshlTeamId: "a",
+    posGroup: "F",
+    playerId: "p",
+    GS: 3,
+    Rating: 12,
+  };
+  const rows = [
+    base,
+    { ...base, gshlTeamId: "b", GS: 1, Rating: -4 },
+    { ...base, playerId: "opener", Rating: 100 },
+    { ...base, seasonType: "PO", Rating: 200 },
+    { ...base, playerId: "d", posGroup: "D", GS: 1, Rating: 8 },
+    { ...base, playerId: "g", posGroup: "G", GS: 0, Rating: 0 },
+  ];
+  // Forwards average 2 per start. The lone defenseman averages 8.
+  const result = adjustedAcquisitionImpact(rows, rosters);
+  assert.equal(result.get("a"), 13);
+  assert.equal(result.get("b"), -5);
+  assert.throws(() =>
+    adjustedAcquisitionImpact([{ ...base, Rating: null }], rosters),
+  );
+});
+
+void test("a pending nonappearance blocks publication for the entire team-day", async () => {
+  const day = { weekId: "w", date: "2026-01-08", gshlTeamId: "t" };
+  const result = await lineupEvidence(
+    { rosterSpots: ["C"] },
+    [{ id: "w", weekType: "RS" }],
+    [
+      { ...day, GP: 1 },
+      { ...day, GP: 0, lineupAccountingFinalized: false },
+    ],
+  );
+  assert.deepEqual(result.get("t|2026-01-08"), { bad: 0, alternatives: 0 });
 });

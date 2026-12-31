@@ -240,13 +240,13 @@ test("more production improves impact and identical lines ignore roster and inpu
   assert.deepEqual(other(base), score(base));
 });
 
-test("relief appearances shrink both tails and keep raw impact separate", () => {
+test("short goalie outings retain half the minutes adjustment below neutral", () => {
   for (const minutes of [0.1, 1, 5, 15, 29, 40, 55, 65]) {
     for (const ga of [0, 5]) {
       const result = score(goalie(ga, minutes, 1));
-      assert.ok(
-        Math.abs(result.grade - 50) <= 50 * Math.min(1, minutes / 55) + 0.005,
-      );
+      const weight = Math.min(1, minutes / 55);
+      const scale = result.grade < 50 ? (1 + weight) / 2 : weight;
+      assert.ok(Math.abs(result.grade - 50) <= 50 * scale + 0.005);
       assert.ok(Number.isFinite(result.value));
     }
   }
@@ -285,10 +285,34 @@ test("changing only the official shot count invalidates the goalie impact cache"
   assert.deepEqual(score(inferred), cached);
 });
 
-test("2027 frozen grades survive rating-only writes and display reads", async () => {
+test("scheduled goalie grades round once and preserve short positive outings", async () => {
   const { currentDayFields } = await import(
     "../../integrations/ranking/current-day-grade"
   );
+  for (const [GA, minutes, saves, expected] of [
+    [5, 39.88, 16, 7.56], // Averaging rounded endpoints gives 7.57.
+    [2, 20, 9, 23.47],
+    [1, 28.33, 13, 53.57],
+  ] as const) {
+    assert.deepEqual(
+      currentDayFields({
+        posGroup: "G",
+        GP: 1,
+        ...blank,
+        ...goalie(GA, minutes, saves, 0).raw,
+      }),
+      { performanceRating: expected, performanceRatingVersion: "gshl-day-v3" },
+    );
+  }
+});
+
+test("2027 frozen grades survive rating-only writes and display reads", async () => {
+  // Rollover must never silently use the fallback scale.
+  const { currentDayFields } = await import(
+    "../../integrations/ranking/current-day-grade"
+  );
+  assert.throws(() => currentDayFields({ GP: 1 }, 2028), /reference for 2028/);
+  assert.deepEqual(currentDayFields({ GP: 1 }, 2026), {});
   const { compactRatedRecord } = await import(
     "../../integrations/data/convex-store"
   );
@@ -310,7 +334,7 @@ test("2027 frozen grades survive rating-only writes and display reads", async ()
       ratingVersion: "gshl-category-impact-v3-market-v2",
     });
     const row = compactRatedRecord("PlayerDayStatLine", patch);
-    assert.equal(row.performanceRatingVersion, "gshl-day-v2");
+    assert.equal(row.performanceRatingVersion, "gshl-day-v3");
     assert.equal(row.performanceValue, 8);
     assert.equal(row.performanceRating, expected);
     const display = (GP: number, performanceRating: unknown) =>

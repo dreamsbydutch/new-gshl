@@ -1,14 +1,16 @@
 "use client";
 
 import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
-import { areMidseasonStandingsViewsOpen } from "@gshl-utils/features/season-awards";
+import {
+  areMidseasonStandingsViewsOpen,
+  isSeasonAwardsInProgress,
+} from "@gshl-utils/features/season-awards";
 import { useSeasonNavigation } from "@gshl-hooks/features/useNavigation";
 import dynamic from "next/dynamic";
 import {
   useNav,
   usePlayerAwards,
-  usePlayersByIds,
-  usePlayerStats,
+  useAwardPlayers,
   useStandingsData,
   useTeamAwards,
 } from "@gshl-hooks";
@@ -91,43 +93,39 @@ function GSHLStandingsContent() {
   } = useStandingsData({ includeMatchups: bracketOpen });
   const isAwardsView = (standingsType ?? "overall") === "awards";
 
+  const recorded =
+    isAwardsView &&
+    !!selectedSeasonId && !!selectedSeason &&
+    !isSeasonAwardsInProgress(selectedSeason);
   const { data: playerAwards = [], isLoading: playerAwardsLoading } =
     usePlayerAwards({
       seasonId: selectedSeasonId ?? undefined,
-      enabled: isAwardsView && Boolean(selectedSeasonId),
+      enabled: recorded,
       orderBy: { award: "asc" },
     });
   const { data: teamAwards = [], isLoading: teamAwardsLoading } = useTeamAwards(
     {
       seasonId: selectedSeasonId ?? undefined,
-      enabled: isAwardsView && Boolean(selectedSeasonId),
+      enabled: recorded,
       orderBy: { award: "asc" },
     },
   );
-  const playerTotalsQuery = usePlayerStats({
-    seasonId: selectedSeasonId ?? undefined,
-    enabled: isAwardsView && Boolean(selectedSeasonId),
-    includeDaily: false,
-    includeWeekly: false,
-    includeSplits: false,
-    includeTotals: true,
-  });
-
-  const { data: players = [], isLoading: playersLoading } = usePlayersByIds(
-    [
-      ...playerAwards.map((award) => String(award.playerId)),
-      ...playerTotalsQuery.totals.map((row) => String(row.playerId)),
-    ],
-    isAwardsView && !playerAwardsLoading && !playerTotalsQuery.status.isLoading,
+  const {
+    players,
+    totals,
+    isLoading: playersLoading,
+  } = useAwardPlayers(
+    isAwardsView && selectedSeason && !playerAwardsLoading
+      ? (selectedSeasonId ?? undefined)
+      : undefined,
+    recorded
+      ? playerAwards.flatMap((a) => [a.playerId, ...(a.nomineeIds ?? [])])
+      : undefined,
   );
-
   if (
     isLoading ||
     (isAwardsView &&
-      (playerAwardsLoading ||
-        teamAwardsLoading ||
-        playersLoading ||
-        playerTotalsQuery.status.isLoading))
+      (playerAwardsLoading || teamAwardsLoading || playersLoading))
   ) {
     if (isAwardsView) {
       return <SeasonAwardsSkeleton />;
@@ -148,7 +146,7 @@ function GSHLStandingsContent() {
         playerAwards={playerAwards}
         teamAwards={teamAwards}
         players={players}
-        playerTotals={playerTotalsQuery.totals}
+        playerTotals={totals}
         season={selectedSeason ?? null}
         teams={teams}
       />

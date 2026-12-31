@@ -1,4 +1,9 @@
-import { NHL_HOCKEY_OVERALL_VERSION as reviewedHockeyModel, NHL_HOCKEY_OVERALL_VERSION, NHL_SEASON_VALUE_VERSION, NHL_SEASON_VALUE_V1 } from "../src/lib/utils/domain/rating-versions";
+import {
+  NHL_HOCKEY_OVERALL_VERSION as reviewedHockeyModel,
+  NHL_HOCKEY_OVERALL_VERSION,
+  NHL_SEASON_VALUE_VERSION,
+  NHL_SEASON_VALUE_V1,
+} from "../src/lib/utils/domain/rating-versions";
 import { v, type Infer } from "convex/values";
 import { canonicalJson } from "./lib/canonicalJson";
 import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
@@ -394,7 +399,6 @@ export const importBatch = internalMutation({
     return { inserted, updated, unchanged, linked, unlinked };
   },
 });
-
 
 const repairStatFields = [
   "GP",
@@ -1332,12 +1336,12 @@ export const reconcileStatLineRatings = internalMutation({
               ? { seasonRating: plan.fantasySeasonRating }
               : {}),
           });
-          if (plan.seasonRatingChanged)
-            await invalidatePerformanceSnapshot(
-              ctx.db,
-              "playerNhlStatLines",
-              plan.seasonId,
-            );
+          await invalidatePerformanceSnapshot(
+            ctx.db,
+            "playerNhlStatLines",
+            plan.seasonId,
+            !plan.seasonRatingChanged,
+          );
         }
     const changed = plans.filter((plan) => plan.changed).length;
     return {

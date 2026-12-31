@@ -61,16 +61,21 @@ void test("goalie masks apply on the weekend and after the week, only below two 
 });
 
 void test("weekly leaders rank eligible players independently and cap each table", () => {
-  const rows = Array.from({ length: 20 }, (_, i) => ({
+  const rows: {
+    playerId: string;
+    posGroup: "F" | "G";
+    Rating: number | null;
+    GP: string;
+  }[] = Array.from({ length: 20 }, (_, i) => ({
     playerId: String(i),
     posGroup: i < 13 ? ("F" as const) : ("G" as const),
-    Rating: String(i),
+    Rating: i,
     GP: "1",
   }));
   rows.push(
-    { ...rows[12]!, Rating: "11" },
-    { ...rows[12]!, playerId: "inactive", Rating: "99", GP: "0" },
-    { ...rows[12]!, playerId: "unrated", Rating: "" },
+    { ...rows[12]!, Rating: 11 },
+    { ...rows[12]!, playerId: "inactive", Rating: 99, GP: "0" },
+    { ...rows[12]!, playerId: "unrated", Rating: null },
   );
   const result = weeklyPlayerLeaders(rows);
   assert.deepEqual(

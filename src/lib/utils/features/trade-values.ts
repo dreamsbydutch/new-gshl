@@ -1,5 +1,5 @@
 import type {
-  Contract,
+  DraftContract,
   DraftPick,
   Franchise,
   Team,
@@ -7,13 +7,15 @@ import type {
   Season,
 } from "@gshl-types";
 
-import { tradeSigningDay, transferableContractKind } from "../domain/contracts";
 import {
-  buildPickValues,
-  draftAvailability,
-  eliteDraftReturns,
+  hasDraftRights,
+  contractCoversDraft,
+  tradeSigningDay,
+  transferableContractKind,
+} from "../domain/contracts";
+import {
+  forecastDraftValues,
   draftedStarValue,
-  forecastSigningSlots,
   playingPoints,
   signingTerms,
   capPointsPerMillion,
@@ -100,18 +102,10 @@ function priceDraft(
   season: DraftSeason,
   picks: TradePick[],
   players: RatedPlayer[],
-  contracts: Contract[],
+  contracts: DraftContract[],
   draftWeight: number,
   nearerDraft?: string,
 ) {
-  const covered = new Map(
-    contracts
-      .filter(
-        (c) =>
-          c.startDate <= season.startDate && c.expiryDate >= season.startDate,
-      )
-      .map((c) => [c.playerId, c]),
-  );
   const reserved = new Set(
     picks.map((p) => Number(p.pick)).filter((n) => n > 0),
   );
@@ -123,24 +117,12 @@ function priceDraft(
       while (reserved.has(next)) next++;
       return { ...p, pick: String(next++) };
     });
-  const forecast = forecastSigningSlots(ordered, season.startDate, contracts);
-  const signed = new Set(
-    forecast.filter((p) => p.isSigning).map((p) => p.playerId),
-  );
-  const selected = new Set(
-    picks.filter((p) => !p.isSigning && p.playerId).map((p) => p.playerId),
-  );
-  const pool = players.filter(
-    (p) => !signed.has(p.id) && (!covered.has(p.id) || selected.has(p.id)),
-  );
-  const eliteRights = eliteDraftReturns(season.startDate, players, contracts);
-  const chart = buildPickValues(
-    forecast,
-    pool,
+  const { chart, eliteRights } = forecastDraftValues(
+    ordered,
     players,
-    draftAvailability(season.startDate, players, contracts, nearerDraft),
-    nearerDraft ? 2 : 1,
-    eliteRights,
+    contracts,
+    season.startDate,
+    nearerDraft,
   );
   const slotByNumber = new Map(
     ordered.filter((p) => !p.isSigning).map((p) => [Number(p.pick), p]),
@@ -177,14 +159,11 @@ function priceDraft(
 function projectedInventory(
   season: DraftSeason,
   template: TradePick[],
-  contracts: Contract[],
+  contracts: DraftContract[],
 ): TradePick[] {
   const keepers = new Set(
     contracts
-      .filter(
-        (c) =>
-          c.startDate <= season.startDate && c.expiryDate >= season.startDate,
-      )
+      .filter((c) => contractCoversDraft(c, Date.parse(season.startDate)))
       .map((c) => c.playerId),
   );
   return [...template]
@@ -203,16 +182,14 @@ export function buildTradeAssets(
   season: DraftSeason,
   picks: Pick<DraftPick, "id" | "pick" | "round" | "isSigning" | "playerId">[],
   players: RatedPlayer[],
-  contracts: Contract[],
+  contracts: DraftContract[],
   calendar: Pick<Season, "startDate" | "endDate">[] = [season],
   asOf = season.startDate,
   following?: { season: DraftSeason; picks: TradePick[] },
   playoffs?: { startDate: string; endDate: string },
   template: TradePick[] = picks,
 ): TradeAsset[] {
-  contracts = contracts.filter(
-    (c) => transferableContractKind(c) && c.signingStatus !== "Buyout",
-  );
+  contracts = contracts.filter(hasDraftRights);
   const start = new Date(season.startDate);
   const draftYear = start.getUTCFullYear();
   const current = calendar.find(
@@ -226,7 +203,7 @@ export function buildTradeAssets(
   const windows = new Map(
     calendar.map((s) => [new Date(s.startDate).getUTCFullYear(), s]),
   );
-  const terms = new Map<string, Contract[]>();
+  const terms = new Map<string, DraftContract[]>();
   for (const contract of contracts) {
     if (contract.expiryDate < asOf) continue;
     const list = terms.get(contract.playerId) ?? [];
@@ -482,7 +459,7 @@ export function tradeAssetOwnership(
   teams: Pick<Team, "id" | "franchiseId">[],
   players: Pick<Player, "id" | "ownerId" | "gshlTeamId">[],
   contracts: Pick<
-    Contract,
+    DraftContract,
     | "playerId"
     | "ownerId"
     | "contractType"

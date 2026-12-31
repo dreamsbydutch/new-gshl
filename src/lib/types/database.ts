@@ -1,10 +1,5 @@
-export interface CategoryImpactRatingFields {
-  averageRating?: number | null;
-  ratingVersion?: string | null;
-  categoryImpact?: number | string | null;
-  ratingPeriod?: string;
-  ratingAppearances?: number | null;
-}
+import type { CategoryImpactRatingFields } from "./ratings";
+export type { CategoryImpactRatingFields, ProjectedRating } from "./ratings";
 
 // Core database model types
 import type { NHL_HOCKEY_OVERALL_VERSION } from "../utils/domain/rating-versions";
@@ -264,6 +259,20 @@ export interface Contract {
   updatedAt: Date;
 }
 
+export type DraftContract = Pick<
+  Contract,
+  | "id"
+  | "playerId"
+  | "ownerId"
+  | "contractType"
+  | "signingStatus"
+  | "expiryStatus"
+  | "expiryDate"
+  | "startDate"
+  | "capHitEndDate"
+> &
+  Partial<Pick<Contract, "signingDate" | "tradeSigningDate" | "capHit" | "contractSalary">>;
+
 export interface Awards {
   id: string;
   seasonId: string;
@@ -351,7 +360,7 @@ export interface PlayerDayStatLine extends CategoryImpactRatingFields {
   SVP: string;
   SO: string;
   TOI: string;
-  Rating: string;
+  Rating: number | null;
   ADD: string;
   MS: string;
   BS: string;
@@ -406,7 +415,7 @@ export interface PlayerWeekStatLine extends CategoryImpactRatingFields {
   SVP: string;
   SO: string;
   TOI: string;
-  Rating: string;
+  Rating: number | null;
   ADD: string;
   MS: string;
   BS: string;
@@ -446,7 +455,7 @@ export interface PlayerSplitStatLine extends CategoryImpactRatingFields {
   SVP: string;
   SO: string;
   TOI: string;
-  Rating: string;
+  Rating: number | null;
   ADD: string;
   MS: string;
   BS: string;
@@ -485,7 +494,7 @@ export interface PlayerTotalStatLine extends CategoryImpactRatingFields {
   SVP: string;
   SO: string;
   TOI: string;
-  Rating: string;
+  Rating: number | null;
   ADD: string;
   MS: string;
   BS: string;
@@ -523,7 +532,7 @@ export interface PlayerCareerSplitStatLine extends CategoryImpactRatingFields {
   SVP: string;
   SO: string;
   TOI: string;
-  Rating: string;
+  Rating: number | null;
   ADD: string;
   MS: string;
   BS: string;
@@ -561,7 +570,7 @@ export interface PlayerCareerTotalStatLine extends CategoryImpactRatingFields {
   SVP: string;
   SO: string;
   TOI: string;
-  Rating: string;
+  Rating: number | null;
   ADD: string;
   MS: string;
   BS: string;
@@ -621,9 +630,9 @@ export interface PlayerNHLStatLine {
   QS: string;
   RBS: string;
   TOI: string;
-  seasonRating: string; // lowercase in the stored schema
+  seasonRating: number | null;
   hockeyRating?: PlayerNHLHockeyRating;
-  overallRating: string; // lowercase in the stored schema
+  overallRating: number | null;
   salary: string; // lowercase in the stored schema
   createdAt: Date;
   updatedAt: Date;

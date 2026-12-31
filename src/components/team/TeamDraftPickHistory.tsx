@@ -6,6 +6,12 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { AWARD_CATALOG_BY_KEY } from "@gshl-lib/config/awards";
 import { AwardsList } from "@gshl-utils/domain/constants";
 import { statGroup } from "@gshl-utils/features/stat-sections";
+import { formatCompactMoney } from "@gshl-utils/core/format";
+import { draftHighlights } from "@gshl-utils/features/draft-history";
+import {
+  DRAFT_MIN_PROGRESS,
+  draftOutcomeScore,
+} from "@gshl-utils/domain/draft-merit";
 import { draftFinish, draftYear } from "@gshl-utils/features/draft-comparison";
 import { DraftComparison, DraftCareer } from "./DraftComparison";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
@@ -116,14 +122,7 @@ export function TeamDraftPickHistory({
         <DraftComparison report={report} />
       </section>
     );
-  const { data, season } = report;
-  if (!data?.seasons.length || !season)
-    return (
-      <p className="py-8 text-sm text-muted-foreground">
-        No draft history is available for this team.
-      </p>
-    );
-  if (view !== "draftSeasons") {
+  if (view === "draft") {
     return (
       <section className="mx-auto w-full max-w-5xl space-y-6">
         <DraftCareer report={report} />
@@ -131,6 +130,19 @@ export function TeamDraftPickHistory({
     );
   }
 
+  const { data, season } = report;
+  const calder = data?.calderBreakdown;
+  const summary = data?.classReview;
+  const progress = summary?.progress ?? 1;
+  const provisional = progress < 1;
+  const pending = progress < DRAFT_MIN_PROGRESS;
+  const highlights = draftHighlights(report.selections);
+  if (!data?.seasons.length || !season)
+    return (
+      <p className="py-8 text-sm text-muted-foreground">
+        No draft history is available for this team.
+      </p>
+    );
   return (
     <section className="mx-auto w-full max-w-5xl space-y-6">
       <section
@@ -179,6 +191,103 @@ export function TeamDraftPickHistory({
             ? "Loading selected draft..."
             : season.name + " draft"}
         </div>
+        {(summary != null || highlights.keepers > 0) && (
+          <section className="mx-3 mb-3 rounded-lg bg-slate-50 p-3 text-xs">
+            <h3 className="font-semibold">Draft class review</h3>
+            {provisional && (
+              <p className="mt-1 text-slate-600">
+                {pending
+                  ? `Pick and Calder ratings start once the league has recorded ${DRAFT_MIN_PROGRESS * 100}% of the regular season and drafted players have contributed. GM draft credit is neutral until then.`
+                  : `Provisional ratings use ${Math.floor(progress * 100)}% of the regular season. Slot and forecast comparisons reflect play to date. Ratings move away from 50 as results accumulate.`}{" "}
+                Steal and bust labels appear after the regular season.
+              </p>
+            )}
+            <dl className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {summary && (
+                <>
+                  <div>
+                    <dt>Capital rating</dt>
+                    <dd className="font-semibold">
+                      {formatRating(summary.capitalRating)} / 100
+                    </dd>
+                    <dd>
+                      {formatRating(summary.capital)} full-season expected
+                      impact
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Draft-day grade</dt>
+                    <dd className="font-semibold">
+                      {summary.day == null
+                        ? "Unavailable"
+                        : formatRating(summary.day)}
+                    </dd>
+                  </div>
+                  {!provisional && (
+                    <>
+                      <div>
+                        <dt>Best steal</dt>
+                        <dd className="font-semibold">
+                          {highlights.steal
+                            ? highlights.steal.name +
+                              " (" +
+                              formatRating(highlights.steal.steal) +
+                              ")"
+                            : "None"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Biggest bust</dt>
+                        <dd className="font-semibold">
+                          {highlights.bust
+                            ? highlights.bust.name +
+                              " (" +
+                              formatRating(highlights.bust.bust) +
+                              ")"
+                            : "None"}
+                        </dd>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </dl>
+            {highlights.keepers > 0 && (
+              <p className="mt-2">
+                Keeper yield across {highlights.keepers} signings by this owner
+                in the following season amounted to {highlights.years} contract
+                years and {formatCompactMoney(highlights.committed)} committed.
+              </p>
+            )}
+          </section>
+        )}
+        {calder && (
+          <div className="px-3 pb-3 text-xs">
+            <h3 className="font-semibold">Calder rating breakdown</h3>
+            <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {(
+                [
+                  ["Capital efficiency", calder.efficiency],
+                  ["Production", calder.production],
+                  ["Draft decisions", calder.decisions],
+                  ["Depth", calder.depth],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-slate-500">{label}</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {value == null ? "Unavailable" : formatRating(value)}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-slate-600">
+              {calder.decisions == null
+                ? "No frozen board. Efficiency counts for 50%, production 37.5% and depth 12.5%."
+                : "Efficiency counts for 40%, production 30%, draft decisions 20% and depth 10%."}
+            </p>
+          </div>
+        )}
         <TableViewport
           ariaLabel="Draft selections"
           className="w-full [&_table]:!min-w-full"
@@ -215,6 +324,23 @@ export function TeamDraftPickHistory({
                 <th scope="col" data-stat-group="rating" className="px-2 py-2">
                   Pick rating
                 </th>
+                {summary &&
+                  !pending &&
+                  [
+                    "Redraft",
+                    "Above slot",
+                    ...(provisional ? [] : ["Steal / bust"]),
+                    "vs. forecast",
+                  ].map((label) => (
+                    <th scope="col" key={label} className="px-2 py-2">
+                      {label}
+                    </th>
+                  ))}
+                {highlights.keepers > 0 && (
+                  <th scope="col" className="px-2 py-2">
+                    Keeper deal
+                  </th>
+                )}
                 <th scope="col" data-stat-group="usage" className="px-2 py-2">
                   Team usage
                 </th>
@@ -232,6 +358,14 @@ export function TeamDraftPickHistory({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {report.selections.map((pick) => {
+                const insight = pick.insight;
+                const outcome =
+                  insight && !provisional
+                    ? draftOutcomeScore(
+                        insight.aboveSlot,
+                        insight.surplusPercentile,
+                      )
+                    : null;
                 const values = pick.playerId
                   ? report.stats.byPlayer.get(pick.playerId)
                   : undefined;
@@ -279,8 +413,69 @@ export function TeamDraftPickHistory({
                       data-stat-group="rating"
                       className="px-2 py-1.5 font-semibold"
                     >
-                      {formatRating(pick.pickRating)}
+                      {formatRating(pick.individualRating ?? pick.pickRating)}
+                      {pick.draftDayRating != null && (
+                        <div className="text-xs font-normal text-slate-500">
+                          Draft day {formatRating(pick.draftDayRating)}
+                        </div>
+                      )}
+                      {!calder && pick.individualRating != null && (
+                        <div className="text-xs font-normal text-slate-500">
+                          Calder {formatRating(pick.pickRating)}
+                        </div>
+                      )}
                     </td>
+                    {summary && !pending && (
+                      <>
+                        <td className="px-2">
+                          {insight ? (
+                            <>
+                              #{insight.redraftRank}
+                              <div className="text-xs text-slate-500">
+                                Open pick #{insight.openSlot}
+                              </div>
+                            </>
+                          ) : (
+                            "-"
+                          )}
+                        </td>
+                        <td className="px-2">
+                          {formatRating(insight?.aboveSlot)}
+                          {insight && (
+                            <div className="text-xs text-slate-500">
+                              Expected {formatRating(insight.expected)}
+                            </div>
+                          )}
+                        </td>
+                        {!provisional && (
+                          <td className="px-2">
+                            {outcome?.steal ? (
+                              <span className="text-teal-800">
+                                Steal {formatRating(outcome.steal)}
+                              </span>
+                            ) : outcome?.bust ? (
+                              <span className="text-rose-800">
+                                Bust {formatRating(outcome.bust)}
+                              </span>
+                            ) : (
+                              "-"
+                            )}
+                          </td>
+                        )}
+                        <td className="px-2">
+                          {formatRating(insight?.forecastDelta)}
+                        </td>
+                      </>
+                    )}
+                    {highlights.keepers > 0 && (
+                      <td className="px-2">
+                        {pick.keeper
+                          ? pick.keeper.years +
+                            " yr at " +
+                            formatCompactMoney(pick.keeper.annualSalary)
+                          : "-"}
+                      </td>
+                    )}
                     <td data-stat-group="usage" className="px-2 py-1.5">
                       <RosterDays
                         days={pick.days}
@@ -302,11 +497,21 @@ export function TeamDraftPickHistory({
             </tbody>
           </table>
         </TableViewport>
+        {summary && !provisional && (
+          <p className="text-xs leading-5 text-slate-600">
+            Redraft ranks open selections by regular-season impact. Steal and
+            bust scores measure how far above or below the median slot surplus a
+            pick finished on a 0 to 100 scale. Forecast differences require a
+            frozen projection.
+          </p>
+        )}
         {report.selections.some((pick) => pick.pickRating != null) && (
           <p className="text-xs leading-5 text-slate-600">
-            Pick ratings weigh value above the draft slot (50%), production for
-            the drafting team (30%) and total regular-season production (20%).
-            Their average is the team&apos;s Calder rating.
+            {report.selections.some((p) => p.individualRating != null)
+              ? "Pick ratings weigh draft-day value (20%), production above historical slot expectations (40%), total production (25%) and retained production (15%). Without a frozen draft-day grade, the other weights scale proportionally. "
+              : "This draft shows the original Calder pick ratings. "}
+            {!calder &&
+              "Calder averages the original pick scores using slot surplus (50%), retained production (30%) and total production (20%)."}
           </p>
         )}
         {!report.selections.length && (
@@ -377,6 +582,11 @@ export function TeamDraftPickHistory({
                       className={`min-h-11 w-full border-l-4 py-1 pl-2 text-left underline underline-offset-2 ${active ? "border-teal-600" : "border-transparent"}`}
                     >
                       {entry.name}
+                      {entry.capitalRating != null && (
+                        <span className="block text-[10px] font-normal text-slate-500">
+                          Capital {formatRating(entry.capitalRating)}
+                        </span>
+                      )}
                       {!entry.complete && (
                         <span className="block text-[10px] font-normal text-slate-500">
                           In progress

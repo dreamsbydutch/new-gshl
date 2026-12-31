@@ -1,3 +1,4 @@
+import { awardRanks } from "../src/lib/utils/domain/award-rankings";
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import {
   GSHL_PERFORMANCE_RATING_VERSION,
@@ -1068,26 +1069,36 @@ async function buildSource(
       field: "P",
       criteria: "GSHL team regular-season points",
     },
+    gmoy: {
+      label: "GM of the Year rank",
+      field: awardRanks.gmoy,
+      criteria: "Regular-season GM of the Year ranking",
+    },
+    jackAdams: {
+      label: "Jack Adams rank",
+      field: awardRanks.jackAdams,
+      criteria: "Regular-season Jack Adams coaching ranking",
+    },
     hart: {
       label: "Hart rank",
-      field: "hartRk",
+      field: awardRanks.hart,
       criteria: "GSHL best-team award, ordered by the existing Hart ranking",
     },
     norris: {
       label: "Norris rank",
-      field: "norrisRk",
+      field: awardRanks.norris,
       criteria:
         "GSHL team defense award, ordered by the existing Norris ranking",
     },
     vezina: {
       label: "Vezina rank",
-      field: "vezinaRk",
+      field: awardRanks.vezina,
       criteria:
         "GSHL team goaltending award, ordered by the existing Vezina ranking",
     },
     calder: {
       label: "Calder rank",
-      field: "calderRk",
+      field: awardRanks.calder,
       criteria: "GSHL best-draft award, ordered by the existing Calder ranking",
     },
   };

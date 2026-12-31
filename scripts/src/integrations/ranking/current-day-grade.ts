@@ -5,9 +5,13 @@ import type { DatabaseRecord } from "../data/records";
 import { PLAYER_DAY_GRADE_VERSION } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 
 // The same frozen 2024–26 reference serves the backfill and scheduled writes.
-export const currentDayGrade = createDayMarket(2027).scorer(pools);
+const references = new Map([[2027, createDayMarket(2027).scorer(pools)]]);
 
-export function currentDayFields(row: DatabaseRecord) {
+export function currentDayFields(row: DatabaseRecord, year = 2027) {
+  // Historical grades have separately published retro references.
+  if (year < 2027) return {};
+  const currentDayGrade = references.get(year);
+  if (!currentDayGrade) throw Error("Missing player day reference for " + year);
   if (Number(row.GP) !== 1) return {};
   let day;
   try {

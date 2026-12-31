@@ -223,3 +223,25 @@ void test("missed starts respect the supplied historical roster slots", async ()
   assert.equal(one[1]!.MS, "");
   assert.equal(two[1]!.MS, "1");
 });
+
+void test("a finalized correction removing the only game clears stale best positions", async () => {
+  const builder = await getLineupBuilder();
+  const rows = [
+    {
+      seasonId: "s",
+      date: "2026-01-01",
+      gshlTeamId: "t",
+      playerId: "p",
+      dailyPos: "BN",
+      nhlPos: ["C"],
+      bestPos: "C",
+      GP: 0,
+      GS: 0,
+      lineupAccountingFinalized: true,
+    },
+  ];
+  assert.equal(
+    refreshPlayerDayLineupContext(rows, builder.optimizeLineup)[0]?.bestPos,
+    "BN",
+  );
+});

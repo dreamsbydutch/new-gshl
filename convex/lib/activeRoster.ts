@@ -3,8 +3,7 @@ import { selectSeasonScope } from "../../src/lib/utils/domain/season-scope";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { utcTimestampToDateKey } from "./timestamps";
-import { toLineupCandidate } from "./teamLineup";
-import { generateLineupAssignments } from "../../src/lib/utils/features/draft-admin";
+import { storedLineup } from "./teamLineup";
 import { ContractType } from "../../src/lib/utils/domain/constants";
 
 const MAX_ROWS = 4000;
@@ -79,13 +78,18 @@ export function activeRosterContract(
   );
 }
 
-type Membership = { playerId: Id<"players">; teamId: Id<"teams"> };
+type Membership = {
+  dailyPos?: string | null;
+  playerId: Id<"players">;
+  teamId: Id<"teams">;
+};
 
 /** Build the complete replacement before writing, including free-agent cleanup. */
 export function planActiveRoster(
   players: Doc<"players">[],
   teams: { teamId: Id<"teams">; ownerId: Id<"owners"> }[],
   memberships: Membership[],
+  rosterSpots?: readonly string[],
 ) {
   const teamById = new Map(teams.map((t) => [t.teamId, t]));
   const playerById = new Map(players.map((p) => [p._id, p]));
@@ -101,12 +105,15 @@ export function planActiveRoster(
       throw new Error(`Conflicting teams for player ${member.playerId}`);
     assigned.set(member.playerId, member.teamId);
   }
+  const current = new Map(
+    memberships
+      .filter((m) => "dailyPos" in m)
+      .map((m) => [String(m.playerId), m.dailyPos]),
+  );
   const positions = new Map<string, string>();
   for (const team of teams) {
     const roster = players.filter((p) => assigned.get(p._id) === team.teamId);
-    for (const assignment of generateLineupAssignments(
-      roster.map(toLineupCandidate),
-    )) {
+    for (const assignment of storedLineup(roster, rosterSpots, current)) {
       positions.set(assignment.playerId, assignment.lineupPos);
     }
   }
@@ -196,6 +203,7 @@ export async function refreshActiveRoster(
     );
     memberships = days.map((day) => ({
       playerId: day.playerId,
+      dailyPos: day.dailyPos,
       teamId: day.gshlTeamId,
     }));
     if (teams.some((team) => !memberships.some((m) => m.teamId === team._id))) {
@@ -226,7 +234,12 @@ export async function refreshActiveRoster(
     );
     memberships = contracts.flat();
   }
-  const changes = planActiveRoster(players, rosterTeams, memberships);
+  const changes = planActiveRoster(
+    players,
+    rosterTeams,
+    memberships,
+    season.rosterSpots,
+  );
   if (request.apply) {
     for (const { playerId, ownerId, ...patch } of changes) {
       const listings = await ctx.db

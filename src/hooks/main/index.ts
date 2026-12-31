@@ -69,7 +69,7 @@ export {
   useUndoDraftPick,
 } from "./useDraftHub";
 export { useAwards } from "./useAward";
-export { usePlayerAwards } from "./usePlayerAward";
+export { usePlayerAwards, useAwardPlayers } from "./usePlayerAward";
 export { useTeamAwards } from "./useTeamAward";
 export type {
   UseAwardsOptions,

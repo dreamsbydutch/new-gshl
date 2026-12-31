@@ -94,7 +94,7 @@ function seasonSplitRow(
     SVP: "",
     SO: "",
     TOI: "",
-    Rating: "",
+    Rating: null,
     ADD: "",
     MS: "",
     BS: "",

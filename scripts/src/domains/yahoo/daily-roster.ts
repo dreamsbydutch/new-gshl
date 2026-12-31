@@ -76,7 +76,7 @@ export function parseDailyYahooRoster(
     const positions = details
       .map(
         (text) =>
-          /\b[A-Za-z]{2,4}\s*[-–]\s*((?:LW|RW|C|D|G)(?:\s*[,/]\s*(?:LW|RW|C|D|G))*)\b/.exec(
+          /\b[A-Za-z]{2,4}\s*[-–]\s*((?:LW|RW|C|D|F|G)(?:\s*[,/]\s*(?:LW|RW|C|D|F|G))*)\b/.exec(
             text,
           )?.[1],
       )

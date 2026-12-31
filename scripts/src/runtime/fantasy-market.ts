@@ -100,7 +100,11 @@ export function marketForYear(
 type Market = ReturnType<typeof marketForYear>;
 type Goalie = Extract<Line, { posGroup: "G" }>;
 /** Unrounded expected wins above replacement, comparable across positions. */
-export function nhlSeasonValue(row: DatabaseRecord, year: number) {
+export function nhlSeasonValue(
+  row: DatabaseRecord,
+  year: number,
+  scope: "playerSeason" | "keeper" = "playerSeason",
+) {
   const GP = Number(row.GP ?? 0);
   if (GP === 0) return 0;
   const posGroup = String(row.posGroup);
@@ -131,7 +135,10 @@ export function nhlSeasonValue(row: DatabaseRecord, year: number) {
     playerId: String(row.playerId),
   } as Line;
   const { model, sample } = marketForYear(year);
-  return value(evaluate(player, model, sample, true, weeks), model.leverage);
+  return value(
+    evaluate(player, model, sample, true, weeks, scope),
+    model.leverage,
+  );
 }
 
 /** One scale for every position. Stored season ratings use the position curves
@@ -352,7 +359,11 @@ export function periodValue(
     const adjusted =
       scope === "day" || scope === "week"
         ? delta.map((v, i) => v * model.spotStarts.weights[i]!)
-        : adjustForSpotStarts(delta, model.spotStarts);
+        : adjustForSpotStarts(
+            delta,
+            model.spotStarts,
+            season ? "playerSeason" : "lineup",
+          );
     for (const k of ["PM", "PIM"] as const)
       if (market.enabled.has(k) && market.extra)
         adjusted.push(

@@ -139,6 +139,7 @@ export async function signContract(ctx: MutationCtx, request: SigningRequest) {
   }
   await rebuildTeamLineup(ctx, {
     policy: "signing",
+    rosterSpots: covered[0]?.rosterSpots,
     ownerId: franchise.ownerId,
     teamId: firstTeam._id,
     updatedAt: now,

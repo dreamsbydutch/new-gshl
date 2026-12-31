@@ -1,3 +1,10 @@
+import {
+  isStartingPosition,
+  validateAppearance,
+  dayRatingFields,
+  reservePosition,
+  lineupFlag,
+} from "../../../../src/lib/utils/domain/lineup";
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import { isUniformImpactVersion } from "../ranking/uniform-impact";
 import * as dataStore from "@gshl-lib/data/convex-store";
@@ -20,12 +27,14 @@ import {
 } from "@gshl-lib/data/records";
 import { convexReader } from "@gshl-lib/data/reader";
 import {
+  fetchPlayerDayDate,
   fetchPlayerDayWeeks,
   fetchWeekScopedModel,
-  updateById,
+  patchPlayerDays,
 } from "@gshl-lib/data/convex-store";
-import { rankRowsWithRankingEngine } from "@gshl-lib/ranking/ranking-engine";
+import { rankUniformImpactSets } from "../../integrations/ranking/uniform-impact";
 import {
+  missingPresenceDates,
   applyPlayerDayDerivedColumns,
   computePlayerDayMissedGameValue,
   isLineupAccountingFinalized,
@@ -74,8 +83,6 @@ Options:
   --help                  Show this message and exit.
 `.trim();
 
-const STARTING_POSITIONS = new Set(["C", "LW", "RW", "D", "G", "UTIL"]);
-const PLAYER_DAY_MODEL = "PlayerDayStatLine";
 const PLAYER_DAY_WRITE_FIELDS = [
   "nhlPos",
   "posGroup",
@@ -104,10 +111,7 @@ const PLAYER_DAY_WRITE_FIELDS = [
   "SVP",
   "SO",
   "TOI",
-  "Rating",
-  "averageRating",
-  "ratingVersion",
-  "ratingAppearances",
+  ...dayRatingFields,
   "ADD",
   "MS",
   "BS",
@@ -1035,32 +1039,12 @@ function computeSVP(totalSV: unknown, totalSA: unknown): string {
   return (sv / sa).toFixed(5);
 }
 
-function computeStartedGame(
-  dailyPos: string,
-  gp: string,
-  teamGame?: ExternalTeamGame,
-): string {
-  const normalizedDailyPos = cleanWhitespace(dailyPos).toUpperCase();
-  if (gp === "1") {
-    return STARTING_POSITIONS.has(normalizedDailyPos) ? "1" : "";
-  }
-  return "";
-}
-
-function isIrSlot(dailyPos: string): boolean {
-  const normalized = cleanWhitespace(dailyPos).toUpperCase();
-  return normalized === "IR" || normalized === "IRPLUS" || normalized === "IR+";
-}
-
 function buildSeasonCategorySet(season: Season): Set<string> {
   const categories = Array.isArray(season.categories)
     ? season.categories
     : parseCsvList(toTrimmedString(season.categories));
   return new Set(
-    categories
-      .map(toTrimmedString)
-      .filter(Boolean)
-      .map(seasonCategoryKey),
+    categories.map(toTrimmedString).filter(Boolean).map(seasonCategoryKey),
   );
 }
 
@@ -1154,9 +1138,15 @@ export function buildUpdatedPlayerDayRow(
   teamGame?: ExternalTeamGame,
   accountingFinalized = false,
 ): PlayerDayStatLine {
-  const dailyPos = cleanWhitespace(existing.dailyPos) || "BN";
+  const dailyPos = cleanWhitespace(existing.dailyPos);
   const gp = cleanWhitespace(stat.GP);
-  const gs = computeStartedGame(dailyPos, gp, teamGame);
+  if (gp === "1" || lineupFlag(existing.GS) === "1")
+    validateAppearance({
+      GP: gp === "1" ? gp : existing.GP,
+      GS: existing.GS,
+      dailyPos,
+    });
+  const gs = gp === "1" && isStartingPosition(dailyPos) ? "1" : "";
   const mg = computePlayerDayMissedGameValue(
     { GP: gp, lineupAccountingFinalized: accountingFinalized },
     !["PPD", "CNCL"].includes(
@@ -1170,7 +1160,7 @@ export function buildUpdatedPlayerDayRow(
     cleanWhitespace(stat.opp) || cleanWhitespace(teamGame?.opp);
   const resolvedScore =
     cleanWhitespace(stat.score) || cleanWhitespace(teamGame?.score);
-  const ir = mg === "1" && isIrSlot(dailyPos) ? "1" : "";
+  const ir = mg === "1" && reservePosition(dailyPos) ? "1" : "";
   const row: PlayerDayStatLine = {
     ...existing,
     lineupAccountingFinalized: accountingFinalized,
@@ -1243,6 +1233,12 @@ function normalizeComparableValue(
   value: unknown,
 ): string {
   if (value === null || value === undefined) return "";
+  if (
+    ["GP", "GS", "ADD", "BS", "MS", "IR", "IRplus", "MG"].includes(
+      String(column),
+    )
+  )
+    return lineupFlag(value);
   if (column === "nhlPos" || column === "nhlTeam") {
     return serializeCsvMultiValue(value);
   }
@@ -1262,15 +1258,23 @@ function normalizeComparableValue(
   return JSON.stringify(value);
 }
 
-function hasPlayerDayWriteDiff(
+export function dailyPlayerPatch(
   existing: PlayerDayStatLine,
   next: PlayerDayStatLine,
-): boolean {
-  return PLAYER_DAY_WRITE_FIELDS.some(
+) {
+  const changed = PLAYER_DAY_WRITE_FIELDS.filter(
     (field) =>
+      next[field] !== undefined &&
       normalizeComparableValue(field, existing[field]) !==
-      normalizeComparableValue(field, next[field]),
+        normalizeComparableValue(field, next[field]),
   );
+  if (!changed.length) return null;
+  // Ratings and versioned grades form one validated unit.
+  const keys = new Set(changed);
+  if (dayRatingFields.some((key) => keys.has(key)))
+    for (const key of dayRatingFields)
+      if (next[key] !== undefined) keys.add(key);
+  return Object.fromEntries([...keys].map((key) => [key, next[key]]));
 }
 
 function hasGameplayData(row: PlayerDayStatLine): boolean {
@@ -1983,11 +1987,13 @@ export async function runDailyNhlPlayerStatSync(
     .map((row) => row as unknown as DatabaseRecord);
   // Owner-independent scoring needs no global player pool. Scoped repairs must
   // refresh their changed stat lines as well as whole-season imports.
-  await rankRowsWithRankingEngine(preparedRows as unknown as DatabaseRecord[], {
-    dataModelName: PLAYER_DAY_MODEL,
-    outputField: "Rating",
-    mutate: true,
-  });
+  await rankUniformImpactSets(
+    { playerDayStatLines: preparedRows as unknown as DatabaseRecord[] },
+    {
+      seasons: seasonRows.map((row) => ({ ...row })),
+      weeks: weekRows.map((row) => ({ ...row })),
+    },
+  );
   const lineupBuilder = await getLineupBuilder();
   const lineupRows = refreshPlayerDayLineupContext(
     preparedRows as unknown as DatabaseRecord[],
@@ -2003,6 +2009,18 @@ export async function runDailyNhlPlayerStatSync(
       BS: source.BS,
     });
   }
+  // Only fetch missing boundaries. A missing team snapshot cannot prove an acquisition.
+  const priorDates = missingPresenceDates(datesSynced, availableDateSet);
+  for (const day of priorDates) {
+    for (const teamId of fullScope ? [undefined] : teamKeys) {
+      const presence = await fetchPlayerDayDate<DatabaseRecord>(
+        resolvedSeasonId,
+        day,
+        { projection: "presence", teamId },
+      );
+      untouchedSeasonRows.push(...presence);
+    }
+  }
   applyPlayerDayDerivedColumns(
     preparedRows as unknown as DatabaseRecord[],
     untouchedSeasonRows,
@@ -2016,51 +2034,21 @@ export async function runDailyNhlPlayerStatSync(
         : (String(row.Rating) as PlayerDayStatLine["Rating"]);
   }
 
-  const now = new Date();
-  const rowsToWrite = preparedRows.filter((row, index) => {
-    const changed = hasPlayerDayWriteDiff(targetPlayerDayRows[index]!, row);
-    if (changed) {
-      row.updatedAt = now;
-    }
-    return changed;
+  const rowsToWrite = preparedRows.flatMap((row, index) => {
+    const patch = dailyPlayerPatch(targetPlayerDayRows[index]!, row);
+    if (!patch) return [];
+    const id = toTrimmedString(row.id);
+    if (!id) throw Error("Cannot update a player day without a Convex ID");
+    return [{ id, patch }];
   });
 
-  if (options.apply && rowsToWrite.length > 0) {
-    const freshWeeks = await dataStore.fetchSeasonModel<DatabaseRecord>(
-      "Week",
-      resolvedSeasonId,
-    );
-    if (
-      freshWeeks.some(
-        (week) =>
-          week.weeklyRefreshCompletedAt &&
-          readWeeks.some((selected) => selected.id === week.id),
-      )
-    )
-      throw new Error(
-        "Scoring week finalized during NHL fetch; no updates applied.",
-      );
-    for (const row of rowsToWrite) {
-      const id = toTrimmedString(row.id);
-      if (!id) {
-        throw new Error(
-          "[stats:sync-nhl-daily] Cannot update a PlayerDayStatLine row without a Convex id.",
-        );
-      }
-      try {
-        await updateById<DatabaseRecord>(PLAYER_DAY_MODEL, id, {
-          ...Object.fromEntries(
-            PLAYER_DAY_WRITE_FIELDS.map((field) => [field, row[field]]),
-          ),
-          updatedAt: row.updatedAt,
-        });
-      } catch (error) {
-        throw new Error(
-          `[stats:sync-nhl-daily] Failed to update PlayerDayStatLine ${id} for player ${toTrimmedString(row.playerId)} on ${normalizeDateKey(row.date)}: ${error instanceof Error ? error.message : String(error)}`,
-          { cause: error },
-        );
-      }
-    }
+  if (options.apply && rowsToWrite.length) {
+    await patchPlayerDays(resolvedSeasonId, rowsToWrite, {
+      source: "daily",
+      originals: rawDays.filter((r) =>
+        datesSyncedSet.has(normalizeDateKey(r.date)),
+      ),
+    });
   }
 
   let aggregateSummary: DailyNhlPlayerStatSyncSummary["aggregateSummary"];

@@ -1,3 +1,8 @@
+import {
+  isStartingPosition,
+  isBenchPosition,
+  lineupPosition as normalizeSlot,
+} from "../domain/lineup";
 import type { GSHLTeam, Player, PlayerDayStatLine } from "@gshl-types";
 import type {
   NHLBoxscorePlayer,
@@ -9,18 +14,8 @@ import { z } from "zod";
 import { nhlBoxscorePlayerSchema } from "./nhl";
 import { buildNHLGameEvents } from "./nhl-events";
 
-const startingPositions = new Set([
-  "C",
-  "LW",
-  "RW",
-  "W",
-  "F",
-  "D",
-  "G",
-  "UTIL",
-  "Util",
-]);
-const nonStartingPositions = new Set(["BN", "IR", "IR+", "IRplus", "NA"]);
+const starts = (value: unknown) =>
+  isStartingPosition(value) || normalizeSlot(value) === "W";
 
 type NHLMatchupStatKey = keyof NHLBoxscorePlayer | "wins" | "gaa";
 type NHLMatchupStatColumn = { key: NHLMatchupStatKey; label: string };
@@ -84,7 +79,7 @@ export function formatNHLMatchupStat(
 
 export function groupNHLMatchupPlayers(players: NHLMatchupPlayerRow[]) {
   const starters = players.filter((player) =>
-    startingPositions.has(player.lineupPosition ?? ""),
+    starts(player.lineupPosition ?? ""),
   );
   return [
     {
@@ -98,15 +93,15 @@ export function groupNHLMatchupPlayers(players: NHLMatchupPlayerRow[]) {
     {
       label: "Non-starters",
       players: players.filter((player) =>
-        nonStartingPositions.has(player.lineupPosition ?? ""),
+        isBenchPosition(player.lineupPosition ?? ""),
       ),
     },
     {
       label: "Position not recorded",
       players: players.filter(
         (player) =>
-          !startingPositions.has(player.lineupPosition ?? "") &&
-          !nonStartingPositions.has(player.lineupPosition ?? ""),
+          !starts(player.lineupPosition ?? "") &&
+          !isBenchPosition(player.lineupPosition ?? ""),
       ),
     },
   ].filter((group) => group.players.length);
@@ -231,9 +226,9 @@ export function buildNHLMatchupPlayers({
       const lineupPosition =
         (day ? day.dailyPos : allowCurrentRoster ? player.lineupPos : null) ??
         null;
-      const bench = lineupPosition === "BN";
-      const out = ["IR", "IR+", "IRplus", "NA"].includes(lineupPosition ?? "");
-      const active = startingPositions.has(lineupPosition ?? "");
+      const bench = normalizeSlot(lineupPosition) === "BN";
+      const out = !bench && isBenchPosition(lineupPosition);
+      const active = starts(lineupPosition ?? "");
       const lineupStatus =
         !day && lineupPosition
           ? "Planned"

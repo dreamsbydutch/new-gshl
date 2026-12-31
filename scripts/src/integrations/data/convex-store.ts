@@ -1,3 +1,6 @@
+import { lineupDayRevision } from "../../../../src/lib/utils/domain/lineup";
+import { toUtcTimestamp } from "../../../../convex/lib/timestamps";
+import type { DraftRatingReview } from "../../../../src/lib/types/draft-history";
 import {
   isPlayerDayGradeVersion,
   gshlPerformanceRating,
@@ -306,8 +309,8 @@ function hydrateRow<T>(row: AnyRow): T {
   const hydrated: AnyRow = { ...row };
   for (const [key, value] of Object.entries(hydrated)) {
     if (key.endsWith("At") && typeof value === "string" && value.trim()) {
-      const date = new Date(value);
-      hydrated[key] = Number.isNaN(date.getTime()) ? value : date;
+      const stamp = toUtcTimestamp(value);
+      hydrated[key] = stamp === null ? value : new Date(stamp);
       continue;
     }
     if (key.endsWith("At") && typeof value === "number") {
@@ -489,12 +492,68 @@ export async function fetchModel<T extends AnyRow>(
   return model === "Season" ? selectSeasonScope(hydrated, options) : hydrated;
 }
 
+function draftCutoff(draftStartAt: unknown) {
+  return draftStartAt instanceof Date
+    ? draftStartAt.getTime()
+    : typeof draftStartAt === "number"
+      ? draftStartAt
+      : Date.parse(String(draftStartAt));
+}
+export function readTeamDraftInputs<T extends AnyRow>(
+  seasonId: string,
+  draftStartAt: unknown,
+) {
+  const cutoff = draftCutoff(draftStartAt);
+  return getClient().query(
+    makeFunctionReference<
+      "query",
+      Record<string, unknown>,
+      { teamIds: string[]; picks: T[]; standings: T[] }
+    >("gshlImpactRatings:readTeamDraftInputs"),
+    serverArgs({ seasonId, ...(Number.isFinite(cutoff) ? { cutoff } : {}) }),
+  );
+}
+
+export function previewRankedAwards(seasonId: string) {
+  return getClient().query(
+    makeFunctionReference<
+      "query",
+      Record<string, unknown>,
+      Array<{ award: string; ownerId: string | null; nomineeIds: string[] }>
+    >("gshlImpactRatings:previewRankedAwards"),
+    serverArgs({ seasonId }),
+  );
+}
+
+export function previewDraftRatings(seasonId: string) {
+  return getClient().query(
+    makeFunctionReference<"query", Record<string, unknown>, DraftRatingReview>(
+      "gshlImpactRatings:previewDraftRatings",
+    ),
+    serverArgs({ seasonId }),
+  );
+}
+export function publishDraftRatings(seasonId: string, revision: string) {
+  return getClient().mutation(
+    makeFunctionReference<"mutation", Record<string, unknown>, number>(
+      "gshlImpactRatings:publishDraftRatings",
+    ),
+    serverArgs({ seasonId, revision }),
+  );
+}
+
 export async function fetchSeasonDraftPicks<T extends AnyRow>(
   seasonId: string,
+  draftStartAt?: unknown,
 ): Promise<T[]> {
+  const cutoff = draftCutoff(draftStartAt);
   const rows = await getClient().query(
     refs.list,
-    serverArgs({ table: "draftPicks", where: { seasonId } }),
+    serverArgs({
+      table: "draftPicks",
+      where: { seasonId },
+      ...(Number.isFinite(cutoff) ? { draftCutoff: cutoff } : {}),
+    }),
   );
   return rows.map(hydrateRow<T>);
 }
@@ -608,14 +667,7 @@ export async function markPlayerDayArchiveFailed(seasonId: string) {
 export async function fetchPlayerDaySeason<T extends AnyRow>(
   seasonId: string | number,
 ): Promise<T[]> {
-  const rows = await getClient().query(
-    refs.list,
-    serverArgs({
-      table: getConvexTableName("PlayerDayStatLine"),
-      where: { seasonId: String(seasonId) },
-    }),
-  );
-  return rows.map(hydrateRow<T>);
+  return fetchSeasonModel<T>("PlayerDayStatLine", String(seasonId));
 }
 
 export async function fetchPlayerDayWeeks<T extends AnyRow>(
@@ -702,7 +754,12 @@ export async function fetchLatestPlayerDayDate(
 
 export async function fetchPlayerDayDate<T extends AnyRow>(
   seasonId: string,
-  date: string,
+  date?: string,
+  options: {
+    teamId?: string;
+    through?: string;
+    projection?: "lineup" | "presence" | "roster";
+  } = {},
 ): Promise<T[]> {
   const rows: T[] = [];
   let cursor: string | null = null;
@@ -713,7 +770,7 @@ export async function fetchPlayerDayDate<T extends AnyRow>(
       hasMore: boolean;
     } = await getClient().query(
       refs.playerDayDatePage,
-      serverArgs({ seasonId, date, cursor }),
+      serverArgs({ seasonId, date, cursor, ...options }),
     );
     rows.push(...page.items.map(hydrateRow<T>));
     cursor = page.hasMore ? page.nextCursor : null;
@@ -773,9 +830,23 @@ export type SeasonScopedModelName = Extract<
   | "TeamSeasonStatLine"
 >;
 
+export function careerCacheTarget() {
+  return configuredTarget ?? env.GSHL_CONVEX_TARGET ?? "development";
+}
+
+export async function careerSourceRevisions(seasonIds: string[]) {
+  const ref = makeFunctionReference<
+    "query",
+    Record<string, unknown>,
+    { seasonId: string; splits: number; totals: number }[]
+  >("maintenanceScope:careerSourceRevisions");
+  return getClient().query(ref, serverArgs({ seasonIds }));
+}
+
 export async function fetchSeasonModel<T extends AnyRow>(
   model: SeasonScopedModelName,
   seasonId: string,
+  includePowerObservations = false,
 ): Promise<T[]> {
   const rows: T[] = [];
   let cursor: string | null = null;
@@ -790,6 +861,7 @@ export async function fetchSeasonModel<T extends AnyRow>(
         serverArgs({
           table: getConvexTableName(model),
           seasonId,
+          ...(includePowerObservations ? { includePowerObservations } : {}),
           cursor,
         }),
       );
@@ -924,6 +996,36 @@ export type MaintenancePatchModelName = Extract<
   | "TeamSeasonStatLine"
 >;
 
+/** Keep the entire RS award race in one compare-and-set transaction. */
+export async function rebuildTeamSeason(
+  seasonId: string,
+  before: AnyRow[],
+  patches: { id: string; data: AnyRow }[],
+) {
+  const originals = new Map(before.map((row) => [String(row.id), row]));
+  const rows = patches.map(({ id, data }) => {
+    const source = originals.get(id);
+    if (!source) throw Error("Missing team season preimage");
+    const expected = { ...source };
+    delete expected.id;
+    for (const key of ["createdAt", "updatedAt"])
+      if (expected[key] instanceof Date)
+        expected[key] = expected[key].getTime();
+    return { id, expected, next: { ...data, updatedAt: Date.now() } };
+  });
+  await getClient().mutation(
+    makeFunctionReference<"mutation", Record<string, unknown>>(
+      "gshlImpactRatings:publishTeamBatch",
+    ),
+    serverArgs({
+      table: "teamSeasonStatLines",
+      apply: true,
+      rebuildSeasonId: seasonId,
+      rows,
+    }),
+  );
+}
+
 export async function updateRowsById(
   model: MaintenancePatchModelName,
   rows: ReadonlyArray<{ id: string; data: AnyRow }>,
@@ -958,6 +1060,116 @@ export async function fetchSnapshot<M extends readonly ModelName[]>(
     if (model) output[model] = rows.map(hydrateRow<AnyRow>);
   }
   return output as Record<M[number], AnyRow[]>;
+}
+
+type DayPatch = {
+  id: string;
+  patch: AnyRow;
+  expectedSource?: string;
+  expectedUpdatedAt?: number | null;
+};
+type DayScope = { source: "daily" | "backfill"; originals: readonly AnyRow[] };
+type DayGuard = {
+  teamId: string;
+  date: string;
+  members: { id: string; revision: string }[];
+};
+
+/** Never divide a team-day across transactions. Bound both writes and validation reads. */
+export function playerDayBatches(rows: readonly DayPatch[], scope?: DayScope) {
+  const batches: { rows: DayPatch[]; groups: DayGuard[] }[] = [];
+  if (!scope) {
+    for (let i = 0; i < rows.length; i += 50)
+      batches.push({ rows: rows.slice(i, i + 50), groups: [] });
+    return batches;
+  }
+  const changes = new Map(rows.map((r) => [r.id, r]));
+  const groups = new Map<string, { guard: DayGuard; changes: DayPatch[] }>();
+  for (const row of scope.originals) {
+    const id = String(row.id),
+      teamId = String(row.gshlTeamId),
+      date = String(row.date);
+    const key = teamId + "|" + date;
+    const group = groups.get(key) ?? {
+      guard: { teamId, date, members: [] },
+      changes: [],
+    };
+    const stamp = toUtcTimestamp(row.updatedAt);
+    if (stamp === null && String(row.updatedAt ?? "").trim())
+      throw Error("Invalid player day timestamp");
+    const change = changes.get(id);
+    group.guard.members.push({
+      id,
+      revision: lineupDayRevision(
+        row,
+        stamp,
+        scope.source === "daily" && !!change,
+      ),
+    });
+    if (change) {
+      group.changes.push(change);
+      changes.delete(id);
+    }
+    groups.set(key, group);
+  }
+  if (changes.size) throw Error("Missing player day source");
+  let count = 0;
+  for (const { guard, changes } of groups.values()) {
+    if (!changes.length) continue;
+    if (changes.length > 50 || guard.members.length > 200)
+      throw Error("Team-day exceeds transaction limit");
+    let batch = batches.at(-1);
+    if (
+      !batch ||
+      batch.rows.length + changes.length > 50 ||
+      count + guard.members.length > 200
+    ) {
+      batch = { rows: [], groups: [] };
+      batches.push(batch);
+      count = 0;
+    }
+    count += guard.members.length;
+    batch.rows.push(...changes);
+    batch.groups.push(guard);
+  }
+  return batches;
+}
+
+export async function patchPlayerDays(
+  seasonId: string,
+  rows: readonly DayPatch[],
+  scope?: DayScope,
+) {
+  const ref = makeFunctionReference<
+    "mutation",
+    Record<string, unknown>,
+    { updated: number }
+  >("maintenanceScope:patchPlayerDays");
+  if (
+    rows.some((row) => !row.id) ||
+    new Set(rows.map((row) => row.id)).size !== rows.length
+  )
+    throw Error("Unique canonical player day IDs required");
+  for (const { rows: chunk, groups } of playerDayBatches(rows, scope)) {
+    const batch = chunk.map(
+      ({ id, patch, expectedUpdatedAt, expectedSource }) => ({
+        ...(expectedSource === undefined ? {} : { expectedSource }),
+        id,
+        ...(expectedUpdatedAt === undefined ? {} : { expectedUpdatedAt }),
+        data: compactRatedRecord("PlayerDayStatLine", patch),
+      }),
+    );
+    const result = await getClient().mutation(
+      ref,
+      serverArgs({
+        seasonId,
+        rows: batch,
+        ...(scope ? { guard: { source: scope.source, groups } } : {}),
+      }),
+    );
+    if (result.updated !== batch.length)
+      throw Error("Incomplete player day batch");
+  }
 }
 
 export async function updateById<T extends AnyRow>(

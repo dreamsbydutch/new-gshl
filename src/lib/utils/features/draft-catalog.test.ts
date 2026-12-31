@@ -1,3 +1,4 @@
+import { sortDraftEligiblePlayers } from "./draft-hub";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { Contract, NHLTeam, Player } from "@gshl-types";
@@ -245,4 +246,93 @@ void test("explicit hub and roster pick adapters produce the same catalog member
     hub.map((row) => row.id),
     ["free"],
   );
+});
+
+void test("search and position filters preserve the original composite scale", () => {
+  const catalog = buildDraftPlayerCatalog({
+    players: [
+      player("A", { yahooDraftRk: 1, dailyFaceoffRk: 10 }),
+      player("B", { yahooDraftRk: 5, dailyFaceoffRk: 1 }),
+      player("C", { yahooDraftRk: 5, dailyFaceoffRk: 100, posGroup: "D" }),
+    ],
+    contracts: [],
+    nhlTeams: [],
+    selectedPlayerIds: [],
+    latestStats: new Map(),
+  });
+  const filtered = filterDraftPlayerCatalog(catalog, {
+    positionFilter: "F",
+    searchTerm: "",
+    sortKey: "draftRk",
+    sortDirection: "asc",
+  });
+  assert.deepEqual(
+    filtered.map((p) => [p.id, p.draftCompositeRank]),
+    [
+      ["A", 1],
+      ["B", 2],
+    ],
+  );
+});
+void test("expired trade and nonplaying obligations do not reserve a player", () => {
+  const players = ["a", "b", "c"].map((id) => player(id));
+  const contracts = [
+    contract("a", { expiryStatus: "Trade" }),
+    contract("b", { expiryStatus: "Retired" }),
+    contract("c", { expiryStatus: "Injured" }),
+  ];
+  assert.equal(
+    buildDraftPlayerCatalog({
+      players,
+      contracts,
+      nhlTeams: [],
+      selectedPlayerIds: [],
+      latestStats: new Map(),
+      activeOn: "2026-10-01",
+    }).length,
+    3,
+  );
+});
+
+void test("projections use the eligible player's grade and position without replacing composite order", () => {
+  const catalog = buildDraftPlayerCatalog({
+    players: [
+      player("wild", { overallRk: 1 }),
+      player("goalie", { posGroup: "G", overallRating: 65, overallRk: 2 }),
+      player("wing", { overallRating: 65, overallRk: 3 }),
+      player("elite", { overallRating: 80, overallRk: 4 }),
+    ],
+    contracts: [],
+    nhlTeams: [],
+    selectedPlayerIds: [],
+    latestStats: new Map(),
+  });
+  const [wild, goalie, wing, elite] = catalog;
+  assert.equal(wild?.projection, null);
+  assert.equal(wild?.draftCompositeRank, 1);
+  assert.ok(wing?.projection && goalie?.projection && elite?.projection);
+  assert.equal(
+    wing.projection.projectedImpact,
+    goalie.projection.projectedImpact,
+  );
+  assert.ok(
+    wing.projection.projectedStarts > goalie.projection.projectedStarts,
+  );
+  assert.notEqual(wing.projection.draftValue, goalie.projection.draftValue);
+  assert.ok(elite.projection.draftOvr > wing.projection.draftOvr);
+  for (const key of [
+    "draftOvr",
+    "draftValue",
+    "projectedImpact",
+    "projectedStarts",
+  ] as const) {
+    assert.equal(
+      sortDraftEligiblePlayers(catalog, key, "desc")[0]?.id,
+      "elite",
+    );
+    assert.equal(
+      sortDraftEligiblePlayers(catalog, key, "asc").at(-1)?.id,
+      "wild",
+    );
+  }
 });

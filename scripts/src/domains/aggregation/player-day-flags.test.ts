@@ -5,6 +5,7 @@ import {
   computePlayerDayMissedGameValue,
   isLineupAccountingFinalized,
   applyPlayerDayDerivedColumns,
+  missingPresenceDates,
 } from "./player-day-flags";
 import { getLineupBuilder } from "../lineup/lineup-builder";
 
@@ -171,4 +172,29 @@ void test("missed games require a finished NHL team game and no appearance, acro
       "",
     );
   }
+});
+
+void test("daily sync only needs missing boundary dates and preserves unknown acquisitions", () => {
+  const dates = ["2026-01-08", "2026-01-09", "2026-01-19"];
+  assert.deepEqual(missingPresenceDates(dates, new Set(dates)), [
+    "2026-01-07",
+    "2026-01-18",
+  ]);
+  const person = { date: dates[0], playerId: "a", gshlTeamId: "t", ADD: "1" };
+  const prior = { ...person, date: "2026-01-07" };
+  const apply = (rows: (typeof prior)[]) =>
+    applyPlayerDayDerivedColumns([person], rows);
+  apply([]);
+  assert.equal(person.ADD, "1");
+  apply([prior]);
+  assert.equal(person.ADD, "");
+  apply([{ ...prior, playerId: "b" }]);
+  assert.equal(person.ADD, "1");
+});
+
+void test("another team's snapshot cannot establish an acquisition in a season rebuild", () => {
+  const row = { playerId: "a", gshlTeamId: "t", date: "2026-01-08", ADD: "" };
+  const prior = { ...row, gshlTeamId: "other", date: "2026-01-07" };
+  applyPlayerDayDerivedColumns([prior, row], []);
+  assert.equal(row.ADD, "");
 });

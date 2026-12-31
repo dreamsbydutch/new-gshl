@@ -1,3 +1,8 @@
+import {
+  isStartingPosition,
+  reservePosition,
+  lineupPosition,
+} from "../domain/lineup";
 import type { MatchupPlayerDayRow, PlayerStatRow } from "@gshl-types";
 
 /** Use a captured lineup when available; current membership fills missing days. */
@@ -37,12 +42,10 @@ export function groupMatchupPlayers(
         ? (player.dailyPos ?? member?.dailyPos)
         : (member?.dailyPos ?? player.dailyPos),
     };
-    const inactive = ["IR", "IR+", "IRPLUS", "NA", "IL", "IL+"].includes(
-      String(status.dailyPos ?? "").toUpperCase(),
-    );
-    const starter = ["C", "LW", "RW", "D", "G", "UTIL"].includes(
-      String(status.dailyPos ?? "").toUpperCase(),
-    );
+    const inactive =
+      reservePosition(status.dailyPos) !== null ||
+      lineupPosition(status.dailyPos) === "NA";
+    const starter = isStartingPosition(status.dailyPos);
     const index = !member
       ? 2
       : inactive || isInjured(status)

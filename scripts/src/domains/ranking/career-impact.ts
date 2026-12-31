@@ -6,7 +6,10 @@ import {
   type ImpactFields,
 } from "./uniform-impact";
 
-import { isMarketImpactVersion } from "../../../../src/lib/utils/domain/gshl-performance-rating";
+import {
+  isMarketImpactVersion,
+  PLAYER_SEASON_MARKET_VERSION,
+} from "../../../../src/lib/utils/domain/gshl-performance-rating";
 
 type Row = Record<string, unknown>;
 const SCALE = 100_000;
@@ -62,9 +65,13 @@ export function sumPublishedCareerImpact(rows: readonly Row[]): ImpactFields {
     throw Error("Mixed career rating units");
   return {
     ...impactFields(ticks / SCALE, appearances),
-    ratingVersion: isMarketImpactVersion(rows[0]?.ratingVersion)
-      ? MARKET_VERSION
-      : UNIFORM_IMPACT_VERSION,
+    ratingVersion: rows.some(
+      (row) => row.ratingVersion === PLAYER_SEASON_MARKET_VERSION,
+    )
+      ? PLAYER_SEASON_MARKET_VERSION
+      : isMarketImpactVersion(rows[0]?.ratingVersion)
+        ? MARKET_VERSION
+        : UNIFORM_IMPACT_VERSION,
   };
 }
 

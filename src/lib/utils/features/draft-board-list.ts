@@ -3,8 +3,10 @@ import type {
   DraftPlayerCatalog,
   DraftPlayerCatalogFilter,
 } from "@gshl-lib/types/draft-selection";
+import fit from "../../../../scripts/src/runtime/draft-player-fit.json";
+import { projectDraftPlayer } from "../domain/draft-projection";
 import { findNhlTeamByAbbreviation } from "../domain/player";
-import { sortDraftEligiblePlayers } from "./draft-hub";
+import { getDraftCompositeRanks, sortDraftEligiblePlayers } from "./draft-hub";
 /**
  * Draft Board List Utility Functions
  *
@@ -12,14 +14,11 @@ import { sortDraftEligiblePlayers } from "./draft-hub";
  * Type definitions are sourced from @gshl-types
  */
 
-import {
-  ContractStatus,
-  PositionGroup,
-  RosterPosition,
-} from "../domain/constants";
+import { PositionGroup, RosterPosition } from "../domain/constants";
+import { contractCoversDraft } from "../domain/contracts";
 import { coerceDate } from "../core/date";
 import type {
-  Contract,
+  DraftContract,
   DraftBoardPlayer,
   DraftPick,
   RosterPosition as RosterPositionType,
@@ -119,56 +118,6 @@ export function sortByOverallRank(
 }
 
 /**
- * Checks whether upcoming season contract exists.
- *
- * @param playerId - The player id to use.
- * @param contracts - The contracts to use.
- * @param activeOn - The active on to use.
- * @returns True when upcoming season contract; otherwise false.
- */
-function contractCoversDate(
-  contract: Contract,
-  activeOn: Date | null,
-): boolean {
-  if (
-    contract.expiryStatus === ContractStatus.BUYOUT ||
-    contract.signingStatus === ContractStatus.BUYOUT
-  ) {
-    return false;
-  }
-
-  if (!activeOn) {
-    return true;
-  }
-
-  const startDate = coerceDate({ value: contract.startDate, mode: "instant" });
-  const expiryDate = coerceDate({
-    value: contract.capHitEndDate ?? contract.expiryDate,
-    mode: "instant",
-  });
-  if (!startDate || !expiryDate) {
-    return false;
-  }
-
-  return (
-    startDate.getTime() <= activeOn.getTime() &&
-    expiryDate.getTime() >= activeOn.getTime()
-  );
-}
-
-function hasUpcomingSeasonContract(
-  playerId: string,
-  contracts: Contract[],
-  activeOn: Date | null,
-): boolean {
-  return contracts.some(
-    (contract) =>
-      String(contract.playerId) === String(playerId) &&
-      contractCoversDate(contract, activeOn),
-  );
-}
-
-/**
  * Filters available draft players.
  *
  * @param players - The players to use.
@@ -178,13 +127,20 @@ function hasUpcomingSeasonContract(
  */
 export function filterAvailableDraftPlayers<
   T extends Pick<DraftBoardPlayer, "id" | "isActive">,
->(players: T[], contracts: Contract[], activeOn?: string | Date | null): T[] {
+>(
+  players: T[],
+  contracts: DraftContract[],
+  activeOn?: string | Date | null,
+): T[] {
   const activeDate = coerceDate({ value: activeOn ?? null, mode: "instant" });
 
+  const covered = new Set(
+    contracts
+      .filter((c) => contractCoversDraft(c, activeDate?.getTime() ?? null))
+      .map((c) => String(c.playerId)),
+  );
   return players.filter(
-    (player) =>
-      player.isActive &&
-      !hasUpcomingSeasonContract(String(player.id), contracts, activeDate),
+    (player) => player.isActive && !covered.has(String(player.id)),
   );
 }
 
@@ -193,7 +149,7 @@ export function filterAvailableDraftPlayers<
  */
 export function buildContractedSeasonRosterPlayers<T extends DraftBoardPlayer>(
   players: T[],
-  contracts: Contract[],
+  contracts: DraftContract[],
   activeOn: string | Date,
 ): T[] {
   const activeDate = coerceDate({ value: activeOn, mode: "instant" });
@@ -201,7 +157,7 @@ export function buildContractedSeasonRosterPlayers<T extends DraftBoardPlayer>(
 
   const ownerIdByPlayerId = new Map<string, string>();
   for (const contract of contracts) {
-    if (contractCoversDate(contract, activeDate)) {
+    if (contractCoversDraft(contract, activeDate.getTime())) {
       ownerIdByPlayerId.set(
         String(contract.playerId),
         String(contract.ownerId),
@@ -225,7 +181,7 @@ export function buildContractedSeasonRosterPlayers<T extends DraftBoardPlayer>(
  */
 export function prepareDraftBoardPlayers<T extends DraftBoardPlayer>(
   players: T[],
-  contracts: Contract[],
+  contracts: DraftContract[],
   activeOn?: string | Date | null,
 ): T[] {
   return filterAvailableDraftPlayers(players, contracts, activeOn)
@@ -329,19 +285,21 @@ export function buildDraftPlayerCatalog(
   input: DraftPlayerCatalogInput,
 ): DraftPlayerCatalog {
   const selectedIds = new Set(input.selectedPlayerIds);
-  return prepareDraftBoardPlayers(
+  const available = prepareDraftBoardPlayers(
     input.players,
     input.contracts,
     input.activeOn,
-  )
-    .filter((player) => !selectedIds.has(String(player.id)))
-    .map((player) => ({
-      ...player,
-      nhlTeamLogoUrl:
-        findNhlTeamByAbbreviation(input.nhlTeams, player.nhlTeam)?.logoUrl ??
-        null,
-      stats: input.latestStats.get(String(player.id)) ?? null,
-    }));
+  ).filter((player) => !selectedIds.has(String(player.id)));
+  const ranks = getDraftCompositeRanks(available);
+  return available.map((player) => ({
+    ...player,
+    projection: projectDraftPlayer(player.overallRating, player.posGroup, fit),
+    draftCompositeRank: ranks.get(String(player.id)),
+    nhlTeamLogoUrl:
+      findNhlTeamByAbbreviation(input.nhlTeams, player.nhlTeam)?.logoUrl ??
+      null,
+    stats: input.latestStats.get(String(player.id)) ?? null,
+  }));
 }
 
 export function filterDraftPlayerCatalog(

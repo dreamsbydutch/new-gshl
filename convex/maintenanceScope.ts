@@ -1,15 +1,27 @@
+import { previousDay } from "../src/lib/utils/features/roster-tenure";
+import {
+  lineupDayFields,
+  lineupDayRevision,
+  daySourceRevision,
+  lineupFlag,
+} from "../src/lib/utils/domain/lineup";
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
+import type { Doc } from "./_generated/dataModel";
+import { powerWrites, withPowerObservations } from "./lib/powerSnapshots";
 import { invalidateDay } from "./lib/activityDays";
 import { requireServerSecret } from "./lib/auth";
 import { ratingSeason } from "./lib/ratingSeasonYear";
 import { withPlayerGrade } from "./lib/playerGrades";
 import { requireRatingVersions } from "../src/lib/utils/domain/rating-versions";
-import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
+import {
+  invalidatePerformanceSnapshot,
+  sourceRevision,
+} from "./lib/performanceSnapshots";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
-import { query } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import { normalizeTimestampFields } from "./lib/timestamps";
+import { normalizeTimestampFields, toUtcTimestamp } from "./lib/timestamps";
 
 const TABLES = new Set([
   "playerDayStatLines",
@@ -205,8 +217,31 @@ export const listWeekRows = queryGeneric({
   },
 });
 
+export const careerSourceRevisions = query({
+  args: { serverSecret: v.string(), seasonIds: v.array(v.id("seasons")) },
+  handler: async (ctx, { serverSecret, seasonIds }) => {
+    requireServerSecret(serverSecret);
+    if (seasonIds.length > 64) throw Error("Too many history seasons");
+    return Promise.all(
+      seasonIds.map(async (seasonId) => ({
+        seasonId,
+        splits: await sourceRevision(ctx.db, seasonId, "playerSplitStatLines"),
+        totals: await sourceRevision(ctx.db, seasonId, "playerTotalStatLines"),
+      })),
+    );
+  },
+});
+
+// Keep evidence-heavy NHL documents on small pages.
+function pageSize(table: string) {
+  return table.startsWith("player") && table !== "playerNhlStatLines"
+    ? 250
+    : 50;
+}
+
 export const listSeasonRows = queryGeneric({
   args: {
+    includePowerObservations: v.optional(v.boolean()),
     serverSecret: v.string(),
     table: v.string(),
     seasonId: v.id("seasons"),
@@ -222,14 +257,24 @@ export const listSeasonRows = queryGeneric({
       .withIndex("by_seasonId" as never, (q: any) =>
         q.eq("seasonId", args.seasonId),
       )
-      .paginate({ cursor: args.cursor, numItems: 50 });
+      .paginate({
+        cursor: args.cursor,
+        numItems: pageSize(args.table),
+        maximumBytesRead: 2_000_000,
+      });
+    const items =
+      args.includePowerObservations && args.table === "teamWeekStatLines"
+        ? await Promise.all(
+            (page.page as unknown as Doc<"teamWeekStatLines">[]).map((row) =>
+              withPowerObservations(ctx.db as never, row),
+            ),
+          )
+        : page.page;
     return {
-      items: page.page.map(
-        (row: Record<string, unknown> & { _id: string }) => ({
-          ...row,
-          id: row._id,
-        }),
-      ),
+      items: items.map((row: Record<string, unknown> & { _id: string }) => ({
+        ...row,
+        id: row._id,
+      })),
       nextCursor: page.isDone ? null : page.continueCursor,
       hasMore: !page.isDone,
     };
@@ -255,28 +300,63 @@ export const latestPlayerDayDate = queryGeneric({
   },
 });
 
-export const listPlayerDayDateRows = queryGeneric({
+export const listPlayerDayDateRows = query({
   args: {
     serverSecret: v.string(),
     seasonId: v.id("seasons"),
-    date: v.string(),
+    date: v.optional(v.string()),
+    through: v.optional(v.string()),
+    teamId: v.optional(v.id("teams")),
+    projection: v.optional(
+      v.union(v.literal("lineup"), v.literal("presence"), v.literal("roster")),
+    ),
     cursor: v.union(v.string(), v.null()),
   },
   handler: async (ctx, args) => {
     requireServerSecret(args.serverSecret);
-    const page = await ctx.db
-      .query("playerDayStatLines")
-      .withIndex("by_seasonId_date", (q: any) =>
-        q.eq("seasonId", args.seasonId).eq("date", args.date),
-      )
-      .paginate({ cursor: args.cursor, numItems: 100 });
+    const { seasonId, teamId, date, projection } = args;
+    const through =
+      args.through ?? (projection === "lineup" ? undefined : date);
+    if (!date && projection !== "lineup") throw Error("Date required");
+    const table = ctx.db.query("playerDayStatLines");
+    const range = teamId
+      ? table.withIndex("by_seasonId_gshlTeamId_date", (q) => {
+          const scope = q.eq("seasonId", seasonId).eq("gshlTeamId", teamId);
+          const start = date ? scope.gte("date", date) : scope;
+          return through ? start.lte("date", through) : start;
+        })
+      : table.withIndex("by_seasonId_date", (q) => {
+          const scope = q.eq("seasonId", seasonId);
+          const start = date ? scope.gte("date", date) : scope;
+          return through ? start.lte("date", through) : start;
+        });
+    const page = await range.paginate({
+      cursor: args.cursor,
+      numItems: projection ? 300 : 100,
+    });
     return {
-      items: page.page.map(
-        (row: Record<string, unknown> & { _id: string }) => ({
-          ...row,
+      items: page.page.map((row) => {
+        if (!projection) return { ...row, id: row._id };
+        const presence = {
+          seasonId,
+          date: row.date,
+          playerId: row.playerId,
+          gshlTeamId: row.gshlTeamId,
+        };
+        if (projection === "presence") return presence;
+        if (projection === "roster")
+          return { ...presence, dailyPos: row.dailyPos };
+        return {
+          ...presence,
           id: row._id,
-        }),
-      ),
+          updatedAt: toUtcTimestamp(row.updatedAt) ?? row.updatedAt,
+          ...Object.fromEntries(
+            lineupDayFields
+              .filter((k) => row[k] !== undefined)
+              .map((k) => [k, row[k]]),
+          ),
+        };
+      }),
       nextCursor: page.isDone ? null : page.continueCursor,
       hasMore: !page.isDone,
     };
@@ -341,7 +421,8 @@ export const listAggregateRows = queryGeneric({
         );
     const page = await scoped.paginate({
       cursor: args.cursor,
-      numItems: 50,
+      numItems: pageSize(args.table),
+      maximumBytesRead: 2_000_000,
     });
     return {
       items: page.page.map(
@@ -373,6 +454,9 @@ export const upsertAggregateRows = mutationGeneric({
     let updated = 0;
     let inserted = 0;
     const seasonFor = ratingSeason(ctx.db);
+    const changedSeasons = new Set<unknown>();
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    const power = powerWrites(ctx.db, args.table);
     for (const rawRow of args.rows) {
       let doc = normalizeAggregateDoc(args.table, rawRow);
       try {
@@ -393,6 +477,7 @@ export const upsertAggregateRows = mutationGeneric({
               _id: string;
             })
           | null;
+        await power.prepare(existing, doc);
         doc = await withPlayerGrade(args.table, existing, doc, seasonFor);
         await invalidateDay(
           // Generic maintenance mutations use the same deployment schema.
@@ -413,13 +498,15 @@ export const upsertAggregateRows = mutationGeneric({
               updatedAt: doc.updatedAt ?? now,
             } as never,
           );
-          await syncPlayerDayPerformanceIndex(
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-            ctx.db as any,
-            args.table,
-            existing._id,
-            { ...existing, ...doc },
-          );
+          if (args.table === "playerDayStatLines") {
+            await syncPlayerDayPerformanceIndex(
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+              ctx.db,
+              args.table,
+              existing._id,
+              { ...existing, ...doc },
+            );
+          } else changedSeasons.add(doc.seasonId);
           updated += 1;
         } else {
           const id = await ctx.db.insert(args.table as never, {
@@ -427,13 +514,10 @@ export const upsertAggregateRows = mutationGeneric({
             createdAt: doc.createdAt ?? now,
             updatedAt: doc.updatedAt ?? now,
           });
-          await syncPlayerDayPerformanceIndex(
+          if (args.table === "playerDayStatLines") {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-            ctx.db as any,
-            args.table,
-            id,
-            doc,
-          );
+            await syncPlayerDayPerformanceIndex(ctx.db, args.table, id, doc);
+          } else changedSeasons.add(doc.seasonId);
           inserted += 1;
         }
       } catch (error) {
@@ -448,6 +532,11 @@ export const upsertAggregateRows = mutationGeneric({
         });
       }
     }
+    for (const seasonId of changedSeasons) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+      await invalidatePerformanceSnapshot(ctx.db, args.table, seasonId);
+    }
+    await power.flush();
     return { updated, inserted };
   },
 });
@@ -465,6 +554,8 @@ export const deleteAggregateRows = mutationGeneric({
       throw new Error("Aggregate deletes are limited to 50 rows per mutation");
     }
     let deleted = 0;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    const power = powerWrites(ctx.db, args.table);
     for (const id of args.ids) {
       const normalizedId = ctx.db.normalizeId(args.table as never, id) as
         | string
@@ -472,6 +563,7 @@ export const deleteAggregateRows = mutationGeneric({
       if (!normalizedId) continue;
       const row = (await ctx.db.get(normalizedId as never)) as unknown;
       if (!row) continue;
+      await power.prepare(row as Record<string, unknown>);
       await invalidateDay(
         // Generic maintenance mutations use the same deployment schema.
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -495,6 +587,7 @@ export const deleteAggregateRows = mutationGeneric({
       await ctx.db.delete(normalizedId as never);
       deleted += 1;
     }
+    await power.flush();
     return { deleted };
   },
 });
@@ -521,6 +614,8 @@ export const patchRowsById = mutationGeneric({
       );
     }
     let updated = 0;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    const power = powerWrites(ctx.db, args.table);
     for (const entry of args.rows) {
       const id = ctx.db.normalizeId(args.table as never, entry.id) as
         | string
@@ -550,6 +645,7 @@ export const patchRowsById = mutationGeneric({
       if (args.table === "players" && patch.gshlTeamId === null) {
         patch.gshlTeamId = undefined;
       }
+      await power.prepare(existing, patch);
       await ctx.db.patch(id as never, patch);
       await invalidatePerformanceSnapshot(
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -559,6 +655,176 @@ export const patchRowsById = mutationGeneric({
       );
       updated += 1;
     }
+    await power.flush();
     return { updated };
+  },
+});
+
+/** Native stats and calibrated grades commit with the score index. */
+export const patchPlayerDays = mutation({
+  args: {
+    guard: v.optional(
+      v.object({
+        source: v.union(v.literal("backfill"), v.literal("daily")),
+        groups: v.array(
+          v.object({
+            teamId: v.id("teams"),
+            date: v.string(),
+            members: v.array(
+              v.object({
+                id: v.id("playerDayStatLines"),
+                revision: v.string(),
+              }),
+            ),
+          }),
+        ),
+      }),
+    ),
+    serverSecret: v.string(),
+    seasonId: v.id("seasons"),
+    rows: v.array(
+      v.object({
+        id: v.id("playerDayStatLines"),
+        expectedSource: v.optional(v.string()),
+        expectedUpdatedAt: v.optional(v.union(v.number(), v.null())),
+        data: v.record(v.string(), v.any()),
+      }),
+    ),
+  },
+  handler: async (ctx, { serverSecret, seasonId, rows, guard }) => {
+    requireServerSecret(serverSecret);
+    if (
+      !rows.length ||
+      rows.length > 50 ||
+      new Set(rows.map((r) => r.id)).size !== rows.length
+    )
+      throw Error("Expected 1 to 50 unique player days");
+    const table = "playerDayStatLines";
+    const checked = new Set<string>();
+    const seasonFor = ratingSeason(ctx.db);
+    const dailyWrites =
+      guard?.source === "daily" ? new Set(rows.map((row) => row.id)) : null;
+    const verified = new Map<string, Doc<"playerDayStatLines">>();
+    const priorRosters = new Map<string, Set<string>>();
+    if (guard) {
+      if (
+        guard.groups.length > rows.length ||
+        guard.groups.reduce((n, g) => n + g.members.length, 0) > 200
+      )
+        throw Error("Invalid team-day batch");
+      for (const group of guard.groups) {
+        const expected = new Map(group.members.map((m) => [m.id, m.revision]));
+        const current = await ctx.db
+          .query(table)
+          .withIndex("by_seasonId_gshlTeamId_date", (q) =>
+            q
+              .eq("seasonId", seasonId)
+              .eq("gshlTeamId", group.teamId)
+              .eq("date", group.date),
+          )
+          .take(expected.size + 1);
+        if (
+          current.length !== expected.size ||
+          expected.size !== group.members.length
+        )
+          throw Error("Team-day membership changed");
+        for (const member of current) {
+          if (
+            (guard.source === "backfill" &&
+              member.lineupAccountingFinalized === false) ||
+            expected.get(member._id) !==
+              lineupDayRevision(
+                member,
+                toUtcTimestamp(member.updatedAt),
+                dailyWrites?.has(member._id),
+              )
+          )
+            throw Error(
+              "Team-day changed or is pending, replan before applying",
+            );
+          verified.set(member._id, member);
+        }
+      }
+    }
+    for (const { id, data, expectedUpdatedAt, expectedSource } of rows) {
+      const row = guard ? verified.get(id) : await ctx.db.get(id);
+      if (
+        row?.seasonId !== seasonId ||
+        AGGREGATE_KEYS[table]!.some((key) => key in data)
+      )
+        throw Error("Invalid player day scope");
+      if (
+        expectedSource !== undefined &&
+        daySourceRevision(row) !== expectedSource
+      )
+        throw Error(
+          "Player day statistics changed, recalculate before applying",
+        );
+      if (
+        expectedUpdatedAt !== undefined &&
+        (toUtcTimestamp(row.updatedAt) !== expectedUpdatedAt ||
+          (guard?.source !== "daily" &&
+            row.lineupAccountingFinalized === false))
+      )
+        throw Error(
+          "Player day changed or is pending, rerun the lineup backfill",
+        );
+      if (
+        guard &&
+        "ADD" in data &&
+        lineupFlag(data.ADD) !== lineupFlag(row.ADD)
+      ) {
+        if (!row.date) throw Error("Missing acquisition date");
+        const prior = previousDay(row.date);
+        const key = row.gshlTeamId + "|" + prior;
+        let roster = priorRosters.get(key);
+        if (!roster) {
+          const members = await ctx.db
+            .query(table)
+            .withIndex("by_seasonId_gshlTeamId_date", (q) =>
+              q
+                .eq("seasonId", seasonId)
+                .eq("gshlTeamId", row.gshlTeamId)
+                .eq("date", prior),
+            )
+            .take(201);
+          if (!members.length || members.length > 200)
+            throw Error("Missing or oversized acquisition context");
+          roster = new Set(members.map((m) => String(m.playerId)));
+          priorRosters.set(key, roster);
+        }
+        if (lineupFlag(data.ADD) !== (roster.has(row.playerId) ? "" : "1"))
+          throw Error("Acquisition context changed");
+      }
+      if (
+        (guard?.source === "daily" || "GP" in data) &&
+        !checked.has(row.weekId)
+      ) {
+        const week = await ctx.db.get(row.weekId);
+        if (week?.seasonId !== seasonId || week.weeklyRefreshCompletedAt)
+          throw Error("Invalid or finalized scoring week");
+        checked.add(row.weekId);
+      }
+      const patch = await withPlayerGrade(
+        table,
+        row,
+        normalizeTimestampFields(table, data),
+        seasonFor,
+      );
+      patch.updatedAt = Math.max(
+        Date.now(),
+        (toUtcTimestamp(row.updatedAt) ?? 0) + 1,
+      );
+      const next = { ...row, ...patch };
+      await invalidateDay(ctx.db, table, row, next);
+      await ctx.db.patch(id, patch);
+      if (
+        Object.keys(patch).some(
+          (k) => !["dailyPos", "fullPos", "bestPos", "updatedAt"].includes(k),
+        )
+      )
+        await syncPlayerDayPerformanceIndex(ctx.db, table, id, next);
+    }
+    return { updated: rows.length };
   },
 });

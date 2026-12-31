@@ -39,6 +39,46 @@ export function isBuyoutContract(
   return types.some((t) => String(t).trim().toUpperCase() === "BUYOUT");
 }
 
+/**
+ * Returns draft class cutoff.
+ *
+ * @param draftYear - The draft year to use.
+ * @param offset - The offset to use.
+ * @returns The requested draft class cutoff.
+ */
+export function getDraftClassCutoff(draftYear: number, offset: number): Date {
+  return new Date(Date.UTC(draftYear + offset, 3, 19));
+}
+
+type DraftContract = {
+  capHitEndDate?: string | number | null;
+  contractType?: string | readonly string[] | null;
+  expiryStatus?: string | null;
+  signingStatus?: string | null;
+  startDate?: string | number | null;
+  expiryDate?: string | number | null;
+};
+export function hasDraftRights(c: DraftContract) {
+  // Older imports may omit the contract kind. Cap-only obligations never reserve a player.
+  return (
+    c.signingStatus !== ContractStatus.BUYOUT &&
+    transferableContractKind({
+      expiryStatus: c.expiryStatus,
+      contractType: c.contractType ?? ContractType.STANDARD,
+    })
+  );
+}
+export function contractCoversDraft(c: DraftContract, draft: number | null) {
+  const time = (value: DraftContract["startDate"]) =>
+    typeof value === "number" ? value : Date.parse(value ?? "");
+  return (
+    hasDraftRights(c) &&
+    (draft === null ||
+      (time(c.startDate) <= draft &&
+        time(c.capHitEndDate ?? c.expiryDate) >= draft))
+  );
+}
+
 export function transferableContractKind(
   contract: Parameters<typeof isPlayingContract>[0],
 ) {

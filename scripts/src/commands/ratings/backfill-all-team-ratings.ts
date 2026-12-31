@@ -1,3 +1,4 @@
+import { TEAM_WEEK_POWER_FIELDS } from "../../../../src/lib/utils/domain/team-power";
 import { ratingOutputFields } from "../../domains/ranking/rating-output-fields";
 /**
  * Usage:
@@ -19,20 +20,24 @@ import { ratingOutputFields } from "../../domains/ranking/rating-output-fields";
  *   --stop-on-error         Abort immediately on the first failed season.
  *   --help                  Show this message and exit.
  */
-import type { DatabaseRecord } from "@gshl-lib/data/records";
+import {
+  hasAggregateRowChanges,
+  type DatabaseRecord,
+} from "@gshl-lib/data/records";
 import { type CompositeKeyModelName } from "@gshl-lib/data/records";
 import {
   fetchModel,
   fetchSeasonModel,
   fetchWeekScopedModel,
+  rebuildTeamSeason,
   updateRowsById,
 } from "@gshl-lib/data/convex-store";
-import {
-  rankRowsWithRankingEngine,
-  type RankingEngineModelName,
-} from "@gshl-lib/ranking/ranking-engine";
+import { rankUniformImpactSets } from "../../integrations/ranking/uniform-impact";
 import { getAllSeasonIds } from "@gshl-lib/ranking/player-rating-backfill";
-import { runLocalPowerRankingsSeason } from "../../domains/power/power-engine";
+import {
+  createPowerReads,
+  runLocalPowerRankingsSeason,
+} from "../../domains/power/power-engine";
 import { teamRatingFields } from "../../domains/ranking/team-publication";
 import {
   getArgValue,
@@ -109,24 +114,6 @@ function normalizeNullableNumbers(
   }
   return normalized;
 }
-
-const TEAM_WEEK_POWER_NUMBER_FIELDS = [
-  "powerRating",
-  "powerElo",
-  "powerEloPre",
-  "powerEloPost",
-  "powerEloDelta",
-  "powerEloExpected",
-  "powerEloK",
-  "powerStatScore",
-  "powerStatEwma",
-  "powerTalent",
-  "gmLadderRating",
-  "powerGmScore",
-  "powerHistoryPrior",
-  "powerComposite",
-  "powerRk",
-] as const;
 
 const MATCHUP_POWER_NUMBER_FIELDS = [
   "homeRank",
@@ -259,70 +246,15 @@ function getSelectedModels(
   });
 }
 
-async function executeTeamRatingModel(
+async function publishTeamModel(
   options: TeamRatingRebuildOptions,
   seasonId: string,
   modelName: TeamRatingModelName,
+  rows: DatabaseRecord[],
+  before: DatabaseRecord[] | null,
 ): Promise<TeamRatingModelSummary> {
-  if (
-    options.weekIds.length > 0 &&
-    (modelName === "TeamDayStatLine" || modelName === "TeamWeekStatLine")
-  ) {
-    const rows = await fetchWeekScopedModel<DatabaseRecord>(
-      modelName,
-      seasonId,
-      options.weekIds,
-    );
-    await rankRowsWithRankingEngine(rows, {
-      dataModelName: modelName,
-      outputField: "Rating",
-      mutate: true,
-    });
-    const teamIdSet = new Set(options.teamIds);
-    const targetRows = rows.filter(
-      (row) =>
-        teamIdSet.size === 0 ||
-        teamIdSet.has(String(row.gshlTeamId ?? "").trim()),
-    );
-    let updatedRows = 0;
-    if (options.apply) {
-      const patches = targetRows.map((row) => {
-        const id = String(row.id ?? "").trim();
-        if (!id) {
-          throw new Error("[ratings:rebuild-team] Missing Convex row id.");
-        }
-        return {
-          id,
-          data: {
-            ...ratingOutputFields(row),
-            ...teamRatingFields(row),
-            updatedAt: new Date(),
-          },
-        };
-      });
-      updatedRows = await updateRowsById(modelName, patches);
-    }
-    return {
-      modelName,
-
-      dataModelName: modelName,
-      outputField: "Rating",
-      matchedRows: targetRows.length,
-      updatedRows,
-      dryRun: !options.apply,
-    };
-  }
-
-  const dataModelName = modelName;
-  const outputField = "Rating";
-  const rows = await fetchSeasonModel<DatabaseRecord>(modelName, seasonId);
-
-  await rankRowsWithRankingEngine(rows, {
-    dataModelName: modelName satisfies RankingEngineModelName,
-    outputField,
-    mutate: true,
-  });
-
+  const dataModelName = modelName,
+    outputField = "Rating";
   for (const row of rows) {
     row[outputField] =
       row[outputField] === "" ||
@@ -346,7 +278,8 @@ async function executeTeamRatingModel(
         },
       };
     });
-    await updateRowsById(modelName, patches);
+    if (before) await rebuildTeamSeason(seasonId, before, patches);
+    else await updateRowsById(modelName, patches);
   }
 
   return {
@@ -367,8 +300,41 @@ async function executeSeason(
   const models = getSelectedModels(options);
   const summaries: TeamRatingModelSummary[] = [];
 
-  for (const modelName of models) {
-    const summary = await executeTeamRatingModel(options, seasonId, modelName);
+  const loaded = await Promise.all(
+    models.map(async (modelName) => ({
+      modelName,
+      rows: options.weekIds.length && modelName !== "TeamSeasonStatLine"
+        ? await fetchWeekScopedModel<DatabaseRecord>(
+            modelName,
+            seasonId,
+            options.weekIds,
+          )
+        : await fetchSeasonModel<DatabaseRecord>(modelName, seasonId),
+    })),
+  );
+  const rowsFor = (name: TeamRatingModelName) =>
+    loaded.find((m) => m.modelName === name)?.rows;
+  const seasonRows = rowsFor("TeamSeasonStatLine");
+  const before =
+    options.apply && seasonRows ? structuredClone(seasonRows) : null;
+  await rankUniformImpactSets({
+    teamDayStatLines: rowsFor("TeamDayStatLine") ?? [],
+    teamWeekStatLines: rowsFor("TeamWeekStatLine") ?? [],
+    teamSeasonStatLines: seasonRows ?? [],
+  });
+  const selected = new Set(options.teamIds);
+  for (const { modelName, rows } of loaded) {
+    const target =
+      options.weekIds.length && selected.size
+        ? rows.filter((r) => selected.has(String(r.gshlTeamId)))
+        : rows;
+    const summary = await publishTeamModel(
+      options,
+      seasonId,
+      modelName,
+      target,
+      modelName === "TeamSeasonStatLine" ? before : null,
+    );
     summaries.push(summary);
     log(
       options,
@@ -378,7 +344,9 @@ async function executeSeason(
 
   let powerRefresh: TeamRatingSeasonSummary["powerRefresh"] = null;
   if (options.includeTeamWeeks && options.weekIds.length === 0) {
+    const reads = createPowerReads();
     const powerResult = await runLocalPowerRankingsSeason(seasonId, {
+      reads,
       dryRun: true,
       returnRows: true,
       logToConsole: options.logToConsole,
@@ -390,9 +358,9 @@ async function executeSeason(
       const matchupUpdates = powerResult.matchupUpdates ?? [];
       const [existingWeeks, existingSeasons, existingMatchups] =
         await Promise.all([
-          fetchSeasonModel<DatabaseRecord>("TeamWeekStatLine", seasonId),
-          fetchSeasonModel<DatabaseRecord>("TeamSeasonStatLine", seasonId),
-          fetchSeasonModel<DatabaseRecord>("Matchup", seasonId),
+          reads.season("TeamWeekStatLine", seasonId, true),
+          reads.season("TeamSeasonStatLine", seasonId),
+          reads.season("Matchup", seasonId),
         ]);
       const weekIdByKey = new Map(
         existingWeeks.map((row) => [
@@ -419,7 +387,7 @@ async function executeSeason(
         return {
           id,
           data: {
-            ...normalizeNullableNumbers(row, TEAM_WEEK_POWER_NUMBER_FIELDS),
+            ...normalizeNullableNumbers(row, TEAM_WEEK_POWER_FIELDS),
             updatedAt: new Date(),
           },
         };
@@ -451,9 +419,28 @@ async function executeSeason(
         );
         return { id, data: { ...data, updatedAt: new Date() } };
       });
-      await updateRowsById("TeamWeekStatLine", weekPatches);
-      await updateRowsById("TeamSeasonStatLine", seasonPatches);
-      await updateRowsById("Matchup", matchupPatches);
+      function changed(
+        existing: DatabaseRecord[],
+        patches: { id: string; data: DatabaseRecord }[],
+      ) {
+        const byId = new Map(existing.map((row) => [String(row.id), row]));
+        return patches.filter(
+          ({ id, data: { updatedAt: _updatedAt, ...fields } }) =>
+            hasAggregateRowChanges(byId.get(id)!, fields),
+        );
+      }
+      await updateRowsById(
+        "TeamWeekStatLine",
+        changed(existingWeeks, weekPatches),
+      );
+      await updateRowsById(
+        "TeamSeasonStatLine",
+        changed(existingSeasons, seasonPatches),
+      );
+      await updateRowsById(
+        "Matchup",
+        changed(existingMatchups, matchupPatches),
+      );
     }
 
     powerRefresh = {

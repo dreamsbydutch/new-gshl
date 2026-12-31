@@ -76,7 +76,7 @@ test("current ownership/eligibility and optimizer are separate from Yahoo daily 
   assert.deepEqual(result.conflicts, []);
   assert.equal(
     result.playerUpdates.find((p) => p.id === "p")?.data.lineupPos,
-    "LW",
+    "IRplus",
   );
   assert.equal(
     result.playerUpdates.find((p) => p.id === "drop")?.data.ownerId,
@@ -100,6 +100,12 @@ test("current ownership/eligibility and optimizer are separate from Yahoo daily 
   const repeated = planDailyRosterMaintenance(input);
   assert.deepEqual(repeated.playerUpdates, []);
   assert.deepEqual(repeated.buyouts, []);
+  input.days[0]!.dailyPos = "BN";
+  assert.equal(
+    planDailyRosterMaintenance(input).playerUpdates.find((p) => p.id === "p")
+      ?.data.lineupPos,
+    "LW",
+  );
 });
 
 test("multi-year buyout keeps the original cap end and salary", () => {

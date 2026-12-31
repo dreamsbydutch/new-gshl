@@ -1,7 +1,12 @@
+import { isStartingPosition } from "../../../../src/lib/utils/domain/lineup";
+import { goalieMinimum } from "../../../../src/lib/utils/domain/award-rankings";
+import { TEAM_WEEK_POWER_FIELDS } from "../../../../src/lib/utils/domain/team-power";
+import { leagueDay } from "../../../../src/lib/utils/core/league-day";
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import * as dataStore from "@gshl-lib/data/convex-store";
 import {
   getCompositeKeyColumnsForModel,
+  hasAggregateRowChanges,
   type DatabaseRecord,
   type CompositeKeyModelName,
 } from "@gshl-lib/data/records";
@@ -33,6 +38,7 @@ import {
   type SeasonExecutionSummary as PlayerNhlRefreshSummary,
 } from "../hockey-reference/backfill-season";
 import {
+  createPowerReads,
   runLocalPowerRankingsSeason,
   type PowerRankingEngineResult,
 } from "../power/power-engine";
@@ -95,9 +101,6 @@ const TEAM_GOALIE_STARTER_FIELDS = [
   "TOI",
 ] as const;
 
-const STARTING_DAILY_POSITIONS = new Set(["C", "LW", "RW", "D", "G", "UTIL"]);
-const NON_STARTING_DAILY_POSITIONS = new Set(["BN", "IR", "IR+"]);
-
 const FALLBACK_SEASON_CATEGORIES = [
   "G",
   "A",
@@ -119,7 +122,6 @@ type SeasonAggregationFieldConfig = {
 };
 
 const DEFAULT_GOALIE_START_MINIMUM = 2;
-const SINGLE_GOALIE_START_SEASON_IDS = new Set(["1"]);
 
 const TARGET_SEASON_TYPES = new Set<string>([
   SeasonType.REGULAR_SEASON,
@@ -259,24 +261,11 @@ const TEAM_WEEK_MANAGED_FIELDS = new Set<string>([
   "GAA",
   "SVP",
   "Rating",
-  "powerRating",
-  "powerElo",
-  "powerEloPre",
-  "powerEloPost",
-  "powerEloDelta",
-  "powerEloExpected",
-  "powerEloK",
-  "powerStatScore",
-  "powerStatEwma",
-  "powerTalent",
-  "gmLadderRating",
-  "powerGmScore",
-  "powerHistoryPrior",
-  "powerComposite",
-  "powerRk",
+  ...TEAM_WEEK_POWER_FIELDS,
 ]);
 
 const TEAM_SEASON_STAT_FIELDS = new Set<string>([
+  "awardOpeningRoster",
   "teamGrade",
   ...awardFields,
   "averageRating",
@@ -438,20 +427,12 @@ function log(options: SeasonAggregationOptions, message: string): void {
   }
 }
 
-function normalizeDailyPosToken(value: unknown): string {
-  const token = toTrimmedString(value).toUpperCase();
-  if (!token) return "";
-  if (token === "UTIL") return "UTIL";
-  return token;
-}
-
 export function isStarter(playerDay: DatabaseRecord): boolean {
   if (toTrimmedString(playerDay.GP) !== "1") {
     return false;
   }
-  const dailyPos = normalizeDailyPosToken(playerDay.dailyPos);
-  if (STARTING_DAILY_POSITIONS.has(dailyPos)) return true;
-  if (NON_STARTING_DAILY_POSITIONS.has(dailyPos) || dailyPos) return false;
+  if (toTrimmedString(playerDay.dailyPos))
+    return isStartingPosition(playerDay.dailyPos);
   return toTrimmedString(playerDay.GS) === "1";
 }
 
@@ -513,9 +494,7 @@ function getGoalieStartMinimumForSeason(
   const seasonId = toTrimmedString(
     seasonRow?.legacyId || seasonRow?.id || seasonRow?.seasonId,
   );
-  return SINGLE_GOALIE_START_SEASON_IDS.has(seasonId)
-    ? 1
-    : DEFAULT_GOALIE_START_MINIMUM;
+  return goalieMinimum(seasonRow?.year, seasonId);
 }
 
 function buildSeasonAggregationFieldConfig(
@@ -1895,33 +1874,6 @@ function dedupeRowsByCompositeKey(
   return sortRows(modelName, Array.from(byKey.values()));
 }
 
-function normalizeValueForComparison(value: unknown): unknown {
-  if (value instanceof Date) return value.toISOString();
-  if (Array.isArray(value)) return value.map(normalizeValueForComparison);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>)
-        .filter(([, entry]) => entry !== undefined)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([key, entry]) => [key, normalizeValueForComparison(entry)]),
-    );
-  }
-  return value;
-}
-
-function hasAggregateRowChanges(
-  existing: DatabaseRecord,
-  incoming: DatabaseRecord,
-): boolean {
-  return Object.entries(incoming).some(([field, nextValue]) => {
-    const previousValue = existing[field];
-    return (
-      JSON.stringify(normalizeValueForComparison(previousValue)) !==
-      JSON.stringify(normalizeValueForComparison(nextValue))
-    );
-  });
-}
-
 function isCareerPlayerStatModel(
   modelName: WritableSeasonStatModelName,
 ): boolean {
@@ -1999,6 +1951,7 @@ export async function replaceModelRowsForSeason(
   seasonId: string,
   generatedRows: DatabaseRecord[],
   deleteStale: boolean,
+  preimages?: DatabaseRecord[],
 ): Promise<{
   modelName: WritableSeasonStatModelName;
 
@@ -2032,12 +1985,14 @@ export async function replaceModelRowsForSeason(
   const normalizedRows = preparedRows.map((row) =>
     prepareSeasonAggregateWriteRow(modelName, row),
   );
-  const existingRows = await readAggregatePreimages(
-    modelName,
-    seasonId,
-    normalizedRows,
-    deleteStale,
-  );
+  const existingRows =
+    preimages ??
+    (await readAggregatePreimages(
+      modelName,
+      seasonId,
+      normalizedRows,
+      deleteStale,
+    ));
   const existingByKey = new Map<string, DatabaseRecord[]>();
   for (const row of existingRows) {
     const key = buildCompositeKey(modelName, row);
@@ -2129,7 +2084,7 @@ export function buildSeasonStatLines(
       .filter((row) => normalizeDateKey(row.date) <= today)
       .map((row) => ({ ...row })),
   );
-  applyPlayerDayDerivedColumns(playerDays, dayContext ?? playerDays);
+  applyPlayerDayDerivedColumns(playerDays, dayContext ?? []);
 
   const playerWeekMap = new Map<string, PlayerWeekBucket>();
   for (const playerDay of playerDays) {
@@ -2346,24 +2301,6 @@ function wrapWritePermissionError(
   );
 }
 
-const TEAM_WEEK_POWER_FIELDS = [
-  "powerRating",
-  "powerElo",
-  "powerEloPre",
-  "powerEloPost",
-  "powerEloDelta",
-  "powerEloExpected",
-  "powerEloK",
-  "powerStatScore",
-  "powerStatEwma",
-  "powerTalent",
-  "gmLadderRating",
-  "powerGmScore",
-  "powerHistoryPrior",
-  "powerComposite",
-  "powerRk",
-] as const;
-
 export function normalizeOptionalPowerNumber(value: unknown): number | null {
   if (value === "" || value === null || value === undefined) return null;
   const numericValue = Number(value);
@@ -2468,19 +2405,15 @@ export async function runSeasonStatsAggregation(
   } else {
     log(options, "PlayerNHLStatLine: skipped by request.");
   }
-  const powerRunDate = new Date();
-  const powerTodayDate = [
-    powerRunDate.getFullYear(),
-    String(powerRunDate.getMonth() + 1).padStart(2, "0"),
-    String(powerRunDate.getDate()).padStart(2, "0"),
-  ].join("-");
+  const reads = createPowerReads();
   const powerResult = await runLocalPowerRankingsSeason(options.seasonId, {
+    reads,
     dryRun: true,
     returnRows: true,
     logToConsole: options.logToConsole,
-    todayDate: powerTodayDate,
+    todayDate: leagueDay(),
     inputOverrides: {
-      playerWeeks: generated.playerWeeks,
+      playerDays: generated.playerDays,
       teamWeeks: generated.teamWeeks,
     },
   });
@@ -2523,6 +2456,9 @@ export async function runSeasonStatsAggregation(
           options.seasonId,
           input.rows,
           options.deleteStale,
+          input.modelName === "TeamWeekStatLine"
+            ? await reads.season("TeamWeekStatLine", options.seasonId, true)
+            : undefined,
         );
         writes.push({ ...result, applied: true });
         log(

@@ -8,18 +8,31 @@ export const scan = internalMutation({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
+    // Pick timers drive live drafts. Check for missed timers every five minutes.
+    const recovery = Math.floor(now / 60000) % 5 === 0;
     const seasons = await ctx.db
       .query("seasons")
       .withIndex("by_draftStartAt", (q) =>
         q
-          .gte("draftStartAt", now - 7 * 86400000)
+          .gte("draftStartAt", recovery ? now - 7 * 86400000 : now)
           .lte("draftStartAt", now + 15 * 60000),
       )
       .take(20);
-    for (const season of seasons)
+    for (const season of seasons) {
+      const start = toUtcTimestamp(season.draftStartAt);
+      if (start === null) continue;
+      const watch = season.draftWatch;
+      if (
+        watch?.start === start &&
+        (watch.status === "complete" ||
+          (now < start && watch.status === "armed"))
+      )
+        continue;
       await scheduleAfter(ctx, 0, internal.draft.notifyState, {
         seasonId: season._id,
+        expectedStart: start,
       });
+    }
     const editions = await ctx.db
       .query("weeklyEditions")
       .withIndex("by_status_publishedAt", (q) =>

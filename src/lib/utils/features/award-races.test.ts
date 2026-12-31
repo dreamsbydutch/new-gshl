@@ -44,7 +44,7 @@ void test("four finalists use ordered public stats and conceal rated award order
       playerId: `p${i}`,
       gshlTeamIds: [`t${i}`],
       GP: "1",
-      Rating: String(100 - i),
+      Rating: 100 - i,
       G: String(10 - i),
       P: String(20 - i),
       nhlPos: ["C"],
@@ -52,7 +52,7 @@ void test("four finalists use ordered public stats and conceal rated award order
     })),
   } as unknown as SeasonAwardsProps;
   input.players[0]!.gshlTeamId = "t0";
-  input.players[3]!.ownerId = null; // Draft undo clears the team field but season totals retain t3.
+  input.players[3]!.gshlTeamId = null; // Draft undo clears the team field but season totals retain t3.
   input.players[1]!.gshlTeamId = "t3";
   input.players[2]!.gshlTeamId = null;
   const before = JSON.stringify(input);
@@ -149,7 +149,7 @@ void test("four finalists use ordered public stats and conceal rated award order
       row[field] = 4 - index;
   }
   for (const [index, row] of reordered.playerTotals.slice(0, 4).entries())
-    row.Rating = String(97 + index);
+    row.Rating = 97 + index;
   const reranked = buildAwardRaces(reordered);
   for (const card of cards.filter((c) => !c.ranked))
     assert.deepEqual(

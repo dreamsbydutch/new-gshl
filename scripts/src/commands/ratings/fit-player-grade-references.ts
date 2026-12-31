@@ -3,7 +3,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import Database from "better-sqlite3";
-import { marketVersion } from "../../../../src/lib/utils/domain/rating-versions";
+import {
+  isPlayoffSeasonType,
+  marketVersion,
+} from "../../../../src/lib/utils/domain/rating-versions";
 import { resolveArchiveDbPath } from "../../integrations/data/sqlite-player-day-archive";
 import type { DatabaseRecord } from "../../integrations/data/records";
 import { playedDay } from "../../domains/ranking/player-day-grade";
@@ -76,7 +79,8 @@ function weekCurves(directory: string) {
         },
         "week",
       );
-      const type = types.get(row.weekId);
+      const phase = types.get(row.weekId);
+      const type = isPlayoffSeasonType(phase) ? "PO" : phase;
       if (type !== "RS" && type !== "PO") throw Error("Unknown week phase");
       if (observation) phases[type].push(observation);
     }
