@@ -313,10 +313,9 @@ void test("World Juniors history omits semi/1st-rd exits and separates relegatio
     "Runner-up",
     "Third",
     "Fourth",
-    "Quarterfinal exits",
+    "QF / Group exits",
     "Relegation winner",
     "Relegated",
-    "Other teams",
   ]);
   const game = (
     id: string,
@@ -354,7 +353,6 @@ void test("World Juniors history omits semi/1st-rd exits and separates relegatio
       ["Latvia"],
       ["Germany"],
       ["Denmark"],
-      [],
     ],
   );
   // 2012 4-team relegation round: Latvia beat Denmark in OT so Latvia survives on H2H despite worse GD.
@@ -373,5 +371,56 @@ void test("World Juniors history omits semi/1st-rd exits and separates relegatio
   assert.deepEqual(
     rows2012[0]?.cells[6]?.map((t) => t.team),
     ["Denmark"],
+  );
+  // 1992 single-group round robin: Switzerland finished last on H2H vs Germany and was relegated;
+  // non-podium, non-relegated teams go into QF / Group exits.
+  const rows1992 = tournamentHistory("world-juniors", [
+    game("g1", 1992, "group", "Russia", 5, 3, "Sweden", 2, 0, 1),
+    game("g2", 1992, "group", "Sweden", 4, 3, "USA", 2, 0, 2),
+    game("g3", 1992, "group", "USA", 4, 3, "Finland", 2, 0, 3),
+    game("g4", 1992, "group", "Finland", 5, 3, "Germany", 1, 0, 4),
+    game("g5", 1992, "group", "Finland", 5, 3, "Switzerland", 1, 0, 5),
+    game("g6", 1992, "group", "Canada", 8, 3, "Germany", 1, 0, 6),
+    game("g7", 1992, "group", "Canada", 4, 3, "Finland", 2, 0, 7),
+    game("g8", 1992, "group", "Germany", 6, 3, "Switzerland", 2, 0, 8),
+    game("g9", 1992, "group", "Switzerland", 5, 3, "Canada", 4, 0, 9),
+  ]);
+  assert.deepEqual(
+    rows1992[0]?.cells[4]?.map((t) => t.team),
+    ["Canada", "Finland", "Germany"],
+  );
+  assert.deepEqual(rows1992[0]?.cells[5], []);
+  assert.deepEqual(
+    rows1992[0]?.cells[6]?.map((t) => t.team),
+    ["Switzerland"],
+  );
+  // 2021 COVID tournament (no relegation): group-stage exits join QF exits; Relegated stays empty.
+  const rows2021 = tournamentHistory("world-juniors", [
+    game("g", 2021, "gold", "USA", 2, 3, "Canada", 0, 0),
+    game("b", 2021, "bronze", "Finland", 4, 3, "Russia", 1, 0),
+    game("q", 2021, "quarter", "Canada", 3, 3, "Czechia", 0, 0),
+    game("gr", 2021, "group", "Canada", 10, 3, "Austria", 0, 0),
+  ]);
+  assert.deepEqual(
+    rows2021[0]?.cells[4]?.map((t) => t.team),
+    ["Czechia", "Austria"],
+  );
+  assert.deepEqual(rows2021[0]?.cells[6], []);
+  // 1979 championship round: 4th team in championship phase goes to Fourth, not QF / Group exits.
+  const rows1979 = tournamentHistory("world-juniors", [
+    game("ch1", 1979, "championship", "Russia", 5, 3, "Czechia", 2, 0),
+    game("ch2", 1979, "championship", "Sweden", 4, 3, "Finland", 2, 0),
+    game("rel1", 1979, "relegation", "Canada", 6, 3, "Norway", 1, 0),
+    game("rel2", 1979, "relegation", "USA", 5, 3, "Germany", 2, 0),
+    game("rel3", 1979, "relegation", "Germany", 4, 3, "Norway", 1, 0),
+  ]);
+  assert.deepEqual(
+    rows1979[0]?.cells[3]?.map((t) => t.team),
+    ["Finland"],
+  );
+  assert.deepEqual(rows1979[0]?.cells[4], []);
+  assert.deepEqual(
+    rows1979[0]?.cells[6]?.map((t) => t.team),
+    ["Norway"],
   );
 });
