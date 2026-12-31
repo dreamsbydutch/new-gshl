@@ -1,5 +1,5 @@
 import type { DefenseRow } from "./defense-sides";
-import { assessRoles, type RoleEvidence } from "./forward-roles";
+import { assessRoles, takesDraws, type RoleEvidence } from "./forward-roles";
 
 export type ForwardRole = RoleEvidence["positions"][number];
 export type ForwardRow = RoleEvidence & { nhlApiId: string; name: string };
@@ -45,7 +45,8 @@ function clearRole(row: ForwardRow): ForwardRole | undefined {
   return (["C", "LW", "RW"] as const).find(
     (role) =>
       row.counts[role] >= row.observed * 0.6 &&
-      (role !== "C" || row.centerDrawGames * 2 >= row.counts.C),
+      (role !== "C" ||
+        takesDraws(row.centerDraws, row.centerDrawGames, row.counts.C)),
   );
 }
 
@@ -95,7 +96,11 @@ export function fallbackRole(
   const role = singleRole(value);
   if (row.source !== "held" || !role) return row;
   // A listed center should not overrule repeated games without draws.
-  if (role === "C" && row.games >= 5 && row.allDrawGames * 2 < row.games)
+  if (
+    role === "C" &&
+    row.games >= 5 &&
+    !takesDraws(row.draws, row.allDrawGames, row.games)
+  )
     return row;
   return { ...row, reason: "supported", source, positions: [role] };
 }

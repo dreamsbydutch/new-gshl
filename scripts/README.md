@@ -622,19 +622,19 @@ Review the dry run before applying any changes.
 The most recent 60 appearances in that regular season through yesterday count.
 NHL projected lines supply wing side and center assignments for unique names
 on the game roster. These are estimates, not tracked shifts. Require at least
-20 matches and 70% coverage. A second role normally needs 12 matches and 30%
-of matched games. Projected centers also need at least four five-on-five draws,
-won or lost, in at least half their projected center games. Independently,
-forwards qualify for center if they take four or more five-on-five draws in
-at least 12 games and at least half of all appearances, regardless of projected
-position. The same coverage requirements apply.
+20 matches and 70% coverage. A second role needs five matches and 15% of
+matched games. Projected centers also need regular five-on-five draws, won or
+lost: an average of three per projected center game, or four in at least half
+of them. Independently, forwards qualify for center with the same workload
+across all appearances, regardless of projected position. The four-draw route
+then also needs 12 such games. The same coverage requirements apply.
 
 When the current season cannot settle a forward, use the first match:
 
 1. The latest qualifying NHL season from the previous two. If this season
    already shows one clear role that the past season lacks, hold instead.
 2. One provisional role from at least five matches, 70% coverage and a 60%
-   majority. Center also needs draws in half of those center games.
+   majority. Center also needs regular draws in those games.
 3. One specific position from this season's AHL, OHL, WHL or QMJHL roster, for
    forwards with fewer than five matches. HockeyDB rosters must match by team,
    name and birthdate.
@@ -652,7 +652,8 @@ a saved player list without writing.
 The same run sets `defenseSides` on active defensemen: `LD`, `RD`, or both with
 the main side first. This is display only. `nhlPos` stays `D`, and roster slots
 and eligibility never read sides. NHL previews list pairs left to right, so the
-current season and then the previous two decide, using the same sample limits.
+current season and then the previous two decide, needing 20 matches,
+70% coverage, and 12 games and 30% for a second side.
 The shooting side leads a split closer than 55/45. Otherwise use a clear thin
 sample, then the shooting hand from Players or the NHL profile. History files must include defense rows; rebuild
 older ones with `--save-history`.

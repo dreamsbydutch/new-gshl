@@ -27,14 +27,17 @@ function sample(
     draws: id < drawGames ? 4 : 0,
   }));
 }
-test("six fill-ins never qualify, and each secondary needs both volume and share", () => {
-  assert.deepEqual(assessRoles(sample(14, 6, 0)).positions, ["LW"]);
-  assert.deepEqual(assessRoles(sample(43, 0, 17)).positions, ["LW"]);
-  assert.deepEqual(assessRoles(sample(42, 0, 18)).positions, ["LW", "RW"]);
+test("a second position needs five games and 15 percent", () => {
+  assert.deepEqual(assessRoles(sample(16, 0, 4)).positions, ["LW"]);
+  assert.deepEqual(assessRoles(sample(15, 0, 5)).positions, ["LW", "RW"]);
+  assert.deepEqual(assessRoles(sample(14, 6, 0)).positions, ["C", "LW"]);
+  assert.deepEqual(assessRoles(sample(14, 6, 0, 0)).positions, ["LW"]);
+  assert.deepEqual(assessRoles(sample(52, 0, 8)).positions, ["LW"]);
+  assert.deepEqual(assessRoles(sample(51, 0, 9)).positions, ["LW", "RW"]);
   assert.deepEqual(assessRoles(sample(28, 12, 0, 6)).positions, ["C", "LW"]);
   assert.deepEqual(assessRoles(sample(28, 12, 0, 5)).positions, ["LW"]);
   assert.deepEqual(assessRoles(sample(0, 40, 0, 0)).positions, []);
-  assert.deepEqual(assessRoles(sample(10, 10, 0)).positions, []);
+  assert.deepEqual(assessRoles(sample(10, 10, 0)).positions, ["C", "LW"]);
 });
 test("regular draws earn center independently of the projected wing", () => {
   const winger = assessRoles(sample(0, 4, 38, 40));
@@ -46,6 +49,10 @@ test("regular draws earn center independently of the projected wing", () => {
   assert.deepEqual(assessRoles(sample(20, 0, 0, 11)).positions, ["LW"]);
   assert.deepEqual(assessRoles(sample(20, 0, 0, 12)).positions, ["C", "LW"]);
   assert.deepEqual(assessRoles(sample(19, 0, 0, 19)).positions, []);
+  const steady = (draws: number) =>
+    assessRoles(sample(40, 0, 0).map((g) => ({ ...g, draws }))).positions;
+  assert.deepEqual(steady(3), ["C", "LW"]);
+  assert.deepEqual(steady(2), ["LW"]);
 });
 test("only unique recent games count, including unmatched appearances in coverage", () => {
   const rows = sample(60, 20, 0);
@@ -95,7 +102,7 @@ test("bio sync overrides stale eligibility, holds ambiguous IDs, and is idempote
     posGroup: "F",
   };
   const input = {
-    forwardRoles: new Map([["7", assessRoles(sample(34, 6, 0))]]),
+    forwardRoles: new Map([["7", assessRoles(sample(36, 4, 0))]]),
     playerDays: [{ playerId: "one", nhlPos: ["C", "RW"] }],
     yahooPlayers: [],
   };

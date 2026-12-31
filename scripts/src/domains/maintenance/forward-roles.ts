@@ -92,6 +92,11 @@ export function forwardGames(feed: GameFeed, preview: string) {
   });
 }
 
+// Center takes regular draws: three a game on average, or four in half of games.
+export function takesDraws(draws: number, drawGames: number, games: number) {
+  return games > 0 && (draws >= games * 3 || drawGames * 2 >= games);
+}
+
 export type RoleEvidence = ReturnType<typeof assessRoles>;
 export function assessRoles(history: readonly RoleGame[]) {
   const games = [...new Map(history.map((g) => [g.id, g])).values()]
@@ -100,15 +105,21 @@ export function assessRoles(history: readonly RoleGame[]) {
   const counts = { C: 0, LW: 0, RW: 0 };
   let centerDrawGames = 0;
   let allDrawGames = 0;
+  let centerDraws = 0;
+  let draws = 0;
   for (const game of games) {
     if (game.role) counts[game.role]++;
+    draws += game.draws;
+    if (game.role === "C") centerDraws += game.draws;
     if (game.draws >= 4) {
       allDrawGames++;
       if (game.role === "C") centerDrawGames++;
     }
   }
   // When lineup labels disagree, require a regular workload across all appearances.
-  const sustainedDraws = allDrawGames >= 12 && allDrawGames * 2 >= games.length;
+  const sustainedDraws =
+    draws >= games.length * 3 ||
+    (allDrawGames >= 12 && allDrawGames * 2 >= games.length);
   const observed = counts.C + counts.LW + counts.RW;
   const evidence = {
     games: games.length,
@@ -116,6 +127,8 @@ export function assessRoles(history: readonly RoleGame[]) {
     counts,
     centerDrawGames,
     allDrawGames,
+    draws,
+    centerDraws,
     sustainedDraws,
     sourceDate: games[0]?.date ?? "",
   };
@@ -124,16 +137,17 @@ export function assessRoles(history: readonly RoleGame[]) {
     return { ...evidence, positions, reason: "insufficient coverage" };
   const ranked = [...roles].sort((a, b) => counts[b] - counts[a]);
   const primary = ranked[0];
-  if (primary === "C" && !sustainedDraws && centerDrawGames * 2 < counts.C)
+  const centerWork = takesDraws(centerDraws, centerDrawGames, counts.C);
+  if (primary === "C" && !sustainedDraws && !centerWork)
     return { ...evidence, positions, reason: "center workload conflict" };
   for (const role of roles) {
     if (role === "C" && sustainedDraws) {
       positions.push(role);
       continue;
     }
-    if (role !== primary && counts[role] < Math.max(12, observed * 0.3))
+    if (role !== primary && counts[role] < Math.max(5, observed * 0.15))
       continue;
-    if (role === "C" && centerDrawGames * 2 < counts.C) continue;
+    if (role === "C" && !centerWork) continue;
     positions.push(role);
   }
   if (counts[primary] <= observed * 0.5 && positions.length < 2)
