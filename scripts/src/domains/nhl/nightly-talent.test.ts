@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   needsHockeyRefresh,
+  nativeStatsBehind,
+  reusableGameReport,
   publicTalent,
   assertTeamGames,
 } from "./nightly-talent";
@@ -87,4 +89,39 @@ void test("only ranked goalies contribute saving per official hour", () => {
   assert.equal(exportData().goalieSavingPer60, 2 / 3);
   plan.results[0].hockeyOverall.components.saving = NaN;
   assert.throws(exportData, /saving/);
+});
+
+void test("stale first-night reports never age into verified game data", () => {
+  const day = "2026-12-28";
+  assert.equal(
+    reusableGameReport(day, "2026-12-29T16:51:45Z", "2027-01-15"),
+    false,
+  );
+  assert.equal(
+    reusableGameReport(day, "2026-12-31T11:00:00Z", "2026-12-31"),
+    true,
+  );
+  assert.equal(
+    reusableGameReport(undefined, "2026-12-31T11:00:00Z", "2026-12-31"),
+    false,
+  );
+  assert.equal(reusableGameReport(day, "invalid", "2026-12-31"), false);
+});
+
+void test("only complete lagging club totals trigger one native refresh", () => {
+  const final = new Map(
+    Array.from({ length: 32 }, (_, i) => [String(i), 40] as const),
+  );
+  const stored = Object.fromEntries(final);
+  assert.equal(nativeStatsBehind(final, stored), false);
+  assert.equal(nativeStatsBehind(final, { ...stored, "1": 39 }), true);
+  assert.equal(
+    nativeStatsBehind(final, { ...stored, "1": 39, "2": 41 }),
+    false,
+  );
+  assert.equal(
+    nativeStatsBehind(final, { ...stored, "1": 39, "2": NaN }),
+    false,
+  );
+  assert.equal(nativeStatsBehind(final, {}), false);
 });

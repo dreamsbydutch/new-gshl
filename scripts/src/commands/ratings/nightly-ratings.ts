@@ -23,6 +23,8 @@ import {
 import { loadHockeyOverallPublication } from "../../integrations/nhl/hockey-overall-publication";
 import {
   needsHockeyRefresh,
+  nativeStatsBehind,
+  reusableGameReport,
   assertTeamGames,
   publicTalent,
 } from "../../domains/nhl/nightly-talent";
@@ -57,21 +59,34 @@ const today = new Intl.DateTimeFormat("en-CA", {
 const asOf = new Date().toISOString();
 mkdirSync(state, { recursive: true });
 const work = mkdtempSync(join(state, "run-")),
-  archive = join(state, "completed");
+  archive = join(state, "completed"),
+  settled = join(state, "settled");
 const cache = join(work, "cache", String(season), hash(asOf).slice(0, 12));
 const log = (message: string) => {
   const line = asOf + " " + (v.apply ? "live" : "preview") + " " + message;
   appendFileSync(join(state, "status.log"), line + "\n");
   console.log(line);
 };
-function run(name: string, ...args: string[]) {
+let stage = "schedule";
+function run(
+  name:
+    | "publish-keepers"
+    | "rebuild-nhl-hockey-overall"
+    | "refresh-nightly-nhl-stats",
+  ...args: string[]
+) {
+  stage = args.includes("--mode")
+    ? name + " " + args[args.indexOf("--mode") + 1]
+    : name;
   execFileSync(
     process.execPath,
     [
       "--use-system-ca",
       "--import",
       "tsx",
-      "scripts/src/commands/ratings/" + name + ".ts",
+      name === "refresh-nightly-nhl-stats"
+        ? "scripts/src/commands/stats/refresh-nightly-nhl-stats.ts"
+        : "scripts/src/commands/ratings/" + name + ".ts",
       ...args,
     ],
     {
@@ -105,8 +120,12 @@ function remote() {
     ) as ReturnType<typeof publicTalent>,
   };
 }
-async function keepers(counts: Map<string, number>) {
-  const plan = join(work, "keepers.json"),
+async function keepers(
+  counts: Map<string, number>,
+  through: string,
+  retry = false,
+): Promise<void> {
+  const plan = join(work, retry ? "keepers-refreshed.json" : "keepers.json"),
     args = ["--deployment", target, "--year", "2027", "--plan", plan];
   run("publish-keepers", ...args, "--mode", "preview");
   const bytes = readFileSync(plan, "utf8"),
@@ -117,7 +136,25 @@ async function keepers(counts: Map<string, number>) {
     source.lines.filter((r) => r.year === 2027).length < 921
   )
     throw Error("Incomplete season");
+  stage = "keeper team-game reconciliation";
+  if (!retry && v.apply && nativeStatsBehind(counts, source.games)) {
+    log("native team totals behind schedule, refreshing through " + through);
+    run(
+      "refresh-nightly-nhl-stats",
+      "--target",
+      "production",
+      "--season-id",
+      seasonId,
+      "--date",
+      through,
+      "--output",
+      join(state, "native-" + hash(asOf).slice(0, 12)),
+      "--apply",
+    );
+    return keepers(counts, through, true);
+  }
   assertTeamGames(counts, source.games);
+  stage = "keeper preflight";
   const check = await publishKeepers(source, false);
   log("keepers " + check.total + " players, pending " + check.wouldUpdate);
   if (!v.apply || !check.wouldUpdate) return;
@@ -140,19 +177,37 @@ async function keepers(counts: Map<string, number>) {
 
 // Only reuse final game reports and fixed prior-season history. The reader
 // checks the exact URL and decompressed digest before accepting each hit.
-function retain(from: string, to: string, stable: Set<number>) {
+function retain(from: string, to: string, dates: Map<number, string>) {
   mkdirSync(to, { recursive: true });
   for (const file of readdirSync(from)) {
     if (!/^[a-f0-9]{64}\.json$/.test(file)) continue;
-    const { url } = JSON.parse(readFileSync(join(from, file), "utf8")) as {
+    const { url, fetchedAt } = JSON.parse(
+      readFileSync(join(from, file), "utf8"),
+    ) as {
       url: string;
+      fetchedAt: string;
     };
     const id =
       url.match(/(?:gamecenter\/|gameId=)(202602\d{4})/)?.[1] ??
       url.match(/htmlreports\/20262027\/[A-Z]{2}(02\d{4})\.HTM/)?.[1];
     if (
-      !(id && stable.has(Number(id.length === 6 ? "2026" + id : id))) &&
+      !(
+        id &&
+        reusableGameReport(
+          dates.get(Number(id.length === 6 ? "2026" + id : id)),
+          fetchedAt,
+          today,
+        )
+      ) &&
       !(url.includes("/penaltyShots?") && url.includes("20212022"))
+    )
+      continue;
+    // Leave the original archive untouched and avoid duplicating trusted pairs.
+    if (
+      to === settled &&
+      existsSync(join(archive, file)) &&
+      readFileSync(join(archive, file), "utf8") ===
+        readFileSync(join(from, file), "utf8")
     )
       continue;
     for (const name of [file.replace(".json", ".bin"), file]) {
@@ -161,7 +216,12 @@ function retain(from: string, to: string, stable: Set<number>) {
     }
   }
 }
-async function hockey(through: string, stable: Set<number>, games: number) {
+async function hockey(
+  through: string,
+  dates: Map<number, string>,
+  games: number,
+) {
+  stage = "hockey snapshot lookup";
   const previous = remote();
   if (previous.data.through > through || previous.data.seasonStartYear !== 2026)
     throw Error("Schedule regressed");
@@ -170,7 +230,8 @@ async function hockey(through: string, stable: Set<number>, games: number) {
     return;
   }
   mkdirSync(archive, { recursive: true });
-  retain(archive, cache, stable);
+  if (existsSync(settled)) retain(settled, cache, dates);
+  retain(archive, cache, dates);
   const inventory = join(work, "inventory.json"),
     output = join(work, "build");
   writeFileSync(
@@ -204,6 +265,7 @@ async function hockey(through: string, stable: Set<number>, games: number) {
     "--python",
     "python",
   );
+  stage = "hockey output validation";
   const { plans } = await loadHockeyOverallPublication(
     join(output, "summary.json"),
     season,
@@ -230,9 +292,10 @@ async function hockey(through: string, stable: Set<number>, games: number) {
     data.modelVersion !== previous.data.modelVersion
   )
     throw Error("Hockey coverage regressed");
-  retain(cache, archive, stable);
+  retain(cache, settled, dates);
   log("verified hockey " + data.rows.length + " ranked");
   if (!v.apply) return;
+  stage = "hockey publication and readback";
   const json = JSON.stringify(data, null, 2) + "\n";
   execFileSync("gh", ["api", endpoint, "--method", "PUT", "--input", "-"], {
     input: JSON.stringify({
@@ -249,6 +312,33 @@ async function hockey(through: string, stable: Set<number>, games: number) {
     throw Error("Readback failed");
   log("hockey published through " + through);
 }
+// Emit only fixed stage labels. Child diagnostics can include private arguments.
+function buildFailure(directory: string) {
+  const runs = join(directory, "build", "runs");
+  if (!existsSync(runs)) return stage;
+  for (const run of readdirSync(runs)) {
+    const folder = join(runs, run, String(season));
+    for (const label of [
+      "values",
+      "all-row-audit",
+      "crossfit",
+      "source-reviewed",
+      "repair",
+      "source-initial",
+      "collection",
+      "official",
+    ]) {
+      const file = join(folder, label + ".log");
+      if (!existsSync(file)) continue;
+      return readFileSync(file, "utf8").includes(
+        "Verified on-goal credits exceed official/raw exposure",
+      )
+        ? "on-goal reconciliation"
+        : "hockey build after " + label;
+    }
+  }
+  return stage;
+}
 let step = "schedule";
 try {
   log("started");
@@ -263,20 +353,18 @@ try {
   if (!through || through >= today || counts.size !== 32)
     throw Error("Invalid schedule");
   log(games.length + " final games through " + through);
-  const stable = new Set(
-    games
-      .filter((g) => Date.parse(g.gameDate) <= Date.parse(today) - 3 * 86400000)
-      .map((g) => g.id),
-  );
+  const dates = new Map(games.map((g) => [g.id, g.gameDate]));
   for (const [name, execute] of [
-    ["keepers", () => keepers(counts)],
-    ["hockey", () => hockey(through, stable, games.length)],
+    ["keepers", () => keepers(counts, through)],
+    ["hockey", () => hockey(through, dates, games.length)],
   ] as const) {
     step = name;
     try {
       await execute();
     } catch {
-      log(name + " failed, retry required");
+      const reason =
+        stage === "rebuild-nhl-hockey-overall" ? buildFailure(work) : stage;
+      log(name + " failed at " + reason + ", retry required");
       process.exitCode = 1;
     }
   }
