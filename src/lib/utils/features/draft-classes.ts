@@ -1,3 +1,4 @@
+import { meanNullable, toNullableNumber } from "../core/data";
 import type {
   DraftContract,
   DraftClassCertainty,
@@ -137,15 +138,11 @@ export function filterDraftClassRows(options: {
 }
 
 export function summarizeDraftClass(rows: DraftClassRow[]): DraftClassSummary {
-  const ratings = rows
-    .map((row) => Number(row.player.overallRating))
-    .filter(Number.isFinite);
+  const ratings = rows.map((row) => toNullableNumber(row.player.overallRating));
   return {
     available: rows.length,
     guaranteedUfas: rows.filter((row) => row.isGuaranteedUfa).length,
     goalies: rows.filter((row) => row.player.posGroup === "G").length,
-    averageRating: ratings.length
-      ? ratings.reduce((total, rating) => total + rating, 0) / ratings.length
-      : null,
+    averageRating: meanNullable(ratings),
   };
 }

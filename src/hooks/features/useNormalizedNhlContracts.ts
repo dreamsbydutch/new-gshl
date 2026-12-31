@@ -20,9 +20,10 @@ const PAGE_SIZE = 50;
 
 export function useNormalizedNhlContracts() {
   const data = useNhlContractAnalytics();
-  const talent = useNhlContractTalent();
+
   const [sortBy, setSortBy] = useState<NhlContractSort>("salary");
   const snapshot = useNightlyTalent();
+  const talent = useNhlContractTalent(data.contracts, snapshot.seasonStartYear);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);

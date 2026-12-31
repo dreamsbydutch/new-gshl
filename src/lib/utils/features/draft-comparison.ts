@@ -1,4 +1,5 @@
-﻿import type {
+import { meanNullable } from "../core/data";
+import type {
   CalderScale,
   CareerDraftProfile,
   DraftHistorySeason,
@@ -406,13 +407,11 @@ export function careerDraftProfile(
     )
     .sort((a, b) => a.year - b.year);
   const ratings = trend.map((point) => point.calderRating);
-  const average = (values: readonly number[]) =>
-    values.reduce((sum, n) => sum + n, 0) / values.length;
   const form =
     ratings.length >= 5
       ? {
-          recent: average(ratings.slice(-3)),
-          earlier: average(ratings.slice(0, -3)),
+          recent: meanNullable(ratings.slice(-3))!,
+          earlier: meanNullable(ratings.slice(0, -3))!,
           earlierCount: ratings.length - 3,
         }
       : null;
@@ -456,7 +455,7 @@ export function careerDraftProfile(
           },
         }
       : {}),
-    averageRating: ratings.length ? average(ratings) : null,
+    averageRating: meanNullable(ratings),
     redrafts,
     draftsWithRounds: draftsWithRounds.size,
     positions: positions.map(([position], index) => ({

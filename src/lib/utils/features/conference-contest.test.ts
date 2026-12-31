@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   aggregateConferenceRatings,
+  mergeConferenceViews,
   buildConferenceContestOverallFromSeasonModels,
   buildConferenceContestSeasonViewModel,
   buildConferenceContestSeasonViewModels,
@@ -227,6 +228,18 @@ void test("awards tied games to the home team and weights leadership awards trip
     season: season("s1", 2025),
     gshlTeams: teams,
     matchups: [
+      {
+        ...matchup(
+          "live",
+          "s1",
+          "left",
+          "right",
+          MatchupType.NON_CONFERENCE,
+          0,
+          5,
+        ),
+        isComplete: false,
+      },
       matchup("tie", "s1", "left", "right", MatchupType.NON_CONFERENCE, 5, 5),
     ],
     teamAwards: [
@@ -428,5 +441,40 @@ void test("trophy winners follow season membership and owner attribution, newest
     view.overall?.trophies.find((row) => row.award === AwardsList.HICKORY)
       ?.winnersByConferenceId.A?.length,
     1,
+  );
+});
+
+void test("separate historical and current projections preserve the combined view", () => {
+  const seasons = [season("a", 2025), season("b", 2024)];
+  const gshlTeams = seasons.flatMap((s) => [
+    team(s.id + "1", s.id, "A", "Alpha"),
+    team(s.id + "2", s.id, "B", "Beta"),
+  ]);
+  const models = buildConferenceContestSeasonViewModels({
+    seasons,
+    gshlTeams,
+    matchups: seasons.map((s) =>
+      matchup(
+        s.id,
+        s.id,
+        s.id + "1",
+        s.id + "2",
+        MatchupType.NON_CONFERENCE,
+        6,
+        2,
+      ),
+    ),
+  });
+  assert.equal(models.length, 2);
+  const project = (rows: typeof models) =>
+    projectConferenceContestBrowserView({
+      overall: buildConferenceContestOverallFromSeasonModels(rows),
+      seasons: rows,
+      gshlTeams,
+      teamAwards: [],
+    });
+  assert.deepEqual(
+    mergeConferenceViews(project(models.slice(0, 1)), project(models.slice(1))),
+    project(models),
   );
 });

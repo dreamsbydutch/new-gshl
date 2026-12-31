@@ -2,24 +2,47 @@
 
 import { useMemo } from "react";
 import { useQueries, useQuery } from "convex/react";
+import type { NhlContractAnalyticsInput } from "../../lib/types/nhl-contract-analytics";
 import type { NhlContractTalentPopulation } from "../../lib/types/nhl-contract-talent-view";
 import { api } from "../../../convex/_generated/api";
 
 /** One bounded, reactive season read, shared by every contract for that player. */
-export function useNhlContractTalent() {
-  const seasons = useQuery(api.nhlContractAnalytics.rosterSeasons, {});
+export function useNhlContractTalent(
+  contracts: readonly NhlContractAnalyticsInput[],
+  nightlyYear: number,
+) {
+  const seasons = useQuery(
+    api.nhlContractAnalytics.rosterSeasons,
+    contracts.length ? {} : "skip",
+  );
+  const relevant = useMemo(
+    () =>
+      (seasons ?? []).filter(({ seasonStartYear: year }) =>
+        contracts.some(
+          (c) =>
+            c.startSeasonStartYear <= year && c.expirySeasonStartYear >= year,
+        ),
+      ),
+    [seasons, contracts],
+  );
+  // Preserve the identity fallback when any contract lacks an NHL identifier.
+  const nightly =
+    contracts.every((c) => c.nhlPlayerId) &&
+    relevant.some((s) => s.seasonStartYear === nightlyYear);
   const requests = useMemo(
     () =>
       Object.fromEntries(
-        (seasons ?? []).map((season) => [
-          season.id,
-          {
-            query: api.nhlContractAnalytics.talentSeason,
-            args: { seasonId: season.id },
-          },
-        ]),
+        relevant
+          .filter((s) => !nightly || s.seasonStartYear !== nightlyYear)
+          .map((season) => [
+            season.id,
+            {
+              query: api.nhlContractAnalytics.talentSeason,
+              args: { seasonId: season.id },
+            },
+          ]),
       ),
-    [seasons],
+    [relevant, nightly, nightlyYear],
   );
   const results = useQueries(requests);
   const { populations, error, pending } = useMemo(() => {
@@ -31,13 +54,23 @@ export function useNhlContractTalent() {
       else if (result === undefined) pending++;
       else populations.push(result as NhlContractTalentPopulation);
     }
+    // recordedContractSeasons supplies this year's observations from the nightly file.
+    if (nightly)
+      populations.push({
+        seasonStartYear: nightlyYear,
+        currentSeasonStartYear:
+          populations[0]?.currentSeasonStartYear ?? nightlyYear,
+        observations: [],
+        populationComplete: false,
+        teamGames: null,
+      });
     return { populations, error, pending };
-  }, [results]);
+  }, [results, nightly, nightlyYear]);
   return {
     populations,
     error,
-    isLoading: seasons === undefined || pending > 0,
+    isLoading: (contracts.length > 0 && seasons === undefined) || pending > 0,
     loadedSeasons: populations.length,
-    totalSeasons: seasons?.length ?? 0,
+    totalSeasons: relevant.length,
   };
 }

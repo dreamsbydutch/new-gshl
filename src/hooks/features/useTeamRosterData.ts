@@ -39,7 +39,18 @@ export function useTeamRosterData(
   const injuryReport = useInjuryReport();
 
   const seasonId = currentTeam?.seasonId;
-  const rankings = useRosterRankings(seasonId);
+  const rosterIds = useMemo(
+    () =>
+      (players ?? [])
+        .filter(
+          (player) =>
+            currentTeam?.ownerId && player.ownerId === currentTeam.ownerId,
+        )
+        .map((player) => player.id)
+        .sort(),
+    [players, currentTeam?.ownerId],
+  );
+  const rankings = useRosterRankings(seasonId, rosterIds);
   const currentRoster = useMemo(
     () =>
       buildCurrentRoster(
@@ -59,7 +70,10 @@ export function useTeamRosterData(
     [contracts],
   );
 
-  const isLoading = players === undefined || contracts === undefined;
+  const isLoading =
+    (!!seasonId && rosterIds.length > 0 && rankings === undefined) ||
+    players === undefined ||
+    contracts === undefined;
   const injuryUpdatesDelayed =
     Boolean(injuryReport.error) ||
     (injuryReport.data !== null &&

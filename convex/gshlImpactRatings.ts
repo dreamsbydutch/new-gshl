@@ -589,6 +589,7 @@ export const applySeasonTalentBatch = mutation({
  * determines the only fields this endpoint can change. */
 export const applyMarketBatch = mutationGeneric({
   args: {
+    publishAfterBatches: v.optional(v.boolean()),
     serverSecret: v.string(),
     table: v.string(),
     apply: v.optional(v.boolean()),
@@ -608,7 +609,10 @@ export const applyMarketBatch = mutationGeneric({
           }),
           v.object({
             performanceRating: v.union(v.number(), v.null()),
-            performanceRatingVersion: v.union(v.literal(PLAYER_PERIOD_GRADE_VERSION), v.literal(GOALIE_WEEK_GRADE_VERSION)),
+            performanceRatingVersion: v.union(
+              v.literal(PLAYER_PERIOD_GRADE_VERSION),
+              v.literal(GOALIE_WEEK_GRADE_VERSION),
+            ),
           }),
           v.object({
             Rating: v.number(),
@@ -658,7 +662,8 @@ export const applyMarketBatch = mutationGeneric({
         const grade = next.performanceRating;
         if (
           !hasPeriodGrade(next, args.table) ||
-          (next.performanceRatingVersion === GOALIE_WEEK_GRADE_VERSION && expected.posGroup !== "G") ||
+          (next.performanceRatingVersion === GOALIE_WEEK_GRADE_VERSION &&
+            expected.posGroup !== "G") ||
           (expected.ratingVersion !== marketVersion(args.table) &&
             !(
               expected.ratingVersion === MARKET_RATING_VERSION &&
@@ -739,11 +744,22 @@ export const applyMarketBatch = mutationGeneric({
         throw Error("Rating source preimage changed");
       changes.push({ id, patch, postimage });
     }
+    let statsRevision: number | undefined;
+    if (
+      args.publishAfterBatches &&
+      (!nhl ||
+        new Set(args.rows.map((r): unknown => r.expected.seasonId)).size !== 1)
+    )
+      throw Error("Expected one NHL publication season");
     if (args.apply) {
-      const nhlSeasons = new Set<unknown>();
+      const changedSeasons = new Set<unknown>();
       for (const { id, patch, postimage } of changes) {
         await ctx.db.patch(id as never, patch);
-        if (nhl) nhlSeasons.add(postimage.seasonId);
+        if (
+          args.table !== "playerDayStatLines" &&
+          args.table !== "playerDayHighlights"
+        )
+          changedSeasons.add(postimage.seasonId);
         else
           await syncPlayerDayPerformanceIndex(
             ctx.db as never,
@@ -752,10 +768,18 @@ export const applyMarketBatch = mutationGeneric({
             postimage,
           );
       }
-      for (const seasonId of nhlSeasons)
-        await invalidatePerformanceSnapshot(ctx.db as DatabaseWriter, args.table, seasonId);
+      for (const seasonId of changedSeasons)
+        statsRevision = await invalidatePerformanceSnapshot(
+          ctx.db as DatabaseWriter,
+          args.table,
+          seasonId,
+          args.publishAfterBatches === true,
+        );
     }
     return {
+      ...(args.publishAfterBatches && statsRevision !== undefined
+        ? { statsRevision }
+        : {}),
       total: args.rows.length,
       already: args.rows.length - changes.length,
       updated: args.apply ? changes.length : 0,
@@ -794,6 +818,7 @@ export const publishKeeperBatch = mutation({
       throw Error("Invalid keeper batch");
     if (!(await ctx.db.get(args.seasonId))?.isActive)
       throw Error("Keeper season changed");
+    let changedNhl = false;
     let changes = 0;
     for (const { player, line, next } of args.rows) {
       const { overallRating, overallRk, salary } = next;
@@ -871,14 +896,18 @@ export const publishKeeperBatch = mutation({
         await ctx.db.patch(id, next);
         if (nhl) {
           await ctx.db.patch(nhl._id, patch);
-          await invalidatePerformanceSnapshot(
-            ctx.db,
-            "playerNhlStatLines",
-            nhl.seasonId,
-          );
+          changedNhl = true;
         }
       }
     }
+    // Keep the previous complete publication until the keeper workflow verifies every batch.
+    if (changedNhl)
+      await invalidatePerformanceSnapshot(
+        ctx.db,
+        "playerNhlStatLines",
+        args.seasonId,
+        true,
+      );
     return {
       total: args.rows.length,
       updated: args.apply ? changes : 0,
@@ -1039,21 +1068,17 @@ export const publishTeamBatch = mutationGeneric({
     }
     if (args.apply === true) {
       const power = powerWrites(ctx.db as never, args.table);
+      const touched = new Set<unknown>();
       for (const { id, patch, seasonId, expected } of changes) {
         await power.prepare(expected, patch);
         await ctx.db.patch(id as never, patch);
-        if (!rebuild)
-          await invalidatePerformanceSnapshot(
-            ctx.db as never,
-            args.table,
-            seasonId,
-          );
+        touched.add(rebuild ?? seasonId);
       }
-      if (rebuild && changes.length)
+      for (const seasonId of touched)
         await invalidatePerformanceSnapshot(
           ctx.db as never,
           args.table,
-          rebuild,
+          seasonId,
         );
       await power.flush();
     }

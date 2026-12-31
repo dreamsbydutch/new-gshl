@@ -15,7 +15,7 @@ export function useNhlPlayerWarRankings() {
   const [search, setSearch] = useState("");
   const [position, setPosition] = useState("all");
   const [page, setPage] = useState(0);
-  const data = useNhlPlayerTalent(year);
+  const data = useNhlPlayerTalent(year, snapshot.seasonStartYear);
   const nightly =
     data.selected?.seasonStartYear === snapshot.seasonStartYear
       ? snapshot

@@ -1,3 +1,4 @@
+import { hasFinalScores } from "../domain/matchup-rating";
 import type {
   GSHLTeam,
   Matchup,
@@ -104,10 +105,6 @@ const numericScore = (value: unknown): number | null => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 };
-
-const isCompleteMatchup = (matchup: Matchup) =>
-  numericScore(matchup.homeScore) != null &&
-  numericScore(matchup.awayScore) != null;
 
 const ownerName = (owner: Owner) =>
   owner.nickName?.trim() ||
@@ -290,7 +287,13 @@ export function buildOwnerRankings(params: {
   }
 
   const seasonsAscending = [...seasons].sort((a, b) => a.year - b.year);
-  const latestSeason = seasonsAscending.at(-1) ?? null;
+  const played = new Set(
+    matchups.filter(hasFinalScores).map((game) => String(game.seasonId)),
+  );
+  const latestSeason =
+    [...seasonsAscending]
+      .reverse()
+      .find((season) => played.has(String(season.id))) ?? null;
   const seasonById = new Map(
     seasons.map((season) => [String(season.id), season]),
   );
@@ -339,7 +342,7 @@ export function buildOwnerRankings(params: {
       .filter(
         (matchup) =>
           normalizeId(matchup.seasonId) === String(season.id) &&
-          isCompleteMatchup(matchup),
+          hasFinalScores(matchup),
       )
       .sort((a, b) => {
         const weekA = weekById.get(String(a.weekId));

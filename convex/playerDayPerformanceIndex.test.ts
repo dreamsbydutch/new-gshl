@@ -1,3 +1,4 @@
+import { RATING_PROJECTION_REVISION } from "../src/lib/utils/domain/rating-versions";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -192,6 +193,7 @@ void test("rebuild and archive restore regrade every row and prune orphans", asy
       });
       f.put("playerDayPerformanceCoverage", "coverage", {
         ...scope,
+        projectionRevision: RATING_PROJECTION_REVISION,
         ready: true,
         indexedRows: 1,
         cursor: "old",
@@ -219,6 +221,16 @@ void test("rebuild and archive restore regrade every row and prune orphans", asy
           sourceChecksum: "sum",
         });
       else {
+        // Previewing an index from an earlier projection requests a full rescan.
+        const coverage = f.get("coverage")!;
+        coverage.projectionRevision = RATING_PROJECTION_REVISION - 1;
+        const preview = await invokeMutation(prepare, f.ctx, {
+          ...scope,
+          serverSecret,
+        });
+        assert.equal(preview.wouldStart, true);
+        assert.equal(preview.ready, false);
+        coverage.projectionRevision = RATING_PROJECTION_REVISION;
         // An ordinary prepare leaves a ready index alone.
         await invokeMutation(prepare, f.ctx, {
           ...scope,

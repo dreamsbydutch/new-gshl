@@ -118,12 +118,12 @@ export function snapshotColumns(
     ["date", (line) => line.date],
     ["seasonType", (line) => line.seasonType],
     ["position", (line) => line.position || null],
-    ...[...new Set(lines.flatMap((line) => Object.keys(line.stats)))].map(
-      (stat): [string, (line: PerformanceLine) => Cell] => [
+    ...[...new Set(lines.flatMap((line) => Object.keys(line.stats)))]
+      .filter((name) => name !== "performanceRating")
+      .map((stat): [string, (line: PerformanceLine) => Cell] => [
         stat,
         (line) => line.stats[stat] ?? null,
-      ],
-    ),
+      ]),
   ];
   return fields.flatMap(([name, read]) => {
     const values = lines.map(read);
@@ -153,7 +153,7 @@ export function snapshotFields(filters: SeasonFilters): string[] {
       "position",
       "GP",
       stat,
-      ...(stat === "Rating" ? ["performanceImpact", "performanceRating"] : []),
+      ...(stat === "Rating" ? ["performanceImpact"] : []),
       ...(filters.startDate || filters.endDate ? ["date"] : []),
       ...(filters.seasonType
         ? [kind.endsWith("Week") ? "weekId" : "seasonType"]
@@ -170,6 +170,8 @@ export function snapshotLines(
   const cells = new Map(
     columns.map(({ name, values }) => [name, decode(values)]),
   );
+  // Rating and performanceRating share the same projected grade column.
+  if (cells.has("Rating")) cells.set("performanceRating", cells.get("Rating")!);
   const meta = (name: string, index: number) =>
     text(cells.get(name)?.[index] ?? null);
   const stats = [...cells].filter(

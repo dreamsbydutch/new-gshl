@@ -1,7 +1,8 @@
+import { readOwnerPowerRanks } from "./powerSnapshots";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { AwardsList, MatchupType, SeasonType } from "../../src/lib/types";
-import { matchupRatings } from "../../src/lib/utils/domain/matchup-rating";
+import { hasFinalScores } from "../../src/lib/utils/domain/matchup-rating";
 import { buildOwnerRankings } from "../../src/lib/utils/features/owner-rankings";
 import { toUtcTimestamp, utcTimestampToDateKey } from "./timestamps";
 
@@ -65,12 +66,7 @@ export async function buildOwnerRankingFacts(
       ),
     ).then((rows) => rows.flat()),
     Promise.all(
-      seasons.map((season) =>
-        ctx.db
-          .query("teamWeekStatLines")
-          .withIndex("by_seasonId", (q) => q.eq("seasonId", season._id))
-          .collect(),
-      ),
+      seasons.map((season) => readOwnerPowerRanks(ctx.db, season._id)),
     ).then((rows) => rows.flat()),
   ]);
   const franchiseById = new Map(
@@ -172,12 +168,11 @@ export async function buildOwnerRankingFacts(
         (matchup) =>
           allowedSeasonIds.has(String(matchup.seasonId)) &&
           completedWeekIds.has(String(matchup.weekId)) &&
+          hasFinalScores(matchup) &&
           (matchup.isComplete === true ||
             matchup.homeWin === true ||
             matchup.awayWin === true ||
-            matchup.tie === true) &&
-          matchup.homeScore != null &&
-          matchup.awayScore != null,
+            matchup.tie === true),
       )
       .map((matchup) => ({
         id: String(matchup._id),
@@ -193,8 +188,7 @@ export async function buildOwnerRankingFacts(
         homeWin: Boolean(matchup.homeWin),
         awayWin: Boolean(matchup.awayWin),
         tie: Boolean(matchup.tie),
-        isComplete: Boolean(matchup.isComplete),
-        ...matchupRatings(matchup),
+        isComplete: true,
         createdAt: new Date(toUtcTimestamp(matchup.createdAt) ?? 0),
         updatedAt: new Date(toUtcTimestamp(matchup.updatedAt) ?? 0),
       })),

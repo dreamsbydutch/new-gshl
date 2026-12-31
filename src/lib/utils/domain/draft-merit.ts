@@ -1,4 +1,11 @@
+import { meanNullable } from "../core/data";
+import { gradeExpectations, slotExpectations } from "./performance-value";
 import {
+  GSHL_PERFORMANCE_RATING_VERSION,
+  gshlPerformanceRating,
+} from "./gshl-performance-rating";
+import {
+  RATING_PROJECTION_REVISION,
   isContributionVersion,
   supportsRatingPeriod,
   MARKET_RATING_VERSION,
@@ -16,6 +23,7 @@ import type {
   DraftImpactInput,
   DraftPickMerit,
 } from "../../types/draft-history";
+export { slotExpectations } from "./performance-value";
 export const DRAFT_BENCHMARK_VERSION = fit.version + ":" + fit.through;
 export const draftBoardKey = (id: string, start: number) =>
   "draft-v1:" + id + ":" + start;
@@ -91,31 +99,6 @@ export function rankBalance(values: readonly number[], value: number) {
 
 export function percentile(values: readonly number[], value: number) {
   return 50 + (50 * rankBalance(values, value)) / values.length;
-}
-
-/** Use a round on each side of the selection, including the selected player.
- * Pool adjacent windows that rise with draft depth (isotonic regression).
- * Every pick in a pooled block faces the same benchmark. */
-export function slotExpectations(total: readonly number[], teamCount: number) {
-  const blocks: { sum: number; size: number }[] = [];
-  for (let i = 0; i < total.length; i++) {
-    const window = total.slice(Math.max(0, i - teamCount), i + teamCount + 1);
-    const block = {
-      sum: window.reduce((s, x) => s + x, 0) / window.length,
-      size: 1,
-    };
-    while (blocks.length) {
-      const prev = blocks[blocks.length - 1]!;
-      if (prev.sum / prev.size >= block.sum / block.size) break;
-      blocks.pop();
-      block.sum += prev.sum;
-      block.size += prev.size;
-    }
-    blocks.push(block);
-  }
-  return blocks.flatMap(({ sum, size }) =>
-    Array<number>(size).fill(sum / size),
-  );
 }
 
 export type DraftContribution = {
@@ -589,6 +572,12 @@ export function draftSnapshot(
           ),
         }
       : {}),
+    ...(picks.some((p) => p.expectedGrade != null)
+      ? {
+          gradeRevision: RATING_PROJECTION_REVISION,
+          expectedGrades: picks.map((p) => p.expectedGrade ?? null),
+        }
+      : {}),
     picks: picks.map((p) => [
       p.pickId,
       p.playerId,
@@ -616,12 +605,15 @@ export function readDraftSnapshot(
     calderBreakdown?: CalderBreakdown;
     classReview?: DraftClassReview;
   },
+  expectedGrades?: Map<string, number>,
 ) {
   if (!raw) return undefined;
   const byId = new Map(picks.map((p) => [String(p._id ?? p.id), p]));
   try {
     const parsed = JSON.parse(raw) as {
       version: number;
+      gradeRevision?: number;
+      expectedGrades?: (number | null)[];
       progress?: number;
       components?: CalderBreakdown;
       review?: [number, number, number | null];
@@ -707,6 +699,17 @@ export function readDraftSnapshot(
             }
           : undefined;
       if (parsed.version === 5 && !summary) return undefined;
+      if (
+        expectedGrades &&
+        parsed.gradeRevision === RATING_PROJECTION_REVISION &&
+        Array.isArray(parsed.expectedGrades) &&
+        parsed.expectedGrades.length === parsed.picks.length
+      ) {
+        parsed.expectedGrades.forEach((value, i) => {
+          if (typeof value === "number" && Number.isFinite(value))
+            expectedGrades.set(parsed.picks[i]![0], value);
+        });
+      }
       if (review && c) review.calderBreakdown = c;
       if (review && summary) review.classReview = summary;
       if (pending) {
@@ -876,6 +879,26 @@ export function publicationScores(
     new Set(scores.map((p) => p.playerId)).size !== scores.length
   )
     throw Error("Unresolved or duplicate draft selections");
+  const grades = new Map(
+    totals
+      .filter((row) => row.seasonType === "RS")
+      .map((row) => [
+        row.playerId,
+        gshlPerformanceRating(row, "playerTotalStatLines", year),
+      ]),
+  );
+  const expectations = gradeExpectations(
+    scores.map((p) => ({
+      order: p.pick,
+      grade: grades.get(p.playerId) ?? null,
+      version: GSHL_PERFORMANCE_RATING_VERSION,
+    })),
+    teams.size,
+  );
+  for (const p of scores) {
+    const grade = expectations.get(p.pick);
+    if (grade != null) p.expectedGrade = grade;
+  }
   return scores;
 }
 
@@ -886,11 +909,7 @@ export function draftCohortReady(rows: readonly TeamPublication[]) {
     new Set(rows.map(team)).size === rows.length
   );
 }
-export function draftMean(values: readonly number[]) {
-  return values.length
-    ? values.reduce((sum, value) => sum + value, 0) / values.length
-    : null;
-}
+export const draftMean = meanNullable;
 export function awardRank(
   values: readonly (number | null)[],
   score: number | null,

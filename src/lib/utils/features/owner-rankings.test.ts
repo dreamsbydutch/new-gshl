@@ -168,9 +168,23 @@ void test("seeds every newcomer at the entry baseline alongside active and inact
         6,
         4,
       ),
+      {
+        ...matchup(
+          "live",
+          "s2",
+          "w2",
+          "active-s2",
+          "rookie-s2",
+          MatchupType.CONFERENCE,
+          5,
+          1,
+        ),
+        isComplete: false,
+      },
     ],
     teamAwards: [],
   });
+  assert.equal(result.latestSeasonId, "s1");
   const rookie = result.rankings.find((entry) => entry.owner.id === "rookie");
   assert.ok(rookie);
   assert.equal(rookie.seedRating, OWNER_LADDER_BASE_RATING);

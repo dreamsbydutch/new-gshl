@@ -12,6 +12,26 @@ export function readPowerSnapshot(db: DatabaseReader, seasonId: Id<"seasons">) {
     .unique();
 }
 
+/** The ladder only needs published ranks. Older seasons may predate snapshots. */
+export async function readOwnerPowerRanks(
+  db: DatabaseReader,
+  seasonId: Id<"seasons">,
+) {
+  const saved = await readPowerSnapshot(db, seasonId);
+  const rows =
+    saved?.rankings ??
+    (await db
+      .query("teamWeekStatLines")
+      .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
+      .collect());
+  return rows.map(({ weekId, gshlTeamId, powerRk }) => ({
+    seasonId,
+    weekId,
+    gshlTeamId,
+    powerRk,
+  }));
+}
+
 /** Rehydrate only authenticated replay reads. Browser queries never join the archive. */
 export async function withPowerObservations(
   db: DatabaseReader,

@@ -1020,3 +1020,25 @@ void test("draft rating reads and writes require operator credentials", async ()
       /Unauthorized/,
     );
   }));
+
+void test("NHL batches preserve the published grades and advance the revision once per season", async () =>
+  authenticated(async () => {
+    const table = "playerNhlStatLines";
+    const f = fixture(table);
+    f.put(table, "other", { seasonId: "season", playerId: "other" });
+    f.put("nhlSeasonRatings", "published", { seasonId: "season", rows: [] });
+    const result = await invokeMutation(applyMarketBatch, f.ctx, {
+      serverSecret: secret,
+      table,
+      publishAfterBatches: true,
+      apply: true,
+      rows: ["line", "other"].map((id) => ({
+        id,
+        expected: structuredClone(f.get(id)),
+        next: { seasonRating: 83 },
+      })),
+    });
+    assert.equal(result.statsRevision, 1);
+    assert.ok(f.get("published"));
+    assert.equal(f.get("other")?.seasonRating, 83);
+  }));

@@ -64,6 +64,7 @@ export interface DraftImpactInput {
   Rating?: unknown;
 }
 export interface DraftPickMerit {
+  expectedGrade?: number;
   pickId: string;
   teamId: string;
   playerId: string;

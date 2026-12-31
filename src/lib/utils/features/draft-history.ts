@@ -131,6 +131,7 @@ export function buildDraftHistoryPicks(input: {
   seasonDays?: number | null;
   individual?: ReadonlyMap<string, DraftPublishedGrade>;
   keepers?: ReturnType<typeof draftKeepers>;
+  expectedGrades?: ReadonlyMap<string, number>;
   pickRatings?: ReadonlyMap<string, number>;
   signingValues?: Map<string, SigningValue>;
 }): (DraftHistoryPick & { expectedRating: number | null })[] {
@@ -200,7 +201,9 @@ export function buildDraftHistoryPicks(input: {
         : slot === null || slot <= 0
           ? null
           : projected
-            ? (expectations.get(slot) ?? null)
+            ? (input.expectedGrades?.get(pick.id) ??
+              expectations.get(slot) ??
+              null)
             : categoryImpact
               ? null
               : expectedDraftRating(slot, maxPick);

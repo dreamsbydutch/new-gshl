@@ -1,3 +1,5 @@
+import { performanceImpact } from "../src/lib/utils/domain/gshl-performance-rating";
+import { RATING_PROJECTION_REVISION } from "../src/lib/utils/domain/rating-versions";
 import { scheduleAfter } from "./lib/scheduling";
 import { v } from "convex/values";
 import {
@@ -49,9 +51,11 @@ export const refreshGrades = mutation({
         throw Error("Missing player-day index");
       const Rating = playerDayScores(row).Rating;
       if (!Number.isFinite(Rating)) throw Error("Invalid display grade");
-      if (index.scores.Rating !== Rating) {
+      const impact = performanceImpact(row, "playerDayStatLines") ?? undefined;
+      if (index.scores.Rating !== Rating || index.impact !== impact) {
         if (args.apply)
           await ctx.db.patch(index._id, {
+            impact,
             scores: { ...index.scores, Rating },
           });
         changed++;
@@ -82,6 +86,7 @@ export async function restartIndex(
     )
     .unique();
   const fresh = {
+    projectionRevision: RATING_PROJECTION_REVISION,
     ready: false,
     indexedRows: 0,
     cursor: null,
@@ -117,16 +122,19 @@ export const prepare = mutation({
         q.eq("source", args.source).eq("seasonId", args.seasonId),
       )
       .unique();
+    const rebuild =
+      args.rebuild === true ||
+      (!!state && state.projectionRevision !== RATING_PROJECTION_REVISION);
     if (!args.apply)
       return {
-        ready: state?.ready ?? false,
+        ready: !!state?.ready && !rebuild,
         indexedRows: state?.indexedRows ?? 0,
-        wouldStart: args.rebuild === true || !state?.ready,
+        wouldStart: rebuild || !state?.ready,
       };
-    if (state?.ready && !args.rebuild)
+    if (state?.ready && !rebuild)
       return { ready: true, indexedRows: state.indexedRows, wouldStart: false };
     if (!(await ctx.db.get(args.seasonId))) throw new Error("Season not found");
-    if (args.rebuild) {
+    if (rebuild) {
       await restartIndex(ctx, args.source, args.seasonId);
       return { ready: false, indexedRows: 0, wouldStart: true };
     }
@@ -134,6 +142,7 @@ export const prepare = mutation({
       await ctx.db.insert("playerDayPerformanceCoverage", {
         source: args.source,
         seasonId: args.seasonId,
+        projectionRevision: RATING_PROJECTION_REVISION,
         ready: false,
         indexedRows: 0,
         cursor: null,

@@ -1,3 +1,4 @@
+import { projectGshlPerformanceRating } from "../../src/lib/utils/domain/gshl-performance-rating";
 import { leagueDay } from "../../src/lib/utils/core/league-day";
 import type { DraftRatingReview } from "../../src/lib/types/draft-history";
 import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
@@ -160,6 +161,7 @@ async function seasonPlan(
     }),
   );
   return {
+    season,
     patches,
     scores,
     rows,
@@ -236,7 +238,7 @@ export async function previewDraftSeason(
   if (!result) return null;
   if (!result.plan) return { skipped: result.skipped };
   const {
-    plan: { scores, patches, frozen, teamIds, totals, splits },
+    plan: { season, scores, patches, frozen, teamIds, totals, splits },
     revision,
   } = result;
   const performance = (
@@ -271,8 +273,16 @@ export async function previewDraftSeason(
       isSigning: isDraftSigning(p.isSigning),
     })),
     teamIds,
-    totals: totals.map(performance),
-    splits: splits.map(performance),
+    totals: totals.map((row) =>
+      performance(
+        projectGshlPerformanceRating(row, "playerTotalStatLines", season),
+      ),
+    ),
+    splits: splits.map((row) =>
+      performance(
+        projectGshlPerformanceRating(row, "playerSplitStatLines", season),
+      ),
+    ),
     players: [],
   }).map(
     ({

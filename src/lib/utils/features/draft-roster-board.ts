@@ -1,3 +1,4 @@
+import { toNullableNumber } from "../core/data";
 import { rosterTalentScores } from "../domain/roster-talent";
 import type {
   DraftRosterConferenceView,
@@ -119,11 +120,8 @@ export function calculateDraftRosterTalentPoints(
   const benchRatings: number[] = [];
 
   for (const player of roster) {
-    if (player.overallRating === null || player.overallRating === undefined) {
-      continue;
-    }
-    const rating = Number(player.overallRating);
-    if (!Number.isFinite(rating)) continue;
+    const rating = toNullableNumber(player.overallRating);
+    if (rating === null) continue;
 
     if (player.lineupPos === RosterPosition.BN) {
       benchRatings.push(rating);

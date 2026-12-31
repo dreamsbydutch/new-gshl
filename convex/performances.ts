@@ -1,3 +1,4 @@
+import { RATING_PROJECTION_REVISION } from "../src/lib/utils/domain/rating-versions";
 import { readPerformanceColumns } from "./lib/performanceSnapshots";
 import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { ConvexError, v } from "convex/values";
@@ -139,7 +140,11 @@ async function dayLeaders(
       q.eq("source", source).eq("seasonId", seasonId),
     )
     .unique();
-  if (!coverage?.ready)
+  if (
+    !coverage?.ready ||
+    (filters.stat === "Rating" &&
+      coverage.projectionRevision !== RATING_PROJECTION_REVISION)
+  )
     throw new ConvexError(
       "Player-day comparisons are not ready for this season yet. The league administrator needs to prepare its performance index.",
     );
@@ -172,7 +177,9 @@ async function dayLeaders(
       );
   } else {
     const index =
-      `by_source_seasonId_position_scores_${stat}_sourceId` as const;
+      stat === "Rating"
+        ? "by_source_seasonId_position_scores_Rating_impact_sourceId"
+        : (`by_source_seasonId_position_scores_${stat}_sourceId` as const);
     const field = `scores.${stat}` as const;
     candidates = (
       await Promise.all(
@@ -206,7 +213,12 @@ async function dayLeaders(
       weekId: null,
       period: "",
       position: row.position,
-      stats: { [stat]: row.scores[stat]! },
+      stats: {
+        [stat]: row.scores[stat]!,
+        ...(stat === "Rating" && row.impact != null
+          ? { performanceImpact: row.impact }
+          : {}),
+      },
       name: "",
       team: "",
     }));
@@ -341,13 +353,15 @@ export const rank = internalQuery({
   },
 });
 
-/** Claim a snapshot. A later claim or a source write voids this build. */
+/** An expired lease can be reclaimed. Source writes invalidate the claim immediately. */
 export const beginSnapshot = internalMutation({
   args: { table: snapshotTable, seasonId: v.id("seasons") },
   handler: async (
     ctx,
     { table, seasonId },
-  ): Promise<{ id: Id<"performanceSnapshots">; build: number } | null> => {
+  ): Promise<
+    { id: Id<"performanceSnapshots">; build: number } | "busy" | null
+  > => {
     const [season, existing] = await Promise.all([
       ctx.db.get(seasonId),
       ctx.db
@@ -361,8 +375,20 @@ export const beginSnapshot = internalMutation({
     const version = snapshotVersion(season);
     if (existing?.status === "ready" && existing.version === version)
       return null;
+    const buildStartedAt = Date.now();
+    if (
+      existing?.status === "building" &&
+      existing.version === version &&
+      buildStartedAt - (existing.buildStartedAt ?? 0) < 30000
+    )
+      return "busy";
     const build = (existing?.build ?? 0) + 1;
-    const claim = { status: "building" as const, build, version };
+    const claim = {
+      status: "building" as const,
+      build,
+      version,
+      buildStartedAt,
+    };
     if (existing) {
       await ctx.db.patch(existing._id, claim);
       return { id: existing._id, build };
@@ -447,7 +473,8 @@ async function buildSnapshot(
     table,
     seasonId,
   });
-  if (!claim) return;
+  if (claim === "busy") return true;
+  if (!claim) return false;
   const lines: PerformanceLine[] = [];
   let cursor: string | null = null;
   for (;;) {
@@ -466,6 +493,7 @@ async function buildSnapshot(
     rows: lines.length,
     columns: snapshotColumns(lines),
   });
+  return false;
 }
 
 const rowValidator = v.object({
@@ -639,13 +667,20 @@ export const leaderboard = action({
         throw new ConvexError(
           "These statistics are being updated. Please try again in a moment.",
         );
-      if (attempt > 0)
-        for (const seasonId of pending)
-          await buildSnapshot(
+      if (attempt > 0) {
+        let busy = false;
+        for (const seasonId of pending) {
+          const building = await buildSnapshot(
             ctx,
             PERFORMANCE_TABLES[filters.kind] as SnapshotTable,
             seasonId,
           );
+          busy ||= building;
+        }
+        // Give concurrent builds time to commit before retrying the bounded read.
+        if (busy)
+          await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+      }
       const batches: Promise<RankedSeasons>[] = [];
       for (let start = 0; start < pending.length; start += SEASONS_PER_QUERY)
         batches.push(

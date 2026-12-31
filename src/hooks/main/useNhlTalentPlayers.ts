@@ -1,7 +1,7 @@
 "use client";
 import { leagueDay } from "@gshl-utils/core/league-day";
 import { useEffect, useMemo } from "react";
-import type { NhlTalentProfile } from "../../lib/types/nhl-current-talent";
+
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 
@@ -16,16 +16,16 @@ export function useNhlTalentPlayers() {
     season ? { seasonId: season.id } : "skip",
   );
   const players = usePaginatedQuery(
-    api.frontend.playersPage,
-    { active: true },
-    { initialNumItems: 50 },
+    api.frontend.talentPlayersPage,
+    {},
+    { initialNumItems: 200 },
   );
   const { status, loadMore } = players;
   useEffect(() => {
-    if (status === "CanLoadMore") loadMore(50);
+    if (status === "CanLoadMore") loadMore(200);
   }, [status, loadMore]);
   const roster = useMemo(() => {
-    return (players.results as NhlTalentProfile[]).flatMap((player) => {
+    return players.results.flatMap((player) => {
       const teams = player.nhlTeam?.filter((team) => team.trim());
       if (!teams?.length) return [];
       const id = Number(player.nhlApiId);

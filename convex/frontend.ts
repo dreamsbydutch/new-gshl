@@ -137,7 +137,7 @@ import {
   compactOwnerRankings,
 } from "../src/lib/utils/features/owner-rankings";
 import { buildPowerRankings } from "../src/lib/utils/features/power-rankings";
-import { readPowerSnapshot } from "./lib/powerSnapshots";
+import { readPowerSnapshot, readOwnerPowerRanks } from "./lib/powerSnapshots";
 import { projectStandingsPowerHistory } from "./lib/standingsProjection";
 import { preseasonPower } from "./lib/preseasonPower";
 import {
@@ -898,6 +898,7 @@ export const ownerDraftHistory = query({
     );
     const picks = replay ? seasonPicks : ownedPicks;
     const individual = new Map<string, DraftPublishedGrade>();
+    const expectedGrades = new Map<string, number>();
     const saved = stat
       ? readDraftSnapshot(
           stat.draftMeritSnapshot,
@@ -906,6 +907,7 @@ export const ownerDraftHistory = query({
           published,
           individual,
           review,
+          expectedGrades,
         )
       : undefined;
     // Pre-snapshot seasons keep the reconciled replay until their next publication.
@@ -1075,6 +1077,7 @@ export const ownerDraftHistory = query({
       ...review,
       picks: buildDraftHistoryPicks({
         pickRatings,
+        expectedGrades,
         individual,
         keepers: draftKeepers(
           Number(season?.year),
@@ -1312,20 +1315,12 @@ export const ownerRankingSeason = internalQuery({
     const [weeks, matchups, stats] = await Promise.all([
       rows(ctx, "weeks", { where: { seasonId } }),
       rows(ctx, "matchups", { where: { seasonId } }),
-      ctx.db
-        .query("teamWeekStatLines")
-        .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
-        .collect(),
+      readOwnerPowerRanks(ctx.db, seasonId),
     ]);
     return {
       weeks,
       matchups,
-      powerRankingStats: stats.map(({ weekId, gshlTeamId, powerRk }) => ({
-        seasonId,
-        weekId,
-        gshlTeamId,
-        powerRk,
-      })),
+      powerRankingStats: stats,
     };
   },
 });
@@ -1343,6 +1338,13 @@ async function publishRanking(
   payload: Doc<"rankingSnapshots">["payload"],
 ) {
   const existing = await rankingSnapshot(ctx, key);
+  // Roster timestamps describe the last grade change. Owner timestamps also fence older jobs.
+  if (
+    existing &&
+    Array.isArray(payload) &&
+    JSON.stringify(existing.payload) === JSON.stringify(payload)
+  )
+    return;
   const publishedAt = Date.now();
   if (existing) await ctx.db.patch(existing._id, { payload, publishedAt });
   else await ctx.db.insert("rankingSnapshots", { key, payload, publishedAt });
@@ -1433,17 +1435,24 @@ export const publishPeerRanks = internalMutation({
 });
 
 export const rosterRankings = query({
-  args: { seasonId: v.id("seasons") },
+  args: {
+    seasonId: v.id("seasons"),
+    playerIds: v.optional(v.array(v.string())),
+  },
   handler: async (
     ctx,
-    { seasonId },
+    { seasonId, playerIds },
   ): Promise<{ grades: RosterGrade[]; publishedAt: number | null }> => {
     const saved = await rankingSnapshot(ctx, "roster:" + seasonId);
+    const grades =
+      saved && Array.isArray(saved.payload)
+        ? saved.payload
+        : await calculateGrades(ctx, seasonId);
+    const requested = playerIds && new Set(playerIds);
     return {
-      grades:
-        saved && Array.isArray(saved.payload)
-          ? saved.payload
-          : await calculateGrades(ctx, seasonId),
+      grades: requested
+        ? grades.filter((row) => requested.has(row.playerId))
+        : grades,
       publishedAt: saved?.publishedAt ?? null,
     };
   },
@@ -1464,8 +1473,45 @@ export const ownerRankings = query({
   },
 });
 
+// Validate new publications at the write boundary while legacy snapshots remain readable.
+const ladderRecord = v.object({
+  wins: v.number(),
+  losses: v.number(),
+  ties: v.number(),
+  games: v.number(),
+  winPercentage: v.number(),
+});
+const ladderEntry = v.object({
+  owner: v.object({ id: v.string() }),
+  rank: v.number(),
+  rankChange: v.number(),
+  displayName: v.string(),
+  primaryTeam: v.union(
+    v.null(),
+    v.object({
+      name: v.union(v.string(), v.null()),
+      logoUrl: v.union(v.string(), v.null()),
+    }),
+  ),
+  seasonsPlayed: v.number(),
+  gmLadderRating: v.number(),
+  weeksAtNumberOne: v.number(),
+  weeksInTopThree: v.number(),
+  weeksInBottomThree: v.number(),
+  weeksInLastPlace: v.number(),
+  overallRecord: ladderRecord,
+  conferenceRecord: ladderRecord,
+  playoffRecord: ladderRecord,
+  playoffAppearances: v.number(),
+  finalsAppearances: v.number(),
+  cups: v.number(),
+  coachAwards: v.number(),
+  gmAwards: v.number(),
+  otherAwards: v.number(),
+  brophyAwards: v.number(),
+});
 export const saveOwnerRankings = internalMutation({
-  args: { rankings: v.array(v.any()), startedAt: v.number() },
+  args: { rankings: v.array(ladderEntry), startedAt: v.number() },
   handler: async (ctx, { rankings, startedAt }) => {
     const prior = await rankingSnapshot(ctx, "owners");
     if (prior && prior.publishedAt > startedAt) return;
@@ -1776,6 +1822,49 @@ export const scoreboardPower = query({
         power: await read({ ...args, weekId, take: 16 }),
       })),
     );
+  },
+});
+
+/** Project only the identity and eligibility fields used by NHL forecasts. */
+export const talentPlayersPage = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, args) => {
+    const result = await ctx.db
+      .query("players")
+      .withIndex("by_isActive_overallRating", (q) => q.eq("isActive", true))
+      .order("desc")
+      .paginate(args.paginationOpts);
+    return {
+      ...result,
+      page: result.page.flatMap(
+        ({
+          _id,
+          nhlApiId,
+          fullName,
+          posGroup,
+          nhlTeam,
+          overallRating,
+          country,
+          handedness,
+          nhlPos,
+        }) =>
+          nhlTeam?.some((team) => team.trim())
+            ? [
+                {
+                  id: _id,
+                  nhlApiId,
+                  fullName,
+                  posGroup,
+                  nhlTeam,
+                  overallRating,
+                  country,
+                  handedness,
+                  nhlPos,
+                },
+              ]
+            : [],
+      ),
+    };
   },
 });
 

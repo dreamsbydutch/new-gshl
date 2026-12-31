@@ -12,7 +12,7 @@ import type {
   TradeCapImpactSeason,
   TradePlayerAsset,
 } from "@gshl-types";
-import { toNullableNumber, toNumber } from "../core/data";
+import { meanNullable, toNullableNumber, toNumber } from "../core/data";
 import { SALARY_CAP } from "../domain/constants";
 import {
   doesContractAffectSeason,
@@ -206,17 +206,11 @@ export function buildTeamMarketSnapshot({
             (left.overallRating ?? -Infinity) ||
           left.fullName.localeCompare(right.fullName),
       );
-      const starterRatings = list
-        .slice(0, targetStarters)
-        .map((p) => p.overallRating)
-        .filter((rating): rating is number => rating != null);
-      const averageStarterRating = starterRatings.length
-        ? Math.round(
-            (starterRatings.reduce((sum, r) => sum + r, 0) /
-              starterRatings.length) *
-              10,
-          ) / 10
-        : null;
+      const average = meanNullable(
+        list.slice(0, targetStarters).map((p) => p.overallRating),
+      );
+      const averageStarterRating =
+        average === null ? null : Math.round(average * 10) / 10;
       return {
         slot,
         filterGroup,

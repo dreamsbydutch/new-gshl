@@ -11,6 +11,9 @@ import {
   mutationFixture,
 } from "../tools/testing/convexMutationFixture";
 import {
+  rosterRankings,
+  talentPlayersPage,
+  ownerRankingSeason,
   powerRankingsPreview,
   teamWeekStats,
   activity,
@@ -691,4 +694,53 @@ void test("older clients retain the draft list and default review during rollout
   const detail = await history(f);
   assert.deepEqual(detail.seasons, []);
   assert.deepEqual(detail.picks, legacy.picks);
+});
+
+void test("single-team grade reads retain league ranks and bound the response", async () => {
+  const f = mutationFixture();
+  const payload = Array.from({ length: 1000 }, (_, i) => ({
+    playerId: String(i),
+    overallRating: 80,
+    overallRk: i + 1,
+  }));
+  f.put("rankingSnapshots", "snapshot", {
+    key: "roster:" + seasonId,
+    publishedAt: 1,
+    payload,
+  });
+  const { ctx, reads } = counted(f);
+  const result = await invokeMutation(rosterRankings, ctx, {
+    seasonId,
+    playerIds: ["998"],
+  });
+  assert.deepEqual(result.grades, [payload[998]]);
+  assert.ok(JSON.stringify(result).length < 150);
+  assert.deepEqual(reads, { rankingSnapshots: 1 });
+});
+void test("owner publication uses one power snapshot without loading team weeks", async () => {
+  const f = mutationFixture();
+  const row = { weekId: "week", gshlTeamId: "t", powerRk: 2 };
+  f.put("powerSnapshots", "power", { seasonId, rankings: [row] });
+  f.put("teamWeekStatLines", "heavy", { seasonId, ...row });
+  const { ctx, reads } = counted(f);
+  const result = await invokeMutation(ownerRankingSeason, ctx, { seasonId });
+  assert.deepEqual(result.powerRankingStats, [{ ...row, seasonId }]);
+  assert.equal(reads.powerSnapshots, 1);
+  assert.equal(reads.teamWeekStatLines, undefined);
+});
+void test("projected WAR pages omit unrelated player data", async () => {
+  const f = mutationFixture();
+  f.put("players", "player", {
+    isActive: true,
+    nhlTeam: ["TOR"],
+    fullName: "One",
+    overallRating: 80,
+    salary: 1e6,
+    notes: "x".repeat(2000),
+  });
+  const result = await invokeMutation(talentPlayersPage, f.ctx, {
+    paginationOpts: { numItems: 200, cursor: null },
+  });
+  assert.equal(result.page[0]?.id, "player");
+  assert.ok(JSON.stringify(result.page).length < 200);
 });

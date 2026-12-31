@@ -575,12 +575,14 @@ export default defineSchema({
       seasonId: v.id("seasons"),
       position: v.union(v.literal("skater"), v.literal("goalie")),
       date: v.union(v.string(), v.null()),
+      impact: v.optional(v.number()),
       scores: v.object(performanceScoreFields),
     },
     [
       "sourceId",
       ["source", "seasonId", "date"],
-      ...PLAYER_DAY_SCORES.map(
+      ["source", "seasonId", "position", "scores.Rating", "impact", "sourceId"],
+      ...PLAYER_DAY_SCORES.filter((stat) => stat !== "Rating").map(
         (stat) =>
           [
             "source",
@@ -601,12 +603,14 @@ export default defineSchema({
     cursor: v.union(v.string(), v.null()),
     ready: v.boolean(),
     indexedRows: v.number(),
+    projectionRevision: v.optional(v.number()),
     // A rebuild rescans the source, then removes orphaned index rows.
     prune: v.optional(v.union(v.literal("pending"), v.literal("active"))),
   }).index("by_source_season", ["source", "seasonId"]),
   // Compact copy of one season's stat table, one JSON column per field.
   // Built on demand by leaderboards and retired when a source row changes.
   performanceSnapshots: defineTable({
+    buildStartedAt: v.optional(v.number()),
     sourceRevision: v.optional(v.number()),
     seasonId: v.id("seasons"),
     table: v.string(),

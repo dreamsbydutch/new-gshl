@@ -331,3 +331,14 @@ void test("keeper yield excludes renewals, other years and ambiguous signings", 
   assert.deepEqual(draftOutcomeScore(-8, 10), { steal: 0, bust: 80 });
   assert.deepEqual(draftOutcomeScore(-1, 65), { steal: 0, bust: 0 });
 });
+
+void test("an owner-only draft uses the published league benchmark in grade units", () => {
+  const [first] = buildDraftHistoryPicks({
+    ...input,
+    picks: picks.filter((p) => p.teamId === "ours"),
+    totals: totals.map((t) => ({ ...t, ratingVersion: version })),
+    expectedGrades: new Map([["1", 57.5]]),
+  });
+  assert.equal(first?.expectedRating, 57.5);
+  assert.equal(first?.surplusValue, 2.5);
+});

@@ -925,18 +925,27 @@ export async function applyNhlSeasonGrades(
     "gshlImpactRatings:applyMarketBatch",
   );
   let updated = 0;
+  let expectedStatsRevision: number | undefined;
+  if (rows.some((row) => row.expected.seasonId !== seasonId))
+    throw Error("NHL grade batch spans seasons");
   for (let start = 0; start < rows.length; start += 100) {
-    const result = await getClient().mutation(ref, serverArgs({
-      table: "playerNhlStatLines",
-      apply: true,
-      rows: rows.slice(start, start + 100),
-    }));
+    const result = await getClient().mutation(
+      ref,
+      serverArgs({
+        table: "playerNhlStatLines",
+        publishAfterBatches: true,
+        apply: true,
+        rows: rows.slice(start, start + 100),
+      }),
+    );
     updated += Number(result.updated);
+    if (result.statsRevision !== undefined)
+      expectedStatsRevision = Number(result.statsRevision);
   }
   if (updated)
     await getClient().mutation(
       makeFunctionReference<"mutation">("frontend:rebuildRankings"),
-      serverArgs({ seasonId }),
+      serverArgs({ seasonId, expectedStatsRevision }),
     );
   return updated;
 }

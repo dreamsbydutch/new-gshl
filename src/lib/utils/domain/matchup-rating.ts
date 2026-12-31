@@ -11,6 +11,19 @@ function score(value: unknown) {
   return Number.isFinite(Number(value)) ? Number(value) : null;
 }
 
+/** Legacy scores predate the completion flag. Live scores never count. */
+export function hasFinalScores(game: {
+  homeScore?: unknown;
+  awayScore?: unknown;
+  isComplete?: unknown;
+}) {
+  return (
+    game.isComplete !== false &&
+    score(game.homeScore) !== null &&
+    score(game.awayScore) !== null
+  );
+}
+
 export function finalMatchupRating(preview: number, realized: number) {
   if (![preview, realized].every(Number.isFinite))
     throw Error("Invalid matchup grade");

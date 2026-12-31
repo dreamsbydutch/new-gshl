@@ -184,7 +184,10 @@ void test("Calder balances capital, production and repeated hits without changin
     calderRating: 50,
     GMOYRating: 60,
   }));
-  const published = draftPublication(rows, picks);
+  const published = draftPublication(
+    rows,
+    picks.map((p) => ({ ...p, expectedGrade: 63.5 })),
+  );
   assert.equal(published[3]?.calderRating, null);
   assert.equal(published[3]?.calderRk, null);
   assert.equal(published[3]?.GMOYRating, 60);
@@ -197,6 +200,7 @@ void test("Calder balances capital, production and repeated hits without changin
     gshlTeamId: p.teamId,
   }));
   const review = {};
+  const expectedGrades = new Map<string, number>();
   assert.equal(
     readDraftSnapshot(
       winner.draftMeritSnapshot,
@@ -205,9 +209,11 @@ void test("Calder balances capital, production and repeated hits without changin
       winner.calderRating,
       undefined,
       review,
+      expectedGrades,
     )?.get("p1"),
     50,
   );
+  assert.equal(expectedGrades.get("p1"), 63.5);
   assert.deepEqual(review, {
     calderBreakdown: b,
     classReview: { capital: 50, capitalRating: 50, day: null },
@@ -425,4 +431,40 @@ void test("Calder uses exact scores, efficiency, production, depth and stable ID
   assert.deepEqual([...ranks.keys()], ["f", "e", "d", "c", "a", "b", "zero"]);
   assert.deepEqual([...ranks.values()], [1, 2, 3, 4, 5, 6, 7]);
   assert.deepEqual(calderRanks(new Map([...entries].reverse())), ranks);
+});
+
+void test("draft publication fits grade expectations across teams before slicing owner snapshots", () => {
+  const picks = ["a", "b", "a", "b"].map((gshlTeamId, i) => ({
+    id: String(i),
+    playerId: "p" + i,
+    gshlTeamId,
+    pick: i + 1,
+    isSigning: false,
+  }));
+  const lines = picks.map(({ playerId, gshlTeamId }, i) => ({
+    playerId,
+    gshlTeamId,
+    seasonType: "RS",
+    Rating: 100 - i * 10,
+    GS: 40,
+    posGroup: "F",
+    ratingVersion: MARKET_RATING_VERSION,
+  }));
+  const scores = publicationScores(
+    picks,
+    lines,
+    lines,
+    new Map(),
+    ["a", "b"],
+    2026,
+  );
+  assert.equal(scores.length, 4);
+  assert.ok(
+    scores.every(
+      (p) =>
+        p.expectedGrade != null &&
+        p.expectedGrade >= 0 &&
+        p.expectedGrade <= 100,
+    ),
+  );
 });

@@ -1,3 +1,4 @@
+import { hasFinalScores } from "../domain/matchup-rating";
 import type {
   ConferenceContestAwardSummary,
   ConferenceContestBrowserCounts,
@@ -127,10 +128,6 @@ const normalizeBoolean = (value: BooleanLike): boolean | null => {
   if (["false", "f", "no", "n", "0"].includes(normalized)) return false;
   return null;
 };
-
-const isComplete = (matchup: Pick<Matchup, "homeScore" | "awayScore">) =>
-  normalizeScore(matchup.homeScore) != null &&
-  normalizeScore(matchup.awayScore) != null;
 
 const getMatchupWinner = (
   matchup: Pick<
@@ -380,7 +377,7 @@ export const buildConferenceContestSeasonViewModel = (params: {
   const teamsById = new Map(seasonTeams.map((team) => [String(team.id), team]));
   const completeMatchups = matchups.filter(
     (matchup) =>
-      normalizeId(matchup.seasonId) === seasonId && isComplete(matchup),
+      normalizeId(matchup.seasonId) === seasonId && hasFinalScores(matchup),
   );
   const getTeam = (id: IdLike) => {
     const normalized = normalizeId(id);
@@ -844,4 +841,47 @@ export function projectConferenceContestBrowserView(params: {
   }
 
   return { overall, seasons };
+}
+
+/** Combine the two compact subscription results without transferring raw games. */
+export function mergeConferenceViews(
+  recent: ConferenceContestBrowserView,
+  history: ConferenceContestBrowserView,
+): ConferenceContestBrowserView {
+  const current = recent.overall;
+  const previous = history.overall;
+  if (!current) return history;
+  if (!previous) return recent;
+  const ids = [current.leftConference.id, current.rightConference.id];
+  const overall = { ...current };
+  for (const key of [
+    "championsByConferenceId",
+    "headToHeadWinsByConferenceId",
+    "playoffWinsByConferenceId",
+    "playoffTeamsByConferenceId",
+    "finalistsByConferenceId",
+    "awardsByConferenceId",
+    "coachAwardsByConferenceId",
+    "gmAwardsByConferenceId",
+  ] as const) {
+    overall[key] = Object.fromEntries(
+      ids.map((id) => [id, (current[key][id] ?? 0) + (previous[key][id] ?? 0)]),
+    );
+  }
+  overall.trophies = current.trophies.map((trophy) => {
+    const older = previous.trophies.find((t) => t.award === trophy.award);
+    return {
+      ...trophy,
+      winnersByConferenceId: Object.fromEntries(
+        ids.map((id) => [
+          id,
+          [
+            ...(trophy.winnersByConferenceId[id] ?? []),
+            ...(older?.winnersByConferenceId[id] ?? []),
+          ],
+        ]),
+      ),
+    };
+  });
+  return { overall, seasons: [...recent.seasons, ...history.seasons] };
 }

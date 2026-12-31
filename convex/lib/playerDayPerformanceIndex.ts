@@ -1,6 +1,9 @@
 import type { DatabaseWriter } from "../_generated/server";
 import { invalidatePerformanceSnapshot } from "./performanceSnapshots";
-import { gshlPerformanceRating } from "../../src/lib/utils/domain/gshl-performance-rating";
+import {
+  gshlPerformanceRating,
+  performanceImpact,
+} from "../../src/lib/utils/domain/gshl-performance-rating";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   performanceNumber,
@@ -92,6 +95,7 @@ export async function syncPlayerDayPerformanceIndex(
     seasonId: row.seasonId as Id<"seasons">,
     position: row.posGroup === "G" ? ("goalie" as const) : ("skater" as const),
     date: typeof row.date === "string" ? row.date : null,
+    impact: performanceImpact(row, "playerDayStatLines") ?? undefined,
     scores: playerDayScores(row),
   };
   if (
@@ -99,6 +103,7 @@ export async function syncPlayerDayPerformanceIndex(
     existing.seasonId === value.seasonId &&
     existing.position === value.position &&
     existing.date === value.date &&
+    existing.impact === value.impact &&
     Object.keys(existing.scores).length === Object.keys(value.scores).length &&
     Object.entries(value.scores).every(
       ([stat, score]) => existing.scores[stat as PlayerDayScore] === score,

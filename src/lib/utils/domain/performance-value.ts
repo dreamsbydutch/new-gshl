@@ -1,5 +1,29 @@
-import { slotExpectations } from "./draft-merit";
 import { GSHL_PERFORMANCE_RATING_VERSION } from "./gshl-performance-rating";
+
+/** Use a round on each side of the selection, including the selected player.
+ * Pool adjacent windows that rise with draft depth (isotonic regression).
+ * Every pick in a pooled block faces the same benchmark. */
+export function slotExpectations(total: readonly number[], teamCount: number) {
+  const blocks: { sum: number; size: number }[] = [];
+  for (let i = 0; i < total.length; i++) {
+    const window = total.slice(Math.max(0, i - teamCount), i + teamCount + 1);
+    const block = {
+      sum: window.reduce((s, x) => s + x, 0) / window.length,
+      size: 1,
+    };
+    while (blocks.length) {
+      const prev = blocks[blocks.length - 1]!;
+      if (prev.sum / prev.size >= block.sum / block.size) break;
+      blocks.pop();
+      block.sum += prev.sum;
+      block.size += prev.size;
+    }
+    blocks.push(block);
+  }
+  return blocks.flatMap(({ sum, size }) =>
+    Array<number>(size).fill(sum / size),
+  );
+}
 
 export function surplusValue(
   actual: number | null | undefined,

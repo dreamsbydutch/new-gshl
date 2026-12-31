@@ -1,3 +1,4 @@
+import { RATING_PROJECTION_REVISION } from "../src/lib/utils/domain/rating-versions";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getFunctionName } from "convex/server";
@@ -157,7 +158,7 @@ function fixture(status?: string, signedIn = true, ready = true, count = 1) {
               unique: () =>
                 Promise.resolve(
                   table === "playerDayPerformanceCoverage"
-                    ? { ready }
+                    ? { ready, projectionRevision: RATING_PROJECTION_REVISION }
                     : status
                       ? { status }
                       : null,
@@ -173,7 +174,8 @@ function fixture(status?: string, signedIn = true, ready = true, count = 1) {
                     sourceId: `line-${i}`,
                     position: "skater",
                     date: "2026-01-15",
-                    scores: { G: 10 },
+                    scores: { G: 10, Rating: 80 },
+                    impact: -i,
                   })),
                 );
               },
@@ -666,4 +668,43 @@ void test("cached team grades retain signed impact for ties and exclude null sco
       ["a", "z"],
     );
   }
+});
+
+void test("grade candidates order ties by impact within the same 100-row read budget", async () => {
+  const { ctx, calls } = fixture(undefined, true, true, 1000);
+  const result = await readRank(ctx, {
+    filters: {
+      ...filters,
+      stat: "Rating",
+      position: "skater",
+      startDate: "",
+      endDate: "",
+    },
+  });
+  assert.ok(
+    calls.includes("by_source_seasonId_position_scores_Rating_impact_sourceId"),
+  );
+  assert.deepEqual(
+    calls.filter((c) => Array.isArray(c) && c[0] === "take"),
+    [["take", 100]],
+  );
+  assert.equal(result.rows[0]?.id, "line-0");
+  assert.equal(result.rows.at(-1)?.id, "line-99");
+});
+void test("a concurrent reader cannot supersede a live snapshot build", async () => {
+  const f = league();
+  const begin = (
+    beginSnapshot as unknown as {
+      _handler: (
+        ctx: unknown,
+        args: unknown,
+      ) => Promise<{ id: string; build: number } | null>;
+    }
+  )._handler;
+  const args = { seasonId: "old", table: "playerTotalStatLines" };
+  const first = await begin(f.ctx, args);
+  assert.ok(first);
+  assert.equal(await begin(f.ctx, args), "busy");
+  f.get(first.id)!.buildStartedAt = 1;
+  assert.equal((await begin(f.ctx, args))?.build, first.build + 1);
 });

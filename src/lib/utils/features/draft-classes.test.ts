@@ -132,3 +132,13 @@ void test("April 19 belongs to the next draft class at UTC midnight", () => {
   assert.equal(next?.expiringContract?.id, "edge");
   assert.equal(next?.isGuaranteedUfa, true);
 });
+
+void test("unrated players do not dilute class averages and zero is retained", () => {
+  const rows = [80, null, 0].map((overallRating, i) => ({
+    player: player(String(i), { overallRating }),
+    isGuaranteedUfa: false,
+  }));
+  assert.equal(summarizeDraftClass(rows.slice(0, 2)).averageRating, 80);
+  assert.equal(summarizeDraftClass(rows).averageRating, 40);
+  assert.equal(summarizeDraftClass(rows.slice(1, 2)).averageRating, null);
+});

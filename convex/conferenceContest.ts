@@ -1,3 +1,4 @@
+import { v } from "convex/values";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
 import { query } from "./_generated/server";
 import { utcTimestampToDateKey } from "./lib/timestamps";
@@ -19,8 +20,10 @@ function present<T>(value: T | null): value is T {
  * ratings, wins, counts, and conference branding.
  */
 export const view = query({
-  args: {},
-  handler: async (ctx) => {
+  args: {
+    part: v.optional(v.union(v.literal("recent"), v.literal("history"))),
+  },
+  handler: async (ctx, { part }) => {
     const seasonDocs = await ctx.db.query("seasons").collect();
     const seasons = selectSeasonScope(seasonDocs).map(
       (season) =>
@@ -37,7 +40,17 @@ export const view = query({
           isActive: season.isActive,
         }) as Season,
     );
-    const visibleSeasons = getConferenceContestVisibleSeasons(seasons);
+    // Separate reactive dependencies keep the historical result cached on live score changes.
+    const visible = getConferenceContestVisibleSeasons(seasons);
+    const currentYear = visible[0]?.year;
+    const visibleSeasons = visible.filter(
+      (season) =>
+        !part ||
+        currentYear === undefined ||
+        (part === "recent"
+          ? season.year >= currentYear
+          : season.year < currentYear),
+    );
     if (!visibleSeasons.length) return { overall: null, seasons: [] };
 
     const sourcePages = await Promise.all(
@@ -107,6 +120,7 @@ export const view = query({
             homeTeamId: String(matchup.homeTeamId),
             awayTeamId: String(matchup.awayTeamId),
             gameType: matchup.gameType,
+            isComplete: matchup.isComplete ?? null,
             homeScore: matchup.homeScore ?? null,
             awayScore: matchup.awayScore ?? null,
             homeWin: matchup.homeWin ?? null,

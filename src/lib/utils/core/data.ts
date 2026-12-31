@@ -71,3 +71,17 @@ export function toNullableNumber(
   const parsed = toNumber(value, Number.NaN);
   return Number.isFinite(parsed) ? parsed : null;
 }
+
+/** Average available measurements. Zero is a measurement. */
+export function meanNullable(
+  values: readonly (number | null | undefined)[],
+): number | null {
+  let sum = 0;
+  let count = 0;
+  for (const value of values) {
+    if (value == null || !Number.isFinite(value)) continue;
+    sum += value;
+    count++;
+  }
+  return count ? sum / count : null;
+}
