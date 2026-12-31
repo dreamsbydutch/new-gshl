@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fetchDailyGameStatus } from "./daily-game-status";
 
-test("schedule cadence ignores exhibition and All-Star games", async () => {
+test("schedule cadence counts NHL regular-season games only", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = async () =>
     Response.json({
@@ -21,7 +21,6 @@ test("schedule cadence ignores exhibition and All-Star games", async () => {
   try {
     assert.deepEqual(await fetchDailyGameStatus("2026-10-20"), [
       { gameState: "OFF", gameScheduleState: "OK" },
-      { gameState: "CRIT", gameScheduleState: "OK" },
     ]);
   } finally {
     globalThis.fetch = original;

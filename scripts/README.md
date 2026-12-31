@@ -1538,7 +1538,9 @@ rows and replacement roster in the supplied independent directory outside the
 workspace and OneDrive. The backup is hash-verified by reading it back before
 deleting the exact superseded records. The authenticated exact-ID mutation
 compares each complete backed-up row before deleting it and its performance-index entries. Superseded
-rows are not kept in an application review archive.
+rows are not kept in an application review archive. After the roster is verified,
+empty player weeks left behind by a drop or transfer are backed up and deleted the
+same way. Weeks with any stats, ratings or other source days are kept.
 Failures stop the run and are safe to retry. This option does not override unknown
 identities, duplicate assignments, or contract conflicts.
 The existing Yahoo cookie/browser configuration, throttling, and retries apply;

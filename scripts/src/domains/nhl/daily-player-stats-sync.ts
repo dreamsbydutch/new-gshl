@@ -1153,7 +1153,23 @@ export function buildUpdatedPlayerDayRow(
   accountingFinalized = false,
 ): PlayerDayStatLine {
   const dailyPos = cleanWhitespace(existing.dailyPos) || "BN";
-  const gp = cleanWhitespace(stat.GP);
+  const date = normalizeDateKey(existing.date);
+  const reportedGp = cleanWhitespace(stat.GP);
+  const toi = cleanWhitespace(stat.TOI);
+  if (
+    stat.playerId !== toTrimmedString(existing.playerId) ||
+    normalizeDateKey(stat.date) !== date ||
+    (teamGame && normalizeDateKey(teamGame.date) !== date) ||
+    ((stat.gameId || stat.gameType || reportedGp === "1") &&
+      stat.gameType !== "2") ||
+    !["", "0", "1"].includes(reportedGp) ||
+    (toi && (!Number.isFinite(Number(toi)) || Number(toi) < 0))
+  ) {
+    throw new Error(
+      `Invalid NHL game context for ${existing.playerId} on ${date}`,
+    );
+  }
+  const gp = reportedGp === "1" && (!toi || Number(toi) > 0) ? "1" : "";
   const gs = computeStartedGame(dailyPos, gp, teamGame);
   const mg = computePlayerDayMissedGameValue(
     { GP: gp, lineupAccountingFinalized: accountingFinalized },
@@ -1169,6 +1185,8 @@ export function buildUpdatedPlayerDayRow(
   const resolvedScore =
     cleanWhitespace(stat.score) || cleanWhitespace(teamGame?.score);
   const ir = mg === "1" && isIrSlot(dailyPos) ? "1" : "";
+  // Keep game context and lineup accounting, but never carry counts into a DNP.
+  const stats = gp ? stat : createEmptyDailyStatRow(existing);
   const row: PlayerDayStatLine = {
     ...existing,
     lineupAccountingFinalized: accountingFinalized,
@@ -1193,23 +1211,23 @@ export function buildUpdatedPlayerDayRow(
     IR: ir,
     IRplus: "",
     GS: gs,
-    G: cleanWhitespace(stat.G),
-    A: cleanWhitespace(stat.A),
-    P: cleanWhitespace(stat.P),
-    PM: cleanWhitespace(stat.PM),
-    PIM: cleanWhitespace(stat.PIM),
-    PPP: cleanWhitespace(stat.PPP),
-    SOG: cleanWhitespace(stat.SOG),
-    HIT: cleanWhitespace(stat.HIT),
-    BLK: cleanWhitespace(stat.BLK),
-    W: cleanWhitespace(stat.W),
-    GA: cleanWhitespace(stat.GA),
-    GAA: cleanWhitespace(stat.GAA),
-    SV: cleanWhitespace(stat.SV),
-    SA: cleanWhitespace(stat.SA),
-    SVP: cleanWhitespace(stat.SVP),
-    SO: cleanWhitespace(stat.SO),
-    TOI: cleanWhitespace(stat.TOI),
+    G: cleanWhitespace(stats.G),
+    A: cleanWhitespace(stats.A),
+    P: cleanWhitespace(stats.P),
+    PM: cleanWhitespace(stats.PM),
+    PIM: cleanWhitespace(stats.PIM),
+    PPP: cleanWhitespace(stats.PPP),
+    SOG: cleanWhitespace(stats.SOG),
+    HIT: cleanWhitespace(stats.HIT),
+    BLK: cleanWhitespace(stats.BLK),
+    W: cleanWhitespace(stats.W),
+    GA: cleanWhitespace(stats.GA),
+    GAA: cleanWhitespace(stats.GAA),
+    SV: cleanWhitespace(stats.SV),
+    SA: cleanWhitespace(stats.SA),
+    SVP: cleanWhitespace(stats.SVP),
+    SO: cleanWhitespace(stats.SO),
+    TOI: cleanWhitespace(stats.TOI),
   };
 
   if (row.posGroup === PositionGroup.G) {
@@ -1222,7 +1240,7 @@ export function buildUpdatedPlayerDayRow(
     row.SOG = "";
     row.HIT = "";
     row.BLK = "";
-    row.SO = normalizeGoalieShutoutValue(stat.SO, gp, activeSeasonCategories);
+    row.SO = normalizeGoalieShutoutValue(stats.SO, gp, activeSeasonCategories);
   } else {
     row.W = "";
     row.GA = "";

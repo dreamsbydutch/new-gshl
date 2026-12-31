@@ -338,10 +338,7 @@ def build_skater_stat_row(
         return None
 
     toi_minutes = parse_time_to_minutes(row.get("toi"))
-    if toi_minutes <= 0 and not any(
-        row.get(field) not in (None, 0, "0", "", "0.0")
-        for field in ("goals", "assists", "points", "sog", "hits", "blockedShots")
-    ):
+    if toi_minutes <= 0:
         return None
 
     position_code = normalize_position_code(
@@ -396,6 +393,10 @@ CURRENT_GOALIE_ACCOUNTING_EXCEPTIONS = json.loads(
     (Path(__file__).resolve().parent.parent / "src/domains/aggregation/"
      "current-goalie-accounting-exceptions.json").read_text(encoding="utf-8")
 )
+CURRENT_GOALIE_ACCOUNTING_EXCEPTIONS.extend(json.loads(
+    (Path(__file__).resolve().parent.parent / "src/domains/aggregation/"
+     "reviewed-goalie-games.json").read_text(encoding="utf-8")
+))
 GOALIE_COUNT_CORRECTIONS = json.loads(
     (Path(__file__).resolve().parent.parent / "src/domains/aggregation/"
      "goalie-count-corrections.json").read_text(encoding="utf-8")
@@ -642,10 +643,12 @@ def fetch_daily_stats(
     schedule = client.schedule.daily_schedule(date=date)
     if not isinstance(schedule.get("games"), list):
         raise RuntimeError(f"Missing NHL schedule coverage for {date}; refusing partial stats")
-    # Fantasy NHL stats exclude preseason, All-Star and other exhibitions.
+    if any(not isinstance(game.get("gameType"), int) for game in schedule["games"]):
+        raise RuntimeError(f"Missing NHL game type for {date}; refusing partial stats")
+    # GSHL playoffs still use NHL regular-season games only.
     games = [
         game for game in (schedule.get("games") or [])
-        if game.get("gameType") in (2, 3)
+        if game.get("gameType") == 2
     ]
     output: list[dict[str, Any]] = []
     team_games: list[dict[str, Any]] = []
@@ -665,9 +668,11 @@ def fetch_daily_stats(
                 ))
                 continue
             boxscore = client.game_center.boxscore(str(game_id))
-            if int(boxscore.get("gameType") or 0) != int(game["gameType"]):
-                raise ValueError("Schedule and boxscore game eligibility disagree")
             play_by_play = client.game_center.play_by_play(str(game_id))
+            for source, payload in (("boxscore", boxscore), ("play-by-play", play_by_play)):
+                if (payload.get("id") != game_id or payload.get("gameDate") != date
+                        or payload.get("gameType") != game["gameType"]):
+                    raise ValueError(f"NHL {source} disagrees with schedule for {game_id} on {date}")
             away_team = boxscore.get("awayTeam") or {}
             home_team = boxscore.get("homeTeam") or {}
             away_team_id = int(away_team.get("id") or 0)
