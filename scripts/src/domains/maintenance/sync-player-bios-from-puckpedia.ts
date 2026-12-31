@@ -1,5 +1,9 @@
 import { toText } from "../../utils/data";
 import { forwardRoleSeason } from "./forward-roles";
+import {
+  requireRoleHistory,
+  resolveForwardFallbacks,
+} from "../../integrations/nhl/forward-fallbacks";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -1247,9 +1251,6 @@ export async function runPlayerBioSync(
     initialOptions.roleRoot ?? defaultRoleRoot,
     initialOptions.currentDate,
   );
-  const forwardRoles = new Map(
-    report.players.map((row) => [row.nhlApiId, row]),
-  );
   const browser = await launchBrowser(initialOptions);
   const page = await browser.newPage();
 
@@ -1391,6 +1392,33 @@ export async function runPlayerBioSync(
         deactivateMissing: true,
         activityEvidenceByPlayerId: activityContext.evidenceByPlayerId,
       },
+    );
+    const puckPedia = new Map<string, string>();
+    for (const player of source.players) {
+      if (player.posGroup !== "F" || !player.nhlApiId) continue;
+      puckPedia.set(
+        player.nhlApiId,
+        puckPedia.has(player.nhlApiId) ? "" : (player.positions[0] ?? ""),
+      );
+    }
+    const review = await resolveForwardFallbacks(
+      report,
+      [...existingPlayers, ...reconciliation.inserts].map((player) => ({
+        id: toText(player.id),
+        nhlApiId: toText(player.nhlApiId),
+        isActive: player.isActive === true,
+        posGroup: toText(player.posGroup),
+        // An insert only carries PuckPedia's own label, so treat it as blank.
+        nhlPos: toText(player.id)
+          ? normalizeEligiblePositions(player.nhlPos)
+          : [],
+      })),
+      initialOptions.roleRoot ?? defaultRoleRoot,
+      { asOf: initialOptions.currentDate, puckPedia },
+    );
+    requireRoleHistory(review);
+    const forwardRoles = new Map(
+      review.players.map((row) => [row.nhlApiId, row]),
     );
     const positionSources = {
       players: existingPlayers,

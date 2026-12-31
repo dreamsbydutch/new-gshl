@@ -627,9 +627,27 @@ of matched games. Projected centers also need at least four five-on-five draws,
 won or lost, in at least half their projected center games. Independently,
 forwards qualify for center if they take four or more five-on-five draws in
 at least 12 games and at least half of all appearances, regardless of projected
-position. The same coverage requirements apply. Hold existing eligibility when
-evidence is insufficient, the primary center workload conflicts, or NHL IDs
-are ambiguous. New forwards without evidence use PuckPedia's primary position.
+position. The same coverage requirements apply.
+
+When the current season cannot settle a forward, use the first match:
+
+1. The latest qualifying NHL season from the previous two. If this season
+   already shows one clear role that the past season lacks, hold instead.
+2. One provisional role from at least five matches, 70% coverage and a 60%
+   majority. Center also needs draws in half of those center games.
+3. One specific position from this season's AHL, OHL, WHL or QMJHL roster, for
+   forwards with fewer than five matches. HockeyDB rosters must match by team,
+   name and birthdate.
+4. The NHL profile, then PuckPedia's primary position, only when the player has
+   no specific position yet.
+
+Only NHL seasons can grant more than one position. Otherwise hold the existing
+eligibility, including when NHL IDs are ambiguous. Profiles and rosters are
+cached locally for a week and never read from Convex. The nightly run and bio
+sync stop the position step if either prior season is missing from the role
+root's `history` folder. Build one with `--season 20252026 --save-history
+<roleRoot>`. Pass `--profiles <snapshot.json>` to compare the full hierarchy with
+a saved player list without writing.
 
 The same run reconciles each player's current `ownerId`. PlayerDay and draft
 records retain their historical team IDs, but those teams are resolved through

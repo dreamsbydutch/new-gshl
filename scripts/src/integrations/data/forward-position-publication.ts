@@ -8,6 +8,11 @@ import {
   type ForwardProfile,
 } from "../../domains/maintenance/forward-updates";
 import { collectScheduledForwardRoles } from "../nhl/forward-roles";
+import {
+  requireRoleHistory,
+  resolveForwardFallbacks,
+  storeRoleHistory,
+} from "../nhl/forward-fallbacks";
 import { HockeyDataCache, type OfficialGame } from "../nhl/game-value-source";
 
 export async function refreshForwardPositions(
@@ -55,16 +60,26 @@ export async function refreshForwardPositions(
     },
     { updated: number }
   >("maintenanceScope:patchRowsById");
-  const read = async () =>
-    planForwardUpdates(
-      await client.query(list, {
-        serverSecret,
-        table: "players",
-        fields: ["nhlApiId", "isActive", "posGroup", "nhlPos"],
-      }),
-      report.players,
-    );
-  const plan = await read();
+  const read = () =>
+    client.query(list, {
+      serverSecret,
+      table: "players",
+      fields: ["nhlApiId", "isActive", "posGroup", "nhlPos"],
+    });
+  const players = await read();
+  const review = await resolveForwardFallbacks(report, players, root);
+  requireRoleHistory(review);
+  if (apply) await storeRoleHistory(root, report);
+  const plan = planForwardUpdates(players, review.players);
+  const recheck = async () => planForwardUpdates(await read(), review.players);
+  log(
+    "role history " +
+      review.historySeasons.join(",") +
+      "; unavailable profiles " +
+      review.missingProfiles +
+      ", rosters " +
+      review.missingRosters,
+  );
   log(
     "positions: " +
       report.previews +
@@ -92,7 +107,9 @@ export async function refreshForwardPositions(
     }),
     { flag: "wx" },
   );
-  if (JSON.stringify((await read()).updates) !== JSON.stringify(plan.updates))
+  if (
+    JSON.stringify((await recheck()).updates) !== JSON.stringify(plan.updates)
+  )
     throw Error("Position plan changed");
   for (let i = 0; i < plan.updates.length; i += 25) {
     const rows = plan.updates
@@ -105,7 +122,7 @@ export async function refreshForwardPositions(
     });
     if (result.updated !== rows.length) throw Error("Position batch mismatch");
   }
-  if ((await read()).updates.length)
+  if ((await recheck()).updates.length)
     throw Error("Position verification failed");
   log("positions verified: " + plan.updates.length + " updated");
 }
