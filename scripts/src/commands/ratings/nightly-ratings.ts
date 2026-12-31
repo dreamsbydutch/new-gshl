@@ -35,12 +35,13 @@ const { values: v } = parseArgs({
   options: {
     help: { type: "boolean" },
     apply: { type: "boolean" },
+    "positions-only": { type: "boolean" },
     state: { type: "string" },
   },
 });
 if (v.help) {
   console.log(
-    "2026-27 polished-tern-709 keeper and reviewed hockey refresh. --state PRIVATE_DIRECTORY [--apply]. Defaults to preview. Requires authenticated Convex and gh CLIs and Python.",
+    "2026-27 polished-tern-709 forward positions, keeper and reviewed hockey refresh. --state PRIVATE_DIRECTORY [--positions-only] [--apply]. Defaults to preview. Requires authenticated Convex and gh CLIs and Python.",
   );
   process.exit(0);
 }
@@ -355,9 +356,20 @@ try {
   log(games.length + " final games through " + through);
   const dates = new Map(games.map((g) => [g.id, g.gameDate]));
   for (const [name, execute] of [
+    [
+      "positions",
+      async () => {
+        stage = "forward eligibility";
+        const { refreshForwardPositions } = await import(
+          "../../integrations/data/forward-position-publication"
+        );
+        await refreshForwardPositions(state, season, games, !!v.apply, log);
+      },
+    ],
     ["keepers", () => keepers(counts, through)],
     ["hockey", () => hockey(through, dates, games.length)],
   ] as const) {
+    if (v["positions-only"] && name !== "positions") continue;
     step = name;
     try {
       await execute();

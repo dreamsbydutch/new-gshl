@@ -71,11 +71,27 @@ export async function rebuildTeamLineup(
   ]) {
     rosterById.set(String(player._id), player);
   }
-  const assignments = generateLineupAssignments(
-    [...rosterById.values()]
-      .filter((player) => player.isActive)
-      .map((player) => toLineupCandidate(player)),
+  const seasonId = (await ctx.db.get(teamId))?.seasonId;
+  const active = [...rosterById.values()].filter((player) => player.isActive);
+  const candidates = await Promise.all(
+    active.map(async (player) => {
+      // Use the latest Yahoo capture in this season for roster rebuilds.
+      // Draft projections may precede the first Yahoo roster of the season.
+      const day = seasonId
+        ? await ctx.db
+            .query("playerDayStatLines")
+            .withIndex("by_seasonId_playerId_date", (q) =>
+              q.eq("seasonId", seasonId).eq("playerId", player._id),
+            )
+            .order("desc")
+            .first()
+        : null;
+      return toLineupCandidate(
+        day?.nhlPos?.length ? { ...player, nhlPos: day.nhlPos } : player,
+      );
+    }),
   );
+  const assignments = generateLineupAssignments(candidates);
   for (const assignment of assignments) {
     const player = rosterById.get(assignment.playerId);
     if (!player) continue;

@@ -141,15 +141,15 @@ export const browse = query({
             "projected" in row
               ? row.projected
               : performanceDisplayStats(kind, row, season);
+          const positions = (await playerOf(row.playerId))?.nhlPos;
           return {
             id: row._id,
             row,
-            // Old lines without positions fall back to the player's.
-            positions: row.nhlPos?.length
-              ? row.nhlPos
-              : await playerOf(row.playerId).then((player) =>
-                  player?.nhlPos?.length ? player.nhlPos : [row.posGroup],
-                ),
+            positions: positions?.length
+              ? positions
+              : row.nhlPos?.length
+                ? row.nhlPos
+                : [row.posGroup],
             stats: Object.fromEntries(
               columns.map((stat) => [stat, stats[stat] ?? null]),
             ),

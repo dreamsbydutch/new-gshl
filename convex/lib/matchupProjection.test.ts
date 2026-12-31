@@ -128,6 +128,31 @@ void test("player-week projection joins only display identity and scoring fields
   assert.deepEqual(collectMatchupNhlAbbreviations([result, result]), ["TOR"]);
 });
 
+void test("display eligibility does not change Yahoo's daily slot or start accounting", () => {
+  const day = {
+    _id: "day",
+    gshlTeamId: "team",
+    date: "2026-12-30",
+    nhlPos: ["C", "LW"],
+    posGroup: "F",
+    dailyPos: "C",
+    MS: 0,
+    BS: 1,
+  };
+  const row = projectMatchupPlayerDayRow(day, {
+    _id: "p",
+    fullName: "Test Player",
+    firstName: "Test",
+    lastName: "Player",
+    posGroup: "F",
+    nhlPos: ["LW"],
+  });
+  assert.deepEqual(row.nhlPos, ["LW"]);
+  assert.equal(row.dailyPos, "C");
+  assert.equal(row.BS, 1);
+  assert.deepEqual(day.nhlPos, ["C", "LW"]);
+});
+
 void test("day projection preserves source stats and dated eligibility with its own daily rating scale", () => {
   const row = projectMatchupPlayerDayRow(
     {

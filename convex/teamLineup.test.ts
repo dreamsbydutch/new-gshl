@@ -124,6 +124,20 @@ void test("normalization shares valid positions and zero-score semantics for mis
   assert.deepEqual(signing, legacySigning);
 });
 
+void test("team rebuild uses Yahoo positions without replacing GSHL labels", async () => {
+  const f = mutationFixture();
+  f.put("teams", "team", { seasonId: "season" });
+  f.put("players", "p", {
+    ownerId: "owner", isActive: true, overallRating: 85, nhlPos: ["LW"],
+  });
+  f.put("playerDayStatLines", "day", {
+    seasonId: "season", playerId: "p", date: "2026-12-30", nhlPos: ["C"],
+  });
+  await rebuildTeamLineup(f.ctx, { ...request, policy: "signing" });
+  assert.equal(f.get("p")?.lineupPos, "C");
+  assert.deepEqual(f.get("p")?.nhlPos, ["LW"]);
+});
+
 void test("operator rebuild preserves signing policy and checks owner plus server secret", async () => {
   const previous = process.env.CONVEX_SERVER_SECRET;
   process.env.CONVEX_SERVER_SECRET = "test-lineup-secret";

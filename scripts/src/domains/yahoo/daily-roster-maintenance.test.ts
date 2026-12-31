@@ -18,6 +18,8 @@ function fixture(): Input {
     players: [
       {
         id: "p",
+        nhlApiId: "7",
+        posGroup: "F",
         fullName: "Rostered",
         ownerId: "o",
         nhlPos: ["C"],
@@ -65,18 +67,38 @@ function fixture(): Input {
   };
 }
 
-test("current ownership/eligibility and optimizer are separate from Yahoo daily slots; buyouts are idempotent", async () => {
+test("Yahoo eligibility stays on the day when forward evidence is unavailable", () => {
   const input = fixture();
+  input.findBestLineup = (players) => {
+    assert.deepEqual(players[0].nhlPos, ["LW"]);
+    return { p: "LW" };
+  };
+  const result = planDailyRosterMaintenance(input);
+  assert.equal(
+    result.playerUpdates.find((p) => p.id === "p")?.data.nhlPos,
+    undefined,
+  );
+  assert.deepEqual(input.days[0].nhlPos, ["LW"]);
+});
+
+test("GSHL displays LW while the optimizer uses Yahoo C/RW and leaves the daily slot alone", async () => {
+  const input = fixture();
+  input.days[0].nhlPos = ["C", "RW"];
+  input.players[0].nhlPos = ["LW"];
   const builder = await getLineupBuilder();
-  const slots = builder.buildLineupStructureFromRosterSpots!(["LW", "BN"]);
+  const slots = builder.buildLineupStructureFromRosterSpots!(["RW", "BN"]);
   input.findBestLineup = (players) =>
     builder.findBestLineup(players as never, false, slots);
   const original = JSON.stringify(input);
   const result = planDailyRosterMaintenance(input);
   assert.deepEqual(result.conflicts, []);
+  assert.deepEqual(
+    result.playerUpdates.find((p) => p.id === "p")?.data.nhlPos,
+    undefined,
+  );
   assert.equal(
     result.playerUpdates.find((p) => p.id === "p")?.data.lineupPos,
-    "LW",
+    "RW",
   );
   assert.equal(
     result.playerUpdates.find((p) => p.id === "drop")?.data.ownerId,

@@ -1,4 +1,5 @@
 import { toText } from "../../utils/data";
+import { forwardRoleSeason } from "./forward-roles";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,6 +8,10 @@ import { stdin as input, stdout as output } from "node:process";
 import puppeteer from "puppeteer-core";
 import type { Browser, Page, HTTPResponse } from "puppeteer-core";
 import { withPuckPediaCaptureRecovery } from "../../integrations/puckpedia-capture-retry";
+import {
+  collectForwardRoles,
+  defaultRoleRoot,
+} from "../../integrations/nhl/forward-roles";
 import { getLineupBuilder } from "../lineup/lineup-builder";
 import {
   fetchLatestPlayerDayDate,
@@ -93,6 +98,8 @@ type PlayerBioSyncOptions = {
   userDataDir: string;
   waitForManualClearanceMs: number;
   yahooPositions: boolean;
+  roleSeason?: number;
+  roleRoot?: string;
   yahooSeasonYear: string;
   yahooLeagueId: string;
   yahooRequestDelayMs: number;
@@ -231,6 +238,13 @@ export type PlayerBioSyncSummary = {
     updateDetails: LineupReconciliation["updateReviews"];
   };
   positionEligibility: {
+    nhlRoles?: {
+      season: number;
+      games: number;
+      previews: number;
+      supported: number;
+      held: number;
+    };
     seasonId: string;
     seasonYear: string;
     yahooLeagueId: string;
@@ -319,7 +333,9 @@ Options:
   --browser-path <path>   Explicit Chrome or Edge executable path.
   --user-data-dir <path>  Persistent browser profile directory.
   --wait-ms <value>       Max wait for manual Cloudflare clearance.
-  --skip-yahoo-positions  Skip Yahoo and use recent PlayerDay eligibility.
+  --skip-yahoo-positions  Skip Yahoo lookups for non-forward eligibility.
+  --nhl-role-season <YYYYyyyy> Override the automatic NHL forward season.
+  --role-root <directory> Local NHL role cache for this review.
   --yahoo-season-year     Override the Yahoo fantasy season year.
   --yahoo-league-id       Override the Yahoo fantasy league id.
   --yahoo-request-delay-ms
@@ -401,6 +417,14 @@ export function parsePlayerBioSyncOptions(
   argv: string[],
 ): PlayerBioSyncOptions {
   const currentDateValue = getArgValue(argv, "--current-date");
+  const roleSeason = getArgValue(argv, "--nhl-role-season");
+  if (
+    argv.some(
+      (a) => a === "--nhl-role-season" || a.startsWith("--nhl-role-season="),
+    ) &&
+    !/^20\d{6}$/.test(roleSeason ?? "")
+  )
+    throw Error("Expected an NHL season such as 20252026");
   const currentDate = currentDateValue
     ? new Date(
         /^\d{4}-\d{2}-\d{2}$/.test(currentDateValue)
@@ -438,6 +462,8 @@ export function parsePlayerBioSyncOptions(
       DEFAULT_WAIT_FOR_MANUAL_CLEARANCE_MS,
     ),
     yahooPositions: !hasFlag(argv, "--skip-yahoo-positions"),
+    roleSeason: roleSeason ? Number(roleSeason) : undefined,
+    roleRoot: getArgValue(argv, "--role-root"),
     yahooSeasonYear: toText(getArgValue(argv, "--yahoo-season-year")),
     yahooLeagueId: toText(getArgValue(argv, "--yahoo-league-id")),
     yahooRequestDelayMs: positiveInteger(
@@ -1216,6 +1242,14 @@ async function capturePuckPediaDirectoriesOnce(browser: Browser) {
 export async function runPlayerBioSync(
   initialOptions: PlayerBioSyncOptions,
 ): Promise<PlayerBioSyncSummary> {
+  const report = await collectForwardRoles(
+    initialOptions.roleSeason ?? forwardRoleSeason(initialOptions.currentDate),
+    initialOptions.roleRoot ?? defaultRoleRoot,
+    initialOptions.currentDate,
+  );
+  const forwardRoles = new Map(
+    report.players.map((row) => [row.nhlApiId, row]),
+  );
   const browser = await launchBrowser(initialOptions);
   const page = await browser.newPage();
 
@@ -1358,10 +1392,15 @@ export async function runPlayerBioSync(
         activityEvidenceByPlayerId: activityContext.evidenceByPlayerId,
       },
     );
-    const positionReconciliation = reconcilePlayerPositions({
+    const positionSources = {
       players: existingPlayers,
       playerDays: playerDayPositionFetch.rows,
       yahooPlayers: yahooPositionFetch.players,
+    };
+    const lineupEligibility = reconcilePlayerPositions(positionSources);
+    const positionReconciliation = reconcilePlayerPositions({
+      ...positionSources,
+      forwardRoles,
     });
     const puckPediaFallbacks = [...reconciliation.matchedPlayerIds].filter(
       (playerId) => !positionReconciliation.eligibilityByPlayerId.has(playerId),
@@ -1420,8 +1459,27 @@ export async function runPlayerBioSync(
       lineupBuilder.internals?.buildLineupStructureFromRosterSpots?.(
         rosterSpots,
       );
+    // A partial Yahoo capture must not move an entire team to the bench.
+    const heldTeams = new Set(
+      rosterReconciliation.assignments
+        .filter(
+          ({ playerId }) =>
+            !lineupEligibility.eligibilityByPlayerId.has(playerId),
+        )
+        .map(({ teamId }) => teamId),
+    );
+    const heldPlayers = new Set(
+      rosterReconciliation.assignments
+        .filter(({ teamId }) => heldTeams.has(teamId))
+        .map(({ playerId }) => playerId),
+    );
+    if (heldTeams.size)
+      log(
+        options,
+        `Keeping ${heldTeams.size} team lineups with incomplete Yahoo eligibility.`,
+      );
     const playersForLineup = existingPlayers.map((player) => {
-      const eligibility = positionReconciliation.eligibilityByPlayerId.get(
+      const eligibility = lineupEligibility.eligibilityByPlayerId.get(
         player.id,
       );
       return eligibility
@@ -1433,8 +1491,10 @@ export async function runPlayerBioSync(
         : player;
     });
     const lineupReconciliation = reconcileRosterLineups({
-      players: playersForLineup,
-      rosterAssignments: rosterReconciliation.assignments,
+      players: playersForLineup.filter(({ id }) => !heldPlayers.has(id)),
+      rosterAssignments: rosterReconciliation.assignments.filter(
+        ({ teamId }) => !heldTeams.has(teamId),
+      ),
       findBestLineup: (players) =>
         lineupBuilder.findBestLineup(players as never, false, lineupSlots),
     });
@@ -1472,6 +1532,10 @@ export async function runPlayerBioSync(
     }));
     let insertedPlayersFromYahoo = 0;
     const inserts = reconciliation.inserts.map((insert) => {
+      const manageForward = insert.posGroup === "F";
+      const roles = manageForward
+        ? forwardRoles.get(toText(insert.nhlApiId))?.positions
+        : undefined;
       const eligibility =
         positionReconciliation.uniqueYahooEligibilityByName.get(
           canonicalName(insert.fullName),
@@ -1482,10 +1546,15 @@ export async function runPlayerBioSync(
         ...(eligibility
           ? {
               yahooId: eligibility.yahooId,
-              nhlPos: eligibility.positions,
-              posGroup: eligibility.posGroup,
+              ...(!manageForward
+                ? {
+                    nhlPos: eligibility.positions,
+                    posGroup: eligibility.posGroup,
+                  }
+                : {}),
             }
           : {}),
+        ...(roles?.length ? { nhlPos: roles } : {}),
         createdAt: now,
         updatedAt: now,
       };
@@ -1588,6 +1657,19 @@ export async function runPlayerBioSync(
         updateDetails: lineupReconciliation.updateReviews,
       },
       positionEligibility: {
+        nhlRoles: report
+          ? {
+              season: report.season,
+              games: report.games,
+              previews: report.previews,
+              supported: positionReconciliation.reviews.filter(
+                (r) => r.source === "nhl",
+              ).length,
+              held: positionReconciliation.reviews.filter(
+                (r) => r.source === "preserved",
+              ).length,
+            }
+          : undefined,
         seasonId: positionSeason?.id ?? "",
         seasonYear: yahooPositionFetch.seasonYear,
         yahooLeagueId: yahooPositionFetch.leagueId,

@@ -189,7 +189,7 @@ function playerStats(stats: PlayerWeekSource, player: PlayerSource | null) {
     firstName: player?.firstName ?? "",
     lastName: player?.lastName ?? "",
     fullName: player?.fullName ?? "",
-    nhlPos: player?.nhlPos ?? stats.nhlPos ?? [],
+    nhlPos: player?.nhlPos?.length ? player.nhlPos : (stats.nhlPos ?? []),
     posGroup: player?.posGroup ?? stats.posGroup,
     currentNhlTeam: player?.nhlTeam ?? [],
     nhlTeam:
@@ -249,7 +249,7 @@ export function projectMatchupPlayerDayRow(
   return projectGshlPerformanceRating(
     {
       ...playerStats(stats, player),
-      nhlPos: stats.nhlPos ?? player?.nhlPos ?? [],
+      // Keep the GSHL label from playerStats and Yahoo's dated slot below.
       posGroup: stats.posGroup,
       date,
       dailyPos: stats.dailyPos ?? null,

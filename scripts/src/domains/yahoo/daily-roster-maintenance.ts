@@ -4,6 +4,7 @@ import {
   type LineupPlayer,
 } from "../maintenance/player-lineup";
 import type { RosterMetadata } from "./daily-roster";
+import { reconcilePlayerPositions } from "../maintenance/player-position";
 
 type Row = Record<string, unknown> & { id: string };
 type Patch = { id: string; data: Record<string, unknown> };
@@ -75,6 +76,16 @@ export function planDailyRosterMaintenance(input: {
     teamId: row.gshlTeamId,
     ownerId: ownerByTeam.get(row.gshlTeamId)!,
   }));
+  // Persist GSHL display positions separately from Yahoo's daily eligibility.
+  const positions = reconcilePlayerPositions({
+    players: input.players,
+    forwardRoles: new Map(),
+    playerDays: input.days.filter((row) => row.posGroup !== "F"),
+    yahooPlayers: [],
+  });
+  const positionUpdates = new Map(
+    positions.updates.map(({ id, data }) => [id, data]),
+  );
   const eligiblePlayers = input.players.map((player) => {
     const row = daysByPlayer.get(player.id);
     return row
@@ -91,15 +102,10 @@ export function planDailyRosterMaintenance(input: {
   for (const player of input.players) {
     const row = daysByPlayer.get(player.id);
     const ownerId = row ? ownerByTeam.get(row.gshlTeamId)! : null;
-    const data: Record<string, unknown> = {};
+    const data: Record<string, unknown> = { ...positionUpdates.get(player.id) };
     if ((player.ownerId ?? null) !== ownerId) data.ownerId = ownerId;
     if ((player.gshlTeamId ?? null) !== (row?.gshlTeamId ?? null))
       data.gshlTeamId = row?.gshlTeamId ?? null;
-    if (row) {
-      if (JSON.stringify(player.nhlPos) !== JSON.stringify(row.nhlPos))
-        data.nhlPos = [...row.nhlPos];
-      if (player.posGroup !== row.posGroup) data.posGroup = row.posGroup;
-    }
     if (Object.keys(data).length) {
       patches.set(player.id, data);
       rosterReviews.push({

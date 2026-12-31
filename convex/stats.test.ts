@@ -95,6 +95,15 @@ void test("public stats expose a narrow projection and use a season/type index w
   });
 });
 
+void test("stats filters and labels use GSHL positions even with Yahoo stat-line eligibility", async () => {
+  const setup = fixture([{ ...performance, nhlPos: ["C", "LW"] }]);
+  assert.deepEqual((await read(setup.ctx, args)).rows[0]?.positions, ["LW"]);
+  assert.equal(
+    (await read(setup.ctx, { ...args, position: "C" })).rows.length,
+    0,
+  );
+});
+
 void test("team selection reads contributions rather than filtering full-season totals by current ownership", async () => {
   const setup = fixture([{ ...performance, gshlTeamId: "team", P: 1 }]);
   const result = await read(setup.ctx, { ...args, teamId: "team" });

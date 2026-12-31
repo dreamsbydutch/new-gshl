@@ -89,6 +89,7 @@ type StandingsPlayerSplitSource = {
 type StandingsPlayerSource = {
   _id: string;
   fullName: string;
+  nhlPos?: string[] | null;
 };
 
 type StandingsOwnerSource = {
@@ -421,7 +422,11 @@ function projectTopPlayers(
     return {
       id: String(total.playerId),
       name: player?.fullName ?? "Unknown player",
-      position: (total.nhlPos ?? []).join("/") || String(total.posGroup ?? ""),
+      position: player?.nhlPos?.length
+        ? player.nhlPos.join("/")
+        : total.nhlPos?.length
+          ? total.nhlPos.join("/")
+          : String(total.posGroup ?? ""),
       ratingLabel: Number.isFinite(Number(total.Rating))
         ? `${Number(total.Rating).toFixed(1)} RTG`
         : "—",

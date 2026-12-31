@@ -1,5 +1,6 @@
 import { toText } from "../../utils/data";
 import { canonicalName } from "./player-directory";
+import type { RoleEvidence } from "./forward-roles";
 import type { ScrapedYahooPlayer } from "../yahoo/player-yahoo-id-backfill";
 
 export type PositionSeason = Record<string, unknown> & {
@@ -27,7 +28,7 @@ export type LatestPlayerDayPosition = Record<string, unknown> & {
   nhlPos?: unknown;
 };
 
-export type PlayerPositionSource = "yahoo" | "playerDay";
+export type PlayerPositionSource = "yahoo" | "playerDay" | "nhl" | "preserved";
 
 export type PlayerPositionResolution = {
   positions: string[];
@@ -35,6 +36,7 @@ export type PlayerPositionResolution = {
   source: PlayerPositionSource;
   sourceDate: string;
   yahooId: string;
+  evidence?: RoleEvidence;
 };
 
 export type PlayerPositionReview = PlayerPositionResolution & {
@@ -254,6 +256,7 @@ export function reconcilePlayerPositions(options: {
   players: readonly PositionPlayer[];
   playerDays: readonly LatestPlayerDayPosition[];
   yahooPlayers: readonly ScrapedYahooPlayer[];
+  forwardRoles?: ReadonlyMap<string, RoleEvidence>;
 }): PlayerPositionReconciliation {
   const { players, playerDays, yahooPlayers } = options;
   const yahoo = buildYahooMatches(players, yahooPlayers);
@@ -280,13 +283,47 @@ export function reconcilePlayerPositions(options: {
   let preservedExisting = 0;
   let missingEligibility = 0;
 
+  const identities = new Map<string, number>();
   for (const player of players) {
-    const yahooMatch = yahoo.matchesByPlayerId.get(player.id);
-    const resolution =
-      yahooMatch?.eligibility ??
-      latestPlayerDayByPlayerId.get(player.id) ??
-      null;
+    const id = toText(player.nhlApiId);
+    if (id) identities.set(id, (identities.get(id) ?? 0) + 1);
+  }
+  for (const player of players) {
     const previousPositions = normalizeEligiblePositions(player.nhlPos);
+    const id = toText(player.nhlApiId);
+    const evidence =
+      identities.get(id) === 1 ? options.forwardRoles?.get(id) : undefined;
+    const manageForward =
+      options.forwardRoles &&
+      !["D", "G"].includes(toText(player.posGroup)) &&
+      !previousPositions.some((p) => p === "G" || p === "D") &&
+      (previousPositions.length > 0 || evidence || player.posGroup === "F");
+    const yahooMatch = manageForward
+      ? undefined
+      : yahoo.matchesByPlayerId.get(player.id);
+    const resolution: PlayerPositionResolution | null = manageForward
+      ? evidence?.positions.length
+        ? {
+            positions: evidence.positions,
+            posGroup: "F",
+            source: "nhl",
+            sourceDate: evidence.sourceDate,
+            yahooId: "",
+            evidence,
+          }
+        : previousPositions.length
+          ? {
+              positions: previousPositions,
+              posGroup: "F",
+              source: "preserved",
+              sourceDate: "",
+              yahooId: "",
+              evidence,
+            }
+          : null
+      : (yahooMatch?.eligibility ??
+        latestPlayerDayByPlayerId.get(player.id) ??
+        null);
     if (!resolution) {
       if (previousPositions.length > 0) preservedExisting += 1;
       else missingEligibility += 1;
@@ -296,7 +333,8 @@ export function reconcilePlayerPositions(options: {
     eligibilityByPlayerId.set(player.id, resolution);
     if (yahooMatch?.match === "id") yahooIdMatches += 1;
     else if (yahooMatch?.match === "name") yahooNameMatches += 1;
-    else playerDayFallbacks += 1;
+    else if (resolution.source === "playerDay") playerDayFallbacks += 1;
+    else if (resolution.source === "preserved") preservedExisting += 1;
 
     const previousPosGroup = toText(player.posGroup);
     const changed =

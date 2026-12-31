@@ -603,14 +603,33 @@ requested seasons. A correction to a signing date or start season changes the
 identity and needs review rather than automatically replacing old history.
 Deploy the new Convex schema/functions before running the updated sync.
 
-Positional eligibility is resolved separately from PuckPedia's single primary
-position. The sync checks Yahoo's C, LW, RW, D, and G player-table filters and
-unions the filters containing each player, matching by Yahoo ID and then by a
-unique normalized player name. If Yahoo does not contain a player, it falls
-back to that player's latest PlayerDay position from the single most recent
-season that has started. It never searches older seasons for positions.
-PuckPedia's primary position is the third fallback. Existing eligibility is
-only preserved for players absent from all three current sources.
+Forward eligibility defaults to NHL regular-season lines and faceoffs in the
+bio sync and nightly ratings run. The bio sync season rolls over on October 1.
+Use `--nhl-role-season 20262027` to override the bio sync's season. Existing
+forward eligibility carries over until enough new evidence is available.
+Defensemen and goalies retain the Yahoo, latest PlayerDay and PuckPedia fallback
+order in the bio sync.
+
+For an independent forward review, run
+`node --import tsx src/commands/player-bios/review-forward-roles.ts --season 20252026`
+from `scripts/`. This reads public NHL data and caches it locally. Repeat with
+`--offline` for the same day's snapshot. The optional `--game-cache` points
+offline replay at an existing NHL cache containing both schedule and game feeds.
+
+The regular bio sync still manages other fields and lineups.
+Review the dry run before applying any changes.
+
+The most recent 60 appearances in that regular season through yesterday count.
+NHL projected lines supply wing side and center assignments for unique names
+on the game roster. These are estimates, not tracked shifts. Require at least
+20 matches and 70% coverage. A second role normally needs 12 matches and 30%
+of matched games. Projected centers also need at least four five-on-five draws,
+won or lost, in at least half their projected center games. Independently,
+forwards qualify for center if they take four or more five-on-five draws in
+at least 12 games and at least half of all appearances, regardless of projected
+position. The same coverage requirements apply. Hold existing eligibility when
+evidence is insufficient, the primary center workload conflicts, or NHL IDs
+are ambiguous. New forwards without evidence use PuckPedia's primary position.
 
 The same run reconciles each player's current `ownerId`. PlayerDay and draft
 records retain their historical team IDs, but those teams are resolved through
@@ -1563,10 +1582,16 @@ the NHL fetch; combine it with `--aggregate` for frequent lineup refreshes.
 
 `--daily-pipeline` includes NHL sync and only accepts today's Toronto date. It
 then updates `Player.ownerId` and the current team through Team → Franchise →
-Owner, refreshes Yahoo eligibility, and runs the existing lineup optimizer using
-season roster slots and player season ratings. The resulting `Player.lineupPos`
+Owner. The nightly ratings run refreshes displayed GSHL forward positions for owned and unowned players.
+The optimizer uses Yahoo eligibility, season roster slots and player season
+ratings. Bio sync uses Yahoo eligibility or the latest season PlayerDay capture
+for the optimizer. Missed starts and bad starts use the original dated Yahoo
+eligibility and slot, independent of the displayed GSHL positions.
+The resulting `Player.lineupPos`
 is separate from the Yahoo `dailyPos` used for scoring. Unrostered players have
-their current ownership, team, and lineup position cleared.
+their current ownership, team, and lineup position cleared. Current-roster
+maintenance leaves stored GSHL forward eligibility intact.
+Yahoo eligibility and daily slots remain on player-day records.
 
 The dry run lists roster changes and proposed buyouts before any writes. Playing
 contracts belonging to current season owners whose players are absent from the
@@ -1872,11 +1897,19 @@ $env:NODE_OPTIONS = '--use-system-ca'
 node --import tsx scripts/src/commands/ratings/nightly-ratings.ts --state "$env:LOCALAPPDATA/GSHL-nightly/state"
 ```
 
-Preview checks the 32 club schedules, keeper preflight and current published
+Preview checks the 32 club schedules, forward positions, keeper preflight and current published
 hockey cutoff. Add `--apply` for the nightly job. Schedule at 05:00 Toronto
 after the native stats import. Ignore overlapping runs and retry failures
 four times at 45-minute intervals. Check `status.log` in the state directory.
 The job stops at July 2027 pending the next preseason calibration.
+
+The daily position stage uses completed regular-season games through yesterday
+in Toronto. It runs independently of whether the ratings need a rebuild.
+Use `--positions-only` to preview this stage alone. With `--apply`, the job
+saves the change list under `forward-roles` in the private state directory,
+patches only `players.nhlPos` for active forwards with unique NHL identities
+and supported roles, then checks for remaining changes. Yahoo lineup slots,
+daily eligibility, missed starts and bad starts are unaffected.
 
 Keeper changes require matching team games, backup under the operator home
 directory in GSHL-backups/nightly-keepers, source recheck and batch verification.

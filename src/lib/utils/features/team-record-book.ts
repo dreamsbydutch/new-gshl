@@ -364,7 +364,7 @@ export function getPlayerPositions(
   fallbackPositions: string[],
 ): string {
   const positions =
-    fallbackPositions.length > 0 ? fallbackPositions : player?.nhlPos;
+    player?.nhlPos?.length ? player.nhlPos : fallbackPositions;
   return formatPlayerPositionList(
     Array.isArray(positions) ? positions : String(positions ?? ""),
   );

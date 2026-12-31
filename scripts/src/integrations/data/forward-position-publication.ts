@@ -1,0 +1,111 @@
+﻿import { ConvexHttpClient } from "convex/browser";
+import { makeFunctionReference } from "convex/server";
+import { join } from "node:path";
+import { writeFile } from "node:fs/promises";
+import { capturedCli } from "./production-operator-cli";
+import {
+  planForwardUpdates,
+  type ForwardProfile,
+} from "../../domains/maintenance/forward-updates";
+import { collectScheduledForwardRoles } from "../nhl/forward-roles";
+import { HockeyDataCache, type OfficialGame } from "../nhl/game-value-source";
+
+export async function refreshForwardPositions(
+  state: string,
+  season: number,
+  games: readonly OfficialGame[],
+  apply: boolean,
+  log: (message: string) => void,
+) {
+  const root = join(state, "forward-roles");
+  const report = await collectScheduledForwardRoles(
+    season,
+    root,
+    games,
+    new HockeyDataCache(join(root, "games")),
+  );
+  if (!report.games || !report.previews || !report.players.length)
+    throw Error("Missing NHL forward sources");
+  const target = "polished-tern-709";
+  const serverSecret = (
+    await capturedCli([
+      "env",
+      "get",
+      "CONVEX_SERVER_SECRET",
+      "--deployment",
+      target,
+    ])
+  ).trim();
+  if (!serverSecret || /[\r\n]/.test(serverSecret))
+    throw Error("Production credential unavailable");
+  const client = new ConvexHttpClient("https://" + target + ".convex.cloud", {
+    logger: false,
+  });
+  const list = makeFunctionReference<
+    "query",
+    { serverSecret: string; table: string; fields: string[] },
+    ForwardProfile[]
+  >("data:list");
+  const patch = makeFunctionReference<
+    "mutation",
+    {
+      serverSecret: string;
+      table: string;
+      rows: { id: string; data: { nhlPos: string[] } }[];
+    },
+    { updated: number }
+  >("maintenanceScope:patchRowsById");
+  const read = async () =>
+    planForwardUpdates(
+      await client.query(list, {
+        serverSecret,
+        table: "players",
+        fields: ["nhlApiId", "isActive", "posGroup", "nhlPos"],
+      }),
+      report.players,
+    );
+  const plan = await read();
+  log(
+    "positions: " +
+      report.previews +
+      "/" +
+      report.games +
+      " previews, " +
+      report.players.length +
+      " forwards, " +
+      plan.held +
+      " held, " +
+      plan.unmatched +
+      " unmatched, " +
+      plan.ambiguous +
+      " ambiguous, " +
+      plan.updates.length +
+      " pending",
+  );
+  if (!apply || !plan.updates.length) return;
+  await writeFile(
+    join(root, "changes-" + Date.now() + ".json"),
+    JSON.stringify({
+      season,
+      through: games.at(-1)?.gameDate,
+      updates: plan.updates,
+    }),
+    { flag: "wx" },
+  );
+  if (JSON.stringify((await read()).updates) !== JSON.stringify(plan.updates))
+    throw Error("Position plan changed");
+  for (let i = 0; i < plan.updates.length; i += 25) {
+    const rows = plan.updates
+      .slice(i, i + 25)
+      .map(({ id, data }) => ({ id, data }));
+    const result = await client.mutation(patch, {
+      serverSecret,
+      table: "players",
+      rows,
+    });
+    if (result.updated !== rows.length) throw Error("Position batch mismatch");
+  }
+  if ((await read()).updates.length)
+    throw Error("Position verification failed");
+  log("positions verified: " + plan.updates.length + " updated");
+}

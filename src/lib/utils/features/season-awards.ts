@@ -295,7 +295,7 @@ export function buildAllStarTeamCards(
           playerId,
           playerName: player?.fullName ?? `Player ${playerId}`,
           positions: formatPlayerPositionList(
-            playerTotal?.nhlPos ?? player?.nhlPos,
+            player?.nhlPos?.length ? player.nhlPos : playerTotal?.nhlPos,
           ),
           teamName: joinedTeamNames || null,
           teamLogoUrl: primaryTeam?.logoUrl ?? null,
@@ -378,7 +378,9 @@ export function buildPlayerAwardSections(
         return {
           playerId,
           playerName: player?.fullName ?? `Player ${playerId}`,
-          positions: formatPlayerPositionList(total?.nhlPos ?? player?.nhlPos),
+          positions: formatPlayerPositionList(
+            player?.nhlPos?.length ? player.nhlPos : total?.nhlPos,
+          ),
           teamName: team?.name ?? null,
           teamLogoUrl: team?.logoUrl ?? null,
           nominees,
