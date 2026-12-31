@@ -92,9 +92,9 @@ export function forwardGames(feed: GameFeed, preview: string) {
   });
 }
 
-// Center takes regular draws: three a game on average, or four in half of games.
+// Center takes regular draws: four a game on average, or four in half of games.
 export function takesDraws(draws: number, drawGames: number, games: number) {
-  return games > 0 && (draws >= games * 3 || drawGames * 2 >= games);
+  return games > 0 && (draws >= games * 4 || drawGames * 2 >= games);
 }
 
 export type RoleEvidence = ReturnType<typeof assessRoles>;
@@ -118,7 +118,7 @@ export function assessRoles(history: readonly RoleGame[]) {
   }
   // When lineup labels disagree, require a regular workload across all appearances.
   const sustainedDraws =
-    draws >= games.length * 3 ||
+    draws >= games.length * 4 ||
     (allDrawGames >= 12 && allDrawGames * 2 >= games.length);
   const observed = counts.C + counts.LW + counts.RW;
   const evidence = {

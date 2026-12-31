@@ -624,7 +624,7 @@ NHL projected lines supply wing side and center assignments for unique names
 on the game roster. These are estimates, not tracked shifts. Require at least
 20 matches and 70% coverage. A second role needs five matches and 15% of
 matched games. Projected centers also need regular five-on-five draws, won or
-lost: an average of three per projected center game, or four in at least half
+lost: an average of four per projected center game, or four in at least half
 of them. Independently, forwards qualify for center with the same workload
 across all appearances, regardless of projected position. The four-draw route
 then also needs 12 such games. The same coverage requirements apply.

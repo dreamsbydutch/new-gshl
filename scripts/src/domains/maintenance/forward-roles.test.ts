@@ -51,8 +51,8 @@ test("regular draws earn center independently of the projected wing", () => {
   assert.deepEqual(assessRoles(sample(19, 0, 0, 19)).positions, []);
   const steady = (draws: number) =>
     assessRoles(sample(40, 0, 0).map((g) => ({ ...g, draws }))).positions;
-  assert.deepEqual(steady(3), ["C", "LW"]);
-  assert.deepEqual(steady(2), ["LW"]);
+  assert.deepEqual(steady(4), ["C", "LW"]);
+  assert.deepEqual(steady(3), ["LW"]);
 });
 test("only unique recent games count, including unmatched appearances in coverage", () => {
   const rows = sample(60, 20, 0);
