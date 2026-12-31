@@ -6,9 +6,78 @@ import {
   projectedCountry,
   rosterExperience,
   rosterCountry,
+  toggleRosterLevel,
   type Candidate,
 } from "./international-rosters";
 import { NHL_GOALS_PER_WIN } from "../domain/nhl-war-units";
+
+void test("overview levels can be selected individually, combined and cleared", () => {
+  const c = toggleRosterLevel([], "C");
+  assert.deepEqual(c, ["C"]);
+  const both = toggleRosterLevel(c, "D");
+  assert.deepEqual(both, ["C", "D"]);
+  assert.deepEqual(toggleRosterLevel(both, "C"), ["D"]);
+  assert.deepEqual(toggleRosterLevel(c, "C"), []);
+  assert.deepEqual(toggleRosterLevel(["B", "C", "D"], "A"), []);
+});
+
+void test("C and D use the next positional groups and stay out of lineups and player assignments", () => {
+  const nations = ["Canada", "USA", "Sweden", "Finland", "Russia"];
+  const all = [...nations, "Germany", "Czechia"];
+  const pools = new Map(
+    all.map(
+      (country) =>
+        [
+          country,
+          [...pool("F", 53), ...pool("D", 29), ...pool("G", 13)].map((p) => ({
+            ...p,
+            id: country + p.id,
+          })),
+        ] as const,
+    ),
+  );
+  const { teams, players, overview } = internationalProjections(pools);
+  for (const tier of ["C", "D"]) {
+    const rows = overview.filter((row) => row.name === tier);
+    assert.deepEqual(
+      rows.map((row) => row.country),
+      nations,
+    );
+    for (const row of rows) {
+      assert.equal(row.count, 23);
+      assert.equal(row.hasLineup, false);
+      const i = tier === "C" ? 2 : 3;
+      assert.equal(row.forward, 13 * (100 - 13 * i - 6));
+      assert.equal(row.defence, 7 * (100 - 7 * i - 3));
+      assert.equal(row.goalie, 3 * (100 - 3 * i - 1));
+    }
+  }
+  for (const rosters of teams.values())
+    assert.deepEqual(
+      rosters.map((r) => r.name),
+      ["A", "B"],
+    );
+  assert.ok(
+    players.every((p) => !p.national || ["A", "B"].includes(p.national)),
+  );
+});
+
+void test("the 10-player threshold applies independently to each depth team", () => {
+  for (const [count, expected] of [
+    [35, []],
+    [36, [10]],
+    [48, [13]],
+    [49, [13, 10]],
+  ] as const) {
+    const { overview } = internationalProjections(
+      new Map([["Finland", pool("F", count)]]),
+    );
+    assert.deepEqual(
+      overview.filter((r) => !r.hasLineup).map((r) => r.count),
+      expected,
+    );
+  }
+});
 
 function nationalPool(country: string) {
   return [...pool("F", 27), ...pool("D", 15), ...pool("G", 7)].map((p) => ({

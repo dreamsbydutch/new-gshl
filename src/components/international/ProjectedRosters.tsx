@@ -75,6 +75,28 @@ function RosterOverview({
 }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white">
+      <fieldset className="flex flex-wrap items-center gap-1 p-3">
+        <legend className="sr-only">Filter by roster level</legend>
+        <span
+          aria-hidden="true"
+          className="mr-2 text-sm font-semibold text-slate-700"
+        >
+          Roster level
+        </span>
+        {["All", ...m.rosterLevels].map((level) => (
+          <button
+            key={level}
+            type="button"
+            aria-pressed={
+              level === "All" ? !m.levels.length : m.levels.includes(level)
+            }
+            onClick={() => m.toggleLevel(level === "All" ? undefined : level)}
+            className="min-h-10 min-w-10 rounded-lg bg-slate-100 px-3 text-sm font-semibold text-slate-700 aria-pressed:bg-sky-900 aria-pressed:text-white"
+          >
+            {level}
+          </button>
+        ))}
+      </fieldset>
       <div className="overflow-x-auto rounded-xl">
         <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm [&_td]:px-3 [&_td]:py-2">
           <caption className="sr-only">
@@ -122,12 +144,18 @@ function RosterOverview({
                 }
               >
                 <th scope="row" className="sticky left-0 bg-inherit text-left">
-                  <button
-                    className="px-3 py-3 font-semibold text-sky-900 hover:underline"
-                    onClick={() => m.openTeam(row.country)}
-                  >
-                    {row.country} {row.name}
-                  </button>
+                  {row.hasLineup ? (
+                    <button
+                      className="px-3 py-3 font-semibold text-sky-900 hover:underline"
+                      onClick={() => m.openTeam(row.country)}
+                    >
+                      {row.country} {row.name}
+                    </button>
+                  ) : (
+                    <span className="block px-3 py-3 font-semibold text-slate-700">
+                      {row.country} {row.name}
+                    </span>
+                  )}
                 </th>
                 {columns.map(([key]) => (
                   <td
@@ -147,13 +175,25 @@ function RosterOverview({
                 ))}
               </tr>
             ))}
+            {!m.overview.length && (
+              <tr>
+                <td
+                  colSpan={columns.length + 1}
+                  className="text-center text-slate-500"
+                >
+                  No teams qualify at the selected levels.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
       <p className="p-3 text-xs text-slate-600">
         Totals include extra skaters and all three goalies. Open spots
         contribute no WAR. Veterans have played at least one Best-on-Best
-        tournament. Select a team to see its lineup.
+        tournament. Select an A or B team to see its lineup. Canada, USA,
+        Sweden, Finland and Russia also show C and D teams here when they have
+        at least 10 players each.
       </p>
     </div>
   );

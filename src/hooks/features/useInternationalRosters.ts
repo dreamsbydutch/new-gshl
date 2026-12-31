@@ -5,6 +5,8 @@ import {
   internationalProjections,
   projectedCountry,
   rosterExperience,
+  rosterLevels,
+  toggleRosterLevel,
   type Candidate,
 } from "../../lib/utils/features/international-rosters";
 
@@ -23,6 +25,7 @@ export function useInternationalRosters() {
     | "count"
   >("total");
   const [ascending, setAscending] = useState(false);
+  const [levels, setLevels] = useState<string[]>([]);
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(50);
@@ -69,12 +72,20 @@ export function useInternationalRosters() {
       setAscending(key === sort && !ascending);
       setSort(key);
     },
-    overview: [...overview].sort(
-      (a, b) =>
-        (ascending ? 1 : -1) * (a[sort] - b[sort]) ||
-        b.total - a.total ||
-        a.country.localeCompare(b.country),
-    ),
+    rosterLevels,
+    levels,
+    toggleLevel: (level?: string) =>
+      setLevels((previous) =>
+        level ? toggleRosterLevel(previous, level) : [],
+      ),
+    overview: overview
+      .filter((row) => !levels.length || levels.includes(row.name))
+      .sort(
+        (a, b) =>
+          (ascending ? 1 : -1) * (a[sort] - b[sort]) ||
+          b.total - a.total ||
+          a.country.localeCompare(b.country),
+      ),
     openTeam: (name: string) => {
       select(name);
       setView("Lineups");

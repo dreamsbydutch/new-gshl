@@ -253,23 +253,34 @@ function extraSkater(player?: Candidate) {
   return { ...player, slot };
 }
 
-export function projectRosters(pool: readonly Candidate[]) {
+export const rosterLevels = ["A", "B", "C", "D"] as const;
+const depthCountries = new Set([
+  "Canada",
+  "USA",
+  "Sweden",
+  "Finland",
+  "Russia",
+]);
+
+export function toggleRosterLevel(selected: readonly string[], level: string) {
+  if (!selected.includes(level)) {
+    const next = [...selected, level];
+    return next.length === rosterLevels.length ? [] : next;
+  }
+  return selected.filter((value) => value !== level);
+}
+
+function selectRosters(pool: readonly Candidate[], includeDepth: boolean) {
   const sorted = selectionOrder(pool);
   // Lock in each roster before considering centre eligibility or wing fit.
   const take = (pos: string, size: number, tier: number) =>
     sorted
       .filter((p) => p.position === pos)
       .slice(size * tier, size * (tier + 1));
-  return ["A", "B"].map((name, tier) => {
+  return rosterLevels.slice(0, includeDepth ? 4 : 2).map((name, tier) => {
     const f = take("F", 13, tier),
       d = take("D", 7, tier),
       g = take("G", 3, tier);
-    // Keep the four preferred centres in the lineup even if one ranks 13th.
-    const middle = centreOrder(f).slice(0, 4);
-    const extraForward =
-      f.length === 13
-        ? [...f].reverse().find((p) => !middle.includes(p))
-        : undefined;
     const members = [...f, ...d, ...g];
     // Ratings are stored in goals. Convert only after summing, at display time.
     const sum = (players: Candidate[]) =>
@@ -277,6 +288,9 @@ export function projectRosters(pool: readonly Candidate[]) {
     const total = sum(members);
     return {
       name,
+      f,
+      d,
+      g,
       members,
       count: members.length,
       totals: {
@@ -287,13 +301,34 @@ export function projectRosters(pool: readonly Candidate[]) {
         average: members.length ? total / members.length : 0,
         veterans: members.filter((p) => p.experience?.best).length,
       },
-      forwards: forwardLines(f.filter((p) => p !== extraForward)),
-      defence: assign(d.slice(0, 6), ["LD", "RD"], 3),
-      extraForward: extraSkater(extraForward),
-      extraDefender: extraSkater(d[6]),
-      goalies: g,
     };
   });
+}
+
+function lineup({
+  f,
+  d,
+  g,
+  ...roster
+}: ReturnType<typeof selectRosters>[number]) {
+  // Keep the four preferred centres in the lineup even if one ranks 13th.
+  const middle = centreOrder(f).slice(0, 4);
+  const extraForward =
+    f.length === 13
+      ? [...f].reverse().find((p) => !middle.includes(p))
+      : undefined;
+  return {
+    ...roster,
+    forwards: forwardLines(f.filter((p) => p !== extraForward)),
+    defence: assign(d.slice(0, 6), ["LD", "RD"], 3),
+    extraForward: extraSkater(extraForward),
+    extraDefender: extraSkater(d[6]),
+    goalies: g,
+  };
+}
+
+export function projectRosters(pool: readonly Candidate[]) {
+  return selectRosters(pool, false).map(lineup);
 }
 
 // Explicit eligibility keeps unknown country codes and non-European teams out.
@@ -374,14 +409,29 @@ export function internationalProjections(
   pools: ReadonlyMap<string, Candidate[]>,
 ) {
   const teams = new Map<string, ReturnType<typeof projectRosters>>();
+  const overview = [];
+  function register(country: string, pool: Candidate[]) {
+    const tiers = selectRosters(pool, depthCountries.has(country));
+    const rosters = tiers.slice(0, 2).map(lineup);
+    teams.set(country, rosters);
+    return {
+      rosters,
+      rows: tiers.flatMap(({ name, count, totals }, index) => {
+        const hasLineup = index < 2;
+        return count >= (hasLineup ? 1 : 10)
+          ? [{ country, name, count, hasLineup, ...totals }]
+          : [];
+      }),
+    };
+  }
   const national = new Map<string, string>();
   const combined = new Map<string, { team: string; tier: string }>();
   const european: Candidate[] = [],
     northAmerican: Candidate[] = [];
   for (const [country, pool] of pools) {
     if (!pool.length) continue;
-    const rosters = projectRosters(pool);
-    teams.set(country, rosters);
+    const { rosters, rows } = register(country, pool);
+    overview.push(...rows);
     for (const roster of rosters) {
       for (const player of roster.members) national.set(player.id, roster.name);
     }
@@ -394,23 +444,13 @@ export function internationalProjections(
     ["North America", northAmerican],
   ] as const) {
     if (!pool.length) continue;
-    const rosters = projectRosters(pool);
-    teams.set(name, rosters);
+    const { rosters, rows } = register(name, pool);
+    overview.push(...rows);
     for (const roster of rosters) {
       for (const player of roster.members)
         combined.set(player.id, { team: name, tier: roster.name });
     }
   }
-  const overview = Array.from(teams, ([country, rosters]) =>
-    rosters
-      .filter((r) => r.count)
-      .map((r) => ({
-        country,
-        name: r.name,
-        count: r.count,
-        ...r.totals,
-      })),
-  ).flat();
   const players = Array.from(pools, ([country, pool]) =>
     pool.map((player) => ({
       player,
