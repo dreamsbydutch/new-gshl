@@ -1,3 +1,4 @@
+import {rankedAwardKeys, rankedTeamPodiums} from "../src/lib/utils/domain/award-rankings";
 import { checkMatchupPreview } from "./lib/matchupRating";
 import {
   requireRatingVersions,
@@ -1064,6 +1065,43 @@ export const publishTeamBatch = mutationGeneric({
 });
 
 const draftScope = { serverSecret: v.string(), seasonId: v.id("seasons") };
+/** One season per call. Never send stat rows or draft snapshots to the operator. */
+export const previewRankedAwards = query({
+  args: draftScope,
+  handler: async (ctx, args) => {
+    requireServerSecret(args.serverSecret, "Unauthorized rating maintenance");
+    const [teams, rows] = await Promise.all([
+      ctx.db
+        .query("teams")
+        .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
+        .collect(),
+      ctx.db
+        .query("teamSeasonStatLines")
+        .withIndex("by_seasonId_seasonType_gshlTeamId", (q) =>
+          q.eq("seasonId", args.seasonId).eq("seasonType", "RS"),
+        )
+        .collect(),
+    ]);
+    const owners = new Map<string, string>(
+      await Promise.all(
+        teams.map(async (t) => {
+          const franchise = await ctx.db.get(t.franchiseId);
+          return [t._id, franchise?.ownerId ?? ""] as const;
+        }),
+      ),
+    );
+    const podiums = rankedTeamPodiums(rows, owners);
+    return rankedAwardKeys.map((award) => {
+      const podium = podiums[award];
+      return {
+        award,
+        ownerId: podium ? owners.get(podium.winnerId)! : null,
+        nomineeIds: podium ? podium.nomineeIds.map((id) => owners.get(id)!) : [],
+      };
+    });
+  },
+});
+
 export const readTeamDraftInputs = query({
   args: { ...draftScope, cutoff: v.optional(v.number()) },
   handler: async (ctx, args) => {

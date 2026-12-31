@@ -1,3 +1,5 @@
+import {playerCandidates, playerRaces, finalistCount} from "../src/lib/utils/domain/award-rankings";
+import type {AwardTotal, AwardPlayer} from "../src/lib/types/awards-ui";
 import { matchupRatings } from "../src/lib/utils/domain/matchup-rating";
 import { nextProjectedDraft } from "../src/lib/utils/domain/trade-draft-window";
 import {
@@ -1810,6 +1812,132 @@ export const playerIdByNhlApiId = query({
       .withIndex("by_nhlApiId", (q) => q.eq("nhlApiId", nhlApiId))
       .take(2);
     return matches.length === 1 ? matches[0]!._id : null;
+  },
+});
+
+/** Shared by the live awards tab and team detail. Only hydrate finalists. */
+export const awardPlayers = query({
+  args: {
+    seasonId: v.id("seasons"),
+    recordedIds: v.optional(v.array(v.id("players"))),
+  },
+  handler: async (ctx, { seasonId, recordedIds }) => {
+    const identities = new Map<string, AwardPlayer | null>();
+    const load = async (ids: string[]) => {
+      await Promise.all(
+        [...new Set(ids)]
+          .filter((id) => !identities.has(id))
+          .map(async (id) => {
+            const p = await ctx.db.get(id as Id<"players">);
+            identities.set(
+              id,
+              p
+                ? ({
+                    id: p._id,
+                    fullName: p.fullName,
+                    nhlPos: p.nhlPos ?? [],
+                    gshlTeamId: p.gshlTeamId,
+                  } as AwardPlayer)
+                : null,
+            );
+          }),
+      );
+    };
+    const compact = (r: AwardTotal): AwardTotal => {
+      const {
+        playerId,
+        seasonType,
+        GP,
+        Rating,
+        G,
+        P,
+        nhlPos,
+        posGroup,
+        gshlTeamIds,
+      } = r;
+      return {
+        playerId,
+        seasonId,
+        seasonType,
+        GP,
+        Rating,
+        G,
+        P,
+        nhlPos,
+        posGroup,
+        gshlTeamIds,
+      };
+    };
+    let totals: AwardTotal[];
+    if (recordedIds) {
+      if (recordedIds.length > 128)
+        throw new ConvexError("Too many award recipients");
+      const ids = [...new Set(recordedIds)];
+      const [results] = await Promise.all([
+        Promise.all(
+          ids.flatMap((playerId) =>
+            ["RS", "PO"].map((seasonType) =>
+              ctx.db
+                .query("playerTotalStatLines")
+                .withIndex("by_seasonId_seasonType_playerId", (q) =>
+                  q
+                    .eq("seasonId", seasonId)
+                    .eq("seasonType", seasonType)
+                    .eq("playerId", playerId),
+                )
+                .first(),
+            ),
+          ),
+        ),
+        load(ids),
+      ]);
+      totals = results.flatMap((r) =>
+        r ? [compact(publicRow(r) as unknown as AwardTotal)] : [],
+      );
+    } else {
+      const source = await rows(ctx, "playerTotalStatLines", {
+        where: { seasonId },
+        maxRows: MAX_STAT_ROWS,
+      });
+      const seasonFor = ratingSeason(ctx.db);
+      const all = await Promise.all(
+        source
+          .filter((r) => Number(r.GP) > 0)
+          .map(async (r) =>
+            compact(
+              projectGshlPerformanceRating(
+                r,
+                "playerTotalStatLines",
+                hasPeriodGrade(r, "playerTotalStatLines")
+                  ? undefined
+                  : await seasonFor(r),
+              ) as unknown as AwardTotal,
+            ),
+          ),
+      );
+      const races = playerRaces.map((key) =>
+        playerCandidates(key, all, seasonId),
+      );
+      // Retain the next eligible finisher if an old player record disappeared.
+      for (;;) {
+        const finalists = races.flatMap((race) =>
+          race
+            .filter(({ row }) => identities.get(row.playerId) !== null)
+            .slice(0, finalistCount)
+            .map(({ row }) => row),
+        );
+        const needed = finalists.filter((r) => !identities.has(r.playerId));
+        if (!needed.length) {
+          totals = [...new Set(finalists)];
+          break;
+        }
+        await load(needed.map((r) => r.playerId));
+      }
+    }
+    return {
+      players: [...identities.values()].filter((p) => p !== null),
+      totals,
+    };
   },
 });
 

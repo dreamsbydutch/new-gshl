@@ -59,6 +59,23 @@ export interface PlayerAwardSection {
   winners: PlayerAwardWinner[];
 }
 
+export type AwardPlayer = Pick<
+  Player,
+  "id" | "fullName" | "nhlPos" | "gshlTeamId"
+>;
+export type AwardTotal = Pick<
+  PlayerTotalStatLine,
+  | "seasonId"
+  | "seasonType"
+  | "playerId"
+  | "GP"
+  | "Rating"
+  | "G"
+  | "P"
+  | "nhlPos"
+  | "posGroup"
+  | "gshlTeamIds"
+>;
 export interface SeasonAwardsProps {
   teamStats: TeamSeasonStatLine[];
   playerAwards: PlayerAward[];
