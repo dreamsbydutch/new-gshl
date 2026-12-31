@@ -3259,11 +3259,9 @@ export const completeWeeklyRefresh = mutation({
     }
     if (!week.weeklyRefreshCompletedAt) {
       await ctx.db.patch(week._id, { weeklyRefreshCompletedAt: Date.now() });
-      await ctx.scheduler.runAfter(
-        0,
-        internal.frontend.publishOwnerRankings,
-        {},
-      );
+      await ctx.scheduler.runAfter(0, internal.frontend.publishOwnerRankings, {
+        weeklySeasonId: season._id,
+      });
       await ctx.scheduler.runAfter(0, internal.frontend.publishLineup, {
         seasonId: season._id,
         preview: false,

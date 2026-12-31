@@ -175,11 +175,13 @@ function RawStatsTable({
           {rows.map((row) => (
             <tr
               data-stat-group={
-                row.label.startsWith("Head-to-head")
-                  ? "record"
-                  : /^(Playoff|Final|GSHL Cups)/.test(row.label)
-                    ? "playoffs"
-                    : "awards"
+                row.label.endsWith("rating")
+                  ? "rating"
+                  : row.label.startsWith("Head-to-head")
+                    ? "record"
+                    : /^(Playoff|Final|GSHL Cups)/.test(row.label)
+                      ? "playoffs"
+                      : "awards"
               }
               key={row.label}
               className="hover:bg-slate-50/70"
@@ -572,7 +574,8 @@ function SeasonExplorer({
 }
 
 export function ConferenceContest() {
-  const { overall, seasons, isLoading, error } = useConferenceContestData();
+  const { overall, ratings, seasons, isLoading, error } =
+    useConferenceContestData();
   const { selectedSeason: globalSeason, isLoading: seasonLoading } =
     useSeasonState();
   const selectedSeason = seasons.find(
@@ -652,6 +655,20 @@ export function ConferenceContest() {
     <div className="mx-auto max-w-5xl space-y-5 pb-8">
       <ConferenceHeader left={left} right={right} />
 
+      {ratings.length > 0 && (
+        <div className="space-y-1">
+          <RawStatsTable
+            title="Conference ratings"
+            left={left}
+            right={right}
+            rows={ratings}
+          />
+          <p className="text-center text-xs text-slate-500">
+            Season weight grows with completed regular-season games. Current
+            ratings give each older season 15% less weight.
+          </p>
+        </div>
+      )}
       <RawStatsTable
         title="All-time"
         left={left}

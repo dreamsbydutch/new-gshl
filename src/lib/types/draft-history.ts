@@ -169,6 +169,11 @@ export interface DraftHistoryData {
   picks: DraftHistoryPick[];
   /** Season totals for this team's selections, included for a draft review. */
   totals?: DraftSeasonTotal[];
+  signings?: (SigningValue & {
+    playerId: string;
+    name: string;
+    rating: number | null;
+  })[];
   signingSummary: TeamSigningValue | null;
 }
 

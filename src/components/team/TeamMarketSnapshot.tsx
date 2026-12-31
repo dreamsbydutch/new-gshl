@@ -171,7 +171,7 @@ export function TeamMarketSnapshot({
             const style = POSITION_STATUS_STYLES[pos.status];
             const isSelected = Boolean(selectedPositions?.includes(pos.slot));
             const interactive = Boolean(onTogglePosition);
-            const title = `${pos.label}: ${style.label} · ${pos.playerCount} rostered (target ${pos.targetStarters})${pos.averageStarterRating != null ? ` · starter avg ${formatNumber(pos.averageStarterRating, 1)}` : ""}${interactive ? " · Click to toggle filter" : ""}`;
+            const title = `${pos.label}: ${style.label} · ${pos.playerCount} rostered, ${pos.ratedStarters} of ${pos.targetStarters} starter slots rated${pos.averageStarterRating != null ? ` · starter avg ${formatNumber(pos.averageStarterRating, 1)}` : ""}${interactive ? " · Click to toggle filter" : ""}`;
 
             const inner = (
               <>
@@ -200,8 +200,15 @@ export function TeamMarketSnapshot({
                       isSelected ? "text-white/75" : style.text,
                     )}
                   >
-                    {pos.playerCount}{" "}
-                    <span className="hidden sm:inline">ply</span>
+                    {pos.ratedStarters}/{pos.targetStarters} rated
+                  </span>
+                  <span
+                    className={cn(
+                      "mt-1 text-[10px] leading-none",
+                      isSelected ? "text-white/75" : "text-slate-500",
+                    )}
+                  >
+                    {pos.playerCount} rostered
                   </span>
                 </div>
                 <div

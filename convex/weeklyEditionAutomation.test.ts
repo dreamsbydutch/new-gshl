@@ -353,7 +353,7 @@ void test("operator handoff enforces authorization, readiness, preview and idemp
     // Edition, owner ladder, lineup totals and transactions run once each.
     assert.equal(f.scheduled.length, 4);
     assert.equal(
-      f.scheduled.filter((job) => Object.keys(job.args).length === 0).length,
+      f.scheduled.filter((job) => job.args.weeklySeasonId === "s").length,
       1,
     );
     assert.ok(

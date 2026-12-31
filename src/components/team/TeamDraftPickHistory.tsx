@@ -516,6 +516,79 @@ export function TeamDraftPickHistory({
               "Calder averages the original pick scores using slot surplus (50%), retained production (30%) and total production (20%)."}
           </p>
         )}
+        {data.signings?.length && data.signingSummary ? (
+          <details className="rounded-lg border border-slate-200 p-3 text-xs">
+            <summary className="cursor-pointer font-semibold">
+              Signing value &middot; {data.signingSummary.graded} of{" "}
+              {data.signingSummary.total} graded
+              {data.signingSummary.score != null && (
+                <>
+                  {" "}
+                  &middot; {data.signingSummary.score > 0 ? "+" : ""}
+                  {formatRating(data.signingSummary.score)} points on average
+                </>
+              )}
+            </summary>
+            <p className="my-2 text-slate-600">
+              Surplus is the regular-season grade minus the historical
+              expectation at the opening salary. Signings do not count toward
+              Calder.
+            </p>
+            <div className="overflow-x-auto">
+              <table className="w-full text-right tabular-nums">
+                <caption className="sr-only">
+                  Performance relative to opening contract salary
+                </caption>
+                <thead>
+                  <tr>
+                    {["Signing", "Salary", "Expected", "Grade", "Surplus"].map(
+                      (label) => (
+                        <th
+                          scope="col"
+                          className="px-2 py-1 first:text-left"
+                          key={label}
+                        >
+                          {label}
+                        </th>
+                      ),
+                    )}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.signings.map((row) => (
+                    <tr
+                      key={row.playerId}
+                      className="border-t border-slate-100"
+                    >
+                      <th
+                        scope="row"
+                        className="px-2 py-2 text-left font-normal"
+                      >
+                        <PlayerProfileTrigger
+                          playerId={row.playerId}
+                          name={row.name}
+                        />
+                      </th>
+                      <td className="px-2">
+                        {row.salary == null
+                          ? "-"
+                          : formatCompactMoney(row.salary)}
+                      </td>
+                      <td className="px-2">
+                        {formatRating(row.expectedRating)}
+                      </td>
+                      <td className="px-2">{formatRating(row.rating)}</td>
+                      <td className="px-2 font-semibold">
+                        {row.value != null && row.value > 0 ? "+" : ""}
+                        {formatRating(row.value)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        ) : null}
         {!report.selections.length && (
           <p className="py-4 text-center text-sm text-muted-foreground">
             No players selected in this draft.

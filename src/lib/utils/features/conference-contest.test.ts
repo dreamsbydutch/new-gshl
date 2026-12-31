@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   aggregateConferenceRatings,
+  conferenceRatingRows,
   mergeConferenceViews,
   buildConferenceContestOverallFromSeasonModels,
   buildConferenceContestSeasonViewModel,
@@ -252,6 +253,7 @@ void test("awards tied games to the home team and weights leadership awards trip
     ],
   });
   assert.ok(result);
+  assert.equal(result.regularSeasonProgress, 0.5);
   assert.equal(result.headToHeadRecordByConferenceId.A?.ties, 0);
   assert.equal(result.headToHeadRecordByConferenceId.B?.losses, 1);
   assert.equal(result.componentsByConferenceId.A?.headToHead, 100);
@@ -301,6 +303,20 @@ void test("applies exact 85% current-form retention and equal all-time weighting
         },
       },
     }) as unknown as ConferenceContestSeasonViewModel;
+  const prior = { ...makeRatingSeason(2025, 20), regularSeasonProgress: 1 };
+  const partial = { ...makeRatingSeason(2026, 80), regularSeasonProgress: 0.5 };
+  const future = { ...makeRatingSeason(2027, 50), regularSeasonProgress: 0 };
+  assert.deepEqual(conferenceRatingRows([future]), []);
+  const blended = aggregateConferenceRatings([future, partial, prior])!;
+  assert.equal(blended.allTimeRating.ratingByConferenceId.A, 40);
+  assert.equal(
+    blended.currentRating.ratingByConferenceId.A,
+    (40 + 20 * 0.85) / (0.5 + 0.85),
+  );
+  assert.deepEqual(conferenceRatingRows([future, partial, prior]), [
+    { label: "Current rating", left: 42.2, right: 57.8 },
+    { label: "All-time rating", left: 40, right: 60 },
+  ]);
   const result = aggregateConferenceRatings([
     makeRatingSeason(2026, 80),
     makeRatingSeason(2025, 20),

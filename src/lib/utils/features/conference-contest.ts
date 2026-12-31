@@ -375,10 +375,18 @@ export const buildConferenceContestSeasonViewModel = (params: {
     (team) => normalizeId(team.seasonId) === seasonId,
   );
   const teamsById = new Map(seasonTeams.map((team) => [String(team.id), team]));
-  const completeMatchups = matchups.filter(
-    (matchup) =>
-      normalizeId(matchup.seasonId) === seasonId && hasFinalScores(matchup),
+  const schedule = matchups.filter((m) => normalizeId(m.seasonId) === seasonId);
+  const regular = schedule.filter(
+    (m) =>
+      m.gameType === MatchupType.CONFERENCE ||
+      m.gameType === MatchupType.NON_CONFERENCE,
   );
+  const completeMatchups = schedule.filter(hasFinalScores);
+  const regularSeasonProgress = regular.length
+    ? regular.filter(hasFinalScores).length / regular.length
+    : completeMatchups.length
+      ? 1
+      : 0;
   const getTeam = (id: IdLike) => {
     const normalized = normalizeId(id);
     return normalized ? teamsById.get(normalized) : undefined;
@@ -502,6 +510,7 @@ export const buildConferenceContestSeasonViewModel = (params: {
     seasonName: season.name,
     seasonYear: season.year,
     isActive: season.isActive,
+    regularSeasonProgress,
     leftConference,
     rightConference,
     championTeamsByConferenceId,
@@ -553,6 +562,60 @@ const combineRecords = (
   return result;
 };
 
+type RatingSummary = Pick<
+  ConferenceContestBrowserSeason,
+  | "leftConference"
+  | "rightConference"
+  | "ratingByConferenceId"
+  | "regularSeasonProgress"
+  | "seasonYear"
+>;
+
+/** Ignore unopened schedules and scale partial regular seasons by games played. */
+function seasonWeights(seasons: readonly RatingSummary[], retention: number) {
+  // Older browser projections lack progress and represent full seasons.
+  const progress = (season: RatingSummary) => season.regularSeasonProgress ?? 1;
+  const order = new Map(
+    [...seasons]
+      .filter((s) => progress(s) > 0)
+      .sort((a, b) => b.seasonYear - a.seasonYear)
+      .map((s, i) => [s.seasonYear, i]),
+  );
+  const raw = seasons.map(
+    (s) => progress(s) * retention ** (order.get(s.seasonYear) ?? 0),
+  );
+  return { raw, total: raw.reduce((sum, w) => sum + w, 0) };
+}
+function weightedRating(
+  seasons: readonly RatingSummary[],
+  left: string,
+  weights: ReturnType<typeof seasonWeights>,
+) {
+  return weights.total
+    ? seasons.reduce(
+        (sum, s, i) =>
+          sum + (s.ratingByConferenceId[left] ?? 50) * weights.raw[i]!,
+        0,
+      ) / weights.total
+    : 50;
+}
+export function conferenceRatingRows(seasons: readonly RatingSummary[]) {
+  const left = seasons[0]?.leftConference.id;
+  if (!left) return [];
+  return [CONFERENCE_RECENCY_RETENTION, 1].flatMap((retention, index) => {
+    const weights = seasonWeights(seasons, retention);
+    if (!weights.total) return [];
+    const rating = Math.round(weightedRating(seasons, left, weights) * 10) / 10;
+    return [
+      {
+        label: index === 0 ? "Current rating" : "All-time rating",
+        left: rating,
+        right: Math.round((100 - rating) * 10) / 10,
+      },
+    ];
+  });
+}
+
 export const aggregateConferenceRatings = (
   seasons: ConferenceContestSeasonViewModel[],
   retention = CONFERENCE_RECENCY_RETENTION,
@@ -571,32 +634,26 @@ export const aggregateConferenceRatings = (
     "awards",
   ];
   const aggregate = (weighted: boolean): ConferenceContestRating => {
-    const weights = seasons.map((_, index) =>
-      weighted ? retention ** index : 1,
-    );
-    const weightTotal = weights.reduce((sum, weight) => sum + weight, 0);
+    const weights = seasonWeights(seasons, weighted ? retention : 1);
+    const weightTotal = weights.total;
     const leftComponents = Object.fromEntries(
       componentKeys.map((key) => [
         key,
-        seasons.reduce(
-          (sum, season, index) =>
-            sum +
-            (season.componentsByConferenceId[leftId]?.[key] ?? 50) *
-              (weights[index] ?? 0),
-          0,
-        ) / weightTotal,
+        !weightTotal
+          ? 50
+          : seasons.reduce(
+              (sum, season, index) =>
+                sum +
+                (season.componentsByConferenceId[leftId]?.[key] ?? 50) *
+                  (weights.raw[index] ?? 0),
+              0,
+            ) / weightTotal,
       ]),
     ) as unknown as ConferenceContestRatingComponents;
     const rightComponents = Object.fromEntries(
       componentKeys.map((key) => [key, 100 - leftComponents[key]]),
     ) as unknown as ConferenceContestRatingComponents;
-    const leftRating =
-      seasons.reduce(
-        (sum, season, index) =>
-          sum +
-          (season.ratingByConferenceId[leftId] ?? 50) * (weights[index] ?? 0),
-        0,
-      ) / weightTotal;
+    const leftRating = weightedRating(seasons, leftId, weights);
     return {
       ratingByConferenceId: {
         [leftId]: leftRating,
@@ -762,6 +819,7 @@ export function projectConferenceContestBrowserView(params: {
         seasonName: season.seasonName,
         seasonYear: season.seasonYear,
         isActive: season.isActive,
+        regularSeasonProgress: season.regularSeasonProgress,
         leftConference: season.leftConference,
         rightConference: season.rightConference,
         ratingByConferenceId: season.ratingByConferenceId,

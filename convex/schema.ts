@@ -1,3 +1,4 @@
+import { ownerCheckpointValidator } from "./lib/validators";
 import { defineSchema, defineTable, type TableDefinition } from "convex/server";
 import { v, type GenericValidator } from "convex/values";
 import { nightlyTeamFields } from "./lib/nightlyNhlStatFields";
@@ -360,57 +361,10 @@ export default defineSchema({
     ),
   }).index("by_season_position", ["seasonId", "position"]),
   // Preserve the existing production owner ladder checkpoints and history.
-  ownerLadderCheckpoints: defineTable(
-    v.object({
-      seasonId: v.id("seasons"),
-      state: v.array(
-        v.object({
-          achievementBonus: v.number(),
-          brophyAwards: v.number(),
-          coachAwards: v.number(),
-          conference: v.object({
-            losses: v.number(),
-            ties: v.number(),
-            wins: v.number(),
-          }),
-          cups: v.number(),
-          elo: v.number(),
-          finalsAppearances: v.number(),
-          gmAwards: v.number(),
-          lastDelta: v.number(),
-          otherAwards: v.number(),
-          overall: v.object({
-            losses: v.number(),
-            ties: v.number(),
-            wins: v.number(),
-          }),
-          ownerId: v.string(),
-          playoffAppearances: v.number(),
-          playoffs: v.object({
-            losses: v.number(),
-            ties: v.number(),
-            wins: v.number(),
-          }),
-          powerWeeksRanked: v.number(),
-          primaryTeam: v.union(
-            v.object({
-              logoUrl: v.union(v.string(), v.null()),
-              name: v.union(v.string(), v.null()),
-            }),
-            v.null(),
-          ),
-          seasonsPlayed: v.number(),
-          seedRating: v.number(),
-          totalAwards: v.number(),
-          weeksAtNumberOne: v.number(),
-          weeksInBottomThree: v.number(),
-          weeksInLastPlace: v.number(),
-          weeksInTopThree: v.number(),
-        }),
-      ),
-      version: v.number(),
-    }),
-  ).index("by_seasonId", ["seasonId"]),
+  ownerLadderCheckpoints: defineTable(ownerCheckpointValidator).index(
+    "by_seasonId",
+    ["seasonId"],
+  ),
   ownerLadderControl: defineTable(
     v.object({
       dirtyYear: v.optional(v.number()),

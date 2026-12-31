@@ -1,3 +1,4 @@
+import { meanNullable } from "../core/data";
 import { surplusValue } from "../domain/performance-value";
 import type {
   DraftResultInput,
@@ -109,20 +110,17 @@ export function buildSigningValues(input: {
     }
     groups.set(pick.teamId, group);
   }
-  const teams: TeamSigningValue[] = [...groups].map(([teamId, group]) => ({
-    teamId,
-    score: group.values.length
-      ? Math.round(
-          (group.values.reduce((sum, value) => sum + value, 0) /
-            group.values.length) *
-            10,
-        ) / 10
-      : null,
-    rank: null,
-    rankedTeams: 0,
-    graded: group.values.length,
-    total: group.total,
-  }));
+  const teams: TeamSigningValue[] = [...groups].map(([teamId, group]) => {
+    const average = meanNullable(group.values);
+    return {
+      teamId,
+      score: average === null ? null : Math.round(average * 10) / 10,
+      rank: null,
+      rankedTeams: 0,
+      graded: group.values.length,
+      total: group.total,
+    };
+  });
   const ranked = teams.filter((team) => team.score !== null);
   for (const team of teams) {
     team.rankedTeams = ranked.length;

@@ -744,3 +744,34 @@ void test("projected WAR pages omit unrelated player data", async () => {
   assert.equal(result.page[0]?.id, "player");
   assert.ok(JSON.stringify(result.page).length < 200);
 });
+
+void test("owner signing review compares opening pay with projected RS grades without rival or playoff reads", async () => {
+  const f = draftSeason();
+  f.get("p0")!.isSigning = true;
+  Object.assign(f.get("total-a")!, {
+    ratingVersion: "gshl-performance-rating-100-v1",
+    Rating: 80,
+  });
+  f.put("contracts", "renewal", {
+    ownerId: "o1",
+    playerId: "a",
+    signingDate: day(5),
+    startDate: day(6),
+    expiryDate: day(400),
+    contractSalary: 5_000_000,
+  });
+  const { ctx, reads } = counted(f);
+  const result = await history(f, true, ctx);
+  assert.equal(result.picks.length, 1);
+  assert.equal(result.signings?.length, 1);
+  const row = result.signings[0]!;
+  assert.equal(row.salary, 1_000_000);
+  assert.equal(row.rating, 80);
+  assert.equal(row.value, 80 - row.expectedRating!);
+  assert.equal(result.signingSummary?.graded, 1);
+  assert.equal(result.signingSummary?.rank, null);
+  assert.equal(reads.playerTotalStatLines, 2);
+  assert.equal(reads.playerSplitStatLines, 1);
+  assert.equal(reads["get:c"], undefined);
+  assert.equal((await history(f, false)).signings, undefined);
+});

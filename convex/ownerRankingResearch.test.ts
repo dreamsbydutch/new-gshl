@@ -23,18 +23,24 @@ import type {
   OwnerRankingsBrowserViewModel,
 } from "../src/lib/types";
 
-async function publish(f: ReturnType<typeof fixture>, preview = false) {
+async function publish(
+  f: ReturnType<typeof fixture>,
+  preview = false,
+  weeklySeasonId?: string,
+  reads: string[] = [],
+) {
   const call = (
     ref: FunctionReference<"query" | "mutation">,
     args: Record<string, unknown>,
   ) => {
     const name = getFunctionName(ref).split(":")[1] as keyof typeof frontend;
+    if (name === "ownerRankingSeason") reads.push(String(args.seasonId));
     return invokeMutation(frontend[name], f.ctx, args);
   };
   return invokeMutation(
     publishOwnerRankings,
     { runQuery: call, runMutation: call } as unknown as typeof f.ctx,
-    { preview },
+    { preview, weeklySeasonId },
   );
 }
 
@@ -352,4 +358,54 @@ void test("owner snapshots expose the published ladder score unchanged", async (
   assert.deepEqual(view.rankings, [
     { owner: { id: "owner-1" }, gmLadderRating: 1490 },
   ]);
+});
+
+void test("weekly Elo checkpoint matches a full replay and historical corrections refresh it", async () => {
+  const f = fixture();
+  f.get("season")!.isActive = true;
+  f.put("seasons", "old", { year: 2026, name: "2025-26", isActive: false });
+  for (const i of [1, 2]) {
+    f.put("teams", "prior-" + i, {
+      seasonId: "old",
+      confId: "conference",
+      franchiseId: "franchise-" + i,
+    });
+    f.put("teamWeekStatLines", "prior-stat-" + i, {
+      seasonId: "old",
+      weekId: "prior-week",
+      gshlTeamId: "prior-" + i,
+      powerRk: i,
+    });
+  }
+  f.put("weeks", "prior-week", { seasonId: "old", weekNum: 1 });
+  f.put("matchups", "prior-final", {
+    seasonId: "old",
+    weekId: "prior-week",
+    gameType: "F",
+    homeTeamId: "prior-1",
+    awayTeamId: "prior-2",
+    homeScore: 8,
+    awayScore: 2,
+    isComplete: true,
+  });
+  await publish(f);
+  assert.equal(f.rows("ownerLadderCheckpoints").length, 1);
+  const saved = structuredClone(f.rows("ownerLadderCheckpoints"));
+  f.get("recap")!.homeScore = 9;
+  const reads: string[] = [];
+  const resumed = await publish(f, false, "season", reads);
+  assert.deepEqual(reads, ["season"]);
+  assert.deepEqual(resumed, await publish(f, true));
+  assert.deepEqual(f.rows("ownerLadderCheckpoints"), saved);
+  f.get("prior-final")!.awayScore = 10;
+  const corrected = await publish(f);
+  assert.notDeepEqual(corrected, resumed);
+  assert.deepEqual(await publish(f, false, "season"), corrected);
+  f.get("prior-1")!.franchiseId = "franchise-3";
+  const fallback: string[] = [];
+  assert.deepEqual(
+    await publish(f, false, "season", fallback),
+    await publish(f, true),
+  );
+  assert.ok(fallback.includes("old"));
 });

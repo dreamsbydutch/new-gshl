@@ -45,6 +45,12 @@ The owner ladder publication updates `owners.gmLadderRating` and the owner
 leaderboard together. The career score belongs to the person across teams.
 The preseason model continues to use its own dated owner evidence.
 
+Weekly owner ladder updates can resume from the end of the prior season.
+After correcting historical matchup results or power ratings, run a full
+owner ladder rebuild to refresh the checkpoint. Weekly updates detect
+changes to team ownership and awards but do not reread historical games
+when the checkpoint matches.
+
 Team seasons publish only `performanceRating` alongside separate award scores
 and ranks. The category-impact writer skips team weeks and seasons. A null
 grade records an ungraded period.

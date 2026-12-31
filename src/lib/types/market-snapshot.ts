@@ -29,6 +29,7 @@ export interface MarketPositionGroup {
   label: string;
   targetStarters: number;
   playerCount: number;
+  ratedStarters: number;
   averageStarterRating: number | null;
   status: "strong" | "solid" | "thin" | "hole";
   players: MarketPositionPlayer[];

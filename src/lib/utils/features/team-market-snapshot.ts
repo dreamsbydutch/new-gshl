@@ -206,9 +206,10 @@ export function buildTeamMarketSnapshot({
             (left.overallRating ?? -Infinity) ||
           left.fullName.localeCompare(right.fullName),
       );
-      const average = meanNullable(
-        list.slice(0, targetStarters).map((p) => p.overallRating),
-      );
+      const grades = list
+        .slice(0, targetStarters)
+        .flatMap((p) => p.overallRating ?? []);
+      const average = meanNullable(grades);
       const averageStarterRating =
         average === null ? null : Math.round(average * 10) / 10;
       return {
@@ -217,6 +218,7 @@ export function buildTeamMarketSnapshot({
         label,
         targetStarters,
         playerCount: list.length,
+        ratedStarters: grades.length,
         averageStarterRating,
         status: resolvePositionStatus(
           list.length,

@@ -111,10 +111,13 @@ void test("buildTeamMarketSnapshot computes multi-year cap projections and posit
 
   const centers = snapshot.positions.find((p) => p.slot === "C")!;
   assert.equal(centers.playerCount, 3);
+  assert.equal(centers.ratedStarters, 2);
   assert.equal(centers.averageStarterRating, 84);
   assert.equal(centers.status, "strong");
 
   const goalies = snapshot.positions.find((p) => p.slot === "G")!;
+  assert.equal(goalies.ratedStarters, 1);
+  assert.equal(goalies.targetStarters, 2);
   assert.equal(goalies.playerCount, 1);
   assert.equal(goalies.status, "hole");
 

@@ -50,6 +50,7 @@ export interface ConferenceContestSeasonViewModel
   seasonName: string;
   seasonYear: number;
   isActive: boolean;
+  regularSeasonProgress: number;
   leftConference: ConferenceContestConferenceInfo;
   rightConference: ConferenceContestConferenceInfo;
   championTeamsByConferenceId: Record<string, GSHLTeam[]>;
@@ -98,6 +99,7 @@ export interface ConferenceContestBrowserSeason
   seasonName: string;
   seasonYear: number;
   isActive: boolean;
+  regularSeasonProgress: number;
   leftConference: ConferenceContestConferenceInfo;
   rightConference: ConferenceContestConferenceInfo;
   ratingByConferenceId: Record<string, number>;

@@ -1,5 +1,6 @@
 "use client";
 
+import { conferenceRatingRows } from "../../lib/utils/features/conference-contest";
 import { useConferenceContestView } from "../main";
 
 /**
@@ -9,6 +10,7 @@ export function useConferenceContestData() {
   const query = useConferenceContestView();
 
   return {
+    ratings: conferenceRatingRows(query.data?.seasons ?? []),
     overall: query.data?.overall ?? null,
     seasons: query.data?.seasons ?? [],
     isLoading: query.isLoading,

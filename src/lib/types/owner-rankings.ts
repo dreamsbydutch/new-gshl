@@ -1,3 +1,5 @@
+import type { Doc } from "../../../convex/_generated/dataModel";
+export type OwnerCheckpointState = Doc<"ownerLadderCheckpoints">["state"];
 import type { TeamWeekStatLine } from "./database";
 
 export type OwnerPowerRankingStat = Pick<

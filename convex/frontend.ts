@@ -1,6 +1,10 @@
+import { buildSigningValues } from "../src/lib/utils/features/signing-value";
 import {playerCandidates, playerRaces, finalistCount} from "../src/lib/utils/domain/award-rankings";
 import type {AwardTotal, AwardPlayer} from "../src/lib/types/awards-ui";
-import { matchupRatings } from "../src/lib/utils/domain/matchup-rating";
+import {
+  matchupRatings,
+  hasFinalScores,
+} from "../src/lib/utils/domain/matchup-rating";
 import { nextProjectedDraft } from "../src/lib/utils/domain/trade-draft-window";
 import {
   contractCoversDraft,
@@ -73,7 +77,7 @@ import {
   requireCommissioner,
   requireOwnerOrCommissioner,
 } from "./lib/auth";
-import { listQueryArgs } from "./lib/validators";
+import { listQueryArgs, ownerCheckpointValidator } from "./lib/validators";
 import { validateAuthUserOwnerLink } from "./lib/authUserOwnerLink";
 import {
   deriveContractCreationTerms,
@@ -889,13 +893,16 @@ export const ownerDraftHistory = query({
             ),
           )
         ).flat();
-    const ownedPicks = seasonPicks.filter(
+    const ownedSelections = seasonPicks.filter(
       (p) =>
         p.seasonId === selectedSeasonId &&
         p.gshlTeamId &&
-        teamIds.includes(p.gshlTeamId) &&
-        !p.isSigning,
+        teamIds.includes(p.gshlTeamId),
     );
+    const ownedPicks = ownedSelections.filter((p) => !p.isSigning);
+    const signings = args.review
+      ? ownedSelections.filter((p) => p.isSigning && p.playerId)
+      : [];
     const picks = replay ? seasonPicks : ownedPicks;
     const individual = new Map<string, DraftPublishedGrade>();
     const expectedGrades = new Map<string, number>();
@@ -944,6 +951,7 @@ export const ownerDraftHistory = query({
       ...new Set(rows.flatMap((p) => (p.playerId ? [p.playerId] : []))),
     ];
     const ownedPlayerIds = unique(ownedPicks);
+    const reviewIds = unique([...ownedPicks, ...signings]);
     const scored = picks.filter((p) => !p.isSigning && p.playerId);
     const totalsFor = async (
       playerIds: Id<"players">[],
@@ -974,7 +982,7 @@ export const ownerDraftHistory = query({
     const today = leagueDay();
     const [totals, postseasonTotals, splits, days, contracts] =
       await Promise.all([
-        totalsFor(unique(scored), "RS"),
+        totalsFor(unique([...scored, ...signings]), "RS"),
         totalsFor(ownedPlayerIds, "PO"),
         Promise.all(
           [...splitKeys.values()].map((pick) =>
@@ -1000,7 +1008,7 @@ export const ownerDraftHistory = query({
             )
           : [],
         Promise.all(
-          ownedPlayerIds.map((playerId) =>
+          reviewIds.map((playerId) =>
             ctx.db
               .query("contracts")
               .withIndex("by_playerId", (q) => q.eq("playerId", playerId))
@@ -1054,8 +1062,37 @@ export const ownerDraftHistory = query({
         : saved;
     const owned = new Set(ownedPlayerIds);
     const players = (
-      await Promise.all(ownedPlayerIds.map((id) => ctx.db.get(id)))
+      await Promise.all(reviewIds.map((id) => ctx.db.get(id)))
     ).filter((player) => player !== null);
+    const signingValues = signings.length
+      ? buildSigningValues({
+          picks: signings.map(resultInput),
+          teams: teamIds.map((id) => ({ id, ownerId: args.ownerId })),
+          seasonStart: calendar.start,
+          contracts: contracts.map((c) => ({
+            id: c._id,
+            playerId: c.playerId,
+            ownerId: c.ownerId,
+            start: utcTimestampToDateKey(c.startDate),
+            end: utcTimestampToDateKey(c.expiryDate),
+            signed: utcTimestampToDateKey(c.signingDate),
+            salary: draftNumber(c.contractSalary),
+          })),
+          ratings: ratedTotals.map((r) => ({
+            playerId: r.playerId,
+            rating: draftNumber(r.Rating),
+            ratingVersion: r.ratingVersion ?? undefined,
+          })),
+        })
+      : null;
+    const signedPlayers = new Set<string>();
+    const signingSummary = signingValues?.teams[0];
+    const playersById = new Map(
+      players.map((player) => [player._id, player.fullName]),
+    );
+    const totalsById = new Map(
+      ratedTotals.map((total) => [total.playerId, total]),
+    );
     return {
       seasons,
       selectedSeasonId,
@@ -1073,7 +1110,29 @@ export const ownerDraftHistory = query({
               ),
           }
         : {}),
-      signingSummary: null,
+      // A single-owner review cannot establish a league-wide signing rank.
+      signingSummary: signingSummary
+        ? { ...signingSummary, rank: null, rankedTeams: 0 }
+        : null,
+      ...(signingValues
+        ? {
+            signings: signings.flatMap((p) => {
+              const playerId = p.playerId;
+              const value = signingValues.values.get(p._id);
+              if (!playerId || !value || signedPlayers.has(playerId)) return [];
+              signedPlayers.add(playerId);
+              const total = totalsById.get(playerId);
+              return [
+                {
+                  ...value,
+                  playerId,
+                  name: playersById.get(playerId) ?? "Unknown player",
+                  rating: draftNumber(total?.Rating),
+                },
+              ];
+            }),
+          }
+        : {}),
       ...review,
       picks: buildDraftHistoryPicks({
         pickRatings,
@@ -1094,7 +1153,7 @@ export const ownerDraftHistory = query({
         outcomes,
         seasonDays: rosterWindow.days,
         regularSeasonDays,
-        picks: picks.map(resultInput),
+        picks: picks.filter((p) => !p.isSigning).map(resultInput),
         teamIds,
         totals: ratedTotals.map((row) => ({
           playerId: row.playerId,
@@ -1290,20 +1349,62 @@ export const nhlStandingsRosterCounts = query({
   },
 });
 
+// Bump for any change to ladder math, historical inputs or replay order.
+const OWNER_CHECKPOINT_VERSION = 202701;
 // Keep each historical read within a single season's execution budget.
 export const ownerRankingDirectory = internalQuery({
-  args: {},
-  handler: async (ctx) => {
+  args: { weeklySeasonId: v.optional(v.id("seasons")) },
+  handler: async (ctx, { weeklySeasonId }) => {
     const [owners, seasons, rawTeams, teamAwards] = await Promise.all([
       rows(ctx, "owners", {}),
       rows(ctx, "seasons", {}),
       rows(ctx, "teams", {}),
       rows(ctx, "teamAwards", {}),
     ]);
+    const teams = await enrichTeamRows(ctx, rawTeams, false);
+    const active = seasons.filter((s) => s.isActive && !s.nhlOnly);
+    const current = active.length === 1 ? active[0] : undefined;
+    const past = seasons
+      .filter(
+        (s) => !s.nhlOnly && current && Number(s.year) < Number(current.year),
+      )
+      .sort((a, b) => Number(b.year) - Number(a.year));
+    const prior = past[0];
+    const historical = new Set(past.map((s) => s.id));
+    const directoryKey = JSON.stringify([
+      past.map((s) => [s.id, s.year]),
+      teams
+        .filter((t) => historical.has(t.seasonId))
+        .map((t) => [t.id, t.seasonId, t.ownerId]),
+      teamAwards
+        .filter((a) => historical.has(a.seasonId))
+        .map((a) => [a.seasonId, a.ownerId, a.teamId, a.award]),
+    ]);
+    const saved =
+      prior && current && weeklySeasonId === current.id
+        ? await ctx.db
+            .query("ownerLadderCheckpoints")
+            .withIndex("by_seasonId", (q) =>
+              q.eq("seasonId", prior.id as Id<"seasons">),
+            )
+            .unique()
+        : null;
+    const checkpoint =
+      saved?.version === OWNER_CHECKPOINT_VERSION &&
+      saved.directoryKey === directoryKey &&
+      saved.state.length &&
+      saved.state.every((row) =>
+        owners.some((owner) => owner.id === row.ownerId),
+      )
+        ? saved.state
+        : null;
     return {
+      checkpoint,
+      prior,
+      directoryKey: checkpoint ? "" : directoryKey,
       owners: owners.map((owner) => ({ ...owner, email: null, owing: 0 })),
       seasons,
-      teams: await enrichTeamRows(ctx, rawTeams, false),
+      teams,
       teamAwards,
     };
   },
@@ -1511,8 +1612,12 @@ const ladderEntry = v.object({
   brophyAwards: v.number(),
 });
 export const saveOwnerRankings = internalMutation({
-  args: { rankings: v.array(ladderEntry), startedAt: v.number() },
-  handler: async (ctx, { rankings, startedAt }) => {
+  args: {
+    rankings: v.array(ladderEntry),
+    startedAt: v.number(),
+    checkpoint: v.optional(ownerCheckpointValidator),
+  },
+  handler: async (ctx, { rankings, startedAt, checkpoint }) => {
     const prior = await rankingSnapshot(ctx, "owners");
     if (prior && prior.publishedAt > startedAt) return;
     // Publish the same career ladder on each person and in the leaderboard atomically.
@@ -1537,32 +1642,79 @@ export const saveOwnerRankings = internalMutation({
       if (owner && (owner.gmLadderRating ?? null) !== rating)
         await ctx.db.patch(id, { gmLadderRating: rating });
     }
+    if (checkpoint) {
+      const previous = await ctx.db
+        .query("ownerLadderCheckpoints")
+        .withIndex("by_seasonId", (q) => q.eq("seasonId", checkpoint.seasonId))
+        .unique();
+      if (!previous) await ctx.db.insert("ownerLadderCheckpoints", checkpoint);
+      else if (
+        previous.version !== checkpoint.version ||
+        previous.directoryKey !== checkpoint.directoryKey ||
+        JSON.stringify(previous.state) !== JSON.stringify(checkpoint.state)
+      )
+        await ctx.db.patch(previous._id, checkpoint);
+    }
     await publishRanking(ctx, "owners", { rankings });
   },
 });
 
 export const publishOwnerRankings = internalAction({
-  args: { preview: v.optional(v.boolean()) },
+  args: {
+    preview: v.optional(v.boolean()),
+    weeklySeasonId: v.optional(v.id("seasons")),
+  },
   handler: async (
     ctx,
-    { preview },
+    { preview, weeklySeasonId },
   ): Promise<ReturnType<typeof compactOwnerRankings>> => {
     const startedAt = Date.now();
     const directory = await ctx.runQuery(
       internal.frontend.ownerRankingDirectory,
-      {},
+      preview ? {} : { weeklySeasonId },
     );
+    const { prior, checkpoint } = directory;
     const history = [];
+    const current =
+      checkpoint && weeklySeasonId
+        ? await ctx.runQuery(internal.frontend.ownerRankingSeason, {
+            seasonId: weeklySeasonId,
+          })
+        : null;
+    const resume =
+      prior && checkpoint && current?.matchups.some(hasFinalScores)
+        ? { throughYear: Number(prior.year), state: checkpoint }
+        : undefined;
+    const seasonsWithTeams = new Set(
+      directory.teams.map((team) => team.seasonId),
+    );
     for (const season of directory.seasons) {
+      if (!seasonsWithTeams.has(season.id)) continue;
+      if (resume && Number(season.year) <= resume.throughYear) continue;
+      if (current && season.id === weeklySeasonId) {
+        history.push(current);
+        continue;
+      }
       history.push(
         await ctx.runQuery(internal.frontend.ownerRankingSeason, {
           seasonId: season.id as Id<"seasons">,
         }),
       );
     }
+    let captured: Doc<"ownerLadderCheckpoints">["state"] | undefined;
     const view = compactOwnerRankings(
       buildOwnerRankings({
         ...directory,
+        resume,
+        capture:
+          prior && !preview && !checkpoint
+            ? {
+                seasonId: prior.id,
+                save: (state) => {
+                  captured = state;
+                },
+              }
+            : undefined,
         weeks: history.flatMap((page) => page.weeks),
         matchups: history.flatMap((page) => page.matchups),
         powerRankingStats: history.flatMap((page) => page.powerRankingStats),
@@ -1573,6 +1725,16 @@ export const publishOwnerRankings = internalAction({
     if (!preview)
       await ctx.runMutation(internal.frontend.saveOwnerRankings, {
         ...view,
+        ...(prior && captured
+          ? {
+              checkpoint: {
+                version: OWNER_CHECKPOINT_VERSION,
+                seasonId: prior.id as Id<"seasons">,
+                directoryKey: directory.directoryKey,
+                state: captured,
+              },
+            }
+          : {}),
         startedAt,
       });
     return view;

@@ -1,3 +1,4 @@
+import type { OwnerCheckpointState } from "../../types/owner-rankings";
 import { hasFinalScores } from "../domain/matchup-rating";
 import type {
   GSHLTeam,
@@ -67,7 +68,6 @@ interface MutableRecord {
 interface OwnerLadderState {
   owner: Owner;
   primaryTeam: GSHLTeam | null;
-  teamIds: Set<string>;
   seasonIds: Set<string>;
   elo: number;
   seedRating: number;
@@ -210,7 +210,6 @@ const makeState = (
   return {
     owner,
     primaryTeam,
-    teamIds: new Set(ownerTeams.map((team) => String(team.id))),
     seasonIds: new Set(ownerTeams.map((team) => String(team.seasonId))),
     elo: seedRating,
     seedRating,
@@ -268,6 +267,9 @@ export function buildOwnerRankings(params: {
   weeks: Week[];
   teamAwards: TeamAward[];
   powerRankingStats?: OwnerPowerRankingStat[];
+  /** Only the compact career ladder may resume. Battle history requires a full replay. */
+  resume?: { throughYear: number; state: OwnerCheckpointState };
+  capture?: { seasonId: string; save: (state: OwnerCheckpointState) => void };
 }): OwnerRankingsViewModel {
   const {
     teams,
@@ -310,6 +312,19 @@ export function buildOwnerRankings(params: {
   }
 
   const states = new Map<string, OwnerLadderState>();
+  for (const saved of params.resume?.state ?? []) {
+    const owner = ownerById.get(saved.ownerId);
+    if (!owner) throw Error("Checkpoint owner no longer exists");
+    const initial = makeState(owner, saved.seedRating, teams);
+    states.set(owner.id, {
+      ...initial,
+      ...saved,
+      primaryTeam: initial.primaryTeam,
+      overall: { ...saved.overall },
+      conference: { ...saved.conference },
+      playoffs: { ...saved.playoffs },
+    });
+  }
   const previousRanks = new Map<string, number>();
   const recentBattles: OwnerLadderBattle[] = [];
 
@@ -324,6 +339,8 @@ export function buildOwnerRankings(params: {
   };
 
   for (const season of seasonsAscending) {
+    if (params.resume && Number(season.year) <= params.resume.throughYear)
+      continue;
     const entrants = [...ownerById.values()].filter(
       (owner) => firstSeasonYearByOwner.get(owner.id) === season.year,
     );
@@ -554,6 +571,26 @@ export function buildOwnerRankings(params: {
         if (rank >= bottomThreeThreshold) state.weeksInBottomThree += 1;
         if (rank === lastRank) state.weeksInLastPlace += 1;
       }
+    }
+    if (params.capture?.seasonId === season.id) {
+      params.capture.save(
+        [...states.values()].map(
+          ({ owner, seasonIds, primaryTeam, ...state }) => ({
+            ...state,
+            ownerId: owner.id,
+            seasonsPlayed: seasonIds.size,
+            primaryTeam: primaryTeam
+              ? {
+                  name: primaryTeam.name ?? null,
+                  logoUrl: primaryTeam.logoUrl ?? null,
+                }
+              : null,
+            overall: { ...state.overall },
+            conference: { ...state.conference },
+            playoffs: { ...state.playoffs },
+          }),
+        ),
+      );
     }
   }
 
