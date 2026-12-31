@@ -51,13 +51,14 @@ fields, identity evidence and result under a new local audit directory. Identity
 creation/linking checks the full canonical ID population first. A dry run with
 pending identities calculates the complete proposed cohort locally and explicitly
 defers stat-batch preflight until real canonical IDs exist. Applied runs resolve
-those identities, reread the snapshot, then preflight every stat batch.
-Writes use bounded batches
-and compare the full season rating population, individual rows and season
-configuration against the reviewed snapshot. Older source timestamps are
+those identities, then validate the complete season population and season
+configuration before writing in the same transaction. Larger cohorts use
+bounded batches with a separate preflight and full population checks.
+Older source timestamps are
 rejected. Applied rows are reread and checked against the plan. Salaries,
 overall ratings, legacy IDs, timestamps and authoritative `nhlSeasonValues`
 are outside the managed field set. A failure between batches can leave a partial
-refresh; the job remains incomplete and a fresh run rebuilds its plan from the
+refresh for those larger cohorts. The job remains incomplete and a fresh run rebuilds its plan from the
 current database state. Current-season snapshots are labeled by actual fetch
-time, rather than claiming historical point-in-time availability.
+time. After verification the refresh requests publication of the season's
+compact ratings and related rankings.

@@ -1,3 +1,4 @@
+import { GSHL_PERFORMANCE_RATING_VERSION } from "../domain/gshl-performance-rating";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type {
@@ -2422,5 +2423,29 @@ void test("schedules the season editorial calendar from league dates", () => {
       ["pre_draft", "2026-09-26"],
       ["preseason", "2026-10-04"],
     ],
+  );
+});
+
+void test("weekly editions preserve projected team grades including exceptional days", () => {
+  const packet = buildWeeklyEditionFactPacket({
+    ...source(),
+    performances: [
+      {
+        id: "exceptional",
+        entityType: "team",
+        scope: "day",
+        teamId: "team-a",
+        teamName: "Team A",
+        rating: 103.4,
+        ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
+        stats: {},
+      },
+    ],
+  });
+  assert.equal(
+    packet.editorialCandidates?.find(
+      (row) => row.id === "performance:exceptional",
+    )?.metrics[0]?.value,
+    103.4,
   );
 });

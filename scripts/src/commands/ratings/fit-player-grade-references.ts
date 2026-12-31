@@ -79,8 +79,8 @@ function weekCurves(directory: string) {
         },
         "week",
       );
-      const phase = types.get(row.weekId);
-      const type = isPlayoffSeasonType(phase) ? "PO" : phase;
+      const weekType = types.get(row.weekId);
+      const type = isPlayoffSeasonType(weekType) ? "PO" : weekType;
       if (type !== "RS" && type !== "PO") throw Error("Unknown week phase");
       if (observation) phases[type].push(observation);
     }

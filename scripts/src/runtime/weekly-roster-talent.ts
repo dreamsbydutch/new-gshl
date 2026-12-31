@@ -1,4 +1,5 @@
 import { reservePosition } from "../../../src/lib/utils/domain/lineup";
+import { rosterTalentScores } from "../../../src/lib/utils/domain/roster-talent";
 import {
   rosterSlots,
   goalieMinimum,
@@ -14,7 +15,6 @@ export type { TalentSnapshot } from "../../../src/lib/types/team-power";
 import {
   projectPreseasonPlayers,
   seasonCategories,
-  standardized,
   type PreseasonInput,
   type ProjectedPlayer,
 } from "./preseason-projection";
@@ -445,7 +445,7 @@ export function buildWeeklyTalentSnapshots(
       };
     });
     const supported = rows.filter((row) => row.hasGrade);
-    const scores = standardized(
+    const scores = rosterTalentScores(
       supported.map((row) => row.overallContribution),
     );
     const scoresByTeam = new Map(
@@ -453,11 +453,11 @@ export function buildWeeklyTalentSnapshots(
     );
     snapshots.push(
       ...rows.map((row) => {
-        const score = scoresByTeam.get(row.teamId) ?? 0;
+        const talent = scoresByTeam.get(row.teamId);
         return {
           ...row,
-          score,
-          rating: row.hasGrade ? 50 + 25 * score : null,
+          score: talent?.score ?? 0,
+          rating: talent?.talentRating ?? null,
         };
       }),
     );

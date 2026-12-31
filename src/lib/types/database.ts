@@ -1,6 +1,9 @@
-import type { CategoryImpactRatingFields } from "./ratings";
-export type { CategoryImpactRatingFields, ProjectedRating } from "./ratings";
-
+import type {
+  CategoryImpactRatingFields,
+  TeamPeriodRatingFields,
+  TeamWeekRatingFields,
+} from "./stat-rating";
+export type { CategoryImpactRatingFields } from "./stat-rating";
 // Core database model types
 import type { NHL_HOCKEY_OVERALL_VERSION } from "../utils/domain/rating-versions";
 import type {
@@ -75,11 +78,8 @@ export interface Matchup {
   tie?: boolean | null;
   isComplete: boolean;
   rating?: number | null;
-  ratingPre?: number | null;
-  ratingRealized?: number | null;
-  ratingCompetitive?: number | null;
-  ratingImportance?: number | null;
-  ratingRosterStrength?: number | null;
+  previewRating?: number | null;
+  performanceRating?: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -94,11 +94,8 @@ export interface MatchupMetadata {
   homeRank?: number | null;
   awayRank?: number | null;
   rating?: number | null;
-  ratingPre?: number | null;
-  ratingRealized?: number | null;
-  ratingCompetitive?: number | null;
-  ratingImportance?: number | null;
-  ratingRosterStrength?: number | null;
+  previewRating?: number | null;
+  performanceRating?: number | null;
   createdAt: Date;
 }
 
@@ -125,6 +122,7 @@ export interface Event {
 }
 
 export interface Owner {
+  gmLadderRating?: number | null;
   id: string;
   firstName: string;
   lastName: string;
@@ -581,8 +579,9 @@ export interface PlayerNHLHockeyRating {
   sourceId?: string;
   modelVersion: typeof NHL_HOCKEY_OVERALL_VERSION;
   units: "goals-above-same-position-reference";
-  seasonValue: number | null;
-  rank: number | null;
+  sourceHash?: string;
+  seasonValue?: number | null;
+  rank?: number | null;
   qualification:
     | "ranked"
     | "provisional"
@@ -716,6 +715,8 @@ export interface ArchivedGoalieDayStatLine {
 
 // Team stat line types
 export interface TeamDayStatLine extends CategoryImpactRatingFields {
+  performanceRating?: number | null;
+  performanceImpact?: number | null;
   id: string;
   seasonId: string;
   gshlTeamId: string;
@@ -743,7 +744,7 @@ export interface TeamDayStatLine extends CategoryImpactRatingFields {
   SVP: number;
   SO: number;
   TOI: number;
-  Rating: number;
+  Rating: number | null;
   ADD: number;
   MS: number;
   BS: number;
@@ -751,7 +752,7 @@ export interface TeamDayStatLine extends CategoryImpactRatingFields {
   updatedAt: Date;
 }
 
-export interface TeamWeekStatLine extends CategoryImpactRatingFields {
+export interface TeamWeekStatLine extends TeamWeekRatingFields {
   id: string;
   seasonId: string;
   gshlTeamId: string;
@@ -779,21 +780,9 @@ export interface TeamWeekStatLine extends CategoryImpactRatingFields {
   SVP: number;
   SO: number;
   TOI: number;
-  Rating: number;
-  yearToDateRating: number;
-  powerElo: number;
-  powerEloPre: number;
-  powerEloPost: number;
-  powerEloDelta: number;
-  powerEloExpected: number;
-  powerEloK: number;
-  powerStatScore: number;
-  powerStatEwma: number;
-  powerTalent: number;
-  gmLadderRating?: number | null;
-  powerGmScore?: number | null;
-  powerHistoryPrior: number;
-  powerComposite: number;
+  Rating: number | null;
+  formRating?: number | null;
+  talentRating?: number | null;
   powerRating: number;
   powerRk: number;
   ADD: number;
@@ -803,7 +792,7 @@ export interface TeamWeekStatLine extends CategoryImpactRatingFields {
   updatedAt: Date;
 }
 
-export interface TeamSeasonStatLine extends CategoryImpactRatingFields {
+export interface TeamSeasonStatLine extends TeamPeriodRatingFields {
   id: string;
   seasonId: string;
   seasonType: SeasonType;
@@ -831,7 +820,7 @@ export interface TeamSeasonStatLine extends CategoryImpactRatingFields {
   SVP: number;
   SO: number;
   TOI: number;
-  Rating: number;
+  Rating: number | null;
   ADD: number;
   MS: number;
   BS: number;

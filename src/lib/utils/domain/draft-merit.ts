@@ -1,6 +1,10 @@
-import { awardRank } from "./award-rankings";
-export { awardRank } from "./award-rankings";
-import { isContributionVersion, supportsRatingPeriod } from "./rating-versions";
+import {
+  isContributionVersion,
+  supportsRatingPeriod,
+  MARKET_RATING_VERSION,
+  PLAYER_SEASON_MARKET_VERSION,
+  PLAYOFF_RATING_VERSION,
+} from "./rating-versions";
 import fit from "../../../../scripts/src/runtime/draft-outcome-fit.json";
 import type {
   CalderBreakdown,
@@ -771,7 +775,7 @@ export function readDraftSnapshot(
 
 type TeamPublication = {
   gshlTeamId?: unknown;
-  teamGrade?: unknown;
+  performanceRating?: unknown;
   calderRating?: unknown;
   GMOYRating?: unknown;
 };
@@ -823,10 +827,17 @@ export function publicationScores(
       if (
         !validNumber(r.Rating) ||
         !isContributionVersion(r.ratingVersion) ||
+        r.ratingVersion === PLAYOFF_RATING_VERSION ||
         !supportsRatingPeriod(r.ratingVersion, period)
       )
         throw Error("Expected versioned signed draft impact");
-      versions.add(r.ratingVersion);
+      // The skater backfill retained v1 on unchanged lines. Both season
+      // markets express signed impact in hundredths of an expected win.
+      versions.add(
+        r.ratingVersion === PLAYER_SEASON_MARKET_VERSION
+          ? MARKET_RATING_VERSION
+          : r.ratingVersion,
+      );
     }
     if (!keys.size) throw Error("Missing regular-season draft impact");
   }
@@ -887,7 +898,7 @@ export function publicationScores(
 export function draftCohortReady(rows: readonly TeamPublication[]) {
   return (
     rows.length >= 2 &&
-    rows.every((row) => row.gshlTeamId && validNumber(row.teamGrade)) &&
+    rows.every((row) => row.gshlTeamId && validNumber(row.performanceRating)) &&
     new Set(rows.map(team)).size === rows.length
   );
 }
@@ -895,6 +906,27 @@ export function draftMean(values: readonly number[]) {
   return values.length
     ? values.reduce((sum, value) => sum + value, 0) / values.length
     : null;
+}
+export function awardRank(
+  values: readonly (number | null)[],
+  score: number | null,
+) {
+  return score === null
+    ? null
+    : 1 + values.filter((v) => v !== null && v > score + 1e-9).length;
+}
+/** Rank eligible teams once, without rounding scores or using league standings. */
+export function calderRanks(grades: ReturnType<typeof teamDraftGrades>) {
+  const ranked = [...grades].filter(([, grade]) => grade.score !== null);
+  ranked.sort(
+    ([idA, a], [idB, b]) =>
+      b.score! - a.score! ||
+      (b.components?.efficiency ?? 0) - (a.components?.efficiency ?? 0) ||
+      (b.components?.production ?? 0) - (a.components?.production ?? 0) ||
+      (b.components?.depth ?? 0) - (a.components?.depth ?? 0) ||
+      (idA < idB ? -1 : idA > idB ? 1 : 0),
+  );
+  return new Map(ranked.map(([id], index) => [id, index + 1]));
 }
 
 /** Replace only draft credit in a previously published GM race. */
@@ -912,6 +944,7 @@ export function draftPublication(
   if (!gm && rows.some((row) => row.GMOYRating != null))
     throw Error("Incomplete GM race");
   const grades = teamDraftGrades(scores);
+  const ranks = calderRanks(grades);
   const cohort = rows.map((row) => {
     const id = team(row);
     const grade = grades.get(id);
@@ -931,12 +964,9 @@ export function draftPublication(
       snapshot: draftSnapshot(scores, id, grade?.components, grade?.review),
     };
   });
-  return cohort.map(({ calderRating, gmScore, snapshot }) => ({
+  return cohort.map(({ calderRating, gmScore, snapshot }, i) => ({
     calderRating,
-    calderRk: awardRank(
-      cohort.map((t) => t.calderRating),
-      calderRating,
-    ),
+    calderRk: ranks.get(team(rows[i]!)) ?? null,
     ...(snapshot !== null ? { draftMeritSnapshot: snapshot } : {}),
     ...(gmScore !== null
       ? {

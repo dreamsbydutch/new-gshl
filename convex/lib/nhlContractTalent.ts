@@ -1,4 +1,6 @@
 import { NHL_HOCKEY_OVERALL_VERSION } from "../../src/lib/utils/domain/rating-versions";
+import { matchesSeasonRevision } from "./nhlSeasonLink";
+import { historicalSeasonWar } from "../../src/lib/utils/domain/nhl-recorded-war";
 import type { Doc } from "../_generated/dataModel";
 import type { NhlContractTalentSeason } from "../../src/lib/types/nhl-contract-talent";
 
@@ -72,7 +74,12 @@ export async function projectNhlContractTalentSeason(input: {
     population.players === reference.expectedPlayers &&
     population.sha256 === reference.populationSha256;
   const observations: Array<
-    NhlContractTalentSeason & { nhlPlayerId: number | null }
+    NhlContractTalentSeason & {
+      nhlPlayerId: number | null;
+      winsAboveReplacement: number | null;
+      fantasySeasonRating: number | null;
+      fantasyOverallRating: number | null;
+    }
   > = [];
   for (const row of rows) {
     const games = number(row.GP)!;
@@ -93,7 +100,7 @@ export async function projectNhlContractTalentSeason(input: {
       !!rating &&
       rating.modelVersion === NHL_HOCKEY_OVERALL_VERSION &&
       rating.qualification === "ranked" &&
-      Number.isFinite(rating.seasonValue) &&
+      Number.isFinite(source.seasonValue) &&
       source.modelVersion === rating.modelVersion &&
       source.gameType === 2 &&
       source.profile === "core" &&
@@ -108,9 +115,7 @@ export async function projectNhlContractTalentSeason(input: {
       source.status === "rated" &&
       source.hockeyOverall?.qualification === "ranked" &&
       source.hockeyOverall.sourceStatus === "rated" &&
-      source.seasonValue === rating.seasonValue &&
-      (rating.sourceFetchedAt === undefined ||
-        rating.sourceFetchedAt === source.sourceFetchedAt) &&
+      matchesSeasonRevision(rating, source) &&
       minutes !== null &&
       officialMinutes === Math.round(minutes * 100) / 100;
     const available = bindingValid && minutes !== null && minutes > 0;
@@ -124,7 +129,18 @@ export async function projectNhlContractTalentSeason(input: {
       age: number(row.age),
       teamGames: reference?.teamGames ?? null,
       complete: populationComplete,
-      goalsAboveReplacement: available ? rating.seasonValue : null,
+      fantasySeasonRating: number(row.seasonRating),
+      fantasyOverallRating: number(row.overallRating),
+      winsAboveReplacement: available
+        ? historicalSeasonWar(
+            seasonStartYear,
+            role,
+            minutes,
+            source.seasonValue,
+          )
+        : null,
+      // Contract model inputs must remain in the original goal units.
+      goalsAboveReplacement: available ? source.seasonValue : null,
       qualification: available
         ? "ranked"
         : rating?.qualification === "provisional"

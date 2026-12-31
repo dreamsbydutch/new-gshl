@@ -1,4 +1,5 @@
 import { NHL_HOCKEY_OVERALL_VERSION as MODEL } from "../src/lib/utils/domain/rating-versions";
+import { seasonLink, matchesSeasonRevision } from "./lib/nhlSeasonLink";
 import { v, type Infer } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import {
@@ -198,8 +199,12 @@ function reviewedUpgradeForSeason(
           !next ||
           link?.sourceId !== source._id ||
           link.nhlPlayerId !== source.nhlPlayerId ||
-          link.seasonValue !== oldSource.seasonValue ||
-          link.rank !== oldSource.rank ||
+          !matchesSeasonRevision(link, {
+            sourceHash: oldSource.sourceHash,
+            sourceFetchedAt: oldSource.sourceFetchedAt,
+            seasonValue: oldSource.seasonValue,
+          }) ||
+          (link.sourceHash === undefined && link.rank !== oldSource.rank) ||
           link.qualification !==
             (oldSource.hockeyOverall as { qualification: string })
               .qualification ||
@@ -221,26 +226,29 @@ function reviewedUpgradeForSeason(
           ...(oldSource.missing as string[]),
           ...(oldSource.hockeyOverall as { warnings: string[] }).warnings,
         ]);
-        const hockeyRating: Infer<typeof nhlStatLineHockeyRating> = {
-          ...link,
-          modelVersion: MODEL,
-          units: "goals-above-same-position-reference",
-          sourceId: source._id,
-          sourceFetchedAt: args.sourceFetchedAt,
-          nhlPlayerId: next.nhlPlayerId,
-          sourceGames: next.games,
-          sourcePosition: next.position,
-          seasonValue: next.seasonValue,
-          rank: next.rank,
-          qualification: next.hockeyOverall!.qualification,
-          reasons: [
-            ...new Set([
-              ...next.missing,
-              ...next.hockeyOverall!.warnings,
-              ...link.reasons.filter((r) => !oldWarnings.has(r)),
-            ]),
-          ],
-        };
+        const hockeyRating = seasonLink(
+          {
+            ...link,
+            modelVersion: MODEL,
+            units: "goals-above-same-position-reference",
+            sourceId: source._id,
+            sourceFetchedAt: args.sourceFetchedAt,
+            nhlPlayerId: next.nhlPlayerId,
+            sourceGames: next.games,
+            sourcePosition: next.position,
+            seasonValue: next.seasonValue,
+            rank: next.rank,
+            qualification: next.hockeyOverall!.qualification,
+            reasons: [
+              ...new Set([
+                ...next.missing,
+                ...next.hockeyOverall!.warnings,
+                ...link.reasons.filter((r) => !oldWarnings.has(r)),
+              ]),
+            ],
+          },
+          args.sourceHash,
+        );
         statPlans.push({
           id: live._id,
           hockeyRating,

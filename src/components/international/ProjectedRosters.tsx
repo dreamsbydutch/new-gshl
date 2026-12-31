@@ -23,11 +23,16 @@ function Player({
     >
       <span className="text-xs font-semibold text-slate-950 [overflow-wrap:anywhere] sm:text-sm">
         {p.playerName}
+        {p.country && (
+          <span className="ml-1 text-[10px] font-normal text-slate-500">
+            {p.country}
+          </span>
+        )}
         {p.estimatedCountry && (
           <sup
             className="ml-0.5 text-slate-600"
-            title="Country estimated from birthplace"
-            aria-label="Country estimated from birthplace"
+            title="Provisional team for a dual national"
+            aria-label="Provisional team for a dual national"
           >
             †
           </sup>
@@ -53,7 +58,250 @@ function Player({
     </PlayerProfileTrigger>
   );
 }
+const columns = [
+  ["count", "Players"],
+  ["forward", "F WAR"],
+  ["defence", "D WAR"],
+  ["goalie", "G WAR"],
+  ["total", "Total WAR"],
+  ["average", "WAR / player"],
+  ["veterans", "Veterans"],
+] as const;
+
+function RosterOverview({
+  model: m,
+}: {
+  model: ReturnType<typeof useInternationalRosters>;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white">
+      <fieldset className="flex flex-wrap items-center gap-1 p-3">
+        <legend className="sr-only">Filter by roster level</legend>
+        <span
+          aria-hidden="true"
+          className="mr-2 text-sm font-semibold text-slate-700"
+        >
+          Roster level
+        </span>
+        {["All", ...m.rosterLevels].map((level) => (
+          <button
+            key={level}
+            type="button"
+            aria-pressed={
+              level === "All" ? !m.levels.length : m.levels.includes(level)
+            }
+            onClick={() => m.toggleLevel(level === "All" ? undefined : level)}
+            className="min-h-10 min-w-10 rounded-lg bg-slate-100 px-3 text-sm font-semibold text-slate-700 aria-pressed:bg-sky-900 aria-pressed:text-white"
+          >
+            {level}
+          </button>
+        ))}
+      </fieldset>
+      <div className="overflow-x-auto rounded-xl">
+        <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm [&_td]:px-3 [&_td]:py-2">
+          <caption className="sr-only">
+            Projected team talent by position
+          </caption>
+          <thead className="bg-slate-900 text-white">
+            <tr>
+              <th
+                scope="col"
+                className="sticky left-0 bg-slate-900 px-3 text-left"
+              >
+                Team
+              </th>
+              {columns.map(([key, label]) => (
+                <th
+                  key={key}
+                  scope="col"
+                  aria-sort={
+                    m.sort === key
+                      ? m.ascending
+                        ? "ascending"
+                        : "descending"
+                      : "none"
+                  }
+                >
+                  <button
+                    className="min-h-11 px-3"
+                    onClick={() => m.sortBy(key)}
+                  >
+                    {label}
+                    {m.sort === key ? (m.ascending ? " ↑" : " ↓") : ""}
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {m.overview.map((row) => (
+              <tr
+                key={row.country + row.name}
+                className={
+                  row.country === "Europe" || row.country === "North America"
+                    ? "bg-sky-50"
+                    : "bg-white hover:bg-slate-50"
+                }
+              >
+                <th scope="row" className="sticky left-0 bg-inherit text-left">
+                  {row.hasLineup ? (
+                    <button
+                      className="px-3 py-3 font-semibold text-sky-900 hover:underline"
+                      onClick={() => m.openTeam(row.country)}
+                    >
+                      {row.country} {row.name}
+                    </button>
+                  ) : (
+                    <span className="block px-3 py-3 font-semibold text-slate-700">
+                      {row.country} {row.name}
+                    </span>
+                  )}
+                </th>
+                {columns.map(([key]) => (
+                  <td
+                    key={key}
+                    className={
+                      key === "total"
+                        ? "bg-sky-100/60 font-bold text-sky-950"
+                        : ""
+                    }
+                  >
+                    {key === "count"
+                      ? row.count + "/23"
+                      : key === "veterans"
+                        ? row.veterans
+                        : formatNhlWar(row[key], 2)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+            {!m.overview.length && (
+              <tr>
+                <td
+                  colSpan={columns.length + 1}
+                  className="text-center text-slate-500"
+                >
+                  No teams qualify at the selected levels.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      <p className="p-3 text-xs text-slate-600">
+        Totals include extra skaters and all three goalies. Open spots
+        contribute no WAR. Veterans have played at least one Best-on-Best
+        tournament. Select an A or B team to see its lineup. Canada, USA,
+        Sweden, Finland and Russia also show C and D teams here when they have
+        at least 10 players each.
+      </p>
+    </div>
+  );
+}
+
+function RosterPlayers({
+  model: m,
+}: {
+  model: ReturnType<typeof useInternationalRosters>;
+}) {
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <input
+          type="search"
+          aria-label="Search players"
+          placeholder="Search players"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border px-3"
+          value={m.search}
+          onChange={(e) => m.setSearch(e.target.value)}
+        />
+        <select
+          aria-label="Filter by team"
+          className="min-h-11 rounded-lg border px-3"
+          value={m.filter}
+          onChange={(e) => m.setFilter(e.target.value)}
+        >
+          <option value="">All teams</option>
+          {m.countries.map((c) => (
+            <option key={c}>{c}</option>
+          ))}
+        </select>
+        <span role="status">{m.playerCount} players</span>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full whitespace-nowrap text-left text-xs sm:text-sm [&_td]:p-2 [&_th]:p-2">
+          <caption className="sr-only">
+            National and combined projected roster assignments
+          </caption>
+          <thead className="bg-slate-100">
+            <tr>
+              {["Player", "Pos", "Country", "Roster", "Combined", "WAR"].map(
+                (h) => (
+                  <th scope="col" key={h}>
+                    {h}
+                  </th>
+                ),
+              )}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {m.players.map(({ player: p, country, national, combined }) => (
+              <tr key={p.id}>
+                <th scope="row">
+                  <PlayerProfileTrigger
+                    playerId={p.id}
+                    name={p.playerName}
+                    className="text-left text-sky-900 hover:underline"
+                  >
+                    {p.playerName}
+                  </PlayerProfileTrigger>
+                </th>
+                <td>{p.position}</td>
+                <td>
+                  <button
+                    className="hover:underline"
+                    onClick={() => m.openTeam(country)}
+                  >
+                    {country}
+                    {p.estimatedCountry ? " †" : ""}
+                  </button>
+                </td>
+                <td>{national ?? "—"}</td>
+                <td>
+                  {combined ? (
+                    <button
+                      className="text-sky-900 hover:underline"
+                      onClick={() => m.openTeam(combined.team)}
+                    >
+                      {combined.team} {combined.tier}
+                    </button>
+                  ) : (
+                    "—"
+                  )}
+                </td>
+                <td className="font-semibold tabular-nums">
+                  {formatNhlWar(p.rating, 2)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {m.playerCount === 0 && <p>No players match these filters.</p>}
+      {m.players.length < m.playerCount && (
+        <button
+          className="w-full rounded-lg bg-slate-100 p-3 text-sm font-semibold"
+          onClick={m.showMore}
+        >
+          Show more players
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ProjectedRosters() {
+  const model = useInternationalRosters();
   const {
     isLoading,
     stale,
@@ -65,7 +313,7 @@ export function ProjectedRosters() {
     select,
     includeEstimates,
     setIncludeEstimates,
-  } = useInternationalRosters();
+  } = model;
   if (error)
     return (
       <div role="alert">
@@ -87,19 +335,51 @@ export function ProjectedRosters() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div className="max-w-2xl">
-          <h2 className="text-xl font-bold">{country} projected rosters</h2>
-          <p className="mt-1 text-sm text-slate-600">
-            GSHL projected NHL WAR selects the top 24 forwards, 12 defenders and
-            6 goalies. A takes the strongest lineup while preserving centres for
-            B. Extra centres play wing, with left shots preferred on the left
-            and right shots on the right.
+          <h2 className="text-xl font-bold">
+            {model.view === "Lineups" ? country + " · " : ""}Projected rosters
+          </h2>
+          <div className="my-3 flex flex-wrap gap-1">
+            {["Overview", "Lineups", "Players"].map((view) => (
+              <button
+                key={view}
+                aria-pressed={model.view === view}
+                onClick={() => model.setView(view)}
+                className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold aria-pressed:bg-slate-900 aria-pressed:text-white"
+              >
+                {view}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-slate-600">
+            Europe draws from European countries other than Sweden, Finland,
+            Czechia and Russia. North America draws from Canada and USA outside
+            their A rosters.
           </p>
-          <p className="mt-2 text-xs text-slate-600">
-            Players are grouped by the national team they represented. † marks a
-            birthplace estimate when no national team is on file. Shooting hand
-            estimates defence side when unlisted. * marks a fill-in or off-side
-            assignment.
-          </p>
+          <details className="mt-2">
+            <summary className="cursor-pointer text-sm font-semibold">
+              Selection rules
+            </summary>
+            <p className="mt-1 text-sm text-slate-600">
+              Roster A takes the top 13 forwards by experience-adjusted WAR.
+              Roster B takes the next 13. Each team then fills its four centre
+              spots, prioritizing pure centres. Dual-eligible wingers cover
+              gaps, and surplus centres can play wing based on shooting hand.
+              Each roster also includes 7 defenders and 3 goalies.
+            </p>
+            <p className="mt-2 text-xs text-slate-600">
+              Confirmed Best-on-Best appearances add up to 0.08 WAR for
+              selection, and men’s Worlds add up to 0.02. Junior events don’t
+              count. Newcomers under 21 in their country’s last Best-on-Best
+              year keep their place against lower-rated veterans. Cards show
+              unadjusted WAR.
+            </p>
+            <p className="mt-2 text-xs text-slate-600">
+              Teams use international appearances and hockey nationality
+              records. † marks a dual national whose team is provisional.
+              Shooting hand estimates defence side when unlisted. * marks a
+              fill-in or off-side assignment.
+            </p>
+          </details>
           <label className="mt-3 flex items-center gap-2 text-sm font-medium">
             <input
               type="checkbox"
@@ -107,86 +387,126 @@ export function ProjectedRosters() {
               checked={includeEstimates}
               onChange={(e) => setIncludeEstimates(e.target.checked)}
             />
-            Include birthplace estimates
+            Include provisional dual nationals
           </label>
         </div>
-        <label className="text-xs font-semibold text-slate-600">
-          Country
-          <select
-            value={country}
-            onChange={(e) => select(e.target.value)}
-            className="mt-1 block min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-950"
-          >
-            {countries.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        {rosters.map((r) => (
-          <article
-            key={r.name}
-            className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
-          >
-            <header
-              className={
-                "flex items-center justify-between px-4 py-3 text-white " +
-                (r.name === "A" ? "bg-slate-950" : "bg-sky-900")
-              }
+        {model.view === "Lineups" && (
+          <label className="text-xs font-semibold text-slate-600">
+            Team
+            <select
+              value={country}
+              onChange={(e) => select(e.target.value)}
+              className="mt-1 block min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-950"
             >
-              <h3 className="font-bold">Projected roster {r.name}</h3>
-              <span className="text-xs font-semibold">
-                {r.count} / 21 players
-              </span>
-            </header>
-            <div className="space-y-4 p-2 sm:p-4">
-              {[
-                { title: "Forwards", cols: r.forwards, depth: 4 },
-                { title: "Defence", cols: r.defence, depth: 3 },
-                {
-                  title: "Goalies",
-                  cols: ["G1", "G2", "G3"].map((slot, i) => ({
-                    slot,
-                    players: [r.goalies[i]],
-                  })),
-                  depth: 1,
-                },
-              ].map(({ title, cols, depth }) => {
-                const labels = cols.map((c) => c.slot);
-                return (
-                  <div key={title}>
-                    <h4 className="mb-1 text-sm font-bold">{title}</h4>
-                    <div
-                      className={
-                        "grid gap-1.5 sm:gap-2 " +
-                        (labels.length === 2 ? "grid-cols-2" : "grid-cols-3")
-                      }
-                    >
-                      {labels.map((label) => (
-                        <div
-                          key={label}
-                          className="text-center text-xs font-bold tracking-wider text-slate-500"
-                        >
-                          {label}
-                        </div>
-                      ))}
-                      {Array.from({ length: depth }, (_, i) =>
-                        labels.map((label, j) => (
-                          <Player
-                            key={label + i}
-                            player={cols[j]?.players[i]}
-                          />
-                        )),
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </article>
-        ))}
+              {countries.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
+      {model.view === "Overview" ? (
+        <RosterOverview model={model} />
+      ) : model.view === "Players" ? (
+        <RosterPlayers model={model} />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          {rosters.map((r) => (
+            <article
+              key={r.name}
+              className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50"
+            >
+              <header
+                className={
+                  "flex items-center justify-between px-4 py-3 text-white " +
+                  (r.name === "A" ? "bg-slate-950" : "bg-sky-900")
+                }
+              >
+                <h3 className="font-bold">
+                  {country} {r.name}
+                </h3>
+                <span className="text-xs font-semibold">
+                  {formatNhlWar(r.totals.total, 2)} WAR
+                </span>
+                <span className="text-xs font-semibold">
+                  {r.count} / 23 players
+                </span>
+              </header>
+              <div className="space-y-4 p-2 sm:p-4">
+                {[
+                  {
+                    title: "Forwards",
+                    cols: r.forwards,
+                    depth: 4,
+                    extra: r.extraForward,
+                    openSlot: "C",
+                  },
+                  {
+                    title: "Defence",
+                    cols: r.defence,
+                    depth: 3,
+                    extra: r.extraDefender,
+                    openSlot: "LD",
+                  },
+                  {
+                    title: "Goalies",
+                    cols: ["G1", "G2", "G3"].map((slot, i) => ({
+                      slot,
+                      players: [r.goalies[i]],
+                    })),
+                    depth: 1,
+                  },
+                ].map(({ title, cols, depth, extra, openSlot }) => {
+                  const labels = cols.map((c) => c.slot);
+                  return (
+                    <div key={title}>
+                      <h4 className="mb-1 text-sm font-bold">{title}</h4>
+                      <div
+                        className={
+                          "grid gap-1.5 sm:gap-2 " +
+                          (labels.length === 2 ? "grid-cols-2" : "grid-cols-3")
+                        }
+                      >
+                        {labels.map((label) => (
+                          <div
+                            key={label}
+                            className="text-center text-xs font-bold tracking-wider text-slate-500"
+                          >
+                            {label}
+                          </div>
+                        ))}
+                        {Array.from({ length: depth }, (_, i) =>
+                          labels.map((label, j) => (
+                            <Player
+                              key={label + i}
+                              player={cols[j]?.players[i]}
+                            />
+                          )),
+                        )}
+                        {openSlot && (
+                          <div
+                            style={{
+                              gridColumnStart:
+                                labels.indexOf(extra?.slot ?? openSlot) + 1,
+                            }}
+                          >
+                            <span className="sr-only">
+                              {openSlot === "C"
+                                ? "13th forward"
+                                : "7th defenceman"}
+                            </span>
+                            <Player player={extra} />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

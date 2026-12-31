@@ -7,6 +7,7 @@ import {
   publishKeepers,
 } from "../../integrations/data/keeper-publication";
 import { keeperVersion, type KeeperSource } from "../../runtime/keeper-talent";
+import { createNightlyNhlClient } from "../../integrations/nhl/nightly-season-refresh";
 
 const { values: v } = parseArgs({
   options: {
@@ -95,5 +96,7 @@ if (v.mode === "preview") {
       );
     console.log({ verify });
     if (verify.wouldUpdate) throw Error("Incomplete keeper publication");
+    const client = await createNightlyNhlClient();
+    await client.publishRankings(source.seasonId);
   }
 }

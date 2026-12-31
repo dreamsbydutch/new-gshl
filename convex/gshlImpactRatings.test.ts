@@ -227,7 +227,7 @@ function restore(row: Record<string, unknown>) {
   );
 }
 
-void test("dry runs and idempotent apply preserve every nonrating field on all nine models", async () =>
+void test("dry runs and idempotent apply preserve every nonrating field on category impact models", async () =>
   authenticated(async () => {
     for (const table of tables) {
       const f = fixture(table);
@@ -236,6 +236,13 @@ void test("dry runs and idempotent apply preserve every nonrating field on all n
         table,
         rows: [{ id: "line", expected: f.expected, next }],
       };
+      if (table === "teamWeekStatLines" || table === "teamSeasonStatLines") {
+        await assert.rejects(
+          invokeMutation(applyBatch, f.ctx, args),
+          /team performance/,
+        );
+        continue;
+      }
       assert.deepEqual(await invokeMutation(applyBatch, f.ctx, args), {
         table,
         apply: false,
@@ -538,7 +545,8 @@ void test("market-only publication preserves calibrated player days", async () =
     });
     assert.equal(f.get("line")?.performanceRating, 1.1);
     assert.equal(f.get("line")?.performanceRatingVersion, "gshl-day-v1");
-    assert.equal(f.get("line")?.performanceValue, -3);
+    assert.equal(f.get("line")?.Rating, -3);
+    assert.equal(f.get("line")?.performanceValue, undefined);
   }));
 
 void test("market-only publication keeps a position grade until its contribution changes", async () =>
@@ -676,6 +684,13 @@ void test("market updates enforce authorization, row identity, scope and replay"
         }),
         /Unauthorized/,
       );
+      if (table === "teamWeekStatLines" || table === "teamSeasonStatLines") {
+        await assert.rejects(
+          invokeMutation(applyMarketBatch, f.ctx, args),
+          /team performance/,
+        );
+        continue;
+      }
       await assert.rejects(
         invokeMutation(applyMarketBatch, f.ctx, {
           ...args,
@@ -761,6 +776,30 @@ void test("keeper publication pairs profile and current line and preserves contr
     });
   }));
 
+void test("team weeks publish the performance pair independently of entering power", async () =>
+  authenticated(async () => {
+    const table = "teamWeekStatLines";
+    const f = fixture(table);
+    const publish = (next: Record<string, unknown>) =>
+      invokeMutation(publishTeamBatch, f.ctx, {
+        serverSecret: secret,
+        table,
+        apply: true,
+        rows: [{ id: "line", expected: f.expected, next }],
+      });
+    await assert.rejects(
+      publish({ teamGrade: 88 }),
+      /Invalid team rating patch/,
+    );
+    await assert.rejects(
+      publish({ performanceRating: 88 }),
+      /Incomplete weekly/,
+    );
+    const performance = { performanceRating: 88, performanceImpact: 0.7 };
+    await publish(performance);
+    assert.deepEqual(f.get("line"), { ...f.expected, ...performance });
+  }));
+
 void test("team publication protects official results, rejects drift and retries safely", async () =>
   authenticated(async () => {
     const f = fixture("matchups");
@@ -775,14 +814,18 @@ void test("team publication protects official results, rejects drift and retries
       run({ homeScore: 7 }, true),
       /Invalid team rating patch/,
     );
-    assert.deepEqual(await run({ rating: 72 }), { changed: 1, already: 0 });
+    await assert.rejects(run({ rating: 72 }), /Invalid team rating patch/);
+    assert.deepEqual(await run({ previewRating: 72 }), {
+      changed: 1,
+      already: 0,
+    });
     assert.deepEqual(f.get("line"), f.expected);
-    await run({ rating: 72 }, true);
-    assert.deepEqual(await run({ rating: 72 }, true), {
+    await run({ previewRating: 72 }, true);
+    assert.deepEqual(await run({ previewRating: 72 }, true), {
       changed: 0,
       already: 1,
     });
-    await assert.rejects(run({ rating: 74 }, true), /source changed/);
+    await assert.rejects(run({ previewRating: 74 }, true), /source changed/);
   }));
 
 void test("position grades change only display fields on verified market periods", async () =>
@@ -877,7 +920,6 @@ void test("season backfill compares and writes contribution and grade atomically
     assert.deepEqual(f.get("line"), {
       ...expected,
       ...next,
-      performanceValue: 8,
     });
   }));
 

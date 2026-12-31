@@ -162,7 +162,11 @@ void test("one reviewed transaction refreshes all source values and native assoc
     delete oldRest.hockeyRating;
     const { hockeyRating, ...newRest } = now;
     assert.deepEqual(newRest, oldRest);
-    assert.equal((hockeyRating as { seasonValue: number }).seasonValue, 3.5);
+    assert.equal(
+      (hockeyRating as { sourceHash: string }).sourceHash,
+      f.args.sourceHash,
+    );
+    assert.ok(!("seasonValue" in (hockeyRating as object)));
     assert.deepEqual((hockeyRating as { reasons: string[] }).reasons, [
       "new source warning",
       "preserved identity evidence",

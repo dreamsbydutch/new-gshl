@@ -81,8 +81,8 @@ export function replay(
             ? details.expectedCategoryPoints
             : null,
         rosterOverall:
-          supported && typeof row.powerTalent === "number"
-            ? row.powerTalent
+          supported && typeof (row.talentRating ?? row.powerTalent) === "number"
+            ? Number(row.talentRating ?? row.powerTalent)
             : null,
       };
     });
@@ -123,7 +123,8 @@ export function replay(
           throw Error("Invalid starts in " + year);
         starts.set(id, starts.get(id)! + count);
       }
-      const value = stats.get(id)?.teamWeeklyImpact;
+      const stat = stats.get(id);
+      const value = stat?.performanceImpact ?? stat?.teamWeeklyImpact;
       if (played.has(id) && typeof value !== "number")
         throw Error("Missing played impact in " + year);
       impacts.get(id)!.push(played.has(id) ? Number(value) : null);

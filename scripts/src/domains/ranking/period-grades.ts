@@ -5,12 +5,17 @@ import {
 } from "../../runtime/player-period-grade";
 import type { DatabaseRecord as Stats } from "../../integrations/data/records";
 import { careerImpactKey, impactId } from "./uniform-impact";
-import { PLAYER_PERIOD_GRADE_VERSION } from "../../../../src/lib/utils/domain/gshl-performance-rating";
+import {
+  GOALIE_WEEK_GRADE_VERSION,
+  PLAYER_PERIOD_GRADE_VERSION,
+} from "../../../../src/lib/utils/domain/gshl-performance-rating";
 
-export function periodFields(grade: number | null) {
+export function periodFields(grade: number | null, goalieRelief = false) {
   return {
     performanceRating: grade,
-    performanceRatingVersion: PLAYER_PERIOD_GRADE_VERSION,
+    performanceRatingVersion: goalieRelief
+      ? GOALIE_WEEK_GRADE_VERSION
+      : PLAYER_PERIOD_GRADE_VERSION,
   };
 }
 
@@ -18,7 +23,11 @@ export function createPeriodGrader(seasons: Stats[], weeks: Stats[]) {
   const byId = new Map(seasons.map((s) => [impactId(s), s]));
   const phases = new Map(weeks.map((w) => [impactId(w), w.weekType]));
   const markets = new Map<string, ReturnType<typeof periodScorer>>();
-  function observe(row: Stats, period: "week" | "split" | "total") {
+  function observe(
+    row: Stats,
+    period: "week" | "split" | "total",
+    goalieMinutes?: readonly number[],
+  ) {
     const id = String(row.seasonId),
       season = byId.get(id);
     if (
@@ -38,13 +47,21 @@ export function createPeriodGrader(seasons: Stats[], weeks: Stats[]) {
       );
       markets.set(id, score);
     }
-    return score(row, period);
+    return score(row, period, goalieMinutes);
   }
-  function grade(row: Stats, period: "week" | "split" | "total") {
+  function grade(
+    row: Stats,
+    period: "week" | "split" | "total",
+    goalieMinutes?: readonly number[],
+  ) {
     const phase =
       period === "week" ? phases.get(String(row.weekId)) : row.seasonType;
     if (!phase) throw Error("Missing scoring phase");
-    return periodFields(periodGrade(observe(row, period), period, phase));
+    const observation = observe(row, period, goalieMinutes);
+    return periodFields(
+      periodGrade(observation, period, phase),
+      observation?.goalieRelief,
+    );
   }
   // Sum the signed, win-adjusted contributions before applying the career curve.
   // Teams have season-specific IDs, so a career split retains its split scale.
@@ -74,13 +91,19 @@ export function createPeriodGrader(seasons: Stats[], weeks: Stats[]) {
       );
     };
   }
-  return { grade, careers };
+  return { observe, grade, careers };
 }
 
 /** NHL seasons share the position curves and are never ranked against each other.
  * Null means there is nothing to grade, which is not the same as a zero grade. */
+const nhlScorers = new Map<number, ReturnType<typeof periodScorer>>();
 export function positionalNhlRating(row: Stats, year: number) {
   if (row.posGroup === "G" && !(Number(row.TOI) > 0 && Number(row.SA) > 0))
     return null;
-  return periodGrade(periodScorer(year)(row, "nhl"), "nhl");
+  let score = nhlScorers.get(year);
+  if (!score) {
+    score = periodScorer(year);
+    nhlScorers.set(year, score);
+  }
+  return periodGrade(score(row, "nhl"), "nhl");
 }

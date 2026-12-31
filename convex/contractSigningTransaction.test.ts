@@ -75,9 +75,9 @@ function signingFixture() {
     deadlineAt: 0,
   });
   f.put("ufaOffers", "winner", {
-    franchiseId: "franchise",
     groupId: "group",
     ownerId: "owner",
+    franchiseId: "franchise",
     playerId: "player",
     status: "pending",
     contractLength: 2,

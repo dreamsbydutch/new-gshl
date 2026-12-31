@@ -1,3 +1,9 @@
+import {
+  LEGACY_IMPACT_VERSION,
+  MARKET_RATING_VERSION,
+  PLAYER_SEASON_MARKET_VERSION,
+  PLAYOFF_RATING_VERSION,
+} from "./rating-versions";
 import type {
   DraftClassReview,
   DraftPublishedGrade,
@@ -6,6 +12,8 @@ import { draftHighlights } from "../features/draft-history";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  calderRanks,
+  publicationScores,
   draftMerit,
   draftProgress,
   draftAlternatives,
@@ -172,7 +180,7 @@ void test("Calder balances capital, production and repeated hits without changin
   assert.deepEqual(scores, teamDraftGrades([...picks].reverse()));
   const rows = ["a", "b", "c", "d"].map((gshlTeamId) => ({
     gshlTeamId,
-    teamGrade: 50,
+    performanceRating: 50,
     calderRating: 50,
     GMOYRating: 60,
   }));
@@ -271,7 +279,7 @@ void test("regular-season exposure follows the slowest published team and ignore
 void test("early drafts keep capital and day grades, then phase in Calder and GM until final publication", () => {
   const teams = ["a", "b"].map((gshlTeamId) => ({
     gshlTeamId,
-    teamGrade: 70,
+    performanceRating: 70,
     GMOYRating: 60,
     calderRating: 50,
   }));
@@ -360,4 +368,61 @@ void test("early drafts keep capital and day grades, then phase in Calder and GM
     readDraftSnapshot(mid.row.draftMeritSnapshot, picks, "a", null),
     undefined,
   );
+});
+
+void test("draft publication combines migrated season markets only in compatible units", () => {
+  const pick = {
+    id: "one",
+    playerId: "p",
+    gshlTeamId: "a",
+    pick: 1,
+    isSigning: false,
+  };
+  const total = {
+    playerId: "p",
+    seasonType: "RS",
+    Rating: 10,
+    ratingVersion: MARKET_RATING_VERSION,
+  };
+  const score = (ratingVersion: string) =>
+    publicationScores(
+      [pick],
+      [total],
+      [{ ...total, gshlTeamId: "a", ratingVersion }],
+      new Map(),
+      ["a", "b"],
+      2026,
+    );
+  assert.deepEqual(
+    score(PLAYER_SEASON_MARKET_VERSION),
+    score(MARKET_RATING_VERSION),
+  );
+  assert.throws(() => score(LEGACY_IMPACT_VERSION), /Mixed draft impact/);
+  assert.throws(() => score(PLAYOFF_RATING_VERSION), /versioned signed/);
+});
+
+void test("Calder uses exact scores, efficiency, production, depth and stable IDs in order", () => {
+  const grade = (
+    efficiency: number,
+    production: number,
+    depth: number,
+    score = 80,
+  ) => ({
+    score,
+    components: { efficiency, production, depth, decisions: null },
+  });
+  const entries: ReturnType<typeof teamDraftGrades> = new Map([
+    ["b", grade(50, 50, 50)],
+    ["a", grade(50, 50, 50)],
+    ["c", grade(50, 50, 51)],
+    ["d", grade(50, 51, 0)],
+    ["e", grade(51, 0, 0)],
+    ["f", grade(0, 0, 0, 80 + 1e-10)],
+  ]);
+  entries.set("pending", { score: null });
+  entries.set("zero", { score: 0 });
+  const ranks = calderRanks(entries);
+  assert.deepEqual([...ranks.keys()], ["f", "e", "d", "c", "a", "b", "zero"]);
+  assert.deepEqual([...ranks.values()], [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(calderRanks(new Map([...entries].reverse())), ranks);
 });

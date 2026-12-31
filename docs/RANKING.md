@@ -34,6 +34,21 @@ authorized data operation.
 
 ### Published team ratings
 
+Team weeks publish `performanceImpact` (unrounded team contribution),
+`performanceRating` (display grade), `powerRating` (entering strength),
+`formRating`, `talentRating` and `powerRk`. Form and talent use the existing
+0-100 standings display scales. The model computes power from unrounded prior
+impacts and dated roster evidence before display conversion. Roster details
+and the talent model remain attached to the entering snapshot.
+
+The owner ladder publication updates `owners.gmLadderRating` and the owner
+leaderboard together. The career score belongs to the person across teams.
+The preseason model continues to use its own dated owner evidence.
+
+Team seasons publish only `performanceRating` alongside separate award scores
+and ranks. The category-impact writer skips team weeks and seasons. A null
+grade records an ungraded period.
+
 The reviewed team publication uses `team-period-grades.ts` and
 `team-rating-study.ts` under `scripts/src/domains/ranking`. Its fixed
 references do not absorb new observations. Weekly grades use fantasy category
@@ -47,6 +62,13 @@ Power enters each week with a four-week half-life, 95% form and 5% roster
 talent. The opening estimate gives equal weight to roster and owner and carries
 half a week of weight. Most displayed scores fall between 20 and 80.
 Official results control matchup ratings. Category replays are diagnostic.
+
+Matchups store `previewRating` and `performanceRating`. The league-day cutoff
+at the start of the week freezes an existing preview. Completion also freezes
+the preview. Rollover carries forward the original preview, including a
+legacy `ratingPre`. Schedule sorting derives the combined rating on read.
+Weekly editions use game type and official scores to derive importance and
+competitiveness. Historical rows with only a combined score remain sortable.
 
 Matchup previews measure the expected quality of a game. The preview gives
 60% to the mean entering power
@@ -289,6 +311,21 @@ market contributions, so changing how those are scored requires new curves.
 Refit the day pools and week curves with
 `scripts/src/commands/ratings/fit-player-grade-references.ts`.
 
+Played goalie weeks use the `gshl-goalie-week-v2` display grade. The scorer pools
+counted weekly production and regresses wins as before. It weights the resulting
+impact by the root sum of squared appearance durations relative to 55 minutes,
+capped at one. Several relief outings contribute evidence without counting as
+a full start simply because their minutes add up to 55. One full start earns
+full weight even alongside a brief relief outing. Signed contributions and
+grades for days, skaters, splits, totals and NHL seasons keep their own models.
+
+The local refit used 24,287 regular-season and 1,927 playoff player weeks from
+the seasons ending in 2021–25. The goalie thresholds were unchanged. In the
+held-out season ending in 2026, one of 516 goalie weeks moved by at least a
+point. The 22 weeks with every outing under 55 minutes averaged a 0.32-point
+decrease. The offline
+fitter reads a uniform-impact snapshot via `--source`.
+
 Player days and weeks carry `gshl-category-impact-v3-market-v2` contributions
 in the same units. A goalie's starts replace that many of his team's starts,
 and replacement covers no more starts than the team normally plays. Extra
@@ -411,11 +448,17 @@ They retain signed replacement-based goal units and never reuse fantasy salary
 curves or normalize by a player's own games played.
 
 NHL season stat lines expose two separate lenses. `playerNhlStatLines.seasonRating`
-is the existing GSHL category-based season score. `hockeyRating.seasonValue` is
-the reviewed replacement-relative hockey contribution in goal units, with its
-own global rank, qualification and dated authoritative `nhlSeasonValues` source.
-The units are goals above replacement, not wins. The multi-season fantasy
+is the GSHL category-based season score. The multi-season fantasy
 `overallRating` and salary retain their existing meanings.
+
+Ranked `hockeyRating` links identify the reviewed `nhlSeasonValues` row by
+source ID, hash and timestamp. Legacy links still validate their copied goal
+value. The source owns the goal input and model rank. The talent season query
+returns fantasy grades and signed `winsAboveReplacement` together after
+validating the link, identity and workload. A failed link withholds hockey
+value without removing fantasy grades. The current season uses the nightly
+cohort for its goalie baseline. Player rankings use unrounded
+[recorded WAR](product/nhl-war.md) and recompute ranks across positions.
 
 The dual-rating reconciliation command verifies the category engine and binds
 every existing stat line to a hockey source or an explicit unavailable status.
@@ -461,6 +504,30 @@ means reference-level contribution. F, D and G share this goal scale and one
 ordering. Position percentiles, fantasy categories and sustainable-ability
 scores do not enter that ordering. Low coverage or unsupported reference cohorts
 remain explicitly unranked.
+#### V2 replacement references (research)
+
+`rankNhlReplacementPreview` accepts an opt-in `stability` input holding the
+preceding season's exposures and the current games per team. Without it, the
+sealed v1 references are reproduced exactly. V2 makes three changes:
+
+- A skater is dropped from a reference cohort if they were a certain regular in
+  it last season and still have regular per-game usage over fewer games. This is
+  an absence proxy, not injury data. Goalies are not screened, because per-game
+  minutes cannot separate an injury from a demotion.
+- Each strength family needs 1,000 reference minutes. A thinner family adds
+  same-position players nearest the cutoff, and is withheld if that would use
+  over half of the family's minutes. Individual and saving references also need
+  1,000 minutes, but are withheld rather than deepened.
+- A player in a reference pool is compared with that pool excluding themselves.
+
+On 2019–20 through 2025–26, v2 kept the same number of ranked players at default
+depth. It fixes empty-net precision (106–294 minutes become about 1,000) but not
+goalie dominance: default goalie saving references are identical to v1, 15 of
+the 2024–25 top 20 are still goalies, and that season's largest goalie depth
+swing is still 20.7 goals. That asymmetry comes from unshrunk goalie saving.
+Early-season snapshots generally cannot meet the floors and are withheld. V2 is
+not published and does not change the sealed production policy.
+
 The [shot-context](product/nhl-shot-context-experiment.md) and
 [shared-cohort impact](product/nhl-impact-cohort-experiment.md) experiments define
 candidate changes and evaluation criteria before second-season results are
@@ -1083,6 +1150,13 @@ unavailable fields until a new snapshot is published.
 
 ## Draft expectations and Calder
 
+Draft history reports surplus in regular-season performance grade points.
+Picks use graded selections from the same season, ordered by draft slot.
+The monotone window fit below requires three grades and two teams, and
+its radius is capped at half the remaining sample. Signings use the
+historical salary curve calibrated to position grades at the opening salary.
+Raw impact never enters either comparison. Surplus does not affect Calder publication.
+
 Legacy draft slot expectations use the historical regular-season quality curve in
 `RankingEngine/config.js` (`draftSlot`). The browser calibration JSON is generated
 by `node tools/sync-draft-slot.mjs`; `--check` verifies it without writing.
@@ -1143,8 +1217,10 @@ Otherwise the Calder score uses four components.
 
 Efficiency, production and depth use midrank percentiles among drafting
 teams. The two-pick adjustment is a modeling choice. The historical replay
-compares formula changes separately from archived rankings. A difference in
-first place includes changes in ties. Signings are excluded. Known unused
+compares formula changes separately from archived rankings. Calder ranks use
+unrounded scores, then higher capital efficiency, production and depth in
+order. Exact ties use ascending team ID. Teams
+without a score stay unranked. Signings are excluded. Known unused
 players have zero production. Contested picks need a unique opening match.
 
 Regular-season publication stores the four components and pick results in the
@@ -1223,13 +1299,11 @@ the person across franchises. See [objectives and evaluation](product/power-rank
 for the opening forecast's formula, retrospective evidence and ownership-data
 limits. That report describes the earlier in-season policy.
 
-Elo starts each season at `1500 + 75 * opening roster talent Z + 35 * historical power Z`.
-
-Completed-week form carries 95% of the in-season composite. Projected roster category strength carries the remaining 5%. Elo remains a diagnostic.
-
-`gmLadderRating` and `powerGmScore` retain the absolute and league-standardized
-career ladder snapshots for diagnostics. The ladder no longer contributes
-directly to weekly power; owner history already informs the opening forecast.
+Completed-week form carries 95% of the in-season composite. Projected roster
+category strength carries the remaining 5%. The legacy engine still computes
+Elo and GM diagnostics internally. Weekly publications omit those inputs.
+The owner ladder is independent of weekly power. Owner history already informs
+the opening forecast.
 
 The Current Roster badge shows the selected season's NHL overall, falling back to
 the preceding season for players without a grade. Badge colours use overall rank
@@ -1237,6 +1311,12 @@ across the combined NHL player pool, counting each player once. Tied grades shar
 a rank and missing grades show a dash.
 
 ### Weekly roster talent
+
+The draft board, newsroom and weekly power use a shared talent scale.
+The league mean is 50 and each population standard deviation is worth
+25 points, bounded to 0-100. Live rosters weight overall grades by lineup
+slot before comparing teams league-wide. Weekly projections weight those
+grades by simulated appearances. Only the displayed score is bounded.
 
 `weekly-roster-overall-v1` uses published NHL player-season overall ratings. The
 latest full player-day roster snapshot on or before the week's start supplies
@@ -1278,7 +1358,7 @@ across teams with at least one rated player; `powerTalent = 50 + 25 * Z`, with a
 unversioned snapshots retain their original display conversion, and changes across
 talent model versions are hidden.
 
-A missing roster snapshot with no draft fallback is unrated (`powerTalent: null`)
+A missing roster snapshot with no draft fallback is unrated (`talentRating: null`)
 and supplies no talent adjustment. Such teams are excluded from the talent
 standardization pool; missing membership is never treated as a known weak roster.
 
@@ -2043,7 +2123,9 @@ evaluation snapshots, not the current publication state.
 The `gshl-category-impact-v3` profile stores signed expected category points,
 multiplied by 100, in `Rating`. `averageRating` divides contribution by
 `ratingAppearances`, with five-decimal publication precision; empty periods
-have zero total, average and appearances.
+have zero total, average and appearances. The app exposes the signed contribution
+as `categoryImpact` and the display grade as `Rating`. The average stays internal
+for aggregate validation. Each player line stores its contribution once.
 These units apply to GSHL stat lines, preserving NHL value, talent, salaries,
 awards and team power scores.
 
@@ -2070,6 +2152,13 @@ to the player's total. Careers sum the published five-decimal season values,
 using integer units at that precision. This preserves exact rebuild idempotency
 and lets routine career updates read season contributions instead of replaying
 every historical player-day.
+
+Career rebuilds and keeper snapshots reuse local completed-season rows only
+when an authenticated Convex read confirms the current content digest. Warm
+reads return a digest instead of the stat lines. Convex can reuse the same
+conditional result until its source changes. A corrected row refreshes the
+cached season. The active NHL season is read live. These local files are
+disposable read caches, and running without them causes a fresh read.
 
 Historical publication excludes the target season from the reviewed comparison
 corpus, except unique historical categories with no other-season observations

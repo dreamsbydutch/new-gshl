@@ -92,7 +92,7 @@ const run = (
   f: ReturnType<typeof fixture>,
   entries: Array<
     ReturnType<typeof entry> & {
-      fantasySeasonRating?: number;
+      fantasySeasonRating?: number | null;
       reviewedSource?: { sourceId: string; reviewHash: string; reason: string };
     }
   > = [entry(f)],
@@ -137,7 +137,8 @@ void test("reviewed evidence may associate an explicit source without repairing 
       result.rows[0]!.hockeyRating.identityReviewHash,
       "f".repeat(64),
     );
-    assert.equal(result.rows[0]!.hockeyRating.seasonValue, -2);
+    assert.equal(result.rows[0]!.hockeyRating.sourceHash, "a".repeat(64));
+    assert.equal(result.rows[0]!.hockeyRating.seasonValue, undefined);
     assert.deepEqual(f.get("line"), {
       ...before,
       hockeyRating: result.rows[0]!.hockeyRating,
@@ -222,7 +223,8 @@ void test("dry run is read-only; apply associates signed goals and preserves eve
     ...before,
     hockeyRating: dry.rows[0]!.hockeyRating,
   });
-  assert.equal(dry.rows[0]!.hockeyRating.seasonValue, -2);
+  assert.equal(dry.rows[0]!.hockeyRating.sourceHash, "a".repeat(64));
+  assert.equal(dry.rows[0]!.hockeyRating.seasonValue, undefined);
   assert.equal(dry.rows[0]!.hockeyRating.sourceId, "source");
   assert.equal((await run(f, [entry(f)], true)).unchanged, 1);
   assert.deepEqual(f.rows("nhlSeasonValues"), sources);
@@ -245,6 +247,14 @@ void test("optional category score patches only seasonRating and separately guar
     (await run(f, [{ ...entry(f), fantasySeasonRating: 91 }], true)).unchanged,
     1,
   );
+});
+
+void test("an unrated fantasy season can still link to a ranked hockey source", async () => {
+  const f = fixture();
+  await run(f, [{ ...entry(f), fantasySeasonRating: null }], true);
+  assert.equal(f.get("line")?.seasonRating, null);
+  assert.equal(f.get("line")?.overallRating, 90);
+  assert.equal((await run(f)).rows[0]!.hockeyRating.sourceId, "source");
 });
 
 void test("legacy player IDs resolve uniquely; duplicate external or legacy identities fail closed", async () => {
@@ -340,7 +350,8 @@ void test("goalie/skater mismatch withholds value; seasonal forward/defense desi
   g.get("line")!.posGroup = "D";
   const rating = (await run(g)).rows[0]!.hockeyRating;
   assert.equal(rating.qualification, "ranked");
-  assert.equal(rating.seasonValue, -2);
+  assert.equal(rating.sourceHash, "a".repeat(64));
+  assert.equal(rating.seasonValue, undefined);
   assert.match(rating.reasons.join(" "), /position/);
 });
 

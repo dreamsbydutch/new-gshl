@@ -7,8 +7,6 @@ import {
   projectStandingsPowerHistory,
   projectStandingsTeamDetail,
   selectStandingsDetailMatchups,
-  selectStandingsPlayerTotalLookupSplits,
-  selectStandingsTopPlayerTotals,
 } from "./lib/standingsProjection";
 
 function present<T>(value: T | null): value is T {
@@ -77,41 +75,29 @@ export const teamDetail = query({
     const team = await ctx.db.get(args.teamId);
     if (team?.seasonId !== args.seasonId) return null;
 
-    const [
-      franchise,
-      conference,
-      teamStats,
-      homeMatchups,
-      awayMatchups,
-      teamPlayerSplits,
-    ] = await Promise.all([
-      ctx.db.get(team.franchiseId),
-      ctx.db.get(team.confId),
-      ctx.db
-        .query("teamSeasonStatLines")
-        .withIndex("by_seasonId_seasonType_gshlTeamId", (range) =>
-          range.eq("seasonId", args.seasonId).eq("seasonType", "RS"),
-        )
-        .collect(),
-      ctx.db
-        .query("matchups")
-        .withIndex("by_seasonId_homeTeamId", (range) =>
-          range.eq("seasonId", args.seasonId).eq("homeTeamId", args.teamId),
-        )
-        .collect(),
-      ctx.db
-        .query("matchups")
-        .withIndex("by_seasonId_awayTeamId", (range) =>
-          range.eq("seasonId", args.seasonId).eq("awayTeamId", args.teamId),
-        )
-        .collect(),
-      ctx.db
-        .query("playerSplitStatLines")
-        .withIndex("by_gshlTeamId", (range) =>
-          range.eq("gshlTeamId", args.teamId),
-        )
-        .collect(),
-    ]);
+    const [franchise, conference, teamStats, homeMatchups, awayMatchups] =
+      await Promise.all([
+        ctx.db.get(team.franchiseId),
+        ctx.db.get(team.confId),
+        ctx.db
+          .query("teamSeasonStatLines")
+          .withIndex("by_seasonId_seasonType_gshlTeamId", (range) =>
+            range.eq("seasonId", args.seasonId).eq("seasonType", "RS"),
+          )
+          .collect(),
+        ctx.db
+          .query("matchups")
+          .withIndex("by_seasonId_homeTeamId", (range) =>
+            range.eq("seasonId", args.seasonId).eq("homeTeamId", args.teamId),
+          )
+          .collect(),
+        ctx.db
+          .query("matchups")
+          .withIndex("by_seasonId_awayTeamId", (range) =>
+            range.eq("seasonId", args.seasonId).eq("awayTeamId", args.teamId),
+          )
+          .collect(),
+      ]);
 
     const matchupRows = [
       ...new Map(
@@ -121,34 +107,12 @@ export const teamDetail = query({
         ]),
       ).values(),
     ];
-    const playerTotalLookupSplits = selectStandingsPlayerTotalLookupSplits(
-      String(args.seasonId),
-      teamPlayerSplits,
-    );
-    const [weekRows, playerTotalPages] = await Promise.all([
-      ctx.db
-        .query("weeks")
-        .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
-        .collect(),
-      Promise.all(
-        playerTotalLookupSplits.map((split) =>
-          ctx.db
-            .query("playerTotalStatLines")
-            .withIndex("by_seasonId_seasonType_playerId", (range) =>
-              range
-                .eq("seasonId", args.seasonId)
-                .eq("seasonType", split.seasonType)
-                .eq("playerId", split.playerId),
-            )
-            .collect(),
-        ),
-      ),
-    ]);
+    const weekRows = await ctx.db
+      .query("weeks")
+      .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
+      .collect();
     const today = args.today ?? leagueDay();
     const weeks = weekRows.filter(present);
-    const seasonPlayerTotals = playerTotalPages
-      .flat()
-      .sort((left, right) => left._creationTime - right._creationTime);
     const selectedMatchups = selectStandingsDetailMatchups(
       String(team._id),
       matchupRows,
@@ -164,18 +128,9 @@ export const teamDetail = query({
         ),
       ),
     ];
-    const topPlayerTotals = selectStandingsTopPlayerTotals(
-      String(team._id),
-      String(team.franchiseId),
-      seasonPlayerTotals,
-    );
-    const playerIds = [
-      ...new Set(topPlayerTotals.map((total) => total.playerId)),
-    ];
-    const [owner, opponentTeams, players] = await Promise.all([
+    const [owner, opponentTeams] = await Promise.all([
       franchise ? ctx.db.get(franchise.ownerId) : Promise.resolve(null),
       Promise.all(opponentTeamIds.map((teamId) => ctx.db.get(teamId))),
-      Promise.all(playerIds.map((playerId) => ctx.db.get(playerId))),
     ]);
     const presentOpponentTeams = opponentTeams.filter(present);
     const opponentFranchiseIds = [
@@ -213,8 +168,8 @@ export const teamDetail = query({
           logoUrl: opponentFranchise?.logoUrl ?? null,
         };
       }),
-      playerTotals: topPlayerTotals,
-      players: players.filter(present),
+      playerTotals: [],
+      players: [],
     });
   },
 });

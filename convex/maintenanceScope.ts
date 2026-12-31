@@ -6,6 +6,7 @@ import {
   lineupFlag,
 } from "../src/lib/utils/domain/lineup";
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
+import { checkMatchupPreview } from "./lib/matchupRating";
 import type { Doc } from "./_generated/dataModel";
 import { powerWrites, withPowerObservations } from "./lib/powerSnapshots";
 import { invalidateDay } from "./lib/activityDays";
@@ -20,7 +21,7 @@ import {
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
 import { mutation, query } from "./_generated/server";
 import { mutationGeneric, queryGeneric } from "convex/server";
-import { ConvexError, v } from "convex/values";
+import { ConvexError, convexToJson, v } from "convex/values";
 import { normalizeTimestampFields, toUtcTimestamp } from "./lib/timestamps";
 
 const TABLES = new Set([
@@ -29,6 +30,45 @@ const TABLES = new Set([
   "teamDayStatLines",
   "teamWeekStatLines",
 ]);
+
+/** The identical warm request is cacheable by Convex until its source changes. */
+export const historicalSeasonRows = query({
+  args: {
+    serverSecret: v.string(),
+    seasonId: v.id("seasons"),
+    table: v.union(v.literal("playerSplitStatLines"), v.literal("playerTotalStatLines"), v.literal("playerNhlStatLines")),
+    knownDigest: v.optional(v.string()),
+  },
+  handler: async (
+    ctx,
+    { serverSecret, seasonId, table, knownDigest },
+  ): Promise<{ oversized?: true; digest?: string; payload?: string }> => {
+    requireServerSecret(serverSecret);
+    const season = await ctx.db.get(seasonId);
+    if (!season) throw Error("Historical season missing");
+    const rows = await ctx.db.query(table)
+      .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
+      .take(4001);
+    if (rows.length > 4000) return { oversized: true as const };
+    const projected = table === "playerNhlStatLines"
+      ? rows.map((row) => {
+          const { _id, playerId, age, posGroup, nhlTeam, GP, G, A, P, PPP, SOG, HIT, BLK, TOI, GA, SA, SV, W, seasonRating, overallRating, salary } = row as Doc<"playerNhlStatLines">;
+          return { _id, playerId, seasonId, age, posGroup, nhlTeam, GP, G, A, P, PPP, SOG, HIT, BLK, TOI, GA, SA, SV, W, seasonRating, overallRating, salary };
+        })
+      : rows.map((row) => ({ ...row, id: row._id }));
+    const payload = JSON.stringify(convexToJson(projected));
+    const bytes = new TextEncoder().encode(payload);
+    // Large scopes use the existing paginated reader.
+    if (bytes.byteLength > 900_000) return { oversized: true as const };
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+      (byte) => byte.toString(16).padStart(2, "0"),
+    ).join("");
+    return {
+      digest,
+      ...(season.isActive || digest !== knownDigest ? { payload } : {}),
+    };
+  },
+});
 
 const AGGREGATE_KEYS: Record<string, string[]> = {
   playerDayStatLines: ["seasonId", "gshlTeamId", "playerId", "weekId", "date"],
@@ -632,6 +672,8 @@ export const patchRowsById = mutationGeneric({
       }
       const patch = { ...entry.data };
       requireRatingVersions(args.table, patch);
+      if (args.table === "matchups")
+        await checkMatchupPreview(ctx.db, existing, patch);
       if (args.table === "playerSplitStatLines") {
         const date: unknown = patch.lastRosterDate;
         if (

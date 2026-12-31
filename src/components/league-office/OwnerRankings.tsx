@@ -201,7 +201,7 @@ export function OwnerRankings() {
                   scope="col"
                   className="px-2 py-2 text-right sm:px-3 sm:py-3"
                 >
-                  Rating
+                  GM rating
                 </th>
                 <th
                   scope="col"
@@ -344,7 +344,7 @@ export function OwnerRankings() {
                     data-stat-group="rating"
                     className="px-2 py-2 text-right font-oswald text-lg font-semibold tabular-nums text-slate-950 sm:px-3 sm:py-3 sm:text-xl"
                   >
-                    {formatRating(entry.rating)}
+                    {formatRating(entry.gmLadderRating)}
                   </td>
                   <td className="px-2 py-2 text-center font-medium tabular-nums text-emerald-700 sm:px-3 sm:py-3">
                     {entry.weeksAtNumberOne}

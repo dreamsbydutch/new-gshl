@@ -39,7 +39,7 @@ void test("Oettinger's 156.688 is a weekly historical comparison on a 0–100 sc
   const result = projectPlayerWeekRating(row);
   assert.ok(result.Rating! > 90 && result.Rating! < 100);
   assert.equal(result.categoryImpact, 156.688);
-  assert.equal(result.averageRating, null);
+  assert.equal("averageRating" in result, false);
   assert.equal(row.Rating, 156.688);
   assert.deepEqual(projectPlayerWeekRating(result), result);
   assert.equal(playerWeekPerformanceRating(result), result.Rating);

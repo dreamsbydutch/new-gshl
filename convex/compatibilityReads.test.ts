@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as frontend from "./frontend";
 import { list, count, listPage, upsertByCompositeKey } from "./data";
+import { compatibilityIndexPlan } from "./lib/compatibilityRead";
 import { mutationFixture } from "../tools/testing/convexMutationFixture";
 import type { QueryCtx } from "./_generated/server";
 
@@ -597,4 +598,23 @@ void test("browser stat reads reject unscoped requests before querying", async (
       /must be requested by/,
     );
   assert.deepEqual(f.calls, []);
+});
+
+void test("international profile reads use the linked GSHL player index", () => {
+  assert.deepEqual(
+    compatibilityIndexPlan("intlPlayerAppearances", { gshlPlayerId: "playerA" }),
+    { indexName: "by_gshlPlayerId", constrainedFields: ["gshlPlayerId"] },
+  );
+});
+
+void test("international archive reads use the competition prefix", () => {
+  for (const table of ["intlGames", "intlEditions"]) {
+    assert.deepEqual(
+      compatibilityIndexPlan(table, { competition: "world-juniors" }),
+      {
+        indexName: "by_competition_year",
+        constrainedFields: ["competition"],
+      },
+    );
+  }
 });

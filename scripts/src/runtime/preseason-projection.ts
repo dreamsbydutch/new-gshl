@@ -1,4 +1,6 @@
 import { lineupPositions } from "../../../src/lib/utils/domain/lineup";
+import { standardized } from "../../../src/lib/utils/domain/roster-talent";
+export { standardized };
 import {
   rosterSlots,
   goalieMinimum,
@@ -117,16 +119,6 @@ function group(row: Row): string {
 function mean(values: number[]): number {
   return values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
 }
-export function standardized(values: number[]): number[] {
-  const average = mean(values);
-  const deviation = Math.sqrt(
-    mean(values.map((value) => (value - average) ** 2)),
-  );
-  return values.map((value) =>
-    deviation > 1e-9 ? (value - average) / deviation : 0,
-  );
-}
-
 export type PreseasonTeamProjection = {
   teamId: string;
   rank: number;

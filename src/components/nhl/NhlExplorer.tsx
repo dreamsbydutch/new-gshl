@@ -24,7 +24,7 @@ const Contracts = dynamic(
   { loading },
 );
 const Players = dynamic(
-  () => import("./NhlPlayerGarRankings").then((m) => m.NhlPlayerGarRankings),
+  () => import("./NhlPlayerWarRankings").then((m) => m.NhlPlayerWarRankings),
   { loading },
 );
 const views = [

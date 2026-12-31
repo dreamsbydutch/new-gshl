@@ -5,6 +5,7 @@ import {
 } from "../../../../src/lib/utils/domain/award-rankings";
 import {
   awardRank,
+  calderRanks,
   draftCohortReady,
   draftSnapshot,
   teamDraftGrades,
@@ -39,7 +40,8 @@ export const awardFields = [
 export function refreshStandingsCredit(previous: Row[], updates: Row[]) {
   const regular = previous.filter((t) => t.seasonType === "RS");
   // No race is published until the whole league has recorded starts.
-  if (regular.length < 2 || regular.some((t) => t.teamGrade == null)) return;
+  if (regular.length < 2 || regular.some((t) => t.performanceRating == null))
+    return;
   const cohort = updates
     .filter((t) => t.seasonType === "RS")
     .map((next) => ({
@@ -85,13 +87,7 @@ export function refreshStandingsCredit(previous: Row[], updates: Row[]) {
 }
 export function teamRatingFields(row: Row) {
   return Object.fromEntries(
-    [
-      "teamGrade",
-      "teamWeeklyImpact",
-      "BS",
-      "awardOpeningRoster",
-      ...awardFields,
-    ]
+    ["performanceRating", "performanceImpact", "BS","awardOpeningRoster", ...awardFields]
       .filter((k) => row[k] !== undefined && row[k] !== "")
       .map((k) => [k, row[k]]),
   );
@@ -229,8 +225,8 @@ export function rateTeamPeriods(input: TeamInputs) {
   }
   for (const r of teamWeeks) {
     if (number(r, "GS") > 0) continue;
-    r.teamGrade = null;
-    r.teamWeeklyImpact = null;
+    r.performanceRating = null;
+    r.performanceImpact = null;
   }
   const history = teamWeeks
     .filter((r) => number(r, "GS") > 0)
@@ -253,8 +249,8 @@ export function rateTeamPeriods(input: TeamInputs) {
         q,
         stats,
       });
-      r.teamGrade = result.grade;
-      r.teamWeeklyImpact = result.impact;
+      r.performanceRating = result.grade;
+      r.performanceImpact = result.impact;
       if (rs && bad.has(key)) r.BS = String(bad.get(key));
       const championship =
         !rs &&
@@ -353,7 +349,7 @@ export function rateTeamPeriods(input: TeamInputs) {
       r.awardOpeningRoster = openingSignals(id, projections).openingRoster;
     }
     if (!group.length) {
-      r.teamGrade = null;
+      r.performanceRating = null;
       continue;
     }
     const ids = new Set(group.map((t) => t.weekId)),
@@ -395,7 +391,7 @@ export function rateTeamPeriods(input: TeamInputs) {
       group.map((t) => t.impact),
       !rs,
     )!;
-    r.teamGrade = performance;
+    r.performanceRating = performance;
     if (!rs) continue;
     const roster = rosters.get(id);
     if (!roster?.size) throw Error("Missing opening roster for team awards");
@@ -456,6 +452,7 @@ export function rateTeamPeriods(input: TeamInputs) {
     (t) => t.rs && missingDecisions.has(t.id + "|" + t.weekId),
   );
   const grades = teamAwardCandidates(evidence);
+  const ranks = calderRanks(draftGrades);
   for (const a of grades) {
     const row = regular.find((r) => team(r) === a.id)!;
     row.draftMeritSnapshot = draftSnapshot(
@@ -467,10 +464,13 @@ export function rateTeamPeriods(input: TeamInputs) {
     for (const k of awardKeys) {
       const value = k === "jackAdams" && incompleteBench ? null : a[k];
       row[k + "Rating"] = value;
-      row[k + "Rk"] = awardRank(
-        grades.map((v) => v[k]),
-        value,
-      );
+      row[k + "Rk"] =
+        k === "calder"
+          ? (ranks.get(a.id) ?? null)
+          : awardRank(
+              grades.map((v) => v[k]),
+              value,
+            );
     }
   }
 }

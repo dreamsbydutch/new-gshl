@@ -1,3 +1,4 @@
+import { powerDisplayFields } from "./standingsProjection";
 import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 
@@ -37,6 +38,7 @@ function ranking(row: Row): Ranking | null {
   const rank = Number(row.powerRk);
   if (!Number.isFinite(rank) || rank <= 0) return null;
   return {
+    ...powerDisplayFields(row),
     weekId: row.weekId as Id<"weeks">,
     gshlTeamId: row.gshlTeamId as Id<"teams">,
     powerRk: rank,
@@ -76,8 +78,7 @@ export function powerWrites(db: DatabaseWriter, table: string) {
         !previous ||
         before.seasonId !== after.seasonId ||
         key(before) !== key(after) ||
-        previous.powerRk !== next.powerRk ||
-        previous.powerRating !== next.powerRating)
+        JSON.stringify(previous) !== JSON.stringify(next))
     )
       record(after, next);
     if (!patch || !after) return;

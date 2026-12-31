@@ -200,7 +200,9 @@ async function preview(snapshot: string, output: string, configPath: string) {
     const files = source.files.filter((f) =>
       f.table === "playerDayStatLines"
         ? weekIds.has(f.id ?? "")
-        : IMPACT_TABLES.includes(f.table as ImpactTable) &&
+        : f.table !== "teamWeekStatLines" &&
+          f.table !== "teamSeasonStatLines" &&
+          IMPACT_TABLES.includes(f.table as ImpactTable) &&
           f.field === "seasonId" &&
           f.id === seasonId,
     );
@@ -296,14 +298,22 @@ async function preview(snapshot: string, output: string, configPath: string) {
       return impactFields(v.value, v.appearances);
     });
   }
-  const expected = source.files.filter((f) =>
-    IMPACT_TABLES.includes(f.table as ImpactTable),
+  const expected = source.files.filter(
+    (f) =>
+      f.table !== "teamWeekStatLines" &&
+      f.table !== "teamSeasonStatLines" &&
+      IMPACT_TABLES.includes(f.table as ImpactTable),
   );
   if (
     plan.files.length !== expected.length ||
-    IMPACT_TABLES.some((t) => !(t in plan.counts))
+    IMPACT_TABLES.some(
+      (t) =>
+        t !== "teamWeekStatLines" &&
+        t !== "teamSeasonStatLines" &&
+        !(t in plan.counts),
+    )
   )
-    throw Error("Incomplete nine-table coverage");
+    throw Error("Incomplete category impact coverage");
   await writeFile(resolve(output, "plan.json"), JSON.stringify(plan, null, 2), {
     flag: "wx",
   });
@@ -328,6 +338,14 @@ async function runPlan(
     plan.deployment !== "polished-tern-709"
   )
     throw Error("Wrong rating plan/version");
+  if (
+    mode === "apply" &&
+    plan.files.some(
+      (f) =>
+        f.table === "teamWeekStatLines" || f.table === "teamSeasonStatLines",
+    )
+  )
+    throw Error("Rebuild the impact plan without team weeks or seasons");
   if (
     hash(await readFile(resolve(plan.snapshot, "manifest.json"))) !==
     plan.sourceManifestSha256
@@ -516,7 +534,7 @@ if (
   throw Error("Production rating concurrency must be an integer from 1 to 8");
 if (values.help)
   console.log(
-    "Usage: rebuild-gshl-impact.ts --mode preview --snapshot DIR --output NEW_DIR --config FILE | --mode preflight|apply|verify|rollback --plan FILE [--backup-manifest FILE] [--concurrency 1..8; default 3]. Production: polished-tern-709, all nine GSHL stat-line tables. Rating-only full-preimage CAS; no inserts, deletions or source-stat changes. Apply/rollback require independently verified source+plan backup. Default preview writes local artifacts only.",
+    "Usage: rebuild-gshl-impact.ts --mode preview --snapshot DIR --output NEW_DIR --config FILE | --mode preflight|apply|verify|rollback --plan FILE [--backup-manifest FILE] [--concurrency 1..8; default 3]. Production: polished-tern-709, seven category-impact tables excluding team weeks and seasons. Rating-only full-preimage CAS; no inserts, deletions or source-stat changes. Apply/rollback require independently verified source+plan backup. Default preview writes local artifacts only.",
   );
 else if (values.mode === "preview") {
   if (!values.snapshot || !values.output || !values.config)

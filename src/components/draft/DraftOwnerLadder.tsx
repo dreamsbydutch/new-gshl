@@ -131,7 +131,7 @@ export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
                       data-stat-group="rating"
                       className="px-1 py-0.5 text-right tabular-nums"
                     >
-                      {Math.round(entry.rating).toLocaleString("en-CA")}
+                      {Math.round(entry.gmLadderRating).toLocaleString("en-CA")}
                     </td>
                     <td className="whitespace-nowrap px-1 py-0.5 text-right tabular-nums text-slate-700">
                       {entry.overallRecord.wins}-{entry.overallRecord.losses}-

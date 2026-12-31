@@ -1,6 +1,7 @@
 "use client";
 import {
   formatNhlWar as war,
+  formatRecordedWins,
   NHL_GOALS_PER_WIN,
 } from "../../lib/utils/domain/nhl-war";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
@@ -232,7 +233,7 @@ export function NhlProjectedTalentRankings() {
                       }
                     >
                       {view.ordering === "gar"
-                        ? war(row.projected?.gar)
+                        ? formatRecordedWins(row.projectedWAR)
                         : score(row.value?.standardSeasonGoalsAboveAverage)}
                     </td>
                     <td data-stat-group="record" className="px-4 py-3">
@@ -243,7 +244,7 @@ export function NhlProjectedTalentRankings() {
                       className="px-4 py-3 tabular-nums"
                       title="Recorded WAR uses WAR 2.2 for skaters and quality of play for goalies, 2008-09 through 2026-27."
                     >
-                      {war(row.last?.gar)}
+                      {formatRecordedWins(row.recordedWAR)}
                     </td>
                     <td
                       data-stat-group="record"

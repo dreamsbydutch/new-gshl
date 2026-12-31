@@ -67,10 +67,10 @@ void test("versioned talent displays its forecast scale and hides changes across
     teams: [makeTeam("a", "Alpha")],
     weeks: [makeWeek(1), makeWeek(2)],
     weeklyStats: [
-      { ...weekly("a", 1, 1, 60), powerTalent: 70 },
+      { ...weekly("a", 1, 1, 60), talentRating: 60 },
       {
         ...weekly("a", 2, 1, 65),
-        powerTalent: 75,
+        talentRating: 75,
         powerTalentModel: "weekly-roster-category-v1",
         powerTalentDetails: {
           rosterSize: 20,
@@ -221,15 +221,13 @@ void test("compares rating values with the prior snapshot without inventing miss
     weeklyStats: [
       {
         ...weekly("a", 1, 2, 48),
-        powerStatEwma: 0,
-        powerEloPre: 1510,
-        powerTalent: 65,
+        formRating: 50,
+        talentRating: 40,
       },
       {
         ...weekly("a", 2, 1, 55),
-        powerStatEwma: 1.2,
-        powerEloPre: 1500,
-        powerTalent: 65,
+        formRating: 98,
+        talentRating: 40,
       },
       weekly("b", 2, 2, 45),
     ],
@@ -238,16 +236,13 @@ void test("compares rating values with the prior snapshot without inventing miss
   assert.deepEqual(result.entries[0]?.ratingChanges, {
     rating: 7,
     performance: 48,
-    elo: -10,
     talent: 0,
   });
   assert.deepEqual(result.entries[1]?.ratingChanges, {
     rating: null,
     performance: null,
-    elo: null,
     talent: null,
   });
-  assert.equal(result.entries[0]?.elo, 1500);
 });
 
 void test("labels playoff snapshots for the accessible history table", () => {
@@ -267,7 +262,7 @@ void test("labels playoff snapshots for the accessible history table", () => {
   assert.equal(result.chartData[0]?.a, 1);
 });
 
-void test("uses fixed bounded input scales and compares rescaled weekly ratings", () => {
+void test("compares published weekly ratings on the same display scale", () => {
   const teams = [
     makeTeam("a", "Alpha"),
     makeTeam("b", "Bravo"),
@@ -278,10 +273,10 @@ void test("uses fixed bounded input scales and compares rescaled weekly ratings"
     weeks: [makeWeek(1), makeWeek(2)],
     seasonStats: [],
     weeklyStats: [
-      { ...weekly("a", 1, 1, 75.2), powerStatEwma: 0.8, powerTalent: 71.9 },
-      { ...weekly("a", 2, 1, 68.4), powerStatEwma: 0.5, powerTalent: 68.6 },
-      { ...weekly("b", 2, 2, 60), powerStatEwma: -2, powerTalent: 60 },
-      { ...weekly("c", 2, 3, 55), powerStatEwma: 2, powerTalent: 75 },
+      { ...weekly("a", 1, 1, 75.2), formRating: 82, talentRating: 67.6 },
+      { ...weekly("a", 2, 1, 68.4), formRating: 70, talentRating: 54.4 },
+      { ...weekly("b", 2, 2, 60), formRating: 0, talentRating: 20 },
+      { ...weekly("c", 2, 3, 55), formRating: 100, talentRating: 80 },
     ],
   };
   const result = buildPowerRankings(input);
@@ -302,8 +297,8 @@ void test("uses fixed bounded input scales and compares rescaled weekly ratings"
   const extremes = buildPowerRankings({
     ...input,
     weeklyStats: [
-      { ...weekly("a", 2, 1, 68.4), powerStatEwma: null, powerTalent: 100 },
-      { ...weekly("b", 2, 2, 60), powerStatEwma: Number.NaN, powerTalent: -10 },
+      { ...weekly("a", 2, 1, 68.4), formRating: null, talentRating: 100 },
+      { ...weekly("b", 2, 2, 60), formRating: Number.NaN, talentRating: 0 },
       weekly("c", 2, 3, 55),
     ],
   });
@@ -348,9 +343,8 @@ void test("journey defaults to owner then leader, respects selection, and leaves
       weekly("b", 1, 2, 40),
       {
         ...weekly("a", 3, 1, 60),
-        powerStatEwma: 1.2,
-        powerEloPre: 1510,
-        powerTalent: 65,
+        formRating: 98,
+        talentRating: 40,
       },
       weekly("b", 3, 2, 40),
     ],
@@ -358,12 +352,8 @@ void test("journey defaults to owner then leader, respects selection, and leaves
   });
   assert.equal(result.regularSeasonLastWeek, 4);
   assert.deepEqual(
-    [
-      result.entries[0]?.performance,
-      result.entries[0]?.elo,
-      result.entries[0]?.talent,
-    ],
-    [98, 1510, 40],
+    [result.entries[0]?.performance, result.entries[0]?.talent],
+    [98, 40],
   );
   assert.equal(
     buildPowerRankingJourney(result, "owner-b").focused?.team.id,

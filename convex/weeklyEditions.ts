@@ -1,4 +1,10 @@
 import { awardRanks } from "../src/lib/utils/domain/award-rankings";
+import { rosterTalentScores } from "../src/lib/utils/domain/roster-talent";
+import {
+  matchupCompetitiveness,
+  matchupImportance,
+} from "../src/lib/utils/domain/matchup-rating";
+import { weeklyTalent } from "../src/lib/utils/domain/team-week-power";
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import {
   GSHL_PERFORMANCE_RATING_VERSION,
@@ -26,7 +32,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { requireCommissioner, requireServerSecret } from "./lib/auth";
 import { buildLeagueActivity } from "../src/lib/utils/features/league-activity";
 import { buildOwnerRankingFacts } from "./lib/ownerRankingResearch";
-import { calculateDraftRosterTalentRating } from "../src/lib/utils/features/draft-roster-board";
+import { calculateDraftRosterTalentPoints } from "../src/lib/utils/features/draft-roster-board";
 import type {
   ContractStatus,
   WeeklyEditionArticleCount,
@@ -265,13 +271,11 @@ function editionPlayerGrade(
     return {
       rating: gshlPerformanceRating(row, period) ?? 0,
       ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
-      averageRating: undefined,
     };
   }
   return {
     rating: asNumber(row.Rating),
     ratingVersion: row.ratingVersion ?? undefined,
-    averageRating: row.averageRating ?? undefined,
   };
 }
 const asNumber = (value: unknown) => {
@@ -485,16 +489,19 @@ async function buildSource(
   const playerById = new Map(
     players.map((player) => [String(player._id), player]),
   );
-  const teamTalentById = new Map(
-    [...currentTeamContextById.values()].map((team) => [
-      team.teamId,
-      calculateDraftRosterTalentRating(
+  const liveTeams = [...currentTeamContextById.values()];
+  const liveScores = rosterTalentScores(
+    liveTeams.map((team) =>
+      calculateDraftRosterTalentPoints(
         players.filter(
           (player) =>
             String(player.ownerId ?? "") === team.ownerId && player.isActive,
         ),
       ),
-    ]),
+    ),
+  );
+  const teamTalentById = new Map(
+    liveTeams.map((team, i) => [team.teamId, liveScores[i]!.talentRating]),
   );
   const nextPowerByTeam = new Map(
     nextPower.map((row) => [String(row.gshlTeamId), row]),
@@ -601,13 +608,16 @@ async function buildSource(
   const selectStandouts = <
     Row extends {
       id: string;
-      rating: number;
+      rating: number | null;
       ratingVersion?: string;
       stats: Record<string, number>;
     },
   >(
-    rows: Row[],
+    candidates: Row[],
   ) => {
+    const rows = candidates.filter(
+      (row): row is Row & { rating: number } => row.rating !== null,
+    );
     const ordered = [...rows].sort(
       (a, b) => b.rating - a.rating || a.id.localeCompare(b.id),
     );
@@ -658,9 +668,12 @@ async function buildSource(
         playerById.get(String(row.playerId))?.fullName ?? "Unknown player",
       teamId: String(row.gshlTeamId),
       teamName: teamById.get(String(row.gshlTeamId))?.name ?? "Unknown team",
-      rating: asNumber(row.Rating),
-      ratingVersion: row.ratingVersion ?? undefined,
-      averageRating: row.averageRating ?? undefined,
+      rating: gshlPerformanceRating(
+        row,
+        "playerDayStatLines",
+        Number(season.year),
+      ),
+      ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
       stats: performanceStats(row),
     })),
   );
@@ -671,9 +684,12 @@ async function buildSource(
       scope: "week" as const,
       teamId: String(row.gshlTeamId),
       teamName: teamById.get(String(row.gshlTeamId))?.name ?? "Unknown team",
-      rating: asNumber(row.Rating),
-      ratingVersion: row.ratingVersion ?? undefined,
-      averageRating: row.averageRating ?? undefined,
+      rating: gshlPerformanceRating(
+        row,
+        "teamWeekStatLines",
+        Number(season.year),
+      ),
+      ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
       stats: performanceStats(row),
     })),
   );
@@ -685,9 +701,12 @@ async function buildSource(
       occurredAt: dateKey(row.date),
       teamId: String(row.gshlTeamId),
       teamName: teamById.get(String(row.gshlTeamId))?.name ?? "Unknown team",
-      rating: asNumber(row.Rating),
-      ratingVersion: row.ratingVersion ?? undefined,
-      averageRating: row.averageRating ?? undefined,
+      rating: gshlPerformanceRating(
+        row,
+        "teamDayStatLines",
+        Number(season.year),
+      ),
+      ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
       stats: performanceStats(row),
     })),
   );
@@ -728,9 +747,12 @@ async function buildSource(
             teamId: String(row.gshlTeamId),
             teamName:
               teamById.get(String(row.gshlTeamId))?.name ?? "Unknown team",
-            rating: asNumber(row.Rating),
-            ratingVersion: row.ratingVersion ?? undefined,
-            averageRating: row.averageRating ?? undefined,
+            rating: gshlPerformanceRating(
+              row,
+              "teamSeasonStatLines",
+              Number(season.year),
+            ),
+            ratingVersion: GSHL_PERFORMANCE_RATING_VERSION,
             stats: performanceStats(row),
           })),
         ),
@@ -1233,10 +1255,7 @@ async function buildSource(
           ? undefined
           : asNumber(matchup.awayRank),
       competitiveRating:
-        matchup.ratingCompetitive === null ||
-        matchup.ratingCompetitive === undefined
-          ? undefined
-          : asNumber(matchup.ratingCompetitive),
+        matchupCompetitiveness(matchup, season.categories ?? []) ?? undefined,
       winnerTeamId: undefined,
       winnerTeamName: undefined,
       loserTeamId: undefined,
@@ -1276,8 +1295,6 @@ async function buildSource(
             teamById.get(String(row.gshlTeamId))?.name ?? "Unknown team",
           currentRank: next.powerRk,
           previousRank: row.powerRk,
-          currentElo: row.powerEloPost,
-          previousElo: row.powerElo,
           talentRating: teamTalentById.get(String(row.gshlTeamId)) ?? undefined,
         },
       ];
@@ -1740,7 +1757,7 @@ async function buildMilestoneSource(
           ) || undefined
         : undefined,
   }));
-  const teamOutlooks = [...teamById.values()].map((team) => {
+  const outlookInputs = [...teamById.values()].map((team) => {
     const rosterPlayerIds = new Set(
       relevantContracts
         .filter(
@@ -1781,9 +1798,7 @@ async function buildMilestoneSource(
       capSpace: 25_000_000 - committedSalary,
       committedSalary,
       rosterSize: roster.length,
-      rosterTalent:
-        calculateDraftRosterTalentRating(roster) ??
-        asNumber(latestPowerByTeam.get(team.teamId)?.powerTalent),
+      rosterTalent: calculateDraftRosterTalentPoints(roster),
       expiringCount: expiringRows.filter(
         (contract) => String(contract.ownerId) === team.ownerId,
       ).length,
@@ -1794,6 +1809,13 @@ async function buildMilestoneSource(
       draftSelectionsConsumed: playingOwnerContracts.length,
     };
   });
+  const outlookScores = rosterTalentScores(
+    outlookInputs.map((team) => team.rosterTalent),
+  );
+  const teamOutlooks = outlookInputs.map((team, i) => ({
+    ...team,
+    rosterTalent: outlookScores[i]!.talentRating,
+  }));
   const teamWeekByTeamAndWeek = new Map(
     teamWeekRows.map((row) => [
       `${String(row.gshlTeamId)}:${String(row.weekId)}`,
@@ -1823,10 +1845,10 @@ async function buildMilestoneSource(
             )
             .sort(
               (left, right) =>
-                asNumber(right.ratingImportance) -
-                  asNumber(left.ratingImportance) ||
-                asNumber(right.ratingCompetitive) -
-                  asNumber(left.ratingCompetitive),
+                matchupImportance(right.gameType) -
+                  matchupImportance(left.gameType) ||
+                (matchupCompetitiveness(right, season.categories ?? []) ?? 0) -
+                  (matchupCompetitiveness(left, season.categories ?? []) ?? 0),
             )
             .slice(0, 18),
         ]
@@ -1893,7 +1915,9 @@ async function buildMilestoneSource(
             awayScore: asNumber(matchup.awayScore),
             homeRank: asNumber(matchup.homeRank),
             awayRank: asNumber(matchup.awayRank),
-            competitiveRating: asNumber(matchup.ratingCompetitive),
+            competitiveRating:
+              matchupCompetitiveness(matchup, season.categories ?? []) ??
+              undefined,
             winnerTeamId: undefined,
             winnerTeamName: undefined,
             loserTeamId: undefined,
@@ -1938,9 +1962,7 @@ async function buildMilestoneSource(
       teamName: sourceTeamById.get(teamId)?.name ?? "Unknown team",
       currentRank: row.powerRk,
       previousRank: row.powerRk,
-      currentElo: row.powerEloPost ?? row.powerElo,
-      previousElo: row.powerEloPost ?? row.powerElo,
-      talentRating: row.powerTalent,
+      talentRating: weeklyTalent(row),
     })),
     teamOutlooks,
     expiringContracts: expiringRows.map(contractFact),

@@ -12,7 +12,7 @@ void test("v3 team rows replay cohort draft merit locally without invoking the m
     averageRating: 50,
     ratingVersion: "gshl-category-impact-v3",
     ratingAppearances: 20,
-    teamGrade: 50,
+    performanceRating: 50,
     calderRating: 0,
     calderRk: null,
   }));
@@ -70,14 +70,14 @@ void test("v3 team rows replay cohort draft merit locally without invoking the m
   assert.deepEqual({ teams, context }, before);
 });
 
-void test("The pre-benchmark Calder fallback ties equal production against the same peers and patches only Calder fields and snapshots", async () => {
+void test("The pre-benchmark Calder fallback preserves equal scores and ranks by team ID", async () => {
   const rows = ["a", "b"].map((team) => ({
     id: team,
     seasonId: "s",
     seasonType: "RS",
     gshlTeamId: team,
     Rating: 50,
-    teamGrade: 50,
+    performanceRating: 50,
     calderRating: 0,
     calderRk: null,
   }));
@@ -117,7 +117,13 @@ void test("The pre-benchmark Calder fallback ties equal production against the s
     patches.map((p) => p.data.calderRating),
     [50, 50],
   );
-  assert.equal(patches.find((row) => row.id === "b")!.data.calderRk, 1);
+  assert.deepEqual(
+    patches.map((p) => [p.id, p.data.calderRk]),
+    [
+      ["a", 1],
+      ["b", 2],
+    ],
+  );
   assert.deepEqual(Object.keys(patches[0]!.data).sort(), [
     "calderRating",
     "calderRk",

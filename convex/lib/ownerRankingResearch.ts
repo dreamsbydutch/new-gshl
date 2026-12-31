@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx } from "../_generated/server";
 import type { AwardsList, MatchupType, SeasonType } from "../../src/lib/types";
+import { matchupRatings } from "../../src/lib/utils/domain/matchup-rating";
 import { buildOwnerRankings } from "../../src/lib/utils/features/owner-rankings";
 import { toUtcTimestamp, utcTimestampToDateKey } from "./timestamps";
 
@@ -193,12 +194,7 @@ export async function buildOwnerRankingFacts(
         awayWin: Boolean(matchup.awayWin),
         tie: Boolean(matchup.tie),
         isComplete: Boolean(matchup.isComplete),
-        rating: asNumber(matchup.rating),
-        ratingPre: asNumber(matchup.ratingPre),
-        ratingRealized: asNumber(matchup.ratingRealized),
-        ratingCompetitive: asNumber(matchup.ratingCompetitive),
-        ratingImportance: asNumber(matchup.ratingImportance),
-        ratingRosterStrength: asNumber(matchup.ratingRosterStrength),
+        ...matchupRatings(matchup),
         createdAt: new Date(toUtcTimestamp(matchup.createdAt) ?? 0),
         updatedAt: new Date(toUtcTimestamp(matchup.updatedAt) ?? 0),
       })),

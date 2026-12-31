@@ -1,3 +1,5 @@
+import { gradeExpectations, surplusValue } from "../domain/performance-value";
+import { GSHL_PERFORMANCE_RATING_VERSION } from "../domain/gshl-performance-rating";
 import { draftOutcomeScore } from "../domain/draft-merit";
 import type {
   DraftHistoryPick,
@@ -131,7 +133,7 @@ export function buildDraftHistoryPicks(input: {
   keepers?: ReturnType<typeof draftKeepers>;
   pickRatings?: ReadonlyMap<string, number>;
   signingValues?: Map<string, SigningValue>;
-}): DraftHistoryPick[] {
+}): (DraftHistoryPick & { expectedRating: number | null })[] {
   const percentage = (days: number | null, denominator?: number | null) =>
     days !== null && denominator && denominator > 0
       ? (days / denominator) * 100
@@ -157,6 +159,17 @@ export function buildDraftHistoryPicks(input: {
       (draftNumber(pick.pick) ?? 0) > 0,
   );
   const maxPick = Math.max(0, ...pool.map((pick) => Number(pick.pick)));
+  const expectations = gradeExpectations(
+    pool.map((pick) => {
+      const total = totals.get(pick.playerId ?? "");
+      return {
+        order: Number(pick.pick),
+        grade: draftNumber(total?.rating),
+        version: total?.ratingVersion,
+      };
+    }),
+    new Set(input.picks.map((p) => p.teamId).filter(Boolean)).size,
+  );
   return input.picks
     .filter((pick) => input.teamIds.includes(pick.teamId ?? ""))
     .map((pick) => {
@@ -164,7 +177,7 @@ export function buildDraftHistoryPicks(input: {
       const split = splits.get(`${pick.teamId}:${pick.playerId}`);
       const player = players.get(pick.playerId ?? "");
       const slot = draftNumber(pick.pick);
-      const overallRating = draftNumber(total?.rating);
+      const actual = draftNumber(total?.rating);
       const ratingVersion = total?.ratingVersion ?? split?.ratingVersion;
       const categoryImpact =
         isVersionedRating(total?.ratingVersion) ||
@@ -177,10 +190,20 @@ export function buildDraftHistoryPicks(input: {
         total,
         postseasonTotals.get(pick.playerId ?? ""),
       );
-      const expectedRating =
-        !categoryImpact && !pick.isSigning && slot !== null && slot > 0
-          ? expectedDraftRating(slot, maxPick)
-          : null;
+      const projected =
+        total?.ratingVersion === GSHL_PERFORMANCE_RATING_VERSION;
+      const performanceRating = categoryImpact && !projected ? null : actual;
+      const expectedRating = pick.isSigning
+        ? categoryImpact && !projected
+          ? null
+          : (signingValue?.expectedRating ?? null)
+        : slot === null || slot <= 0
+          ? null
+          : projected
+            ? (expectations.get(slot) ?? null)
+            : categoryImpact
+              ? null
+              : expectedDraftRating(slot, maxPick);
       return {
         id: pick.id,
         playerId: pick.playerId ?? null,
@@ -214,7 +237,7 @@ export function buildDraftHistoryPicks(input: {
             ? null
             : (input.pickRatings?.get(pick.id) ?? null),
         teamRating: draftNumber(split?.rating),
-        overallRating,
+        performanceRating,
         ...(ratingVersion ? { ratingVersion } : {}),
         days,
         usageDays,
@@ -225,10 +248,7 @@ export function buildDraftHistoryPicks(input: {
           date: null,
         },
         expectedRating,
-        surplus:
-          overallRating !== null && expectedRating !== null
-            ? overallRating - expectedRating
-            : null,
+        surplusValue: surplusValue(performanceRating, expectedRating),
       };
     })
     .sort(

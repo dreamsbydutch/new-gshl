@@ -2,6 +2,7 @@
 import { useAppSearchParams, useAppRouter } from "../main/useNextNavigation";
 import { useInternationalGames } from "../main/useInternationalGames";
 import {
+  parseCompetition,
   filterGames,
   medalTable,
   recordGrid,
@@ -21,17 +22,18 @@ export function useInternationalHockey() {
   const { searchParams } = useAppSearchParams();
   const { replaceInPlace } = useAppRouter();
   const competition =
-    searchParams.get("competition") === "world-juniors"
-      ? "world-juniors"
-      : "best-on-best";
-  const { games, signedOut } = useInternationalGames(competition);
-  const archive = games ?? [];
+    parseCompetition(searchParams.get("competition")) ?? "best-on-best";
   const views =
     competition === "best-on-best"
       ? [...archiveViews, ["rosters", "Projected rosters"] as const]
       : archiveViews;
   const view =
     views.find(([key]) => key === searchParams.get("view"))?.[0] ?? "games";
+  const { games, signedOut } = useInternationalGames(
+    competition,
+    view !== "rosters",
+  );
+  const archive = games ?? [];
   const years = [...new Set(archive.map((g) => String(g.year)))];
   const teams = [
     ...new Set(archive.flatMap((g) => [g.teamA.team, g.teamB.team])),
@@ -103,7 +105,7 @@ export function useInternationalHockey() {
     sorts,
     records,
     change,
-    loading: games === undefined,
+    loading: view !== "rosters" && games === undefined,
     signedOut,
     total: matches.length,
     results: matches.slice(0, limit),

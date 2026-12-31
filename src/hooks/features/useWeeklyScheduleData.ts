@@ -19,7 +19,6 @@ import {
   useNav,
   useWeeklyScheduleSummary,
   usePlayerStats,
-  useTeamWeekStats,
   useWeeks,
   useTeams,
   usePlayersByIds,
@@ -85,7 +84,7 @@ export function useWeeklyScheduleData(
     weekId: selectedWeekId,
     enabled: hasWeekScope && started,
   };
-  const { data: teamStats } = useTeamWeekStats(scope);
+  const teamStats = data.teamStats ?? [];
   const checkGoalieMinimum = goalieMinimumApplies(started, completed, today);
   const { weekly, queries } = usePlayerStats({
     ...scope,

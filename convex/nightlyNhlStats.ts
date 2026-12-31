@@ -1,5 +1,6 @@
 import { NHL_HOCKEY_OVERALL_VERSION as MODEL } from "../src/lib/utils/domain/rating-versions";
 import { mutation, query } from "./_generated/server";
+import { seasonLink } from "./lib/nhlSeasonLink";
 import { v, type Infer } from "convex/values";
 import { requireServerSecret } from "./lib/auth";
 import {
@@ -12,6 +13,7 @@ import {
   sourceRevision,
 } from "./lib/performanceSnapshots";
 import { validateSeasonValue } from "./nhlSeasonValues";
+import { NIGHTLY_NHL_ATOMIC_LIMIT } from "../src/lib/utils/domain/nightly-nhl-refresh";
 
 import {
   planOfficialNhlIdentity,
@@ -270,6 +272,11 @@ function validatePlayer(fields: Infer<typeof playerFields>) {
     !fields.nhlTeam.length
   )
     throw Error("Positive games and explicit NHL role/team required");
+  if (
+    fields.seasonRating === null &&
+    !(fields.posGroup === "G" && (fields.TOI === 0 || fields.SA === 0))
+  )
+    throw Error("Invalid or incomplete native NHL statistic");
   if (fields.posGroup === "G") {
     if (
       fields.GS! > fields.GP ||
@@ -338,13 +345,14 @@ export const refreshBatch = mutation({
     sourceFetchedAt: v.number(),
     sourceSha256: v.string(),
     expectedSeason: v.any(),
+    completeSeason: v.optional(v.boolean()),
     expectedStatsPopulation: v.optional(v.array(v.any())),
     expectedStatsRevision: v.optional(v.number()),
     players: v.array(
       v.object({
         nhlPlayerId: v.number(),
         playerId: v.id("players"),
-        expectedRow: v.any(),
+        expectedRow: v.optional(v.any()),
         fields: playerFields,
       }),
     ),
@@ -369,14 +377,15 @@ export const refreshBatch = mutation({
       throw Error("Invalid official NHL source provenance");
     if (
       args.players.length + args.teams.length < 1 ||
-      args.players.length + args.teams.length > 100 ||
+      args.players.length + args.teams.length >
+        (args.completeSeason ? NIGHTLY_NHL_ATOMIC_LIMIT : 100) ||
       new Set(args.players.map((p) => p.playerId)).size !==
         args.players.length ||
       new Set(args.players.map((p) => p.nhlPlayerId)).size !==
         args.players.length ||
       new Set(args.teams.map((t) => t.nhlTeamId)).size !== args.teams.length
     )
-      throw Error("Require 1–100 unique explicit NHL refresh rows");
+      throw Error("Invalid NHL refresh row count or duplicate identities");
     const season = await ctx.db.get(args.seasonId);
     if (!season || stable(season) !== stable(args.expectedSeason))
       throw Error("Canonical season snapshot changed");
@@ -392,23 +401,24 @@ export const refreshBatch = mutation({
     )
       throw Error("NHL category population snapshot changed");
     // Older operators continue to supply and verify the complete cohort.
-    const current = scoped
-      ? (
-          await Promise.all(
-            args.players.map(({ playerId }) =>
-              ctx.db
-                .query("playerNhlStatLines")
-                .withIndex("by_seasonId_playerId", (q) =>
-                  q.eq("seasonId", args.seasonId).eq("playerId", playerId),
-                )
-                .take(2),
-            ),
-          )
-        ).flat()
-      : await ctx.db
-          .query("playerNhlStatLines")
-          .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
-          .take(2001);
+    const current =
+      scoped && !args.completeSeason
+        ? (
+            await Promise.all(
+              args.players.map(({ playerId }) =>
+                ctx.db
+                  .query("playerNhlStatLines")
+                  .withIndex("by_seasonId_playerId", (q) =>
+                    q.eq("seasonId", args.seasonId).eq("playerId", playerId),
+                  )
+                  .take(2),
+              ),
+            )
+          ).flat()
+        : await ctx.db
+            .query("playerNhlStatLines")
+            .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
+            .take(2001);
     if (
       !scoped &&
       (!args.expectedStatsPopulation ||
@@ -419,11 +429,20 @@ export const refreshBatch = mutation({
     const byPlayer = new Map<string, (typeof current)[number] | null>();
     for (const row of current)
       byPlayer.set(row.playerId, byPlayer.has(row.playerId) ? null : row);
+    if (args.completeSeason) {
+      if (current.length > 2000) throw Error("NHL season exceeds capacity");
+      const incomingPlayers = new Set<string>(
+        args.players.map((p) => p.playerId),
+      );
+      if (current.some((row) => !incomingPlayers.has(row.playerId)))
+        throw Error("Complete NHL refresh cannot omit a stored player");
+    }
     const plans: {
       table: "playerNhlStatLines" | "nhlTeamSeasonStatLines";
       id: string | null;
       fields: Row;
       changed: boolean;
+      invalidate: boolean;
     }[] = [];
     for (const entry of args.players) {
       validatePlayer(entry.fields);
@@ -463,7 +482,7 @@ export const refreshBatch = mutation({
       if (existing === null)
         throw Error("Duplicate canonical NHL season stat line");
       const row = existing ?? null;
-      if (!sameValue(row, entry.expectedRow))
+      if (!args.completeSeason && !sameValue(row, entry.expectedRow))
         throw Error("NHL player row snapshot changed");
       if (
         row?.nhlStatsSourceFetchedAt &&
@@ -532,40 +551,54 @@ export const refreshBatch = mutation({
           source.games === entry.fields.GP &&
           source.position === entry.fields.posGroup &&
           officialMinutes === Math.round(entry.fields.TOI! * 100) / 100;
-        hockeyRating = {
-          ...hockeyRating,
-          sourceId: source._id,
-          sourceFetchedAt: source.sourceFetchedAt,
-          sourceGames: source.games,
-          sourcePosition: source.position,
-          ...(matchesSource
-            ? {
-                seasonValue: source.seasonValue,
-                rank: source.rank,
-                qualification: source.hockeyOverall!.qualification,
-                reasons: [...source.missing, ...source.hockeyOverall!.warnings],
-              }
-            : {}),
-        };
+        hockeyRating = seasonLink(
+          {
+            ...hockeyRating,
+            sourceId: source._id,
+            sourceFetchedAt: source.sourceFetchedAt,
+            sourceGames: source.games,
+            sourcePosition: source.position,
+            ...(matchesSource
+              ? {
+                  seasonValue: source.seasonValue,
+                  rank: source.rank,
+                  qualification: source.hockeyOverall!.qualification,
+                  reasons: [
+                    ...source.missing,
+                    ...source.hockeyOverall!.warnings,
+                  ],
+                }
+              : {}),
+          },
+          source.sourceHash,
+        );
       }
-      const fields = {
+      const stats = {
         ...entry.fields,
         seasonId: args.seasonId,
         playerId: entry.playerId,
         hockeyRating,
+      };
+      const fields = {
+        ...stats,
         nhlStatsSourceFetchedAt: args.sourceFetchedAt,
         nhlStatsSourceSha256: args.sourceSha256,
       };
-      const changed =
+      const invalidate =
         !row ||
-        Object.entries(fields).some(
-          ([k, x]) => stable(row[k as keyof typeof row]) !== stable(x),
+        Object.entries(stats).some(
+          ([key, value]) => !sameValue(row[key as keyof typeof row], value),
         );
+      const changed =
+        invalidate ||
+        row?.nhlStatsSourceFetchedAt !== args.sourceFetchedAt ||
+        row?.nhlStatsSourceSha256 !== args.sourceSha256;
       plans.push({
         table: "playerNhlStatLines",
         id: row?._id ?? null,
         fields,
         changed,
+        invalidate,
       });
     }
     for (const entry of args.teams) {
@@ -624,23 +657,29 @@ export const refreshBatch = mutation({
         id: row?._id ?? null,
         fields,
         changed,
+        invalidate: changed,
       });
     }
     const rows = [];
-    if (args.apply)
+    if (args.apply) {
+      const changedTables = new Set<string>();
       for (const plan of plans) {
         let id = plan.id;
         if (plan.changed) {
           if (id) await ctx.db.patch(id as never, plan.fields);
           else id = await ctx.db.insert(plan.table, plan.fields as never);
-          // Invalidate once after all changed rows in this transaction.
+          if (plan.invalidate && plan.table !== "playerNhlStatLines")
+            changedTables.add(plan.table);
         }
-        if (!scoped)
+        if (!scoped && !args.completeSeason)
           rows.push({ table: plan.table, row: await ctx.db.get(id! as never) });
       }
+      for (const table of changedTables)
+        await invalidatePerformanceSnapshot(ctx.db, table, args.seasonId);
+    }
     const changedNhl =
       args.apply &&
-      plans.some((p) => p.changed && p.table === "playerNhlStatLines");
+      plans.some((p) => p.invalidate && p.table === "playerNhlStatLines");
     const statsRevision = changedNhl
       ? await invalidatePerformanceSnapshot(
           ctx.db,

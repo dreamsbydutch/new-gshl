@@ -1,4 +1,6 @@
 import nationalTeams from "../../data/international-national-teams.json";
+import experience from "../../data/international-experience.json";
+import { NHL_GOALS_PER_WIN } from "../domain/nhl-war-units";
 
 // 2026 archive snapshot keyed by NHL ID via linked intlPlayers. Use the
 // latest national roster, preferring senior teams within a year and ignoring
@@ -15,15 +17,45 @@ const otherAppearances = new Map<number, string>([
   [8477573, "Australia"], // Walker https://www.abc.net.au/news/2014-07-26/capitals-ink-trail-blazing-aussie-walker/5626176
 ]);
 
-export function projectedCountry(id: number, birthCountry?: string | null) {
+export function projectedCountry(
+  id: number,
+  hockeyNationality?: string | null,
+  provisional = false,
+) {
   const team = represented.get(id) ?? otherAppearances.get(id);
+  const audited = rosterCountry(hockeyNationality);
   return {
-    country: team ?? rosterCountry(birthCountry),
-    estimatedCountry: !team,
+    country: audited ?? team ?? null,
+    estimatedCountry: Boolean(audited && provisional),
+  };
+}
+
+// 2026 intlPlayerAppearances snapshot. Each confirmed tournament counts once
+// per NHL ID. Roster-only selections and junior events carry no weight.
+const best: Record<number, number> = experience.best;
+const worlds: Record<number, number> = experience.worlds;
+const lastEvent: Record<string, number> = experience.lastEvent;
+
+export function rosterExperience(
+  id: number,
+  country: string,
+  birthYear?: number | null,
+) {
+  const latest = lastEvent[country];
+  const appearances = best[id] ?? 0;
+  return {
+    best: appearances,
+    worlds: worlds[id] ?? 0,
+    // Protect newcomers when we can't establish a previous opportunity.
+    protected:
+      !appearances && (!latest || !birthYear || latest - birthYear < 21),
   };
 }
 
 export interface Candidate {
+  country?: string;
+  experience?: ReturnType<typeof rosterExperience>;
+  nhlPlayerId?: number;
   estimatedCountry?: boolean;
   id: string;
   playerName: string;
@@ -45,6 +77,7 @@ const countries: Record<string, string> = {
   DEU: "Germany",
   CHE: "Switzerland",
   LVA: "Latvia",
+  LTU: "Lithuania",
   DNK: "Denmark",
   NOR: "Norway",
   AUT: "Austria",
@@ -87,28 +120,37 @@ export function rosterCountry(country?: string | null) {
   return countries[aliases[code] ?? code] ?? code;
 }
 
+const marnerId = 8478483;
 function centre(p: Candidate) {
-  return p.positions.includes("C");
+  return p.nhlPlayerId !== marnerId && p.positions.includes("C");
+}
+function pureCentre(p: Candidate) {
+  return (
+    centre(p) &&
+    !p.positions.some((pos) => ["LW", "RW", "L", "R", "W"].includes(pos))
+  );
+}
+function centreOrder(players: Candidate[]) {
+  return [
+    ...players.filter(pureCentre),
+    ...players.filter((p) => centre(p) && !pureCentre(p)),
+  ];
 }
 function fits(p: Candidate, slot: string) {
+  if (p.nhlPlayerId === marnerId) return slot === "RW";
   if (p.position === "D") {
     if (p.positions.some((pos) => pos === "LD" || pos === "RD"))
       return p.positions.includes(slot);
     return p.hand === slot[0];
   }
-  if (
-    centre(p) &&
-    slot !== "C" &&
-    !p.positions.some((pos) => ["LW", "RW", "L", "R"].includes(pos))
-  )
-    return p.hand === slot[0];
+  if (pureCentre(p) && slot !== "C") return p.hand === slot[0];
   return (
     p.positions.includes(slot) ||
     (slot !== "C" && p.positions.includes(slot[0]!))
   );
 }
 
-// Keep each side in WAR order while minimizing off-side assignments.
+// Keep each side in selection order while minimizing off-side assignments.
 function assign(players: Candidate[], slots: string[], depth: number) {
   const cache = new Map<string, { cost: number; choices: number[] }>();
   function place(counts: number[]): { cost: number; choices: number[] } {
@@ -120,12 +162,15 @@ function assign(players: Candidate[], slots: string[], depth: number) {
     if (saved) return saved;
     let best = { cost: Infinity, choices: [] as number[] };
     slots.forEach((slot, i) => {
+      if (player.nhlPlayerId === marnerId && slot !== "RW") return;
       if (counts[i]! >= depth) return;
       const next = place(counts.map((n, j) => n + Number(j === i)));
       const natural = fits(player, slot);
       const cost =
         next.cost +
-        (natural ? 0 : (centre(player) ? 100 : 1000) + players.length - index) +
+        (natural
+          ? 0
+          : (pureCentre(player) ? 100 : 1000) + players.length - index) +
         counts[i]!;
       if (cost < best.cost) best = { cost, choices: [i, ...next.choices] };
     });
@@ -142,19 +187,31 @@ function assign(players: Candidate[], slots: string[], depth: number) {
 }
 
 function forwardLines(players: Candidate[]) {
-  const centres = players.filter(centre).slice(0, 4);
-  const wings = players.filter((p) => !centres.includes(p));
-  // Only use a winger at centre when all eight wing spots are occupied.
-  const middle = [...centres, ...wings.slice(8)].map((p) => ({
+  const centres = players.filter(pureCentre).slice(0, 4);
+  // Dual-eligible wingers only move inside when the wing slots are full.
+  const needed = Math.max(0, players.length - 8 - centres.length);
+  const fill = players
+    .filter((p) => centre(p) && !pureCentre(p))
+    .slice(0, needed);
+  const emergency = players
+    .filter((p) => !centre(p) && p.nhlPlayerId !== marnerId)
+    .reverse()
+    .slice(0, needed - fill.length)
+    .reverse();
+  const middle = [...centres, ...fill, ...emergency].map((p) => ({
     ...p,
     adjusted: !centre(p),
   }));
-  const sides = assign(wings.slice(0, 8), ["LW", "RW"], 4);
+  const sides = assign(
+    players.filter((p) => !middle.some((c) => c.id === p.id)),
+    ["LW", "RW"],
+    4,
+  );
   return [sides[0]!, { slot: "C", players: middle }, sides[1]!];
 }
 
-export function projectRosters(pool: readonly Candidate[]) {
-  const sorted = pool
+function selectionOrder(pool: readonly Candidate[]) {
+  const talent = pool
     .filter((p) => Number.isFinite(p.rating))
     .sort(
       (a, b) =>
@@ -162,34 +219,251 @@ export function projectRosters(pool: readonly Candidate[]) {
         a.playerName.localeCompare(b.playerName) ||
         a.id.localeCompare(b.id),
     );
-  const forwards = sorted.filter((p) => p.position === "F").slice(0, 24);
-  const centres = forwards.filter(centre);
-  const first = new Set(centres.slice(0, 4));
-  // Leave enough centres for B's lines, but let surplus centres play wing on A.
-  const reserve = Math.min(
-    4,
-    Math.max(0, forwards.length - 20),
-    Math.max(0, centres.length - 4),
-  );
-  const reserved = new Set(centres.slice(centres.length - reserve));
-  for (const p of forwards) {
-    if (first.size === 12) break;
-    if (!reserved.has(p)) first.add(p);
+  const ceiling = new Map<string, number>();
+  return talent
+    .map((player) => {
+      const prior = player.experience;
+      const bonus = prior
+        ? Math.min(2, prior.best) * 0.04 + Math.min(2, prior.worlds) * 0.01
+        : 0;
+      // The stable sort preserves a younger player's WAR rank against veterans
+      // below them, without granting fictional experience or changing NHL WAR.
+      const score = Math.min(
+        player.rating + bonus * NHL_GOALS_PER_WIN,
+        ceiling.get(player.position) ?? Infinity,
+      );
+      if (prior?.protected) ceiling.set(player.position, player.rating);
+      return { player, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .map(({ player }) => player);
+}
+
+function extraSkater(player?: Candidate) {
+  if (!player) return undefined;
+  const defence = player.position === "D";
+  const left = defence ? "LD" : "LW";
+  const right = defence ? "RD" : "RW";
+  const preferred = player.hand === "R" ? right : left;
+  const slot =
+    !defence && pureCentre(player)
+      ? "C"
+      : ([preferred, left, right].find((side) => fits(player, side)) ??
+        preferred);
+  return { ...player, slot };
+}
+
+export const rosterLevels = ["A", "B", "C", "D"] as const;
+const depthCountries = new Set([
+  "Canada",
+  "USA",
+  "Sweden",
+  "Finland",
+  "Russia",
+]);
+
+export function toggleRosterLevel(selected: readonly string[], level: string) {
+  if (!selected.includes(level)) {
+    const next = [...selected, level];
+    return next.length === rosterLevels.length ? [] : next;
   }
+  return selected.filter((value) => value !== level);
+}
+
+function selectRosters(pool: readonly Candidate[], includeDepth: boolean) {
+  const sorted = selectionOrder(pool);
+  // Lock in each roster before considering centre eligibility or wing fit.
   const take = (pos: string, size: number, tier: number) =>
     sorted
       .filter((p) => p.position === pos)
       .slice(size * tier, size * (tier + 1));
-  return ["A", "B"].map((name, tier) => {
-    const f = forwards.filter((p) => first.has(p) === (tier === 0)),
-      d = take("D", 6, tier),
+  return rosterLevels.slice(0, includeDepth ? 4 : 2).map((name, tier) => {
+    const f = take("F", 13, tier),
+      d = take("D", 7, tier),
       g = take("G", 3, tier);
+    const members = [...f, ...d, ...g];
+    // Ratings are stored in goals. Convert only after summing, at display time.
+    const sum = (players: Candidate[]) =>
+      players.reduce((total, p) => total + p.rating, 0);
+    const total = sum(members);
     return {
       name,
-      count: f.length + d.length + g.length,
-      forwards: forwardLines(f),
-      defence: assign(d, ["LD", "RD"], 3),
-      goalies: g,
+      f,
+      d,
+      g,
+      members,
+      count: members.length,
+      totals: {
+        forward: sum(f),
+        defence: sum(d),
+        goalie: sum(g),
+        total,
+        average: members.length ? total / members.length : 0,
+        veterans: members.filter((p) => p.experience?.best).length,
+      },
     };
   });
+}
+
+function lineup({
+  f,
+  d,
+  g,
+  ...roster
+}: ReturnType<typeof selectRosters>[number]) {
+  // Keep the four preferred centres in the lineup even if one ranks 13th.
+  const middle = centreOrder(f).slice(0, 4);
+  const extraForward =
+    f.length === 13
+      ? [...f].reverse().find((p) => !middle.includes(p))
+      : undefined;
+  return {
+    ...roster,
+    forwards: forwardLines(f.filter((p) => p !== extraForward)),
+    defence: assign(d.slice(0, 6), ["LD", "RD"], 3),
+    extraForward: extraSkater(extraForward),
+    extraDefender: extraSkater(d[6]),
+    goalies: g,
+  };
+}
+
+export function projectRosters(pool: readonly Candidate[]) {
+  return selectRosters(pool, false).map(lineup);
+}
+
+// Explicit eligibility keeps unknown country codes and non-European teams out.
+const europe = new Set([
+  "Albania",
+  "Andorra",
+  "Austria",
+  "Belarus",
+  "Belgium",
+  "Bosnia and Herzegovina",
+  "Bulgaria",
+  "Croatia",
+  "Denmark",
+  "Estonia",
+  "France",
+  "Germany",
+  "Great Britain",
+  "Greece",
+  "Hungary",
+  "Iceland",
+  "Ireland",
+  "Italy",
+  "Kosovo",
+  "Latvia",
+  "Liechtenstein",
+  "Lithuania",
+  "Luxembourg",
+  "Malta",
+  "Moldova",
+  "Monaco",
+  "Montenegro",
+  "Netherlands",
+  "North Macedonia",
+  "Norway",
+  "Poland",
+  "Portugal",
+  "Romania",
+  "San Marino",
+  "Serbia",
+  "Slovakia",
+  "Slovenia",
+  "Spain",
+  "Switzerland",
+  "Ukraine",
+  "United Kingdom",
+  "Vatican City",
+  "ALB",
+  "AND",
+  "BEL",
+  "BIH",
+  "BGR",
+  "BUL",
+  "HRV",
+  "CRO",
+  "GRC",
+  "GRE",
+  "HUN",
+  "ISL",
+  "IRL",
+  "XKX",
+  "LIE",
+  "LUX",
+  "MLT",
+  "MDA",
+  "MCO",
+  "MNE",
+  "MKD",
+  "PRT",
+  "POR",
+  "ROU",
+  "SMR",
+  "SRB",
+  "ESP",
+  "VAT",
+]);
+
+export function internationalProjections(
+  pools: ReadonlyMap<string, Candidate[]>,
+) {
+  const teams = new Map<string, ReturnType<typeof projectRosters>>();
+  const overview = [];
+  function register(country: string, pool: Candidate[]) {
+    const tiers = selectRosters(pool, depthCountries.has(country));
+    const rosters = tiers.slice(0, 2).map(lineup);
+    teams.set(country, rosters);
+    return {
+      rosters,
+      rows: tiers.flatMap(({ name, count, totals }, index) => {
+        const hasLineup = index < 2;
+        return count >= (hasLineup ? 1 : 10)
+          ? [{ country, name, count, hasLineup, ...totals }]
+          : [];
+      }),
+    };
+  }
+  const national = new Map<string, string>();
+  const combined = new Map<string, { team: string; tier: string }>();
+  const european: Candidate[] = [],
+    northAmerican: Candidate[] = [];
+  for (const [country, pool] of pools) {
+    if (!pool.length) continue;
+    const { rosters, rows } = register(country, pool);
+    overview.push(...rows);
+    for (const roster of rosters) {
+      for (const player of roster.members) national.set(player.id, roster.name);
+    }
+    if (europe.has(country)) european.push(...pool);
+    if (country === "Canada" || country === "USA")
+      northAmerican.push(...pool.filter((p) => national.get(p.id) !== "A"));
+  }
+  for (const [name, pool] of [
+    ["Europe", european],
+    ["North America", northAmerican],
+  ] as const) {
+    if (!pool.length) continue;
+    const { rosters, rows } = register(name, pool);
+    overview.push(...rows);
+    for (const roster of rosters) {
+      for (const player of roster.members)
+        combined.set(player.id, { team: name, tier: roster.name });
+    }
+  }
+  const players = Array.from(pools, ([country, pool]) =>
+    pool.map((player) => ({
+      player,
+      country,
+      national: national.get(player.id),
+      combined: combined.get(player.id),
+    })),
+  )
+    .flat()
+    .sort(
+      (a, b) =>
+        b.player.rating - a.player.rating ||
+        a.player.playerName.localeCompare(b.player.playerName),
+    );
+  return { teams, overview, players };
 }

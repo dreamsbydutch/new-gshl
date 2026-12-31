@@ -98,10 +98,17 @@ const timestampValue = optionalNullable(requiredTimestampValue);
 const dateOnlyValue = timestampValue;
 const dateKeyValue = optionalNullableString;
 
-const playerPerformanceFields = {
+const impactFields = {
+  Rating: ratingValue,
+  averageRating: optionalNullableNumber,
+  ratingVersion: optionalNullableString,
+  ratingAppearances: optionalNullableNumber,
+} satisfies TableShape;
+
+const playerRatingFields = {
+  ...impactFields,
   performanceRating: optionalNullableNumber,
   performanceRatingVersion: optionalNullableString,
-  performanceValue: optionalNullableNumber,
 } satisfies TableShape;
 
 const statFields = {
@@ -128,10 +135,6 @@ const statFields = {
   SVP: statValue,
   SO: statValue,
   TOI: statValue,
-  Rating: ratingValue,
-  averageRating: optionalNullableNumber,
-  ratingVersion: optionalNullableString,
-  ratingAppearances: optionalNullableNumber,
   ADD: statValue,
   MS: statValue,
   BS: statValue,
@@ -204,6 +207,69 @@ const internationalSide = v.object({
 });
 
 export default defineSchema({
+  intlPlayerAppearances: defineTable({
+    gshlPlayerId: v.optional(v.id("players")),
+    intlPlayerId: v.string(),
+    nhlApiId: v.optional(v.string()),
+    competition: v.union(
+      v.literal("best-on-best"),
+      v.literal("world-juniors"),
+      v.literal("world-championship"),
+      v.literal("u18"),
+    ),
+    year: v.number(),
+    team: v.string(),
+    position: v.union(v.string(), v.null()),
+    sourceName: v.string(),
+    rosterSource: v.string(),
+    status: v.union(
+      v.literal("played"),
+      v.literal("rostered"),
+      v.literal("didNotPlay"),
+    ),
+    gamesPlayed: v.optional(v.number()),
+    minimumGamesPlayed: v.optional(v.number()),
+    conflictingGamesPlayed: v.optional(v.boolean()),
+    gpDisputed: v.optional(v.boolean()),
+    statsSource: v.optional(v.string()),
+    nhlStats: v.optional(v.record(v.string(), v.number())),
+    nhlSource: v.optional(v.string()),
+    birthDate: v.optional(v.string()),
+    birthSource: v.optional(v.string()),
+    matchMethod: v.optional(v.string()),
+  }).index("by_gshlPlayerId", ["gshlPlayerId"]),
+  intlPlayerNationalities: defineTable({
+    playerId: v.id("players"),
+    nhlApiId: v.optional(v.string()),
+    hockeyNationality: v.string(),
+    alternateNationality: v.optional(v.string()),
+    event: v.string(),
+    year: v.number(),
+    source: v.string(),
+  }).index("by_playerId", ["playerId"]),
+  intlEditions: defineTable({
+    competition: v.union(
+      v.literal("u18"),
+      v.literal("world-championship"),
+      v.literal("olympics"),
+    ),
+    year: v.number(),
+    sourceUrl: v.string(),
+    podium: v.array(v.string()),
+    games: v.array(
+      v.object({
+        phase: v.string(),
+        teamA: internationalSide,
+        teamB: internationalSide,
+        ot: v.union(
+          v.null(),
+          v.literal("OT"),
+          v.literal("2OT"),
+          v.literal("SO"),
+        ),
+      }),
+    ),
+  }).index("by_competition_year", ["competition", "year"]),
   intlGames: defineTable({
     competition: v.union(v.literal("best-on-best"), v.literal("world-juniors")),
     year: v.number(),
@@ -304,12 +370,109 @@ export default defineSchema({
     .index("by_sourceId", ["sourceId"])
     .index("by_nameKey_publishedAt", ["nameKey", "publishedAt"])
     .index("by_publishedAt", ["publishedAt"]),
+  // Preserve the existing production owner ladder checkpoints and history.
+  ownerLadderCheckpoints: defineTable(
+    v.object({
+      seasonId: v.id("seasons"),
+      state: v.array(
+        v.object({
+          achievementBonus: v.number(),
+          brophyAwards: v.number(),
+          coachAwards: v.number(),
+          conference: v.object({
+            losses: v.number(),
+            ties: v.number(),
+            wins: v.number(),
+          }),
+          cups: v.number(),
+          elo: v.number(),
+          finalsAppearances: v.number(),
+          gmAwards: v.number(),
+          lastDelta: v.number(),
+          otherAwards: v.number(),
+          overall: v.object({
+            losses: v.number(),
+            ties: v.number(),
+            wins: v.number(),
+          }),
+          ownerId: v.string(),
+          playoffAppearances: v.number(),
+          playoffs: v.object({
+            losses: v.number(),
+            ties: v.number(),
+            wins: v.number(),
+          }),
+          powerWeeksRanked: v.number(),
+          primaryTeam: v.union(
+            v.object({
+              logoUrl: v.union(v.string(), v.null()),
+              name: v.union(v.string(), v.null()),
+            }),
+            v.null(),
+          ),
+          seasonsPlayed: v.number(),
+          seedRating: v.number(),
+          totalAwards: v.number(),
+          weeksAtNumberOne: v.number(),
+          weeksInBottomThree: v.number(),
+          weeksInLastPlace: v.number(),
+          weeksInTopThree: v.number(),
+        }),
+      ),
+      version: v.number(),
+    }),
+  ).index("by_seasonId", ["seasonId"]),
+  ownerLadderControl: defineTable(
+    v.object({
+      dirtyYear: v.optional(v.number()),
+      lastWeeklyInput: v.optional(v.string()),
+      revision: v.number(),
+      through: v.string(),
+      version: v.number(),
+    }),
+  ),
+  ownerLadderHistory: defineTable(
+    v.object({
+      asOf: v.string(),
+      facts: v.array(
+        v.object({
+          cups: v.number(),
+          gamesPlayed: v.number(),
+          gmName: v.string(),
+          overallLosses: v.number(),
+          overallWins: v.number(),
+          ownerId: v.string(),
+          playoffAppearances: v.number(),
+          rank: v.number(),
+          rankChange: v.number(),
+          rating: v.number(),
+          teamName: v.optional(v.string()),
+        }),
+      ),
+      nextDate: v.optional(v.string()),
+      seasonId: v.id("seasons"),
+      version: v.number(),
+    }),
+  ).index("by_seasonId_asOf", ["seasonId", "asOf"]),
+
   powerSnapshots: defineTable({
     seasonId: v.id("seasons"),
     rankings: v.array(
       v.object({
         weekId: v.id("weeks"),
         gshlTeamId: v.id("teams"),
+        formRating: optionalNullableNumber,
+        talentRating: optionalNullableNumber,
+        powerTalentModel: optionalNullableString,
+        powerTalentDetails: optionalNullable(
+          v.object({
+            rosterSize: v.number(),
+            unprovenPlayers: v.number(),
+            unavailablePlayers: v.number(),
+            snapshotDate: v.string(),
+            reference: v.string(),
+          }),
+        ),
         powerRating: v.union(v.number(), v.null()),
         powerRk: v.number(),
       }),
@@ -619,6 +782,7 @@ export default defineSchema({
     nickName: optionalNullableString,
     email: optionalNullableString,
     owing: numberValue,
+    gmLadderRating: optionalNullableNumber,
     isActive: boolValue,
     createdAt: timestampValue,
     updatedAt: timestampValue,
@@ -990,12 +1154,8 @@ export default defineSchema({
       awayWin: optionalNullableBool,
       tie: optionalNullableBool,
       isComplete: optionalNullableBool,
-      rating: optionalNullableNumber,
-      ratingPre: ratingValue,
-      ratingRealized: ratingValue,
-      ratingCompetitive: ratingValue,
-      ratingImportance: ratingValue,
-      ratingRosterStrength: ratingValue,
+      previewRating: optionalNullableNumber,
+      performanceRating: optionalNullableNumber,
       createdAt: timestampValue,
       updatedAt: timestampValue,
     },
@@ -1161,7 +1321,7 @@ export default defineSchema({
       opp: optionalNullableString,
       score: optionalNullableString,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     [
       "seasonId",
@@ -1193,7 +1353,7 @@ export default defineSchema({
       opp: optionalNullableString,
       score: optionalNullableString,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
       sourcePlayerDayId: stringValue,
       sourceKey: stringValue,
       ratingRank: optionalNullableNumber,
@@ -1258,7 +1418,7 @@ export default defineSchema({
       posGroup: stringValue,
       nhlTeam: optionalNullableStringArray,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     [
       "seasonId",
@@ -1282,7 +1442,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     [
       "seasonId",
@@ -1303,7 +1463,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     [
       "seasonId",
@@ -1322,7 +1482,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     [
       "gshlTeamId",
@@ -1341,7 +1501,7 @@ export default defineSchema({
       nhlTeam: optionalNullableStringArray,
       seasonType: stringValue,
       ...statFields,
-      ...playerPerformanceFields,
+      ...playerRatingFields,
     },
     ["playerId", "seasonType", ["playerId", "seasonType"]],
   ),
@@ -1409,6 +1569,7 @@ export default defineSchema({
       weekId: id("weeks"),
       date: dateKeyValue,
       ...statFields,
+      ...impactFields,
     },
     [
       "seasonId",
@@ -1423,22 +1584,15 @@ export default defineSchema({
 
   teamWeekStatLines: table(
     {
-      teamGrade: optionalNullableNumber,
-      teamWeeklyImpact: optionalNullableNumber,
+      performanceRating: optionalNullableNumber,
+      performanceImpact: optionalNullableNumber,
       seasonId: id("seasons"),
       gshlTeamId: id("teams"),
       weekId: id("weeks"),
       ...statFields,
       powerRating: optionalNullableNumber,
-      powerElo: optionalNullableNumber,
-      powerEloPre: optionalNullableNumber,
-      powerEloPost: optionalNullableNumber,
-      powerEloDelta: optionalNullableNumber,
-      powerEloExpected: optionalNullableNumber,
-      powerEloK: optionalNullableNumber,
-      powerStatScore: optionalNullableNumber,
-      powerStatEwma: optionalNullableNumber,
-      powerTalent: optionalNullableNumber,
+      formRating: optionalNullableNumber,
+      talentRating: optionalNullableNumber,
       powerTalentModel: v.optional(v.string()),
       powerObservationId: v.optional(v.id("powerObservations")),
       powerTalentDetails: v.optional(
@@ -1463,10 +1617,6 @@ export default defineSchema({
           goalieQualification: v.number(),
         }),
       ),
-      gmLadderRating: optionalNullableNumber,
-      powerGmScore: optionalNullableNumber,
-      powerHistoryPrior: optionalNullableNumber,
-      powerComposite: optionalNullableNumber,
       powerRk: optionalNullableNumber,
     },
     ["seasonId", "gshlTeamId", "weekId", ["seasonId", "weekId", "gshlTeamId"]],
@@ -1474,7 +1624,7 @@ export default defineSchema({
 
   teamSeasonStatLines: table(
     {
-      teamGrade: optionalNullableNumber,
+      performanceRating: optionalNullableNumber,
       seasonId: id("seasons"),
       seasonType: stringValue,
       gshlTeamId: id("teams"),

@@ -2,13 +2,100 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { InternationalGame } from "../../types/international";
 import {
+  competitionGames,
+  archiveKeys,
+  parseCompetition,
   filterGames,
   teamRecords,
   edition,
   medalTable,
   recordGrid,
   tournamentHistory,
+  tournamentGroups,
+  playerTournamentHistory,
 } from "./international";
+
+void test("player history keeps same-year tournaments distinct and counts only confirmed play", () => {
+  const cup = {
+    competition: "best-on-best",
+    year: 2016,
+    team: "North America",
+    status: "played",
+    gamesPlayed: 3,
+  } as const;
+  const groups = playerTournamentHistory(
+    Object.freeze([
+      cup,
+      {
+        ...cup,
+        competition: "world-championship",
+        team: "Canada",
+        gamesPlayed: 10,
+      },
+      { ...cup, year: 2025, team: "Canada", status: "rostered" },
+      {
+        ...cup,
+        year: 2026,
+        team: "Canada",
+        status: "didNotPlay",
+        gamesPlayed: 0,
+      },
+      { ...cup, year: 2022, team: "Canada" },
+      {
+        ...cup,
+        year: 2015,
+        team: "Canada",
+        competition: "world-juniors",
+        gpDisputed: true,
+      },
+      {
+        ...cup,
+        year: 2013,
+        team: "Canada",
+        competition: "u18",
+        gamesPlayed: undefined,
+        minimumGamesPlayed: 2,
+      },
+    ]),
+  );
+  assert.deepEqual(
+    groups.map((g) => g.played),
+    [1, 3],
+  );
+  assert.deepEqual(
+    groups[0]?.rows.map((r) => [r.tournament, r.team, r.games]),
+    [
+      ["Men’s Olympics", "Canada", "Did not play"],
+      ["4 Nations Face-Off", "Canada", "Roster only"],
+      ["World Cup of Hockey", "North America", "3"],
+    ],
+  );
+  assert.deepEqual(
+    groups[1]?.rows.map((r) => r.games),
+    ["10", "Played", "2+"],
+  );
+  assert.deepEqual(playerTournamentHistory([]), []);
+});
+
+void test("only the five Best-on-Best events share an archive", () => {
+  const [best, championships] = tournamentGroups;
+  assert.deepEqual(best.events, [
+    "olympics",
+    "world-cup",
+    "four-nations",
+    "canada-cup",
+    "summit-series",
+  ]);
+  assert.deepEqual(championships.events, [
+    "u18",
+    "world-juniors",
+    "world-championship",
+  ]);
+  for (const event of best.events)
+    assert.deepEqual(archiveKeys(event), ["best-on-best"]);
+  for (const event of championships.events)
+    assert.deepEqual(archiveKeys(event), [event]);
+});
 
 const final: InternationalGame = {
   id: "final",
@@ -150,4 +237,71 @@ void test("medal years are newest first and gold ranks ahead of multiple silvers
   );
   assert.deepEqual(rows[2]?.silver, [2026, 2025]);
   assert.deepEqual(rows[3]?.bronze, [2026]);
+});
+
+void test("the same year can host distinct competitions without duplicating senior results", () => {
+  const archive = {
+    "best-on-best": [tie, final],
+    u18: [{ ...final, id: "junior" }],
+  };
+  assert.deepEqual(
+    competitionGames("olympics", archive)?.map((g) => g.id),
+    ["final"],
+  );
+  assert.deepEqual(competitionGames("best-on-best", archive), [final, tie]);
+  assert.deepEqual(competitionGames("summit-series", archive), [tie]);
+  assert.deepEqual(
+    competitionGames("u18", archive)?.map((g) => g.id),
+    ["junior"],
+  );
+  assert.equal(competitionGames("world-championship", archive), undefined);
+  assert.equal(parseCompetition("constructor"), undefined);
+  assert.equal(parseCompetition("four-nations"), "four-nations");
+  assert.equal(
+    edition("world-championship", 1972),
+    "1972 Men’s World Championship",
+  );
+});
+
+void test("Olympic records and medals only include NHL participation years", () => {
+  const years = [1998, 2002, 2006, 2010, 2014, 2026];
+  const archive = {
+    "best-on-best": [...years, 1994, 2018, 2022].map((year) => ({
+      ...final,
+      year,
+    })),
+  };
+  assert.deepEqual(archiveKeys("olympics"), ["best-on-best"]);
+  for (const competition of ["olympics", "best-on-best"] as const) {
+    const games = competitionGames(competition, archive) ?? [];
+    assert.deepEqual(
+      games.map((g) => g.year),
+      [...years].reverse(),
+    );
+    assert.deepEqual(
+      medalTable(competition, games)[0]?.gold,
+      [...years].reverse(),
+    );
+  }
+});
+
+void test("standings podiums and series winners are scoped to their edition", () => {
+  const game = {
+    ...tie,
+    phase: "group",
+    teamA: { ...tie.teamA, team: "Czechia" },
+    podium: ["Czechia", "Russia", "Sweden"],
+  };
+  assert.equal(
+    tournamentHistory("world-championship", [game])[0]?.cells[0]?.[0]?.team,
+    "Czechia",
+  );
+  assert.deepEqual(medalTable("world-cup", [{ ...final, year: 1996 }]), []);
+  assert.equal(
+    medalTable("canada-cup", [
+      { ...final, year: 1984 },
+      { ...final, year: 1984, id: "second" },
+    ])[0]?.team,
+    "USA",
+  );
 });

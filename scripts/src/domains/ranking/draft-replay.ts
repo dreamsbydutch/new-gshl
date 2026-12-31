@@ -2,6 +2,7 @@ import type { DraftResearchSource, Observation } from "./draft-slot-research";
 import { fitCurve, predictCurve } from "./draft-slot-research";
 import {
   awardRank,
+  calderRanks,
   draftMean,
   draftOutcomeScore,
   attachDraftBoard,
@@ -263,6 +264,7 @@ export function buildDraftDataset(source: ReplaySource) {
       };
     });
     const teamGrades = teamDraftGrades(gradedSelections);
+    const ranks = calderRanks(teamGrades);
     const clubs = [...teams]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([teamId, row]) => {
@@ -297,10 +299,7 @@ export function buildDraftDataset(source: ReplaySource) {
             clubs.map((t) => t.originalRating),
             c.originalRating,
           ),
-          rank: awardRank(
-            clubs.map((t) => t.rating),
-            c.rating,
-          ),
+          rank: ranks.get(c.teamId) ?? null,
         })),
       },
     ];

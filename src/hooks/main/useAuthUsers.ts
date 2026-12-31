@@ -3,7 +3,7 @@
 import { useConvexAuth, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import type { AuthOwnerOption, AuthUser, Owner } from "@gshl-types";
+import type { AuthUser, AuthOwnerOption } from "@gshl-types";
 import type { FunctionArgs } from "convex/server";
 import { useDomainMutation } from "./useDomainMutation";
 
@@ -24,7 +24,7 @@ export function useAuthUserAdmin() {
       error: null,
     },
     owners: {
-      data: ((ownersResult ?? []) as unknown as Owner[]).map(
+      data: (ownersResult ?? []).map<AuthOwnerOption>(
         ({ id, firstName, lastName, nickName, isActive }) => ({
           id,
           firstName,
@@ -32,7 +32,7 @@ export function useAuthUserAdmin() {
           nickName,
           isActive,
         }),
-      ) as AuthOwnerOption[],
+      ),
       isLoading: ownersResult === undefined,
       error: null,
     },

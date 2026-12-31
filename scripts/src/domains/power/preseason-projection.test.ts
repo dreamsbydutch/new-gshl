@@ -526,8 +526,8 @@ void test("publication uses only prior impacts and the supplied observation day"
       seasonId: "next",
       gshlTeamId: t.id,
       weekId: "w1",
-      teamGrade: 50,
-      teamWeeklyImpact: t.id === "a" ? 1 : -1,
+      performanceRating: 50,
+      performanceImpact: t.id === "a" ? 1 : -1,
       GP: 10,
     })),
     matchups: [
@@ -549,13 +549,13 @@ void test("publication uses only prior impacts and the supplied observation day"
   const before = await run();
   const row = (r: typeof before, w: string) =>
     r.weekUpdates!.find((t) => t.weekId === w && t.gshlTeamId === "a")!;
-  assert.equal(row(before, "w2").powerStatEwma, 1);
-  assert.equal(row(before, "w2").powerStatScore, 0.7);
+  assert.equal(row(before, "w2").formRating, 90);
+  assert.ok(!("powerStatScore" in row(before, "w2")));
   assert.match(
     JSON.stringify(before.weekUpdates),
     /"date":"2026-10-08","grade":88/,
   );
-  data.teamWeeks.forEach((t) => (t.teamWeeklyImpact *= -1));
+  data.teamWeeks.forEach((t) => (t.performanceImpact *= -1));
   const after = await run();
   assert.equal(row(before, "w1").powerRating, row(after, "w1").powerRating);
   assert.notEqual(row(before, "w2").powerRating, row(after, "w2").powerRating);

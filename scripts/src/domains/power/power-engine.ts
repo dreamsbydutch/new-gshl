@@ -52,6 +52,14 @@ export type PowerRankingRunOptions = {
 };
 
 export type PowerRankingInputOverrides = {
+  /** Complete inputs already loaded by a full team rating rebuild. */
+  rebuild?: {
+    seasons: DatabaseRecord[];
+    weeks: DatabaseRecord[];
+    playerDays: DatabaseRecord[];
+    teamWeeks: DatabaseRecord[];
+  };
+  playerWeeks?: DatabaseRecord[];
   playerDays?: DatabaseRecord[];
   teamWeeks?: DatabaseRecord[];
 };
@@ -220,7 +228,8 @@ async function loadModelCache(
   inputOverrides: PowerRankingInputOverrides = {},
   reads = createPowerReads(),
 ): Promise<ModelCache> {
-  const seasons = await reads.global("Season");
+  const rebuild = inputOverrides.rebuild;
+  const seasons = rebuild?.seasons ?? (await reads.global("Season"));
   const orderedSeasons = sortSeasonsChronologically(seasons);
   const targetSeasonIndex = orderedSeasons.findIndex(
     (season) =>
@@ -247,11 +256,16 @@ async function loadModelCache(
     draftPicks,
     teamSeasons,
   ] = await Promise.all([
-    fetchSeasonHistory(reads, "Week", replaySeasonIds),
+    rebuild
+      ? rebuild.weeks.filter((w) =>
+          replaySeasonIds.includes(String(w.seasonId)),
+        )
+      : fetchSeasonHistory(reads, "Week", replaySeasonIds),
     fetchSeasonHistory(reads, "Team", replaySeasonIds),
     reads.global("Franchise"),
     reads.global("TeamAward"),
-    inputOverrides.playerDays ??
+    rebuild?.playerDays ??
+      inputOverrides.playerDays ??
       fetchSeasonModel<DatabaseRecord>("PlayerDayStatLine", seasonId),
     fetchSeasonHistory(reads, "PlayerNHLStatLine", replaySeasonIds.slice(-4)),
     fetchSeasonHistory(reads, "Matchup", replaySeasonIds),
@@ -261,7 +275,7 @@ async function loadModelCache(
   ]);
   const effectiveTeamWeeks = mergeTeamWeekRows(
     teamWeeks,
-    inputOverrides.teamWeeks,
+    rebuild?.teamWeeks ?? inputOverrides.teamWeeks,
   );
   const modelCacheEntries: Array<[string, DatabaseRecord[]]> = [
     ["Season", seasons],
@@ -416,6 +430,7 @@ async function loadPowerRankingsAlgo(
   return {
     updatePowerRankingsForSeason(id, opts) {
       const publisher = createPowerPublisher({
+        todayDate,
         season: modelCache.get("Season")!.find((t) => t.id === id)!,
         weeks: scoped("Week"),
         teams: scoped("Team"),
@@ -442,13 +457,11 @@ async function loadPowerRankingsAlgo(
           "[power] Missing roster and draft evidence for " +
             missing.length +
             " team-weeks; no category adjustment applied.",
-          missing
-            .slice(0, 5)
-            .map((row) => ({
-              seasonId: id,
-              weekId: row.weekId,
-              teamId: row.gshlTeamId,
-            })),
+          missing.slice(0, 5).map((row) => ({
+            seasonId: id,
+            weekId: row.weekId,
+            teamId: row.gshlTeamId,
+          })),
         );
       if (opts?.returnRows === false) {
         delete rated.weekUpdates;

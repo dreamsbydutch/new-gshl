@@ -233,6 +233,74 @@ void test("position, season type, and games-played qualification precede ranking
   );
 });
 
+void test("published grades govern team qualification and weekly ties", () => {
+  const week = { GP: 2, performanceRating: 88, performanceImpact: 0.6 };
+  assert.equal(
+    qualifiesForPerformance(week, { ...filters, kind: "teamWeek" }),
+    true,
+  );
+  assert.equal(
+    qualifiesForPerformance(
+      { ...week, Rating: 10, performanceRating: null },
+      { ...filters, kind: "teamSeason" },
+    ),
+    false,
+  );
+  const stats = performanceDisplayStats("teamWeek", { ...week, Rating: 10 });
+  assert.equal(stats.Rating, 88);
+  assert.equal(stats.performanceRating, 88);
+  assert.equal(stats.performanceImpact, 0.6);
+  assert.ok(
+    qualifiesForPerformance(week, {
+      ...filters,
+      kind: "teamWeek",
+      stat: "performanceImpact",
+    }),
+  );
+  assert.deepEqual(performanceColumns("teamWeek", "ratings", "Rating"), [
+    "Rating",
+    "powerRating",
+    "formRating",
+    "talentRating",
+    "powerRk",
+  ]);
+  const current = { ...week, performanceRating: 102, performanceImpact: 0 };
+  const display = performanceDisplayStats("teamWeek", current);
+  assert.equal(display.Rating, 102);
+  assert.equal(display.performanceImpact, 0);
+  const ratedWeek = { ...week, formRating: 70, talentRating: 40 };
+  assert.equal(performanceDisplayStats("teamWeek", ratedWeek).formRating, 70);
+  assert.equal(performanceDisplayStats("teamWeek", ratedWeek).talentRating, 40);
+  for (const stat of ["formRating", "talentRating"]) {
+    assert.ok(
+      qualifiesForPerformance(ratedWeek, {
+        ...filters,
+        kind: "teamWeek",
+        stat,
+      }),
+    );
+    assert.equal(
+      performanceDisplayStats("teamWeek", { ...ratedWeek, [stat]: 0 })[stat],
+      0,
+    );
+    assert.equal(
+      performanceDisplayStats("teamWeek", { ...ratedWeek, [stat]: null })[stat],
+      null,
+    );
+  }
+  const empty = performanceDisplayStats("teamWeek", {
+    ...current,
+    performanceRating: null,
+    performanceImpact: null,
+  });
+  assert.equal(empty.Rating, null);
+  assert.equal(empty.performanceImpact, null);
+  assert.equal(
+    performanceDisplayStats("teamSeason", { Rating: 10, performanceRating: 88 })
+      .performanceImpact,
+    null,
+  );
+});
 void test("performanceDisplayStats forwards seasonYear for regular-season totals and splits", () => {
   const source = {
     Rating: 150,

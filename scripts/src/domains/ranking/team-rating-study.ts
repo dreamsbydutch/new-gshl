@@ -1,4 +1,6 @@
-﻿import {
+﻿import { finalMatchupRating } from "../../../../src/lib/utils/domain/matchup-rating";
+export { finalMatchupRating };
+import {
   DRAFT_GM_WEIGHT,
   rankBalance,
   percentile,
@@ -111,12 +113,6 @@ export function teamAwardCandidates(teams: readonly AwardEvidence[]) {
       evidence: { standing, production, coverage, decisions, above, pickup },
     };
   });
-}
-
-export function finalMatchupRating(preview: number, realized: number) {
-  if (![preview, realized].every(Number.isFinite))
-    throw Error("Invalid matchup grade");
-  return 0.25 * preview + 0.75 * realized;
 }
 
 /** Use entering power percentiles before display scaling for previews and

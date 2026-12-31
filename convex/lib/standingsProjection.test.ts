@@ -9,7 +9,7 @@ import {
   selectStandingsTopPlayerTotals,
 } from "./standingsProjection";
 
-test("category ranks compare numeric strings by category, not input order", () => {
+void test("category ranks compare numeric strings by category, not input order", () => {
   const teamStats = [
     { gshlTeamId: "team-1", G: "9", A: "30", GAA: "2.1" },
     { gshlTeamId: "team-2", G: "100", A: "10", GAA: "3.2" },
@@ -38,7 +38,7 @@ test("category ranks compare numeric strings by category, not input order", () =
   ]);
 });
 
-test("category ranks share ties and exclude missing or invalid totals", () => {
+void test("category ranks share ties and exclude missing or invalid totals", () => {
   const teamStats = [
     { gshlTeamId: "missing", G: null, A: " ", GAA: "invalid" },
     { gshlTeamId: "selected", G: "0", A: "20", GAA: "2.5" },
@@ -75,7 +75,7 @@ test("category ranks share ties and exclude missing or invalid totals", () => {
   assert.ok(project("leader").every((category) => category.isLast === false));
 });
 
-test("standings ranks include historical scoring categories", () => {
+void test("standings ranks include historical scoring categories", () => {
   const result = projectStandingsTeamDetail({
     teamId: "team-1",
     owner: null,
@@ -119,7 +119,7 @@ test("standings ranks include historical scoring categories", () => {
   );
 });
 
-test("standings power history strips wide rows and unranked statistics", () => {
+void test("standings power history strips wide rows and unranked statistics", () => {
   const result = projectStandingsPowerHistory({
     weeks: [
       {
@@ -135,8 +135,7 @@ test("standings power history strips wide rows and unranked statistics", () => {
         gshlTeamId: "team-1",
         weekId: "week-1",
         powerRating: "87.5",
-        powerStatEwma: "1.2",
-        powerEloPre: 1510,
+        formRating: "98",
         powerRk: "2",
         G: 20,
       },
@@ -163,13 +162,17 @@ test("standings power history strips wide rows and unranked statistics", () => {
         gshlTeamId: "team-1",
         weekId: "week-1",
         powerRating: 87.5,
+        formRating: 98,
+        talentRating: null,
+        powerTalentModel: null,
+        powerTalentDetails: null,
         powerRk: 2,
       },
     ],
   });
 });
 
-test("standings detail selects only the rendered matchup window", () => {
+void test("standings detail selects only the rendered matchup window", () => {
   const weeks = Array.from({ length: 8 }, (_, index) => ({
     _id: `week-${index + 1}`,
     weekNum: index + 1,
@@ -213,7 +216,7 @@ test("standings detail selects only the rendered matchup window", () => {
   );
 });
 
-test("standings detail scopes and orders only the top three player totals", () => {
+void test("standings detail scopes and orders only the top three player totals", () => {
   const totals = [
     { playerId: "player-1", gshlTeamIds: ["team-1"], Rating: 90, P: 30 },
     { playerId: "player-2", gshlTeamIds: ["team-1"], Rating: 91, P: 20 },
@@ -230,7 +233,7 @@ test("standings detail scopes and orders only the top three player totals", () =
   );
 });
 
-test("standings detail deduplicates team-bounded total-stat lookups", () => {
+void test("standings detail deduplicates team-bounded total-stat lookups", () => {
   const splits = [
     {
       id: "split-1",
@@ -276,7 +279,7 @@ test("standings detail deduplicates team-bounded total-stat lookups", () => {
   );
 });
 
-test("standings detail projects the complete expanded-card DTO", () => {
+void test("standings detail projects the complete expanded-card DTO", () => {
   const result = projectStandingsTeamDetail({
     teamId: "team-1",
     today: "2026-01-08",
@@ -441,7 +444,7 @@ test("standings detail projects the complete expanded-card DTO", () => {
   );
 });
 
-test("standings detail resolves home wins, home losses, and streaks on modern vs legacy seasons", () => {
+void test("standings detail resolves home wins, home losses, and streaks on modern vs legacy seasons", () => {
   const weeks = [
     { _id: "week-1", weekNum: 1, weekType: "RS" },
     { _id: "week-2", weekNum: 2, weekType: "RS" },

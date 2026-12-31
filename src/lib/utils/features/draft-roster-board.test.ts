@@ -8,7 +8,7 @@ import type {
   Season,
 } from "@gshl-types";
 import {
-  calculateDraftRosterTalentRating,
+  calculateDraftRosterTalentPoints,
   groupDraftRosterTeamsByConference,
   selectLatestActiveFranchiseTeams,
 } from "./draft-roster-board";
@@ -101,7 +101,7 @@ function player(
 }
 
 void test("calculates live roster talent with tiered lineup weights", () => {
-  const rating = calculateDraftRosterTalentRating([
+  const rating = calculateDraftRosterTalentPoints([
     player("primary-center", "owner", 90, "C"),
     player("secondary-center", "owner", 80, "C"),
     player("primary-defense-one", "owner", 85, "D"),
@@ -113,30 +113,29 @@ void test("calculates live roster talent with tiered lineup weights", () => {
     player("injured", "owner", 100, "IR"),
   ]);
 
-  assert.ok(Math.abs(Number(rating) - 669.3 / 16.87) < 1e-10);
+  assert.ok(Math.abs(Number(rating) - 669.3) < 1e-10);
 });
 
 void test("normalizes database string ratings for newsroom talent snapshots", () => {
   assert.ok(
     Math.abs(
       Number(
-        calculateDraftRosterTalentRating([
+        calculateDraftRosterTalentPoints([
           { overallRating: "90", lineupPos: "C" },
           { overallRating: "75", lineupPos: "BN" },
           { overallRating: "not-a-rating", lineupPos: "RW" },
         ]),
-      ) -
-        184.8 / 16.87,
+      ) - 184.8,
     ) < 1e-10,
   );
 });
 
 void test("counts empty full-roster slots as zero so added players lift the rating", () => {
-  const emptyRating = calculateDraftRosterTalentRating([]);
-  const onePlayerRating = calculateDraftRosterTalentRating([
+  const emptyRating = calculateDraftRosterTalentPoints([]);
+  const onePlayerRating = calculateDraftRosterTalentPoints([
     { overallRating: 80, lineupPos: "RW" },
   ]);
-  const twoPlayerRating = calculateDraftRosterTalentRating([
+  const twoPlayerRating = calculateDraftRosterTalentPoints([
     { overallRating: 80, lineupPos: "RW" },
     { overallRating: 70, lineupPos: "BN" },
   ]);
@@ -160,6 +159,11 @@ void test("groups conferences and sorts teams by live roster talent", () => {
     player("crystal-starter", "owner-c", 81, "C"),
   ]);
 
+  assert.ok(
+    Math.abs(
+      conferences[1]!.teams[0]!.talentRating! - (50 + 137.5 / Math.sqrt(18.25)),
+    ) < 1e-9,
+  );
   assert.deepEqual(
     conferences.map((conference) => conference.name),
     ["East", "West"],
@@ -221,7 +225,7 @@ void test("selects the latest team row for every active franchise", () => {
 
 void test("generic forwards use the same tiers as the three forward lanes", () => {
   const score = (slots: string[]) =>
-    calculateDraftRosterTalentRating(
+    calculateDraftRosterTalentPoints(
       slots.map((lineupPos, i) => ({ lineupPos, overallRating: 90 - i })),
     );
   assert.equal(score(["F", "F", "F", "F"]), score(["LW", "C", "RW", "LW"]));

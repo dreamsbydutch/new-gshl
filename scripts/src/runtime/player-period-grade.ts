@@ -8,10 +8,15 @@ import { marketForYear, periodValue } from "./fantasy-market";
 import { nhlSeasonWeeks } from "./nhl-fantasy-impact";
 import { goalieWinWeight } from "./player-day-grade";
 import reference from "./player-period-reference.json";
+import goalieWeekReferences from "./goalie-week-reference.json";
 
 export type Role = "F" | "D" | "G";
 export type Period = "week" | "split" | "total" | "nhl" | "career";
-export type Observation = { position: Role; impact: number };
+export type Observation = {
+  position: Role;
+  impact: number;
+  goalieRelief?: true;
+};
 export type Curve = { downside: number; strong: number; elite: number };
 export type Benchmark = Record<Role, Curve>;
 export type Stats = Record<string, unknown>;
@@ -81,7 +86,12 @@ export function periodGrade(
   return observation
     ? gradePosition(
         observation,
-        reference.refs[key as keyof typeof reference.refs],
+        observation.goalieRelief
+          ? {
+              ...reference.refs.week,
+              G: goalieWeekReferences[playoffs ? "PO" : "RS"],
+            }
+          : reference.refs[key as keyof typeof reference.refs],
       )
     : null;
 }
@@ -107,6 +117,7 @@ export function periodScorer(year: number, categories?: string[], minimum = 2) {
   return (
     row: Stats,
     period: Exclude<Period, "career">,
+    goalieMinutes?: readonly number[],
   ): Observation | null => {
     const nhl = period === "nhl";
     const n = count(row, nhl ? "GP" : "GS");
@@ -171,10 +182,27 @@ export function periodScorer(year: number, categories?: string[], minimum = 2) {
           simulate(Math.ceil(expected)) * (expected - low)
         : simulate(expected);
     const observed = simulate(wins);
-    const minutes = Math.min(1, raw.TOI / 55);
+    const goalieRelief = scope === "week" && goalieMinutes !== undefined;
+    if (
+      goalieRelief &&
+      (goalieMinutes.length !== n ||
+        goalieMinutes.some((value) => !Number.isFinite(value) || value < 0))
+    )
+      throw Error(
+        "Goalie relief grading requires one duration per counted appearance",
+      );
+    // Accumulate evidence from individual outings. A full start supplies full
+    // weight even when accompanied by a brief relief appearance.
+    const minutes = goalieRelief
+      ? Math.min(
+          1,
+          Math.hypot(...goalieMinutes.map((value) => Math.min(1, value / 55))),
+        )
+      : Math.min(1, raw.TOI / 55);
     return {
       position,
       impact: minutes * (neutral + goalieWinWeight * (observed - neutral)),
+      ...(goalieRelief ? { goalieRelief: true as const } : {}),
     };
   };
 }

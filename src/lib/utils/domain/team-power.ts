@@ -189,20 +189,4 @@ export function enteringPowerIndex(
 const average = (a: readonly number[]) =>
   a.reduce((s, v) => s + v, 0) / a.length;
 
-export const TEAM_WEEK_POWER_FIELDS = [
-  "powerRating",
-  "powerElo",
-  "powerEloPre",
-  "powerEloPost",
-  "powerEloDelta",
-  "powerEloExpected",
-  "powerEloK",
-  "powerStatScore",
-  "powerStatEwma",
-  "powerTalent",
-  "gmLadderRating",
-  "powerGmScore",
-  "powerHistoryPrior",
-  "powerComposite",
-  "powerRk",
-] as const;
+export const TEAM_WEEK_POWER_FIELDS = ["powerRating","formRating","talentRating","powerRk"] as const;

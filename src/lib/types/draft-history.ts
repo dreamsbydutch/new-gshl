@@ -90,7 +90,6 @@ export interface DraftPerformance {
   days: number | string | null | undefined;
   position: string;
   ratingVersion?: string;
-  averageRating?: number | null;
 }
 
 export interface DraftHistoryPick {
@@ -102,22 +101,19 @@ export interface DraftHistoryPick {
   round: number | string;
   signing: boolean;
   salary: number | null;
-  salaryExpectedRating: number | null;
-  signingValue: number | null;
   pickRating?: number | null;
   individualRating?: number;
   insight?: DraftPickInsight;
   keeper?: { years: number; annualSalary: number };
   draftDayRating?: number | null;
   teamRating: number | null;
-  overallRating: number | null;
+  performanceRating: number | null;
   ratingVersion?: string;
   days: number | null;
   usageDays: number | null;
   teamDaysPercent: number | null;
   usagePercent: number | null;
-  expectedRating: number | null;
-  surplus: number | null;
+  surplusValue: number | null;
   outcome: { label: string; date: string | null };
 }
 
@@ -296,7 +292,7 @@ export type DraftRatingReview =
         };
       }[];
       picks: Pick<
-        DraftHistoryPick,
+        DraftHistoryPick & { expectedRating: number | null },
         | "id"
         | "playerId"
         | "pick"
@@ -304,9 +300,9 @@ export type DraftRatingReview =
         | "pickRating"
         | "individualRating"
         | "draftDayRating"
-        | "overallRating"
+        | "performanceRating"
         | "ratingVersion"
         | "expectedRating"
-        | "surplus"
+        | "surplusValue"
       >[];
     };

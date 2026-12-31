@@ -483,7 +483,8 @@ test("scheduled writes send only calibrated display fields", async () => {
   const week = compactRatedRecord("PlayerWeekStatLine", graded);
   assert.equal(week.performanceRating, 71.5);
   assert.equal(week.performanceRatingVersion, "gshl-position-v1");
-  assert.equal(week.performanceValue, 8);
+  assert.equal(week.Rating, 8);
+  assert.equal(week.performanceValue, undefined);
   assert.throws(
     () =>
       compactRatedRecord("PlayerWeekStatLine", {
@@ -585,9 +586,11 @@ test("position grades score shortened NHL seasons over the weeks played", async 
   const { marketForYear, periodValue } = await import(
     "../../runtime/fantasy-market"
   );
-  const { nhlSeasonWeeks, policy } = await import(
+  const { nhlSeasonGames, nhlSeasonWeeks, policy } = await import(
     "../../runtime/nhl-fantasy-impact"
   );
+  assert.equal(nhlSeasonGames(2027), 84);
+  assert.equal(nhlSeasonWeeks(2027), (policy.weeks * 84) / 82);
   const { periodGrade, periodScorer } = await import(
     "../../runtime/player-period-grade"
   );

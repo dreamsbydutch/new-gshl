@@ -4,6 +4,7 @@ import {
   finalistCount,
 } from "../src/lib/utils/domain/award-rankings";
 import type { AwardTotal, AwardPlayer } from "../src/lib/types/awards-ui";
+import { matchupRatings } from "../src/lib/utils/domain/matchup-rating";
 import { nextProjectedDraft } from "../src/lib/utils/domain/trade-draft-window";
 import {
   contractCoversDraft,
@@ -380,6 +381,16 @@ function list<T extends TableNames>(table: T) {
       // Nested hockey evidence and source records stay on the server.
       if (table === "playerNhlStatLines")
         return result.map(nhlDisplayRow) as ListRow<T>[];
+      if (table === "matchups")
+        return result.map(
+          (row): OpenRow => ({ ...row, ...matchupRatings(row) }),
+        ) as ListRow<T>[];
+      if (period === "teamWeekStatLines")
+        return result.map((source): OpenRow => {
+          const row = { ...source };
+          delete row.powerTalentDetails;
+          return projectGshlPerformanceRating(row, period);
+        }) as ListRow<T>[];
       return (
         isGshlRatingPeriod(period)
           ? result.map((row) => projectGshlPerformanceRating(row, period))
@@ -539,6 +550,49 @@ export const teamDayStats = list("teamDayStatLines");
 export const teamWeekStats = list("teamWeekStatLines");
 export const teamSeasonStats = list("teamSeasonStatLines");
 
+export const ownerSeasonStandings = query({
+  args: {
+    teams: v.array(
+      v.object({ teamId: v.id("teams"), seasonId: v.id("seasons") }),
+    ),
+  },
+  handler: async (ctx, { teams }) => {
+    if (
+      teams.length > 40 ||
+      new Set(teams.map(({ teamId }) => teamId)).size !== teams.length
+    )
+      throw new ConvexError("Select up to 40 distinct season teams");
+    const standings = await Promise.all(
+      teams.map(({ teamId, seasonId }) =>
+        ctx.db
+          .query("teamSeasonStatLines")
+          .withIndex("by_seasonId_seasonType_gshlTeamId", (q) =>
+            q
+              .eq("seasonId", seasonId)
+              .eq("seasonType", "RS")
+              .eq("gshlTeamId", teamId),
+          )
+          .order("desc")
+          .first(),
+      ),
+    );
+    return standings
+      .filter((row) => row !== null)
+      .map((row) => ({
+        gshlTeamId: row.gshlTeamId,
+        teamW: row.teamW ?? null,
+        teamL: row.teamL ?? null,
+        teamT: row.teamT ?? null,
+        teamHW: row.teamHW ?? null,
+        teamHL: row.teamHL ?? null,
+        conferenceRk: row.conferenceRk ?? null,
+        overallRk: row.overallRk ?? null,
+        wildcardRk: row.wildcardRk ?? null,
+        powerRk: row.powerRk ?? null,
+      }));
+  },
+});
+
 async function draftOwnerTeams(
   ctx: QueryCtx,
   ownerId: Id<"owners">,
@@ -646,7 +700,7 @@ async function draftSeasonSummaries(
           complete: end != null && end < dayStart,
           teamRating:
             (toUtcTimestamp(season.startDate) ?? Infinity) <= dayStart &&
-            stats.some((row) => (draftNumber(row.Rating) ?? 0) !== 0)
+            stats.some((row) => row.performanceRating != null)
               ? stat
                 ? gshlPerformanceRating(stat, "teamSeasonStatLines")
                 : null
@@ -894,7 +948,10 @@ export const ownerDraftHistory = query({
     ];
     const ownedPlayerIds = unique(ownedPicks);
     const scored = picks.filter((p) => !p.isSigning && p.playerId);
-    const totalsFor = async (playerIds: Id<"players">[]) =>
+    const totalsFor = async (
+      playerIds: Id<"players">[],
+      seasonType: "RS" | "PO",
+    ) =>
       (
         await Promise.all(
           playerIds.map((playerId) =>
@@ -903,7 +960,7 @@ export const ownerDraftHistory = query({
               .withIndex("by_seasonId_seasonType_playerId", (q) =>
                 q
                   .eq("seasonId", selectedSeasonId)
-                  .eq("seasonType", "RS")
+                  .eq("seasonType", seasonType)
                   .eq("playerId", playerId),
               )
               .collect(),
@@ -918,40 +975,42 @@ export const ownerDraftHistory = query({
       ),
     );
     const today = leagueDay();
-    const [totals, splits, days, contracts] = await Promise.all([
-      totalsFor(unique(scored)),
-      Promise.all(
-        [...splitKeys.values()].map((pick) =>
-          ctx.db
-            .query("playerSplitStatLines")
-            .withIndex("by_seasonId_seasonType_gshlTeamId_playerId", (q) =>
-              q
-                .eq("seasonId", selectedSeasonId)
-                .eq("seasonType", "RS")
-                .eq("gshlTeamId", pick.gshlTeamId)
-                .eq("playerId", pick.playerId),
+    const [totals, postseasonTotals, splits, days, contracts] =
+      await Promise.all([
+        totalsFor(unique(scored), "RS"),
+        totalsFor(ownedPlayerIds, "PO"),
+        Promise.all(
+          [...splitKeys.values()].map((pick) =>
+            ctx.db
+              .query("playerSplitStatLines")
+              .withIndex("by_seasonId_seasonType_gshlTeamId_playerId", (q) =>
+                q
+                  .eq("seasonId", selectedSeasonId)
+                  .eq("seasonType", "RS")
+                  .eq("gshlTeamId", pick.gshlTeamId)
+                  .eq("playerId", pick.playerId),
+              )
+              .collect(),
+          ),
+        ).then((groups) => groups.flat()),
+        rosterWindow.start && rosterWindow.start <= today && rosterWindow.end
+          ? teamRosterDays(
+              ctx.db,
+              selectedSeasonId,
+              teamIds,
+              seasonWeeks,
+              rosterWindow.end < today ? rosterWindow.end : today,
             )
-            .collect(),
-        ),
-      ).then((groups) => groups.flat()),
-      rosterWindow.start && rosterWindow.start <= today && rosterWindow.end
-        ? teamRosterDays(
-            ctx.db,
-            selectedSeasonId,
-            teamIds,
-            seasonWeeks,
-            rosterWindow.end < today ? rosterWindow.end : today,
-          )
-        : [],
-      Promise.all(
-        ownedPlayerIds.map((playerId) =>
-          ctx.db
-            .query("contracts")
-            .withIndex("by_playerId", (q) => q.eq("playerId", playerId))
-            .collect(),
-        ),
-      ).then((groups) => groups.flat()),
-    ]);
+          : [],
+        Promise.all(
+          ownedPlayerIds.map((playerId) =>
+            ctx.db
+              .query("contracts")
+              .withIndex("by_playerId", (q) => q.eq("playerId", playerId))
+              .collect(),
+          ),
+        ).then((groups) => groups.flat()),
+      ]);
     const ratedTotals = totals.map((row) =>
       projectGshlPerformanceRating(
         row,
@@ -1043,7 +1102,6 @@ export const ownerDraftHistory = query({
           playerId: row.playerId,
           rating: row.Rating,
           ratingVersion: row.ratingVersion ?? undefined,
-          averageRating: row.averageRating ?? undefined,
           days: row.days,
           position: row.posGroup,
         })),
@@ -1052,16 +1110,26 @@ export const ownerDraftHistory = query({
           teamId: row.gshlTeamId,
           rating: row.Rating,
           ratingVersion: row.ratingVersion ?? undefined,
-          averageRating: row.averageRating ?? undefined,
           days: row.days,
           position: row.posGroup,
         })),
+        postseasonTotals: postseasonTotals
+          .map((row) =>
+            projectGshlPerformanceRating(row, "playerTotalStatLines"),
+          )
+          .map((row) => ({
+            playerId: row.playerId,
+            days: row.days,
+            rating: row.Rating,
+            ratingVersion: row.ratingVersion ?? undefined,
+            position: row.posGroup,
+          })),
         players: players.map((player) => ({
           id: player._id,
           name: player.fullName,
           position: player.posGroup,
         })),
-      }),
+      }).map(({ expectedRating: _benchmark, ...pick }) => pick),
     };
   },
 });
@@ -1386,13 +1454,16 @@ export const rosterRankings = query({
   },
 });
 
+type LadderRow = ReturnType<typeof compactOwnerRankings>["rankings"][number];
 export const ownerRankings = query({
   args: {},
   handler: async (ctx) => {
     const saved = await rankingSnapshot(ctx, "owners");
     return {
       rankings:
-        saved && !Array.isArray(saved.payload) ? saved.payload.rankings : [],
+        saved && !Array.isArray(saved.payload)
+          ? (saved.payload.rankings as LadderRow[])
+          : [],
       publishedAt: saved?.publishedAt ?? null,
     };
   },
@@ -1403,6 +1474,28 @@ export const saveOwnerRankings = internalMutation({
   handler: async (ctx, { rankings, startedAt }) => {
     const prior = await rankingSnapshot(ctx, "owners");
     if (prior && prior.publishedAt > startedAt) return;
+    // Publish the same career ladder on each person and in the leaderboard atomically.
+    const ratings = new Map<Id<"owners">, number>();
+    rankings.forEach((entry: LadderRow) => {
+      const id = ctx.db.normalizeId("owners", entry.owner.id);
+      if (!id || ratings.has(id) || !Number.isFinite(entry.gmLadderRating))
+        throw Error("Invalid owner ladder entry");
+      ratings.set(id, entry.gmLadderRating);
+    });
+    const ids = new Set(ratings.keys());
+    if (prior && !Array.isArray(prior.payload)) {
+      prior.payload.rankings.forEach((entry: Pick<LadderRow, "owner">) => {
+        const id = ctx.db.normalizeId("owners", entry.owner.id);
+        if (id) ids.add(id);
+      });
+    }
+    for (const id of ids) {
+      const owner = await ctx.db.get(id);
+      if (!owner && ratings.has(id)) throw Error("Owner no longer exists");
+      const rating = ratings.get(id) ?? null;
+      if (owner && (owner.gmLadderRating ?? null) !== rating)
+        await ctx.db.patch(id, { gmLadderRating: rating });
+    }
     await publishRanking(ctx, "owners", { rankings });
   },
 });

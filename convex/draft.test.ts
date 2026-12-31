@@ -673,7 +673,7 @@ void test("correcting a completed draft republishes pick merits, Calder and GM t
       seasonId,
       gshlTeamId: id,
       seasonType: "RS",
-      teamGrade: 65,
+      performanceRating: 65,
       calderRating: 50,
       GMOYRating: 60,
     });
@@ -807,7 +807,7 @@ function backfillFixture(count = 2) {
       seasonId,
       seasonType: "RS",
       gshlTeamId,
-      teamGrade: 65,
+      performanceRating: 65,
       calderRating: 50,
       GMOYRating: 60,
       hartRating: 55,

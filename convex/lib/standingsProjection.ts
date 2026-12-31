@@ -3,6 +3,10 @@ import {
   resolveTeamMatchupOutcome,
 } from "../../src/lib/utils/domain/matchup-outcome";
 import { matchupWindow } from "../../src/lib/utils/domain/matchup-window";
+import {
+  weeklyForm,
+  weeklyTalent,
+} from "../../src/lib/utils/domain/team-week-power";
 import { formatWeekLabel } from "../../src/lib/utils/domain/week-label";
 import type {
   StandingsPowerHistory,
@@ -110,9 +114,8 @@ type StandingsPowerStatSource = {
   [key: string]: unknown;
   gshlTeamId: string;
   weekId: string;
-  powerStatEwma?: NumericStat;
-  powerEloPre?: NumericStat;
-  powerTalent?: NumericStat;
+  formRating?: NumericStat;
+  talentRating?: NumericStat;
   powerTalentModel?: string | null;
   powerTalentDetails?: StandingsPowerHistory["weeklyStats"][number]["powerTalentDetails"];
   powerRating?: NumericStat;
@@ -153,6 +156,28 @@ function normalizedNumeric(value: NumericStat): number | null {
     : null;
 }
 
+export function powerDisplayFields(
+  stat: Pick<
+    StandingsPowerStatSource,
+    "formRating" | "talentRating" | "powerTalentModel" | "powerTalentDetails"
+  >,
+) {
+  return {
+    formRating: weeklyForm(stat),
+    talentRating: weeklyTalent(stat),
+    powerTalentModel: stat.powerTalentModel ?? null,
+    powerTalentDetails: stat.powerTalentDetails
+      ? {
+          rosterSize: stat.powerTalentDetails.rosterSize,
+          unprovenPlayers: stat.powerTalentDetails.unprovenPlayers,
+          unavailablePlayers: stat.powerTalentDetails.unavailablePlayers,
+          snapshotDate: stat.powerTalentDetails.snapshotDate,
+          reference: stat.powerTalentDetails.reference,
+        }
+      : null,
+  };
+}
+
 /** Projects the exact week and power fields consumed by the standings chart. */
 export function projectStandingsPowerHistory(options: {
   weeks: readonly StandingsPowerWeekSource[];
@@ -174,6 +199,7 @@ export function projectStandingsPowerHistory(options: {
         {
           gshlTeamId: String(stat.gshlTeamId),
           weekId: String(stat.weekId),
+          ...powerDisplayFields(stat),
           powerRating: normalizedNumeric(stat.powerRating),
           powerRk,
         },

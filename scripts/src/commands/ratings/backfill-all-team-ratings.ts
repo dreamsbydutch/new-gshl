@@ -1,3 +1,4 @@
+import { teamSourceDays } from "../../integrations/ranking/team-publication";
 import { TEAM_WEEK_POWER_FIELDS } from "../../../../src/lib/utils/domain/team-power";
 import { ratingOutputFields } from "../../domains/ranking/rating-output-fields";
 /**
@@ -33,11 +34,9 @@ import {
   updateRowsById,
 } from "@gshl-lib/data/convex-store";
 import { rankUniformImpactSets } from "../../integrations/ranking/uniform-impact";
-import { getAllSeasonIds } from "@gshl-lib/ranking/player-rating-backfill";
-import {
-  createPowerReads,
-  runLocalPowerRankingsSeason,
-} from "../../domains/power/power-engine";
+import type { ImpactTable } from "../../domains/ranking/uniform-impact";
+import { isDeepStrictEqual } from "node:util";
+import { createPowerReads, runLocalPowerRankingsSeason } from "../../domains/power/power-engine";
 import { teamRatingFields } from "../../domains/ranking/team-publication";
 import {
   getArgValue,
@@ -118,12 +117,8 @@ function normalizeNullableNumbers(
 const MATCHUP_POWER_NUMBER_FIELDS = [
   "homeRank",
   "awayRank",
-  "ratingPre",
-  "ratingRealized",
-  "ratingCompetitive",
-  "ratingImportance",
-  "ratingRosterStrength",
-  "rating",
+  "previewRating",
+  "performanceRating",
 ] as const;
 
 const HELP_TEXT = `
@@ -170,7 +165,7 @@ function warn(message: string): void {
   console.warn(`[ratings:rebuild-team] ${message}`);
 }
 
-async function parseOptions(args: string[]): Promise<TeamRatingRebuildOptions> {
+function parseOptions(args: string[]): TeamRatingRebuildOptions {
   if (hasFlag(args, "--help")) {
     console.log(HELP_TEXT);
     process.exit(0);
@@ -179,15 +174,8 @@ async function parseOptions(args: string[]): Promise<TeamRatingRebuildOptions> {
   const requestedSeasonIds = parseSeasonIds(
     getArgValue(args, "--season-ids") ?? getArgValue(args, "--season-id"),
   );
-  const seasonIds = requestedSeasonIds.length
-    ? requestedSeasonIds
-    : await getAllSeasonIds();
-  if (!seasonIds.length) {
-    throw new Error("[ratings:rebuild-team] No season ids found.");
-  }
-
   return {
-    seasonIds,
+    seasonIds: requestedSeasonIds,
     apply: hasFlag(args, "--apply"),
     logToConsole: toBoolean(getArgValue(args, "--log"), true),
     includeTeamDays: true,
@@ -246,99 +234,82 @@ function getSelectedModels(
   });
 }
 
-async function publishTeamModel(
-  options: TeamRatingRebuildOptions,
-  seasonId: string,
-  modelName: TeamRatingModelName,
-  rows: DatabaseRecord[],
-  before: DatabaseRecord[] | null,
-): Promise<TeamRatingModelSummary> {
-  const dataModelName = modelName,
-    outputField = "Rating";
-  for (const row of rows) {
-    row[outputField] =
-      row[outputField] === "" ||
-      row[outputField] === null ||
-      row[outputField] === undefined
-        ? 0
-        : row[outputField];
-  }
-
-  if (options.apply && rows.length > 0) {
-    const patches = rows.map((row) => {
-      const id = String(row.id ?? "").trim();
-      if (!id)
-        throw new Error(`[ratings:rebuild-team] Missing ${modelName} id.`);
-      return {
-        id,
-        data: {
-          ...ratingOutputFields(row),
-          ...teamRatingFields(row),
-          updatedAt: new Date(),
-        },
-      };
-    });
-    if (before) await rebuildTeamSeason(seasonId, before, patches);
-    else await updateRowsById(modelName, patches);
-  }
-
-  return {
-    modelName,
-
-    dataModelName,
-    outputField,
-    matchedRows: rows.length,
-    updatedRows: options.apply ? rows.length : 0,
-    dryRun: !options.apply,
-  };
-}
+const teamTables = {
+  TeamDayStatLine: "teamDayStatLines",
+  TeamWeekStatLine: "teamWeekStatLines",
+  TeamSeasonStatLine: "teamSeasonStatLines",
+} as const satisfies Record<TeamRatingModelName, ImpactTable>;
 
 async function executeSeason(
   options: TeamRatingRebuildOptions,
   seasonId: string,
+  seasons: DatabaseRecord[],
+  weeks: DatabaseRecord[],
 ): Promise<TeamRatingSeasonSummary> {
   const models = getSelectedModels(options);
   const summaries: TeamRatingModelSummary[] = [];
-
-  const loaded = await Promise.all(
-    models.map(async (modelName) => ({
-      modelName,
-      rows: options.weekIds.length && modelName !== "TeamSeasonStatLine"
+  const sets: Partial<Record<ImpactTable, DatabaseRecord[]>> = {};
+  const originals = new Map<DatabaseRecord, DatabaseRecord>();
+  for (const model of models) {
+    const rows =
+      options.weekIds.length && model !== "TeamSeasonStatLine"
         ? await fetchWeekScopedModel<DatabaseRecord>(
-            modelName,
+            model,
             seasonId,
             options.weekIds,
           )
-        : await fetchSeasonModel<DatabaseRecord>(modelName, seasonId),
-    })),
+        : await fetchSeasonModel<DatabaseRecord>(model, seasonId);
+    sets[teamTables[model]] = rows;
+    for (const row of rows) originals.set(row, { ...row });
+  }
+  const scopedWeeks = weeks.filter(
+    (w) =>
+      w.seasonId === seasonId &&
+      (!options.weekIds.length ||
+        options.weekIds.includes(String(w._id ?? w.id))),
   );
-  const rowsFor = (name: TeamRatingModelName) =>
-    loaded.find((m) => m.modelName === name)?.rows;
-  const seasonRows = rowsFor("TeamSeasonStatLine");
-  const before =
-    options.apply && seasonRows ? structuredClone(seasonRows) : null;
-  await rankUniformImpactSets({
-    teamDayStatLines: rowsFor("TeamDayStatLine") ?? [],
-    teamWeekStatLines: rowsFor("TeamWeekStatLine") ?? [],
-    teamSeasonStatLines: seasonRows ?? [],
+  const playerDays = await teamSourceDays(
+    seasonId,
+    scopedWeeks.map((w) => String(w._id ?? w.id)),
+  );
+  await rankUniformImpactSets(sets, {
+    seasons,
+    weeks: scopedWeeks,
+    daysBySeason: new Map([[seasonId, playerDays]]),
   });
-  const selected = new Set(options.teamIds);
-  for (const { modelName, rows } of loaded) {
-    const target =
-      options.weekIds.length && selected.size
-        ? rows.filter((r) => selected.has(String(r.gshlTeamId)))
-        : rows;
-    const summary = await publishTeamModel(
-      options,
-      seasonId,
-      modelName,
-      target,
-      modelName === "TeamSeasonStatLine" ? before : null,
+  const teams = new Set(options.teamIds);
+  for (const modelName of models) {
+    const rows = sets[teamTables[modelName]]!.filter(
+      (row) => !teams.size || teams.has(String(row.gshlTeamId)),
     );
-    summaries.push(summary);
+    const patches = rows.flatMap((row) => {
+      const id = String(row._id ?? row.id ?? "");
+      if (!id) throw Error("Missing canonical team rating row");
+      const before = originals.get(row)!;
+      const data =
+        modelName !== "TeamDayStatLine"
+          ? teamRatingFields(row)
+          : { ...ratingOutputFields(row), ...teamRatingFields(row) };
+      if (Object.entries(data).every(([k, v]) => Object.is(v, before[k])))
+        return [];
+      return [{ id, data: { ...data, updatedAt: Date.now() } }];
+    });
+    const updatedRows =
+      options.apply && patches.length
+        ? await updateRowsById(modelName, patches)
+        : 0;
+    summaries.push({
+      modelName,
+      dataModelName: modelName,
+      outputField:
+        modelName === "TeamDayStatLine" ? "Rating" : "performanceRating",
+      matchedRows: rows.length,
+      updatedRows,
+      dryRun: !options.apply,
+    });
     log(
       options,
-      `Season ${seasonId} ${summary.modelName}: matched=${summary.matchedRows} updated=${summary.updatedRows} record=${summary.dataModelName}.`,
+      `Season ${seasonId} ${modelName}: matched=${rows.length} changed=${patches.length} updated=${updatedRows}.`,
     );
   }
 
@@ -349,6 +320,14 @@ async function executeSeason(
       reads,
       dryRun: true,
       returnRows: true,
+      inputOverrides: {
+        rebuild: {
+          seasons,
+          weeks,
+          playerDays,
+          teamWeeks: sets.teamWeekStatLines!,
+        },
+      },
       logToConsole: options.logToConsole,
     });
 
@@ -358,8 +337,10 @@ async function executeSeason(
       const matchupUpdates = powerResult.matchupUpdates ?? [];
       const [existingWeeks, existingSeasons, existingMatchups] =
         await Promise.all([
-          reads.season("TeamWeekStatLine", seasonId, true),
-          reads.season("TeamSeasonStatLine", seasonId),
+          sets.teamWeekStatLines ??
+            reads.season("TeamWeekStatLine", seasonId, true),
+          sets.teamSeasonStatLines ??
+            reads.season("TeamSeasonStatLine", seasonId),
           reads.season("Matchup", seasonId),
         ]);
       const weekIdByKey = new Map(
@@ -388,6 +369,12 @@ async function executeSeason(
           id,
           data: {
             ...normalizeNullableNumbers(row, TEAM_WEEK_POWER_FIELDS),
+            ...(row.powerTalentModel !== undefined
+              ? { powerTalentModel: row.powerTalentModel }
+              : {}),
+            ...(row.powerTalentDetails !== undefined
+              ? { powerTalentDetails: row.powerTalentDetails }
+              : {}),
             updatedAt: new Date(),
           },
         };
@@ -471,13 +458,20 @@ async function executeSeason(
 }
 
 async function main(): Promise<void> {
-  const parsedOptions = await parseOptions(process.argv.slice(2));
+  const parsedOptions = parseOptions(process.argv.slice(2));
   const [seasonRows, weekRows, teamRows] = await Promise.all([
     fetchModel<DatabaseRecord>("Season"),
     fetchModel<DatabaseRecord>("Week"),
-    fetchModel<DatabaseRecord>("Team"),
+    parsedOptions.teamIds.length ? fetchModel<DatabaseRecord>("Team") : [],
   ]);
-  const seasonIds = resolveIds(seasonRows, parsedOptions.seasonIds, "Season");
+  const seasonIds = parsedOptions.seasonIds.length
+    ? resolveIds(seasonRows, parsedOptions.seasonIds, "Season")
+    : seasonRows
+        .map((row) => String(row.id ?? ""))
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b));
+  if (!seasonIds.length)
+    throw Error("[ratings:rebuild-team] No season ids found.");
   const hasWeekTeamScope =
     parsedOptions.weekIds.length > 0 ||
     parsedOptions.weekNums.length > 0 ||
@@ -551,7 +545,12 @@ async function main(): Promise<void> {
   for (const seasonId of options.seasonIds) {
     try {
       log(options, `Processing season ${seasonId}.`);
-      const season = await executeSeason(options, seasonId);
+      const season = await executeSeason(
+        options,
+        seasonId,
+        seasonRows,
+        weekRows,
+      );
       seasons.push(season);
       log(
         options,

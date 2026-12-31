@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { updateById, upsertByCompositeKey } from "./data";
+import { updateById, updatePlayerDays, upsertByCompositeKey } from "./data";
 import { upsertAggregateRows } from "./maintenanceScope";
 import {
   MARKET_RATING_VERSION,
@@ -19,6 +19,56 @@ type Adapter = {
     row: Record<string, unknown>,
   ) => Record<string, unknown>;
 };
+
+void test("daily stat batches keep calibrated grades and reject stale or finalized days", async () => {
+  const f = mutationFixture();
+  const previous = process.env.CONVEX_SERVER_SECRET;
+  const serverSecret = crypto.randomUUID();
+  process.env.CONVEX_SERVER_SECRET = serverSecret;
+  try {
+    f.put("weeks", "week", {});
+    f.put("playerDayStatLines", "day", {
+      seasonId: "season",
+      weekId: "week",
+      date: "2027-01-10",
+      posGroup: "F",
+      GP: 1,
+      G: 0,
+      updatedAt: 1000,
+      Rating: 0,
+      ratingAppearances: 1,
+      ratingVersion: MARKET_RATING_VERSION,
+    });
+    const entry = {
+      id: "day",
+      expected: structuredClone(f.get("day")!),
+      data: {
+        G: 1,
+        Rating: 3,
+        ratingAppearances: 1,
+        ratingVersion: MARKET_RATING_VERSION,
+        performanceRating: 76,
+        performanceRatingVersion: PLAYER_DAY_GRADE_VERSION,
+        updatedAt: new Date(2000).toISOString(),
+      },
+    };
+    const write = () =>
+      invokeMutation(updatePlayerDays, f.ctx, {
+        serverSecret,
+        rows: [entry],
+      });
+    await write();
+    assert.equal(f.get("day")?.performanceRating, 76);
+    assert.equal(f.rows("playerDayPerformanceIndex").length, 1);
+    await assert.rejects(write, /changed during refresh/);
+    entry.expected = f.get("day")!;
+    f.put("weeks", "week", { weeklyRefreshCompletedAt: 3000 });
+    await assert.rejects(write, /finalized or missing/);
+  } finally {
+    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
+    else process.env.CONVEX_SERVER_SECRET = previous;
+  }
+});
 
 void test("operator writes move a grade and its version together", async () => {
   const { compactRatedRecord } = (await import(adapterPath)) as Adapter;
@@ -65,10 +115,11 @@ void test("operator writes move a grade and its version together", async () => {
           ...row,
           performanceRating: 76.1,
           performanceRatingVersion: version,
-          performanceValue: 8,
         });
         const write = async (values: Record<string, unknown>) => {
           const data = compactRatedRecord(model, { ...row, ...values });
+          // Simulate a legacy client even after operator compaction.
+          data.performanceValue = -99;
           if (path === "aggregate")
             await invokeMutation(upsertAggregateRows, f.ctx, {
               serverSecret,
@@ -90,6 +141,7 @@ void test("operator writes move a grade and its version together", async () => {
               rows: [data],
             });
           const saved = f.get("line");
+          assert.equal(saved?.performanceValue, undefined);
           return [saved?.performanceRating, saved?.performanceRatingVersion];
         };
         // Unchanged source without a grade, even with a synthesized one.

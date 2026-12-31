@@ -366,13 +366,15 @@ void test("legacy GSHL player/team periods share bounded, monotone, versioned hi
     }
     assert.equal(gshlPerformanceRating({ ...row, Rating: -1e9 }, name), 0);
     assert.equal(gshlPerformanceRating({ ...row, Rating: 1e9 }, name), 100);
-    const projected = projectGshlPerformanceRating(
-      { ...row, Rating: 156.688 },
-      name,
-    );
+    const stored = Object.freeze({
+      ...row,
+      Rating: 156.688,
+      averageRating: 12,
+    });
+    const projected = projectGshlPerformanceRating(stored, name);
     assert.ok(projected.Rating! >= 0 && projected.Rating! <= 100);
     assert.equal(projected.categoryImpact, 156.688);
-    assert.equal(projected.averageRating, null);
+    assert.equal("averageRating" in projected, false);
     assert.deepEqual(projectGshlPerformanceRating(projected, name), projected);
   }
 });
@@ -477,13 +479,17 @@ void test("team grades preserve the signed source, exceptional scores and explic
     Rating: -3,
     ratingVersion: MARKET_RATING_VERSION,
     GS: 18,
-    teamGrade: 107.5,
+    performanceRating: 107.5,
+    performanceImpact: -3,
   };
   const projected = projectGshlPerformanceRating(row, "teamWeekStatLines");
   assert.equal(projected.categoryImpact, -3);
   assert.equal(gshlPerformanceRating(projected, "teamWeekStatLines"), 107.5);
   assert.equal(
-    gshlPerformanceRating({ ...row, teamGrade: null }, "teamSeasonStatLines"),
+    gshlPerformanceRating(
+      { ...row, performanceRating: null },
+      "teamSeasonStatLines",
+    ),
     null,
   );
   assert.notEqual(gshlPerformanceRating(row, "playerWeekStatLines"), 107.5);

@@ -1,5 +1,6 @@
 "use client";
-import { recordedSeasonWarGoals } from "../../lib/utils/domain/nhl-recorded-war";
+import { nhlWar } from "../../lib/utils/domain/nhl-war-units";
+import { historicalSeasonWar } from "../../lib/utils/domain/nhl-recorded-war";
 import { useMemo, useState } from "react";
 import { useNhlTalentPlayers } from "../main/useNhlTalentPlayers";
 import { useNhlOrganizations } from "../main/useNhlOrganizations";
@@ -157,6 +158,7 @@ export function useNhlProjectedTalentRankings() {
             : null;
           const projected =
             lineup?.position === player.position ? lineup : null;
+          const projectedWAR = nhlWar(projected?.gar);
           return {
             ...player,
             currentTalent,
@@ -172,7 +174,7 @@ export function useNhlProjectedTalentRankings() {
                   ? fantasyValue
                   : ordering === "average"
                     ? value?.standardSeasonGoalsAboveAverage
-                    : projected?.gar,
+                    : projectedWAR,
             forecast,
             value,
             projected,
@@ -182,18 +184,17 @@ export function useNhlProjectedTalentRankings() {
                 : player.nhlTeam,
             evidence: ordering === "gar" ? forecast : value,
             expected,
-            last:
+            projectedWAR,
+            recordedWAR:
               last && profile
-                ? {
-                    ...last,
-                    gar: recordedSeasonWarGoals(
-                      last.year - 1,
-                      profile.position,
-                      last.minutes,
-                      last.gar,
-                    ),
-                  }
-                : undefined,
+                ? historicalSeasonWar(
+                    last.year - 1,
+                    profile.position,
+                    last.minutes,
+                    last.gar,
+                  )
+                : null,
+            last,
           };
         })
         .sort(

@@ -355,7 +355,22 @@ void test("published power reads a compact snapshot without touching replay data
     weekNum: 1,
     startDate: "2026-01-01",
   });
-  const stat = { gshlTeamId: "t", weekId: "w", powerRk: 1, powerRating: 61 };
+  const stat = {
+    gshlTeamId: "t",
+    weekId: "w",
+    powerRk: 1,
+    powerRating: 61,
+    formRating: 62,
+    talentRating: 73,
+    powerTalentModel: "weekly-roster-overall-v1",
+    powerTalentDetails: {
+      rosterSize: 20,
+      unprovenPlayers: 1,
+      unavailablePlayers: 2,
+      snapshotDate: day(0),
+      reference: "prior",
+    },
+  };
   f.put("powerSnapshots", "p", { seasonId, rankings: [stat] });
   f.put("teamWeekStatLines", "stat", {
     seasonId,
@@ -479,7 +494,7 @@ void test("draft review returns league redraft ranks without reading rivals or l
   const f = draftSeason();
   const rows = ["t1", "t2"].map((gshlTeamId) => ({
     gshlTeamId,
-    teamGrade: 50,
+    performanceRating: 50,
   }));
   const scores = scoreDraftPicks(
     ["a", "b", "c", "d"].map((playerId, i) => ({

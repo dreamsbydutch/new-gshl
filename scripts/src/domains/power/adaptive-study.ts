@@ -44,11 +44,11 @@ export function prepare(
       const values = data.teamWeekStatLines.filter(
         (r) =>
           r.gshlTeamId === id &&
-          typeof r.teamWeeklyImpact === "number" &&
+          typeof (r.performanceImpact ?? r.teamWeeklyImpact) === "number" &&
           data.weeks.some((w) => w._id === r.weekId && w.weekType === "RS"),
       );
       return (
-        values.reduce((a, r) => a + Number(r.teamWeeklyImpact), 0) /
+        values.reduce((a, r) => a + Number(r.performanceImpact ?? r.teamWeeklyImpact), 0) /
         Math.max(1, values.length)
       );
     }),

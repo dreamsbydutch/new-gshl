@@ -1,11 +1,28 @@
+import { weeklyTalent } from "../../../../src/lib/utils/domain/team-week-power";
 import { projectAdaptivePower } from "../../../../src/lib/utils/domain/early-power";
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
+import { leagueDay } from "../../../../src/lib/utils/core/league-day";
+import {
+  matchupRatings,
+  matchupImportance,
+} from "../../../../src/lib/utils/domain/matchup-rating";
 import { openingSignals } from "../ranking/team-publication";
 import { projectTeamPower } from "../../../../src/lib/utils/domain/team-power";
 import { matchupMerit } from "../ranking/team-rating-study";
 import { impactDate, impactId } from "../ranking/uniform-impact";
 import type { PowerRankingEngineResult } from "./power-engine";
+
+// Only the calculation engine emits raw talent. Persist the display scale.
+function engineTalentRating(row: Row) {
+  if (row.powerTalent == null || !Number.isFinite(Number(row.powerTalent)))
+    return null;
+  const value = Number(row.powerTalent);
+  const forecast =
+    row.powerTalentModel === "weekly-roster-category-v1" ||
+    row.powerTalentModel === "weekly-roster-overall-v1";
+  return Math.max(0, Math.min(100, forecast ? value : 50 + (value - 67.5) * 4));
+}
 
 // Match PowerRankingsAlgo's legacy score fallback. An explicit false means
 // the displayed scores are live, even when both teams have scored.
@@ -35,9 +52,10 @@ function officialMargin(game: Row, categories: number) {
   return home - away;
 }
 
-/** Keep the runtime's eligible weeks and diagnostic Elo/GM ladder. Compute
+/** Keep the runtime's eligible weeks. Diagnostic inputs stay internal. Compute
  * every published forecast using only evidence available entering that week. */
 export function createPowerPublisher(source: {
+  todayDate?: string | null;
   season: Row;
   weeks: Row[];
   teams: Row[];
@@ -49,6 +67,7 @@ export function createPowerPublisher(source: {
   const ids = teams.map(impactId),
     categories = new Set((season.categories as string[]).map(seasonCategoryKey))
       .size;
+  const today = source.todayDate ?? leagueDay();
   const history = new Map(ids.map((id) => [id, [] as (number | null)[]]));
   const latest = new Map<string, number>();
   function publishWeek(week: Row, updates: Row[], selected: Row[]) {
@@ -88,7 +107,7 @@ export function createPowerPublisher(source: {
           for (const field of [
             "powerTalentDetails",
             "powerTalentModel",
-            "powerTalent",
+            "talentRating",
           ])
             update[field] = stored[field];
           if (grades != null)
@@ -104,8 +123,9 @@ export function createPowerPublisher(source: {
           rosterOverall:
             evidence?.rosterSize === 0 || Number(week.weekNum) === 1
               ? null
-              : (((useSaved ? stored : update)?.powerTalent as number | null) ??
-                null),
+              : ((useSaved && stored
+                  ? weeklyTalent(stored)
+                  : (update?.powerTalent as number | null)) ?? null),
           expectedCategoryPoints:
             Number(week.weekNum) === 1 || points == null
               ? null
@@ -125,9 +145,11 @@ export function createPowerPublisher(source: {
         Object.assign(update, {
           powerRating: p.grade,
           powerRk: p.rank,
-          powerComposite: (p.index - 50) / 25,
-          powerStatEwma: p.form,
-          powerStatScore: p.formScore,
+          formRating: Math.max(0, Math.min(100, 50 + 40 * p.form)),
+          talentRating:
+            update.talentRating !== undefined
+              ? weeklyTalent(update)
+              : engineTalentRating(update),
         });
         if (
           rs ||
@@ -139,13 +161,9 @@ export function createPowerPublisher(source: {
         const m = fixtures.find((t) => impactId(t) === patch.id)!,
           home = get(m.homeTeamId),
           away = get(m.awayTeamId);
-        const importance = rs
-          ? 55
-          : ({ LT: 48, QF: 68, SF: 74, F: 80 } as Record<string, number>)[
-              String(m.gameType)
-            ]!;
+        const importance = matchupImportance(m.gameType);
         const actual = (id: string) => {
-          const grade = row(id)?.teamGrade;
+          const grade = row(id)?.performanceRating;
           if (typeof grade !== "number")
             throw Error("Missing completed team week grade");
           return grade;
@@ -165,25 +183,22 @@ export function createPowerPublisher(source: {
           outcome,
           impactDate(week.startDate),
         );
+        const frozen = completed(m) || impactDate(week.startDate) <= today;
+        const preview = frozen ? matchupRatings(m).previewRating : null;
         Object.assign(patch, {
           homeRank: home.rank,
           awayRank: away.rank,
-          rating: g.grade,
-          ratingPre: g.pre,
-          ratingRealized: g.realized,
-          ratingCompetitive: g.competitive,
-          ratingImportance: importance,
-          ratingRosterStrength: (home.percentile + away.percentile) / 2,
+          previewRating: preview ?? g.pre,
+          performanceRating: g.realized,
         });
       }
     }
     for (const id of ids) {
       const t = played.has(id) ? row(id) : undefined;
-      if (t && Number(t.GS) > 0 && t.teamWeeklyImpact == null)
+      const impact = t?.performanceImpact;
+      if (t && Number(t.GS) > 0 && impact == null)
         throw Error("Rebuild team weekly impact before power");
-      history
-        .get(id)!
-        .push(t?.teamWeeklyImpact == null ? null : Number(t.teamWeeklyImpact));
+      history.get(id)!.push(impact == null ? null : Number(impact));
     }
   }
   function finish(result: PowerRankingEngineResult) {
@@ -194,6 +209,34 @@ export function createPowerPublisher(source: {
       return true;
     });
     result.updatedSeasonRows = result.seasonUpdates.length;
+    // The legacy runtime also emits intermediate scores. Only persist the two snapshots.
+    result.matchupUpdates = (result.matchupUpdates ?? []).map(
+      ({ id, homeRank, awayRank, previewRating, performanceRating }) => ({
+        id,
+        homeRank,
+        awayRank,
+        previewRating,
+        performanceRating,
+      }),
+    );
+    // Publish only the entering snapshot, never the legacy engine diagnostics.
+    result.weekUpdates = (result.weekUpdates ?? []).map((row) =>
+      Object.fromEntries(
+        [
+          "seasonId",
+          "weekId",
+          "gshlTeamId",
+          "powerRating",
+          "powerRk",
+          "formRating",
+          "talentRating",
+          "powerTalentModel",
+          "powerTalentDetails",
+        ]
+          .filter((key) => row[key] !== undefined)
+          .map((key) => [key, row[key]]),
+      ),
+    );
     return result;
   }
 

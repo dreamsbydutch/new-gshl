@@ -10,6 +10,8 @@ function replayWeek(
   status: boolean | null | "bye",
   impact: number,
   homeScore: number | string | null = 6,
+  todayDate = "2029-12-31",
+  previewRating?: number,
   year = 2027,
 ) {
   const teams = ["a", "b", "c", "d"].map((id) => ({ id }));
@@ -23,8 +25,9 @@ function replayWeek(
     weekId: "w1",
     gshlTeamId: id,
     GS: 20,
-    teamGrade: 60,
-    teamWeeklyImpact: [impact, 0.4, 0.5, 0.6][i]!,
+    performanceRating: 60,
+    talentRating: 61,
+    performanceImpact: [impact, 0.4, 0.5, 0.6][i]!,
     powerTalentModel: "weekly-roster-overall-v1",
     powerTalentDetails: {
       snapshotDate: "2030-01-01",
@@ -47,6 +50,7 @@ function replayWeek(
           {
             ...match,
             id: "ab",
+            previewRating,
             homeTeamId: "a",
             awayTeamId: "b",
             isComplete: status,
@@ -63,6 +67,10 @@ function replayWeek(
         teams.map(({ id }) => ({
           weekId: week.id,
           gshlTeamId: id,
+          powerTalent: 77,
+          powerComposite: 1,
+          gmLadderRating: 200,
+          powerElo: 1500,
           powerTalentModel: "weekly-roster-overall-v1",
           powerTalentDetails: {
             snapshotDate: week.startDate,
@@ -74,6 +82,7 @@ function replayWeek(
       matchupUpdates: matchups.map(({ id }) => ({ id })),
     },
     {
+      todayDate,
       season: {
         year,
         categories: [
@@ -103,16 +112,31 @@ function replayWeek(
   );
 }
 
+void test("the published preview freezes on opening day and survives full replay", () => {
+  const preview = (day: string, complete: boolean) =>
+    replayWeek(complete, 0.9, 6, day, 0).matchupUpdates![1]!.previewRating;
+  assert.notEqual(preview("2029-12-31", false), 0);
+  assert.equal(preview("2030-01-01", false), 0);
+  assert.equal(preview("2030-01-02", true), 0);
+});
+
 void test("final grades require valid official category wins and count each category once", () => {
   for (const score of [null, "", " ", -1, 2.5, 7])
     assert.throws(() => replayWeek(true, 0.9, score), /matchup score/);
   const grade = (score: number | string) =>
     replayWeek(true, 0.9, score).matchupUpdates![1]!;
-  assert.equal(grade("6").ratingCompetitive, 80);
-  assert.equal(grade(4).ratingCompetitive, 100);
-  assert.equal(grade(0).ratingCompetitive, 60);
+  assert.equal(grade("6").performanceRating, 67);
+  assert.equal(grade(4).performanceRating, 74);
+  assert.equal(grade(0).performanceRating, 60);
+  assert.deepEqual(Object.keys(grade(0)).sort(), [
+    "awayRank",
+    "homeRank",
+    "id",
+    "performanceRating",
+    "previewRating",
+  ]);
   assert.equal(
-    replayWeek(false, 0.9, null).matchupUpdates![1]!.ratingRealized,
+    replayWeek(false, 0.9, null).matchupUpdates![1]!.performanceRating,
     null,
   );
 });
@@ -122,9 +146,21 @@ void test("bye and unfinished stat lines cannot move the next week's power cohor
     const replay = replayWeek(status, 0.9);
     assert.deepEqual(replay, replayWeek(status, 0.1));
     assert.equal(replay.weekUpdates![4]!.powerRating, 50);
-    assert.equal(replay.weekUpdates![7]!.powerStatEwma, 0.6);
+    assert.equal(replay.weekUpdates![7]!.formRating, 74);
+    assert.equal(replay.weekUpdates![0]!.talentRating, 61);
+    assert.equal(replay.weekUpdates![7]!.talentRating, 77);
+    for (const row of replay.weekUpdates!)
+      for (const field of [
+        "powerStatEwma",
+        "powerStatScore",
+        "powerComposite",
+        "powerTalent",
+        "gmLadderRating",
+        "powerElo",
+      ])
+        assert.ok(!(field in row));
     if (status === false)
-      assert.equal(replay.matchupUpdates![1]!.ratingRealized, null);
+      assert.equal(replay.matchupUpdates![1]!.performanceRating, null);
   }
   assert.notDeepEqual(replayWeek(true, 0.9), replayWeek(true, 0.1));
   assert.deepEqual(replayWeek(null, 0.9), replayWeek(true, 0.9));
@@ -167,8 +203,8 @@ void test("future power uses dated talent, prior form and the official result", 
       weekId: w.id,
       gshlTeamId: id,
       GS: 12,
-      teamWeeklyImpact: 1 - i,
-      teamGrade: 85 - i * 60,
+      performanceImpact: 1 - i,
+      performanceRating: 85 - i * 60,
       powerTalentDetails: {
         snapshotDate: w.startDate,
         expectedCategoryPoints: i + 1,
@@ -213,17 +249,17 @@ void test("future power uses dated talent, prior form and the official result", 
   );
   assert.equal(w[0]!.powerRating, first[0]!.grade);
   assert.equal(
-    m.rating,
+    m.performanceRating,
     matchupMerit(first[0]!.percentile, first[1]!.percentile, 55, {
       homeGrade: 85,
       awayGrade: 25,
       margin: 0,
       categories: 8,
-    }).grade,
+    }).realized,
   );
-  teamWeeks[2]!.teamWeeklyImpact = -1;
+  teamWeeks[2]!.performanceImpact = -1;
   assert.deepEqual(replay(), r);
-  teamWeeks[0]!.teamWeeklyImpact = -1;
+  teamWeeks[0]!.performanceImpact = -1;
   assert.equal(replay().weekUpdates![0]!.powerRating, w[0]!.powerRating);
   assert.notEqual(replay().weekUpdates![2]!.powerRating, w[2]!.powerRating);
   const scoped = scopePowerRolloverUpdates("w1", weeks, matchups, {
@@ -231,14 +267,17 @@ void test("future power uses dated talent, prior form and the official result", 
     matchupUpdates: [m],
   });
   assert.equal(scoped.weekUpdates.length, 2);
-  assert.equal(scoped.matchupUpdates[0]!.rating, m.rating);
+  assert.equal(
+    scoped.matchupUpdates[0]!.performanceRating,
+    m.performanceRating,
+  );
   assert(!Object.hasOwn(scoped.matchupUpdates[0]!, "homeRank"));
 });
 void test("a change in official standings moves only the standings share of award scores", () => {
   const rows = ["a", "b"].map((gshlTeamId, i) => ({
     gshlTeamId,
     seasonType: "RS",
-    teamGrade: 50,
+    performanceRating: 50,
     overallRk: i + 1,
     GMOYRating: 50,
     hartRating: 50,
@@ -299,7 +338,7 @@ void test("empty roster evidence stays neutral in fresh and archived projections
           ...teams.map(({ id }) => ({
             weekId: "w1",
             gshlTeamId: id,
-            teamWeeklyImpact: 1,
+            performanceImpact: 1,
           })),
           ...(archived ? structuredClone(updates) : []),
         ],
@@ -333,7 +372,7 @@ void test("every season publishes adaptive grades after opening week", () => {
     2,
   );
   for (const year of [2015, 2027, 2028]) {
-    const rows = replayWeek(true, 0.9, 6, year).weekUpdates!;
+    const rows = replayWeek(true, 0.9, 6, undefined, undefined, year).weekUpdates!;
     assert.deepEqual(
       rows.map((row) => row.powerRating),
       [50, 50, 50, 50, ...expected.map((row) => row.grade)],

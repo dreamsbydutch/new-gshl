@@ -10,12 +10,7 @@ import type {
   TeamMarketSnapshotData,
 } from "@gshl-lib/types/market-snapshot";
 import { Skeleton } from "@gshl-ui";
-import {
-  cn,
-  formatCompactMoney,
-  formatMoney,
-  formatNumber,
-} from "@gshl-utils";
+import { cn, formatCompactMoney, formatMoney, formatNumber } from "@gshl-utils";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 
 const POSITION_STATUS_STYLES: Record<
@@ -79,7 +74,7 @@ export function TeamMarketSnapshot({
           ? `${teamName} cap and roster snapshot`
           : "Team cap and roster snapshot"
       }
-      className="mb-3 overflow-hidden rounded-xl border border-slate-200 bg-white text-xs shadow-xs"
+      className="shadow-xs mb-3 overflow-hidden rounded-xl border border-slate-200 bg-white text-xs"
     >
       {/* Header strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-1.5">
@@ -176,14 +171,14 @@ export function TeamMarketSnapshot({
             const style = POSITION_STATUS_STYLES[pos.status];
             const isSelected = Boolean(selectedPositions?.includes(pos.slot));
             const interactive = Boolean(onTogglePosition);
-            const title = `${pos.label}: ${style.label} · ${pos.playerCount} rostered (target ${pos.targetStarters})${pos.starterAvgRating != null ? ` · starter avg ${formatNumber(pos.starterAvgRating, 1)}` : ""}${interactive ? " · Click to toggle filter" : ""}`;
+            const title = `${pos.label}: ${style.label} · ${pos.playerCount} rostered (target ${pos.targetStarters})${pos.averageStarterRating != null ? ` · starter avg ${formatNumber(pos.averageStarterRating, 1)}` : ""}${interactive ? " · Click to toggle filter" : ""}`;
 
             const inner = (
               <>
                 <div className="flex w-full flex-col items-center px-1 py-2">
                   <span
                     className={cn(
-                      "text-[10px] font-bold uppercase tracking-wide leading-none",
+                      "text-[10px] font-bold uppercase leading-none tracking-wide",
                       isSelected ? "text-white/80" : "text-slate-500",
                     )}
                   >
@@ -195,8 +190,8 @@ export function TeamMarketSnapshot({
                       isSelected ? "text-white" : "text-slate-900",
                     )}
                   >
-                    {pos.starterAvgRating != null
-                      ? Math.round(pos.starterAvgRating)
+                    {pos.averageStarterRating != null
+                      ? Math.round(pos.averageStarterRating)
                       : "–"}
                   </span>
                   <span
@@ -245,7 +240,10 @@ export function TeamMarketSnapshot({
               <div
                 key={pos.slot}
                 title={title}
-                className={cn("flex flex-col justify-between text-center", style.bg)}
+                className={cn(
+                  "flex flex-col justify-between text-center",
+                  style.bg,
+                )}
               >
                 {inner}
               </div>

@@ -12,6 +12,8 @@ import {
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 import { env } from "@gshl-env";
+import { readHistoricalSeason } from "./historical-season-cache";
+import type { DatabaseRecord } from "./records";
 import { selectSeasonScope } from "../../../../src/lib/utils/domain/season-scope";
 import {
   groupNhlContracts,
@@ -351,8 +353,9 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
   const record = compactRecord(row);
   const table = getConvexTableName(model);
   requireRatingVersions(table, record);
-  if (!isMarketImpactVersion(record.ratingVersion)) return record;
   if (!table.startsWith("player") || !isGshlRatingPeriod(table)) return record;
+  delete record.performanceValue;
+  if (!isMarketImpactVersion(record.ratingVersion)) return record;
   if (
     typeof record.Rating !== "number" ||
     !Number.isFinite(record.Rating) ||
@@ -364,11 +367,7 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
     const grade = gshlPerformanceRating(record, table);
     if ((grade !== null) !== Boolean(record.ratingAppearances))
       throw Error("Invalid positional grade");
-    return {
-      ...record,
-      performanceRating: grade,
-      performanceValue: record.ratingAppearances ? record.Rating : null,
-    };
+    return { ...record, performanceRating: grade };
   }
   // Rating-only patches omit GP. Preserve the calibrated grade, including
   // an explicit null for a disputed source line.
@@ -386,11 +385,10 @@ export function compactRatedRecord(model: ModelName, row: AnyRow): AnyRow {
         grade > 100)
     )
       throw Error("Invalid player day grade");
-    return { ...record, performanceValue: record.Rating };
+    return record;
   }
   delete record.performanceRating;
   delete record.performanceRatingVersion;
-  delete record.performanceValue;
   return record;
 }
 
@@ -891,9 +889,25 @@ export type AggregateModelName = Extract<
   | "TeamSeasonStatLine"
 >;
 
+export async function fetchCachedCareerRows(
+  model: "PlayerSplitStatLine" | "PlayerTotalStatLine",
+  seasonId: string,
+): Promise<DatabaseRecord[]> {
+  const table = getConvexTableName(model);
+  const rows = await readHistoricalSeason<DatabaseRecord>(
+    [resolveConvexUrl(), table, seasonId],
+    (knownDigest) => getClient().query(
+      makeFunctionReference<"query">("maintenanceScope:historicalSeasonRows"),
+      serverArgs({ table, seasonId, ...(knownDigest ? { knownDigest } : {}) }),
+    ),
+  );
+  return rows ? rows.map(hydrateRow<DatabaseRecord>) : fetchAggregateRows<DatabaseRecord>(model, seasonId);
+}
+
 export async function fetchAggregateRows<T extends AnyRow>(
   model: AggregateModelName,
   seasonId?: string,
+  { raw = false } = {},
 ): Promise<T[]> {
   const rows: T[] = [];
   let cursor: string | null = null;
@@ -911,10 +925,38 @@ export async function fetchAggregateRows<T extends AnyRow>(
       refs.maintenanceAggregatePage,
       serverArgs(args),
     );
-    rows.push(...page.items.map(hydrateRow<T>));
+    rows.push(...(raw ? page.items as T[] : page.items.map(hydrateRow<T>)));
     cursor = page.hasMore ? page.nextCursor : null;
   } while (cursor);
   return rows;
+}
+
+export async function applyNhlSeasonGrades(
+  seasonId: string,
+  rows: {
+    id: string;
+    expected: AnyRow;
+    next: { seasonRating: number | null };
+  }[],
+): Promise<number> {
+  const ref = makeFunctionReference<"mutation">(
+    "gshlImpactRatings:applyMarketBatch",
+  );
+  let updated = 0;
+  for (let start = 0; start < rows.length; start += 100) {
+    const result = await getClient().mutation(ref, serverArgs({
+      table: "playerNhlStatLines",
+      apply: true,
+      rows: rows.slice(start, start + 100),
+    }));
+    updated += Number(result.updated);
+  }
+  if (updated)
+    await getClient().mutation(
+      makeFunctionReference<"mutation">("frontend:rebuildRankings"),
+      serverArgs({ seasonId }),
+    );
+  return updated;
 }
 
 export async function upsertAggregateRows<T extends AnyRow>(
@@ -1185,6 +1227,24 @@ export async function updateById<T extends AnyRow>(
       data: compactRatedRecord(model, data),
     }),
   );
+}
+
+export async function updatePlayerDays(
+  rows: { id: string; expected: AnyRow; data: AnyRow }[],
+): Promise<void> {
+  const ref = makeFunctionReference<"mutation">("data:updatePlayerDays");
+  for (let start = 0; start < rows.length; start += 25) {
+    await getClient().mutation(ref, serverArgs({
+      rows: rows.slice(start, start + 25).map(({ id, expected, data }) => {
+        const { id: _id, ...fields } = expected;
+        return {
+          id,
+          expected: compactRecord(fields),
+          data: compactRatedRecord("PlayerDayStatLine", data),
+        };
+      }),
+    }));
+  }
 }
 
 export async function upsertByCompositeKey<T extends AnyRow>(

@@ -3,7 +3,13 @@ import dynamic from "next/dynamic";
 import { Globe2, Minus, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
 import { useInternationalHockey } from "@gshl-hooks/features/useInternationalHockey";
-import { edition, phaseName } from "@gshl-utils/features/international";
+import {
+  competitionNames,
+  edition,
+  nhlOlympicYears,
+  phaseName,
+  tournamentGroups,
+} from "@gshl-utils/features/international";
 import type {
   InternationalGame,
   InternationalRecord,
@@ -518,7 +524,7 @@ function MedalTable({
     <section className={card}>
       <div className="p-4 sm:p-6">
         <h2 className="text-xl font-bold">
-          {juniors ? "World Juniors" : "Best-on-Best"} · All-time medals
+          {competitionNames[competition]} · All-time medals
         </h2>
         <p className="mt-1 text-sm text-slate-600">
           Ranked by gold, then silver, then bronze. Select a team to see its
@@ -617,6 +623,12 @@ function MedalTable({
               </a>
               . Later medals come from the final and bronze games.
             </>
+          ) : competition === "summit-series" ? (
+            "Summit Series winners appear in History. No medals were awarded."
+          ) : competition === "olympics" ? (
+            "Only Olympic tournaments with NHL participation count toward these medals."
+          ) : ["u18", "world-championship"].includes(competition) ? (
+            "Medals cover archived editions only. Historical podiums follow the IIHF record book."
           ) : (
             "Champions and runners-up count as gold and silver, once per tournament. Bronze requires a third-place game. Summit Series results are excluded."
           )}
@@ -646,20 +658,36 @@ export function InternationalHockey() {
         <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
           International hockey
         </h1>
-        <div className="mt-5 inline-flex rounded-xl bg-white/10 p-1">
-          {(["best-on-best", "world-juniors"] as const).map((c) => (
-            <button
-              key={c}
-              aria-pressed={c === competition}
-              onClick={() => {
-                if (c !== competition) change("competition", c);
-              }}
-              className="min-h-11 rounded-lg px-3 text-sm font-semibold aria-pressed:bg-white aria-pressed:text-slate-950 sm:px-5"
-            >
-              {c === "best-on-best" ? "Best-on-Best" : "World Juniors"}
-            </button>
-          ))}
-        </div>
+        <label className="mt-5 block text-sm font-semibold">
+          Competition
+          <select
+            className="mt-1 block min-h-11 w-full rounded-lg bg-white px-3 text-base text-slate-950 sm:max-w-sm"
+            value={competition}
+            onChange={(e) => change("competition", e.target.value)}
+          >
+            {tournamentGroups.map(({ label, events, combined }) => (
+              <optgroup key={label} label={label}>
+                {combined && (
+                  <option value="best-on-best">All Best-on-Best events</option>
+                )}
+                {events.map((key) => (
+                  <option key={key} value={key}>
+                    {competitionNames[key]}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
+        {["world-championship", "olympics", "u18"].includes(competition) && (
+          <p className="mt-2 text-sm text-slate-200">
+            {competition === "u18"
+              ? "Top division since 1999"
+              : competition === "olympics"
+                ? "NHL participation only · " + nhlOlympicYears.join(", ")
+                : "Top division since 1972"}
+          </p>
+        )}
       </header>
       <div className="flex flex-wrap gap-x-2 border-b border-slate-200">
         {m.views.map(([key, label]) => (

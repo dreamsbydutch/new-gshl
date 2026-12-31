@@ -335,7 +335,8 @@ test("2027 frozen grades survive rating-only writes and display reads", async ()
     });
     const row = compactRatedRecord("PlayerDayStatLine", patch);
     assert.equal(row.performanceRatingVersion, "gshl-day-v3");
-    assert.equal(row.performanceValue, 8);
+    assert.equal(row.Rating, 8);
+    assert.equal(row.performanceValue, undefined);
     assert.equal(row.performanceRating, expected);
     const display = (GP: number, performanceRating: unknown) =>
       gshlPerformanceRating(

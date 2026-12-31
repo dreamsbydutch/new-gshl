@@ -597,11 +597,11 @@ export async function executePlayerRatingModelBackfill(
     );
   }
 
-  await rankRowsWithRankingEngine(targetRecords, {
+  const rated = await rankRowsWithRankingEngine(targetRecords, {
     dataModelName: prepared.rankingModelName,
     outputField: prepared.outputField,
     includeBreakdown: options.includeBreakdown,
-    mutate: true,
+    mutate: modelName !== "PlayerNHLStatLine",
   });
 
   if (modelName === "PlayerDayStatLine") {
@@ -614,27 +614,43 @@ export async function executePlayerRatingModelBackfill(
     const changes = changedDayRatings(originals, targetRecords);
     if (options.apply && changes.length)
       await dataStore.patchPlayerDays(options.seasonId, changes);
+    return {modelName,dataModelName:prepared.dataModelName,outputField:prepared.outputField,matchedRows:targetRecords.length,updatedRows:options.apply?changes.length:0,dryRun:!options.apply};
+  }
+  if (modelName === "PlayerNHLStatLine") {
+    const changes = targetRecords.flatMap(({ id, ...expected }, index) => {
+      const seasonRating = rated[index]?.seasonRating;
+      if (seasonRating !== null && typeof seasonRating !== "number")
+        throw Error("Missing NHL season rating");
+      if (Object.is(expected.seasonRating, seasonRating)) return [];
+      if (typeof id !== "string" || id !== expected._id)
+        throw Error("NHL grade requires a canonical stat line");
+      return [{ id, expected, next: { seasonRating } }];
+    });
     return {
       modelName,
       dataModelName: prepared.dataModelName,
       outputField: prepared.outputField,
       matchedRows: targetRecords.length,
-      updatedRows: options.apply ? changes.length : 0,
+      updatedRows: options.apply
+        ? await dataStore.applyNhlSeasonGrades(options.seasonId, changes)
+        : 0,
       dryRun: !options.apply,
     };
   }
 
-  // NHL null means ungraded. Only send the season grade and its composite key,
-  // so a concurrent keeper or native stat update cannot be overwritten.
-  const writeRows =
-    modelName === "PlayerNHLStatLine"
-      ? targetRecords.map(({ seasonId, playerId, seasonRating, legacyId }) => ({
-          seasonId,
-          playerId,
-          seasonRating,
-          legacyId,
-        }))
-      : targetRecords;
+  for (const row of targetRecords) {
+    const normalizedRating =
+      row[prepared.outputField] === "" ||
+      row[prepared.outputField] === null ||
+      row[prepared.outputField] === undefined
+        ? 0
+        : row[prepared.outputField];
+    row[prepared.outputField] = normalizedRating;
+    if (prepared.outputField !== "Rating") {
+      row.Rating = normalizedRating;
+    }
+  }
+  const writeRows = targetRecords;
 
   if (options.apply && prepared.targetRows.length > 0) {
     try {

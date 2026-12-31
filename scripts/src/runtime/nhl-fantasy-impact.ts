@@ -34,7 +34,15 @@ export const policy = {
 /** Typical team schedule by season ending year. Partial current seasons stay
  * at full length, so their totals accumulate instead of being paced. */
 export const nhlSeasonGames = (year: number) =>
-  year === 2013 ? 48 : year === 2020 ? 70 : year === 2021 ? 56 : 82;
+  year === 2013
+    ? 48
+    : year === 2020
+      ? 70
+      : year === 2021
+        ? 56
+        : year >= 2027
+          ? 84
+          : 82;
 export const nhlSeasonWeeks = (year: number) =>
   (policy.weeks * nhlSeasonGames(year)) / 82;
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);

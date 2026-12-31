@@ -22,6 +22,24 @@ import {
 } from "../data/sqlite-player-day-archive";
 import { existsSync } from "node:fs";
 
+/** A restored week can contain only part of its archived roster. Live corrections win. */
+export function mergeTeamSourceDays(live: Row[], archived: Row[]) {
+  const key = (r: Row) => {
+    if (!r.playerId || !r.date) throw Error("Missing player-day identity");
+    return JSON.stringify([r.seasonId, r.playerId, impactDate(r.date)]);
+  };
+  const present = new Set(live.map(key));
+  if (present.size !== live.length) throw Error("Duplicate live player-day");
+  const result = [...live];
+  const seen = new Set<string>();
+  for (const row of archived) {
+    const id = key(row);
+    if (seen.has(id)) throw Error("Duplicate archived player-day");
+    seen.add(id);
+    if (!present.has(id)) result.push(row);
+  }
+  return result;
+}
 export async function teamSourceDays(seasonId: string, weeks: string[]) {
   const live = await store.fetchWeekScopedModel<Row>(
     "PlayerDayStatLine",
@@ -50,9 +68,8 @@ export async function withArchivedTeamDays(
         .get()
     )
       return live;
-    const present = new Set(live.map((r) => String(r.weekId))),
-      wanted = new Set(weeks.filter((w) => !present.has(w)));
-    if (!wanted.size) return live;
+    const wanted = new Set(weeks);
+    const archived: Row[] = [];
     for (const record of db
       .prepare(
         "SELECT effective_json,effective_checksum FROM effective_player_day_stat_lines WHERE season_id=?",
@@ -63,9 +80,9 @@ export async function withArchivedTeamDays(
         throw Error("Invalid archived team source checksum");
       const day = JSON.parse(raw) as Row;
       if (day.seasonId !== seasonId) throw Error("Archive season mismatch");
-      if (wanted.has(String(day.weekId))) live.push(day);
+      if (wanted.has(String(day.weekId))) archived.push(day);
     }
-    return live;
+    return mergeTeamSourceDays(live, archived);
   } finally {
     db.close();
   }
@@ -212,7 +229,7 @@ export async function rateTeamSets(
     draftProgress: draftProgress(
       weeks,
       seasons.filter((r) => r.seasonType === "RS"),
-      today,
+      leagueDay(),
       season.endDate,
     ),
     standings,

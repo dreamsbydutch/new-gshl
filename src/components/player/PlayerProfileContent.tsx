@@ -21,6 +21,7 @@ import { WeeklyRatingChart } from "./WeeklyRatingChart";
 import { RatingLegend } from "../team/roster/RatingLegend";
 import { GameLogBoundary, PlayerGameLog } from "./PlayerGameLog";
 import { PlayerProfileHeader } from "./PlayerProfileHeader";
+import { PlayerInternationalHistory } from "./PlayerInternationalHistory";
 
 function PlayerMoneyCard({
   title,
@@ -210,6 +211,7 @@ export function PlayerProfileContent({
     { id: "games", label: "Game Logs" },
     { id: "history", label: "GSHL Stats" },
     { id: "nhl", label: "NHL Stats" },
+    { id: "international", label: "International" },
     { id: "news", label: "News" },
     ...(context.weekId ? [{ id: "performance", label: "This week" }] : []),
   ];
@@ -383,7 +385,7 @@ export function PlayerProfileContent({
                         </thead>
                         <tbody>
                           {profile.rows.map(
-                            ({ label, played, rating, metrics }) => {
+                            ({ label, played, rating, ratingLabel, metrics }) => {
                               const tier = playerRatingTier(
                                 showRanks ? rating?.rank : undefined,
                                 nhlSnapshot.position === "TEAM"
@@ -401,6 +403,9 @@ export function PlayerProfileContent({
                                     title={tier?.range}
                                   >
                                     {formatPlayerProfileStat(rating?.value, 1)}
+                                    <span className="block font-normal text-slate-500">
+                                      {ratingLabel}
+                                    </span>
                                   </td>
                                   {showRanks && (
                                     <td
@@ -490,6 +495,9 @@ export function PlayerProfileContent({
                   </p>
                 )}
               </>
+            )}
+            {tab === "international" && (
+              <PlayerInternationalHistory {...profile.international} />
             )}
             {tab === "news" && (
               <div className="space-y-8">

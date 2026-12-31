@@ -1,3 +1,4 @@
+import { weeklyForm, weeklyTalent } from "../domain/team-week-power";
 import { formatWeekLabel } from "../domain/week-label";
 import type {
   BuildPowerRankingsOptions,
@@ -105,26 +106,6 @@ const validRating = (value: unknown): number | null => {
   return Number.isFinite(rating) ? rating : null;
 };
 
-// Fixed display scales, independent of the visible teams or week. These are
-// input visualizations, not historical percentiles or changes to power math.
-const inputDisplayRating = (
-  value: unknown,
-  midpoint: number,
-  pointsPerUnit: number,
-): number | null => {
-  const rating = validRating(value);
-  return rating === null
-    ? null
-    : Math.max(0, Math.min(100, 50 + (rating - midpoint) * pointsPerUnit));
-};
-const performanceDisplayRating = (value: unknown) =>
-  inputDisplayRating(value, 0, 40);
-// Raw talent 60 -> 20, 67.5 -> 50, 75 -> 80.
-const talentDisplayRating = (value: unknown, model?: string | null) =>
-  model === "weekly-roster-category-v1" || model === "weekly-roster-overall-v1"
-    ? inputDisplayRating(value, 50, 1)
-    : inputDisplayRating(value, 67.5, 4);
-
 const compareWeeks = (left: PowerRankingWeek, right: PowerRankingWeek) => {
   const dateDifference =
     new Date(left.startDate).getTime() - new Date(right.startDate).getTime();
@@ -207,11 +188,8 @@ export function buildPowerRankings({
   const entries: PowerRankingEntry[] = rankedTeams.map(
     ({ team, latestStat, rank }) => {
       const previousStat = previousByTeam.get(team.id);
-      const performance = performanceDisplayRating(latestStat?.powerStatEwma);
-      const talent = talentDisplayRating(
-        latestStat?.powerTalent,
-        latestStat?.powerTalentModel,
-      );
+      const performance = weeklyForm(latestStat);
+      const talent = weeklyTalent(latestStat);
       const change = (current: unknown, previous: unknown) => {
         const currentRating = validRating(current);
         const previousRating = validRating(previous);
@@ -235,7 +213,6 @@ export function buildPowerRankings({
             ? null
             : rating - previousRating,
         performance,
-        elo: latestStat?.powerEloPre ?? null,
         talent,
         talentExplanation:
           latestStat?.powerTalentModel === "weekly-roster-overall-v1"
@@ -245,21 +222,11 @@ export function buildPowerRankings({
               : "Historical roster rating average.",
         ratingChanges: {
           rating: change(latestStat?.powerRating, previousStat?.powerRating),
-          performance: change(
-            performance,
-            performanceDisplayRating(previousStat?.powerStatEwma),
-          ),
-          elo: change(latestStat?.powerEloPre, previousStat?.powerEloPre),
+          performance: change(performance, weeklyForm(previousStat)),
           talent:
             latestStat?.powerTalentModel !== previousStat?.powerTalentModel
               ? null
-              : change(
-                  talent,
-                  talentDisplayRating(
-                    previousStat?.powerTalent,
-                    previousStat?.powerTalentModel,
-                  ),
-                ),
+              : change(talent, weeklyTalent(previousStat)),
         },
         previousRank,
         rankChange: previousRank === null ? null : previousRank - rank,

@@ -1,3 +1,4 @@
+import { GSHL_PERFORMANCE_RATING_VERSION as version } from "../domain/gshl-performance-rating";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
@@ -64,7 +65,7 @@ const totals: DraftPerformance[] = [
 ];
 const input = { picks, totals, splits: [], players: [], teamIds: ["ours"] };
 
-void test("category contribution keeps signed totals and suppresses incompatible draft and salary curves", () => {
+void test("raw contribution cannot be displayed as a performance grade or compared to historical curves", () => {
   const result = buildDraftHistoryPicks({
     ...input,
     totals: totals.map((row) => ({
@@ -78,11 +79,9 @@ void test("category contribution keeps signed totals and suppresses incompatible
   });
   for (const row of result.filter((row) => row.ratingVersion)) {
     assert.equal(row.expectedRating, null);
-    assert.equal(row.surplus, null);
-    assert.equal(row.salaryExpectedRating, null);
-    assert.equal(row.signingValue, null);
+    assert.equal(row.surplusValue, null);
   }
-  assert.equal(result[0]?.overallRating, -250);
+  assert.equal(result[0]?.performanceRating, null);
   assert.equal(result.at(-1)?.salary, 4_000_000);
   assert.equal(
     buildDraftHistoryPicks(input)[0]?.expectedRating,
@@ -182,10 +181,10 @@ void test("slot value uses the league draft pool and excludes signings", () => {
     ["1", "3", "4", "5"],
   );
   assert.equal(result[0]?.expectedRating, expectedDraftRating(1, 4));
-  assert.equal(result[0]?.surplus, 60 - expectedDraftRating(1, 4)!);
+  assert.equal(result[0]?.surplusValue, 60 - expectedDraftRating(1, 4)!);
   assert.equal(result[1]?.expectedRating, expectedDraftRating(3, 4));
-  assert.ok((result[1]?.surplus ?? 0) > 0);
-  assert.equal(result[3]?.surplus, null);
+  assert.ok((result[1]?.surplusValue ?? 0) > 0);
+  assert.equal(result[3]?.surplusValue, null);
 });
 
 void test("team production and roster days stay separate from overall success", () => {
@@ -199,12 +198,12 @@ void test("team production and roster days stay separate from overall success", 
     ],
   });
   assert.equal(result[1]?.teamRating, 20);
-  assert.equal(result[1]?.overallRating, 90);
+  assert.equal(result[1]?.performanceRating, 90);
   assert.equal(result[1]?.days, 20);
   assert.equal(result[1]?.usageDays, 100);
   assert.equal(result[1]?.teamDaysPercent, 10);
   assert.equal(result[1]?.usagePercent, 50);
-  assert.equal(result[2]?.surplus, null);
+  assert.equal(result[2]?.surplusValue, null);
   assert.equal(result[2]?.days, null);
   assert.equal(result[2]?.teamDaysPercent, null);
   assert.equal(result[2]?.usagePercent, null);
@@ -218,23 +217,23 @@ void test("missing ratings stay ungraded; sparse seasons use historical expectat
   assert.equal(draftNumber("bad"), null);
   assert.ok(
     buildDraftHistoryPicks({ ...input, totals: [] }).every(
-      (pick) => pick.surplus === null,
+      (pick) => pick.surplusValue === null,
     ),
   );
   const sparse = buildDraftHistoryPicks({
     ...input,
     totals: totals.slice(0, 1),
   });
-  assert.equal(sparse[0]?.surplus, 60 - expectedDraftRating(1, 4)!);
-  assert.equal(sparse[1]?.surplus, null);
+  assert.equal(sparse[0]?.surplusValue, 60 - expectedDraftRating(1, 4)!);
+  assert.equal(sparse[1]?.surplusValue, null);
   const result = buildDraftHistoryPicks({
     ...input,
     totals: totals.map((row) =>
       row.playerId === "a" ? { ...row, rating: 0 } : row,
     ),
   });
-  assert.equal(result[0]?.overallRating, 0);
-  assert.equal(result[0]?.surplus, -expectedDraftRating(1, 4)!);
+  assert.equal(result[0]?.performanceRating, 0);
+  assert.equal(result[0]?.surplusValue, -expectedDraftRating(1, 4)!);
 });
 
 void test("inputs are not sorted or mutated and unselected slots remain visible", () => {
@@ -251,7 +250,7 @@ void test("inputs are not sorted or mutated and unselected slots remain visible"
     picks: [...picks, unselected],
   });
   assert.equal(result.find((pick) => pick.id === "6")?.name, "Unselected pick");
-  assert.equal(result.find((pick) => pick.id === "6")?.surplus, null);
+  assert.equal(result.find((pick) => pick.id === "6")?.surplusValue, null);
   assert.deepEqual(input, copy);
 });
 
@@ -272,12 +271,15 @@ void test("team usage covers the regular season and league usage includes playof
   assert.equal(result[1]?.usageDays, 125);
   assert.equal(result[1]?.teamDaysPercent, 20);
   assert.equal(result[1]?.usagePercent, 100);
-  assert.equal(result[1]?.overallRating, 90);
+  assert.equal(result[1]?.performanceRating, 90);
   assert.equal(result[1]?.teamRating, 20);
-  assert.equal(result[1]?.surplus, buildDraftHistoryPicks(input)[1]?.surplus);
+  assert.equal(
+    result[1]?.surplusValue,
+    buildDraftHistoryPicks(input)[1]?.surplusValue,
+  );
   assert.equal(result[2]?.days, null);
   assert.equal(result[2]?.usageDays, 10);
-  assert.equal(result[2]?.overallRating, null);
+  assert.equal(result[2]?.performanceRating, null);
 });
 
 void test("historical week calendar also corrects shifted season opening dates", () => {
@@ -289,6 +291,21 @@ void test("historical week calendar also corrects shifted season opening dates",
     }),
     { start: "2023-10-10", end: "2024-04-18", days: 192 },
   );
+});
+
+void test("league performance grades set slot surplus independently of the owner filter", () => {
+  const result = buildDraftHistoryPicks({
+    ...input,
+    totals: totals.map((row, i) => ({
+      ...row,
+      rating: [90, 60, 30, 100][i],
+      ratingVersion: version,
+    })),
+  });
+  assert.equal(result[0]?.surplusValue, 15);
+  assert.equal(result[1]?.surplusValue, -15);
+  assert.equal(result[2]?.surplusValue, null);
+  assert.equal(result[3]?.surplusValue, null);
 });
 
 void test("keeper yield excludes renewals, other years and ambiguous signings", () => {

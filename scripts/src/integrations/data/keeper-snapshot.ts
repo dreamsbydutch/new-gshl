@@ -1,4 +1,10 @@
-import { readProductionOperatorQuery as query } from "./production-operator-cli";
+import { ConvexHttpClient } from "convex/browser";
+import { makeFunctionReference } from "convex/server";
+import {
+  capturedCli,
+  readProductionOperatorQuery as query,
+} from "./production-operator-cli";
+import { readHistoricalSeason } from "./historical-season-cache";
 import type { KeeperSource } from "../../runtime/keeper-talent";
 
 // Only the current competition and active profiles are writable. Old NHL
@@ -29,6 +35,23 @@ export async function keeperSnapshot(year: number): Promise<KeeperSource> {
   )) as [string, number][];
   if (!clubs.length || clubs.length >= 50) throw Error("Missing team games");
   for (const [abbr, gp] of clubs) games[abbr] = gp;
+  const deployment = "polished-tern-709";
+  const url = `https://${deployment}.convex.cloud`;
+  const client = new ConvexHttpClient(url, { logger: false });
+  const serverSecret = (
+    await capturedCli([
+      "env",
+      "get",
+      "CONVEX_SERVER_SECRET",
+      "--deployment",
+      deployment,
+    ])
+  ).trim();
+  if (!serverSecret || /[\r\n]/.test(serverSecret))
+    throw Error("Missing deployment credential");
+  const historical = makeFunctionReference<"query">(
+    "maintenanceScope:historicalSeasonRows",
+  );
   let next = 2009;
   await Promise.all(
     Array.from({ length: 3 }, async () => {
@@ -36,9 +59,28 @@ export async function keeperSnapshot(year: number): Promise<KeeperSource> {
         const y = next++,
           id = years.get(y);
         if (!id) throw Error("Missing NHL year " + y);
-        const rows = (await query(
-          `return (await ctx.db.query("playerNhlStatLines").withIndex("by_seasonId",q=>q.eq("seasonId",${JSON.stringify(id)})).take(1800)).map(({_id,playerId,seasonId,age,posGroup,nhlTeam,GP,G,A,P,PPP,SOG,HIT,BLK,TOI,GA,SA,SV,W,seasonRating,overallRating,salary})=>({_id,playerId,seasonId,age,posGroup,nhlTeam,GP,G,A,P,PPP,SOG,HIT,BLK,TOI,GA,SA,SV,W,seasonRating,overallRating,salary}))`,
-        )) as KeeperSource["lines"];
+        const cached =
+          y < year
+            ? await readHistoricalSeason<KeeperSource["lines"][number]>(
+                [url, "playerNhlStatLines", id],
+                (knownDigest) =>
+                  client
+                    .query(historical, {
+                      serverSecret,
+                      seasonId: id,
+                      table: "playerNhlStatLines",
+                      ...(knownDigest ? { knownDigest } : {}),
+                    })
+                    .catch(() => {
+                      throw Error("Historical NHL query failed");
+                    }),
+              )
+            : null;
+        const rows =
+          cached ??
+          ((await query(
+            `return (await ctx.db.query("playerNhlStatLines").withIndex("by_seasonId",q=>q.eq("seasonId",${JSON.stringify(id)})).take(1800)).map(({_id,playerId,seasonId,age,posGroup,nhlTeam,GP,G,A,P,PPP,SOG,HIT,BLK,TOI,GA,SA,SV,W,seasonRating,overallRating,salary})=>({_id,playerId,seasonId,age,posGroup,nhlTeam,GP,G,A,P,PPP,SOG,HIT,BLK,TOI,GA,SA,SV,W,seasonRating,overallRating,salary}))`,
+          )) as KeeperSource["lines"]);
         if (!rows.length || rows.length >= 1800)
           throw Error("NHL season incomplete " + y);
         lines.push(...rows.map((row) => ({ ...row, year: y })));

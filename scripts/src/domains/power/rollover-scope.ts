@@ -1,5 +1,5 @@
 import type { DatabaseRecord } from "../../integrations/data/records";
-import { finalMatchupRating } from "../ranking/team-rating-study";
+import { matchupRatings } from "../../../../src/lib/utils/domain/matchup-rating";
 
 /** Rollover may publish new entering snapshots, never rewrite the ended week. */
 export function scopePowerRolloverUpdates(
@@ -35,23 +35,13 @@ export function scopePowerRolloverUpdates(
       const game = games.get(String(row.id))!;
       const week = String(game.weekId);
       if (future.has(week)) return [row];
-      if (week !== afterWeekId || typeof row.ratingRealized !== "number")
+      if (week !== afterWeekId || typeof row.performanceRating !== "number")
         return [];
-      const preview =
-        typeof game.ratingPre === "string" && game.ratingPre.trim()
-          ? Number(game.ratingPre)
-          : game.ratingPre;
-      // Complete the ended matchup without touching its entering snapshot.
+      // Preserve the original entering preview, including legacy numeric strings and zero.
+      const previewRating =
+        matchupRatings(game).previewRating ?? row.previewRating;
       return [
-        {
-          id: row.id,
-          rating:
-            typeof preview === "number"
-              ? finalMatchupRating(preview, row.ratingRealized)
-              : row.rating,
-          ratingRealized: row.ratingRealized,
-          ratingCompetitive: row.ratingCompetitive,
-        },
+        { id: row.id, previewRating, performanceRating: row.performanceRating },
       ];
     }),
   };

@@ -82,7 +82,7 @@ export type UniformImpactRankingOptions = {
 type RankingReads = Pick<
   typeof store,
   "fetchModel" | "fetchSeasonModel" | "fetchWeekScopedModel"
->;
+> & Partial<Pick<typeof store, "fetchCachedCareerRows">>;
 
 export function uniformImpactDaysForSeason(
   options: UniformImpactRankingOptions,
@@ -176,7 +176,8 @@ export async function rankUniformImpactSets(
       suppliedDays ??
       (onlyDays
         ? (scoped.playerDayStatLines ?? [])
-        : Object.keys(sets).some((k) => k.startsWith("team"))
+        : Object.keys(sets).some((k) => k.startsWith("team")) ||
+            (reads === store && season.isActive === false)
           ? await teamSourceDays(seasonId, sw.map(impactId))
           : await reads.fetchWeekScopedModel<DatabaseRecord>(
               "PlayerDayStatLine",
@@ -187,18 +188,20 @@ export async function rankUniformImpactSets(
       season,
       weeks: sw,
       days,
-      tables: scoped,
+      tables: { ...scoped, teamWeekStatLines: [], teamSeasonStatLines: [] },
       marketYear: Number(season.year),
     });
     for (const [table, rows] of Object.entries(scoped))
       for (const row of rows ?? []) {
+        if (table === "teamWeekStatLines" || table === "teamSeasonStatLines")
+          continue;
         const fields = result.scores
           .get(table as ImpactTable)
           ?.get(impactRowKey(table as ImpactTable, row));
         if (!fields) throw Error("Missing uniform rating output");
         Object.assign(row, fields);
         if (table === "playerWeekStatLines")
-          Object.assign(row, grader.grade(row, "week"));
+          Object.assign(row, grader.grade(row, "week", result.goalieWeekMinutes.get(impactRowKey(table, row))));
         if (table === "playerSplitStatLines")
           Object.assign(row, grader.grade(row, "split"));
         if (table === "playerTotalStatLines")
@@ -279,7 +282,8 @@ export async function rankUniformImpactSets(
           ? "playerCareerSplitStatLines"
           : "playerCareerTotalStatLines"
       ]?.length
-        ? reads.fetchSeasonModel<DatabaseRecord>(model, id)
+        ? (reads.fetchCachedCareerRows?.(model, id) ??
+          reads.fetchSeasonModel<DatabaseRecord>(model, id))
         : [],
   );
   for (const id of historical) {

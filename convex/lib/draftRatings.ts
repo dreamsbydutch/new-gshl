@@ -201,7 +201,7 @@ async function loadBackfill(db: DatabaseReader, seasonId: Id<"seasons">) {
     JSON.stringify([
       season.year,
       season.draftStartAt,
-      plan.rows.map((r) => [r._id, r.gshlTeamId, r.teamGrade]),
+      plan.rows.map((r) => [r._id, r.gshlTeamId, r.performanceRating]),
       plan.frozen,
       plan.totals,
       plan.splits,
@@ -279,10 +279,10 @@ export async function previewDraftSeason(
       pickRating,
       individualRating,
       draftDayRating,
-      overallRating,
+      performanceRating,
       ratingVersion,
       expectedRating,
-      surplus,
+      surplusValue,
     }) => ({
       id,
       playerId,
@@ -291,10 +291,10 @@ export async function previewDraftSeason(
       pickRating,
       individualRating,
       draftDayRating,
-      overallRating,
+      performanceRating,
       ratingVersion,
       expectedRating,
-      surplus,
+      surplusValue,
     }),
   );
   return { revision, patches, picks, progress };

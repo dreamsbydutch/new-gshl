@@ -65,6 +65,7 @@ export function canTakeRowsBeforeFiltering(
 }
 
 const indexFieldsByTable: Record<string, readonly (readonly string[])[]> = {
+  intlPlayerAppearances: [["gshlPlayerId"]],
   seasons: [["legacyId"]],
   weeks: [
     ["legacyId"],
@@ -218,9 +219,9 @@ const indexFieldsByTable: Record<string, readonly (readonly string[])[]> = {
   ],
   teamSeasonStatLines: [
     ["legacyId"],
+    ["gshlTeamId"],
     ["seasonId"],
     ["seasonType"],
-    ["gshlTeamId"],
     ["seasonId", "seasonType", "gshlTeamId"],
   ],
 };
@@ -285,6 +286,7 @@ export function compareRows(
 // Unconstrained strings (legacyId, abbr, seasonType, sourcePlayerDayId, etc.)
 // can contain stored whitespace even when the requested value is trimmed.
 const validatedIdFieldsByTable: Record<string, readonly string[]> = {
+  intlPlayerAppearances: ["gshlPlayerId"],
   weeks: ["seasonId"],
   teams: ["seasonId", "franchiseId", "confId"],
   franchises: ["ownerId", "confId"],
@@ -328,6 +330,16 @@ export function compatibilityIndexPlan(
   table: string,
   where: ReadOptions["where"] = {},
 ): CompatibilityIndexPlan | null {
+  if (
+    (table === "intlGames" || table === "intlEditions") &&
+    typeof where.competition === "string" &&
+    /^[a-z][a-z0-9-]*$/.test(where.competition)
+  ) {
+    return {
+      indexName: "by_competition_year",
+      constrainedFields: ["competition"],
+    };
+  }
   const nonExact = new Set<string>(timestampFieldsForTable(table));
   const validatedIdFields = validatedIdFieldsByTable[table] ?? [];
   for (const [field, value] of Object.entries(where)) {
@@ -341,6 +353,13 @@ export function compatibilityIndexPlan(
     )
       nonExact.add(field);
   }
+  const date = where.date;
+  if (
+    table === "teamDayStatLines" &&
+    typeof date === "string" &&
+    /^\d{4}-\d{2}-\d{2}$/.test(date)
+  )
+    nonExact.delete("date");
   return selectCompatibilityIndexPlan(
     indexFieldsByTable[table] ?? [["legacyId"]],
     where,
