@@ -1,6 +1,5 @@
 import nationalTeams from "../../data/international-national-teams.json";
 import experience from "../../data/international-experience.json";
-import { NHL_GOALS_PER_WIN } from "../domain/nhl-war-units";
 
 // 2026 archive snapshot keyed by NHL ID via linked intlPlayers. Use the
 // latest national roster, preferring senior teams within a year and ignoring
@@ -30,31 +29,11 @@ export function projectedCountry(
   };
 }
 
-// 2026 intlPlayerAppearances snapshot. Each confirmed tournament counts once
-// per NHL ID. Roster-only selections and junior events carry no weight.
+// Best-on-Best participation is descriptive only, never a selection input.
 const best: Record<number, number> = experience.best;
-const worlds: Record<number, number> = experience.worlds;
-const lastEvent: Record<string, number> = experience.lastEvent;
-
-export function rosterExperience(
-  id: number,
-  country: string,
-  birthYear?: number | null,
-) {
-  const latest = lastEvent[country];
-  const appearances = best[id] ?? 0;
-  return {
-    best: appearances,
-    worlds: worlds[id] ?? 0,
-    // Protect newcomers when we can't establish a previous opportunity.
-    protected:
-      !appearances && (!latest || !birthYear || latest - birthYear < 21),
-  };
-}
 
 export interface Candidate {
   country?: string;
-  experience?: ReturnType<typeof rosterExperience>;
   nhlPlayerId?: number;
   estimatedCountry?: boolean;
   id: string;
@@ -211,7 +190,7 @@ function forwardLines(players: Candidate[]) {
 }
 
 function selectionOrder(pool: readonly Candidate[]) {
-  const talent = pool
+  return pool
     .filter((p) => Number.isFinite(p.rating))
     .sort(
       (a, b) =>
@@ -219,24 +198,6 @@ function selectionOrder(pool: readonly Candidate[]) {
         a.playerName.localeCompare(b.playerName) ||
         a.id.localeCompare(b.id),
     );
-  const ceiling = new Map<string, number>();
-  return talent
-    .map((player) => {
-      const prior = player.experience;
-      const bonus = prior
-        ? Math.min(2, prior.best) * 0.04 + Math.min(2, prior.worlds) * 0.01
-        : 0;
-      // The stable sort preserves a younger player's WAR rank against veterans
-      // below them, without granting fictional experience or changing NHL WAR.
-      const score = Math.min(
-        player.rating + bonus * NHL_GOALS_PER_WIN,
-        ceiling.get(player.position) ?? Infinity,
-      );
-      if (prior?.protected) ceiling.set(player.position, player.rating);
-      return { player, score };
-    })
-    .sort((a, b) => b.score - a.score)
-    .map(({ player }) => player);
 }
 
 function extraSkater(player?: Candidate) {
@@ -299,7 +260,8 @@ function selectRosters(pool: readonly Candidate[], includeDepth: boolean) {
         goalie: sum(g),
         total,
         average: members.length ? total / members.length : 0,
-        veterans: members.filter((p) => p.experience?.best).length,
+        veterans: members.filter((p) => p.nhlPlayerId && best[p.nhlPlayerId])
+          .length,
       },
     };
   });

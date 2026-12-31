@@ -29,24 +29,23 @@ export const getInternationalRosterPool = unstable_cache(
       return { stale: true, players: [] };
     const [organizations, players, nationalities] = await Promise.all([
       getNhlOrganizations(year * 10000 + year + 1),
-      callConvex<
-        (Omit<NhlTalentProfile, "overallRating"> & {
-          birthday?: string | number | null;
-        })[]
-      >("query", "data:list", {
-        table: "players",
-        where: { isActive: true },
-        fields: [
-          "nhlApiId",
-          "fullName",
-          "nhlTeam",
-          "posGroup",
-          "handedness",
-          "birthday",
-          "nhlPos",
-        ],
-        take: 3001,
-      }),
+      callConvex<Omit<NhlTalentProfile, "overallRating">[]>(
+        "query",
+        "data:list",
+        {
+          table: "players",
+          where: { isActive: true },
+          fields: [
+            "nhlApiId",
+            "fullName",
+            "nhlTeam",
+            "posGroup",
+            "handedness",
+            "nhlPos",
+          ],
+          take: 3001,
+        },
+      ),
       callConvex<
         {
           playerId: string;
@@ -101,10 +100,6 @@ export const getInternationalRosterPool = unstable_cache(
             id: p.id,
             nhlPlayerId,
             playerName: p.fullName,
-            birthYear:
-              p.birthday == null
-                ? undefined
-                : new Date(p.birthday).getUTCFullYear(),
             nhlTeam,
             position: p.posGroup,
             positions: p.nhlPos ?? [],

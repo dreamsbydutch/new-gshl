@@ -4,7 +4,6 @@ import { useInternationalRosterPool } from "../main/useInternationalRosterPool";
 import {
   internationalProjections,
   projectedCountry,
-  rosterExperience,
   rosterLevels,
   toggleRosterLevel,
   type Candidate,
@@ -44,11 +43,6 @@ export function useInternationalRosters() {
         ...player,
         country,
         estimatedCountry,
-        experience: rosterExperience(
-          player.nhlPlayerId,
-          country,
-          player.birthYear,
-        ),
       });
       result.set(country, pool);
     }

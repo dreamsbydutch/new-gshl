@@ -8,7 +8,6 @@ const schema = z.object({
       id: z.string(),
       nhlPlayerId: z.number(),
       playerName: z.string(),
-      birthYear: z.number().nullish(),
       nhlTeam: z.array(z.string()),
       position: z.string(),
       positions: z.array(z.string()),

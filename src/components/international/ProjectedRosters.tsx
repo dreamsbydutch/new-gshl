@@ -368,18 +368,11 @@ export function ProjectedRosters() {
               Selection rules
             </summary>
             <p className="mt-1 text-sm text-slate-600">
-              Roster A takes the top 13 forwards by experience-adjusted WAR.
-              Roster B takes the next 13. Each team then fills its four centre
-              spots, prioritizing pure centres. Dual-eligible wingers cover
-              gaps, and surplus centres can play wing based on shooting hand.
-              Each roster also includes 7 defenders and 3 goalies.
-            </p>
-            <p className="mt-2 text-xs text-slate-600">
-              Confirmed Best-on-Best appearances add up to 0.08 WAR for
-              selection, and men’s Worlds add up to 0.02. Junior events don’t
-              count. Newcomers under 21 in their country’s last Best-on-Best
-              year keep their place against lower-rated veterans. Cards show
-              unadjusted WAR.
+              Each roster takes the next 13 forwards, 7 defenders and 3 goalies
+              by projected NHL WAR alone. Tournament experience and age do not
+              affect selection. Each team then fills its four centre spots,
+              prioritizing pure centres. Dual-eligible wingers cover gaps, and
+              surplus centres can play wing based on shooting hand.
             </p>
             <p className="mt-2 text-xs text-slate-600">
               Teams use international appearances and hockey nationality
