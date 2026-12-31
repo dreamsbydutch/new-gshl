@@ -2231,10 +2231,11 @@ change does not rewrite stored historical NHL statistics or ratings.
 
 ## Change checklist
 
-Before changing behavior, account for every affected sheet, position, season
+Before changing behavior, account for every affected table, position, season
 type, comparison pool, and small-sample path. Report expected score/rank movement
 and affected cohorts. Keep tuning within the responsible profile and preserve
-the entering-week invariant. Run sync/check after focused tests and parity.
+the entering-week invariant. Run `npm run ranking-engine:check` after focused
+tests.
 
 ## Keeper overall and annual base salary
 

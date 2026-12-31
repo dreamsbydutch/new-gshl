@@ -65,7 +65,7 @@ out of artifacts.
 A code-edit request authorizes code edits, not remote writes. Convex deployment,
 production data changes, and GitHub/Vercel
 publication require the corresponding user intent. Use the relevant skill for
-operator, ranking, or preview-PR work.
+operator, Convex deployment, ranking, or preview-PR work.
 
 Never run table clearing, archive source deletion, destructive
 replacement, or conflict replacement without explicit authorization, the exact
@@ -91,12 +91,19 @@ exactly what ran, what did not run, and pre-existing failures.
 
 - `gshl-data-operations`: operator scripts, data repair/import, archives, and
   any production-backed data command.
-- `gshl-ranking`: rating/power algorithms, local runtimes, and numerical fixtures.
+- `gshl-convex-deploy`: production Convex deploys, live-function parity, and
+  whether Convex or the web app ships first.
+- `gshl-ranking`: any rating, salary, draft-value or power number, its model,
+  and its numerical fixtures.
 - `gshl-preview-pr`: explicitly requested preview branch, Vercel deployment,
   and pull-request publication.
 
+`.agents/skills/` holds the skills. `.claude/skills/` holds stubs so Claude Code
+discovers them; when a skill's name or description changes, update its stub too.
+
 Start with [README.md](README.md). Read [docs/OPERATIONS.md](docs/OPERATIONS.md)
 only for runtime setup or production operations and
-[docs/RANKING.md](docs/RANKING.md) only for ranking/power behavior.
+the matching section of [docs/RANKING.md](docs/RANKING.md) only for ranking/power
+behavior; the whole file is about 40k tokens.
 For fantasy stat lines, keeper overall or base salary, start with the
 [ratings handoff](docs/RATINGS-HANDOFF.md) for the active paths and audit method.

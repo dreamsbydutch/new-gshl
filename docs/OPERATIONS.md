@@ -169,7 +169,8 @@ source data. Use manual regeneration for corrections to an existing issue.
 
 - `npx convex codegen` regenerates local bindings without deploying.
 - `npx convex dev` pushes and watches the configured development deployment.
-- `npx convex deploy` deploys functions and schema to the selected target.
+- `npx convex deploy` deploys functions and schema to the selected target and
+  removes live functions this checkout lacks. Use `gshl-convex-deploy`.
 - A pushed `preview/*` branch triggers Vercel through the GitHub integration;
   use `gshl-preview-pr` for the complete handoff.
 

@@ -13,78 +13,86 @@ metadata:
 The outcome is one `preview/<goal-slug>` branch containing only the current
 task's completed work, coherent commits, a successful Vercel preview for the
 exact pushed HEAD, and a PR that links to it. The request authorizes this flow;
-it does not authorize force-push, merge, production promotion, settings changes,
-or branch deletion.
+it does not authorize force-push, merge, production promotion, Convex deploys,
+settings changes, or branch deletion.
 
 ## 1. Prove ownership and base
 
-Record the current branch, `HEAD`, upstream, `origin`, default branch, status,
-and staged diff. Classify every dirty path or hunk as task-owned, pre-existing,
-or mixed. A dirty path is not proof of ownership.
+Record the current branch, `HEAD`, upstream, default branch, status and staged
+diff. Classify every dirty path or hunk as task-owned, pre-existing, or mixed. A
+dirty path is not proof of ownership.
 
 Stage only explicit reviewed paths or hunks. Keep credentials, environment
-files, authenticated captures, `.local-data`, `.vercel`, archives, and unrelated
+files, authenticated captures, `.local-data`, `.vercel`, archives and unrelated
 work out. If ownership or dependency closure cannot be proven, stop before
 committing and ask for the missing scope.
 
-Choose the actual integration base, fetch `origin`, and verify ancestry. When a
-mixed working tree could affect verification or dependency analysis, use a
-temporary worktree containing the base plus only the owned patch.
+Fetch `origin`, choose the actual integration base, and verify ancestry. When a
+mixed working tree could affect verification, use a temporary worktree holding
+the base plus only the owned patch.
 
 ## 2. Create the branch and commits
 
 Create a valid, unused `preview/<outcome-slug>` from the recorded base. Resume
-an existing branch only when its base, commits, and PR prove it is the same
-task. Never overwrite or force-update it.
+an existing branch only when its base, commits and PR prove it is the same task.
 
 Plan commits by reviewable outcome and dependency. Keep implementation with its
-tests, manifests with generated lockfiles, and authoritative runtime changes
-with synchronized copies. For every commit:
+tests, and manifests with generated lockfiles. For every commit:
 
 1. stage explicit paths or reviewed hunks;
-2. inspect the full staged diff and `git diff --cached --check`;
-3. scan for secrets and artifacts;
-4. commit without bypassing hooks; and
-5. confirm remaining changes retain their expected ownership.
+2. inspect the full staged diff, `git diff --cached --check`, and scan for
+   secrets and artifacts;
+3. commit with hooks enabled; and
+4. confirm remaining changes retain their expected ownership.
 
-Compare the final `BASE...HEAD` file list and diff with the task manifest. It
-must contain every intended change and nothing else.
+The final `BASE...HEAD` diff must contain every intended change and nothing
+else.
 
 ## 3. Verify and push
 
-Run change-sized checks against the exact committed tree. Preserve commands and
-results for the PR; use a clean worktree when unrelated local files could alter
-them. A known failure may be published only when the user explicitly wants a
-diagnostic draft PR.
-
-Reconfirm GitHub authentication, repository, branch, commits, and HEAD. Push
-without force:
+Run change-sized checks against the exact committed tree and keep the commands
+and results for the PR. Publish a known failure only when the user explicitly
+wants a diagnostic draft PR.
 
 ```text
 git push --set-upstream origin preview/<goal-slug>
 ```
 
-The repository's GitHub integration creates the Vercel deployment. Do not run a
-second deploy command or invent a preview URL.
+The GitHub integration creates the Vercel deployment, so the push is the only
+deploy step.
+
+If the diff touches `convex/`, run the comparison in `gshl-convex-deploy`. The
+preview reads an existing Convex deployment, so pages that call functions not
+yet live will fail there. Record the required deploy order for the PR.
 
 ## 4. Resolve the preview and create the PR
 
-Use the exact-SHA procedure in
-[GitHub/Vercel preview lookup](references/github-vercel.md). Accept only a
-successful preview deployment whose remote branch still points to the queried
-SHA. Poll for at most 15 minutes, report progress at least once per minute, and
-stop on a terminal failure.
+Run this once, in the background when the harness supports it, instead of
+polling by hand:
 
-Update an existing PR for the branch or create one with explicit base and head.
-Its body contains:
+```text
+node .agents/skills/gshl-preview-pr/scripts/wait-for-preview.mjs
+```
 
-- outcome summary;
-- direct preview link and short commit SHA;
-- logical change groups;
-- exact verification results and omitted checks; and
-- migrations, generated files, risks, limitations, and excluded scope.
+It confirms `origin` holds this HEAD, waits up to 15 minutes, and prints the
+branch, SHA and URL as JSON. Use that URL unmodified. Exit 1 is a failed
+deployment, 2 a wrong branch or SHA, 3 a timeout: report it and stop. A
+production URL or another commit's preview is never a substitute. If the preview
+asks for a Vercel sign-in, deployment protection is on and the URL is still
+correct.
 
-Inspect the final PR's base, head, title, body, preview link, and URL. Register
-the PR with the current T3 Code thread when that tool is available. Report the
-branch, commits, PR, preview, checks, and unrelated local changes left behind.
-Never merge as part of this skill.
+Update the branch's existing PR or create one with explicit base and head. Match
+recent merged titles: one plain sentence on what changes for the user. The body
+contains:
+
+- the problem and outcome;
+- the preview link and short commit SHA;
+- the change groups, when there is more than one;
+- exact verification results and omitted checks;
+- Convex deploy order, when `convex/` changed; and
+- migrations, risks, limitations and excluded scope.
+
+Inspect the final PR's base, head, title, body and preview link, and link it to
+the T3 Code thread when that tool is available. Report the branch, commits, PR,
+preview, checks and any unrelated local changes left behind. Merging is a
+separate request.
