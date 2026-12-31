@@ -78,6 +78,7 @@ export function useDraftHubState(
               id: player.id,
               fullName: player.fullName,
               nhlPos: player.nhlPos ?? [],
+              defenseSides: player.defenseSides,
               nhlTeam: Array.isArray(player.nhlTeam)
                 ? player.nhlTeam
                 : player.nhlTeam

@@ -1,6 +1,12 @@
 import { parseArgs } from "node:util";
 import { readFile } from "node:fs/promises";
 import {
+  planDefenseUpdates,
+  type DefenseProfile,
+} from "../../domains/maintenance/defense-sides";
+import {
+  fillShootingHands,
+  loadDefenseHistory,
   resolveForwardFallbacks,
   storeRoleHistory,
 } from "../../integrations/nhl/forward-fallbacks";
@@ -28,7 +34,7 @@ async function main() {
   });
   if (values.help) {
     console.log(
-      "Review NHL forward eligibility without Convex. --season YYYYyyyy [--root directory] [--offline] [--game-cache directory] [--save-history roleRoot] [--profiles playerSnapshot.json]",
+      "Review NHL forward eligibility and defense sides without Convex. --season YYYYyyyy [--root directory] [--offline] [--game-cache directory] [--save-history roleRoot] [--profiles playerSnapshot.json]",
     );
     return;
   }
@@ -47,7 +53,7 @@ async function main() {
     console.log(JSON.stringify(report, null, 2));
     return;
   }
-  const profiles: ForwardProfile[] = JSON.parse(
+  const profiles: (ForwardProfile & DefenseProfile)[] = JSON.parse(
     await readFile(values.profiles, "utf8"),
   );
   const review = await resolveForwardFallbacks(
@@ -57,7 +63,16 @@ async function main() {
     { offline: values.offline },
   );
   const plan = planForwardUpdates(profiles, review.players);
-  console.log(JSON.stringify({ ...report, ...review, plan }, null, 2));
+  const defensePlan = planDefenseUpdates(
+    await fillShootingHands(profiles, values.root ?? defaultRoleRoot, {
+      offline: values.offline,
+    }),
+    report.defense,
+    await loadDefenseHistory(values.root ?? defaultRoleRoot, report.season),
+  );
+  console.log(
+    JSON.stringify({ ...report, ...review, plan, defensePlan }, null, 2),
+  );
 }
 void main().catch((error: unknown) => {
   console.error(error);

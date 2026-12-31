@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import type {
   DraftPlayerCatalogInput,
   DraftPlayerCatalog,
@@ -318,7 +319,7 @@ export function filterDraftPlayerCatalog(
       matchesPosition &&
       (!search ||
         player.fullName.toLowerCase().includes(search) ||
-        player.nhlPos.join(" ").toLowerCase().includes(search) ||
+        displayPositions(player).join(" ").toLowerCase().includes(search) ||
         String(player.nhlTeam).toLowerCase().includes(search))
     );
   });

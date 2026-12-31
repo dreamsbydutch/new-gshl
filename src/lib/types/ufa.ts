@@ -37,6 +37,7 @@ export interface UfaFreeAgentView {
   nhlTeam: string;
   nhlTeamLogoUrl: string | null;
   positions: string[];
+  displayPositions: string[];
   positionGroup: string;
   salary: number;
   nextContractExpiryStatus: "RFA" | "UFA";

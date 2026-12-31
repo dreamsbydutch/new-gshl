@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useEffect, useRef, useState } from "react";
@@ -184,7 +185,9 @@ export function DraftPlayerTable({
               Draft OVR shows the historical percentile of projected
               regular-season GSHL impact. Draft Value subtracts typical
               final-round impact at the same position. Proj GS estimates fantasy
-              starts. For top goalies with limited history, impact uses all positions and starts stay at the highest supported goalie estimate. A dash means insufficient history. Rank still blends DU,
+              starts. For top goalies with limited history, impact uses all
+              positions and starts stay at the highest supported goalie
+              estimate. A dash means insufficient history. Rank still blends DU,
               Yahoo, Daily Faceoff and NHL rankings.
             </p>
           </details>
@@ -260,7 +263,7 @@ export function DraftPlayerTable({
                       <span className="sr-only">{player.nhlTeam}</span>
                     </td>
                     <td className="px-2 py-1 text-slate-600">
-                      {player.nhlPos.join("/") || player.posGroup}
+                      {displayPositions(player).join("/") || player.posGroup}
                     </td>
                     {RANKINGS.map(({ key, dividerBefore }) => {
                       const value = rankingValue(player, key);

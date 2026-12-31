@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { useState } from "react";
 import Image from "next/image";
 import type { Player } from "@gshl-types";
@@ -97,7 +98,9 @@ export function PlayerProfileHeader({
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300 sm:text-sm [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:text-xs">
                 {jersey != null && <span>#{jersey}</span>}
                 <span>
-                  {player.nhlPos?.length ? player.nhlPos.join(", ") : "-"}
+                  {player.nhlPos?.length
+                    ? displayPositions(player).join(", ")
+                    : "-"}
                 </span>
                 {nhl?.shootsCatches && (
                   <span>

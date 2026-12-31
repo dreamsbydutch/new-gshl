@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import {
@@ -72,7 +73,7 @@ function MockDraftPickCard({
                 />
               </span>
               <span className="whitespace-nowrap text-[10px] opacity-75">
-                {projectedPlayer.nhlPos?.toString() ?? ""} • Age{" "}
+                {displayPositions(projectedPlayer).join(",")} • Age{" "}
                 {(+formatNumber(projectedPlayer.age, 1)).toFixed(1)}
               </span>
             </div>

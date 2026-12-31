@@ -7,8 +7,14 @@ import {
   planForwardUpdates,
   type ForwardProfile,
 } from "../../domains/maintenance/forward-updates";
+import {
+  planDefenseUpdates,
+  type DefenseProfile,
+} from "../../domains/maintenance/defense-sides";
 import { collectScheduledForwardRoles } from "../nhl/forward-roles";
 import {
+  fillShootingHands,
+  loadDefenseHistory,
   requireRoleHistory,
   resolveForwardFallbacks,
   storeRoleHistory,
@@ -49,29 +55,52 @@ export async function refreshForwardPositions(
   const list = makeFunctionReference<
     "query",
     { serverSecret: string; table: string; fields: string[] },
-    ForwardProfile[]
+    (ForwardProfile & DefenseProfile)[]
   >("data:list");
   const patch = makeFunctionReference<
     "mutation",
     {
       serverSecret: string;
       table: string;
-      rows: { id: string; data: { nhlPos: string[] } }[];
+      rows: {
+        id: string;
+        data: { nhlPos: string[] } | { defenseSides: string[] };
+      }[];
     },
     { updated: number }
   >("maintenanceScope:patchRowsById");
-  const read = () =>
-    client.query(list, {
-      serverSecret,
-      table: "players",
-      fields: ["nhlApiId", "isActive", "posGroup", "nhlPos"],
-    });
+  const read = async () =>
+    fillShootingHands(
+      await client.query(list, {
+        serverSecret,
+        table: "players",
+        fields: [
+          "nhlApiId",
+          "isActive",
+          "posGroup",
+          "nhlPos",
+          "handedness",
+          "defenseSides",
+        ],
+      }),
+      root,
+    );
   const players = await read();
   const review = await resolveForwardFallbacks(report, players, root);
   requireRoleHistory(review);
+  const defenseHistory = await loadDefenseHistory(root, season);
   if (apply) await storeRoleHistory(root, report);
-  const plan = planForwardUpdates(players, review.players);
-  const recheck = async () => planForwardUpdates(await read(), review.players);
+  const planAll = (rows: Awaited<ReturnType<typeof read>>) => {
+    const forwards = planForwardUpdates(rows, review.players);
+    const defense = planDefenseUpdates(rows, report.defense, defenseHistory);
+    return {
+      ...forwards,
+      defense,
+      updates: [...forwards.updates, ...defense.updates],
+    };
+  };
+  const plan = planAll(players);
+  const recheck = async () => planAll(await read());
   log(
     "role history " +
       review.historySeasons.join(",") +
@@ -95,6 +124,15 @@ export async function refreshForwardPositions(
       plan.ambiguous +
       " ambiguous, " +
       plan.updates.length +
+      " pending",
+  );
+  log(
+    "defense sides: " +
+      plan.defense.selections.length +
+      " defensemen, " +
+      plan.defense.selections.filter((s) => !s.sides.length).length +
+      " unresolved, " +
+      plan.defense.updates.length +
       " pending",
   );
   if (!apply || !plan.updates.length) return;

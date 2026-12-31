@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import type {
   MarketPositionSlot,
   TradeRatingLookup,
@@ -180,7 +181,7 @@ export function filterWaiverPlayers(
     const haystack = [
       player.fullName,
       player.posGroup,
-      ...player.nhlPos,
+      ...displayPositions(player),
       ...player.nhlTeam,
     ]
       .filter(Boolean)

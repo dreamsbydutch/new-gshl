@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
@@ -55,7 +56,7 @@ function RosterPlayer({
         muted ? "bg-slate-200/60" : "bg-white shadow-sm",
       )}
       style={backgroundColor ? { backgroundColor } : undefined}
-      title={`${abbreviatePlayerName(player.fullName)} · ${player.nhlPos.join("/")} · ${rating}`}
+      title={`${abbreviatePlayerName(player.fullName)} · ${displayPositions(player).join("/")} · ${rating}`}
     >
       <p
         aria-label={player.fullName}
@@ -75,7 +76,7 @@ function RosterPlayer({
           className="!h-[0.95em] !w-[0.95em] shrink-0"
         />
         <span className="break-words text-[0.66em] leading-tight text-slate-600">
-          {player.nhlPos.join("/")}
+          {displayPositions(player).join("/")}
         </span>
         <span
           className={cn(
@@ -472,7 +473,7 @@ export function CompactBestAvailableTable({
                   </PlayerProfileTrigger>
                 </td>
                 <td className="whitespace-nowrap px-px py-0 text-center align-top leading-tight text-slate-600">
-                  {player.nhlPos.join("/")}
+                  {displayPositions(player).join("/")}
                 </td>
                 {statColumns.map(([key]) => (
                   <td

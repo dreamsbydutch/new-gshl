@@ -1,6 +1,10 @@
 import { buildSigningValues } from "../src/lib/utils/features/signing-value";
-import {playerCandidates, playerRaces, finalistCount} from "../src/lib/utils/domain/award-rankings";
-import type {AwardTotal, AwardPlayer} from "../src/lib/types/awards-ui";
+import {
+  playerCandidates,
+  playerRaces,
+  finalistCount,
+} from "../src/lib/utils/domain/award-rankings";
+import type { AwardTotal, AwardPlayer } from "../src/lib/types/awards-ui";
 import {
   matchupRatings,
   hasFinalScores,
@@ -2087,6 +2091,7 @@ export const awardPlayers = query({
                     id: p._id,
                     fullName: p.fullName,
                     nhlPos: p.nhlPos ?? [],
+                    defenseSides: p.defenseSides,
                     gshlTeamId: p.gshlTeamId,
                   } as AwardPlayer)
                 : null,
@@ -2331,6 +2336,7 @@ const UFA_PLAYER_FIELDS = [
   "id",
   "fullName",
   "nhlPos",
+  "defenseSides",
   "posGroup",
   "nhlTeam",
   "isActive",

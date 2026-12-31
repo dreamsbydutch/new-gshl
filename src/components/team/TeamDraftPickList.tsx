@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 /**
  * @fileoverview Team Draft Pick List Component
  *
@@ -58,7 +59,7 @@ const DraftPickItem = ({ processedPick, teams }: DraftPickItemProps) => {
             name={selectedPlayer.fullName}
           />
         )}
-        , {selectedPlayer?.nhlPos?.toString() ?? ""} (
+        , {displayPositions(selectedPlayer ?? {}).join(",")} (
         {formatDraftPickDescription(draftPick)})
       </div>
     </div>

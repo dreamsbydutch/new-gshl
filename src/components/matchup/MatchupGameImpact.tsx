@@ -1,3 +1,4 @@
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import React from "react";
 import { MatchupRankBadge } from "./MatchupRankBadge";
 import Image from "next/image";
@@ -110,7 +111,7 @@ export function MatchupGameImpact({
                   {formatMatchupPlayerName(player)}
                 </span>
                 <span className="text-[10px] text-slate-500">
-                  {player.nhlPos?.join("/")}
+                  {displayPositions(player).join("/")}
                 </span>
               </div>
             ))}

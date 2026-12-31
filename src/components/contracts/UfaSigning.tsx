@@ -136,7 +136,7 @@ function PlayerRows({
             <td
               className={`whitespace-nowrap text-[9px] sm:px-2 sm:py-3 sm:text-sm ${mobileCellPadding}`}
             >
-              {player.positions.join("/") || player.positionGroup}
+              {player.displayPositions.join("/") || player.positionGroup}
             </td>
             <td
               className={`whitespace-nowrap bg-muted/25 text-[9px] font-bold tabular-nums text-foreground sm:px-2 sm:py-3 sm:text-sm ${mobileCellPadding}`}
@@ -394,7 +394,7 @@ function ActiveOffers({
                       </div>
                     </th>
                     <td className="whitespace-nowrap px-1 py-1 sm:px-3 sm:py-3">
-                      {group.player?.positions.join("/") ?? "—"}
+                      {group.player?.displayPositions.join("/") ?? "—"}
                     </td>
                     <td className="whitespace-nowrap bg-muted/25 px-1 py-1 font-bold tabular-nums text-foreground sm:px-3 sm:py-3">
                       {formatMoney(offer.salary)}
@@ -479,7 +479,7 @@ function HomeActiveOffers({ groups }: { groups: UfaOfferGroupView[] }) {
                 </div>
                 <p className="mt-0.5 truncate pl-[22px] text-xs text-muted-foreground">
                   {group.player?.positions.length
-                    ? group.player.positions.join("/")
+                    ? group.player.displayPositions.join("/")
                     : "Position unavailable"}
                 </p>
               </div>
@@ -542,7 +542,7 @@ function HomeFreeAgents({ players }: { players: UfaFreeAgentView[] }) {
               />
             </p>
             <p className="text-xs text-muted-foreground">
-              {player.positions.join("/") || "—"}
+              {player.displayPositions.join("/") || "—"}
             </p>
           </div>
           <p className="font-mono text-sm font-semibold tabular-nums">

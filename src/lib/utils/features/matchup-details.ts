@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import { findSeasonCategoryKey } from "../domain/season-category";
 import { leagueDay } from "../core/league-day";
 import type {
@@ -718,7 +719,7 @@ export function formatMatchupPlayerName(player: PlayerStatRow): string {
  */
 export function formatMatchupPlayerPositions(player: PlayerStatRow): string {
   if (Array.isArray(player.nhlPos) && player.nhlPos.length > 0) {
-    return player.nhlPos.join("/");
+    return displayPositions(player).join("/");
   }
   return String(player.posGroup ?? "-");
 }
@@ -795,7 +796,7 @@ export function renderPlayerStatCell(
 
   if (key === "pos") {
     return formatPlayerPositionList(
-      player.nhlPos,
+      displayPositions(player),
       String(player.posGroup ?? player.dailyPos ?? "-"),
     );
   }

@@ -61,7 +61,7 @@ export interface PlayerAwardSection {
 
 export type AwardPlayer = Pick<
   Player,
-  "id" | "fullName" | "nhlPos" | "gshlTeamId"
+  "id" | "fullName" | "nhlPos" | "defenseSides" | "gshlTeamId"
 >;
 export type AwardTotal = Pick<
   PlayerTotalStatLine,

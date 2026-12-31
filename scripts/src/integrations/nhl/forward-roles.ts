@@ -8,6 +8,11 @@ import {
   type RoleGame,
 } from "../../domains/maintenance/forward-roles";
 import {
+  assessDefense,
+  defenseGames,
+  type DefenseGame,
+} from "../../domains/maintenance/defense-sides";
+import {
   fetchSeasonGames,
   HockeyDataCache,
   type OfficialGame,
@@ -45,7 +50,8 @@ export async function collectScheduledForwardRoles(
   offline = false,
 ) {
   // Before opening night there is no evidence to replace existing positions.
-  if (!games.length) return { season, games: 0, previews: 0, players: [] };
+  if (!games.length)
+    return { season, games: 0, previews: 0, players: [], defense: [] };
   const directory = join(root, "position-previews");
   const previews = offline
     ? new Map<number, string>()
@@ -54,6 +60,7 @@ export async function collectScheduledForwardRoles(
         games.map((g) => g.id),
       );
   const players = new Map<string, { name: string; history: RoleGame[] }>();
+  const defense = new Map<string, { name: string; history: DefenseGame[] }>();
   for (const g of games) {
     if (offline) {
       try {
@@ -82,6 +89,14 @@ export async function collectScheduledForwardRoles(
       player.history.push(game);
       players.set(nhlApiId, player);
     }
+    for (const { nhlApiId, name, game } of defenseGames(
+      feed,
+      previews.get(g.id) ?? "",
+    )) {
+      const player = defense.get(nhlApiId) ?? { name, history: [] };
+      player.history.push(game);
+      defense.set(nhlApiId, player);
+    }
   }
   return {
     season,
@@ -91,6 +106,11 @@ export async function collectScheduledForwardRoles(
       nhlApiId,
       name,
       ...assessRoles(history),
+    })),
+    defense: [...defense].map(([nhlApiId, { name, history }]) => ({
+      nhlApiId,
+      name,
+      ...assessDefense(history),
     })),
   };
 }

@@ -101,6 +101,7 @@ type PlayerSource = {
   lastName: string;
   fullName: string;
   nhlPos?: string[] | null;
+  defenseSides?: string[] | null;
   posGroup: string;
   nhlTeam?: string[] | null;
 };
@@ -190,6 +191,7 @@ function playerStats(stats: PlayerWeekSource, player: PlayerSource | null) {
     lastName: player?.lastName ?? "",
     fullName: player?.fullName ?? "",
     nhlPos: player?.nhlPos?.length ? player.nhlPos : (stats.nhlPos ?? []),
+    defenseSides: player?.defenseSides,
     posGroup: player?.posGroup ?? stats.posGroup,
     currentNhlTeam: player?.nhlTeam ?? [],
     nhlTeam:

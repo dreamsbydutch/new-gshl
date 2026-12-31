@@ -28,6 +28,7 @@ export interface MockDraftDisplayPlayer {
   fullName: string;
   nhlTeam?: string | string[] | null;
   nhlPos?: string | string[] | null;
+  defenseSides?: string[] | null;
   age?: number | string | null;
   seasonRating?: number | string | null;
   seasonRk?: number | string | null;

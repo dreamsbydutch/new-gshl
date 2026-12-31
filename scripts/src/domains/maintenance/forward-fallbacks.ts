@@ -1,3 +1,4 @@
+import type { DefenseRow } from "./defense-sides";
 import { assessRoles, type RoleEvidence } from "./forward-roles";
 
 export type ForwardRole = RoleEvidence["positions"][number];
@@ -7,6 +8,7 @@ export type RoleReport = {
   games: number;
   previews: number;
   players: ForwardRow[];
+  defense?: DefenseRow[];
 };
 export type RoleSelection = ForwardRow & {
   source:

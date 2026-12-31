@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import type { StarPlayer, UfaOfferGroupView, UfaOfferView } from "@gshl-types";
 import { formatMoney } from "../core/format";
 import {
@@ -25,6 +26,7 @@ interface TradeBlockWhatsAppListing {
   fullName: string;
   posGroup: string;
   nhlPos: readonly string[];
+  defenseSides?: readonly string[] | null;
   nhlTeam: readonly string[];
   capHit: number | null;
   expiryDate: string | null;
@@ -172,7 +174,7 @@ export function buildTradeBlockWhatsAppShareMessage(
     lines: listings.map((listing) =>
       [
         `*${listing.fullName} — ${listing.team.name}*`,
-        `${listing.nhlPos.join("/") || listing.posGroup} · ${listing.nhlTeam.join("/") || "FA"}`,
+        `${displayPositions(listing).join("/") || listing.posGroup} · ${listing.nhlTeam.join("/") || "FA"}`,
         `Cap hit: ${formatMoney(listing.capHit)} · Through ${listing.expiryDate?.slice(0, 4) ?? "TBD"}`,
         `GM note: ${listing.note ?? "Open to offers."}`,
       ].join("\n"),

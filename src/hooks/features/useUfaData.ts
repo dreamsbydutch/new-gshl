@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { useMemo, useEffect, useState } from "react";
 import { useSeasonNhlStats } from "../main/usePlayerStats";
 import { groupByKey, keyBy } from "@gshl-utils/core/array";
@@ -105,6 +106,7 @@ export function useUfaOverview(
           positions: Array.isArray(player.nhlPos)
             ? player.nhlPos.map(String)
             : [],
+          displayPositions: displayPositions(player),
           positionGroup: String(player.posGroup),
           salary,
           nextContractExpiryStatus,

@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { Search, SlidersHorizontal } from "lucide-react";
@@ -242,7 +243,7 @@ export function DraftClasses() {
                               />
                             </span>
                             <span className="block text-[10px] text-slate-500 sm:text-xs">
-                              {row.player.nhlPos?.join("/") ||
+                              {displayPositions(row.player).join("/") ||
                                 row.player.posGroup}
                               {" / "}Rk {row.player.overallRk ?? "—"}
                             </span>

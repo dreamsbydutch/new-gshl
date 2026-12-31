@@ -214,6 +214,7 @@ export function todayPlayerRows(
         firstName: p.firstName,
         lastName: p.lastName,
         nhlPos: p.nhlPos,
+        defenseSides: p.defenseSides,
         posGroup: p.posGroup,
         nhlTeam: p.nhlTeam,
         currentNhlTeam: p.currentNhlTeam,

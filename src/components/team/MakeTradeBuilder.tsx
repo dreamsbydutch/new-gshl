@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { marketPolicy } from "@gshl-lib/config/market";
 import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
@@ -207,7 +208,7 @@ function TeamTradeColumn({
   ).length;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+    <div className="shadow-xs overflow-hidden rounded-xl border border-slate-200 bg-white">
       {/* Column Header */}
       <div className="space-y-2 border-b border-slate-200 bg-slate-50/80 px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
@@ -450,9 +451,7 @@ function PlayerPickRow({
           {selected && <Check size={11} strokeWidth={3} />}
         </span>
 
-        {nhlTeam && (
-          <NHLLogo team={nhlTeam} size={18} className="shrink-0" />
-        )}
+        {nhlTeam && <NHLLogo team={nhlTeam} size={18} className="shrink-0" />}
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
@@ -462,11 +461,11 @@ function PlayerPickRow({
             {player.listingId && <TradeBlockIcon />}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-            <span>{player.nhlPos.join("/") || player.posGroup}</span>
+            <span>{displayPositions(player).join("/") || player.posGroup}</span>
             {player.isUnderContract && (
               <span
                 className={cn(
-                  "inline-flex items-center gap-1 rounded border px-1.5 py-0.25 text-[10px] font-semibold tabular-nums",
+                  "py-0.25 inline-flex items-center gap-1 rounded border px-1.5 text-[10px] font-semibold tabular-nums",
                   outlook
                     ? `${outlook.shade} ${outlook.border} ${outlook.text}`
                     : "border-emerald-200 bg-emerald-50 text-emerald-800",
@@ -550,7 +549,7 @@ function DraftPickRow({
               {pick.fullName}
             </span>
             {pick.listingId && (
-              <span className="shrink-0 rounded bg-amber-100 px-1.5 py-0.25 text-[10px] font-semibold text-amber-800">
+              <span className="py-0.25 shrink-0 rounded bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800">
                 Block
               </span>
             )}
@@ -595,7 +594,9 @@ function TradePackagePanel({
     .map((p) => p.overallRating)
     .filter((v): v is number => v != null && Number.isFinite(v));
   const seasonValues = selectedPlayers
-    .map((p) => ratingLookup?.(p.playerId, p.nhlApiId, p.fullName)?.value ?? null)
+    .map(
+      (p) => ratingLookup?.(p.playerId, p.nhlApiId, p.fullName)?.value ?? null,
+    )
     .filter((v): v is number => v != null && Number.isFinite(v));
   const avgTalent = talentValues.length
     ? talentValues.reduce((sum, v) => sum + v, 0) / talentValues.length
@@ -692,12 +693,13 @@ function TradePackagePanel({
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
                           <span className="font-medium">
-                            {asset.nhlPos.join("/") || asset.posGroup}
+                            {displayPositions(asset).join("/") ||
+                              asset.posGroup}
                           </span>
                           {asset.isUnderContract && (
                             <span
                               className={cn(
-                                "inline-flex items-center gap-1 rounded border px-1.5 py-0.25 text-[10px] font-semibold tabular-nums",
+                                "py-0.25 inline-flex items-center gap-1 rounded border px-1.5 text-[10px] font-semibold tabular-nums",
                                 outlook
                                   ? `${outlook.shade} ${outlook.border} ${outlook.text}`
                                   : "border-emerald-200 bg-emerald-50 text-emerald-800",
@@ -839,10 +841,12 @@ export function MakeTradeBuilder({
   const { toast } = useToast();
   const propose = useProposeTrade();
   const handoff = useTradeDraftHandoff();
-  const [seededTarget, setSeededTarget] = useState<TradeAsset | undefined>(() => {
-    const initial = getTradeDraftHandoff();
-    return initial?.kind === "target" ? initial.asset : undefined;
-  });
+  const [seededTarget, setSeededTarget] = useState<TradeAsset | undefined>(
+    () => {
+      const initial = getTradeDraftHandoff();
+      return initial?.kind === "target" ? initial.asset : undefined;
+    },
+  );
   const [submitError, setSubmitError] = useState("");
   const { market, ratingLookup, candidates, partners, viewer, viewerTeam } =
     useTradeBlockBoard(currentTeam.seasonId, true, false);
@@ -1052,7 +1056,7 @@ export function MakeTradeBuilder({
   return (
     <section aria-label="Trade builder" className="space-y-4">
       {/* Deal Summary & Cap Implications */}
-      <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
+      <div className="shadow-xs rounded-xl border border-slate-200 bg-white p-3.5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <ArrowLeftRight
@@ -1227,7 +1231,9 @@ export function MakeTradeBuilder({
 
         <TeamTradeColumn
           title={vm.partnerTeamName}
-          logoUrl={partnerQuery.data?.team.logoUrl ?? activePartner?.team.logoUrl}
+          logoUrl={
+            partnerQuery.data?.team.logoUrl ?? activePartner?.team.logoUrl
+          }
           assets={vm.partnerAssets}
           selectedIds={vm.partnerSelectedIds}
           onToggle={(id) => vm.toggleAsset("partner", id)}

@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import { getAwardLabel } from "@gshl-lib/config/awards";
 import type {
   AllTimeRosterEntry,
@@ -363,8 +364,9 @@ export function getPlayerPositions(
   player: Player | undefined,
   fallbackPositions: string[],
 ): string {
-  const positions =
-    player?.nhlPos?.length ? player.nhlPos : fallbackPositions;
+  const positions = player?.nhlPos?.length
+    ? displayPositions(player)
+    : fallbackPositions;
   return formatPlayerPositionList(
     Array.isArray(positions) ? positions : String(positions ?? ""),
   );

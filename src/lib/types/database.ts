@@ -196,6 +196,8 @@ export interface Player {
   lastName: string;
   fullName: string;
   nhlPos: RosterPosition[];
+  /** Display only: LD and RD, main side first. Roster slots use D. */
+  defenseSides?: string[] | null;
   posGroup: PositionGroup;
   nhlTeam: string;
   isActive: boolean;
@@ -269,7 +271,12 @@ export type DraftContract = Pick<
   | "startDate"
   | "capHitEndDate"
 > &
-  Partial<Pick<Contract, "signingDate" | "tradeSigningDate" | "capHit" | "contractSalary">>;
+  Partial<
+    Pick<
+      Contract,
+      "signingDate" | "tradeSigningDate" | "capHit" | "contractSalary"
+    >
+  >;
 
 export interface Awards {
   id: string;

@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { CircleDollarSign } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
@@ -67,7 +68,7 @@ export function RosterPlayerCard({
         <PlayerTradeBlockBadge playerId={player.id} />
         <PlayerInjuryBadge name={player.fullName} teams={player.nhlTeam} />
       </div>
-      <div className="text-2xs">{player.nhlPos?.toString() ?? ""}</div>
+      <div className="text-2xs">{displayPositions(player).join(",")}</div>
       <div>
         <NHLLogo team={playerNhlTeam} size={16} />
       </div>

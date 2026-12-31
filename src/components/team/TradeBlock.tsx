@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import {
@@ -426,7 +427,8 @@ export function TradeListingRows({
                             className="mx-0"
                           />
                           <span className="font-medium">
-                            {player.nhlPos.join("/") || player.posGroup}
+                            {displayPositions(player).join("/") ||
+                              player.posGroup}
                           </span>
                         </>
                       ) : (

@@ -783,6 +783,8 @@ export default defineSchema({
       lastName: stringValue,
       fullName: stringValue,
       nhlPos: optionalNullableStringArray,
+      // Display only: LD and RD, main side first. Roster slots use D.
+      defenseSides: optionalNullableStringArray,
       posGroup: stringValue,
       nhlTeam: optionalNullableStringArray,
       isActive: boolValue,

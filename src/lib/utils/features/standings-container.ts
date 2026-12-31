@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import { leagueDay } from "../core/league-day";
 /**
  * Standings Container Utility Functions
@@ -848,7 +849,7 @@ function buildStandingsTopPlayers(
         id: total.playerId,
         name: player?.fullName ?? "Unknown player",
         position: player?.nhlPos?.length
-          ? player.nhlPos.join("/")
+          ? displayPositions(player).join("/")
           : total.nhlPos.join("/") || String(total.posGroup),
         ratingLabel: Number.isFinite(Number(total.Rating))
           ? `${Number(total.Rating).toFixed(1)} RTG`

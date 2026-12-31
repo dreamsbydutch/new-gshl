@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { useState } from "react";
 import Link from "next/link";
 import { setTradeCounterHandoff } from "@gshl-hooks/features/useTradeDraftHandoff";
@@ -128,7 +129,7 @@ export function TradeProposalAssetList({
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-slate-600">
                       <span className="font-medium">
-                        {asset.nhlPos.join("/") || asset.posGroup}
+                        {displayPositions(asset).join("/") || asset.posGroup}
                       </span>
                       {asset.isUnderContract && (
                         <span

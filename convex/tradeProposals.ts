@@ -130,6 +130,7 @@ type EnrichedProposalAsset =
       fullName: string;
       posGroup: string;
       nhlPos: string[];
+      defenseSides?: string[] | null;
       nhlTeam: string[];
       overallRating: number | null;
       overallRank: number | null;
@@ -191,6 +192,7 @@ function buildEnrichedSideAssets({
       fullName: player?.fullName ?? summaryLabels[index] ?? "Player",
       posGroup: player?.posGroup ?? "F",
       nhlPos: player?.nhlPos ?? [],
+      defenseSides: player?.defenseSides,
       nhlTeam: player?.nhlTeam ?? [],
       overallRating: toNullableNumber(player?.overallRating),
       overallRank: toNullableNumber(player?.overallRk),

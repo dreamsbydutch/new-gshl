@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import { useState } from "react";
@@ -137,7 +138,7 @@ function DraftFlowPick({
   onUndo?: () => void;
 }) {
   const playerPosition = pick.player?.nhlPos.length
-    ? pick.player.nhlPos.join("/")
+    ? displayPositions(pick.player).join("/")
     : undefined;
 
   return (
@@ -372,7 +373,7 @@ function DraftStatusHero({
                     name={mockProjection.fullName}
                   />
                   {mockProjection.nhlPos.length
-                    ? ` · ${mockProjection.nhlPos.join("/")}`
+                    ? ` · ${displayPositions(mockProjection).join("/")}`
                     : ""}
                 </span>
               </p>

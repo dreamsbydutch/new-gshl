@@ -59,6 +59,7 @@ export interface MatchupPlayerWeekRow {
   lastName: string;
   fullName: string;
   nhlPos: string[];
+  defenseSides?: string[] | null;
   posGroup: string;
   nhlTeam: string[];
   currentNhlTeam?: string[];

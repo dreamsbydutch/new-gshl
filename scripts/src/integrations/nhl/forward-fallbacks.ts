@@ -9,12 +9,23 @@ import {
   type RoleReport,
   type RoleSelection,
 } from "../../domains/maintenance/forward-fallbacks";
+import type { DefenseProfile } from "../../domains/maintenance/defense-sides";
 import { normalizeEligiblePositions } from "../../domains/maintenance/player-position";
 import { HockeyDataCache } from "./game-value-source";
 import { minorRosterLookup, type Landing } from "./minor-rosters";
 
 const historyFile = (root: string, season: number) =>
   join(root, "history", season + ".json");
+
+const profileUrl = (id: string) =>
+  "https://api-web.nhle.com/v1/player/" + id + "/landing";
+// Profiles and minor rosters refresh weekly.
+const weekly = (root: string, asOf = new Date()) =>
+  join(root, "fallback", String(Math.floor(asOf.getTime() / 604800000)));
+const profileCache = (
+  root: string,
+  options: { offline?: boolean; asOf?: Date },
+) => new HockeyDataCache(weekly(root, options.asOf), options.offline);
 
 // Only raw NHL evidence belongs in history. Never promote provisional roles.
 export async function storeRoleHistory(root: string, report: RoleReport) {
@@ -36,6 +47,49 @@ export async function storeRoleHistory(root: string, report: RoleReport) {
 export function requireRoleHistory(review: { historySeasons: number[] }) {
   if (review.historySeasons.length !== 2)
     throw Error("Missing prior NHL role history");
+}
+
+/** Prior seasons, newest first. Missing files or files without pairs fail. */
+export async function loadDefenseHistory(root: string, season: number) {
+  return Promise.all(
+    [season - 10001, season - 20002].map(async (year) => {
+      const report: RoleReport = JSON.parse(
+        await readFile(historyFile(root, year), "utf8"),
+      );
+      if (report.season !== year || !report.defense?.length)
+        throw Error("Missing defense history " + year);
+      return report.defense;
+    }),
+  );
+}
+
+/** Reads the shooting hand from NHL profiles for defensemen missing one. */
+export async function fillShootingHands<T extends DefenseProfile>(
+  players: readonly T[],
+  root: string,
+  options: { offline?: boolean; asOf?: Date } = {},
+): Promise<T[]> {
+  const cache = profileCache(root, options);
+  const filled: T[] = [];
+  for (const player of players) {
+    const id = player.nhlApiId?.trim() ?? "";
+    let handedness = player.handedness;
+    if (
+      !handedness &&
+      player.isActive &&
+      player.posGroup === "D" &&
+      /^\d{7}$/.test(id)
+    ) {
+      try {
+        const profile = await cache.json<Landing>(profileUrl(id));
+        if (String(profile.playerId) === id) handedness = profile.shootsCatches;
+      } catch {
+        // An unavailable profile leaves the side unresolved.
+      }
+    }
+    filled.push({ ...player, handedness });
+  }
+  return filled;
 }
 
 async function loadHistory(root: string, season: number) {
@@ -75,13 +129,8 @@ export async function resolveForwardFallbacks(
     const id = p.nhlApiId?.trim();
     if (id) ids.set(id, (ids.get(id) ?? 0) + 1);
   }
-  const day = options.asOf ?? new Date();
-  const directory = join(
-    root,
-    "fallback",
-    String(Math.floor(day.getTime() / 604800000)),
-  );
-  const cache = new HockeyDataCache(directory, options.offline);
+  const directory = weekly(root, options.asOf);
+  const cache = profileCache(root, options);
   const roster = minorRosterLookup(directory, !!options.offline);
   const resolved = new Map<string, RoleSelection>();
   let missingProfiles = 0,
@@ -107,9 +156,7 @@ export async function resolveForwardFallbacks(
     ) {
       let profile: Landing | undefined;
       try {
-        const value = await cache.json<Landing>(
-          "https://api-web.nhle.com/v1/player/" + id + "/landing",
-        );
+        const value = await cache.json<Landing>(profileUrl(id));
         if (String(value.playerId) !== id) throw Error("Unmatched profile");
         profile = value;
       } catch {

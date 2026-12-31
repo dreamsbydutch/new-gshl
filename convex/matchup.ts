@@ -126,6 +126,7 @@ export const details = query({
         firstName: player.firstName,
         lastName: player.lastName,
         nhlPos: player.nhlPos ?? [],
+        defenseSides: player.defenseSides,
         posGroup: player.posGroup,
         nhlTeam: player.nhlTeam ?? [],
         currentNhlTeam: player.nhlTeam ?? [],

@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import { leagueDay } from "../core/league-day";
 import {
   AWARD_CATALOG_BY_KEY,
@@ -295,7 +296,9 @@ export function buildAllStarTeamCards(
           playerId,
           playerName: player?.fullName ?? `Player ${playerId}`,
           positions: formatPlayerPositionList(
-            player?.nhlPos?.length ? player.nhlPos : playerTotal?.nhlPos,
+            player?.nhlPos?.length
+              ? displayPositions(player)
+              : playerTotal?.nhlPos,
           ),
           teamName: joinedTeamNames || null,
           teamLogoUrl: primaryTeam?.logoUrl ?? null,
@@ -379,7 +382,7 @@ export function buildPlayerAwardSections(
           playerId,
           playerName: player?.fullName ?? `Player ${playerId}`,
           positions: formatPlayerPositionList(
-            player?.nhlPos?.length ? player.nhlPos : total?.nhlPos,
+            player?.nhlPos?.length ? displayPositions(player) : total?.nhlPos,
           ),
           teamName: team?.name ?? null,
           teamLogoUrl: team?.logoUrl ?? null,

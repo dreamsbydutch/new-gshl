@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import type { DraftTeamSelection } from "@gshl-lib/types/draft-selection";
 import type {
   GSHLTeam,
@@ -137,7 +138,7 @@ function getDraftPlayerSortValue(
   if (key === "nhlTeam") return player.nhlTeam;
   if (key === "fullName") return player.fullName;
   if (key === "nhlPosition") {
-    return player.nhlPos.length > 0 ? player.nhlPos.join("/") : player.posGroup;
+    return displayPositions(player).join("/") || player.posGroup;
   }
   if (key === "draftRk") return null;
   if (

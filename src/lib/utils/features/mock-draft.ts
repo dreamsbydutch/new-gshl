@@ -35,6 +35,7 @@ function compactMockDraftPlayer(
     fullName: player.fullName,
     ...(player.nhlTeam !== undefined ? { nhlTeam: player.nhlTeam } : {}),
     ...(player.nhlPos !== undefined ? { nhlPos: player.nhlPos } : {}),
+    ...(player.defenseSides ? { defenseSides: player.defenseSides } : {}),
     ...(player.age !== undefined ? { age: player.age } : {}),
     ...(player.seasonRating !== undefined
       ? { seasonRating: player.seasonRating }

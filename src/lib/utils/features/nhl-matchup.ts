@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import type { GSHLTeam, Player, PlayerDayStatLine } from "@gshl-types";
 import type {
   NHLBoxscorePlayer,
@@ -160,6 +161,7 @@ export function buildNHLMatchupPlayers({
     | "firstName"
     | "lastName"
     | "nhlPos"
+    | "defenseSides"
     | "posGroup"
     | "nhlTeam"
     | "gshlTeamId"
@@ -255,9 +257,13 @@ export function buildNHLMatchupPlayers({
               : null,
           fullName: player.fullName || `${player.firstName} ${player.lastName}`,
           position:
-            recorded?.stats.position ??
-            player.nhlPos?.join("/") ??
-            player.posGroup,
+            (recorded
+              ? displayPositions({
+                  nhlPos: recorded.stats.position,
+                  defenseSides: player.defenseSides,
+                })
+              : displayPositions(player)
+            ).join("/") || player.posGroup,
           goalie: recorded
             ? recorded.stats.position === "G"
             : player.posGroup === "G",

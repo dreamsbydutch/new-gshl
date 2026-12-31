@@ -9,6 +9,7 @@ export interface OwnerCommandCenterRosterPlayer {
   id: string;
   fullName: string;
   nhlPos: string[];
+  defenseSides?: string[] | null;
   posGroup: string;
   nhlTeam: string | string[];
   lineupPos?: string | null;

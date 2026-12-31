@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 /**
  * TeamContractTable Component
  *
@@ -288,7 +289,7 @@ const PlayerContractRow = ({
       <td
         className={`w-12 whitespace-nowrap border-b border-t border-gray-300 text-center text-xs ${onRemovePlayer || onRestoreContract ? "" : "lg:sticky lg:left-[8rem] lg:z-20"} ${stickyCellPadding} ${isGhost ? "bg-gray-100" : "bg-gray-50"}`}
       >
-        {player.nhlPos?.toString() ?? ""}
+        {displayPositions(player).join(",")}
       </td>
       <td
         className={`w-8 whitespace-nowrap border-b border-t border-gray-300 text-center text-xs ${onRemovePlayer || onRestoreContract ? "" : "lg:sticky lg:left-[11rem] lg:z-20"} ${stickyCellPadding} ${isGhost ? "bg-gray-100" : "bg-gray-50"}`}

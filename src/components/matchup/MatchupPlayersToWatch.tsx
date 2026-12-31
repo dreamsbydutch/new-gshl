@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { MatchupRankBadge } from "./MatchupRankBadge";
 import Image from "next/image";
@@ -46,7 +47,7 @@ function TeamPlayers({ teamId }: { teamId: string }) {
                   />
                 </div>
                 <div className="truncate text-slate-600">
-                  {player.nhlPos.join(" / ")}
+                  {displayPositions(player).join(" / ")}
                   {player.lineupPos === "IR" || player.lineupPos === "IRplus"
                     ? " · Injured reserve"
                     : ""}

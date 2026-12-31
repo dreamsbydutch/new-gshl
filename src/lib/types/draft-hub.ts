@@ -43,6 +43,7 @@ export interface DraftHubPlayerSummary {
   id: string;
   fullName: string;
   nhlPos: string[];
+  defenseSides?: string[] | null;
   nhlTeam: string[];
 }
 
@@ -72,6 +73,7 @@ export interface DraftHubMockProjection {
   playerId: string;
   fullName: string;
   nhlPos: string[];
+  defenseSides?: string[] | null;
 }
 
 export interface DraftHubSeasonSummary {

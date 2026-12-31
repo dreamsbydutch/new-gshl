@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import { meanNullable, toNullableNumber } from "../core/data";
 import type {
   DraftContract,
@@ -129,7 +130,7 @@ export function filterDraftClassRows(options: {
       row.player.fullName,
       row.player.nhlTeam,
       row.player.posGroup,
-      ...(row.player.nhlPos ?? []),
+      ...displayPositions(row.player),
     ]
       .join(" ")
       .toLocaleLowerCase()

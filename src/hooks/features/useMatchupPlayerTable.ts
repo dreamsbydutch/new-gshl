@@ -96,6 +96,7 @@ export function useMatchupPlayerTable(input: {
           id: former.id,
           fullName: former.fullName,
           nhlPos: former.nhlPos,
+          defenseSides: former.defenseSides,
           posGroup: former.posGroup,
           nhlTeam: former.nhlTeam,
           currentNhlTeam: former.currentNhlTeam,

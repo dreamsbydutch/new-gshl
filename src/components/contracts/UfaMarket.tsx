@@ -298,7 +298,8 @@ export function UfaMarket({
                           className="mx-0"
                         />
                         {player.nhlTeam}{" "}
-                        {player.positions.join("/") || player.positionGroup}
+                        {player.displayPositions.join("/") ||
+                          player.positionGroup}
                       </div>
                     </th>
                     <td className={cn(t.tdBorder, "font-semibold")}>

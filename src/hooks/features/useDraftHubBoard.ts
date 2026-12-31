@@ -226,6 +226,7 @@ export function useDraftHubBoard(showValues = true): DraftHubBoardViewModel {
               nhlPos: Array.isArray(projectedPlayer.nhlPos)
                 ? projectedPlayer.nhlPos
                 : [projectedPlayer.nhlPos],
+              defenseSides: projectedPlayer.defenseSides,
             },
           ],
         ];

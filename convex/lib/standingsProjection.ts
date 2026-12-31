@@ -1,3 +1,4 @@
+import { displayPositions } from "../../src/lib/utils/domain/player-positions";
 import {
   calculateMatchupStreak,
   resolveTeamMatchupOutcome,
@@ -90,6 +91,7 @@ type StandingsPlayerSource = {
   _id: string;
   fullName: string;
   nhlPos?: string[] | null;
+  defenseSides?: string[] | null;
 };
 
 type StandingsOwnerSource = {
@@ -423,7 +425,7 @@ function projectTopPlayers(
       id: String(total.playerId),
       name: player?.fullName ?? "Unknown player",
       position: player?.nhlPos?.length
-        ? player.nhlPos.join("/")
+        ? displayPositions(player).join("/")
         : total.nhlPos?.length
           ? total.nhlPos.join("/")
           : String(total.posGroup ?? ""),

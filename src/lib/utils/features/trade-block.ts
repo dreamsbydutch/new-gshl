@@ -1,3 +1,4 @@
+import { displayPositions } from "../domain/player-positions";
 import type {
   MarketPositionSlot,
   TradeAsset,
@@ -89,7 +90,9 @@ export function filterTradeAssets<T extends TradeAsset>(
       row.team.name,
       row.team.abbr,
       row.note,
-      ...(isTradePlayer(row) ? [...row.nhlPos, ...row.nhlTeam] : [row.draft]),
+      ...(isTradePlayer(row)
+        ? [...displayPositions(row), ...row.nhlTeam]
+        : [row.draft]),
     ];
     return fields.filter(Boolean).join(" ").toLowerCase().includes(query);
   });
@@ -346,14 +349,18 @@ export function summarizeTradeScope(
         picks += 1;
       } else {
         players += 1;
-        if (asset.overallRating != null && Number.isFinite(asset.overallRating)) {
+        if (
+          asset.overallRating != null &&
+          Number.isFinite(asset.overallRating)
+        ) {
           ratingSum += asset.overallRating;
           ratingCount += 1;
         }
       }
     }
     const parts: string[] = [];
-    if (players) parts.push(`${players} ${players === 1 ? "player" : "players"}`);
+    if (players)
+      parts.push(`${players} ${players === 1 ? "player" : "players"}`);
     if (picks) parts.push(`${picks} ${picks === 1 ? "pick" : "picks"}`);
     return {
       label: parts.join(" + ") || "0 assets",

@@ -75,6 +75,7 @@ void test("builds one detailed summary for pending contract offers", () => {
           nhlTeam: "TOR",
           nhlTeamLogoUrl: null,
           positions: ["C"],
+          displayPositions: ["C"],
           positionGroup: "F",
           salary: 7_500_000,
           nextContractExpiryStatus: "UFA",

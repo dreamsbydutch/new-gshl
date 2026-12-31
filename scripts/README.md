@@ -649,6 +649,14 @@ root's `history` folder. Build one with `--season 20252026 --save-history
 <roleRoot>`. Pass `--profiles <snapshot.json>` to compare the full hierarchy with
 a saved player list without writing.
 
+The same run sets `defenseSides` on active defensemen: `LD`, `RD`, or both with
+the main side first. This is display only. `nhlPos` stays `D`, and roster slots
+and eligibility never read sides. NHL previews list pairs left to right, so the
+current season and then the previous two decide, using the same sample limits.
+The shooting side leads a split closer than 55/45. Otherwise use a clear thin
+sample, then the shooting hand from Players or the NHL profile. History files must include defense rows; rebuild
+older ones with `--save-history`.
+
 The same run reconciles each player's current `ownerId`. PlayerDay and draft
 records retain their historical team IDs, but those teams are resolved through
 their franchise to the owner before a Player row is changed. During the season

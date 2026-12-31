@@ -8,6 +8,9 @@ export function projectMarketPlayer(player: Doc<"players">) {
     fullName: player.fullName,
     posGroup: player.posGroup,
     nhlPos: player.nhlPos ?? [],
+    ...(player.defenseSides?.length
+      ? { defenseSides: player.defenseSides }
+      : {}),
     nhlTeam: player.nhlTeam ?? [],
     overallRating: toNullableNumber(player.overallRating),
     overallRank: toNullableNumber(player.overallRk),

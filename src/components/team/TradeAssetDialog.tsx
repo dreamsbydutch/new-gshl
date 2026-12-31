@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@gshl-ui";
@@ -262,7 +263,7 @@ export function TradeAssetDialog({
                         {row.fullName}
                         {"playerId" in row && (
                           <span className="block text-xs font-normal text-slate-500">
-                            {row.nhlPos.join("/") || row.posGroup}
+                            {displayPositions(row).join("/") || row.posGroup}
                             {!team && " · " + (row.nhlTeam.join("/") || "FA")}
                             {row.isUnderContract && (
                               <span className={outlook?.text}>

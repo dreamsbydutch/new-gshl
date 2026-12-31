@@ -1,4 +1,5 @@
 "use client";
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -227,7 +228,7 @@ export function DraftPickRail({
                   )}
                   {recent && pick.player && !compact && (
                     <p className="mt-1 text-[0.65em] text-slate-600">
-                      {pick.player.nhlPos.join(" / ")}
+                      {displayPositions(pick.player).join(" / ")}
                     </p>
                   )}
                 </div>

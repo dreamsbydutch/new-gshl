@@ -1,3 +1,4 @@
+import { displayPositions } from "../src/lib/utils/domain/player-positions";
 import { readPerformanceColumns } from "./lib/performanceSnapshots";
 import { ConvexError, v } from "convex/values";
 import { query } from "./_generated/server";
@@ -168,6 +169,11 @@ export const browse = query({
       finishStatsPage(named, args.stat, skip).map(
         async ({ row, ...line }): Promise<StatsRow> => ({
           ...line,
+          // Filters above match D, so only the visible label carries sides.
+          positions: displayPositions({
+            nhlPos: line.positions,
+            defenseSides: (await playerOf(row.playerId))?.defenseSides,
+          }),
           playerId: row.playerId,
           nhlTeams: row.nhlTeam ?? [],
           teams: (

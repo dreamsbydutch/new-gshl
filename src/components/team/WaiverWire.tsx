@@ -1,5 +1,6 @@
 "use client";
 
+import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { marketPolicy } from "@gshl-lib/config/market";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Plus, Search } from "lucide-react";
@@ -19,11 +20,7 @@ import type {
   WaiverStat,
 } from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
-import {
-  cn,
-  formatNumber,
-  getPlayerNhlAbbreviation,
-} from "@gshl-utils";
+import { cn, formatNumber, getPlayerNhlAbbreviation } from "@gshl-utils";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
 import {
@@ -206,7 +203,11 @@ function SortHeader({
   column,
   label,
   className,
-}: WaiverSortProps & { column: WaiverSortKey; label: string; className?: string }) {
+}: WaiverSortProps & {
+  column: WaiverSortKey;
+  label: string;
+  className?: string;
+}) {
   const active = sort.key === column;
   const Icon = !active
     ? ChevronsUpDown
@@ -399,7 +400,9 @@ export function WaiverWireTable({
                         name={player.fullName}
                       >
                         <span
-                          className={compactNames ? "max-sm:invisible" : undefined}
+                          className={
+                            compactNames ? "max-sm:invisible" : undefined
+                          }
                         >
                           {player.fullName}
                         </span>
@@ -414,7 +417,10 @@ export function WaiverWireTable({
                       </PlayerProfileTrigger>
                     </div>
                     <div
-                      className={cn(t.playerMeta, compactNames && "max-sm:invisible")}
+                      className={cn(
+                        t.playerMeta,
+                        compactNames && "max-sm:invisible",
+                      )}
                     >
                       <NHLLogo
                         team={
@@ -426,7 +432,7 @@ export function WaiverWireTable({
                         className="mx-0"
                       />
                       <span className="font-medium">
-                        {player.nhlPos.join("/") || player.posGroup}
+                        {displayPositions(player).join("/") || player.posGroup}
                       </span>
                     </div>
                   </div>

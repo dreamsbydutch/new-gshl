@@ -68,6 +68,7 @@ export function buildDraftTvPicks(
             id: player.id,
             fullName: player.fullName,
             nhlPos: player.nhlPos,
+            defenseSides: player.defenseSides,
             nhlTeam: [player.nhlTeam],
           }
         : null,

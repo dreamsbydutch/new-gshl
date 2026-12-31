@@ -23,6 +23,7 @@ export type Landing = {
   playerId: number;
   position: string;
   birthDate: string;
+  shootsCatches?: string;
   firstName: { default: string };
   lastName: { default: string };
   seasonTotals?: TeamSeason[];
