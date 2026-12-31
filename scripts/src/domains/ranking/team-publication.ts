@@ -111,6 +111,44 @@ const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
 const number = (r: Row, k: string) => Number(r[k] ?? 0);
 const goalie = ["W", "SVP", "GAA", "SO", "SV"];
 
+/** Benchmark only acquired starts, using the same signed impact as the GM race. */
+export function adjustedAcquisitionImpact(
+  splits: readonly Row[],
+  rosters: ReadonlyMap<string, ReadonlySet<string>>,
+) {
+  const pools = new Map<string, { starts: number; impact: number }>();
+  const acquisitions = [];
+  for (const row of splits) {
+    if (row.seasonType !== "RS") continue;
+    const id = team(row);
+    const roster = rosters.get(id);
+    if (!roster || roster.has(String(row.playerId))) continue;
+    const starts = number(row, "GS");
+    const impact = number(row, "Rating");
+    if (starts === 0 && impact === 0) continue;
+    const position = String(row.posGroup);
+    if (
+      !["F", "D", "G"].includes(position) ||
+      !Number.isSafeInteger(starts) ||
+      starts <= 0 ||
+      !Number.isFinite(impact) ||
+      !String(row.Rating ?? "").trim()
+    )
+      throw Error("Invalid regular-season acquisition evidence");
+    const pool = pools.get(position) ?? { starts: 0, impact: 0 };
+    pool.starts += starts;
+    pool.impact += impact;
+    pools.set(position, pool);
+    acquisitions.push({ id, starts, impact, pool });
+  }
+  const adjusted = new Map<string, number>();
+  for (const { id, starts, impact, pool } of acquisitions) {
+    const expected = starts * (pool.impact / pool.starts);
+    adjusted.set(id, (adjusted.get(id) ?? 0) + (impact - 0.5 * expected));
+  }
+  return adjusted;
+}
+
 export type TeamInputs = {
   year: number;
   cats: string[];
@@ -278,6 +316,7 @@ export function rateTeamPeriods(input: TeamInputs) {
         )
       : [];
   const draftGrades = teamDraftGrades(draft);
+  const acquisitions = adjustedAcquisitionImpact(splits, rosters);
   const evidence = [];
   for (const r of seasons) {
     const id = team(r),
@@ -370,11 +409,7 @@ export function rateTeamPeriods(input: TeamInputs) {
         group.map((t) => alternatives.get(id + "|" + t.weekId) ?? 0),
       ),
       openingRoster: openingSignals(id, projections).openingRoster,
-      additionsImpact: sum(
-        a
-          .filter((t) => !roster.has(String(t.playerId)))
-          .map((t) => number(t, "Rating")),
-      ),
+      additionsImpact: acquisitions.get(id) ?? 0,
       draft: draftGrades.get(id)?.score ?? null,
     });
   }

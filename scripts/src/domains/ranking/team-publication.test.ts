@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { frozenTeamWeekScorer } from "./team-period-grades";
 import {
+  adjustedAcquisitionImpact,
   awardFields,
   rateTeamPeriods,
   refreshStandingsCredit,
@@ -140,8 +141,8 @@ void test("Vezina combines full-precision weekly shares before weighting", () =>
   const weekly = (100 * (shares.W! + shares.GAA! + shares.SVP!)) / 3;
   rateTeamPeriods(input);
   // Season rates are tied. Only team A qualified in the published week.
-  assert.equal(input.seasons[0]!.vezinaRating, 0.65 * weekly + 0.35 * 50);
-  assert.equal(input.seasons[1]!.vezinaRating, 0.35 * 50);
+  assert.equal(input.seasons[0]!.vezinaRating, 0.85 * weekly + 0.15 * 50);
+  assert.equal(input.seasons[1]!.vezinaRating, 0.15 * 50);
 });
 
 void test("a team without goalie minutes cannot earn shutout credit", () => {
@@ -322,4 +323,34 @@ void test("a missing team without selections still blocks publication", () => {
   const input = fixture();
   input.teamIds.push("third");
   assert.throws(() => rateTeamPeriods(input), /membership/);
+});
+
+void test("GM benchmarks non-opening regular-season impact per start by position", () => {
+  const rosters = new Map([
+    ["a", new Set(["opener"])],
+    ["b", new Set<string>()],
+  ]);
+  const base = {
+    seasonType: "RS",
+    gshlTeamId: "a",
+    posGroup: "F",
+    playerId: "p",
+    GS: 3,
+    Rating: 12,
+  };
+  const rows = [
+    base,
+    { ...base, gshlTeamId: "b", GS: 1, Rating: -4 },
+    { ...base, playerId: "opener", Rating: 100 },
+    { ...base, seasonType: "PO", Rating: 200 },
+    { ...base, playerId: "d", posGroup: "D", GS: 1, Rating: 8 },
+    { ...base, playerId: "g", posGroup: "G", GS: 0, Rating: 0 },
+  ];
+  // Forwards average 2 per start. The lone defenseman averages 8.
+  const result = adjustedAcquisitionImpact(rows, rosters);
+  assert.equal(result.get("a"), 13);
+  assert.equal(result.get("b"), -5);
+  assert.throws(() =>
+    adjustedAcquisitionImpact([{ ...base, Rating: null }], rosters),
+  );
 });

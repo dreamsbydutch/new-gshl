@@ -223,3 +223,33 @@ void test("derives Gretzky points from goals and assists for legacy seasons 1 an
     "derived-leader",
   );
 });
+
+void test("ranks player trophies by the displayed grade before raw contribution", () => {
+  const total = (
+    playerId: string,
+    Rating: number,
+    performanceRating: number,
+  ) => ({
+    playerId,
+    seasonType: "RS",
+    nhlPos: ["D"],
+    posGroup: "D",
+    GS: 60,
+    ratingAppearances: 60,
+    Rating,
+    ratingVersion: "gshl-category-impact-v3-market-v3",
+    performanceRating,
+    performanceRatingVersion: "gshl-position-v1",
+  });
+  const awards = calculatePlayerTrophyAwards({
+    seasonId: "season",
+    playerTotalRows: [
+      total("raw-leader", 90, 88),
+      total("tied-lower", 50, 95),
+      total("tied-higher", 60, 95),
+    ],
+  });
+  const mvp = awards.find((row) => row.award === "crosby");
+  assert.equal(mvp?.playerId, "tied-higher");
+  assert.deepEqual(mvp?.nomineeIds, ["tied-lower", "raw-leader"]);
+});

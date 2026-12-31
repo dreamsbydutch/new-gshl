@@ -78,6 +78,7 @@ void test("a goalie on an open bench is not a skater miss and incomplete evidenc
   const replay = (rows: Parameters<typeof replayLineupDecisions>[0]) =>
     replayLineupDecisions(rows, slots, () => true);
   assert.equal(replay([g]).missed.length, 0);
+  assert.equal(replay([g]).alternatives, 0);
   assert.throws(() => replay([g, g]));
   assert.throws(() => replay([{ ...g, Rating: "" }]));
   assert.throws(() => replay([{ ...g, lineupAccountingFinalized: false }]));

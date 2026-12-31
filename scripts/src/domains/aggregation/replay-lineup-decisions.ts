@@ -70,10 +70,11 @@ export function replayLineupDecisions(
     bench.some((r) => !slots.some((s) => eligible(r, [...s.eligiblePositions])))
   )
     throw Error("Missing bench eligibility");
-  const missed = select(
+  const placed = select(
     [...bench].sort((a, b) => Number(b.Rating) - Number(a.Rating)),
     open,
-  ).filter((r) => r.posGroup !== "G");
+  );
+  const missed = placed.filter((r) => r.posGroup !== "G");
   const best = new Set(
     select(
       [...starters, ...bench].sort(
@@ -83,7 +84,8 @@ export function replayLineupDecisions(
     ),
   );
   const bad = starters.filter((r) => !best.has(r));
-  const alternatives = bench.length - missed.length;
+  // An open goalie slot is not a bench swap, even though it is not a miss.
+  const alternatives = bench.length - placed.length;
   if (bad.length > alternatives) throw Error("Bad starts exceed alternatives");
   return { missed, bad, alternatives, starts: starters.length };
 }

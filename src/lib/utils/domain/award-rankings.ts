@@ -1,4 +1,5 @@
 import type { AwardTotal } from "../../types/awards-ui";
+import { gshlPerformanceRating, hasPeriodGrade } from "./gshl-performance-rating";
 export const awardRanks = {
   hart: "hartRk",
   norris: "norrisRk",
@@ -106,6 +107,14 @@ const numeric = (value: unknown): number | null =>
   !Number.isFinite(Number(value))
     ? null
     : Number(value);
+
+/** Player trophies follow the displayed grade. Stored totals keep the raw
+ * contribution in Rating, which breaks ties between equal grades. */
+export function playerAwardGrade(row: Record<string, unknown>) {
+  return hasPeriodGrade(row, "playerTotalStatLines")
+    ? gshlPerformanceRating(row, "playerTotalStatLines")
+    : numeric(row.Rating);
+}
 
 export const playerRaces = [
   "crosby",

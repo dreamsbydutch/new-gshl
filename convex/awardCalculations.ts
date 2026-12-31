@@ -1,3 +1,5 @@
+import { playerAwardGrade } from "../src/lib/utils/domain/award-rankings";
+
 type Row = Record<string, unknown>;
 
 export type TeamAwardOutput = {
@@ -394,25 +396,14 @@ export function calculatePlayerTrophyAwards(input: {
   const definitions: Array<
     [PlayerTrophyKey, { playerId: string; nomineeIds: string[] } | null]
   > = [
-    [
-      "crosby",
-      playerTrophyPodium(input.playerTotalRows, (row) => number(row.Rating)),
-    ],
+    ["crosby", playerTrophyPodium(input.playerTotalRows, playerAwardGrade)],
     [
       "lidstrom",
-      playerTrophyPodium(
-        input.playerTotalRows,
-        (row) => number(row.Rating),
-        isDefenseman,
-      ),
+      playerTrophyPodium(input.playerTotalRows, playerAwardGrade, isDefenseman),
     ],
     [
       "brodeur",
-      playerTrophyPodium(
-        input.playerTotalRows,
-        (row) => number(row.Rating),
-        isGoaltender,
-      ),
+      playerTrophyPodium(input.playerTotalRows, playerAwardGrade, isGoaltender),
     ],
     ["gretzky", playerTrophyPodium(input.playerTotalRows, points)],
     [
@@ -423,7 +414,7 @@ export function calculatePlayerTrophyAwards(input: {
       "connSmythe",
       playerTrophyPodium(
         input.playerTotalRows,
-        (row) => number(row.Rating),
+        playerAwardGrade,
         undefined,
         playoffSeason,
       ),
@@ -438,7 +429,7 @@ function allStarPool(rows: Row[]): AllStarPlayer[] {
   return rows
     .flatMap((row): AllStarPlayer[] => {
       const playerId = text(row.playerId);
-      const rating = number(row.Rating);
+      const rating = playerAwardGrade(row);
       const positions = new Set(positionList(row.nhlPos));
       const posGroup = token(row.posGroup);
       return playerId &&

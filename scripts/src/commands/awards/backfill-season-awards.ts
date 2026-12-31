@@ -26,6 +26,7 @@ import {
   toBoolean,
   toTrimmedString,
 } from "@gshl-lib/ranking/player-rating-support";
+import { playerAwardGrade } from "../../../../src/lib/utils/domain/award-rankings";
 import { mapTeamAwardPodiumToOwners } from "../../domains/awards/team-award-ownership";
 
 type AwardKey =
@@ -844,15 +845,13 @@ function buildPlayerTrophyAwardRows(
   > = [
     [
       "crosby",
-      selectPlayerTrophy(regularSeasonRows, (row) =>
-        toFiniteNumber(row.Rating),
-      ),
+      selectPlayerTrophy(regularSeasonRows, playerAwardGrade),
     ],
     [
       "lidstrom",
       selectPlayerTrophy(
         regularSeasonRows,
-        (row) => toFiniteNumber(row.Rating),
+        playerAwardGrade,
         isDefenseman,
       ),
     ],
@@ -860,7 +859,7 @@ function buildPlayerTrophyAwardRows(
       "brodeur",
       selectPlayerTrophy(
         regularSeasonRows,
-        (row) => toFiniteNumber(row.Rating),
+        playerAwardGrade,
         isGoaltender,
       ),
     ],
@@ -871,7 +870,7 @@ function buildPlayerTrophyAwardRows(
     ],
     [
       "connSmythe",
-      selectPlayerTrophy(playoffRows, (row) => toFiniteNumber(row.Rating)),
+      selectPlayerTrophy(playoffRows, playerAwardGrade),
     ],
   ];
 
@@ -884,7 +883,7 @@ function buildAllStarPlayers(rows: PlayerTotalRecord[]): AllStarPlayer[] {
   return rows
     .map((row): AllStarPlayer | null => {
       const playerId = normalizeRecordId(row.playerId);
-      const rating = toFiniteNumber(row.Rating);
+      const rating = playerAwardGrade(row);
       const posGroup = toTrimmedString(row.posGroup).toUpperCase();
       const nhlPos = normalizeNhlPosList(row.nhlPos);
 
