@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useInternationalRosterPool } from "../main/useInternationalRosterPool";
 import {
-  projectRosters,
+  internationalProjections,
   projectedCountry,
   rosterExperience,
   type Candidate,
@@ -12,8 +12,22 @@ export function useInternationalRosters() {
   const { data, isLoading, error, retry } = useInternationalRosterPool();
   const [selected, select] = useState("Canada");
   const [includeEstimates, setIncludeEstimates] = useState(true);
+  const [view, setView] = useState("Overview");
+  const [sort, setSort] = useState<
+    | "total"
+    | "forward"
+    | "defence"
+    | "goalie"
+    | "average"
+    | "veterans"
+    | "count"
+  >("total");
+  const [ascending, setAscending] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState("");
+  const [limit, setLimit] = useState(50);
 
-  const pools = useMemo(() => {
+  const { teams, overview, players } = useMemo(() => {
     const result = new Map<string, Candidate[]>();
     for (const player of data?.players ?? []) {
       const { country, estimatedCountry } = projectedCountry(
@@ -21,10 +35,11 @@ export function useInternationalRosters() {
         player.hockeyNationality,
         player.provisional,
       );
-      if (!country) continue;
+      if (!country || (!includeEstimates && estimatedCountry)) continue;
       const pool = result.get(country) ?? [];
       pool.push({
         ...player,
+        country,
         estimatedCountry,
         experience: rosterExperience(
           player.nhlPlayerId,
@@ -34,20 +49,49 @@ export function useInternationalRosters() {
       });
       result.set(country, pool);
     }
-    return result;
-  }, [data]);
-  const countries = [...pools.keys()].sort();
-  const country = pools.has(selected) ? selected : countries[0];
-  const rosters = useMemo(
-    () =>
-      projectRosters(
-        (pools.get(country ?? "") ?? []).filter(
-          (p) => includeEstimates || !p.estimatedCountry,
-        ),
-      ),
-    [pools, country, includeEstimates],
+    return internationalProjections(result);
+  }, [data, includeEstimates]);
+  const countries = [...teams.keys()].sort();
+  const country = teams.has(selected) ? selected : countries[0];
+  const rosters = teams.get(country ?? "") ?? [];
+  const query = search.trim().toLowerCase();
+  const filtered = players.filter(
+    (row) =>
+      (!filter || row.country === filter || row.combined === filter) &&
+      (!query || row.player.playerName.toLowerCase().includes(query)),
   );
   return {
+    view,
+    setView,
+    sort,
+    ascending,
+    sortBy: (key: typeof sort) => {
+      setAscending(key === sort && !ascending);
+      setSort(key);
+    },
+    overview: [...overview].sort(
+      (a, b) =>
+        (ascending ? 1 : -1) * (a[sort] - b[sort]) ||
+        b.total - a.total ||
+        a.country.localeCompare(b.country),
+    ),
+    openTeam: (name: string) => {
+      select(name);
+      setView("Lineups");
+    },
+    filter,
+    setFilter: (value: string) => {
+      setFilter(value);
+      setLimit(50);
+    },
+    search,
+    setSearch: (value: string) => {
+      setSearch(value);
+      setLimit(50);
+    },
+    players: filtered.slice(0, limit),
+    playerCount: filtered.length,
+    showMore: () => setLimit(limit + 50),
     isLoading,
     stale: data?.stale,
     error,

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  internationalProjections,
   projectRosters,
   projectedCountry,
   rosterExperience,
@@ -8,6 +9,85 @@ import {
   type Candidate,
 } from "./international-rosters";
 import { NHL_GOALS_PER_WIN } from "../domain/nhl-war-units";
+
+function nationalPool(country: string) {
+  return [...pool("F", 27), ...pool("D", 15), ...pool("G", 7)].map((p) => ({
+    ...p,
+    country,
+    id: country + p.id,
+  }));
+}
+
+void test("North America excludes both complete A rosters and keeps national assignments", () => {
+  const pools = new Map(
+    ["USA", "Canada"].map((c) => [c, nationalPool(c)] as const),
+  );
+  const { teams, players } = internationalProjections(pools);
+  assert.equal(teams.get("North America")?.length, 1);
+  const selected = players.filter((p) => p.combined === "North America");
+  assert.equal(selected.length, 23);
+  assert.ok(selected.every((p) => p.national !== "A"));
+  assert.ok(selected.some((p) => p.national === "B"));
+  assert.equal(players.filter((p) => p.national === "A").length, 46);
+  assert.equal(teams.get("Europe"), undefined);
+  const promoted = selected[0]!;
+  pools
+    .get(promoted.country)!
+    .find((p) => p.id === promoted.player.id)!.rating = 500;
+  const updated = internationalProjections(pools).players.find(
+    (p) => p.player.id === promoted.player.id,
+  );
+  assert.equal(updated?.national, "A");
+  assert.equal(updated?.combined, undefined);
+});
+
+void test("Europe includes eligible national A players but excludes the four named countries and non-Europeans", () => {
+  const countries = [
+    "Sweden",
+    "Finland",
+    "Czechia",
+    "Russia",
+    "Japan",
+    "Australia",
+    "Germany",
+    "Switzerland",
+    "Slovakia",
+    "Latvia",
+  ];
+  const { players, teams } = internationalProjections(
+    new Map(countries.map((c) => [c, nationalPool(c).slice(0, 1)])),
+  );
+  assert.equal(teams.get("Europe")?.length, 1);
+  assert.deepEqual(
+    players
+      .filter((p) => p.combined === "Europe")
+      .map((p) => p.country)
+      .sort(),
+    ["Germany", "Latvia", "Slovakia", "Switzerland"],
+  );
+  assert.ok(players.every((p) => p.national === "A"));
+});
+
+void test("team totals count all 23 raw ratings once, with no experience bonus", () => {
+  const candidates = nationalPool("Canada").map((p) => ({
+    ...p,
+    rating: NHL_GOALS_PER_WIN,
+    experience: { best: 3, worlds: 4, protected: false },
+  }));
+  const { overview } = internationalProjections(
+    new Map([["Canada", candidates]]),
+  );
+  const a = overview.find((row) => row.name === "A")!;
+  for (const [key, expected] of [
+    ["forward", 13],
+    ["defence", 7],
+    ["goalie", 3],
+    ["total", 23],
+    ["average", 1],
+  ] as const)
+    assert.ok(Math.abs(a[key] / NHL_GOALS_PER_WIN - expected) < 1e-9);
+  assert.equal(a.veterans, 23);
+});
 
 void test("confirmed senior appearances are distinct from junior years", () => {
   assert.deepEqual(rosterExperience(8478402, "Canada", 1997), {
