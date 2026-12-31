@@ -23,9 +23,9 @@ void test("North America excludes both complete A rosters and keeps national ass
     ["USA", "Canada"].map((c) => [c, nationalPool(c)] as const),
   );
   const { teams, players } = internationalProjections(pools);
-  assert.equal(teams.get("North America")?.length, 1);
-  const selected = players.filter((p) => p.combined === "North America");
-  assert.equal(selected.length, 23);
+  assert.equal(teams.get("North America")?.length, 2);
+  const selected = players.filter((p) => p.combined?.team === "North America");
+  assert.equal(selected.length, 46);
   assert.ok(selected.every((p) => p.national !== "A"));
   assert.ok(selected.some((p) => p.national === "B"));
   assert.equal(players.filter((p) => p.national === "A").length, 46);
@@ -57,15 +57,53 @@ void test("Europe includes eligible national A players but excludes the four nam
   const { players, teams } = internationalProjections(
     new Map(countries.map((c) => [c, nationalPool(c).slice(0, 1)])),
   );
-  assert.equal(teams.get("Europe")?.length, 1);
+  assert.deepEqual(
+    teams.get("Europe")?.map((r) => r.count),
+    [4, 0],
+  );
   assert.deepEqual(
     players
-      .filter((p) => p.combined === "Europe")
+      .filter((p) => p.combined?.team === "Europe")
       .map((p) => p.country)
       .sort(),
     ["Germany", "Latvia", "Slovakia", "Switzerland"],
   );
   assert.ok(players.every((p) => p.national === "A"));
+});
+
+void test("combined A and B lineups match the player table and overview", () => {
+  const pools = new Map(
+    ["Germany", "Slovakia", "Canada", "USA"].map(
+      (c) => [c, nationalPool(c)] as const,
+    ),
+  );
+  const { teams, players, overview } = internationalProjections(pools);
+  for (const team of ["Europe", "North America"]) {
+    const lineups = teams.get(team)!;
+    assert.deepEqual(
+      lineups.map((r) => r.name),
+      ["A", "B"],
+    );
+    assert.equal(
+      new Set(lineups.flatMap((r) => r.members.map((p) => p.id))).size,
+      46,
+    );
+    for (const roster of lineups) {
+      const selected = players.filter(
+        (p) => p.combined?.team === team && p.combined.tier === roster.name,
+      );
+      assert.equal(selected.length, 23);
+      assert.deepEqual(
+        new Set(selected.map((p) => p.player.id)),
+        new Set(roster.members.map((p) => p.id)),
+      );
+      assert.equal(
+        overview.find((r) => r.country === team && r.name === roster.name)
+          ?.total,
+        roster.totals.total,
+      );
+    }
+  }
 });
 
 void test("team totals count all 23 raw ratings once, with no experience bonus", () => {
@@ -270,17 +308,42 @@ void test("dual eligible wings cover shortfalls before single-position wings", (
     ["F4", "F7", "F10", "F2"],
   );
 });
-void test("balance scarce centres across both lineups before using a winger at centre", () => {
+void test("a lower-ranked centre cannot displace a top-13 winger on a national or combined roster", () => {
+  const players = pool("F", 27).map((p, i) => ({
+    ...p,
+    positions: [i < 3 || i === 13 || i === 26 ? "C" : i % 2 ? "LW" : "RW"],
+  }));
+  const { teams: projections } = internationalProjections(
+    new Map([["Germany", players]]),
+  );
+  for (const teams of [
+    projections.get("Germany")!,
+    projections.get("Europe")!,
+  ]) {
+    teams.forEach((team, i) => {
+      assert.deepEqual(team.members, players.slice(i * 13, (i + 1) * 13));
+    });
+    const centres = teams[0]!.forwards[1]!.players;
+    assert.deepEqual(
+      centres.slice(0, 3).map((p) => p.id),
+      ["F0", "F1", "F2"],
+    );
+    assert.equal(centres[3]?.adjusted, true);
+  }
+});
+void test("roster A keeps its top forwards even when B lacks centres", () => {
   const players = pool("F", 25).map((p, i) => ({
     ...p,
     positions: [i < 8 ? "C" : i % 2 ? "LW" : "RW"],
   }));
   const teams = projectRosters(players);
-  for (const team of teams) {
-    assert.equal(team.forwards[1]?.players.length, 4);
-    assert.ok(team.forwards[1]?.players.every((p) => !p.adjusted));
-  }
-  assert.equal(teams[0]?.extraForward?.id, "F16");
+  assert.deepEqual(teams[0]?.members, players.slice(0, 13));
+  assert.deepEqual(teams[1]?.members, players.slice(13));
+  assert.deepEqual(
+    teams[0]?.forwards[1]?.players.map((p) => p.id),
+    ["F0", "F1", "F2", "F3"],
+  );
+  assert.equal(teams[0]?.extraForward?.id, "F12");
   assert.equal(teams[1]?.extraForward, undefined);
   assert.equal(teams[1]?.count, 12);
   const scarce = projectRosters(players.slice(5, 17))[0]!;

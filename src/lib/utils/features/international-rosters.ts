@@ -253,34 +253,15 @@ function extraSkater(player?: Candidate) {
   return { ...player, slot };
 }
 
-export function projectRosters(pool: readonly Candidate[], combined = false) {
+export function projectRosters(pool: readonly Candidate[]) {
   const sorted = selectionOrder(pool);
-  const forwards = sorted.filter((p) => p.position === "F").slice(0, 26);
-  const centres = centreOrder(forwards);
-  const first = new Set(centres.slice(0, 4));
-  // Leave enough centres for B's lines, but let surplus centres play wing on A.
-  const reserve = Math.min(
-    combined ? 0 : 4,
-    Math.max(0, forwards.length - 13 - 8),
-    Math.max(0, centres.length - 4),
-  );
-  const remaining = centres.slice(4);
-  const pure = remaining.filter(pureCentre);
-  const keep = Math.min(reserve, pure.length);
-  const reserved = new Set([
-    ...pure.slice(pure.length - keep),
-    ...remaining.slice(remaining.length - (reserve - keep)),
-  ]);
-  for (const p of forwards) {
-    if (first.size === 13) break;
-    if (!reserved.has(p)) first.add(p);
-  }
+  // Lock in each roster before considering centre eligibility or wing fit.
   const take = (pos: string, size: number, tier: number) =>
     sorted
       .filter((p) => p.position === pos)
       .slice(size * tier, size * (tier + 1));
-  return (combined ? ["Combined"] : ["A", "B"]).map((name, tier) => {
-    const f = forwards.filter((p) => first.has(p) === (tier === 0)),
+  return ["A", "B"].map((name, tier) => {
+    const f = take("F", 13, tier),
       d = take("D", 7, tier),
       g = take("G", 3, tier);
     // Keep the four preferred centres in the lineup even if one ranks 13th.
@@ -394,7 +375,7 @@ export function internationalProjections(
 ) {
   const teams = new Map<string, ReturnType<typeof projectRosters>>();
   const national = new Map<string, string>();
-  const combined = new Map<string, string>();
+  const combined = new Map<string, { team: string; tier: string }>();
   const european: Candidate[] = [],
     northAmerican: Candidate[] = [];
   for (const [country, pool] of pools) {
@@ -413,9 +394,12 @@ export function internationalProjections(
     ["North America", northAmerican],
   ] as const) {
     if (!pool.length) continue;
-    const rosters = projectRosters(pool, true);
+    const rosters = projectRosters(pool);
     teams.set(name, rosters);
-    for (const player of rosters[0]!.members) combined.set(player.id, name);
+    for (const roster of rosters) {
+      for (const player of roster.members)
+        combined.set(player.id, { team: name, tier: roster.name });
+    }
   }
   const overview = Array.from(teams, ([country, rosters]) =>
     rosters

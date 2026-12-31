@@ -116,7 +116,7 @@ function RosterOverview({
               <tr
                 key={row.country + row.name}
                 className={
-                  row.name === "Combined"
+                  row.country === "Europe" || row.country === "North America"
                     ? "bg-sky-50"
                     : "bg-white hover:bg-slate-50"
                 }
@@ -126,8 +126,7 @@ function RosterOverview({
                     className="px-3 py-3 font-semibold text-sky-900 hover:underline"
                     onClick={() => m.openTeam(row.country)}
                   >
-                    {row.country}
-                    {row.name !== "Combined" && " " + row.name}
+                    {row.country} {row.name}
                   </button>
                 </th>
                 {columns.map(([key]) => (
@@ -232,9 +231,9 @@ function RosterPlayers({
                   {combined ? (
                     <button
                       className="text-sky-900 hover:underline"
-                      onClick={() => m.openTeam(combined)}
+                      onClick={() => m.openTeam(combined.team)}
                     >
-                      {combined}
+                      {combined.team} {combined.tier}
                     </button>
                   ) : (
                     "—"
@@ -321,11 +320,11 @@ export function ProjectedRosters() {
               Selection rules
             </summary>
             <p className="mt-1 text-sm text-slate-600">
-              GSHL projected NHL WAR leads selection for each roster of 13
-              forwards, 7 defenders and 3 goalies. Pure centres get priority
-              down the middle. Players eligible at both centre and wing stay on
-              the wing unless a centre is needed. Extra centres play wing based
-              on shooting hand.
+              Roster A takes the top 13 forwards by experience-adjusted WAR.
+              Roster B takes the next 13. Each team then fills its four centre
+              spots, prioritizing pure centres. Dual-eligible wingers cover
+              gaps, and surplus centres can play wing based on shooting hand.
+              Each roster also includes 7 defenders and 3 goalies.
             </p>
             <p className="mt-2 text-xs text-slate-600">
               Confirmed Best-on-Best appearances add up to 0.08 WAR for
@@ -371,13 +370,7 @@ export function ProjectedRosters() {
       ) : model.view === "Players" ? (
         <RosterPlayers model={model} />
       ) : (
-        <div
-          className={
-            rosters.length === 1
-              ? "mx-auto max-w-2xl"
-              : "grid gap-4 lg:grid-cols-2"
-          }
-        >
+        <div className="grid gap-4 lg:grid-cols-2">
           {rosters.map((r) => (
             <article
               key={r.name}
@@ -390,9 +383,7 @@ export function ProjectedRosters() {
                 }
               >
                 <h3 className="font-bold">
-                  {r.name === "Combined"
-                    ? country
-                    : "Projected roster " + r.name}
+                  {country} {r.name}
                 </h3>
                 <span className="text-xs font-semibold">
                   {formatNhlWar(r.totals.total, 2)} WAR

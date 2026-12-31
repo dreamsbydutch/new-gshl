@@ -57,7 +57,7 @@ export function useInternationalRosters() {
   const query = search.trim().toLowerCase();
   const filtered = players.filter(
     (row) =>
-      (!filter || row.country === filter || row.combined === filter) &&
+      (!filter || row.country === filter || row.combined?.team === filter) &&
       (!query || row.player.playerName.toLowerCase().includes(query)),
   );
   return {
