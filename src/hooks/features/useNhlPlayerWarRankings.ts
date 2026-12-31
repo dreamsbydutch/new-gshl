@@ -20,7 +20,7 @@ export function useNhlPlayerWarRankings() {
     data.selected?.seasonStartYear === snapshot.seasonStartYear
       ? snapshot
       : null;
-  const rows = useMemo(() => {
+  const rankings = useMemo(() => {
     const people = new Map(
       data.population?.players?.map((player) => [player.playerId, player]),
     );
@@ -63,27 +63,30 @@ export function useNhlPlayerWarRankings() {
       );
     let rank = 0;
     let previous: number | null = null;
-    return ranked
-      .map((row, index) => {
-        if (
-          row.winsAboveReplacement !== null &&
-          row.winsAboveReplacement !== previous
-        )
-          rank = index + 1;
-        previous = row.winsAboveReplacement;
-        return {
-          ...row,
-          rank: row.winsAboveReplacement === null ? null : rank,
-        };
-      })
-      .filter(
+    return ranked.map((row, index) => {
+      if (
+        row.winsAboveReplacement !== null &&
+        row.winsAboveReplacement !== previous
+      )
+        rank = index + 1;
+      previous = row.winsAboveReplacement;
+      return {
+        ...row,
+        rank: row.winsAboveReplacement === null ? null : rank,
+      };
+    });
+  }, [nightly, data.population]);
+  const rows = useMemo(
+    () =>
+      rankings.filter(
         (row) =>
           (position === "all" || row.position === position) &&
           `${row.name} ${row.teams.join(" ")}`
             .toLowerCase()
             .includes(search.trim().toLowerCase()),
-      );
-  }, [nightly, data.population, position, search]);
+      ),
+    [rankings, position, search],
+  );
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);
   return {

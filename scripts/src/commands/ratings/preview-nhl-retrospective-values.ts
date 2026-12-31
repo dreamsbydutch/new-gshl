@@ -448,12 +448,11 @@ else {
     const games = schedule.length,
       cut = games >= 1008 ? 75 : 50;
     const players: Record<number, { pos: string; value: number }> = {};
-    for (const game of gbGames)
-      for (const p of game.players) {
-        if (p.position === "D" || players[p.id]) continue;
-        const value = events.process(p.id, p.position, cut);
-        if (value !== undefined) players[p.id] = { pos: p.position, value };
-      }
+    for (const p of reference) {
+      if (p.position !== "F" && p.position !== "G") continue;
+      const value = events.process(p.playerId, p.position, cut);
+      if (value !== undefined) players[p.playerId] = { pos: p.position, value };
+    }
     await writeFile(
       sidecar,
       JSON.stringify({ games, through: schedule.at(-1)!.gameDate, players }),

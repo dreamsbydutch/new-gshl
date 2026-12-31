@@ -1,7 +1,27 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { publicTalent, assertTeamGames } from "./nightly-talent";
+import {
+  needsHockeyRefresh,
+  publicTalent,
+  assertTeamGames,
+} from "./nightly-talent";
 import { countObservedSkaterOnGoalAttempts } from "./official-on-goal-coverage";
+
+void test("final game reports get a single correction check", () => {
+  const through = "2026-12-28";
+  const previous = { through, sourceFetchedAt: Date.parse("2026-12-29") };
+  assert.equal(needsHockeyRefresh(through, previous, "2026-12-29"), false);
+  assert.equal(needsHockeyRefresh(through, previous, "2026-12-30"), true);
+  assert.equal(
+    needsHockeyRefresh(
+      through,
+      { ...previous, sourceFetchedAt: Date.parse("2026-12-30") },
+      "2026-12-31",
+    ),
+    false,
+  );
+  assert.equal(needsHockeyRefresh("2026-12-29", previous, "2026-12-30"), true);
+});
 
 void test("all clubs must agree before updating keepers", () => {
   const counts = new Map(
@@ -63,6 +83,7 @@ void test("only ranked goalies contribute saving per official hour", () => {
       plan as unknown as Parameters<typeof publicTalent>[0],
       "2026-12-28",
     );
+  assert.deepEqual(exportData().unrankedIds, [4]);
   assert.equal(exportData().goalieSavingPer60, 2 / 3);
   plan.results[0].hockeyOverall.components.saving = NaN;
   assert.throws(exportData, /saving/);

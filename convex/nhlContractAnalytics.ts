@@ -1,4 +1,4 @@
-import { leagueDay } from "../src/lib/utils/core/league-day";
+import { nhlSeasonStartYear } from "../src/lib/utils/core/league-day";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { query, mutation, internalMutation } from "./_generated/server";
@@ -342,9 +342,8 @@ export const talentSeason = query({
         if (row) sources.set(id, row);
       }),
     );
-    const now = new Date(leagueDay());
     const currentSeasonStartYear = Math.max(
-      now.getUTCFullYear() - (now.getUTCMonth() < 6 ? 1 : 0),
+      nhlSeasonStartYear(),
       ...Object.keys(talentReferences.seasons).map((year) => Number(year) + 1),
     );
     const reference =
@@ -361,6 +360,27 @@ export const talentSeason = query({
     return {
       currentSeasonStartYear,
       ...population,
+      // Keep source verification above. Only live observations need the nightly binding.
+      observations: population.observations.map((row) => ({
+        playerId: row.playerId,
+        nhlPlayerId: row.nhlPlayerId,
+        seasonStartYear,
+        games: row.games,
+        minutes: row.minutes,
+        position: row.position,
+        goalsAboveReplacement: row.goalsAboveReplacement,
+        winsAboveReplacement: row.winsAboveReplacement,
+        qualification: row.qualification,
+        complete: row.complete,
+        teamGames: row.teamGames,
+        modelVersion: row.modelVersion,
+        ...(seasonStartYear === currentSeasonStartYear
+          ? {
+              sourceHash: row.sourceHash,
+              sourceFetchedAt: row.sourceFetchedAt,
+            }
+          : {}),
+      })),
       players: args.includePlayers
         ? await Promise.all(
             rows.map(async (row) => {

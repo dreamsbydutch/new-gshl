@@ -105,7 +105,7 @@ function RosterContent() {
             aria-pressed={view.projectionBasis === "expected"}
             onClick={() => view.setProjectionBasis("expected")}
           >
-            Expected season output
+            Expected season output (uncalibrated wins)
           </Button>
         </div>
       )}

@@ -209,6 +209,34 @@ void test("talent queries require an active identity and refuse overflowing coho
   );
 });
 
+void test("historical talent removes unused wire fields after checking the source", async () => {
+  const f = mutationFixture();
+  f.put("authUsers", "owner", { role: "owner", status: "active" });
+  f.signIn("owner");
+  f.put("seasons", "season", { year: 2021 });
+  const row = stat({ seasonRating: 84, overallRating: 91 });
+  f.put("playerNhlStatLines", "row", row);
+  f.put("nhlSeasonValues", "source", source());
+  const before = await projectNhlContractTalentSeason({
+    rows: [row],
+    sources: new Map([["source", source()]]),
+    seasonStartYear: 2020,
+    currentSeasonStartYear: 2026,
+  });
+  const after = await invokeMutation(talentSeason, f.ctx, {
+    seasonId: "season",
+  });
+  const compact = after.observations[0]!;
+  assert.equal(compact.goalsAboveReplacement, -2);
+  assert.equal(
+    compact.winsAboveReplacement,
+    before.observations[0]!.winsAboveReplacement,
+  );
+  assert.ok(!("sourceHash" in compact) && !("fantasyOverallRating" in compact));
+  const bytes = (rows: unknown) => Buffer.byteLength(JSON.stringify(rows));
+  assert.ok(bytes(after.observations) < bytes(before.observations));
+});
+
 void test("NHL Explorer hydrates season player names and teams for active members only", async () => {
   const f = mutationFixture();
   f.put("authUsers", "owner", { role: "owner", status: "active" });

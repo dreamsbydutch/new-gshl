@@ -1,6 +1,6 @@
 "use client";
 import { recordedWarRow } from "../../lib/utils/domain/nhl-recorded-war";
-import { leagueDay } from "@gshl-utils/core/league-day";
+import { nhlSeasonStartYear } from "@gshl-utils/core/league-day";
 import { useMemo, useState } from "react";
 import { useNhlRosterAnalytics } from "../main/useNhlRosterAnalytics";
 import { useNhlOrganizations } from "../main/useNhlOrganizations";
@@ -26,10 +26,9 @@ const usage = parseNhlLineupUsageArtifact(usageJson);
 const goalieUsage = parseNhlGoalieUsageArtifact(goalieUsageJson);
 
 export function useNormalizedNhlRosters() {
-  const [seasonStartYear, setSeasonStartYear] = useState(() => {
-    const now = new Date(leagueDay());
-    return now.getUTCFullYear() - (now.getUTCMonth() < 6 ? 1 : 0);
-  });
+  const [seasonStartYear, setSeasonStartYear] = useState(() =>
+    nhlSeasonStartYear(),
+  );
   const [search, setSearch] = useState("");
   const [projectionBasis, setProjectionBasis] = useState<
     "conditional" | "standard" | "expected"

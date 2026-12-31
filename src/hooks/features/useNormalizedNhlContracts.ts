@@ -1,4 +1,5 @@
 "use client";
+import { nhlSeasonStartYear } from "@gshl-utils/core/league-day";
 import { useNightlyTalent } from "../main/useNightlyTalent";
 import { recordedContractSeasons } from "../../lib/utils/domain/nhl-recorded-war";
 
@@ -20,10 +21,8 @@ const PAGE_SIZE = 50;
 
 export function useNormalizedNhlContracts() {
   const data = useNhlContractAnalytics();
-
   const [sortBy, setSortBy] = useState<NhlContractSort>("salary");
   const snapshot = useNightlyTalent();
-  const talent = useNhlContractTalent(data.contracts, snapshot.seasonStartYear);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -40,25 +39,36 @@ export function useNormalizedNhlContracts() {
     () => rankNormalizedContracts(data.contracts, caps),
     [data.contracts, caps],
   );
+  const matches = useMemo(() => {
+    const term = search.trim().toLowerCase();
+    return (row: (typeof salaryRanked)[number]) =>
+      `${row.playerName} ${row.startSeasonStartYear} ${row.expirySeasonStartYear}`
+        .toLowerCase()
+        .includes(term);
+  }, [search]);
+  // Salary order is known before loading WAR. Global WAR sorts still need every candidate.
+  const scope = useMemo(() => {
+    if (data.isLoading) return [];
+    if (sortBy !== "salary") return salaryRanked;
+    const visible = salaryRanked.filter(matches);
+    const start =
+      Math.min(page, Math.max(0, Math.ceil(visible.length / PAGE_SIZE) - 1)) *
+      PAGE_SIZE;
+    return visible.slice(start, start + PAGE_SIZE);
+  }, [data.isLoading, sortBy, salaryRanked, matches, page]);
+  const talent = useNhlContractTalent(scope, snapshot.seasonStartYear);
   const talentViews = useMemo(() => {
     if (talent.isLoading || talent.error)
       return new Map<string, NhlContractTalentView>();
     const current =
-      talent.populations[0]?.currentSeasonStartYear ??
-      forecastReference.cutoffYear;
+      talent.populations[0]?.currentSeasonStartYear ?? nhlSeasonStartYear();
     return buildNhlContractTalentViews(
-      data.contracts,
-      recordedContractSeasons(talent.populations, data.contracts, snapshot),
+      scope,
+      recordedContractSeasons(talent.populations, scope, snapshot),
       forecastReference,
       current,
     );
-  }, [
-    snapshot,
-    data.contracts,
-    talent.isLoading,
-    talent.error,
-    talent.populations,
-  ]);
+  }, [snapshot, scope, talent.isLoading, talent.error, talent.populations]);
   const ranked = useMemo(
     () =>
       salaryRanked
@@ -95,13 +105,8 @@ export function useNormalizedNhlContracts() {
     });
   }, [ranked, sortBy]);
   const filtered = useMemo(
-    () =>
-      rankedRows.filter((row) =>
-        `${row.playerName} ${row.startSeasonStartYear} ${row.expirySeasonStartYear}`
-          .toLowerCase()
-          .includes(search.trim().toLowerCase()),
-      ),
-    [rankedRows, search],
+    () => rankedRows.filter(matches),
+    [rankedRows, matches],
   );
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount - 1);

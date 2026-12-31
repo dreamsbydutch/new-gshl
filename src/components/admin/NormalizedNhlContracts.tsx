@@ -1,5 +1,6 @@
 "use client";
 
+import { formatSignedScore } from "../../lib/utils/core/format";
 import { formatNhlWar as war } from "../../lib/utils/domain/nhl-war";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Fragment } from "react";
@@ -228,10 +229,10 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                     }
                     className="px-1.5 py-1.5 text-right"
                   >
-                    Expected WAR {view.sortBy === "forecast" ? "↓" : ""}
+                    Forecast GAR {view.sortBy === "forecast" ? "↓" : ""}
                     <br />
                     <span className="font-normal">
-                      Remaining years · WAR/82
+                      Remaining years · GAR/82
                     </span>
                   </th>
                   <th scope="col" className="px-1.5 py-1.5 text-right">
@@ -287,7 +288,7 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                         data-stat-group="rating"
                         className="px-1.5 py-1.5 text-right font-semibold tabular-nums"
                       >
-                        {war(row.forecastTalent)}
+                        {formatSignedScore(row.forecastTalent)}
                       </td>
                       <td className="px-1.5 py-1.5 text-right tabular-nums">
                         {percent(row.averageCapShare)}
@@ -508,7 +509,7 @@ function ContractSeasonTable({
                   scope="col"
                   className="whitespace-nowrap p-2"
                 >
-                  Expected WAR/82
+                  Forecast GAR/82
                 </th>
                 <th data-stat-group="rating" scope="col" className="p-2">
                   Historical 80% residual range
@@ -557,7 +558,7 @@ function ContractSeasonTable({
                 {hasForecast ? (
                   <>
                     <td data-stat-group="rating" className="p-2">
-                      {war(prediction?.valuePer82)}
+                      {formatSignedScore(prediction?.valuePer82)}
                     </td>
                     <td
                       data-stat-group="rating"

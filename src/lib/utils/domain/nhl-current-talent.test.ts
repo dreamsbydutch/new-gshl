@@ -203,10 +203,26 @@ void test("nightly data must be complete, compatible and at least as recent as t
       ?.sourceFetchedAt,
     next.sourceFetchedAt,
   );
+  const changed = {
+    ...next,
+    rows: [{ ...player, nhlPlayerId: 99999999 }, ...next.rows.slice(1)],
+  };
+  assert.ok(
+    parseNightlyTalent({ ...changed, unrankedIds: [player.nhlPlayerId] }),
+  );
   for (const bad of [
+    { ...next, unrankedIds: [player.nhlPlayerId] },
     null,
     { ...next, through: "2026-12-27" },
     { ...next, modelVersion: "other" },
+    ...[
+      { games: 999 },
+      { minutes: player.games * 66 },
+      { nhlPlayerId: 99999999 },
+    ].map((change) => ({
+      ...next,
+      rows: [{ ...player, ...change }, ...next.rows.slice(1)],
+    })),
     { ...next, rows: next.rows.slice(1) },
     { ...next, rows: [...next.rows, player] },
   ]) {

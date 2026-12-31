@@ -1,3 +1,4 @@
+import { validNhlExposure } from "../../../../src/lib/utils/domain/nhl-nightly-validation";
 import { NHL_HOCKEY_OVERALL_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 import type { loadHockeyOverallPublication } from "../../integrations/nhl/hockey-overall-publication";
 
@@ -49,10 +50,7 @@ export function publicTalent(plan: Plan, through: string) {
         !Number.isSafeInteger(x.nhlPlayerId) ||
         x.nhlPlayerId <= 0 ||
         !["F", "D", "G"].includes(x.position) ||
-        !Number.isSafeInteger(x.games) ||
-        x.games < 1 ||
-        !Number.isFinite(minutes) ||
-        minutes <= 0
+        !validNhlExposure({ games: x.games, minutes }, 2026, through)
       )
         throw Error("Invalid ranked player");
       if (x.position === "G") {
@@ -82,10 +80,26 @@ export function publicTalent(plan: Plan, through: string) {
   return {
     seasonStartYear: 2026,
     through,
+    unrankedIds: plan.results
+      .filter((x) => x.hockeyOverall.qualification !== "ranked")
+      .map((x) => x.nhlPlayerId),
     goalieSavingPer60: (saving * 60) / goalieMinutes,
     modelVersion,
     sourceFetchedAt,
     sourceHash,
     rows,
   };
+}
+
+/** Revisit final reports once two days have elapsed, before they enter the stable cache. */
+export function needsHockeyRefresh(
+  through: string,
+  previous: { through: string; sourceFetchedAt: number },
+  today: string,
+) {
+  const review = Date.parse(through) + 2 * 86400000;
+  return (
+    previous.through !== through ||
+    (Date.parse(today) >= review && previous.sourceFetchedAt < review)
+  );
 }

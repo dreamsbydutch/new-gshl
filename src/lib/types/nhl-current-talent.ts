@@ -25,3 +25,9 @@ export interface NhlCurrentTalentSnapshot {
   /** The paired replay excluded players with no preseason estimate. */
   status: NhlConditionalTalentPrediction["status"] | "limited-history";
 }
+
+export interface NhlNightlySignals {
+  games: number;
+  through: string;
+  players: Record<number, { pos: string; value: number }>;
+}

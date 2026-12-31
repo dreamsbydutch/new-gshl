@@ -1,3 +1,4 @@
+import { completeNhlSignals } from "../../../../src/lib/utils/domain/nhl-nightly-validation";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -21,6 +22,7 @@ import {
 } from "../../integrations/nhl/game-value-source";
 import { loadHockeyOverallPublication } from "../../integrations/nhl/hockey-overall-publication";
 import {
+  needsHockeyRefresh,
   assertTeamGames,
   publicTalent,
 } from "../../domains/nhl/nightly-talent";
@@ -163,7 +165,7 @@ async function hockey(through: string, stable: Set<number>, games: number) {
   const previous = remote();
   if (previous.data.through > through || previous.data.seasonStartYear !== 2026)
     throw Error("Schedule regressed");
-  if (previous.data.through === through) {
+  if (!needsHockeyRefresh(through, previous.data, today)) {
     log("hockey current through " + through);
     return;
   }
@@ -213,20 +215,17 @@ async function hockey(through: string, stable: Set<number>, games: number) {
     const signals = JSON.parse(readFileSync(join(work, "war23.json"), "utf8"));
     if (signals.games !== games || signals.through !== through || games > 1344)
       throw Error("WAR schedule mismatch");
-    for (const row of data.rows) {
-      if (row.position === "D") continue;
-      const signal = signals.players[row.nhlPlayerId];
-      if (
-        !signal ||
-        signal.pos !== row.position ||
-        !Number.isFinite(signal.value)
-      )
-        throw Error("WAR signal mismatch");
-    }
-    Object.assign(data, { war23: signals });
+    if (completeNhlSignals(signals, through, data.rows))
+      Object.assign(data, { war23: signals });
+    else log("Incomplete projection signals, using WAR 2.2 for this snapshot");
   }
+  const ids = new Set([
+    ...data.rows.map((row) => row.nhlPlayerId),
+    ...data.unrankedIds,
+  ]);
   if (
     data.rows.length < previous.data.rows.length ||
+    previous.data.rows.some((row) => !ids.has(row.nhlPlayerId)) ||
     data.sourceFetchedAt <= previous.data.sourceFetchedAt ||
     data.modelVersion !== previous.data.modelVersion
   )

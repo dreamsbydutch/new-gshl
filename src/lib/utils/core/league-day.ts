@@ -20,3 +20,9 @@ export function leagueDay(now: Date | number = Date.now()): string {
   );
   return new Date(date).toISOString().slice(0, 10);
 }
+
+/** NHL contract and talent years roll over on the July 1 league day. */
+export function nhlSeasonStartYear(day = leagueDay()) {
+  const date = new Date(day);
+  return date.getUTCFullYear() - (date.getUTCMonth() < 6 ? 1 : 0);
+}

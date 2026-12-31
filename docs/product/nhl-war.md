@@ -1,5 +1,8 @@
 # NHL wins above replacement
 
+The [release screen](nhl-war-release-screen.md) compares finishing, goalie
+reliability, replacement depth and defensive penalties on recent seasons.
+
 ## Unit conversion
 
 Recorded skater WAR for 2008-09 through 2026-27 uses the [80% WAR 2.2 blend](war22/blends/README.md).

@@ -2,17 +2,18 @@ import { NHL_HOCKEY_OVERALL_VERSION } from "./rating-versions";
 import war23 from "../../data/nhl-war23.json";
 import { predictNhlWar2, projectedNhlWarRate } from "./nhl-war2";
 import type { NhlConditionalTalentArtifact } from "../../types/nhl-conditional-talent";
-import type { NhlCurrentTalentSnapshot } from "../../types/nhl-current-talent";
+import type {
+  NhlCurrentTalentSnapshot,
+  NhlNightlySignals,
+} from "../../types/nhl-current-talent";
 import type { NhlContractTalentSeason } from "../../types/nhl-contract-talent";
 import { predictConditionalNhlTalent } from "./nhl-conditional-talent";
 import reviewed from "../../data/nhl-current-talent.json";
+import { completeNhlSignals, validNhlExposure } from "./nhl-nightly-validation";
 
 type Nightly = typeof reviewed & {
-  war23?: {
-    games: number;
-    through: string;
-    players: Record<number, { pos: string; value: number }>;
-  };
+  unrankedIds?: number[];
+  war23?: NhlNightlySignals;
 };
 function indexed(snapshot: Nightly) {
   return {
@@ -48,32 +49,32 @@ export function parseNightlyTalent(input: unknown) {
         Number.isSafeInteger(r.nhlPlayerId) &&
         r.nhlPlayerId > 0 &&
         ["F", "D", "G"].includes(r.position) &&
-        Number.isSafeInteger(r.games) &&
-        r.games > 0 &&
-        Number.isFinite(r.minutes) &&
-        r.minutes > 0 &&
+        validNhlExposure(r, s.seasonStartYear, s.through) &&
         Number.isFinite(r.goalsAboveReplacement),
     )
   )
     return;
-  const extra = s.war23;
+  if (s.war23 !== undefined && !completeNhlSignals(s.war23, s.through, s.rows))
+    return;
+  const result = indexed(s);
+  // An official qualification change may legitimately remove a ranked player.
   if (
-    extra !== undefined &&
-    (extra?.through !== s.through ||
-      !Number.isInteger(extra.games) ||
-      extra.games < 672 ||
-      extra.games > 1344 ||
-      !extra.players ||
-      !s.rows.every(
-        (r) =>
-          r.position === "D" ||
-          (extra.players[r.nhlPlayerId]?.pos === r.position &&
-            Number.isFinite(extra.players[r.nhlPlayerId]?.value)),
+    s.unrankedIds !== undefined &&
+    (!Array.isArray(s.unrankedIds) ||
+      !s.unrankedIds.every(
+        (id) => Number.isSafeInteger(id) && id > 0 && !result.byId.has(id),
       ))
   )
     return;
-  const result = indexed(s);
-  if (result.byId.size === s.rows.length) return result;
+  const unranked = new Set(s.unrankedIds);
+  if (
+    result.byId.size === s.rows.length &&
+    reviewed.rows.every(
+      (row) =>
+        result.byId.has(row.nhlPlayerId) || unranked.has(row.nhlPlayerId),
+    )
+  )
+    return result;
 }
 
 /** Use one reviewed measurement at a time, never a mixture of two cutoffs. */

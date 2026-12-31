@@ -15,16 +15,23 @@ export function useNhlContractTalent(
     api.nhlContractAnalytics.rosterSeasons,
     contracts.length ? {} : "skip",
   );
-  const relevant = useMemo(
-    () =>
-      (seasons ?? []).filter(({ seasonStartYear: year }) =>
-        contracts.some(
-          (c) =>
-            c.startSeasonStartYear <= year && c.expirySeasonStartYear >= year,
-        ),
+  // Keep the query object stable when a render rebuilds an equivalent contract list.
+  const years = (seasons ?? [])
+    .filter(({ seasonStartYear: year }) =>
+      contracts.some(
+        (c) =>
+          !c.nhlPlayerId ||
+          (c.startSeasonStartYear <= year && c.expirySeasonStartYear >= year),
       ),
-    [seasons, contracts],
-  );
+    )
+    .map((s) => s.seasonStartYear)
+    .join(",");
+  const relevant = useMemo(() => {
+    const selected = new Set(years.split(","));
+    return (seasons ?? []).filter((s) =>
+      selected.has(String(s.seasonStartYear)),
+    );
+  }, [seasons, years]);
   // Preserve the identity fallback when any contract lacks an NHL identifier.
   const nightly =
     contracts.every((c) => c.nhlPlayerId) &&
