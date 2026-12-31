@@ -1,50 +1,13 @@
+import {
+  names,
+  groups,
+  type EventRow,
+} from "../../src/lib/utils/features/junior-fixtures";
 import type { Doc } from "../_generated/dataModel";
 
 export const juniorsFeed =
   "https://api.thescore.com/wjhc/events?game_date.in=2026-12-26,2027-01-07";
-const names: Record<string, string> = {
-  CZE: "Czechia",
-  NOR: "Norway",
-  SWE: "Sweden",
-  FIN: "Finland",
-  CAN: "Canada",
-  SUI: "Switzerland",
-  USA: "USA",
-  GER: "Germany",
-  LAT: "Latvia",
-  SVK: "Slovakia",
-};
-// IIHF order, independent of the provider's ordering and publication times.
-const groups =
-  "CZE-NOR SWE-FIN CAN-SUI USA-GER LAT-CZE SVK-SWE SUI-NOR GER-FIN SVK-USA CAN-LAT SUI-CZE FIN-USA NOR-CAN SWE-GER NOR-LAT GER-SVK LAT-SUI FIN-SVK CZE-CAN USA-SWE".split(
-    " ",
-  );
 type Game = Omit<Doc<"intlGames">, "_id" | "_creationTime">;
-type EventRow = {
-  id: number;
-  league: { slug: string };
-  game_date: string;
-  game_description?: string;
-  status: string;
-  event_status?: string;
-  home_team: { abbreviation: string; api_uri: string };
-  away_team: { abbreviation: string; api_uri: string };
-  box_score?: {
-    under_review: boolean;
-    progress: {
-      status: string;
-      overtime: boolean;
-      shootout: boolean;
-      clock_label?: string;
-      event_status?: string;
-    };
-    score: {
-      home: { score: number };
-      away: { score: number };
-      winning_team: string;
-    };
-  };
-};
 function side(team: string, score: number, against: number, extra: boolean) {
   const won = score > against;
   return {

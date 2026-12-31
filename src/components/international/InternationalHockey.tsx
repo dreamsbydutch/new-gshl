@@ -16,6 +16,9 @@ import type {
   InternationalRecord,
 } from "@gshl-lib/types/international";
 
+const JuniorTournament = dynamic(() =>
+  import("./JuniorTournament").then((m) => m.JuniorTournament),
+);
 const ProjectedRosters = dynamic(
   () => import("./ProjectedRosters").then((m) => m.ProjectedRosters),
   {
@@ -709,6 +712,8 @@ export function InternationalHockey() {
         <p role="alert">Sign in again to access the archive.</p>
       ) : m.loading ? (
         <p role="status">Loading games…</p>
+      ) : m.view === "tournament" ? (
+        <JuniorTournament />
       ) : m.view === "rosters" ? (
         <ProjectedRosters />
       ) : !m.years.length ? (

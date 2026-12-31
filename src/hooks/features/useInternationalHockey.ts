@@ -26,12 +26,17 @@ export function useInternationalHockey() {
   const views =
     competition === "best-on-best"
       ? [...archiveViews, ["rosters", "Projected rosters"] as const]
-      : archiveViews;
+      : competition === "world-juniors"
+        ? [["tournament", "2027 tournament"] as const, ...archiveViews]
+        : archiveViews;
   const view =
-    views.find(([key]) => key === searchParams.get("view"))?.[0] ?? "games";
+    views.find(([key]) => key === searchParams.get("view"))?.[0] ??
+    (competition === "world-juniors" && !searchParams.has("year")
+      ? "tournament"
+      : "games");
   const { games, signedOut } = useInternationalGames(
     competition,
-    view !== "rosters",
+    view !== "rosters" && view !== "tournament",
   );
   const archive = games ?? [];
   const years = [...new Set(archive.map((g) => String(g.year)))];
@@ -65,7 +70,7 @@ export function useInternationalHockey() {
   function change(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString());
     if (key === "edition") {
-      params.delete("view");
+      params.set("view", "games");
       key = "year";
       for (const k of ["team", "opponent", "phase"]) params.delete(k);
     }
@@ -105,7 +110,7 @@ export function useInternationalHockey() {
     sorts,
     records,
     change,
-    loading: view !== "rosters" && games === undefined,
+    loading: view !== "rosters" && view !== "tournament" && games === undefined,
     signedOut,
     total: matches.length,
     results: matches.slice(0, limit),
