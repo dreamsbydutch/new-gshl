@@ -102,6 +102,7 @@ import type * as performances from "../performances.js";
 import type * as playerDayArchive from "../playerDayArchive.js";
 import type * as playerDayPerformanceIndex from "../playerDayPerformanceIndex.js";
 import type * as playerHistory from "../playerHistory.js";
+import type * as playerNews from "../playerNews.js";
 import type * as puckpedia from "../puckpedia.js";
 import type * as schedule from "../schedule.js";
 import type * as standings from "../standings.js";
@@ -223,6 +224,7 @@ declare const fullApi: ApiFromModules<{
   playerDayArchive: typeof playerDayArchive;
   playerDayPerformanceIndex: typeof playerDayPerformanceIndex;
   playerHistory: typeof playerHistory;
+  playerNews: typeof playerNews;
   puckpedia: typeof puckpedia;
   schedule: typeof schedule;
   standings: typeof standings;

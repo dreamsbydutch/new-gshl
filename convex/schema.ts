@@ -444,6 +444,17 @@ export default defineSchema({
     }),
   ).index("by_seasonId_asOf", ["seasonId", "asOf"]),
 
+  // RotoWire's feed holds only its latest five items, so keep them as they land.
+  playerNews: defineTable({
+    sourceId: v.string(),
+    nameKey: v.string(),
+    headline: v.string(),
+    url: v.string(),
+    publishedAt: v.number(),
+  })
+    .index("by_sourceId", ["sourceId"])
+    .index("by_nameKey_publishedAt", ["nameKey", "publishedAt"])
+    .index("by_publishedAt", ["publishedAt"]),
   powerSnapshots: defineTable({
     seasonId: v.id("seasons"),
     rankings: v.array(

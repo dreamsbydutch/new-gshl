@@ -14,6 +14,7 @@ import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerGshlHistory } from "./PlayerGshlHistory";
 import { PlayerTransactionList } from "./PlayerTransactionList";
 import { PlayerNhlDetails } from "./PlayerNhlDetails";
+import { PlayerNewsNotes } from "./PlayerNewsNotes";
 import { PlayerRecentNews } from "./PlayerRecentNews";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import { WeeklyRatingChart } from "./WeeklyRatingChart";
@@ -498,7 +499,12 @@ export function PlayerProfileContent({
             {tab === "international" && (
               <PlayerInternationalHistory {...profile.international} />
             )}
-            {tab === "news" && <PlayerRecentNews nhlApiId={player.nhlApiId} />}
+            {tab === "news" && (
+              <div className="space-y-8">
+                <PlayerNewsNotes playerId={playerId} />
+                <PlayerRecentNews nhlApiId={player.nhlApiId} />
+              </div>
+            )}
             {tab === "games" && (
               <GameLogBoundary key={playerId}>
                 <PlayerGameLog
