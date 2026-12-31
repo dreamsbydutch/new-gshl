@@ -74,3 +74,139 @@ void test("semifinal winners and losers advance without changing group totals", 
   assert.equal(t.games[27]?.away, "Sweden");
   assert.ok(t.pools.every((p) => p.rows.every((r) => !r.gp)));
 });
+
+function groupGame(
+  sourceRow: number,
+  teamA: string,
+  scoreA: number,
+  teamB: string,
+  scoreB: number,
+  ot: "OT" | "SO" | null = null,
+): InternationalGame {
+  const aWon = scoreA > scoreB;
+  return {
+    id: `g-${sourceRow}`,
+    sourceRow,
+    year: 2027,
+    phase: "group",
+    teamA: {
+      team: teamA,
+      score: scoreA,
+      result: aWon ? "W" : "L",
+      points: aWon ? (ot ? 2 : 3) : ot ? 1 : 0,
+    },
+    teamB: {
+      team: teamB,
+      score: scoreB,
+      result: aWon ? "L" : "W",
+      points: aWon ? (ot ? 1 : 0) : ot ? 2 : 3,
+    },
+    note: null,
+    ot,
+  };
+}
+
+void test("calculates 3-point outlooks and populates locked relegation game before prelims finish", () => {
+  const finals17: InternationalGame[] = [
+    groupGame(1469, "Czechia", 8, "Norway", 3),
+    groupGame(1470, "Sweden", 2, "Finland", 5),
+    groupGame(1471, "Canada", 7, "Switzerland", 3),
+    groupGame(1472, "USA", 6, "Germany", 3),
+    groupGame(1473, "Latvia", 1, "Czechia", 4),
+    groupGame(1474, "Slovakia", 2, "Sweden", 5),
+    groupGame(1475, "Switzerland", 3, "Norway", 2, "OT"),
+    groupGame(1476, "Germany", 2, "Finland", 5),
+    groupGame(1477, "Slovakia", 3, "USA", 4),
+    groupGame(1478, "Canada", 8, "Latvia", 1),
+    groupGame(1479, "Switzerland", 1, "Czechia", 4),
+    groupGame(1480, "Finland", 1, "USA", 2, "OT"),
+    groupGame(1481, "Norway", 1, "Canada", 7),
+    groupGame(1482, "Sweden", 2, "Germany", 1),
+    groupGame(1483, "Norway", 2, "Latvia", 3),
+    groupGame(1484, "Germany", 2, "Slovakia", 3, "OT"),
+    groupGame(1485, "Latvia", 3, "Switzerland", 7),
+  ];
+  const t = juniorTournament(finals17, []);
+  const [groupA, groupB] = t.pools;
+  const byTeamA = new Map(groupA!.rows.map((r) => [r.team, r]));
+  const byTeamB = new Map(groupB!.rows.map((r) => [r.team, r]));
+
+  assert.equal(t.games[20]?.home, "Germany");
+  assert.equal(t.games[20]?.away, "Norway");
+
+  assert.deepEqual(
+    [byTeamA.get("USA")?.minRank, byTeamA.get("USA")?.maxRank, byTeamA.get("USA")?.status],
+    [1, 3, "clinched"],
+  );
+  assert.deepEqual(
+    [byTeamA.get("Finland")?.minRank, byTeamA.get("Finland")?.maxRank, byTeamA.get("Finland")?.status],
+    [1, 3, "clinched"],
+  );
+  assert.deepEqual(
+    [byTeamA.get("Sweden")?.minRank, byTeamA.get("Sweden")?.maxRank, byTeamA.get("Sweden")?.status],
+    [1, 3, "clinched"],
+  );
+  assert.deepEqual(
+    [byTeamA.get("Slovakia")?.minRank, byTeamA.get("Slovakia")?.maxRank, byTeamA.get("Slovakia")?.status],
+    [4, 4, "clinched"],
+  );
+  assert.deepEqual(
+    [byTeamA.get("Germany")?.minRank, byTeamA.get("Germany")?.maxRank, byTeamA.get("Germany")?.status],
+    [5, 5, "relegation"],
+  );
+
+  assert.deepEqual(
+    [byTeamB.get("Canada")?.minRank, byTeamB.get("Canada")?.maxRank, byTeamB.get("Canada")?.status],
+    [1, 2, "clinched"],
+  );
+  assert.deepEqual(
+    [byTeamB.get("Czechia")?.minRank, byTeamB.get("Czechia")?.maxRank, byTeamB.get("Czechia")?.status],
+    [1, 2, "clinched"],
+  );
+  assert.deepEqual(
+    [byTeamB.get("Switzerland")?.minRank, byTeamB.get("Switzerland")?.maxRank, byTeamB.get("Switzerland")?.status],
+    [3, 3, "clinched"],
+  );
+  assert.deepEqual(
+    [byTeamB.get("Latvia")?.minRank, byTeamB.get("Latvia")?.maxRank, byTeamB.get("Latvia")?.status],
+    [4, 4, "clinched"],
+  );
+  assert.deepEqual(
+    [byTeamB.get("Norway")?.minRank, byTeamB.get("Norway")?.maxRank, byTeamB.get("Norway")?.status],
+    [5, 5, "relegation"],
+  );
+
+  const qf4A = t.crossover.find((m) => m.seedA === "4A");
+  assert.equal(qf4A?.teamA, "Slovakia");
+  assert.equal(qf4A?.lockedA, true);
+  assert.equal(qf4A?.lockedB, false);
+});
+
+void test("3-0-0 start clinches top 3 early while partial relegation lock fills one side", () => {
+  const earlyFinals: InternationalGame[] = [
+    groupGame(1469, "Czechia", 5, "Norway", 1),
+    groupGame(1473, "Latvia", 1, "Czechia", 4),
+    groupGame(1479, "Switzerland", 1, "Czechia", 4),
+  ];
+  const t = juniorTournament(earlyFinals, []);
+  const cze = t.pools[1]!.rows.find((r) => r.team === "Czechia");
+  assert.equal(cze?.status, "clinched");
+  assert.equal(cze?.maxRank, 3);
+  assert.equal(t.games[20]?.home, undefined);
+  assert.equal(t.games[20]?.away, undefined);
+
+  const groupBLockedOnly: InternationalGame[] = [
+    groupGame(1469, "Czechia", 8, "Norway", 3),
+    groupGame(1471, "Canada", 7, "Switzerland", 3),
+    groupGame(1473, "Latvia", 1, "Czechia", 4),
+    groupGame(1475, "Switzerland", 3, "Norway", 2, "OT"),
+    groupGame(1478, "Canada", 8, "Latvia", 1),
+    groupGame(1479, "Switzerland", 1, "Czechia", 4),
+    groupGame(1481, "Norway", 1, "Canada", 7),
+    groupGame(1483, "Norway", 2, "Latvia", 3),
+    groupGame(1485, "Latvia", 3, "Switzerland", 7),
+  ];
+  const partial = juniorTournament(groupBLockedOnly, []);
+  assert.equal(partial.games[20]?.home, undefined);
+  assert.equal(partial.games[20]?.away, "Norway");
+});

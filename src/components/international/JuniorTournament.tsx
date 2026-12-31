@@ -93,42 +93,68 @@ function Standings({ pool }: { pool: Tournament["pools"][number] }) {
               "GA",
               "GD",
               "Pts",
+              "Outlook",
             ].map((h) => (
               <th key={h}>{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {pool.rows.map((r, i) => (
-            <tr key={r.team}>
-              <td className={i === 4 ? "bg-rose-100" : "bg-emerald-100"}>
-                {i + 1}
-              </td>
-              <td className="whitespace-nowrap text-left">
-                <TeamFlag team={r.team} />
-              </td>
-              <td>{r.gp}</td>
-              <td>{r.w}</td>
-              <td>{r.ow}</td>
-              <td>{r.ol}</td>
-              <td>{r.l}</td>
-              <td>{r.gf}</td>
-              <td>{r.ga}</td>
-              <td
-                className={
-                  r.diff > 0
-                    ? "text-emerald-800"
-                    : r.diff < 0
-                      ? "text-rose-800"
-                      : ""
-                }
-              >
-                {r.diff > 0 ? "+" : ""}
-                {r.diff}
-              </td>
-              <td className="bg-slate-50 font-bold">{r.points}</td>
-            </tr>
-          ))}
+          {pool.rows.map((r, i) => {
+            const lockedSeed = r.minRank === r.maxRank;
+            const outlookLabel =
+              r.status === "relegation"
+                ? "Relegation"
+                : r.status === "clinched"
+                  ? lockedSeed
+                    ? `Locked ${r.minRank}${pool.name}`
+                    : `QF (${r.minRank}–${r.maxRank})`
+                  : `${r.minRank}–${r.maxRank}`;
+            const outlookClass =
+              r.status === "relegation"
+                ? "font-semibold text-rose-800"
+                : r.status === "clinched"
+                  ? lockedSeed
+                    ? "font-semibold text-emerald-800"
+                    : "text-emerald-800"
+                  : "text-slate-600";
+            return (
+              <tr key={r.team}>
+                <td className={i === 4 ? "bg-rose-100" : "bg-emerald-100"}>
+                  {i + 1}
+                </td>
+                <td className="whitespace-nowrap text-left">
+                  <TeamFlag team={r.team} />
+                </td>
+                <td>{r.gp}</td>
+                <td>{r.w}</td>
+                <td>{r.ow}</td>
+                <td>{r.ol}</td>
+                <td>{r.l}</td>
+                <td>{r.gf}</td>
+                <td>{r.ga}</td>
+                <td
+                  className={
+                    r.diff > 0
+                      ? "text-emerald-800"
+                      : r.diff < 0
+                        ? "text-rose-800"
+                        : ""
+                  }
+                >
+                  {r.diff > 0 ? "+" : ""}
+                  {r.diff}
+                </td>
+                <td className="bg-slate-50 font-bold">{r.points}</td>
+                <td
+                  className={`whitespace-nowrap text-xs ${outlookClass}`}
+                  title={`Max ${r.maxPoints} pts`}
+                >
+                  {outlookLabel}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -189,13 +215,11 @@ export function JuniorTournament() {
           aria-label="Tournament contents"
           className="my-3 flex flex-wrap gap-x-4 gap-y-1 text-sky-800 underline"
         >
-          {["Format", "Group A", "Group B", "Relegation", "Playoffs"].map(
-            (label) => (
-              <a key={label} href={"#" + label.replace(" ", "-")}>
-                {label}
-              </a>
-            ),
-          )}
+          {["Group A", "Group B", "Relegation", "Playoffs"].map((label) => (
+            <a key={label} href={"#" + label.replace(" ", "-")}>
+              {label}
+            </a>
+          ))}
         </nav>
         {(live.length > 0 || next) && (
           <div className="max-w-xl">
@@ -206,19 +230,6 @@ export function JuniorTournament() {
           </div>
         )}
       </header>
-      <section id="Format">
-        <h2 className={heading}>Tournament format</h2>
-        <p>
-          Each team plays four group games. A regulation win earns 3 points, an
-          overtime or shootout win 2, and an overtime or shootout loss 1. Only
-          final scores count.
-        </p>
-        <p className="mt-2">
-          The top four in each group advance. First plays fourth and second
-          plays third across groups. The semifinalists are reseeded. Fifth-place
-          teams play one game to stay in the top division.
-        </p>
-      </section>
       <div className="grid gap-6 xl:grid-cols-2">
         {pools.map((pool) => (
           <section
@@ -234,8 +245,8 @@ export function JuniorTournament() {
             </h2>
             <Standings pool={pool} />
             <p className="my-2 text-xs text-slate-600">
-              1–4 Quarterfinals · 5 Relegation · Standings provisional pending
-              official tiebreaks.
+              1–4 Quarterfinals · 5 Relegation · Outlooks reflect all remaining
+              3-point outcomes.
             </p>
             <details open>
               <summary className="mb-2 cursor-pointer font-semibold text-sky-900">
@@ -261,12 +272,38 @@ export function JuniorTournament() {
         {games.slice(21, 25).some((g) => !g.home) && finished > 0 && (
           <div className="mb-4">
             <h3 className="mb-1 font-semibold">
-              Projected matchups from current standings
+              Quarterfinal matchups (locked &amp; projected)
             </h3>
             <div className="grid gap-1 sm:grid-cols-2">
-              {tournament.crossover.map(([a, b]) => (
-                <div key={a} className="border border-slate-200 px-2 py-1">
-                  <TeamFlag team={a!} /> vs <TeamFlag team={b!} />
+              {tournament.crossover.map((m) => (
+                <div
+                  key={m.seedA}
+                  className={`flex items-center justify-between gap-2 border px-2 py-1 ${
+                    m.locked
+                      ? "border-emerald-300 bg-emerald-50/50"
+                      : "border-slate-200"
+                  }`}
+                >
+                  <span>
+                    <span className="mr-1 text-xs text-slate-500">
+                      {m.seedA}
+                    </span>
+                    <span className={m.lockedA ? "font-semibold" : ""}>
+                      <TeamFlag team={m.teamA} />
+                    </span>{" "}
+                    vs{" "}
+                    <span className="mr-1 text-xs text-slate-500">
+                      {m.seedB}
+                    </span>
+                    <span className={m.lockedB ? "font-semibold" : ""}>
+                      <TeamFlag team={m.teamB} />
+                    </span>
+                  </span>
+                  {m.locked && (
+                    <span className="text-xs font-semibold text-emerald-800">
+                      Locked
+                    </span>
+                  )}
                 </div>
               ))}
             </div>
