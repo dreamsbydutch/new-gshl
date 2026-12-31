@@ -418,9 +418,9 @@ void test("Calder uses exact scores, efficiency, production, depth and stable ID
     ["d", grade(50, 51, 0)],
     ["e", grade(51, 0, 0)],
     ["f", grade(0, 0, 0, 80 + 1e-10)],
-    ["pending", { score: null }],
-    ["zero", { score: 0 }],
   ]);
+  entries.set("pending", { score: null });
+  entries.set("zero", { score: 0 });
   const ranks = calderRanks(entries);
   assert.deepEqual([...ranks.keys()], ["f", "e", "d", "c", "a", "b", "zero"]);
   assert.deepEqual([...ranks.values()], [1, 2, 3, 4, 5, 6, 7]);
