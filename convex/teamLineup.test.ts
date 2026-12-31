@@ -73,6 +73,7 @@ void test("signing includes active owned players and moves their team; ignores t
   ]);
   assert.equal(f.get("owned")?.gshlTeamId, "team");
   assert.equal(f.get("owned")?.lineupPos, "IRplus");
+  assert.equal(f.get("both")?.updatedAt, undefined);
   for (const id of ["inactive", "teamOnly", "unrelated"])
     assert.equal(f.get(id)?.updatedAt, undefined);
 });

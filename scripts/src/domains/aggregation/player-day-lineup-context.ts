@@ -1,7 +1,7 @@
+import type { LineupSlot as Slot } from "../../../../src/lib/types/lineup";
 import type { DatabaseRecord } from "../../integrations/data/records";
 import { computePlayerDayLineupFlags } from "./player-day-flags";
 
-type Slot = { position: string; eligiblePositions: readonly string[] };
 type Optimizer = (
   players: DatabaseRecord[],
   slots?: readonly Slot[],

@@ -1,6 +1,11 @@
+import { matchLineup } from "../../../../src/lib/utils/domain/lineup-optimizer";
+import {
+  lineupPosition,
+  missingPlayedRating,
+} from "../../../../src/lib/utils/domain/lineup-accounting";
+import type { LineupSlot as Slot } from "../../../../src/lib/types/lineup";
 import type { DatabaseRecord } from "../../integrations/data/records";
 
-type Slot = { position: string; eligiblePositions: readonly string[] };
 type Eligible = (player: DatabaseRecord, positions: string[]) => boolean;
 
 /** Reconstruct one historical team day. A recorded start proves eligibility
@@ -22,7 +27,8 @@ export function replayLineupDecisions(
   const played = rows.filter((r) => Number(r.GP) === 1);
   const starters = played.filter((r) => Number(r.GS) === 1);
   const bench = played.filter((r) => Number(r.GS) !== 1);
-  const position = (r: DatabaseRecord) => String(r.dailyPos).toUpperCase();
+  const position = (r: DatabaseRecord) =>
+    lineupPosition(r.dailyPos).toUpperCase();
   if (
     new Set(played.map((r) => r.playerId)).size !== played.length ||
     played.some(
@@ -32,9 +38,7 @@ export function replayLineupDecisions(
         !r.date ||
         !r.gshlTeamId ||
         r.lineupAccountingFinalized === false ||
-        r.Rating == null ||
-        String(r.Rating).trim() === "" ||
-        !Number.isFinite(Number(r.Rating)) ||
+        missingPlayedRating(r) ||
         r.date !== played[0]!.date ||
         r.gshlTeamId !== played[0]!.gshlTeamId ||
         r.seasonId !== played[0]!.seasonId ||
@@ -52,37 +56,24 @@ export function replayLineupDecisions(
     open.splice(i, 1);
   }
 
-  // A successful augmenting path keeps every previously accepted player.
-  // Taking players in rating order therefore maximizes total value among
-  // fullest feasible lineups. Stable ties favor actual starters.
   function select(players: DatabaseRecord[], pool: readonly Slot[]) {
-    const edges = players.map((r) =>
-      pool.map(
-        (s) =>
-          (Number(r.GS) === 1 && position(r) === s.position.toUpperCase()) ||
-          eligible(r, [...s.eligiblePositions]),
-      ),
+    const picked = matchLineup(
+      players,
+      pool,
+      (r, s) =>
+        (Number(r.GS) === 1 && position(r) === s.position.toUpperCase()) ||
+        eligible(r, [...s.eligiblePositions]),
     );
-    const assigned = new Map<number, number>();
-    function place(i: number, seen: Set<number>): boolean {
-      for (let j = 0; j < pool.length; j++) {
-        if (!edges[i]![j] || seen.has(j)) continue;
-        seen.add(j);
-        const current = assigned.get(j);
-        if (current === undefined || place(current, seen)) {
-          assigned.set(j, i);
-          return true;
-        }
-      }
-      return false;
-    }
-    return players.filter((_, i) => place(i, new Set()));
+    return players.filter((p) => picked.has(p));
   }
   if (
     bench.some((r) => !slots.some((s) => eligible(r, [...s.eligiblePositions])))
   )
     throw Error("Missing bench eligibility");
-  const missed = select(bench, open).filter((r) => r.posGroup !== "G");
+  const missed = select(
+    [...bench].sort((a, b) => Number(b.Rating) - Number(a.Rating)),
+    open,
+  ).filter((r) => r.posGroup !== "G");
   const best = new Set(
     select(
       [...starters, ...bench].sort(

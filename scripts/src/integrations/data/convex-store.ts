@@ -1164,3 +1164,46 @@ export async function upsertByCompositeKey<T extends AnyRow>(
   }
   return getClient().mutation(refs.upsertByCompositeKey, serverArgs(args));
 }
+
+export async function fetchLineupDays(scope: {
+  seasonId: string;
+  weekId?: string;
+  teamId?: string;
+  start?: string;
+  end?: string;
+  teamIds?: string[];
+  presenceOnly?: boolean;
+}) {
+  const ref = makeFunctionReference<
+    "query",
+    Record<string, unknown>,
+    { items: DatabaseRecord[]; nextCursor: string | null }
+  >("maintenanceScope:lineupDays");
+  const rows: DatabaseRecord[] = [];
+  let cursor: string | null = null;
+  do {
+    const page: { items: DatabaseRecord[]; nextCursor: string | null } =
+      await getClient().query(ref, serverArgs({ ...scope, cursor }));
+    rows.push(...page.items);
+    cursor = page.nextCursor;
+  } while (cursor);
+  return rows;
+}
+
+export async function patchLineupDays(
+  rows: { expected: DatabaseRecord; patch: DatabaseRecord }[],
+) {
+  const ref = makeFunctionReference<
+    "mutation",
+    Record<string, unknown>,
+    number
+  >("maintenanceScope:patchLineupDays");
+  let updated = 0;
+  for (let i = 0; i < rows.length; i += 25) {
+    const batch = rows
+      .slice(i, i + 25)
+      .map(({ expected, patch }) => ({ id: expected.id, expected, patch }));
+    updated += await getClient().mutation(ref, serverArgs({ rows: batch }));
+  }
+  return updated;
+}

@@ -228,13 +228,16 @@ export async function refreshActiveRoster(
   }
   const changes = planActiveRoster(players, rosterTeams, memberships);
   if (request.apply) {
+    const owners = new Map(players.map((p) => [p._id, p.ownerId ?? null]));
     for (const { playerId, ownerId, ...patch } of changes) {
-      const listings = await ctx.db
-        .query("tradeBlockEntries")
-        .withIndex("by_playerId", (q) => q.eq("playerId", playerId))
-        .collect();
-      for (const listing of listings)
-        if (listing.ownerId !== ownerId) await ctx.db.delete(listing._id);
+      if (owners.get(playerId) !== (ownerId ?? null)) {
+        const listings = await ctx.db
+          .query("tradeBlockEntries")
+          .withIndex("by_playerId", (q) => q.eq("playerId", playerId))
+          .collect();
+        for (const listing of listings)
+          if (listing.ownerId !== ownerId) await ctx.db.delete(listing._id);
+      }
       await ctx.db.patch(playerId, {
         ownerId,
         ...patch,

@@ -9,6 +9,8 @@ import { generateLineupAssignments } from "../../src/lib/utils/features/draft-ad
 import { RosterPosition } from "../../src/lib/utils/domain/constants";
 
 function toRosterPosition(value: unknown): RosterPositionType | null {
+  if (value === "IR+" || value === "IL+") return RosterPosition.IRplus;
+  if (value === "UTIL") return RosterPosition.Util;
   return Object.values(RosterPosition).includes(value as RosterPositionType)
     ? (value as RosterPositionType)
     : null;
@@ -55,6 +57,11 @@ export async function rebuildTeamLineup(
           .collect()
       : Promise.resolve([]),
   ]);
+  const explicitIds = new Set(
+    policy === "draft"
+      ? request.explicitlyIncludedPlayers?.map((p) => String(p._id))
+      : [],
+  );
   // Explicit rows win over indexed snapshots, including a just-drafted player.
   const rosterById = new Map<string, Doc<"players">>();
   for (const player of [
@@ -72,6 +79,12 @@ export async function rebuildTeamLineup(
   for (const assignment of assignments) {
     const player = rosterById.get(assignment.playerId);
     if (!player) continue;
+    if (
+      !explicitIds.has(assignment.playerId) &&
+      player.lineupPos === assignment.lineupPos &&
+      (policy !== "signing" || player.gshlTeamId === teamId)
+    )
+      continue;
     await ctx.db.patch(player._id, {
       ...(policy === "signing" ? { gshlTeamId: teamId } : {}),
       lineupPos: assignment.lineupPos,

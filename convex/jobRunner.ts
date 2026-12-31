@@ -1,3 +1,4 @@
+import { computePlayerDayLineupFlags } from "../src/lib/utils/domain/lineup-accounting";
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import { scheduleAfter } from "./lib/scheduling";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
@@ -157,25 +158,6 @@ function targetTable(jobName: string) {
   }
 }
 
-function lineupFlags(row: Record<string, unknown>) {
-  const token = (value: unknown) =>
-    String(value ?? "")
-      .trim()
-      .toUpperCase();
-  if (token(row.posGroup) === "G" || token(row.GP) !== "1")
-    return { MS: "", BS: "" };
-  const dailyPos = token(row.dailyPos);
-  const fullPos = token(row.fullPos);
-  const bestPos = token(row.bestPos);
-  const MS =
-    ["BN", "IR", "IR+"].includes(dailyPos) &&
-    ["LW", "C", "RW", "D", "UTIL"].includes(fullPos)
-      ? "1"
-      : "";
-  const BS = fullPos === "BN" && bestPos !== "" && bestPos !== "BN" ? "1" : "";
-  return { MS, BS };
-}
-
 export const processNativeBatch = internalMutationGeneric({
   args: { runId: v.id("jobRuns") },
   handler: async (ctx, args) => {
@@ -188,11 +170,39 @@ export const processNativeBatch = internalMutationGeneric({
     const seasonId =
       typeof jobArgs.seasonId === "string" ? jobArgs.seasonId : undefined;
     const base = ctx.db.query(table as never);
-    const scoped = seasonId
-      ? base.withIndex("by_seasonId" as never, (q) =>
-          q.eq("seasonId" as never, seasonId),
-        )
-      : base;
+    const lineup = run.jobName === "lineup-recalculation";
+    if (lineup && !seasonId) throw Error("Lineup accounting requires a season");
+    if (
+      lineup &&
+      [
+        "teamId",
+        "gshlTeamId",
+        "date",
+        "matchupId",
+        "weekIds",
+        "teamIds",
+        "startDate",
+        "endDate",
+      ].some((key) => jobArgs[key] != null)
+    )
+      throw Error("Native lineup accounting supports only seasonId and weekId");
+    const weekId = lineup && jobArgs.weekId;
+    if (
+      lineup &&
+      weekId !== undefined &&
+      (typeof weekId !== "string" || !weekId)
+    )
+      throw Error("Invalid lineup week");
+    const scoped =
+      weekId && seasonId
+        ? base.withIndex("by_weekId" as never, (q) =>
+            q.eq("weekId" as never, weekId),
+          )
+        : seasonId
+          ? base.withIndex("by_seasonId" as never, (q) =>
+              q.eq("seasonId" as never, seasonId),
+            )
+          : base;
     const page = await scoped.paginate({
       cursor: run.cursor ?? null,
       numItems: BATCH_SIZE,
@@ -206,8 +216,11 @@ export const processNativeBatch = internalMutationGeneric({
     for (const raw of page.page) {
       const row = raw as Record<string, unknown> & { _id: string };
       if (run.jobName === "lineup-recalculation") {
-        const next = lineupFlags(row);
-        const changed = row.MS !== next.MS || row.BS !== next.BS;
+        if (row.seasonId !== seasonId)
+          throw Error("Lineup week does not belong to season");
+        const next = computePlayerDayLineupFlags(row);
+        const changed =
+          String(row.MS ?? "") !== next.MS || String(row.BS ?? "") !== next.BS;
         if (changed && run.apply) {
           await ctx.db.patch(row._id as never, next as never);
           await syncPlayerDayPerformanceIndex(ctx.db as never, table, row._id, {

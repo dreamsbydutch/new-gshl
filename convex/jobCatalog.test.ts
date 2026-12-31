@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { processNativeBatch } from "./jobRunner";
+import {
+  invokeMutation,
+  mutationFixture,
+} from "../tools/testing/convexMutationFixture";
 import {
   ACTIVE_REFRESH_STAGES,
   buildLockKey,
@@ -30,4 +35,46 @@ void test("refresh pipeline has ordered native and external stages", () => {
     "weekly-edition-generation",
   ]);
   assert.equal(isExternalJob(ACTIVE_REFRESH_STAGES[0]), true);
+});
+
+void test("native accounting scopes the week and assigns BS to the displaced goalie", async () => {
+  const f = mutationFixture();
+  const run = {
+    jobName: "lineup-recalculation",
+    apply: true,
+    status: "running",
+  };
+  const apply = () =>
+    invokeMutation(processNativeBatch, f.ctx, { runId: "run" });
+  f.put("jobRuns", "run", { ...run, args: {} });
+  await assert.rejects(apply(), /requires a season/);
+  f.put("jobRuns", "run", { ...run, args: { seasonId: "s", weekId: "w" } });
+  const starter = {
+    seasonId: "s",
+    weekId: "w",
+    GP: 1,
+    Rating: 3,
+    dailyPos: "G",
+    posGroup: "G",
+    fullPos: "G",
+    bestPos: "BN",
+    BS: "",
+  };
+  f.put("playerDayStatLines", "starter", starter);
+  f.put("playerDayStatLines", "other", { ...starter, weekId: "w2" });
+  f.put("playerDayStatLines", "bench", {
+    ...starter,
+    dailyPos: "BN",
+    fullPos: "BN",
+    bestPos: "G",
+    BS: "1",
+  });
+  f.put("playerDayStatLines", "pending", {
+    ...starter,
+    lineupAccountingFinalized: false,
+  });
+  await apply();
+  assert.equal(f.get("starter")?.BS, "1");
+  for (const id of ["other", "bench", "pending"])
+    assert.equal(f.get(id)?.BS, "");
 });

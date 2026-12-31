@@ -628,9 +628,9 @@ that owner changes franchises or team branding.
 
 After resolving the roster, every team is passed through the shared lineup
 optimizer using `Player.seasonRating` as its `Rating` value and the target
-season's configured roster spots. Optimized starters receive their eligible
-lineup position, remaining roster players receive `BN`, and all players outside
-a GSHL roster have `lineupPos` cleared.
+season's configured roster spots. Rostered players retain saved IR and IR+
+positions. Other players receive an eligible starting position or `BN`.
+Players outside a GSHL roster have `lineupPos` cleared.
 
 Notable flags:
 
@@ -1086,8 +1086,16 @@ issues. Definitions and repair requirements live in
 
 #### `lineup:update-all`
 
-Re-optimizes `PlayerDayStatLine` lineup fields such as `bestPos`, `fullPos`,
-`dailyPos`, and `GS` for one season.
+Rebuilds `fullPos`, `bestPos`, ADD, MS and BS for scoped team-days.
+Full keeps each played starter in the recorded slot, then prioritizes players
+who appeared before filling remaining slots. Best resets the lineup using
+only appearances. Both maximize feasible starts, then ratings.
+
+Pending days and groups with missing played ratings count toward
+`skippedGroups`. Impossible recorded starts stop planning before any writes.
+Only explicit LT auto-lineups can change `dailyPos` and `GS`. Writes check
+the source snapshot in batches of up to 25 rows. If a later batch conflicts,
+earlier batches remain committed. Preview again to see the remaining changes.
 
 Notable flags:
 

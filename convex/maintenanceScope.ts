@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
+import { pickDefinedFields } from "./lib/publicProjection";
+import { canonicalEqual } from "./lib/canonicalJson";
 import { checkMatchupPreview } from "./lib/matchupRating";
 import type { Doc } from "./_generated/dataModel";
 import { powerWrites, withPowerObservations } from "./lib/powerSnapshots";
@@ -708,5 +710,166 @@ export const patchPlayerDays = mutation({
       await syncPlayerDayPerformanceIndex(ctx.db, table, id, next);
     }
     return { updated: rows.length };
+  },
+});
+
+const lineupFields = [
+  "seasonId",
+  "weekId",
+  "date",
+  "gshlTeamId",
+  "playerId",
+  "nhlPos",
+  "posGroup",
+  "dailyPos",
+  "fullPos",
+  "bestPos",
+  "GP",
+  "GS",
+  "Rating",
+  "ADD",
+  "MS",
+  "BS",
+  "lineupAccountingFinalized",
+  "updatedAt",
+];
+export function lineupSnapshot(row: Record<string, unknown>) {
+  return { id: row._id, ...pickDefinedFields(row, lineupFields) };
+}
+
+export const lineupDays = query({
+  args: {
+    serverSecret: v.string(),
+    seasonId: v.id("seasons"),
+    weekId: v.optional(v.id("weeks")),
+    teamId: v.optional(v.id("teams")),
+    start: v.optional(v.string()),
+    end: v.optional(v.string()),
+    teamIds: v.optional(v.array(v.id("teams"))),
+    presenceOnly: v.optional(v.boolean()),
+    cursor: v.union(v.string(), v.null()),
+  },
+  handler: async (ctx, args) => {
+    requireServerSecret(args.serverSecret);
+    const { seasonId, weekId, start, end } = args;
+    const teamId = args.teamId ?? (args.teamIds?.length === 1 ? args.teamIds[0] : undefined);
+    const base = ctx.db.query("playerDayStatLines");
+    const scoped = weekId
+      ? base.withIndex("by_seasonId_weekId_gshlTeamId", (q) => {
+          const week = q.eq("seasonId", seasonId).eq("weekId", weekId);
+          return teamId ? week.eq("gshlTeamId", teamId) : week;
+        })
+      : teamId
+        ? base.withIndex("by_seasonId_gshlTeamId_date", (q) => {
+            const team = q.eq("seasonId", seasonId).eq("gshlTeamId", teamId);
+            const range = start ? team.gte("date", start) : team;
+            return end ? range.lte("date", end) : range;
+          })
+        : base.withIndex("by_seasonId_date", (q) => {
+            const season = q.eq("seasonId", seasonId);
+            const range = start ? season.gte("date", start) : season;
+            return end ? range.lte("date", end) : range;
+          });
+    const page = await scoped.paginate({
+      cursor: args.cursor,
+      numItems: 250,
+      maximumBytesRead: 2_000_000,
+    });
+    return {
+      items: page.page
+        .filter(
+          (r) =>
+            (!args.teamIds?.length || args.teamIds.includes(r.gshlTeamId)) &&
+            (!teamId || r.gshlTeamId === teamId) &&
+            (!start || (r.date && r.date >= start)) &&
+            (!end || (r.date && r.date <= end)),
+        )
+        .map((r) =>
+          args.presenceOnly
+            ? pickDefinedFields(r, [
+                "seasonId",
+                "date",
+                "gshlTeamId",
+                "playerId",
+              ])
+            : lineupSnapshot(r),
+        ),
+      nextCursor: page.isDone ? null : page.continueCursor,
+    };
+  },
+});
+
+// Historical lineup corrections have a narrower write surface than live stats.
+export const patchLineupDays = mutation({
+  args: {
+    serverSecret: v.string(),
+    rows: v.array(
+      v.object({
+        id: v.id("playerDayStatLines"),
+        expected: v.record(v.string(), v.any()),
+        patch: v.object({
+          fullPos: v.string(),
+          bestPos: v.string(),
+          ADD: v.string(),
+          MS: v.string(),
+          BS: v.string(),
+          dailyPos: v.optional(v.string()),
+          GS: v.optional(v.string()),
+        }),
+      }),
+    ),
+  },
+  handler: async (ctx, { serverSecret, rows }) => {
+    requireServerSecret(serverSecret);
+    if (rows.length > 25 || new Set(rows.map((r) => r.id)).size !== rows.length)
+      throw Error("Require at most 25 distinct lineup days");
+    const ltTeams = new Map<string, Set<string>>();
+    for (const { id, expected, patch } of rows) {
+      const row = await ctx.db.get(id);
+      if (
+        !row ||
+        row.lineupAccountingFinalized === false ||
+        !canonicalEqual(lineupSnapshot(row), expected)
+      )
+        throw Error("Lineup day changed or pending");
+      if (
+        patch.dailyPos !== undefined &&
+        (patch.dailyPos !== patch.bestPos ||
+          patch.dailyPos !== patch.fullPos ||
+          patch.GS === undefined)
+      )
+        throw Error("Invalid automatic lineup");
+      if (patch.dailyPos === undefined && patch.GS !== undefined)
+        throw Error("Cannot change recorded start");
+      if (patch.dailyPos !== undefined) {
+        let teams = ltTeams.get(row.weekId);
+        if (!teams) {
+          const matchups = await ctx.db
+            .query("matchups")
+            .withIndex("by_seasonId_weekId", (q) =>
+              q.eq("seasonId", row.seasonId).eq("weekId", row.weekId),
+            )
+            .collect();
+          teams = new Set(
+            matchups.flatMap((m) =>
+              m.gameType === "LT" ? [m.homeTeamId, m.awayTeamId] : [],
+            ),
+          );
+          ltTeams.set(row.weekId, teams);
+        }
+        if (!teams.has(row.gshlTeamId))
+          throw Error("Automatic lineups require an LT matchup");
+      }
+      const next = { ...row, ...patch, updatedAt: Date.now() };
+      await invalidateDay(ctx.db, "playerDayStatLines", row, next);
+      await ctx.db.patch(id, { ...patch, updatedAt: next.updatedAt });
+      await syncPlayerDayPerformanceIndex(
+        ctx.db,
+        "playerDayStatLines",
+        id,
+        next,
+      );
+    }
+    return rows.length;
   },
 });

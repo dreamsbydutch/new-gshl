@@ -6,6 +6,8 @@ import {
 } from "../tools/testing/convexMutationFixture";
 import {
   listSeasonRows,
+  lineupDays,
+  patchLineupDays,
   deleteAggregateRows,
   historicalSeasonRows,
   patchRowsById,
@@ -521,6 +523,58 @@ void test("team power writes separate replay observations and update compact his
       ids: [id],
     });
     assert.deepEqual(f.rows("powerSnapshots")[0]?.rankings, []);
+  } finally {
+    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
+    else process.env.CONVEX_SERVER_SECRET = previous;
+  }
+});
+
+void test("lineup queries project the requested scope and reject stale or pending changes", async () => {
+  const previous = process.env.CONVEX_SERVER_SECRET;
+  const serverSecret = (process.env.CONVEX_SERVER_SECRET = crypto.randomUUID());
+  try {
+    const f = mutationFixture();
+    const table = "playerDayStatLines";
+    const row = {
+      seasonId: "s",
+      weekId: "w",
+      date: "2026-10-25",
+      gshlTeamId: "t",
+      playerId: "p",
+      GP: 1,
+      GS: 1,
+      dailyPos: "C",
+      Rating: 8,
+      SOG: 11,
+      updatedAt: 1,
+    };
+    f.put(table, "day", row);
+    f.put(table, "other", { ...row, gshlTeamId: "other" });
+    f.put(table, "week", { ...row, weekId: "other", date: "2026-10-26" });
+    const read = () =>
+      invokeMutation(lineupDays, f.ctx, {
+        serverSecret,
+        seasonId: "s",
+        weekId: "w",
+        teamId: "t",
+        cursor: null,
+      });
+    const page = await read();
+    assert.equal(page.items.length, 1);
+    assert.equal(page.items[0]!.id, "day");
+    assert.ok(!("SOG" in page.items[0]!));
+    const patch = { bestPos: "C", fullPos: "C", MS: "", BS: "", ADD: "" };
+    const apply = (expected: unknown) =>
+      invokeMutation(patchLineupDays, f.ctx, {
+        serverSecret,
+        rows: [{ id: "day", expected, patch }],
+      });
+    assert.equal(await apply(page.items[0]), 1);
+    assert.equal(f.get("day")?.GS, 1);
+    assert.equal(f.get("day")?.SOG, 11);
+    await assert.rejects(apply(page.items[0]), /changed/);
+    f.put(table, "day", { ...row, lineupAccountingFinalized: false });
+    await assert.rejects(apply((await read()).items[0]), /pending/);
   } finally {
     if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
     else process.env.CONVEX_SERVER_SECRET = previous;

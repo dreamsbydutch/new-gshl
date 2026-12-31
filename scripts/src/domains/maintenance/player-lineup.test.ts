@@ -82,3 +82,28 @@ test("optimizes each roster with seasonRating and clears unrostered positions", 
     },
   ]);
 });
+
+test("current roster maintenance protects injury slots and normalizes legacy eligibility", async () => {
+  const builder = await getLineupBuilder();
+  const players = [
+    { id: "injured", lineupPos: "IRplus", seasonRating: 90, nhlPos: ["C"] },
+    { id: "healthy", lineupPos: "BN", seasonRating: 20, nhlPos: '["c","lw"]' },
+  ];
+  const result = reconcileRosterLineups({
+    players,
+    rosterAssignments: players.map(({ id }) => ({
+      playerId: id,
+      teamId: "team",
+      ownerId: "owner",
+    })),
+    findBestLineup: (rows) =>
+      builder.findBestLineup(
+        rows as never,
+        false,
+        builder.buildLineupStructureFromRosterSpots(["C"]),
+      ),
+  });
+  assert.deepEqual(result.updates, [
+    { id: "healthy", data: { lineupPos: "C" } },
+  ]);
+});

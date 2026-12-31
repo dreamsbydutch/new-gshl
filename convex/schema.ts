@@ -1332,6 +1332,7 @@ export default defineSchema({
       ["seasonId", "date"],
       ["seasonId", "weekId", "gshlTeamId"],
       ["seasonId", "playerId", "date"],
+      ["seasonId", "gshlTeamId", "date"],
       ["seasonId", "gshlTeamId", "playerId", "weekId", "date"],
     ],
   ),

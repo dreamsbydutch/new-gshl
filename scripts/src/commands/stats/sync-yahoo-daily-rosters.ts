@@ -7,6 +7,7 @@ import {
   fetchSeasonModel,
   fetchPlayerDayDate,
   updateById,
+  updateRowsById,
   upsertAggregateRows,
   removeSupersededYahooDays,
 } from "../../integrations/data/convex-store";
@@ -418,9 +419,34 @@ async function main() {
     throw new Error("Roster reconciliation needs review. No changes written.");
   const loadMaintenancePlan = async () => {
     const [currentPlayers, contracts, franchises, builder] = await Promise.all([
-      fetchModel<Record<string, unknown> & RosterIdentity>("Player"),
-      fetchModel<Record<string, unknown> & { id: string }>("Contract"),
-      fetchModel<Record<string, unknown> & { id: string }>("Franchise"),
+      fetchModel<Record<string, unknown> & RosterIdentity>("Player", {
+        fields: [
+          "fullName",
+          "ownerId",
+          "gshlTeamId",
+          "lineupPos",
+          "nhlPos",
+          "posGroup",
+          "seasonRating",
+        ],
+      }),
+      fetchModel<Record<string, unknown> & { id: string }>("Contract", {
+        fields: [
+          "ownerId",
+          "playerId",
+          "contractType",
+          "expiryStatus",
+          "signingDate",
+          "startDate",
+          "expiryDate",
+          "contractSalary",
+          "capHit",
+          "capHitEndDate",
+        ],
+      }),
+      fetchModel<Record<string, unknown> & { id: string }>("Franchise", {
+        fields: ["ownerId"],
+      }),
       getLineupBuilder(),
     ]);
     const rosterSpots = Array.isArray(season.rosterSpots)
@@ -604,7 +630,9 @@ async function main() {
   }
   const [after, updatedPlayers] = await Promise.all([
     fetchPlayerDayDate<Record<string, unknown> & RosterDay>(season.id, date),
-    fetchModel<Record<string, unknown> & RosterIdentity>("Player"),
+    fetchModel<Record<string, unknown> & RosterIdentity>("Player", {
+      fields: ["fullName", "yahooId"],
+    }),
   ]);
   const remaining = planDailyYahooRosters({
     seasonId: season.id,
@@ -666,11 +694,13 @@ async function main() {
       throw new Error(
         "Roster or contract state changed during the import; rerun the preview before current-roster writes.",
       );
-    for (const update of maintenance.playerUpdates)
-      await updateById("Player", update.id, {
-        ...update.data,
-        updatedAt: Date.now(),
-      });
+    await updateRowsById(
+      "Player",
+      maintenance.playerUpdates.map((update) => ({
+        id: update.id,
+        data: { ...update.data, updatedAt: Date.now() },
+      })),
+    );
     for (const buyout of maintenance.buyouts)
       await updateById("Contract", buyout.id, {
         ...buyout.data,

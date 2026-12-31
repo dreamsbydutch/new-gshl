@@ -1,3 +1,5 @@
+import { computePlayerDayLineupFlags } from "../../../../src/lib/utils/domain/lineup-accounting";
+export { computePlayerDayLineupFlags };
 import type { DatabaseRecord } from "@gshl-lib/data/records";
 import { normalizeDateOnlyValue } from "@gshl-lib/utils/core/date";
 
@@ -8,15 +10,6 @@ type PlayerDayDerivedRecord = DatabaseRecord & {
   BS?: unknown;
   MG?: unknown;
 };
-
-const BENCH_DAILY_POSITIONS = new Set(["BN", "IR", "IR+"]);
-const NON_GOALIE_STARTING_FULL_POSITIONS = new Set([
-  "LW",
-  "C",
-  "RW",
-  "D",
-  "UTIL",
-]);
 
 function toTrimmedString(value: unknown): string {
   return String(value ?? "").trim();
@@ -43,7 +36,7 @@ function buildRowKey(row: DatabaseRecord): string {
   ].join("|");
 }
 
-function getPreviousDateKey(dateKey: string): string {
+export function getPreviousDateKey(dateKey: string): string {
   const normalized = normalizeDateOnlyValue(dateKey);
   if (!normalized) return "";
   const [year, month, day] = normalized.split("-").map(Number);
@@ -71,34 +64,6 @@ export function computePlayerDayAddValue(
   return presenceSet.has(buildPresenceKey(playerId, teamId, previousDateKey))
     ? ""
     : "1";
-}
-
-export function computePlayerDayLineupFlags(row: DatabaseRecord): {
-  MS: string;
-  BS: string;
-} {
-  const played =
-    row.lineupAccountingFinalized !== false && toTrimmedString(row.GP) === "1";
-  if (!played) {
-    return { MS: "", BS: "" };
-  }
-
-  const dailyPos = toUpperToken(row.dailyPos);
-  const fullPos = toUpperToken(row.fullPos);
-  const bestPos = toUpperToken(row.bestPos);
-  const isGoalie = toUpperToken(row.posGroup) === "G";
-  const isStarter =
-    NON_GOALIE_STARTING_FULL_POSITIONS.has(dailyPos) || dailyPos === "G";
-
-  const MS =
-    !isGoalie &&
-    BENCH_DAILY_POSITIONS.has(dailyPos) &&
-    NON_GOALIE_STARTING_FULL_POSITIONS.has(fullPos)
-      ? "1"
-      : "";
-  const BS = isStarter && bestPos === "BN" ? "1" : "";
-
-  return { MS, BS };
 }
 
 /** Complete schedule coverage is required, including late games after midnight. */
