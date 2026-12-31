@@ -10,6 +10,7 @@ import {
   edition,
   medalTable,
   recordGrid,
+  historyFinishes,
   tournamentHistory,
   tournamentGroups,
   playerTournamentHistory,
@@ -303,5 +304,74 @@ void test("standings podiums and series winners are scoped to their edition", ()
       { ...final, year: 1984, id: "second" },
     ])[0]?.team,
     "USA",
+  );
+});
+
+void test("World Juniors history omits semi/1st-rd exits and separates relegation winner and relegated", () => {
+  assert.deepEqual(historyFinishes("world-juniors"), [
+    "Champion",
+    "Runner-up",
+    "Third",
+    "Fourth",
+    "Quarterfinal exits",
+    "Relegation winner",
+    "Relegated",
+    "Other teams",
+  ]);
+  const game = (
+    id: string,
+    year: number,
+    phase: string,
+    a: string,
+    sa: number,
+    pa: number,
+    b: string,
+    sb: number,
+    pb: number,
+    sourceRow = 1,
+  ) => ({
+    ...final,
+    id,
+    year,
+    phase,
+    sourceRow,
+    teamA: { team: a, score: sa, result: sa > sb ? ("W" as const) : ("L" as const), points: pa },
+    teamB: { team: b, score: sb, result: sb > sa ? ("W" as const) : ("L" as const), points: pb },
+  });
+  const rows2026 = tournamentHistory("world-juniors", [
+    game("g", 2026, "gold", "Sweden", 4, 3, "Czechia", 2, 0),
+    game("b", 2026, "bronze", "Canada", 6, 3, "Finland", 3, 0),
+    game("q1", 2026, "quarter", "Sweden", 6, 3, "Latvia", 3, 0),
+    game("r", 2026, "relegation", "Germany", 8, 3, "Denmark", 4, 0),
+  ]);
+  assert.deepEqual(
+    rows2026[0]?.cells.map((c) => c.map((t) => t.team)),
+    [
+      ["Sweden"],
+      ["Czechia"],
+      ["Canada"],
+      ["Finland"],
+      ["Latvia"],
+      ["Germany"],
+      ["Denmark"],
+      [],
+    ],
+  );
+  // 2012 4-team relegation round: Latvia beat Denmark in OT so Latvia survives on H2H despite worse GD.
+  const rows2012 = tournamentHistory("world-juniors", [
+    game("c1", 2012, "group", "Switzerland", 5, 3, "Latvia", 3, 0, 1),
+    game("c2", 2012, "group", "USA", 11, 3, "Denmark", 3, 0, 2),
+    game("r1", 2012, "relegation", "Switzerland", 4, 2, "Denmark", 3, 1, 3),
+    game("r2", 2012, "relegation", "USA", 12, 3, "Latvia", 2, 0, 4),
+    game("r3", 2012, "relegation", "Latvia", 2, 2, "Denmark", 1, 1, 5),
+    game("r4", 2012, "relegation", "Switzerland", 1, 0, "USA", 2, 3, 6),
+  ]);
+  assert.deepEqual(
+    rows2012[0]?.cells[5]?.map((t) => t.team),
+    ["USA", "Switzerland", "Latvia"],
+  );
+  assert.deepEqual(
+    rows2012[0]?.cells[6]?.map((t) => t.team),
+    ["Denmark"],
   );
 });

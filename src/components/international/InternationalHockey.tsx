@@ -7,6 +7,7 @@ import { useInternationalHockey } from "@gshl-hooks/features/useInternationalHoc
 import {
   competitionNames,
   edition,
+  historyFinishes,
   nhlOlympicYears,
   phaseName,
   tournamentGroups,
@@ -43,16 +44,6 @@ const groupColors = {
   "Division 2": "bg-pink-50",
   "Combined teams": "bg-indigo-50",
 };
-const finishes = [
-  "Champion",
-  "Runner-up",
-  "Third",
-  "Fourth",
-  "Semifinal exits",
-  "Quarterfinal exits",
-  "First round exits",
-  "Other teams",
-];
 const goalsLabel = "GF / GA (±)";
 function Goals({
   gf,
@@ -318,88 +309,105 @@ function ArchiveTables({
               </tbody>
             </>
           ) : (
-            <>
-              <thead className="sticky top-0 z-20 bg-slate-900 text-white">
-                <tr>
-                  {["Year", "Tournament", "Teams", ...finishes].map((label) => (
-                    <th
-                      key={label}
-                      scope="col"
-                      className={
-                        label === "Year"
-                          ? "sticky left-0 bg-slate-900 px-3 py-3"
-                          : "border-l border-white/20 p-0"
-                      }
-                    >
-                      {label === "Year" ? label : sectionButton(label, label)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {m.history.map((row) => (
-                  <tr
-                    key={row.year}
-                    className="even:bg-slate-50 hover:bg-sky-50"
-                  >
-                    <th
-                      scope="row"
-                      className="sticky left-0 border-b border-slate-200 bg-white"
-                    >
-                      <button
-                        className="min-h-11 px-3 font-bold text-sky-800 underline underline-offset-2"
-                        onClick={() => m.change("edition", String(row.year))}
+            (() => {
+              const finishes = historyFinishes(m.competition);
+              return (
+                <>
+                  <thead className="sticky top-0 z-20 bg-slate-900 text-white">
+                    <tr>
+                      {["Year", "Tournament", "Teams", ...finishes].map(
+                        (label) => (
+                          <th
+                            key={label}
+                            scope="col"
+                            className={
+                              label === "Year"
+                                ? "sticky left-0 bg-slate-900 px-3 py-3"
+                                : "border-l border-white/20 p-0"
+                            }
+                          >
+                            {label === "Year"
+                              ? label
+                              : sectionButton(label, label)}
+                          </th>
+                        ),
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {m.history.map((row) => (
+                      <tr
+                        key={row.year}
+                        className="even:bg-slate-50 hover:bg-sky-50"
                       >
-                        {row.year}
-                      </button>
-                    </th>
-                    {collapsed.has("Tournament") ? (
-                      foldedCell("Tournament")
-                    ) : (
-                      <td className="border-b border-slate-200 px-3 text-left">
-                        {row.title}
-                      </td>
-                    )}
-                    {collapsed.has("Teams") ? (
-                      foldedCell("Teams")
-                    ) : (
-                      <td className="border-b border-slate-200">{row.count}</td>
-                    )}
-                    {row.cells.map((teams, i) =>
-                      collapsed.has(finishes[i]!) ? (
-                        foldedCell(finishes[i]!)
-                      ) : (
-                        <td
-                          key={finishes[i]}
-                          className={
-                            "border-b border-l border-slate-200 px-2 py-2 " +
-                            (i === 0 ? "bg-amber-50 font-bold" : "")
-                          }
+                        <th
+                          scope="row"
+                          className="sticky left-0 border-b border-slate-200 bg-white"
                         >
-                          <div className="mx-auto flex w-max max-w-64 flex-wrap justify-center gap-1">
-                            {teams.length
-                              ? teams.map((t) => (
-                                  <span
-                                    key={t.team}
-                                    className={
-                                      t.team === focus
-                                        ? "rounded bg-rose-100 px-1 font-bold text-rose-900"
-                                        : "px-1"
-                                    }
-                                  >
-                                    <TeamFlag team={t.team} compact />
-                                    {t.label.slice(t.team.length)}
-                                  </span>
-                                ))
-                              : "–"}
-                          </div>
-                        </td>
-                      ),
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </>
+                          <button
+                            className="min-h-11 px-3 font-bold text-sky-800 underline underline-offset-2"
+                            onClick={() =>
+                              m.change("edition", String(row.year))
+                            }
+                          >
+                            {row.year}
+                          </button>
+                        </th>
+                        {collapsed.has("Tournament") ? (
+                          foldedCell("Tournament")
+                        ) : (
+                          <td className="border-b border-slate-200 px-3 text-left">
+                            {row.title}
+                          </td>
+                        )}
+                        {collapsed.has("Teams") ? (
+                          foldedCell("Teams")
+                        ) : (
+                          <td className="border-b border-slate-200">
+                            {row.count}
+                          </td>
+                        )}
+                        {row.cells.map((teams, i) =>
+                          collapsed.has(finishes[i]!) ? (
+                            foldedCell(finishes[i]!)
+                          ) : (
+                            <td
+                              key={finishes[i]}
+                              className={
+                                "border-b border-l border-slate-200 px-2 py-2 " +
+                                (i === 0
+                                  ? "bg-amber-50 font-bold"
+                                  : finishes[i] === "Relegated"
+                                    ? "bg-rose-50"
+                                    : "")
+                              }
+                            >
+                              <div className="mx-auto flex w-max max-w-64 flex-wrap justify-center gap-1">
+                                {teams.length
+                                  ? teams.map((t) => (
+                                      <span
+                                        key={t.team}
+                                        className={
+                                          t.team === focus
+                                            ? "rounded bg-rose-100 px-1 font-bold text-rose-900"
+                                            : "px-1"
+                                        }
+                                      >
+                                        <TeamFlag team={t.team} compact />
+                                        {t.label.slice(t.team.length)}
+                                      </span>
+                                    ))
+                                  : "–"}
+                              </div>
+                            </td>
+                          ),
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </>
+              );
+            })()
           )}
         </table>
       </div>

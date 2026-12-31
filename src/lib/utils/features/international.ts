@@ -390,6 +390,123 @@ export function recordGrid(
   };
 }
 
+export function historyFinishes(competition: Competition) {
+  if (competition === "world-juniors") {
+    return [
+      "Champion",
+      "Runner-up",
+      "Third",
+      "Fourth",
+      "Quarterfinal exits",
+      "Relegation winner",
+      "Relegated",
+      "Other teams",
+    ] as const;
+  }
+  return [
+    "Champion",
+    "Runner-up",
+    "Third",
+    "Fourth",
+    "Semifinal exits",
+    "Quarterfinal exits",
+    "First round exits",
+    "Other teams",
+  ] as const;
+}
+
+function juniorRelegation(year: number, matches: readonly InternationalGame[]) {
+  const rel = matches
+    .filter((g) => g.phase === "relegation")
+    .sort((a, b) => (a.sourceRow ?? 0) - (b.sourceRow ?? 0));
+  if (!rel.length) return { winners: [] as string[], relegated: [] as string[] };
+  const relTeams = [
+    ...new Set(rel.flatMap((g) => [g.teamA.team, g.teamB.team])),
+  ];
+  if (relTeams.length === 2) {
+    const wins = new Map(relTeams.map((t) => [t, 0]));
+    for (const g of rel) {
+      if (g.teamA.result === "W")
+        wins.set(g.teamA.team, (wins.get(g.teamA.team) ?? 0) + 1);
+      if (g.teamB.result === "W")
+        wins.set(g.teamB.team, (wins.get(g.teamB.team) ?? 0) + 1);
+    }
+    const [t1, t2] = relTeams;
+    let winner =
+      (wins.get(t1!) ?? 0) > (wins.get(t2!) ?? 0)
+        ? t1!
+        : (wins.get(t2!) ?? 0) > (wins.get(t1!) ?? 0)
+          ? t2!
+          : "";
+    if (!winner) {
+      const last = rel[rel.length - 1]!;
+      winner = last.teamA.result === "W" ? last.teamA.team : last.teamB.team;
+    }
+    return {
+      winners: [winner],
+      relegated: relTeams.filter((t) => t !== winner),
+    };
+  }
+  const pairKey = (a: string, b: string) => [a, b].sort().join("/");
+  const played = new Set(rel.map((g) => pairKey(g.teamA.team, g.teamB.team)));
+  const carry = matches.filter(
+    (g) =>
+      g.phase === "group" &&
+      relTeams.includes(g.teamA.team) &&
+      relTeams.includes(g.teamB.team) &&
+      !played.has(pairKey(g.teamA.team, g.teamB.team)),
+  );
+  const pool = [...rel, ...carry];
+  const stats = new Map(
+    relTeams.map((team) => [team, { team, pts: 0, diff: 0, gf: 0 }]),
+  );
+  for (const g of pool) {
+    for (const [side, other] of [
+      [g.teamA, g.teamB],
+      [g.teamB, g.teamA],
+    ] as const) {
+      const st = stats.get(side.team)!;
+      st.pts += side.points;
+      st.diff += side.score - other.score;
+      st.gf += side.score;
+    }
+  }
+  function rankTied(tied: string[]): string[] {
+    if (tied.length < 2) return tied;
+    const h2h = new Map(tied.map((t) => [t, 0]));
+    for (const g of pool) {
+      if (tied.includes(g.teamA.team) && tied.includes(g.teamB.team)) {
+        h2h.set(g.teamA.team, (h2h.get(g.teamA.team) ?? 0) + g.teamA.points);
+        h2h.set(g.teamB.team, (h2h.get(g.teamB.team) ?? 0) + g.teamB.points);
+      }
+    }
+    const h2hLevels = [...new Set(tied.map((t) => h2h.get(t) ?? 0))].sort(
+      (a, b) => b - a,
+    );
+    if (h2hLevels.length > 1) {
+      return h2hLevels.flatMap((lvl) =>
+        rankTied(tied.filter((t) => (h2h.get(t) ?? 0) === lvl)),
+      );
+    }
+    return [...tied].sort((a, b) => {
+      const sa = stats.get(a)!;
+      const sb = stats.get(b)!;
+      return sb.diff - sa.diff || sb.gf - sa.gf || a.localeCompare(b);
+    });
+  }
+  const pointLevels = [...new Set([...stats.values()].map((s) => s.pts))].sort(
+    (a, b) => b - a,
+  );
+  const ranked = pointLevels.flatMap((pts) =>
+    rankTied(relTeams.filter((t) => stats.get(t)!.pts === pts)),
+  );
+  const relegatedCount = year >= 2003 && year <= 2011 ? 2 : 1;
+  return {
+    winners: ranked.slice(0, ranked.length - relegatedCount),
+    relegated: ranked.slice(ranked.length - relegatedCount),
+  };
+}
+
 export function tournamentHistory(
   competition: Competition,
   games: readonly InternationalGame[],
@@ -446,16 +563,31 @@ export function tournamentHistory(
             : [],
         );
       }
-      const cells = [
-        take([winner], true),
-        take([second], true),
-        take([medal("bronze")]),
-        take(losers("bronze")),
-        take(losers("semi")),
-        take(losers("quarter")),
-        take(losers("1st rd")),
-        take([...remaining]),
-      ];
+      const cells =
+        competition === "world-juniors"
+          ? (() => {
+              const rel = juniorRelegation(year, matches);
+              return [
+                take([winner], true),
+                take([second], true),
+                take([medal("bronze")]),
+                take(losers("bronze")),
+                take(losers("quarter")),
+                take(rel.winners),
+                take(rel.relegated),
+                take([...remaining]),
+              ];
+            })()
+          : [
+              take([winner], true),
+              take([second], true),
+              take([medal("bronze")]),
+              take(losers("bronze")),
+              take(losers("semi")),
+              take(losers("quarter")),
+              take(losers("1st rd")),
+              take([...remaining]),
+            ];
       return {
         year,
         title: edition(competition, year).slice(5),
