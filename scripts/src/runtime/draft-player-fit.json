@@ -1,0 +1,307 @@
+{
+  "version": 1,
+  "impactVersion": "gshl-category-impact-v3-market-v1",
+  "through": 2026,
+  "samples": 2586,
+  "F": {
+    "replacement": 0.27,
+    "knots": [
+      {
+        "grade": 30,
+        "impact": -2.27,
+        "starts": 27.47,
+        "ovr": 21.96,
+        "support": 63.67
+      },
+      {
+        "grade": 35,
+        "impact": 0.8,
+        "starts": 32.03,
+        "ovr": 29.04,
+        "support": 141.02
+      },
+      {
+        "grade": 40,
+        "impact": 4.45,
+        "starts": 35.99,
+        "ovr": 33.53,
+        "support": 228.5
+      },
+      {
+        "grade": 45,
+        "impact": 7.69,
+        "starts": 39.85,
+        "ovr": 37.59,
+        "support": 288.18
+      },
+      {
+        "grade": 50,
+        "impact": 11.2,
+        "starts": 43.7,
+        "ovr": 42.34,
+        "support": 323.65
+      },
+      {
+        "grade": 55,
+        "impact": 16.34,
+        "starts": 47.13,
+        "ovr": 47.53,
+        "support": 365.69
+      },
+      {
+        "grade": 60,
+        "impact": 21.97,
+        "starts": 49.6,
+        "ovr": 54.41,
+        "support": 411.96
+      },
+      {
+        "grade": 65,
+        "impact": 28.43,
+        "starts": 52.14,
+        "ovr": 60.21,
+        "support": 414.13
+      },
+      {
+        "grade": 70,
+        "impact": 36.11,
+        "starts": 54.65,
+        "ovr": 67.59,
+        "support": 359.24
+      },
+      {
+        "grade": 75,
+        "impact": 44.48,
+        "starts": 56.4,
+        "ovr": 74.59,
+        "support": 269.16
+      },
+      {
+        "grade": 80,
+        "impact": 54.53,
+        "starts": 57.97,
+        "ovr": 81.83,
+        "support": 178.74
+      },
+      {
+        "grade": 85,
+        "impact": 65.58,
+        "starts": 59.05,
+        "ovr": 87.08,
+        "support": 106.63
+      },
+      {
+        "grade": 90,
+        "impact": 74.52,
+        "starts": 59.28,
+        "ovr": 90.45,
+        "support": 47.82
+      }
+    ]
+  },
+  "D": {
+    "replacement": 2.79,
+    "knots": [
+      {
+        "grade": 30,
+        "impact": -2.27,
+        "starts": 22.09,
+        "ovr": 21.96,
+        "support": 14.72
+      },
+      {
+        "grade": 35,
+        "impact": 0.8,
+        "starts": 32.37,
+        "ovr": 29.04,
+        "support": 32.65
+      },
+      {
+        "grade": 40,
+        "impact": 4.45,
+        "starts": 38.77,
+        "ovr": 33.53,
+        "support": 57.4
+      },
+      {
+        "grade": 45,
+        "impact": 7.69,
+        "starts": 40.64,
+        "ovr": 37.59,
+        "support": 83.97
+      },
+      {
+        "grade": 50,
+        "impact": 11.2,
+        "starts": 41.57,
+        "ovr": 42.34,
+        "support": 105.47
+      },
+      {
+        "grade": 55,
+        "impact": 16.34,
+        "starts": 44.82,
+        "ovr": 47.53,
+        "support": 142.53
+      },
+      {
+        "grade": 60,
+        "impact": 21.97,
+        "starts": 48.61,
+        "ovr": 54.41,
+        "support": 205.56
+      },
+      {
+        "grade": 65,
+        "impact": 28.43,
+        "starts": 51.63,
+        "ovr": 60.21,
+        "support": 245.14
+      },
+      {
+        "grade": 70,
+        "impact": 36.11,
+        "starts": 54.02,
+        "ovr": 67.59,
+        "support": 206.93
+      },
+      {
+        "grade": 75,
+        "impact": 44.48,
+        "starts": 55.75,
+        "ovr": 74.59,
+        "support": 126.14
+      },
+      {
+        "grade": 80,
+        "impact": 54.53,
+        "starts": 56.93,
+        "ovr": 81.83,
+        "support": 74.84
+      },
+      {
+        "grade": 85,
+        "impact": 65.58,
+        "starts": 57.86,
+        "ovr": 87.08,
+        "support": 47.69
+      },
+      {
+        "grade": 90,
+        "impact": 74.52,
+        "starts": 59.44,
+        "ovr": 90.45,
+        "support": 21.12
+      }
+    ]
+  },
+  "G": {
+    "replacement": 4.08,
+    "knots": [
+      {
+        "grade": 30,
+        "impact": -2.27,
+        "starts": 0,
+        "ovr": 21.96,
+        "support": 0,
+        "pooledSupport": 78.39
+      },
+      {
+        "grade": 35,
+        "impact": 0.8,
+        "starts": 12.24,
+        "ovr": 29.04,
+        "support": 0.8,
+        "pooledSupport": 174.47
+      },
+      {
+        "grade": 40,
+        "impact": 4.45,
+        "starts": 18.49,
+        "ovr": 33.53,
+        "support": 7.38,
+        "pooledSupport": 293.28
+      },
+      {
+        "grade": 45,
+        "impact": 7.69,
+        "starts": 18.49,
+        "ovr": 37.59,
+        "support": 23.79,
+        "pooledSupport": 395.94
+      },
+      {
+        "grade": 50,
+        "impact": 11.2,
+        "starts": 18.49,
+        "ovr": 42.34,
+        "support": 46.96,
+        "pooledSupport": 476.08
+      },
+      {
+        "grade": 55,
+        "impact": 16.34,
+        "starts": 20.72,
+        "ovr": 47.53,
+        "support": 72.06,
+        "pooledSupport": 580.27
+      },
+      {
+        "grade": 60,
+        "impact": 21.97,
+        "starts": 25.54,
+        "ovr": 54.41,
+        "support": 95.15,
+        "pooledSupport": 712.68
+      },
+      {
+        "grade": 65,
+        "impact": 28.43,
+        "starts": 30.06,
+        "ovr": 60.21,
+        "support": 106.91,
+        "pooledSupport": 766.18
+      },
+      {
+        "grade": 70,
+        "impact": 36.11,
+        "starts": 33.97,
+        "ovr": 67.59,
+        "support": 98.76,
+        "pooledSupport": 664.94
+      },
+      {
+        "grade": 75,
+        "impact": 44.48,
+        "starts": 35.97,
+        "ovr": 74.59,
+        "support": 69.37,
+        "pooledSupport": 464.67
+      },
+      {
+        "grade": 80,
+        "impact": 54.53,
+        "starts": 36.35,
+        "ovr": 81.83,
+        "support": 30.3,
+        "pooledSupport": 283.89
+      },
+      {
+        "grade": 85,
+        "impact": 65.58,
+        "starts": 36.72,
+        "ovr": 87.08,
+        "support": 6.07,
+        "pooledSupport": 160.39
+      },
+      {
+        "grade": 90,
+        "impact": 74.52,
+        "starts": 36.72,
+        "ovr": 90.45,
+        "support": 0.44,
+        "pooledSupport": 69.38
+      }
+    ]
+  }
+}

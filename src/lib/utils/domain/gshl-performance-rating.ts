@@ -1,3 +1,5 @@
+import type { ProjectedRating } from "../../types/ratings";
+import { finiteStatNumber as numeric } from "../core/data";
 import reference from "./gshl-performance-rating-reference.json";
 import teamDayReference from "./team-day-rating-reference.json";
 import { logisticGrade } from "./logistic-grade";
@@ -9,6 +11,7 @@ import {
   isTeamDayImpactVersion,
   MARKET_APPEARANCE_VERSION,
   MARKET_RATING_VERSION,
+  PLAYER_SEASON_MARKET_VERSION,
   PLAYER_PERIOD_GRADE_VERSION,
   GOALIE_WEEK_GRADE_VERSION,
   PLAYOFF_RATING_VERSION,
@@ -155,7 +158,7 @@ const marketAnchors: Record<
   teamWeekStatLines: 48,
   teamSeasonStatLines: 650,
 };
-type RatingSource = {
+export type RatingSource = {
   averageRating?: unknown;
   performanceRating?: unknown;
   performanceRatingVersion?: unknown;
@@ -209,13 +212,6 @@ function regularSeasonImpact(
   const evidence = Math.max(0, Math.min(1, (starts - 10) / 10));
   const remaining = Math.max(0, 1 - starts / regularSeasonGames);
   return calendar * (1 + weight * evidence * remaining);
-}
-
-function numeric(value: unknown): number | null {
-  if (typeof value !== "number" && typeof value !== "string") return null;
-  if (typeof value === "string" && !value.trim()) return null;
-  const result = Number(value);
-  return Number.isFinite(result) ? result : null;
 }
 
 // Whole-percentile impact thresholds from completed, counted team days.
@@ -312,6 +308,7 @@ export function gshlPerformanceRating(
     return logisticGrade(value, playoffAnchor);
   if (
     row.ratingVersion === MARKET_RATING_VERSION ||
+    row.ratingVersion === PLAYER_SEASON_MARKET_VERSION ||
     row.ratingVersion === MARKET_APPEARANCE_VERSION
   ) {
     if (period === "teamDayStatLines") return teamDayGrade(value);
@@ -348,23 +345,6 @@ export function gshlPerformanceRating(
   return Math.round((1000 * position) / (values.length - 1)) / 10;
 }
 
-type ProjectedRating<T> = Omit<
-  T,
-  | "Rating"
-  | "averageRating"
-  | "ratingVersion"
-  | "ratingPeriod"
-  | "categoryImpact"
-  | "categoryImpactVersion"
-> & {
-  Rating: number | null;
-  ratingVersion: string;
-  ratingPeriod: GshlRatingPeriod;
-  categoryImpact: number | null;
-  categoryImpactVersion: string | null;
-};
-
-/** Signed contribution for ordering equally graded performances. */
 export function performanceImpact(row: RatingSource, period: GshlRatingPeriod) {
   if (period === "teamSeasonStatLines") return null;
   if (period === "teamWeekStatLines" && row.performanceRating !== undefined)
@@ -440,7 +420,9 @@ export function compactGshlPerformanceRating(
       ratingAppearances: contribution !== null && contribution !== 0 ? 1 : 0,
     },
     // The synthetic appearance cannot establish a one-start stint.
-    period === "playerSplitStatLines" && version === MARKET_RATING_VERSION
+    period === "playerSplitStatLines" &&
+      (version === MARKET_RATING_VERSION ||
+        version === PLAYER_SEASON_MARKET_VERSION)
       ? "playerTotalStatLines"
       : period,
   );

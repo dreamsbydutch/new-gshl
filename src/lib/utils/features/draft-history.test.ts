@@ -4,8 +4,10 @@ import test from "node:test";
 import {
   buildDraftHistoryPicks,
   draftNumber,
+  draftKeepers,
   draftSeasonWindow,
 } from "./draft-history";
+import { draftOutcomeScore } from "../domain/draft-merit";
 import { expectedDraftRating } from "./draft-slot-curve";
 import { buildDraftRosterOutcomes } from "./draft-roster-outcomes";
 import type {
@@ -304,4 +306,28 @@ void test("league performance grades set slot surplus independently of the owner
   assert.equal(result[1]?.surplusValue, -15);
   assert.equal(result[2]?.surplusValue, null);
   assert.equal(result[3]?.surplusValue, null);
+});
+
+void test("keeper yield excludes renewals, other years and ambiguous signings", () => {
+  const deal = {
+    playerId: "p",
+    drafted: true,
+    start: "2026-10-01",
+    years: 2,
+    annualSalary: 3500000,
+  };
+  assert.deepEqual(
+    [
+      ...draftKeepers(2026, [
+        deal,
+        { ...deal, drafted: false },
+        { ...deal, start: "2027-09-30" },
+      ]),
+    ],
+    [["p", { years: 2, annualSalary: 3500000 }]],
+  );
+  assert.equal(draftKeepers(2026, [deal, deal]).size, 0);
+  assert.deepEqual(draftOutcomeScore(20, 95), { steal: 90, bust: 0 });
+  assert.deepEqual(draftOutcomeScore(-8, 10), { steal: 0, bust: 80 });
+  assert.deepEqual(draftOutcomeScore(-1, 65), { steal: 0, bust: 0 });
 });

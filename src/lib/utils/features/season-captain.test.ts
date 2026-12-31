@@ -19,7 +19,7 @@ function split(playerId: string, overrides: Partial<PlayerSplitStatLine> = {}) {
     playerId,
     posGroup: "F",
     GP: "50",
-    Rating: "72",
+    Rating: 72,
     days: "110",
     ADD: "0",
     lastRosterDate: "2025-03-10",
@@ -33,7 +33,7 @@ void test("leadership helps a rostered skater even when injured", () => {
     captainCandidates([split("two"), row], players, 2025, talent);
   assert.equal(rank(split("one"))[0]?.role, "C");
   assert.equal(
-    rank(split("one", { days: "57", Rating: "44", GP: "0" }))[0]?.id,
+    rank(split("one", { days: "57", Rating: 44, GP: "0" }))[0]?.id,
     "one",
   );
   assert.equal(rank(split("one", { posGroup: "G" })).length, 1);
@@ -137,7 +137,7 @@ void test("longevity can break a close race but cannot overwhelm stronger leader
     { id: "one", fullName: "First Skater" },
     { id: "two", fullName: "Second Skater" },
   ];
-  const rows = [split("one"), split("two", { Rating: "70" })];
+  const rows = [split("one"), split("two", { Rating: 70 })];
   assert.equal(captainCandidates(rows, players, 2025, talent)[0]?.id, "one");
   assert.equal(
     captainCandidates(rows, players, 2025, talent, { two: 2 })[0]?.id,
@@ -158,7 +158,7 @@ void test("longevity can break a close race but cannot overwhelm stronger leader
 void test("prior talent beats a breakout year and the order ignores current performance", () => {
   const rank = (rating: string, games: string) =>
     captainCandidates(
-      [split("one", { Rating: rating, GP: games }), split("two")],
+      [split("one", { Rating: Number(rating), GP: games }), split("two")],
       players,
       2025,
       { one: 72, two: 90 },

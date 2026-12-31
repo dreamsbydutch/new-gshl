@@ -28,7 +28,8 @@ export async function readSeasonRatings(
   const rows = await db
     .query("playerNhlStatLines")
     .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
-    .collect();
+    .take(3001);
+  if (rows.length > 3000) throw Error("Season exceeds comparison capacity");
   return rows.map(compact);
 }
 
@@ -44,6 +45,7 @@ export async function publishSeasonRatings(
       await db.patch(saved._id, { rows });
   } else if (rows.length)
     await db.insert("nhlSeasonRatings", { seasonId, rows });
+  return rows;
 }
 
 /** A changed stat line withdraws the publication until the next one. */

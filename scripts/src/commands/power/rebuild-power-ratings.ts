@@ -1,16 +1,20 @@
 import {
   getCompositeKeyColumnsForModel,
+  hasAggregateRowChanges,
   type DatabaseRecord,
 } from "@gshl-lib/data/records";
 import { convexWriter } from "@gshl-lib/data/writer";
-import { fetchModel, fetchSeasonModel } from "@gshl-lib/data/convex-store";
+import { updateRowsById, fetchModel } from "@gshl-lib/data/convex-store";
 import { scopePowerRolloverUpdates } from "../../domains/power/rollover-scope";
 import {
   getArgValue,
   hasFlag,
   toBoolean,
 } from "@gshl-lib/ranking/player-rating-support";
-import { runLocalPowerRankingsSeason } from "../../domains/power/power-engine";
+import {
+  createPowerReads,
+  runLocalPowerRankingsSeason,
+} from "../../domains/power/power-engine";
 
 type RebuildPowerOptions = {
   seasonIds: string[];
@@ -86,8 +90,8 @@ function parseOptions(args: string[]): RebuildPowerOptions {
 
 async function writeRows(
   modelName: "TeamWeekStatLine" | "TeamSeasonStatLine" | "Matchup",
-  rows: Record<string, unknown>[],
-  _seasonId: string,
+  rows: DatabaseRecord[],
+  existing: DatabaseRecord[],
 ): Promise<number> {
   if (!rows.length) return 0;
 
@@ -95,7 +99,19 @@ async function writeRows(
     modelName === "Matchup"
       ? ["id"]
       : getCompositeKeyColumnsForModel(modelName);
-
+  const key = (row: DatabaseRecord) =>
+    keyColumns.map((field) => String(row[field])).join("|");
+  const byKey = new Map(existing.map((row) => [key(row), row]));
+  rows = rows.filter((row) => {
+    const before = byKey.get(key(row));
+    return !before || hasAggregateRowChanges(before, row);
+  });
+  if (!rows.length) return 0;
+  if (modelName === "Matchup")
+    return updateRowsById(
+      modelName,
+      rows.map(({ id, ...data }) => ({ id: String(id), data })),
+    );
   await convexWriter.upsertByCompositeKey(modelName, keyColumns, rows, {
     merge: true,
     idColumn: "id",
@@ -115,7 +131,7 @@ async function main(): Promise<void> {
     );
   }
 
-  const seasons = await fetchModel<Record<string, unknown>>("Season");
+  const seasons = await fetchModel<DatabaseRecord>("Season");
   const selectedIds = new Set(options.seasonIds);
   const seasonIds = seasons
     .filter(
@@ -139,10 +155,12 @@ async function main(): Promise<void> {
     throw new Error("[power:rebuild] No matching seasons were found.");
   }
 
+  const reads = createPowerReads(seasons);
   const summaries = [];
   const replayedTeamWeeks: DatabaseRecord[] = [];
   for (const seasonId of seasonIds) {
     const result = await runLocalPowerRankingsSeason(seasonId, {
+      reads,
       weekTypes: options.weekTypes.length ? options.weekTypes : null,
       seasonType: options.seasonType || null,
       dryRun: true,
@@ -156,8 +174,8 @@ async function main(): Promise<void> {
     const scoped = options.afterWeekId
       ? scopePowerRolloverUpdates(
           options.afterWeekId,
-          await fetchSeasonModel("Week", seasonId),
-          await fetchSeasonModel("Matchup", seasonId),
+          await reads.season("Week", seasonId),
+          await reads.season("Matchup", seasonId),
           {
             weekUpdates: result.weekUpdates ?? [],
             matchupUpdates: result.matchupUpdates ?? [],
@@ -176,14 +194,18 @@ async function main(): Promise<void> {
       writtenWeekRows = await writeRows(
         "TeamWeekStatLine",
         weekUpdates,
-        seasonId,
+        await reads.season("TeamWeekStatLine", seasonId, true),
       );
       writtenSeasonRows = await writeRows(
         "TeamSeasonStatLine",
         seasonUpdates,
-        seasonId,
+        await reads.season("TeamSeasonStatLine", seasonId),
       );
-      writtenMatchupRows = await writeRows("Matchup", matchupUpdates, seasonId);
+      writtenMatchupRows = await writeRows(
+        "Matchup",
+        matchupUpdates,
+        await reads.season("Matchup", seasonId),
+      );
     }
     summaries.push({
       seasonId,

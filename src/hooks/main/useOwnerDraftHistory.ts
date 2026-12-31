@@ -1,34 +1,19 @@
 "use client";
-import { useMemo } from "react";
-import { useQueryRows } from "./useQueryRows";
-import { useQuery, type RequestForQueries } from "convex/react";
-import type { TeamSeasonStatLine } from "@gshl-types";
-import { SeasonType } from "@gshl-utils/domain/constants";
+import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 
-export function useLeagueDraftRatings(seasonIds: readonly string[]) {
-  const seasonKey = [...new Set(seasonIds)].sort().join(",");
-  const requests = useMemo<RequestForQueries>(
-    () =>
-      seasonKey
-        ? Object.fromEntries(
-            seasonKey.split(",").map((seasonId) => [
-              seasonId,
-              {
-                query: api.frontend.teamSeasonStats,
-                args: {
-                  where: { seasonId, seasonType: SeasonType.REGULAR_SEASON },
-                },
-              },
-            ]),
-          )
-        : {},
-    [seasonKey],
-  );
-  return useQueryRows<TeamSeasonStatLine>(requests);
+export function useDraftReport(
+  seasonIds: string[],
+  ownerId: string | null | undefined,
+  career: boolean,
+) {
+  return useQuery(api.frontend.draftReport, {
+    seasonIds: seasonIds as Id<"seasons">[],
+    ownerId: ownerId ? (ownerId as Id<"owners">) : undefined,
+    career,
+  });
 }
-
 export function useOwnerDraftHistory(
   ownerId: string | null | undefined,
   seasonId: string | null,
@@ -36,13 +21,14 @@ export function useOwnerDraftHistory(
 ) {
   const data = useQuery(
     api.frontend.ownerDraftHistory,
-    ownerId
+    ownerId && seasonId
       ? {
+          detailOnly: true,
           ownerId: ownerId as Id<"owners">,
-          ...(seasonId ? { seasonId: seasonId as Id<"seasons"> } : {}),
+          seasonId: seasonId as Id<"seasons">,
           ...(review ? { review } : {}),
         }
       : "skip",
   );
-  return { data, isLoading: Boolean(ownerId) && data === undefined };
+  return { data, isLoading: Boolean(ownerId && seasonId) && data === undefined };
 }

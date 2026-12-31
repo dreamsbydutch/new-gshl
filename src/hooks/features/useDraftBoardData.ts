@@ -1,8 +1,8 @@
 "use client";
+import { useDraftContracts } from "../main/useContract";
 
 import { useMemo } from "react";
 import {
-  useContracts,
   useDraftPickPages,
   useDraftPicks,
   usePlayerPages,
@@ -80,7 +80,7 @@ export function useDraftBoardData(options: UseDraftBoardDataOptions) {
   const playersLoading = isMockDraft
     ? allPlayersQuery.isLoading
     : playerPages.isLoading;
-  const { data: contracts = [], isLoading: contractsLoading } = useContracts();
+
   const { data: nhlTeamsRaw, isLoading: nhlTeamsLoading } = useNHLTeams();
   const { data: seasons = [], isLoading: seasonsLoading } = useSeasons({
     orderBy: { year: "asc" },
@@ -133,7 +133,9 @@ export function useDraftBoardData(options: UseDraftBoardDataOptions) {
     return undefined;
   }, [seasons, seasonId]);
 
-  // Apply utility to filter and sort available players
+  const { data: contracts, isLoading: contractsLoading } = useDraftContracts(
+    activeSeason?.id,
+  );
   const draftPlayers: DraftBoardPlayer[] = useMemo(
     () =>
       prepareDraftBoardPlayers(

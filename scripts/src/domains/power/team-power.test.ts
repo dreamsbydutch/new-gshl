@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { ratePowerUpdates } from "./team-power";
+import { projectAdaptivePower } from "../../../../src/lib/utils/domain/early-power";
 import { matchupMerit, projectTeamPower } from "../ranking/team-rating-study";
 import { refreshStandingsCredit } from "../ranking/team-publication";
 import { scopePowerRolloverUpdates } from "./rollover-scope";
@@ -11,6 +12,7 @@ function replayWeek(
   homeScore: number | string | null = 6,
   todayDate = "2029-12-31",
   previewRating?: number,
+  year = 2027,
 ) {
   const teams = ["a", "b", "c", "d"].map((id) => ({ id }));
   const weeks = [1, 2].map((weekNum) => ({
@@ -82,6 +84,7 @@ function replayWeek(
     {
       todayDate,
       season: {
+        year,
         categories: [
           "G",
           "A",
@@ -294,4 +297,85 @@ void test("a change in official standings moves only the standings share of awar
     hartRating: 42.5,
     hartRk: 2,
   });
+});
+
+void test("empty roster evidence stays neutral in fresh and archived projections", () => {
+  for (const archived of [true, false]) {
+    const teams = ["a", "b", "c", "d"].map((id) => ({ id }));
+    const weeks = [1, 2].map((weekNum) => ({
+      id: "w" + weekNum,
+      weekNum,
+      weekType: "RS",
+      startDate: "2030-01-0" + weekNum,
+    }));
+    const updates = teams.map(({ id }) => ({
+      gshlTeamId: id,
+      weekId: "w2",
+      powerTalentDetails: {
+        rosterSize: id === "a" ? 0 : 15,
+        snapshotDate: "2030-01-02",
+        expectedCategoryPoints: id === "a" ? 0 : 5,
+      },
+    }));
+    const result = ratePowerUpdates(
+      {
+        updatedWeekRows: 4,
+        updatedSeasonRows: 0,
+        updatedMatchupRows: 0,
+        dryRun: true,
+        weekUpdates: updates,
+      },
+      {
+        season: { categories: ["G"] },
+        teams,
+        weeks,
+        projections: teams.map(({ id }) => ({
+          teamId: id,
+          rosterScore: 0,
+          ownerScore: 0,
+        })),
+        teamWeeks: [
+          ...teams.map(({ id }) => ({
+            weekId: "w1",
+            gshlTeamId: id,
+            performanceImpact: 1,
+          })),
+          ...(archived ? structuredClone(updates) : []),
+        ],
+        matchups: [
+          ["a", "b"],
+          ["c", "d"],
+        ].map(([homeTeamId, awayTeamId]) => ({
+          weekId: "w1",
+          isComplete: true,
+          homeTeamId,
+          awayTeamId,
+        })),
+      },
+    );
+    assert.deepEqual(
+      result.weekUpdates?.map((r) => r.powerRating),
+      [50, 50, 50, 50],
+    );
+  }
+});
+
+void test("every season publishes adaptive grades after opening week", () => {
+  const expected = projectAdaptivePower(
+    ["a", "b", "c", "d"].map((id, i) => ({
+      id,
+      openingRoster: 0,
+      ownerScore: 0,
+      impact: [[0.9, 0.4, 0.5, 0.6][i]!],
+      expectedCategoryPoints: 8,
+    })),
+    2,
+  );
+  for (const year of [2015, 2027, 2028]) {
+    const rows = replayWeek(true, 0.9, 6, undefined, undefined, year).weekUpdates!;
+    assert.deepEqual(
+      rows.map((row) => row.powerRating),
+      [50, 50, 50, 50, ...expected.map((row) => row.grade)],
+    );
+  }
 });

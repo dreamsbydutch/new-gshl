@@ -6,6 +6,7 @@ import type { NativeNhlPlayer } from "../../domains/nhl/nightly-season-stats";
 import type { DatabaseRecord } from "../data/records";
 
 export type NightlyDbSnapshot = {
+  statsRevision?: number;
   season: Record<string, unknown> & { _id: string };
   players: { _id: string; nhlApiId?: string | null }[];
   stats: (Record<string, unknown> & { _id: string; playerId: string })[];
@@ -48,27 +49,19 @@ export async function createNightlyNhlClient() {
   };
   return {
     deployment,
-    publishRankings: async (seasonId: string) => {
+    publishRankings: async (
+      seasonId: string,
+      expectedStatsRevision?: number,
+    ) => {
       try {
         await client.mutation(
           makeFunctionReference<"mutation">("frontend:rebuildRankings"),
-          { seasonId, serverSecret: secret },
+          { seasonId, serverSecret: secret, expectedStatsRevision },
         );
-      } catch (error) {
-        // Keep a verified stat import complete even when the derived view needs a rebuild.
-        if (
-          error instanceof Error &&
-          /Could not find public function.*frontend:rebuildRankings/i.test(
-            error.message,
-          )
-        )
-          console.warn(
-            "Roster ranking publication awaits the Convex deployment.",
-          );
-        else
-          console.warn(
-            "ALERT: Roster ranking publication failed. Rebuild rankings for the verified season.",
-          );
+      } catch {
+        throw Error(
+          "NHL rankings publication failed. Retry the verified refresh.",
+        );
       }
     },
     provisionIdentity: async (args: Record<string, unknown>) =>
@@ -97,6 +90,7 @@ export async function createNightlyNhlClient() {
     refreshBatch: async (args: Record<string, unknown>) =>
       (await call("nightlyNhlStats:refreshBatch", args)) as {
         apply: boolean;
+        statsRevision: number;
         matched: number;
         changed: number;
         updated: number;

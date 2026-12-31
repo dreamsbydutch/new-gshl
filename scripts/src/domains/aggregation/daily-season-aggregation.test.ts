@@ -141,8 +141,8 @@ function fixture(source: DatabaseRecord[] = [day()]) {
         }
       return true;
     },
-    updateDay: async (id, patch) => {
-      patches.push({ id, patch });
+    updateDays: async (_seasonId, rows) => {
+      patches.push(...rows);
     },
     replace: async (model, _id, rows, deleteStale) => {
       writes.push({ model, rows, deleteStale });
@@ -471,6 +471,43 @@ test("already published day metadata is idempotent and GP0 pending days get expl
     ratingVersion: "gshl-category-impact-v3",
     ratingAppearances: 0,
   });
+});
+
+test("v3 publishes changed grades without rewriting identical v2 days", async () => {
+  for (const previous of [35.85, 23.47]) {
+    const f = fixture([
+      day({
+        Rating: -50,
+        averageRating: -50,
+        ratingVersion: "gshl-category-impact-v3",
+        ratingAppearances: 1,
+        performanceRating: previous,
+        performanceRatingVersion: "gshl-day-v2",
+      }),
+    ]);
+    const rank = f.dependencies.rank;
+    f.dependencies.rank = async (sets, options) => {
+      const result = await rank(sets, options);
+      for (const row of sets.playerDayStatLines ?? [])
+        Object.assign(row, {
+          performanceRating: 23.47,
+          performanceRatingVersion: "gshl-day-v3",
+        });
+      return result;
+    };
+    await refreshDailySeasonAggregates(
+      season,
+      true,
+      undefined,
+      { mode: "frequent" },
+      f.dependencies,
+    );
+    assert.equal(f.patches.length, previous === 23.47 ? 0 : 1);
+    if (f.patches.length) {
+      assert.equal(f.patches[0]!.patch.performanceRatingVersion, "gshl-day-v3");
+      assert.equal(f.patches[0]!.patch.performanceRating, 23.47);
+    }
+  }
 });
 
 test("missing rating metadata fails before any publication", async () => {

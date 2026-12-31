@@ -9,6 +9,7 @@ import {
 } from "../domain/constants";
 import {
   buildDraftClassRows,
+  getDraftClassCutoff,
   filterDraftClassRows,
   summarizeDraftClass,
 } from "./draft-classes";
@@ -109,4 +110,25 @@ void test("draft class search, position, and certainty filters compose", () => {
     goalies: 1,
     averageRating: 50,
   });
+});
+
+void test("April 19 belongs to the next draft class at UTC midnight", () => {
+  const cutoff = getDraftClassCutoff(2026, 0);
+  assert.equal(cutoff.toISOString(), "2026-04-19T00:00:00.000Z");
+  const expiryDate = "2026-04-19";
+  const input = {
+    players: [player("boundary")],
+    contracts: [
+      {
+        ...contract("edge", "boundary", ContractStatus.UFA),
+        expiryDate,
+        capHitEndDate: expiryDate,
+      },
+    ],
+    draftYear: 2026,
+  };
+  assert.deepEqual(buildDraftClassRows({ ...input, offset: 0 }), []);
+  const [next] = buildDraftClassRows({ ...input, offset: 1 });
+  assert.equal(next?.expiringContract?.id, "edge");
+  assert.equal(next?.isGuaranteedUfa, true);
 });

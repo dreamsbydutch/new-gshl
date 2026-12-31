@@ -2,6 +2,7 @@ import {
   isPlayoffSeasonType,
   MARKET_APPEARANCE_VERSION,
   MARKET_RATING_VERSION,
+  PLAYER_SEASON_MARKET_VERSION,
 } from "../../../src/lib/utils/domain/rating-versions";
 import { marketForYear, periodValue } from "./fantasy-market";
 import { nhlSeasonWeeks } from "./nhl-fantasy-impact";
@@ -134,10 +135,10 @@ export function periodScorer(year: number, categories?: string[], minimum = 2) {
       (row.ratingAppearances !== n ||
         typeof row.Rating !== "number" ||
         !Number.isFinite(row.Rating) ||
-        row.ratingVersion !==
-          (period === "week"
-            ? MARKET_APPEARANCE_VERSION
-            : MARKET_RATING_VERSION))
+        (period === "week"
+          ? row.ratingVersion !== MARKET_APPEARANCE_VERSION
+          : row.ratingVersion !== MARKET_RATING_VERSION &&
+            row.ratingVersion !== PLAYER_SEASON_MARKET_VERSION))
     )
       throw Error("Unverified market contribution");
     const scope = period === "week" ? "week" : "season";

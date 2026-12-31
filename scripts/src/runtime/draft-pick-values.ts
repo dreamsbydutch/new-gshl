@@ -1,4 +1,5 @@
 import { draftChoiceCounts } from "./draft-choice-odds";
+import outcome from "./draft-outcome-fit.json";
 import fit from "./contract-era-draft-fit.json";
 
 type Slot = {
@@ -92,6 +93,7 @@ function historical(depth: number) {
   return curve[i]! + (x - i) * (curve[i + 1]! - curve[i]!);
 }
 
+export const eliteReturnGrade = outcome.eliteGrade;
 export const eliteSigningProbability = 0.95;
 
 // Condition the historical term mix on signing, then apply the league's
@@ -158,6 +160,7 @@ export function buildPickValues(
           ]
         : [],
     )
+    .filter((p) => p.weight > 0)
     .sort((a, b) => b.grade - a.grade || a.id.localeCompare(b.id));
   const adjusted =
     slots.length > 0 &&
@@ -196,6 +199,11 @@ export function buildPickValues(
   const playing = ratings.map(({ grade, player }) =>
     playingPoints(grade, player.age, horizon),
   );
+  const signingOdds = ratings.map(({ grade, player, eliteReturn }) =>
+    eliteReturn
+      ? eliteSigningProbability
+      : 1 - signingTerms(grade, player.age)[0]!,
+  );
   const rows = slots.map((slot, i) => {
     const depth = slots.length === 1 ? 0 : i / (slots.length - 1);
     const share =
@@ -204,12 +212,16 @@ export function buildPickValues(
     let points = baseline,
       leader = -1,
       most = 0,
+      signings = 0,
+      counted = 0,
       eliteSelections = 0;
     if (simulation) {
       const ordinaryOption = fit.options[Math.min(9, Math.floor(10 * depth))]!;
       simulation.counts[i]!.forEach((count, j) => {
         if (!count) return;
         const probability = count / simulation.draws;
+        counted += count;
+        signings += count * signingOdds[j]!;
         if (ratings[j]!.eliteReturn) eliteSelections += count;
         if (count > most) {
           most = count;
@@ -225,7 +237,16 @@ export function buildPickValues(
           (value - baseline);
       });
     }
+    const band = outcome.bands[Math.floor((10 * i) / slots.length)]!;
+    const { intercept, amplitude, shape } = outcome.curve;
     return {
+      expectedImpact: intercept + amplitude * (1 - i / slots.length) ** shape,
+      impactLow: band.p10,
+      impactHigh: band.p90,
+      eliteImpactRate: band.eliteRate,
+      keeperProbability:
+        counted && !slot.playerId ? signings / counted : undefined,
+      historicalPoints: Math.round(historical(depth)),
       round: slot.round,
       pick: slot.pick,
       points: Math.round(points),

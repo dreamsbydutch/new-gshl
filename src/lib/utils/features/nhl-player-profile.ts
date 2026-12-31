@@ -171,7 +171,7 @@ function nhlTotals(lines: { stats: PlayerHistorySplit["stats"] }[]) {
 export function nhlSeasonHistory(
   totals: z.infer<typeof nhlPlayerProfileSchema>["seasonTotals"],
   phase: 2 | 3,
-  ratings: ReadonlyMap<number | undefined, string>,
+  ratings: ReadonlyMap<number | undefined, number | string | null>,
 ) {
   const grouped = nhlHistoryRows(totals, phase);
   const teamsById = new Map<string, { name: string; logoUrl: string | null }>();

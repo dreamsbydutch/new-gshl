@@ -1,7 +1,10 @@
+import { TEAM_WEEK_POWER_FIELDS } from "../../../../src/lib/utils/domain/team-power";
+import { leagueDay } from "../../../../src/lib/utils/core/league-day";
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import * as dataStore from "@gshl-lib/data/convex-store";
 import {
   getCompositeKeyColumnsForModel,
+  hasAggregateRowChanges,
   type DatabaseRecord,
   type CompositeKeyModelName,
 } from "@gshl-lib/data/records";
@@ -34,6 +37,7 @@ import {
   type SeasonExecutionSummary as PlayerNhlRefreshSummary,
 } from "../hockey-reference/backfill-season";
 import {
+  createPowerReads,
   runLocalPowerRankingsSeason,
   type PowerRankingEngineResult,
 } from "../power/power-engine";
@@ -256,10 +260,7 @@ const TEAM_WEEK_MANAGED_FIELDS = new Set<string>([
   ...TEAM_STAT_FIELDS,
   "GAA",
   "SVP",
-  "powerRating",
-  "formRating",
-  "talentRating",
-  "powerRk",
+  ...TEAM_WEEK_POWER_FIELDS,
 ]);
 
 const TEAM_SEASON_STAT_FIELDS = new Set<string>([
@@ -1875,33 +1876,6 @@ function dedupeRowsByCompositeKey(
   return sortRows(modelName, Array.from(byKey.values()));
 }
 
-function normalizeValueForComparison(value: unknown): unknown {
-  if (value instanceof Date) return value.toISOString();
-  if (Array.isArray(value)) return value.map(normalizeValueForComparison);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>)
-        .filter(([, entry]) => entry !== undefined)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([key, entry]) => [key, normalizeValueForComparison(entry)]),
-    );
-  }
-  return value;
-}
-
-function hasAggregateRowChanges(
-  existing: DatabaseRecord,
-  incoming: DatabaseRecord,
-): boolean {
-  return Object.entries(incoming).some(([field, nextValue]) => {
-    const previousValue = existing[field];
-    return (
-      JSON.stringify(normalizeValueForComparison(previousValue)) !==
-      JSON.stringify(normalizeValueForComparison(nextValue))
-    );
-  });
-}
-
 function isCareerPlayerStatModel(
   modelName: WritableSeasonStatModelName,
 ): boolean {
@@ -1979,6 +1953,7 @@ export async function replaceModelRowsForSeason(
   seasonId: string,
   generatedRows: DatabaseRecord[],
   deleteStale: boolean,
+  preimages?: DatabaseRecord[],
 ): Promise<{
   modelName: WritableSeasonStatModelName;
 
@@ -2012,12 +1987,14 @@ export async function replaceModelRowsForSeason(
   const normalizedRows = preparedRows.map((row) =>
     prepareSeasonAggregateWriteRow(modelName, row),
   );
-  const existingRows = await readAggregatePreimages(
-    modelName,
-    seasonId,
-    normalizedRows,
-    deleteStale,
-  );
+  const existingRows =
+    preimages ??
+    (await readAggregatePreimages(
+      modelName,
+      seasonId,
+      normalizedRows,
+      deleteStale,
+    ));
   const existingByKey = new Map<string, DatabaseRecord[]>();
   for (const row of existingRows) {
     const key = buildCompositeKey(modelName, row);
@@ -2326,13 +2303,6 @@ function wrapWritePermissionError(
   );
 }
 
-const TEAM_WEEK_POWER_FIELDS = [
-  "powerRating",
-  "formRating",
-  "talentRating",
-  "powerRk",
-] as const;
-
 export function normalizeOptionalPowerNumber(value: unknown): number | null {
   if (value === "" || value === null || value === undefined) return null;
   const numericValue = Number(value);
@@ -2437,19 +2407,15 @@ export async function runSeasonStatsAggregation(
   } else {
     log(options, "PlayerNHLStatLine: skipped by request.");
   }
-  const powerRunDate = new Date();
-  const powerTodayDate = [
-    powerRunDate.getFullYear(),
-    String(powerRunDate.getMonth() + 1).padStart(2, "0"),
-    String(powerRunDate.getDate()).padStart(2, "0"),
-  ].join("-");
+  const reads = createPowerReads();
   const powerResult = await runLocalPowerRankingsSeason(options.seasonId, {
+    reads,
     dryRun: true,
     returnRows: true,
     logToConsole: options.logToConsole,
-    todayDate: powerTodayDate,
+    todayDate: leagueDay(),
     inputOverrides: {
-      playerWeeks: generated.playerWeeks,
+      playerDays: generated.playerDays,
       teamWeeks: generated.teamWeeks,
     },
   });
@@ -2492,6 +2458,9 @@ export async function runSeasonStatsAggregation(
           options.seasonId,
           input.rows,
           options.deleteStale,
+          input.modelName === "TeamWeekStatLine"
+            ? await reads.season("TeamWeekStatLine", options.seasonId, true)
+            : undefined,
         );
         writes.push({ ...result, applied: true });
         log(

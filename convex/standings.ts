@@ -1,7 +1,8 @@
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import { v } from "convex/values";
-import { query } from "./_generated/server";
-import { preseasonPower } from "./lib/preseasonPower";
+import { internalMutation, query } from "./_generated/server";
+import { readPowerSnapshot, seedPowerSnapshot } from "./lib/powerSnapshots";
+import { preseasonPower, refreshPreseason } from "./lib/preseasonPower";
 import {
   projectStandingsPowerHistory,
   projectStandingsTeamDetail,
@@ -12,31 +13,50 @@ function present<T>(value: T | null): value is T {
   return value !== null;
 }
 
+/** Warm existing seasons explicitly, or refresh the active preseason daily. */
+export const refreshPower = internalMutation({
+  args: { seasonId: v.optional(v.id("seasons")) },
+  handler: async (ctx, { seasonId }) => {
+    const targets = seasonId
+      ? [seasonId]
+      : (await ctx.db.query("seasons").collect())
+          .filter((s) => s.isActive && !s.nhlOnly)
+          .map((s) => s._id);
+    for (const id of targets) {
+      if (!(await readPowerSnapshot(ctx.db, id)))
+        await seedPowerSnapshot(ctx.db, id);
+      await refreshPreseason(ctx, id);
+    }
+  },
+});
+
 /** Returns only the ranked week fields required by the power table and chart. */
 export const powerHistory = query({
   args: { seasonId: v.id("seasons") },
   handler: async (ctx, args) => {
-    const [weeks, weeklyStats] = await Promise.all([
+    const [weeks, snapshot] = await Promise.all([
       ctx.db
         .query("weeks")
         .withIndex("by_seasonId", (range) =>
           range.eq("seasonId", args.seasonId),
         )
         .collect(),
-      ctx.db
-        .query("teamWeekStatLines")
-        .withIndex("by_seasonId", (range) =>
-          range.eq("seasonId", args.seasonId),
-        )
-        .collect(),
+      readPowerSnapshot(ctx.db, args.seasonId),
     ]);
-
+    const weeklyStats =
+      snapshot?.rankings ??
+      (await ctx.db
+        .query("teamWeekStatLines")
+        .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
+        .collect());
     const history = projectStandingsPowerHistory({ weeks, weeklyStats });
     return {
       ...history,
       preseason: history.weeklyStats.length
         ? []
-        : await preseasonPower(ctx, args.seasonId),
+        : (await preseasonPower(ctx, args.seasonId)).map(
+            ({ teamId, rank, rating }) => ({ teamId, rank, rating }),
+          ),
     };
   },
 });

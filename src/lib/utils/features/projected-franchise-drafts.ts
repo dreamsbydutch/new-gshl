@@ -6,7 +6,7 @@
   Team,
   TeamSeasonStatLine,
 } from "@gshl-types";
-import { transferableContractKind } from "../domain/contracts";
+import { contractCoversDraft } from "../domain/contracts";
 
 type Club = Pick<Franchise, "id" | "ownerId">;
 type ClubTeam = Pick<Team, "id" | "franchiseId">;
@@ -202,9 +202,7 @@ export function franchiseDraftInventory(
   const keepers = new Map<string, Set<string>>();
   for (const c of contracts) {
     if (
-      !transferableContractKind(c) ||
-      c.startDate > startDate ||
-      c.expiryDate < startDate ||
+      !contractCoversDraft(c, Date.parse(startDate)) ||
       reserved.has(c.playerId)
     )
       continue;

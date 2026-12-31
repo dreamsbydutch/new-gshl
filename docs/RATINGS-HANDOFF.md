@@ -7,7 +7,7 @@ earlier year. Each answers a different question.
 | Question | Where to start | What enters the calculation |
 | --- | --- | --- |
 | How valuable was this NHL season? | [positionalNhlRating](../scripts/src/domains/ranking/period-grades.ts) | Full NHL line against same-position replacement, scored with current league categories in every year |
-| How valuable was this GSHL day, week or season? | [Market scoring](../scripts/src/runtime/fantasy-market.ts) and [aggregation](../scripts/src/integrations/ranking/uniform-impact.ts) | Counted fantasy production under that season’s rules. The first two seasons exclude points. |
+| How valuable was this GSHL day, week or season? | [Day grades](../scripts/src/integrations/ranking/current-day-grade.ts), [period grades](../scripts/src/domains/ranking/period-grades.ts) and [aggregation](../scripts/src/integrations/ranking/uniform-impact.ts) | Counted fantasy production under that season’s rules. The first two seasons exclude points. |
 | What is this player worth now and over a short contract? | [keeperBoard](../scripts/src/runtime/keeper-talent.ts) | NHL production, age, workload and current eligibility. Individual GSHL starts never enter the forecast. |
 | What is the annual base price? | [Salary curve](../scripts/src/runtime/relaunch-salary-curve.ts) and [publication](../scripts/src/commands/ratings/publish-keepers.ts) | League-wide keeper rank, with a common price for all terms. Existing signed contracts stay intact. |
 
@@ -136,7 +136,10 @@ how many matchup wins those players actually added.
    grades, ranks and prices before changing inputs.
 2. For each skater, obtain `model` and `sample` from `marketForYear(year)`.
    In `skaterKeys` order compute `delta = (stat - replacementRate * GP) / 26`.
-   Compare `adjustForSpotStarts(delta, model.spotStarts)` against elementwise
+   Use `adjustForSpotStarts(delta, model.spotStarts, "keeper")` for keeper
+   replay. The default player season path halves the excess shots and blocks
+   penalty as described in the [phase 4 study](RATINGS-PHASE-4.md).
+   Compare the keeper adjustment against elementwise
    `delta * model.spotStarts.weights` to isolate concentration. Plain `delta`
    removes both adjustments. Pass each through `skaterImpact`, `value`
    with model leverage and `rating` with `seasonAnchor`. Confirm baseline

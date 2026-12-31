@@ -1,3 +1,17 @@
+import { buildDraftDataset } from "../scripts/src/domains/ranking/draft-replay";
+import { MARKET_RATING_VERSION } from "../src/lib/utils/domain/rating-versions";
+import {
+  DRAFT_BENCHMARK_VERSION,
+  draftBoardKey,
+  scoreDraftPicks,
+  teamDraftGrades,
+} from "../src/lib/utils/domain/draft-merit";
+import {
+  teamDraftInputs,
+  previewDraftSeason,
+  applyDraftSeason,
+} from "./lib/draftRatings";
+import { withFrozenDraft } from "./lib/draftForecast";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type {
@@ -64,19 +78,41 @@ function fixture() {
       get: async (id: string) => get(id),
       query: (table: string) => {
         const conditions: [string, unknown][] = [];
+        const predicates: ((row: Record<string, unknown>) => boolean)[] = [];
         const range = {
+          gte: (key: string, value: number) => {
+            predicates.push((row) => Number(row[key]) >= value);
+            return range;
+          },
           eq: (key: string, value: unknown) => {
             conditions.push([key, value]);
             return range;
           },
         };
         const selected = () =>
-          [...rows(table).values()].filter((row) =>
-            conditions.every(([key, value]) => row[key] === value),
+          [...rows(table).values()].filter(
+            (row) =>
+              predicates.every((fn) => fn(row)) &&
+              conditions.every(([key, value]) => row[key] === value),
           );
         const query = {
           withIndex: (_name: string, filter: (q: typeof range) => unknown) => {
             filter(range);
+            return query;
+          },
+          filter: (
+            fn: (q: {
+              field: (key: string) => string;
+              lt: (key: string, value: number) => void;
+            }) => void,
+          ) => {
+            fn({
+              field: (key) => key,
+              lt: (key, value) =>
+                predicates.push(
+                  (row) => row[key] == null || Number(row[key]) < value,
+                ),
+            });
             return query;
           },
           unique: async () => {
@@ -622,4 +658,468 @@ void test("draft and undo rebuild the union roster without reassigning conflicti
   assert.equal(f.get("teamOnly")!.ownerId, "otherOwner");
   assert.equal(f.get("teamOnly")!.lineupPos, "G");
   assert.equal(f.get("inactive")!.updatedAt, undefined);
+});
+
+void test("correcting a completed draft republishes pick merits, Calder and GM together", async () => {
+  const f = correctionFixture();
+  Object.assign(f.get("season")!, {
+    year: 2026,
+    startDate: Date.UTC(2025, 9, 1),
+    endDate: Date.UTC(2026, 3, 19),
+  });
+  for (let i = 1; i <= 4; i++) f.get("pick" + i)!.pick = i;
+  for (const id of ["team", "other-team"])
+    f.put("teamSeasonStatLines", "stats-" + id, {
+      seasonId,
+      gshlTeamId: id,
+      seasonType: "RS",
+      performanceRating: 65,
+      calderRating: 50,
+      GMOYRating: 60,
+    });
+  for (let i = 1; i <= 4; i++)
+    f.put("playerTotalStatLines", "total" + i, {
+      seasonId,
+      seasonType: "RS",
+      playerId: "player" + i,
+      Rating: i === 1 ? 100 : 0,
+      ratingVersion: "gshl-category-impact-v3",
+    });
+  f.put("playerSplitStatLines", "split", {
+    seasonId,
+    seasonType: "RS",
+    gshlTeamId: "team",
+    playerId: "player1",
+    Rating: 0,
+    ratingVersion: "gshl-category-impact-v3",
+  });
+  await handler(correctPicks)(f.ctx, {
+    seasonId,
+    reason: "Correct players",
+    edits: [
+      f.edit("pick1", { playerId: "player2" as Id<"players"> }),
+      f.edit("pick2", { playerId: "player1" as Id<"players"> }),
+    ],
+  });
+  const winner = f.get("stats-other-team")!;
+  assert.equal(winner.calderRk, 1);
+  assert.equal(winner.GMOYRk, 1);
+  assert.equal(
+    winner.GMOYRating,
+    60 + 0.17 * (Number(winner.calderRating) - 50),
+  );
+  assert.match(String(winner.draftMeritSnapshot), /player1/);
+});
+void test("live state sends pick IDs without repeating team or player objects", async () => {
+  const f = correctionFixture();
+  const result = (await handler(state)(f.ctx, { seasonId })) as {
+    picks: Record<string, unknown>[];
+  };
+  assert.equal(result.picks[0]?.playerId, "player1");
+  assert(!("team" in result.picks[0]) && !("player" in result.picks[0]));
+});
+
+void test("pre-draft reminder freezes once per cutoff and omits signed players", async () => {
+  const f = fixture();
+  const start = Date.now() + 600000;
+  f.put("seasons", "season", {
+    name: "Draft",
+    year: 2029,
+    draftStartAt: start,
+    startDate: start + 86400000,
+  });
+  f.put("draftPicks", "pick", { seasonId, round: 1, pick: 1 });
+  f.put("draftPicks", "signed", {
+    seasonId,
+    round: 2,
+    pick: 2,
+    isSigning: true,
+    playerId: "b",
+  });
+  for (const id of ["a", "b", "c"])
+    f.put("players", id, {
+      fullName: id,
+      isActive: true,
+      overallRating: 70,
+      posGroup: "F",
+      overallRk: id === "a" ? 1 : 2,
+    });
+  await handler(notifyState)(f.ctx, { seasonId });
+  f.get("a")!.overallRk = 99;
+  await handler(notifyState)(f.ctx, { seasonId });
+  assert.equal(f.rows("rankingSnapshots").size, 1);
+  const rows = [{ playerId: "a" }, { playerId: "b" }];
+  const frozen = await withFrozenDraft(f.ctx.db, seasonId, start, rows);
+  assert.equal(frozen[0]?.frozenDraft?.rank, 1);
+  assert.ok(frozen[0]?.frozenDraft?.impact);
+  assert.equal(frozen[1]?.frozenDraft, undefined);
+  assert.deepEqual(
+    await withFrozenDraft(f.ctx.db, seasonId, start + 1, rows),
+    rows,
+  );
+});
+
+void test("completed draft shows frozen grades only until the regular season begins", async () => {
+  const f = correctionFixture(),
+    season = f.get("season")!;
+  for (let i = 1; i <= 4; i++) f.get("pick" + i)!.pick = i;
+  const start = Date.now() - 50000;
+  Object.assign(season, {
+    year: 2029,
+    draftStartAt: start,
+    startDate: Date.now() + 86400000,
+  });
+  f.put("rankingSnapshots", "board", {
+    key: "draft-v1:season:" + start,
+    publishedAt: start - 1000,
+    payload: {
+      rankings: [
+        { strength: 1 },
+        ...[1, 2, 3, 4].map((i) => ["player" + i, i, 80 - i * 10, "F"]),
+      ],
+    },
+  });
+  const getState = async () =>
+    (await handler(state)(f.ctx, { seasonId })) as {
+      teams: { draftDay?: number; capitalRating?: number }[];
+    };
+  const result = await getState();
+  assert.ok(
+    result.teams.every((t) => t.draftDay != null && t.capitalRating != null),
+  );
+  assert.ok(!JSON.stringify(result).includes("rankings"));
+  season.startDate = Date.now() - 1000;
+  assert.ok((await getState()).teams.every((t) => t.draftDay == null));
+});
+
+function backfillFixture(count = 2) {
+  const f = fixture();
+  f.put("seasons", "season", {
+    year: 2026,
+    startDate: Date.UTC(2025, 9, 1),
+    endDate: Date.UTC(2026, 3, 19),
+  });
+  for (let i = 0; i < count; i++) {
+    const gshlTeamId = "t" + i,
+      playerId = "p" + i;
+    f.put("teams", gshlTeamId, { seasonId });
+    f.put("teamSeasonStatLines", "s" + i, {
+      seasonId,
+      seasonType: "RS",
+      gshlTeamId,
+      performanceRating: 65,
+      calderRating: 50,
+      GMOYRating: 60,
+      hartRating: 55,
+    });
+    f.put("draftPicks", "d" + i, {
+      seasonId,
+      gshlTeamId,
+      playerId,
+      pick: i + 1,
+      round: 1,
+      isSigning: false,
+    });
+    const impact = {
+      seasonId,
+      seasonType: "RS",
+      playerId,
+      Rating: 10 + i,
+      ratingVersion: "gshl-category-impact-v3",
+    };
+    f.put("playerTotalStatLines", "total" + i, impact);
+    f.put("playerSplitStatLines", "split" + i, { ...impact, gshlTeamId });
+  }
+  return f;
+}
+void test("a reviewed season larger than a maintenance batch commits once and can be retried", async () => {
+  const f = backfillFixture(30);
+  f.put("performanceSnapshots", "cache", {
+    seasonId,
+    table: "teamSeasonStatLines",
+    status: "ready",
+  });
+  const plan = await previewDraftSeason(f.ctx.db, seasonId);
+  assert.ok(plan && !("skipped" in plan));
+  assert.equal(plan.patches.length, 30);
+  assert.equal(plan.picks.length, 30);
+  assert.ok(plan.picks.every((p) => Number.isFinite(p.individualRating)));
+  assert.equal(f.get("s0")!.draftMeritSnapshot, undefined);
+  assert.equal(await applyDraftSeason(f.ctx.db, seasonId, plan.revision), 30);
+  for (const p of plan.patches) {
+    assert.equal(f.get(p.id)!.hartRating, 55);
+    for (const [k, v] of Object.entries(p.data))
+      assert.equal(f.get(p.id)![k], v);
+  }
+  assert.equal(f.get("cache")!.status, "idle");
+  assert.equal(await applyDraftSeason(f.ctx.db, seasonId, plan.revision), 0);
+  f.get("total1")!.updatedAt = Date.now();
+  await assert.rejects(
+    applyDraftSeason(f.ctx.db, seasonId, plan.revision),
+    /source changed/,
+  );
+});
+void test("stale sources abort before the first season write", async () => {
+  for (const [id, change] of [
+    ["s1", { GMOYRating: 48 }],
+    ["total1", { Rating: 999 }],
+    ["split1", { Rating: -4 }],
+    ["d1", { gshlTeamId: "t0" }],
+  ] as const) {
+    const f = backfillFixture();
+    const review = await previewDraftSeason(f.ctx.db, seasonId);
+    assert.ok(review && !("skipped" in review));
+    Object.assign(f.get(id)!, change);
+    await assert.rejects(
+      applyDraftSeason(f.ctx.db, seasonId, review.revision),
+      /source changed/,
+    );
+    assert.equal(f.get("s0")!.draftMeritSnapshot, undefined);
+  }
+});
+void test("publication rejects incomplete membership, empty or corrupt feeds and unresolved slots", async () => {
+  for (const corrupt of [
+    (f: ReturnType<typeof backfillFixture>) =>
+      f.put("teams", "extra", { seasonId }),
+    (f: ReturnType<typeof backfillFixture>) =>
+      f.rows("playerTotalStatLines").clear(),
+    (f: ReturnType<typeof backfillFixture>) =>
+      f.rows("playerSplitStatLines").clear(),
+    (f: ReturnType<typeof backfillFixture>) =>
+      f.put("playerTotalStatLines", "duplicate", f.get("total1")!),
+    (f: ReturnType<typeof backfillFixture>) =>
+      f.put("playerSplitStatLines", "duplicate", f.get("split1")!),
+    (f: ReturnType<typeof backfillFixture>) =>
+      Object.assign(f.get("split1")!, {
+        ratingVersion: "gshl-category-impact-v3-market-v1",
+      }),
+    (f: ReturnType<typeof backfillFixture>) =>
+      Object.assign(f.get("total1")!, { Rating: null }),
+    (f: ReturnType<typeof backfillFixture>) =>
+      Object.assign(f.get("d1")!, { pick: 1 }),
+    (f: ReturnType<typeof backfillFixture>) =>
+      Object.assign(f.get("d1")!, { playerId: "p0" }),
+    (f: ReturnType<typeof backfillFixture>) =>
+      Object.assign(f.get("d1")!, { playerId: null }),
+  ]) {
+    const f = backfillFixture();
+    corrupt(f);
+    await assert.rejects(
+      previewDraftSeason(f.ctx.db, seasonId),
+      /membership|impact|selection/i,
+    );
+  }
+  const f = backfillFixture();
+  f.rows("playerTotalStatLines").delete("total0");
+  f.rows("playerSplitStatLines").delete("split0");
+  assert.ok(await previewDraftSeason(f.ctx.db, seasonId));
+});
+
+void test("routine team scoring reads membership and compact draft rows together", async () => {
+  const f = backfillFixture();
+  f.get("d0")!.updatedAt = Date.now();
+  const { teamIds, picks } = await teamDraftInputs(f.ctx.db, seasonId);
+  assert.deepEqual(teamIds, ["t0", "t1"]);
+  assert.equal(picks.length, 2);
+  assert.equal(picks[0]!.id, "d0");
+  assert.ok(!("updatedAt" in picks[0]!));
+});
+
+void test("the reminder waits for the full order and freezes supported goalie impact", async () => {
+  const f = fixture();
+  const start = Date.now() + 600000;
+  f.put("seasons", "season", {
+    name: "Draft",
+    year: 2029,
+    draftStartAt: start,
+    startDate: start + 86400000,
+  });
+  f.put("draftPicks", "one", { seasonId, round: 1, pick: 1, isSigning: false });
+  f.put("draftPicks", "two", {
+    seasonId,
+    round: 1,
+    pick: null,
+    isSigning: false,
+  });
+  f.put("players", "g", {
+    isActive: true,
+    fullName: "Goalie",
+    overallRating: 90,
+    posGroup: "G",
+    overallRk: 1,
+    yahooDraftRk: 2,
+  });
+  f.put("players", "a", {
+    isActive: true,
+    fullName: "A",
+    overallRating: 70,
+    posGroup: "F",
+    overallRk: null,
+    yahooDraftRk: 1,
+  });
+  await handler(notifyState)(f.ctx, { seasonId });
+  assert.equal(f.rows("rankingSnapshots").size, 0);
+  f.get("two")!.pick = 2;
+  await handler(notifyState)(f.ctx, { seasonId });
+  assert.equal(
+    f.scheduled.filter((args) => Array.isArray(args) && args[0] === start)
+      .length,
+    1,
+  );
+  const [goalie] = await withFrozenDraft(f.ctx.db, seasonId, start, [
+    { playerId: "g" },
+  ]);
+  assert.equal(goalie?.frozenDraft?.rank, 1);
+  assert.equal(goalie?.frozenDraft?.impact, 74.5);
+});
+
+void test("provisional backfill invalidates a stale plan and restores neutral GM credit", async () => {
+  const f = backfillFixture();
+  const now = Date.now(),
+    day = 86400000;
+  const start = Date.parse(new Date(now - 60 * day).toISOString().slice(0, 10));
+  Object.assign(f.get("season")!, {
+    startDate: start,
+    endDate: start + 150 * day,
+  });
+  f.put("weeks", "rs", {
+    seasonId,
+    weekType: "RS",
+    startDate: start,
+    endDate: start + 99 * day,
+    gameDays: 100,
+  });
+  for (const i of [0, 1])
+    Object.assign(f.get("s" + i)!, { days: 10, calderRating: 70 });
+  const plan = await previewDraftSeason(f.ctx.db, seasonId);
+  assert.ok(plan && !("skipped" in plan));
+  assert.equal(plan.progress, 0.1);
+  assert.ok(
+    plan.picks.every((p) => p.pickRating == null && p.individualRating == null),
+  );
+  assert.equal(await applyDraftSeason(f.ctx.db, seasonId, plan.revision), 2);
+  assert.equal(f.get("s0")!.GMOYRating, 60 - 0.17 * 20);
+  assert.equal(f.get("s0")!.calderRk, null);
+  assert.equal(await applyDraftSeason(f.ctx.db, seasonId, plan.revision), 0);
+  for (const i of [0, 1]) f.get("s" + i)!.days = 50;
+  await assert.rejects(
+    applyDraftSeason(f.ctx.db, seasonId, plan.revision),
+    /source changed/,
+  );
+  const mid = await previewDraftSeason(f.ctx.db, seasonId);
+  assert.ok(mid && !("skipped" in mid));
+  assert.equal(mid.progress, 0.5);
+  assert.ok(mid.picks.every((p) => p.individualRating != null));
+  assert.equal(await applyDraftSeason(f.ctx.db, seasonId, mid.revision), 2);
+  assert.equal(
+    f.get("s0")!.GMOYRating,
+    60 - 0.17 * 20 + 0.17 * (Number(f.get("s0")!.calderRating) - 50),
+  );
+});
+
+void test("undoing the final pick restores clock processing after completion", async () => {
+  const f = draftFixture(Date.now() - 1000);
+  for (let i = 2; i <= 4; i++) f.rows("draftPicks").delete("pick" + i);
+  await handler(submitPick)(f.ctx, {
+    seasonId,
+    pickId: "pick1",
+    playerId: "player1",
+  });
+  await handler(notifyState)(f.ctx, { seasonId });
+  assert.equal((f.get("season")!.draftWatch as { status: string }).status, "complete");
+  f.get("user")!.role = "commissioner";
+  await handler(undoPick)(f.ctx, { seasonId, pickId: "pick1" });
+  assert.equal(f.get("season")!.draftWatch, undefined);
+  const before = f.scheduled.length;
+  await handler(notifyState)(f.ctx, { seasonId });
+  assert.ok(f.scheduled.length > before);
+});
+
+void test("frozen class strength, alternatives and Calder results match offline replay", async () => {
+  const f = fixture();
+  const start = Date.UTC(2027, 8, 1);
+  const picks = ["a", "b", "c", "d"].map((playerId, i) => ({
+    id: "pick" + i,
+    seasonId,
+    playerId,
+    gshlTeamId: i % 2 ? "y" : "x",
+    round: 1,
+    pick: i + 1,
+    isSigning: false,
+  }));
+  const stats = picks.map((p, i) => ({
+    ...p,
+    seasonType: "RS",
+    Rating: [60, 20, -5, 40][i]!,
+    ratingVersion: MARKET_RATING_VERSION,
+  }));
+  const snapshot = {
+    key: draftBoardKey(seasonId, start),
+    publishedAt: start - 1000,
+    payload: {
+      rankings: [
+        { strength: 1.1, benchmarkVersion: DRAFT_BENCHMARK_VERSION },
+        ["a", 2, 50, "F"],
+        ["b", 3, 45, "D"],
+        ["c", 4, null, "G"],
+        ["d", 1, 65, "F"],
+        ["undrafted", 5, 32, "D"],
+      ],
+    },
+  };
+  f.put("rankingSnapshots", "board", snapshot);
+  const frozen = await withFrozenDraft(f.ctx.db, seasonId, start, picks);
+  assert.equal(frozen[1]!.frozenDraft?.alternativeGap, 13);
+  const live = scoreDraftPicks(frozen, stats, stats, new Map(), 2, 2028);
+  const teams = teamDraftGrades(live);
+  const source = {
+    fetchedAt: "2028-06-01",
+    seasonRows: [
+      { id: seasonId, year: 2028, draftStartAt: start, endDate: "2028-04-30" },
+    ],
+    teamSeasonRows: stats.slice(0, 2),
+    draftPickRows: picks,
+    playerTotalRows: stats,
+    playerSplitRows: stats,
+    playerNhlRows: [],
+    forecastSnapshots: [snapshot],
+  };
+  const replay = buildDraftDataset(source).seasons[0]!;
+  assert.deepEqual(
+    replay.selections.map((p) => p.grade),
+    live.map((p) => p.grade),
+  );
+  for (const t of replay.teams) {
+    const actual = teams.get(t.teamId)!;
+    assert.equal(t.rating, actual.score);
+    assert.deepEqual(t.components, actual.components);
+    assert.deepEqual(t.classReview, actual.review);
+  }
+  const flat = buildDraftDataset({
+    ...source,
+    forecastSnapshots: [],
+    forecastRows: snapshot.payload.rankings.slice(1).map((row) => {
+      if (!Array.isArray(row)) throw Error("Expected player");
+      const [playerId, rank, projectedImpact, posGroup] = row;
+      return {
+        seasonId,
+        playerId,
+        rank,
+        projectedImpact,
+        posGroup,
+        strength: 1.1,
+        capturedAt: start - 1000,
+      };
+    }),
+  });
+  assert.deepEqual(flat.seasons[0], replay);
+  snapshot.payload.rankings[0] = {
+    strength: 1,
+    benchmarkVersion: DRAFT_BENCHMARK_VERSION,
+  };
+  const neutral = buildDraftDataset(source).seasons[0]!;
+  assert.notEqual(
+    neutral.selections[0]!.grade!.expected,
+    replay.selections[0]!.grade!.expected,
+  );
 });

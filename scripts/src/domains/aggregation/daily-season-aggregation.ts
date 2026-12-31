@@ -4,8 +4,9 @@ import {
   fetchPlayerDayDate,
   fetchSeasonModel,
   fetchWeekScopedModel,
-  updateById,
+  patchPlayerDays,
 } from "../../integrations/data/convex-store";
+import { cachedCareerHistory } from "../../integrations/data/career-history-cache";
 import type { DatabaseRecord } from "../../integrations/data/records";
 import {
   buildSeasonStatLines,
@@ -18,7 +19,10 @@ import {
   buildCareerStatLines,
   loadCareerHistory,
 } from "./career-stat-aggregation";
-import { PLAYER_DAY_GRADE_VERSION } from "../../../../src/lib/utils/domain/gshl-performance-rating";
+import {
+  PLAYER_DAY_GRADE_V2,
+  PLAYER_DAY_GRADE_VERSION,
+} from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import { ratingOutputFields } from "../ranking/rating-output-fields";
 import { awardFields } from "../ranking/team-publication";
 import {
@@ -50,11 +54,15 @@ export type DailyAggregationDependencies = {
   ) => Promise<DatabaseRecord[]>;
   fetchDateRows: (seasonId: string, date: string) => Promise<DatabaseRecord[]>;
   fetchSeasons: () => Promise<DatabaseRecord[]>;
+  history?: typeof cachedCareerHistory;
   rank: (
     sets: Partial<Record<ImpactTable, DatabaseRecord[]>>,
     options: UniformImpactRankingOptions,
   ) => Promise<boolean>;
-  updateDay: (id: string, patch: DatabaseRecord) => Promise<void>;
+  updateDays: (
+    seasonId: string,
+    rows: { id: string; patch: DatabaseRecord }[],
+  ) => Promise<void>;
   replace: (
     model: Parameters<typeof replaceModelRowsForSeason>[0],
     seasonId: string,
@@ -76,8 +84,8 @@ const defaults: DailyAggregationDependencies = {
     fetchPlayerDayDate<DatabaseRecord>(seasonId, date),
   fetchSeasons: () => fetchModel<DatabaseRecord>("Season"),
   rank: rankUniformImpactSets,
-  updateDay: (id, patch) =>
-    updateById<DatabaseRecord>("PlayerDayStatLine", id, patch),
+  history: cachedCareerHistory,
+  updateDays: patchPlayerDays,
   replace: replaceModelRowsForSeason,
 };
 const ratingKeys = new Set([
@@ -222,12 +230,15 @@ export async function refreshDailySeasonAggregates(
   const rankingOptions: UniformImpactRankingOptions = {
     daysBySeason: new Map([[season.id, generated.playerDays]]),
     weeks: allWeeks,
+    ...(Array.isArray(season.categories) && season.year
+      ? { seasons: [season] }
+      : {}),
   };
   let careerSplits: DatabaseRecord[] = [],
     careerTotals: DatabaseRecord[] = [];
   if (mode === "overnight") {
     const seasons = await dependencies.fetchSeasons();
-    const history = await loadCareerHistory(
+    const history = await (dependencies.history ?? loadCareerHistory)(
       seasons
         .map((row) => String(row._id ?? row.id ?? ""))
         .filter((id) => id !== season.id),
@@ -310,8 +321,11 @@ export async function refreshDailySeasonAggregates(
       !previous ||
       (row.performanceRatingVersion === PLAYER_DAY_GRADE_VERSION &&
         row.ratingAppearances === 1 &&
-        (previous.performanceRatingVersion !== row.performanceRatingVersion ||
-          previous.performanceRating !== row.performanceRating)) ||
+        (previous.performanceRating !== row.performanceRating ||
+          // Avoid a version-only write when the v2 grade still matches.
+          (previous.performanceRatingVersion !== PLAYER_DAY_GRADE_V2 &&
+            previous.performanceRatingVersion !==
+              row.performanceRatingVersion))) ||
       [...ratingKeys].some((key) => !Object.is(previous[key], row[key]))
     );
   });
@@ -327,17 +341,23 @@ export async function refreshDailySeasonAggregates(
       "Daily ratings may update only persisted canonical player-day IDs",
     );
   const summaries = [];
-  if (apply)
-    for (const row of dayWrites) {
-      const id = String(row._id ?? row.id);
-      const previous = previousById.get(id)!;
-      await dependencies.updateDay(id, {
-        ...ratingOutputFields(row),
-        ...(previous.legacyId === undefined
-          ? {}
-          : { legacyId: previous.legacyId }),
-      });
-    }
+  if (apply && dayWrites.length)
+    await dependencies.updateDays(
+      season.id,
+      dayWrites.map((row) => {
+        const id = String(row._id ?? row.id);
+        const previous = previousById.get(id)!;
+        return {
+          id,
+          patch: {
+            ...ratingOutputFields(row),
+            ...(previous.legacyId === undefined
+              ? {}
+              : { legacyId: previous.legacyId }),
+          },
+        };
+      }),
+    );
   summaries.push({
     modelName: "PlayerDayStatLine",
     seasonRows: generated.playerDays.length,

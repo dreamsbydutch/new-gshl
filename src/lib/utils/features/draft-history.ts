@@ -1,7 +1,9 @@
 import { gradeExpectations, surplusValue } from "../domain/performance-value";
 import { GSHL_PERFORMANCE_RATING_VERSION } from "../domain/gshl-performance-rating";
+import { draftOutcomeScore } from "../domain/draft-merit";
 import type {
   DraftHistoryPick,
+  DraftPublishedGrade,
   DraftPerformance,
   DraftResultInput,
   SigningValue,
@@ -54,6 +56,68 @@ export function draftNumber(value: unknown): number | null {
   return Number.isFinite(number) ? number : null;
 }
 
+/** Only the first drafted contract starting in the following season counts.
+ * Conflicting records provide no reliable term or salary. */
+export function draftKeepers(
+  year: number,
+  contracts: readonly {
+    playerId: string;
+    start: string | null;
+    drafted: boolean;
+    years: number;
+    annualSalary: number;
+  }[],
+) {
+  const keepers = new Map<string, NonNullable<DraftHistoryPick["keeper"]>>();
+  const seen = new Set<string>();
+  for (const c of contracts) {
+    if (!c.drafted || Number(c.start?.slice(0, 4)) !== year) continue;
+    if (seen.has(c.playerId)) {
+      keepers.delete(c.playerId);
+      continue;
+    }
+    seen.add(c.playerId);
+    if (
+      Number.isInteger(c.years) &&
+      c.years >= 1 &&
+      c.years <= 3 &&
+      Number.isFinite(c.annualSalary) &&
+      c.annualSalary > 0
+    )
+      keepers.set(c.playerId, { years: c.years, annualSalary: c.annualSalary });
+  }
+  return keepers;
+}
+
+export function draftHighlights(picks: readonly DraftHistoryPick[]) {
+  const graded = picks.flatMap((p) =>
+    p.insight && !p.insight.provisional
+      ? [
+          {
+            name: p.name,
+            ...draftOutcomeScore(
+              p.insight.aboveSlot,
+              p.insight.surplusPercentile,
+            ),
+          },
+        ]
+      : [],
+  );
+  const keepers = picks.flatMap((p) => p.keeper ?? []);
+  const top = (key: "steal" | "bust") =>
+    graded.reduce<(typeof graded)[number] | null>(
+      (best, p) => (p[key] > (best?.[key] ?? 0) ? p : best),
+      null,
+    );
+  return {
+    steal: top("steal"),
+    bust: top("bust"),
+    keepers: keepers.length,
+    years: keepers.reduce((n, k) => n + k.years, 0),
+    committed: keepers.reduce((n, k) => n + k.annualSalary * k.years, 0),
+  };
+}
+
 /** A retrospective slot benchmark, separate from the official Calder formula. */
 export function buildDraftHistoryPicks(input: {
   picks: DraftResultInput[];
@@ -65,6 +129,8 @@ export function buildDraftHistoryPicks(input: {
   players: { id: string; name: string; position: string }[];
   outcomes?: Map<string, DraftHistoryPick["outcome"]>;
   seasonDays?: number | null;
+  individual?: ReadonlyMap<string, DraftPublishedGrade>;
+  keepers?: ReturnType<typeof draftKeepers>;
   pickRatings?: ReadonlyMap<string, number>;
   signingValues?: Map<string, SigningValue>;
 }): (DraftHistoryPick & { expectedRating: number | null })[] {
@@ -149,6 +215,23 @@ export function buildDraftHistoryPicks(input: {
         round: pick.round,
         signing: pick.isSigning,
         salary: signingValue?.salary ?? null,
+        // buildSigningValues already withholds incompatible rating units.
+        salaryExpectedRating: signingValue?.expectedRating ?? null,
+        signingValue: signingValue?.value ?? null,
+        ...(!pick.isSigning &&
+        pick.playerId &&
+        input.keepers?.has(pick.playerId)
+          ? { keeper: input.keepers.get(pick.playerId) }
+          : {}),
+        ...(input.individual?.has(pick.id)
+          ? {
+              individualRating: input.individual.get(pick.id)!.score,
+              ...(input.individual.get(pick.id)!.insight
+                ? { insight: input.individual.get(pick.id)!.insight }
+                : {}),
+              draftDayRating: input.individual.get(pick.id)!.day,
+            }
+          : {}),
         pickRating:
           pick.isSigning || !pick.playerId
             ? null

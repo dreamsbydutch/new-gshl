@@ -217,16 +217,27 @@ export default defineSchema({
     source: v.string(),
   }).index("by_playerId", ["playerId"]),
   intlEditions: defineTable({
-    competition: v.union(v.literal("u18"), v.literal("world-championship"), v.literal("olympics")),
+    competition: v.union(
+      v.literal("u18"),
+      v.literal("world-championship"),
+      v.literal("olympics"),
+    ),
     year: v.number(),
     sourceUrl: v.string(),
     podium: v.array(v.string()),
-    games: v.array(v.object({
-      phase: v.string(),
-      teamA: internationalSide,
-      teamB: internationalSide,
-      ot: v.union(v.null(), v.literal("OT"), v.literal("2OT"), v.literal("SO")),
-    })),
+    games: v.array(
+      v.object({
+        phase: v.string(),
+        teamA: internationalSide,
+        teamB: internationalSide,
+        ot: v.union(
+          v.null(),
+          v.literal("OT"),
+          v.literal("2OT"),
+          v.literal("SO"),
+        ),
+      }),
+    ),
   }).index("by_competition_year", ["competition", "year"]),
   intlGames: defineTable({
     competition: v.union(v.literal("best-on-best"), v.literal("world-juniors")),
@@ -237,8 +248,12 @@ export default defineSchema({
     teamB: internationalSide,
     ot: v.union(v.null(), v.literal("OT"), v.literal("2OT"), v.literal("SO")),
     note: v.optional(v.string()),
-    carryovers: v.optional(v.array(v.object({ sourceRow: v.number(), phase: v.string() }))),
-    seriesDeciders: v.optional(v.array(v.object({ sourceRow: v.number(), reason: v.string() }))),
+    carryovers: v.optional(
+      v.array(v.object({ sourceRow: v.number(), phase: v.string() })),
+    ),
+    seriesDeciders: v.optional(
+      v.array(v.object({ sourceRow: v.number(), reason: v.string() })),
+    ),
   }).index("by_competition_year", ["competition", "year", "sourceRow"]),
   transactionLookups: defineTable({
     seasonId: v.id("seasons"),
@@ -313,6 +328,141 @@ export default defineSchema({
       v.object({ field: v.string(), values: v.array(v.number()) }),
     ),
   }).index("by_season_position", ["seasonId", "position"]),
+  // Preserve the existing production owner ladder checkpoints and history.
+  ownerLadderCheckpoints: defineTable(
+    v.object({
+      seasonId: v.id("seasons"),
+      state: v.array(
+        v.object({
+          achievementBonus: v.number(),
+          brophyAwards: v.number(),
+          coachAwards: v.number(),
+          conference: v.object({
+            losses: v.number(),
+            ties: v.number(),
+            wins: v.number(),
+          }),
+          cups: v.number(),
+          elo: v.number(),
+          finalsAppearances: v.number(),
+          gmAwards: v.number(),
+          lastDelta: v.number(),
+          otherAwards: v.number(),
+          overall: v.object({
+            losses: v.number(),
+            ties: v.number(),
+            wins: v.number(),
+          }),
+          ownerId: v.string(),
+          playoffAppearances: v.number(),
+          playoffs: v.object({
+            losses: v.number(),
+            ties: v.number(),
+            wins: v.number(),
+          }),
+          powerWeeksRanked: v.number(),
+          primaryTeam: v.union(
+            v.object({
+              logoUrl: v.union(v.string(), v.null()),
+              name: v.union(v.string(), v.null()),
+            }),
+            v.null(),
+          ),
+          seasonsPlayed: v.number(),
+          seedRating: v.number(),
+          totalAwards: v.number(),
+          weeksAtNumberOne: v.number(),
+          weeksInBottomThree: v.number(),
+          weeksInLastPlace: v.number(),
+          weeksInTopThree: v.number(),
+        }),
+      ),
+      version: v.number(),
+    }),
+  ).index("by_seasonId", ["seasonId"]),
+  ownerLadderControl: defineTable(
+    v.object({
+      dirtyYear: v.optional(v.number()),
+      lastWeeklyInput: v.optional(v.string()),
+      revision: v.number(),
+      through: v.string(),
+      version: v.number(),
+    }),
+  ),
+  ownerLadderHistory: defineTable(
+    v.object({
+      asOf: v.string(),
+      facts: v.array(
+        v.object({
+          cups: v.number(),
+          gamesPlayed: v.number(),
+          gmName: v.string(),
+          overallLosses: v.number(),
+          overallWins: v.number(),
+          ownerId: v.string(),
+          playoffAppearances: v.number(),
+          rank: v.number(),
+          rankChange: v.number(),
+          rating: v.number(),
+          teamName: v.optional(v.string()),
+        }),
+      ),
+      nextDate: v.optional(v.string()),
+      seasonId: v.id("seasons"),
+      version: v.number(),
+    }),
+  ).index("by_seasonId_asOf", ["seasonId", "asOf"]),
+
+  powerSnapshots: defineTable({
+    seasonId: v.id("seasons"),
+    rankings: v.array(
+      v.object({
+        weekId: v.id("weeks"),
+        gshlTeamId: v.id("teams"),
+        formRating: optionalNullableNumber,
+        talentRating: optionalNullableNumber,
+        powerTalentModel: optionalNullableString,
+        powerTalentDetails: optionalNullable(
+          v.object({
+            rosterSize: v.number(),
+            unprovenPlayers: v.number(),
+            unavailablePlayers: v.number(),
+            snapshotDate: v.string(),
+            reference: v.string(),
+          }),
+        ),
+        powerRating: v.union(v.number(), v.null()),
+        powerRk: v.number(),
+      }),
+    ),
+  }).index("by_seasonId", ["seasonId"]),
+  preseasonSnapshots: defineTable({
+    seasonId: v.id("seasons"),
+    day: v.string(),
+    rankings: v.array(
+      v.object({
+        teamId: v.string(),
+        rank: v.number(),
+        rating: v.number(),
+        projectedWeeklyStats: v.record(v.string(), v.number()),
+        rosterSize: v.number(),
+        goalieQualification: v.number(),
+      }),
+    ),
+  }).index("by_seasonId", ["seasonId"]),
+  powerObservations: defineTable({
+    seasonId: v.id("seasons"),
+    weekId: v.id("weeks"),
+    gshlTeamId: v.id("teams"),
+    grades: v.record(
+      v.string(),
+      v.array(v.object({ date: v.string(), grade: v.number() })),
+    ),
+  }).index("by_seasonId_weekId_gshlTeamId", [
+    "seasonId",
+    "weekId",
+    "gshlTeamId",
+  ]),
   rankingSnapshots: defineTable({
     key: v.string(),
     publishedAt: v.number(),
@@ -415,6 +565,7 @@ export default defineSchema({
   // Compact copy of one season's stat table, one JSON column per field.
   // Built on demand by leaderboards and retired when a source row changes.
   performanceSnapshots: defineTable({
+    sourceRevision: v.optional(v.number()),
     seasonId: v.id("seasons"),
     table: v.string(),
     status: v.union(
@@ -560,6 +711,16 @@ export default defineSchema({
     ),
     signingEndDate: dateOnlyValue,
     draftStartAt: timestampValue,
+    draftWatch: v.optional(
+      v.object({
+        start: v.number(),
+        status: v.union(
+          v.literal("waiting"),
+          v.literal("armed"),
+          v.literal("complete"),
+        ),
+      }),
+    ),
     createdAt: timestampValue,
     updatedAt: timestampValue,
   }).index("by_draftStartAt", ["draftStartAt"]),
@@ -761,6 +922,8 @@ export default defineSchema({
       "ownerId",
       "seasonId",
       "signingDate",
+      "expiryDate",
+      "capHitEndDate",
       ["seasonId", "signingDate"],
     ],
   ),
@@ -1039,7 +1202,13 @@ export default defineSchema({
       createdAt: timestampValue,
       updatedAt: timestampValue,
     },
-    ["seasonId", "ownerId", "teamId", ["seasonId", "ownerId"]],
+    [
+      "seasonId",
+      "ownerId",
+      "teamId",
+      ["seasonId", "ownerId"],
+      ["seasonId", "award"],
+    ],
   ),
 
   draftPicks: table(
@@ -1382,6 +1551,7 @@ export default defineSchema({
       formRating: optionalNullableNumber,
       talentRating: optionalNullableNumber,
       powerTalentModel: v.optional(v.string()),
+      powerObservationId: v.optional(v.id("powerObservations")),
       powerTalentDetails: v.optional(
         v.object({
           overallGrades: v.optional(
@@ -1440,6 +1610,7 @@ export default defineSchema({
       vezinaRk: optionalNullableNumber,
       calderRating: ratingValue,
       calderRk: optionalNullableNumber,
+      draftMeritSnapshot: optionalNullableString,
       jackAdamsRating: ratingValue,
       jackAdamsRk: optionalNullableNumber,
       GMOYRating: ratingValue,

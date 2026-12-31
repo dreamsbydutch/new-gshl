@@ -156,6 +156,28 @@ function normalizedNumeric(value: NumericStat): number | null {
     : null;
 }
 
+export function powerDisplayFields(
+  stat: Pick<
+    StandingsPowerStatSource,
+    "formRating" | "talentRating" | "powerTalentModel" | "powerTalentDetails"
+  >,
+) {
+  return {
+    formRating: weeklyForm(stat),
+    talentRating: weeklyTalent(stat),
+    powerTalentModel: stat.powerTalentModel ?? null,
+    powerTalentDetails: stat.powerTalentDetails
+      ? {
+          rosterSize: stat.powerTalentDetails.rosterSize,
+          unprovenPlayers: stat.powerTalentDetails.unprovenPlayers,
+          unavailablePlayers: stat.powerTalentDetails.unavailablePlayers,
+          snapshotDate: stat.powerTalentDetails.snapshotDate,
+          reference: stat.powerTalentDetails.reference,
+        }
+      : null,
+  };
+}
+
 /** Projects the exact week and power fields consumed by the standings chart. */
 export function projectStandingsPowerHistory(options: {
   weeks: readonly StandingsPowerWeekSource[];
@@ -177,18 +199,7 @@ export function projectStandingsPowerHistory(options: {
         {
           gshlTeamId: String(stat.gshlTeamId),
           weekId: String(stat.weekId),
-          formRating: weeklyForm(stat),
-          talentRating: weeklyTalent(stat),
-          powerTalentModel: stat.powerTalentModel ?? null,
-          powerTalentDetails: stat.powerTalentDetails
-            ? {
-                rosterSize: stat.powerTalentDetails.rosterSize,
-                unprovenPlayers: stat.powerTalentDetails.unprovenPlayers,
-                unavailablePlayers: stat.powerTalentDetails.unavailablePlayers,
-                snapshotDate: stat.powerTalentDetails.snapshotDate,
-                reference: stat.powerTalentDetails.reference,
-              }
-            : null,
+          ...powerDisplayFields(stat),
           powerRating: normalizedNumeric(stat.powerRating),
           powerRk,
         },

@@ -26,8 +26,8 @@ void test("Calder reconstructs a contract-era chart from prior NHL ratings and s
   assert.deepEqual(
     [...chart],
     [
-      [1, 1051],
-      [2, 535],
+      [1, 1074],
+      [2, 526],
     ],
   );
   assert.equal(calderPickPoints("a", seasons, picks, []).get(1), 633);

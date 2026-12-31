@@ -1,5 +1,3 @@
-import { teamSourceDays } from "../../integrations/ranking/team-publication";
-import { openingRosters } from "../../domains/ranking/team-publication";
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
@@ -7,25 +5,17 @@ import { parseArgs } from "node:util";
 import { env } from "../../env";
 import * as store from "../../integrations/data/convex-store";
 import type { DatabaseRecord } from "../../integrations/data/records";
-import {
-  planCalderBackfill,
-  type CalderPatch,
-} from "../../domains/ranking/calder-backfill";
-import { projectGshlPerformanceRating } from "../../../../src/lib/utils/domain/gshl-performance-rating";
-import { scoreDraftPicks } from "../../../../src/lib/utils/domain/draft-merit";
-import { buildDraftHistoryPicks } from "../../../../src/lib/utils/features/draft-history";
-
 const help = `Recalculate historical draft benchmarks and Calder ratings (production).
 Run from scripts/: node --use-system-ca ../node_modules/tsx/dist/cli.mjs src/commands/draft/recalculate-draft-ratings.ts [options]
   --season-id <id>       Restrict to one canonical or legacy season ID.
   --report <path>        JSON report, defaults to ../.local-data/draft-ratings/dry-run.json.
-  --apply                Patch only TeamSeasonStatLine.calderRating and calderRk.
+  --apply                Publish Calder, pick snapshots and updated GM draft credit.
   --expect-hash <hash>    Required with --apply; use the reviewed dry-run hash.
   --help                Print help without accessing data.
 All started seasons with draft picks and regular-season team rows are included.
-Draft slot expectations and over-slot values are calculated, not stored on draft picks.
+Only regular seasons with complete team grades are published.
 The report includes every pick's recalculated values and every proposed Calder patch.
-No source rows are deleted. Award recipients, other award ratings and power are preserved.`;
+No source rows are deleted. Recorded recipients, unrelated award ratings and power are preserved.`;
 
 async function main() {
   const { values } = parseArgs({
@@ -61,143 +51,49 @@ async function main() {
       writes: [
         "teamSeasonStatLines.calderRating",
         "teamSeasonStatLines.calderRk",
+        "teamSeasonStatLines.draftMeritSnapshot",
+        "teamSeasonStatLines.GMOYRating",
+        "teamSeasonStatLines.GMOYRk",
       ],
     }),
   );
-  const [seasons, picks] = await Promise.all([
-    store.fetchModel<DatabaseRecord>("Season"),
-    store.fetchModel<DatabaseRecord>("DraftPick"),
-  ]);
+  const seasons = await store.fetchModel<DatabaseRecord>("Season");
   const selected = seasons
     .filter(
       (season) =>
         (!values["season-id"] ||
           season.id === values["season-id"] ||
           String(season.legacyId) === values["season-id"]) &&
-        Date.parse(String(season.startDate)) <= Date.now() &&
-        picks.some((pick) => pick.seasonId === season.id),
+        Date.parse(String(season.startDate)) <= Date.now(),
     )
     .sort((a, b) => Number(a.year) - Number(b.year));
   if (!selected.length) throw new Error("No started seasons matched");
-  const patches: CalderPatch[] = [];
+  const patches = [];
+  const pending: { seasonId: string; revision: string }[] = [];
   const reports = [];
   for (const season of selected) {
     const seasonId = String(season.id);
-    const [teams, totals, splits] = await Promise.all([
-      store.fetchAggregateRows<DatabaseRecord>("TeamSeasonStatLine", seasonId),
-      store.fetchAggregateRows<DatabaseRecord>("PlayerTotalStatLine", seasonId),
-      store.fetchAggregateRows<DatabaseRecord>("PlayerSplitStatLine", seasonId),
-    ]);
-    const draft = picks.filter((pick) => pick.seasonId === season.id);
-    if (!teams.some((team) => team.seasonType === "RS")) {
-      reports.push({
-        seasonId,
-        year: season.year,
-        skipped: "No regular-season team rows",
-      });
+    const review = await store.previewDraftRatings(seasonId);
+    if (!review) continue;
+    if ("skipped" in review) {
+      reports.push({ seasonId, year: season.year, skipped: review.skipped });
       continue;
     }
-    const weeks = await store.fetchSeasonModel<DatabaseRecord>(
-      "Week",
-      seasonId,
-    );
-    const opening = weeks
-      .filter((w) => w.weekType === "RS")
-      .sort((a, b) => Number(a.weekNum) - Number(b.weekNum))[0];
-    const roster = openingRosters(
-      opening ? await teamSourceDays(seasonId, [String(opening.id)]) : [],
-    );
-    const changes = await planCalderBackfill(
-      teams,
-      {
-        seasonRows: seasons,
-        teamSeasonRows: teams,
-        playerTotalRows: totals,
-        playerSplitRows: splits,
-
-        draftPickRows: draft,
-      },
-      roster,
-    );
+    const { revision, picks, patches: changes } = review;
     patches.push(...changes);
-    const performance =
-      (period: "playerTotalStatLines" | "playerSplitStatLines") =>
-      (source: DatabaseRecord) => {
-        const row = projectGshlPerformanceRating(
-          source,
-          period,
-          Number(season.year),
-        );
-        return {
-          playerId: String(row.playerId),
-          teamId: String(row.gshlTeamId),
-          rating: row.Rating as number | string | null,
-          ratingVersion:
-            typeof row.ratingVersion === "string"
-              ? row.ratingVersion
-              : undefined,
-          days: row.days as number | string | null,
-          position: String(row.posGroup),
-        };
-      };
-    const scores = scoreDraftPicks(
-      draft,
-      totals,
-      splits,
-      roster,
-      teams.filter((t) => t.seasonType === "RS").length,
-    );
-    const results = buildDraftHistoryPicks({
-      pickRatings: new Map(scores.map((p) => [p.pickId, p.merit])),
-      picks: draft.map((pick) => ({
-        id: String(pick.id),
-        teamId: String(pick.gshlTeamId),
-        playerId: pick.playerId ? String(pick.playerId) : null,
-        pick: pick.pick as number | string | null,
-        round: pick.round as number | string,
-        isSigning: [true, "true", 1, "1"].includes(pick.isSigning as string),
-      })),
-      teamIds: [...new Set(draft.map((pick) => String(pick.gshlTeamId)))],
-      totals: totals
-        .filter((row) => row.seasonType === "RS")
-        .map(performance("playerTotalStatLines")),
-      splits: splits
-        .filter((row) => row.seasonType === "RS")
-        .map(performance("playerSplitStatLines")),
-      players: [],
-    }).map(
-      ({
-        id,
-        playerId,
-        pick,
-        signing,
-        pickRating,
-        performanceRating,
-        ratingVersion,
-        expectedRating,
-        surplusValue,
-      }) => ({
-        id,
-        playerId,
-        pick,
-        signing,
-        pickRating,
-        performanceRating,
-        ratingVersion,
-        expectedRating,
-        surplusValue,
-      }),
-    );
+    if (changes.length) pending.push({ seasonId, revision });
     reports.push({
       seasonId,
       year: season.year,
-      picks: results,
+      revision,
+      progress: review.progress,
+      picks,
       calderChanges: changes.length,
     });
     console.log(
       JSON.stringify({
         year: season.year,
-        picks: results.length,
+        picks: picks.length,
         calderChanges: changes.length,
       }),
     );
@@ -227,10 +123,8 @@ async function main() {
   );
   let updated = 0;
   if (values.apply) {
-    updated = await store.updateRowsById(
-      "TeamSeasonStatLine",
-      patches.map(({ id, data }) => ({ id, data })),
-    );
+    for (const { seasonId, revision } of pending)
+      updated += await store.publishDraftRatings(seasonId, revision);
     await writeFile(
       `${reportPath}.applied.json`,
       JSON.stringify(

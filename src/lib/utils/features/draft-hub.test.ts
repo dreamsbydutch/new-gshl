@@ -9,6 +9,7 @@ import type {
 import {
   canSubmitDraftPick,
   findLatestCompletedLiveDraftPick,
+  draftRankingFields,
   getDraftCompositeRanks,
   getDefaultDraftPlayerSortDirection,
   getDraftYear,
@@ -556,4 +557,34 @@ void test("unnumbered trade picks do not start the draft clock", () => {
   );
   assert.equal(state.status, "unavailable");
   assert.equal(state.activePick, null);
+});
+
+void test("missing ranks are last on composite ties across live and frozen inputs", () => {
+  assert.deepEqual(
+    draftRankingFields({
+      overallRk: null,
+      yahooDraftRk: "",
+      dailyFaceoffRk: "5",
+      nhlRk: Infinity,
+    }),
+    { overallRk: null, yahooDraftRk: null, dailyFaceoffRk: 5, nhlRk: null },
+  );
+  // A missing overall rank costs 15%, equal to one rank on a two-player Yahoo list.
+  const players = [
+    eligiblePlayer("A", { overallRk: 0, yahooDraftRk: 1 }),
+    eligiblePlayer("B", { overallRk: NaN, yahooDraftRk: 1 }),
+    eligiblePlayer("Z", { overallRk: 1, yahooDraftRk: 2 }),
+  ];
+  const ranks = getDraftCompositeRanks(players);
+  assert.equal(ranks.get("Z"), 1);
+  assert.deepEqual(
+    getDraftCompositeRanks(
+      players.map((p) => ({ ...p, ...draftRankingFields(p) })),
+    ),
+    ranks,
+  );
+  assert.equal(
+    sortDraftEligiblePlayers(players, "overallRk", "asc")[0]?.id,
+    "Z",
+  );
 });

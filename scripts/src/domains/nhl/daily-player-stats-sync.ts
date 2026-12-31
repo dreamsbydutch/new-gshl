@@ -24,7 +24,7 @@ import {
   fetchWeekScopedModel,
   updatePlayerDays,
 } from "@gshl-lib/data/convex-store";
-import { rankRowsWithRankingEngine } from "@gshl-lib/ranking/ranking-engine";
+import { rankUniformImpactSets } from "../../integrations/ranking/uniform-impact";
 import {
   applyPlayerDayDerivedColumns,
   computePlayerDayMissedGameValue,
@@ -75,7 +75,6 @@ Options:
 `.trim();
 
 const STARTING_POSITIONS = new Set(["C", "LW", "RW", "D", "G", "UTIL"]);
-const PLAYER_DAY_MODEL = "PlayerDayStatLine";
 const PLAYER_DAY_WRITE_FIELDS = [
   "nhlPos",
   "posGroup",
@@ -1267,8 +1266,9 @@ function hasPlayerDayWriteDiff(
 ): boolean {
   return PLAYER_DAY_WRITE_FIELDS.some(
     (field) =>
+      next[field] !== undefined &&
       normalizeComparableValue(field, existing[field]) !==
-      normalizeComparableValue(field, next[field]),
+        normalizeComparableValue(field, next[field]),
   );
 }
 
@@ -1982,11 +1982,13 @@ export async function runDailyNhlPlayerStatSync(
     .map((row) => row as unknown as DatabaseRecord);
   // Owner-independent scoring needs no global player pool. Scoped repairs must
   // refresh their changed stat lines as well as whole-season imports.
-  await rankRowsWithRankingEngine(preparedRows as unknown as DatabaseRecord[], {
-    dataModelName: PLAYER_DAY_MODEL,
-    outputField: "Rating",
-    mutate: true,
-  });
+  await rankUniformImpactSets(
+    { playerDayStatLines: preparedRows as unknown as DatabaseRecord[] },
+    {
+      seasons: seasonRows.map((row) => ({ ...row })),
+      weeks: weekRows.map((row) => ({ ...row })),
+    },
+  );
   const lineupBuilder = await getLineupBuilder();
   const lineupRows = refreshPlayerDayLineupContext(
     preparedRows as unknown as DatabaseRecord[],

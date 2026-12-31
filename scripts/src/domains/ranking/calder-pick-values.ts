@@ -1,3 +1,4 @@
+import { isDraftSigning } from "../../../../src/lib/utils/domain/draft-merit";
 import type { DatabaseRecord } from "../../integrations/data/records";
 import { buildPickValues } from "../../runtime/draft-pick-values";
 
@@ -32,9 +33,7 @@ export function calderPickPoints(
     .map((row) => ({
       pick: String(row.pick ?? ""),
       round: String(row.round ?? ""),
-      isSigning: ["true", "1", "yes", "y", "on"].includes(
-        String(row.isSigning).trim().toLowerCase(),
-      ),
+      isSigning: isDraftSigning(row.isSigning),
       playerId: row.playerId ? String(row.playerId) : null,
     }));
   const pool = [...players.values()];

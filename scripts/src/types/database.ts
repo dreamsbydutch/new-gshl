@@ -287,7 +287,7 @@ export interface DraftPick {
 }
 
 // Player stat line types
-export interface PlayerDayStatLine {
+export interface PlayerDayStatLine extends CategoryImpactRatingFields {
   lineupAccountingFinalized?: boolean;
   id: string;
   seasonId: string;
@@ -818,6 +818,7 @@ export interface TeamSeasonStatLine extends TeamPeriodRatingFields {
   vezinaRk?: number | null;
   calderRating?: number | null;
   calderRk?: number | null;
+  draftMeritSnapshot?: string | null;
   jackAdamsRating?: number | null;
   jackAdamsRk?: number | null;
   GMOYRating?: number | null;

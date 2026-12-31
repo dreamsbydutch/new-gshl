@@ -13,19 +13,17 @@ import {
   calderBarWidth,
   calderScale,
   careerDraftProfile,
-  draftedSeasons,
   draftHistoryByYear,
   draftNeighbors,
   draftReviewOptions,
   draftSeasonStats,
   leagueDraftStandings,
 } from "@gshl-utils/features/draft-comparison";
-import { useDraftPicksByTeams } from "../main/useDraftPick";
+
 import {
-  useLeagueDraftRatings,
+  useDraftReport,
   useOwnerDraftHistory,
 } from "../main/useOwnerDraftHistory";
-import { usePlayersByIds } from "../main/usePlayer";
 
 export function useOwnerDraftReport(
   ownerId: string | null | undefined,
@@ -39,29 +37,43 @@ export function useOwnerDraftReport(
   const includeCareer = view === "draft";
   const bySeason = view === "draftSeasons";
 
-  const ownerTeamIds = useMemo(
-    () =>
-      ownerId
-        ? teams
-            .filter((team) => team.ownerId === ownerId)
-            .map((team) => team.id)
-        : [],
-    [ownerId, teams],
+  const today = leagueDay();
+  const ratingSeasonIds = useMemo(() => {
+    return seasons
+      .filter((entry) => {
+        if (!isFantasySeason(entry)) return false;
+        const date = normalizeDateOnlyValue(
+          bySeason ? entry.startDate : entry.endDate,
+        );
+        return Boolean(date && (bySeason ? date <= today : date < today));
+      })
+      .map((entry) => entry.id);
+  }, [bySeason, seasons, today]);
+  const summary = useDraftReport(
+    ratingSeasonIds,
+    view === "draftOwners" ? null : ownerId,
+    includeCareer,
   );
-  const history = useDraftPicksByTeams(ownerTeamIds, includeCareer || bySeason);
-
   const drafts = useMemo(
-    () => (bySeason ? draftedSeasons(seasons, history.data) : []),
-    [bySeason, seasons, history.data],
+    () =>
+      bySeason && summary
+        ? seasons
+            .flatMap((season) => {
+              const pickCount = summary.counts[season.id];
+              return pickCount ? [{ ...season, pickCount }] : [];
+            })
+            .sort((a, b) => b.year - a.year)
+        : [],
+    [summary, seasons, bySeason],
   );
   const { reviewId, pastDrafts } = useMemo(
     () => draftReviewOptions(drafts, currentSeasonId, seasonId),
     [drafts, currentSeasonId, seasonId],
   );
   const requestedId = bySeason ? reviewId : (seasonId ?? defaultSeasonId);
-  const waiting = bySeason && history.isLoading;
+  const waiting = summary === undefined;
   const query = useOwnerDraftHistory(
-    view === "draftOwners" || waiting || !requestedId ? null : ownerId,
+    !bySeason || waiting || !requestedId ? null : ownerId,
     requestedId ?? null,
     bySeason,
   );
@@ -69,12 +81,26 @@ export function useOwnerDraftReport(
     ownerId: typeof ownerId;
     data: NonNullable<typeof query.data>;
   } | null>(null);
-  const data =
+  const detail =
     query.data ??
     (query.isLoading && previous && previous.ownerId === ownerId
       ? previous.data
       : undefined);
 
+  const data = useMemo(
+    () =>
+      summary
+        ? {
+            ...(detail ?? {
+              picks: [],
+              selectedSeasonId: null,
+              signingSummary: null,
+            }),
+            seasons: summary.seasons,
+          }
+        : undefined,
+    [summary, detail],
+  );
   const selectedId = bySeason ? (data?.selectedSeasonId ?? null) : null;
   const selections = useMemo(
     () =>
@@ -99,32 +125,12 @@ export function useOwnerDraftReport(
     () => draftHistoryByYear(data?.seasons ?? [], seasons),
     [data?.seasons, seasons],
   );
-  const careerPlayerIds = useMemo(
-    () =>
-      includeCareer && !history.isLoading
-        ? history.data.flatMap((pick) =>
-            !pick.isSigning && pick.playerId ? [pick.playerId] : [],
-          )
-        : [],
-    [includeCareer, history.isLoading, history.data],
-  );
-  const players = usePlayersByIds(
-    careerPlayerIds,
-    includeCareer && !history.isLoading,
-  );
   const career = useMemo(
     () =>
-      !includeCareer || history.isLoading || players.isLoading
-        ? null
-        : careerDraftProfile(history.data, players.data, draftHistory),
-    [
-      includeCareer,
-      history.isLoading,
-      players.isLoading,
-      history.data,
-      players.data,
-      draftHistory,
-    ],
+      includeCareer && summary
+        ? careerDraftProfile(summary.picks, summary.players, draftHistory)
+        : null,
+    [includeCareer, summary, draftHistory],
   );
   const pastResults = useMemo(() => {
     const byId = new Map(draftHistory.map((entry) => [entry.id, entry]));
@@ -134,28 +140,13 @@ export function useOwnerDraftReport(
     });
   }, [draftHistory, pastDrafts]);
 
-  const today = leagueDay();
-  const ratingSeasonIds = useMemo(() => {
-    if (bySeason && !pastResults.length) return [];
-    return seasons
-      .filter((entry) => {
-        if (!isFantasySeason(entry)) return false;
-        const date = normalizeDateOnlyValue(
-          bySeason ? entry.startDate : entry.endDate,
-        );
-        return Boolean(date && (bySeason ? date <= today : date < today));
-      })
-      .map((entry) => entry.id);
-  }, [bySeason, pastResults.length, seasons, today]);
-
-  const { data: leagueRatings, isLoading: ratingsLoading } =
-    useLeagueDraftRatings(ratingSeasonIds);
+  const leagueRatings = summary?.ratings;
   const scale = useMemo(
-    () => (bySeason ? calderScale(leagueRatings) : null),
+    () => (bySeason ? calderScale(leagueRatings ?? []) : null),
     [bySeason, leagueRatings],
   );
   const leaderboard = useMemo(
-    () => (bySeason ? [] : leagueDraftStandings(leagueRatings, teams)),
+    () => (bySeason ? [] : leagueDraftStandings(leagueRatings ?? [], teams)),
     [bySeason, leagueRatings, teams],
   );
   const results = useMemo(
@@ -173,7 +164,7 @@ export function useOwnerDraftReport(
 
   return {
     data,
-    isLoading: waiting || query.isLoading || (!bySeason && ratingsLoading),
+    isLoading: waiting || query.isLoading,
     rankedOwners: leaderboard.filter((row) => row.qualified).length,
     scale,
     results,

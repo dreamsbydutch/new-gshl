@@ -1,4 +1,15 @@
 import { rosterTalentScores } from "../../../src/lib/utils/domain/roster-talent";
+import {
+  rosterSlots,
+  goalieMinimum,
+  qualification,
+  lineup,
+} from "./power-lineup";
+import type {
+  DatedOverall,
+  TalentSnapshot,
+} from "../../../src/lib/types/team-power";
+export type { TalentSnapshot } from "../../../src/lib/types/team-power";
 /** Project available lineup talent from published NHL player overalls. */
 import {
   projectPreseasonPlayers,
@@ -7,7 +18,6 @@ import {
   type ProjectedPlayer,
 } from "./preseason-projection";
 
-type DatedOverall = { date: string; grade: number };
 type Row = Record<string, unknown>;
 export const TALENT_MODEL = "weekly-roster-overall-v1";
 export const TALENT_CONFIG = {
@@ -34,20 +44,6 @@ const COUNTS = [
   "TOI",
   "SO",
 ];
-const ACTIVE = new Set(["C", "LW", "RW", "D", "F", "UTIL", "G"]);
-const DEFAULT_SLOTS = [
-  "C",
-  "C",
-  "LW",
-  "LW",
-  "RW",
-  "RW",
-  "D",
-  "D",
-  "D",
-  "UTIL",
-  "G",
-];
 const n = (value: unknown) =>
   value == null || value === "" || !Number.isFinite(Number(value))
     ? null
@@ -57,17 +53,6 @@ const day = (value: unknown) =>
     ? new Date(value).toISOString().slice(0, 10)
     : String(value ?? "").slice(0, 10);
 const id = (row: Row) => String(row.playerId ?? row.id ?? row._id ?? "");
-function list(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(String);
-  if (typeof value !== "string") return [];
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (Array.isArray(parsed)) return parsed.map(String);
-  } catch {
-    /* CSV operator records. */
-  }
-  return value.split(",").map((s) => s.trim());
-}
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 function random(playerId: string, sample: number): number {
   let hash = 2166136261;
@@ -92,27 +77,6 @@ export type WeeklyTalentInput = Omit<PreseasonInput, "rosters"> & {
   draftPicks: Row[];
   teamWeeks: Row[];
 };
-export type TalentSnapshot = {
-  teamId: string;
-  weekId: string;
-  model: string;
-  overallGrades: Record<string, DatedOverall[]>;
-  score: number;
-  rating: number | null;
-  expectedCategoryPoints: number;
-  categoryPoints: Record<string, number>;
-  projectedWeeklyStats: Record<string, number>;
-  rosterSize: number;
-  unprovenPlayers: number;
-  unavailablePlayers: number;
-  snapshotDate: string;
-  referenceWeeks: number;
-  reference: "historical" | "projected-league";
-  projectedAppearances: number;
-  projectedGoalieAppearances: number;
-  goalieQualification: number;
-};
-
 /** Complete roster snapshots only: never union departed players into today's roster. */
 function rosterAt(
   input: WeeklyTalentInput,
@@ -198,14 +162,6 @@ function updatePlayer(
   };
 }
 
-function eligible(player: ProjectedPlayer, slot: string): boolean {
-  return slot === "UTIL"
-    ? !player.goalie
-    : slot === "F"
-      ? !player.goalie && !player.positions.includes("D")
-      : player.positions.includes(slot);
-}
-
 function projectTeam(
   players: ProjectedPlayer[],
   slots: string[],
@@ -228,27 +184,14 @@ function projectTeam(
   let appearances = 0,
     goalieAppearances = 0;
   for (let sample = 0; sample < TALENT_CONFIG.samples; sample++) {
-    const assigned = new Map<number, ProjectedPlayer>();
-    function place(player: ProjectedPlayer, seen: Set<number>): boolean {
-      for (let i = 0; i < slots.length; i++) {
-        if (seen.has(i) || !eligible(player, slots[i]!)) continue;
-        seen.add(i);
-        const occupant = assigned.get(i);
-        if (!occupant || place(occupant, seen)) {
-          assigned.set(i, player);
-          return true;
-        }
-      }
-      return false;
-    }
-    for (const player of ordered) {
-      if (
-        random(player.playerId, sample) <
-        (player.availability * TALENT_CONFIG.gamesPerWeek) / 7
-      )
-        place(player, new Set());
-    }
-    const selected = [...assigned.values()];
+    const selected = lineup(
+      ordered.filter(
+        (player) =>
+          random(player.playerId, sample) <
+          (player.availability * TALENT_CONFIG.gamesPerWeek) / 7,
+      ),
+      slots,
+    );
     goalieDaily[selected.filter((p) => p.goalie).length]! +=
       1 / TALENT_CONFIG.samples;
     for (const player of selected) {
@@ -266,26 +209,12 @@ function projectTeam(
   stats.P = (stats.G ?? 0) + (stats.A ?? 0);
   stats.GAA = (stats.TOI ?? 0) > 0 ? (60 * (stats.GA ?? 0)) / stats.TOI! : 5;
   stats.SVP = (stats.SA ?? 0) > 0 ? (stats.SV ?? 0) / stats.SA! : 0.8;
-  let distribution = [1];
-  for (let d = 0; d < 7; d++) {
-    const next = Array.from(
-      { length: distribution.length + goalieDaily.length - 1 },
-      () => 0,
-    );
-    distribution.forEach((p, i) =>
-      goalieDaily.forEach((q, j) => {
-        next[i + j]! += p * q;
-      }),
-    );
-    distribution = next;
-  }
   return {
     stats,
     overallContribution,
     appearances,
     goalieAppearances,
-    qualification:
-      1 - distribution.slice(0, minimum).reduce((a, b) => a + b, 0),
+    qualification: qualification(goalieDaily, minimum),
   };
 }
 
@@ -294,12 +223,8 @@ export function buildWeeklyTalentSnapshots(
   input: WeeklyTalentInput,
 ): TalentSnapshot[] {
   const categories = seasonCategories(input.season);
-  const configured = list(input.season.rosterSpots).map((s) => s.toUpperCase());
-  const slots = configured.length
-    ? configured.filter((s) => ACTIVE.has(s))
-    : DEFAULT_SLOTS;
-  const minimum =
-    String(input.season.legacyId ?? input.season.id) === "1" ? 1 : 2;
+  const slots = rosterSlots(input.season);
+  const minimum = goalieMinimum(input.season);
   const targetYear = n(input.season.year ?? input.season.seasonYear) ?? 0;
   const previousSeasons = new Set(
     input.seasons
@@ -426,7 +351,7 @@ export function buildWeeklyTalentSnapshots(
       if (row.date >= cutoff)
         closingGrades.set(row.playerId, { date: row.date, grade: row.grade });
     }
-    // Partition the league pool across team-week documents, including free agents.
+    // Partition the replay archive by team and week, including free agents.
     const gradePartitions = rosters.map(
       (): Record<string, DatedOverall[]> => ({}),
     );
@@ -457,7 +382,9 @@ export function buildWeeklyTalentSnapshots(
         const historical = reference.get(field) ?? [];
         const opponents = historical.length
           ? historical
-          : projections.map((p) => p.projection.stats[field] ?? 0);
+          : projections
+              .filter((p) => p.roster.rows.length > 0)
+              .map((p) => p.projection.stats[field] ?? 0);
         const target = projection.stats[field] ?? 0;
         const direction = field === "GAA" ? -1 : 1;
         const average =

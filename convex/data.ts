@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-base-to-string, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion */
+import {withFrozenDraft} from "./lib/draftForecast";
+import { powerWrites } from "./lib/powerSnapshots";
 import type { Id } from "./_generated/dataModel";
 import { invalidateDay as invalidateActivityDay } from "./lib/activityDays";
 import { normalizeIdList } from "../src/lib/utils/core/ids";
@@ -832,12 +834,15 @@ async function readAwardRows(
 
 async function deleteAllRows(ctx: { db: any }, table: string): Promise<number> {
   const rows = await ctx.db.query(table as never).collect();
+  const power = powerWrites(ctx.db, table);
   for (const row of rows) {
+    await power.prepare(row);
     await invalidateDerivedReads(ctx.db, table, row);
     await syncPlayerDayPerformanceIndex(ctx.db, table, row._id, null);
     await invalidatePerformanceSnapshot(ctx.db, table, row.seasonId);
     await ctx.db.delete(row._id);
   }
+  await power.flush();
   return rows.length;
 }
 
@@ -872,6 +877,7 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
     existingByKey.set(compositeKey(row, args.keyColumns), row);
   }
 
+  const power = powerWrites(ctx.db, args.table);
   const incomingKeys = new Set<string>();
   let updated = 0;
   let inserted = 0;
@@ -892,6 +898,7 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
       doc,
       seasonFor,
     );
+    await power.prepare(existing, row);
     if (existing) {
       if (args.table === "matchups")
         await checkMatchupPreview(ctx.db, existing, row);
@@ -944,6 +951,7 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
     for (const row of existingRows) {
       if (filter && !matchesWhere(args.table, row, filter)) continue;
       if (incomingKeys.has(compositeKey(row, args.keyColumns))) continue;
+      await power.prepare(row);
       await invalidateDerivedReads(ctx.db, args.table, row);
       await ctx.db.delete(row._id as never);
       await syncPlayerDayPerformanceIndex(ctx.db, args.table, row._id, null);
@@ -952,6 +960,7 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
     }
   }
 
+  await power.flush();
   return {
     updated,
     inserted,
@@ -1021,7 +1030,11 @@ async function applyAwardsUpsertByCompositeKey(
 }
 
 export const list = queryGeneric({
-  args: { ...queryArgs, fields: v.optional(v.array(v.string())) },
+  args: {
+    ...queryArgs,
+    draftCutoff: v.optional(v.number()),
+    fields: v.optional(v.array(v.string())),
+  },
   handler: async (ctx, args) => {
     requireServerSecret(args.serverSecret);
     const where = normalizeWhere(args.table, args.where);
@@ -1040,7 +1053,21 @@ export const list = queryGeneric({
       );
       return finishCompatibilityRead(args.table, normalized, normalizedArgs);
     }
-    return (await readCompatibilityRows(ctx, args.table, normalizedArgs)).map(
+    const records = await readCompatibilityRows(ctx, args.table, normalizedArgs);
+    if (
+      args.table === "draftPicks" &&
+      args.draftCutoff != null &&
+      typeof where?.seasonId === "string" &&
+      !args.fields
+    ) {
+      return withFrozenDraft(
+        ctx.db,
+        where.seasonId,
+        args.draftCutoff,
+        records.map((row) => ({ ...publicRow(row), playerId: row.playerId })),
+      );
+    }
+    return records.map(
       (row) =>
         args.fields
           ? pickDefinedFields(publicRow(row), ["id", ...args.fields])
@@ -1238,6 +1265,7 @@ export const insertMany = mutationGeneric({
   },
   handler: async (ctx, args) => {
     requireServerSecret(args.serverSecret);
+    const power = powerWrites(ctx.db, args.table);
     const inserted: Array<{ legacyId: string | null; id: string }> = [];
     for (const row of args.rows) {
       if (isAwardsTable(args.table) || isTeamAwardsTable(args.table)) {
@@ -1270,6 +1298,7 @@ export const insertMany = mutationGeneric({
 
       const doc = normalizeDoc(args.table, row);
       requireRatingVersions(args.table, doc);
+      await power.prepare(null, doc);
       const id = await ctx.db.insert(args.table as never, doc as never);
       await invalidateDerivedReads(ctx.db, args.table, undefined, doc);
       await syncPlayerDayPerformanceIndex(ctx.db, args.table, id, doc);
@@ -1278,6 +1307,7 @@ export const insertMany = mutationGeneric({
         id,
       });
     }
+    await power.flush();
     return { inserted };
   },
 });
@@ -1347,9 +1377,12 @@ export const updateById = mutationGeneric({
       normalizeDoc(args.table, args.data),
       ratingSeason(ctx.db),
     );
+    const power = powerWrites(ctx.db, args.table);
+    await power.prepare(row, patch);
     const next = { ...row, ...patch };
     await invalidateDerivedReads(ctx.db, args.table, row, next);
     await ctx.db.patch(row._id, patch as never);
+    await power.flush();
     await syncPlayerDayPerformanceIndex(ctx.db, args.table, row._id, next);
     return publicRow((await ctx.db.get(row._id)) as never);
   },

@@ -13,9 +13,13 @@ Scheduled refreshes use the market model in
 [`fantasy-market.ts`](src/runtime/fantasy-market.ts). The production migration
 used reviewed season snapshots and the ratings-only `applyMarketBatch`
 mutation. It also refreshed archived daily display columns separately.
-Verify that historical player splits and totals use
-`gshl-category-impact-v3-market-v1` before enabling career refreshes. Position
-grading requires it.
+Historical player splits and totals can carry market-v1 or market-v3.
+The latter halves the concentration discount on surplus shots and blocks.
+Both use the same signed units. The ratings mutation accepts a calibrated
+player grade with its revised contribution in one compare-and-set write.
+Keep the original market and reference pool for archived goalie days when
+applying the halfway minutes adjustment. The retro reference label remains
+distinct from grades fitted only on earlier seasons.
 Career aggregation rejects a mixture of legacy and market units.
 Player days and weeks use `gshl-category-impact-v3-market-v2`.
 
@@ -1167,14 +1171,65 @@ day refresh. It leaves entering forecasts and awarded trophies intact.
 Scoped team ratings update TeamDay and TeamWeek ratings and intentionally skip
 season-wide team ratings and power refreshes.
 
+#### Offline draft replay
+
+From `scripts/`, run `node ../node_modules/tsx/dist/cli.mjs src/commands/draft/replay.ts --help`.
+The command consumes a local draft research snapshot and never fetches missing
+data. The default directory is `.local-data/draft-research` at the repository
+root. Keep the input and generated files there, outside Git.
+
+Use the cached shape from `research-slot-curve.ts` with a capture date,
+canonical IDs and raw, versioned regular-season contributions. Include the
+preceding season's calendar and NHL lines for prior grades. Optional
+`openingRows` give opening-day membership by seasonId, gshlTeamId and playerId
+for contested slots. Optional `forecastRows` give seasonId, playerId,
+capturedAt and projectedImpact in the same units as the outcomes. Include
+the positive composite rank when captured. A ranked player can have null
+impact. Supply the board's shared `strength` and `benchmarkVersion` when
+available. Older rows without strength use 1.
+
+For exact replay, supply `forecastSnapshots` containing the original draft
+ranking snapshot documents with key, publishedAt and payload.rankings.
+Use one format per season. The board must match the season's draftStartAt
+and predate it. Replay rejects conflicting strengths, duplicate players
+and incompatible benchmark versions. The dataset records the benchmark
+version and training cutoff together as `benchmarkVersion`.
+Each eligible selection in the dataset includes its individual grade components.
+The validation report summarizes coverage and movement from original merit.
+For team comparisons, include the full frozen pool and each player's `posGroup`
+when available. The `summary.calder` section compares the team formula with
+the original pick mean. The separate archived comparison uses saved ranks.
+The dataset includes per-pick hindsight ranks, slot differences, steal and bust
+scores, plus team capital and draft-day summaries where covered. The individual
+report counts scores of 80 or more. Keeper contracts are outside this replay.
+
+The command also writes `player-validation.json` with chronological comparisons
+and the aggregate player fit. After reviewing coverage and errors, rerun with
+`--write-fit` to refresh only the shared calibration in
+`scripts/src/runtime/draft-player-fit.json` alongside the local reports.
+
+Review `pick-validation.json` for pick-depth error, interval coverage and the
+contract-era elite threshold. Use `--write-outcomes` from `scripts/` to refresh
+the aggregate `scripts/src/runtime/draft-outcome-fit.json` after review.
+The player and pick calibration switches are independent.
+
+The command regenerates `dataset.json` and `validation.json` with the same
+source SHA-256. See [the evaluation method](../docs/RANKING.md#offline-draft-replay).
+
 #### `ratings:rebuild-team`
 
 For draft-only historical recalculation, use
 `src/commands/draft/recalculate-draft-ratings.ts` and consult its `--help`.
-It exports every draft benchmark and applies only regular-season Calder score
-and rank patches after matching a reviewed dry-run hash. Recorded trophy
-recipients and other rating fields are preserved. The before-values and
+It exports draft benchmarks for eligible seasons. After matching a reviewed
+dry-run hash, it writes regular-season Calder scores, ranks and pick snapshots,
+and adjusts the draft component and ranks of an existing GM race. Recorded
+trophy recipients and unrelated rating fields are preserved. The before-values and
 recalculated picks are saved in its local JSON audit before any apply.
+The report includes the regular-season progress used to scale provisional
+ratings. A pending race has no Calder rank and neutral GM draft credit.
+Convex recomputes and verifies each reviewed season in one transaction. A stale
+season stops the run. Earlier seasons stay committed. Repeat the dry run and
+review the remaining changes before resuming.
 Run `src/commands/draft/research-slot-curve.ts` for the read-only historical
 analysis; its cached mode reproduces the fit without further production reads.
 
@@ -1765,9 +1820,9 @@ research, owner directories and weekly history under `.local-data/`; its
 `--fetch` option refreshes weekly history from production without writes.
 Find methodology and limitations in
 [the power objectives report](../docs/product/power-ranking-objectives.md).
-Local refinement commands `refine-preseason.ts`, `evaluate-form.ts` and
-`evaluate-transition.ts` compare player projection, form and transition policies
-without network or league writes. See their `--help` and
+The adaptive early-season experiment also requires the matching study-lineup-YYYY.json opening rosters. Use the evaluator help for the full validation grid option.
+
+The offline `power:evaluate` command runs the [published power backtest](../docs/product/power-replay.md) using the cached season exports in `.local-data/team-check/`. It prints aggregate results without network requests or database writes. The earlier `refine-preseason.ts` and `evaluate-transition.ts` experiments remain available. See their `--help` and
 [refinement evidence](../docs/product/power-ranking-refinement.md).
 
 ## Notes

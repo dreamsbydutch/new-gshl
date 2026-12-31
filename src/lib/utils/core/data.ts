@@ -1,3 +1,11 @@
+/** Accept finite numbers and nonblank numeric data from older imports. */
+export function finiteStatNumber(value: unknown): number | null {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  if (typeof value === "string" && !value.trim()) return null;
+  const result = Number(value);
+  return Number.isFinite(result) ? result : null;
+}
+
 type UtilityValue =
   | string
   | number

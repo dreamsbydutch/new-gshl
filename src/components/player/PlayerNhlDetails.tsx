@@ -13,7 +13,7 @@ export function PlayerNhlDetails({
 }: {
   data?: NhlPlayerProfile;
   loading: boolean;
-  ratings: ReadonlyMap<number | undefined, string>;
+  ratings: ReadonlyMap<number | undefined, number | null>;
   error?: string;
   inProgressSeasonId?: string;
 }) {

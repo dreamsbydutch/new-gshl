@@ -1,4 +1,5 @@
 import { teamSourceDays } from "../../integrations/ranking/team-publication";
+import { TEAM_WEEK_POWER_FIELDS } from "../../../../src/lib/utils/domain/team-power";
 import { ratingOutputFields } from "../../domains/ranking/rating-output-fields";
 /**
  * Usage:
@@ -20,18 +21,22 @@ import { ratingOutputFields } from "../../domains/ranking/rating-output-fields";
  *   --stop-on-error         Abort immediately on the first failed season.
  *   --help                  Show this message and exit.
  */
-import type { DatabaseRecord } from "@gshl-lib/data/records";
+import {
+  hasAggregateRowChanges,
+  type DatabaseRecord,
+} from "@gshl-lib/data/records";
 import { type CompositeKeyModelName } from "@gshl-lib/data/records";
 import {
   fetchModel,
   fetchSeasonModel,
   fetchWeekScopedModel,
+  rebuildTeamSeason,
   updateRowsById,
 } from "@gshl-lib/data/convex-store";
 import { rankUniformImpactSets } from "../../integrations/ranking/uniform-impact";
 import type { ImpactTable } from "../../domains/ranking/uniform-impact";
 import { isDeepStrictEqual } from "node:util";
-import { runLocalPowerRankingsSeason } from "../../domains/power/power-engine";
+import { createPowerReads, runLocalPowerRankingsSeason } from "../../domains/power/power-engine";
 import { teamRatingFields } from "../../domains/ranking/team-publication";
 import {
   getArgValue,
@@ -108,13 +113,6 @@ function normalizeNullableNumbers(
   }
   return normalized;
 }
-
-const TEAM_WEEK_POWER_NUMBER_FIELDS = [
-  "powerRating",
-  "formRating",
-  "talentRating",
-  "powerRk",
-] as const;
 
 const MATCHUP_POWER_NUMBER_FIELDS = [
   "homeRank",
@@ -317,7 +315,9 @@ async function executeSeason(
 
   let powerRefresh: TeamRatingSeasonSummary["powerRefresh"] = null;
   if (options.includeTeamWeeks && options.weekIds.length === 0) {
+    const reads = createPowerReads();
     const powerResult = await runLocalPowerRankingsSeason(seasonId, {
+      reads,
       dryRun: true,
       returnRows: true,
       inputOverrides: {
@@ -338,10 +338,10 @@ async function executeSeason(
       const [existingWeeks, existingSeasons, existingMatchups] =
         await Promise.all([
           sets.teamWeekStatLines ??
-            fetchSeasonModel<DatabaseRecord>("TeamWeekStatLine", seasonId),
+            reads.season("TeamWeekStatLine", seasonId, true),
           sets.teamSeasonStatLines ??
-            fetchSeasonModel<DatabaseRecord>("TeamSeasonStatLine", seasonId),
-          fetchSeasonModel<DatabaseRecord>("Matchup", seasonId),
+            reads.season("TeamSeasonStatLine", seasonId),
+          reads.season("Matchup", seasonId),
         ]);
       const weekIdByKey = new Map(
         existingWeeks.map((row) => [
@@ -368,7 +368,7 @@ async function executeSeason(
         return {
           id,
           data: {
-            ...normalizeNullableNumbers(row, TEAM_WEEK_POWER_NUMBER_FIELDS),
+            ...normalizeNullableNumbers(row, TEAM_WEEK_POWER_FIELDS),
             ...(row.powerTalentModel !== undefined
               ? { powerTalentModel: row.powerTalentModel }
               : {}),
@@ -406,19 +406,16 @@ async function executeSeason(
         );
         return { id, data: { ...data, updatedAt: new Date() } };
       });
-      const changed = (
-        rows: DatabaseRecord[],
+      function changed(
+        existing: DatabaseRecord[],
         patches: { id: string; data: DatabaseRecord }[],
-      ) => {
-        const existing = new Map(rows.map((row) => [String(row.id), row]));
-        return patches.filter(({ id, data }) =>
-          Object.entries(data).some(
-            ([key, value]) =>
-              key !== "updatedAt" &&
-              !isDeepStrictEqual(value, existing.get(id)?.[key]),
-          ),
+      ) {
+        const byId = new Map(existing.map((row) => [String(row.id), row]));
+        return patches.filter(
+          ({ id, data: { updatedAt: _updatedAt, ...fields } }) =>
+            hasAggregateRowChanges(byId.get(id)!, fields),
         );
-      };
+      }
       await updateRowsById(
         "TeamWeekStatLine",
         changed(existingWeeks, weekPatches),

@@ -47,7 +47,7 @@ function makePlayerTotal(
     SVP: "0",
     SO: "0",
     TOI: "0",
-    Rating: "0",
+    Rating: 0,
     ADD: "0",
     MS: "0",
     ...overrides,
@@ -80,7 +80,7 @@ void test("ranks GSHL skaters and qualified goalies across categories", () => {
       G: "12",
       A: "25",
       P: "37",
-      Rating: "91.2",
+      Rating: 91.2,
     }),
     makePlayerTotal({
       id: "s-2",
@@ -90,7 +90,7 @@ void test("ranks GSHL skaters and qualified goalies across categories", () => {
       G: "18",
       A: "10",
       P: "28",
-      Rating: "86.4",
+      Rating: 86.4,
     }),
     makePlayerTotal({
       id: "s-3",
@@ -101,7 +101,7 @@ void test("ranks GSHL skaters and qualified goalies across categories", () => {
       W: "15",
       GAA: "2.10",
       SVP: "0.928",
-      Rating: "89.0",
+      Rating: 89.0,
     }),
     makePlayerTotal({
       id: "s-4",
@@ -112,12 +112,14 @@ void test("ranks GSHL skaters and qualified goalies across categories", () => {
       W: "1",
       GAA: "1.00",
       SVP: "0.970",
-      Rating: "72.0",
+      Rating: 72.0,
     }),
   ];
 
   const boards = buildGSHLPlayerLeaderBoards(totals, players, teams, 5);
-  const pointsBoard = boards.find((b) => b.group === "skater" && b.stat === "P");
+  const pointsBoard = boards.find(
+    (b) => b.group === "skater" && b.stat === "P",
+  );
   const goalsBoard = boards.find((b) => b.group === "skater" && b.stat === "G");
   const gaaBoard = boards.find((b) => b.group === "goalie" && b.stat === "GAA");
 
@@ -174,5 +176,8 @@ void test("ranks GSHL team category leaders including ascending GAA", () => {
   const boards = buildGSHLTeamLeaderBoards(stats, teams, null, 5);
   assert.equal(boards.find((b) => b.stat === "P")?.entries[0]?.name, "Alpha");
   assert.equal(boards.find((b) => b.stat === "GAA")?.entries[0]?.name, "Beta");
-  assert.equal(boards.find((b) => b.stat === "GAA")?.entries[0]?.formattedValue, "2.25");
+  assert.equal(
+    boards.find((b) => b.stat === "GAA")?.entries[0]?.formattedValue,
+    "2.25",
+  );
 });

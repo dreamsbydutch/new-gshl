@@ -396,7 +396,6 @@ export const importBatch = internalMutation({
   },
 });
 
-
 const repairStatFields = [
   "GP",
   "GS",
@@ -1342,12 +1341,12 @@ export const reconcileStatLineRatings = internalMutation({
               ? { seasonRating: plan.fantasySeasonRating }
               : {}),
           });
-          if (plan.seasonRatingChanged)
-            await invalidatePerformanceSnapshot(
-              ctx.db,
-              "playerNhlStatLines",
-              plan.seasonId,
-            );
+          await invalidatePerformanceSnapshot(
+            ctx.db,
+            "playerNhlStatLines",
+            plan.seasonId,
+            !plan.seasonRatingChanged,
+          );
         }
     const changed = plans.filter((plan) => plan.changed).length;
     return {

@@ -101,4 +101,15 @@ if (
     {},
   );
 
+if (
+  process.env.GSHL_AUTOMATION_ENABLED === "true" &&
+  scheduledFunctionsEnabled()
+)
+  crons.daily(
+    "refresh preseason power",
+    { hourUTC: 7, minuteUTC: 15 },
+    internal.standings.refreshPower,
+    {},
+  );
+
 export default crons;

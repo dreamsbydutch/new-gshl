@@ -1,3 +1,4 @@
+import type { DraftRatingReview } from "../../../../src/lib/types/draft-history";
 import {
   isPlayerDayGradeVersion,
   gshlPerformanceRating,
@@ -487,12 +488,57 @@ export async function fetchModel<T extends AnyRow>(
   return model === "Season" ? selectSeasonScope(hydrated, options) : hydrated;
 }
 
+function draftCutoff(draftStartAt: unknown) {
+  return draftStartAt instanceof Date
+    ? draftStartAt.getTime()
+    : typeof draftStartAt === "number"
+      ? draftStartAt
+      : Date.parse(String(draftStartAt));
+}
+export function readTeamDraftInputs<T extends AnyRow>(
+  seasonId: string,
+  draftStartAt: unknown,
+) {
+  const cutoff = draftCutoff(draftStartAt);
+  return getClient().query(
+    makeFunctionReference<
+      "query",
+      Record<string, unknown>,
+      { teamIds: string[]; picks: T[] }
+    >("gshlImpactRatings:readTeamDraftInputs"),
+    serverArgs({ seasonId, ...(Number.isFinite(cutoff) ? { cutoff } : {}) }),
+  );
+}
+
+export function previewDraftRatings(seasonId: string) {
+  return getClient().query(
+    makeFunctionReference<"query", Record<string, unknown>, DraftRatingReview>(
+      "gshlImpactRatings:previewDraftRatings",
+    ),
+    serverArgs({ seasonId }),
+  );
+}
+export function publishDraftRatings(seasonId: string, revision: string) {
+  return getClient().mutation(
+    makeFunctionReference<"mutation", Record<string, unknown>, number>(
+      "gshlImpactRatings:publishDraftRatings",
+    ),
+    serverArgs({ seasonId, revision }),
+  );
+}
+
 export async function fetchSeasonDraftPicks<T extends AnyRow>(
   seasonId: string,
+  draftStartAt?: unknown,
 ): Promise<T[]> {
+  const cutoff = draftCutoff(draftStartAt);
   const rows = await getClient().query(
     refs.list,
-    serverArgs({ table: "draftPicks", where: { seasonId } }),
+    serverArgs({
+      table: "draftPicks",
+      where: { seasonId },
+      ...(Number.isFinite(cutoff) ? { draftCutoff: cutoff } : {}),
+    }),
   );
   return rows.map(hydrateRow<T>);
 }
@@ -606,14 +652,7 @@ export async function markPlayerDayArchiveFailed(seasonId: string) {
 export async function fetchPlayerDaySeason<T extends AnyRow>(
   seasonId: string | number,
 ): Promise<T[]> {
-  const rows = await getClient().query(
-    refs.list,
-    serverArgs({
-      table: getConvexTableName("PlayerDayStatLine"),
-      where: { seasonId: String(seasonId) },
-    }),
-  );
-  return rows.map(hydrateRow<T>);
+  return fetchSeasonModel<T>("PlayerDayStatLine", String(seasonId));
 }
 
 export async function fetchPlayerDayWeeks<T extends AnyRow>(
@@ -771,9 +810,23 @@ export type SeasonScopedModelName = Extract<
   | "TeamSeasonStatLine"
 >;
 
+export function careerCacheTarget() {
+  return configuredTarget ?? env.GSHL_CONVEX_TARGET ?? "development";
+}
+
+export async function careerSourceRevisions(seasonIds: string[]) {
+  const ref = makeFunctionReference<
+    "query",
+    Record<string, unknown>,
+    { seasonId: string; splits: number; totals: number }[]
+  >("maintenanceScope:careerSourceRevisions");
+  return getClient().query(ref, serverArgs({ seasonIds }));
+}
+
 export async function fetchSeasonModel<T extends AnyRow>(
   model: SeasonScopedModelName,
   seasonId: string,
+  includePowerObservations = false,
 ): Promise<T[]> {
   const rows: T[] = [];
   let cursor: string | null = null;
@@ -788,6 +841,7 @@ export async function fetchSeasonModel<T extends AnyRow>(
         serverArgs({
           table: getConvexTableName(model),
           seasonId,
+          ...(includePowerObservations ? { includePowerObservations } : {}),
           cursor,
         }),
       );
@@ -966,6 +1020,36 @@ export type MaintenancePatchModelName = Extract<
   | "TeamSeasonStatLine"
 >;
 
+/** Keep the entire RS award race in one compare-and-set transaction. */
+export async function rebuildTeamSeason(
+  seasonId: string,
+  before: AnyRow[],
+  patches: { id: string; data: AnyRow }[],
+) {
+  const originals = new Map(before.map((row) => [String(row.id), row]));
+  const rows = patches.map(({ id, data }) => {
+    const source = originals.get(id);
+    if (!source) throw Error("Missing team season preimage");
+    const expected = { ...source };
+    delete expected.id;
+    for (const key of ["createdAt", "updatedAt"])
+      if (expected[key] instanceof Date)
+        expected[key] = expected[key].getTime();
+    return { id, expected, next: { ...data, updatedAt: Date.now() } };
+  });
+  await getClient().mutation(
+    makeFunctionReference<"mutation", Record<string, unknown>>(
+      "gshlImpactRatings:publishTeamBatch",
+    ),
+    serverArgs({
+      table: "teamSeasonStatLines",
+      apply: true,
+      rebuildSeasonId: seasonId,
+      rows,
+    }),
+  );
+}
+
 export async function updateRowsById(
   model: MaintenancePatchModelName,
   rows: ReadonlyArray<{ id: string; data: AnyRow }>,
@@ -1000,6 +1084,34 @@ export async function fetchSnapshot<M extends readonly ModelName[]>(
     if (model) output[model] = rows.map(hydrateRow<AnyRow>);
   }
   return output as Record<M[number], AnyRow[]>;
+}
+
+export async function patchPlayerDays(
+  seasonId: string,
+  rows: readonly { id: string; patch: AnyRow }[],
+) {
+  const ref = makeFunctionReference<
+    "mutation",
+    Record<string, unknown>,
+    { updated: number }
+  >("maintenanceScope:patchPlayerDays");
+  if (
+    rows.some((row) => !row.id) ||
+    new Set(rows.map((row) => row.id)).size !== rows.length
+  )
+    throw Error("Unique canonical player day IDs required");
+  for (let i = 0; i < rows.length; i += 50) {
+    const batch = rows.slice(i, i + 50).map(({ id, patch }) => ({
+      id,
+      data: compactRatedRecord("PlayerDayStatLine", patch),
+    }));
+    const result = await getClient().mutation(
+      ref,
+      serverArgs({ seasonId, rows: batch }),
+    );
+    if (result.updated !== batch.length)
+      throw Error("Incomplete player day batch");
+  }
 }
 
 export async function updateById<T extends AnyRow>(

@@ -5,13 +5,16 @@ import {
   mutationFixture,
 } from "../tools/testing/convexMutationFixture";
 import {
+  listSeasonRows,
   deleteAggregateRows,
   historicalSeasonRows,
   patchRowsById,
+  patchPlayerDays,
   upsertAggregateRows,
 } from "./maintenanceScope";
 import {
   MARKET_RATING_VERSION,
+  MARKET_APPEARANCE_VERSION,
   PLAYOFF_RATING_VERSION,
   PLAYER_DAY_GRADE_VERSION,
 } from "../src/lib/utils/domain/gshl-performance-rating";
@@ -24,17 +27,30 @@ void test("historical reads send only a digest on a hit and detect in-place corr
     const f = mutationFixture();
     f.put("seasons", "season", { isActive: false });
     f.put("playerTotalStatLines", "line", { seasonId: "season", GP: 8 });
-    const args = { serverSecret, seasonId: "season", table: "playerTotalStatLines" };
+    const args = {
+      serverSecret,
+      seasonId: "season",
+      table: "playerTotalStatLines",
+    };
     const before = await invokeMutation(historicalSeasonRows, f.ctx, args);
     assert.ok(before.digest && before.payload);
     const warm = { ...args, knownDigest: before.digest };
-    assert.deepEqual(await invokeMutation(historicalSeasonRows, f.ctx, warm), { digest: before.digest });
+    assert.deepEqual(await invokeMutation(historicalSeasonRows, f.ctx, warm), {
+      digest: before.digest,
+    });
     f.put("playerTotalStatLines", "line", { seasonId: "season", GP: 9 });
     const corrected = await invokeMutation(historicalSeasonRows, f.ctx, warm);
     assert.notEqual(corrected.digest, before.digest);
     assert.ok(corrected.payload?.includes('"GP":9'));
     f.put("seasons", "season", { isActive: true });
-    assert.ok((await invokeMutation(historicalSeasonRows, f.ctx, { ...args, knownDigest: corrected.digest })).payload);
+    assert.ok(
+      (
+        await invokeMutation(historicalSeasonRows, f.ctx, {
+          ...args,
+          knownDigest: corrected.digest,
+        })
+      ).payload,
+    );
   } finally {
     if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
     else process.env.CONVEX_SERVER_SECRET = previous;
@@ -390,6 +406,121 @@ void test("maintenance writes keep the player-day index in step", async () => {
     });
     assert.equal(f.rows(table).length, 0);
     assert.equal(f.rows("playerDayPerformanceIndex").length, 0);
+  } finally {
+    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
+    else process.env.CONVEX_SERVER_SECRET = previous;
+  }
+});
+
+void test("day batches preserve calibrated grades and enforce season and finalized week scope", async () => {
+  const f = mutationFixture();
+  process.env.CONVEX_SERVER_SECRET = "test-only";
+  f.put("weeks", "w", { seasonId: "s" });
+  f.put("playerDayStatLines", "d", {
+    seasonId: "s",
+    weekId: "w",
+    legacyId: "keep",
+    posGroup: "F",
+    GP: 0,
+  });
+  const data = {
+    GP: 1,
+    Rating: 1,
+    ratingVersion: MARKET_APPEARANCE_VERSION,
+    ratingAppearances: 1,
+    performanceRating: 71,
+    performanceRatingVersion: PLAYER_DAY_GRADE_VERSION,
+  };
+  const input = {
+    seasonId: "s",
+    serverSecret: "test-only",
+    rows: [{ id: "d", data }],
+  };
+  const run = (patch = {}) =>
+    invokeMutation(patchPlayerDays, f.ctx, { ...input, ...patch });
+  await assert.rejects(run({ serverSecret: "wrong" }), /Unauthorized/);
+  await assert.rejects(run({ seasonId: "other" }), /scope/);
+  await assert.rejects(run({ rows: [...input.rows, ...input.rows] }), /unique/);
+  assert.deepEqual(await run(), { updated: 1 });
+  assert.equal(f.get("d")?.performanceRating, 71);
+  assert.equal(f.get("d")?.legacyId, "keep");
+  assert.equal(f.rows("playerDayPerformanceIndex").length, 1);
+  f.put("weeks", "w", { seasonId: "s", weeklyRefreshCompletedAt: 1 });
+  await assert.rejects(run(), /finalized/);
+});
+
+void test("team power writes separate replay observations and update compact history transactionally", async () => {
+  const previous = process.env.CONVEX_SERVER_SECRET;
+  const serverSecret = crypto.randomUUID();
+  process.env.CONVEX_SERVER_SECRET = serverSecret;
+  try {
+    const f = mutationFixture(),
+      table = "teamWeekStatLines",
+      seasonId = "season";
+    const identity = { seasonId, gshlTeamId: "team", weekId: "week" };
+    const overallGrades = { player: [{ date: "2026-10-01", grade: 75 }] };
+    const summary = {
+      rosterSize: 12,
+      unprovenPlayers: 1,
+      unavailablePlayers: 0,
+      snapshotDate: "2026-10-01",
+      reference: "prior",
+    };
+    const write = async (powerRk: number) =>
+      invokeMutation(upsertAggregateRows, f.ctx, {
+        serverSecret,
+        table,
+        rows: [
+          {
+            ...identity,
+            powerRk,
+            powerRating: 60,
+            powerTalentDetails: { ...summary, overallGrades },
+          },
+        ],
+      });
+    await write(1);
+    await write(2);
+    assert.equal(f.rows("powerObservations").length, 1);
+    assert.equal(f.rows("powerSnapshots").length, 1);
+    assert.deepEqual(f.rows("powerSnapshots")[0]?.rankings, [
+      {
+        weekId: "week",
+        gshlTeamId: "team",
+        powerRk: 2,
+        powerRating: 60,
+        formRating: null,
+        talentRating: null,
+        powerTalentModel: null,
+        powerTalentDetails: summary,
+      },
+    ]);
+    assert.doesNotMatch(JSON.stringify(f.rows(table)), /overallGrades/);
+    const replay = await invokeMutation(listSeasonRows, f.ctx, {
+      serverSecret,
+      table,
+      seasonId,
+      cursor: null,
+      includePowerObservations: true,
+    });
+    const id = f.rows(table)[0]!._id;
+    assert.deepEqual(replay.items[0], {
+      ...f.rows(table)[0],
+      id,
+      powerTalentDetails: { ...summary, overallGrades },
+    });
+    await invokeMutation(patchRowsById, f.ctx, {
+      serverSecret,
+      table,
+      rows: [{ id, data: { powerRk: 3 } }],
+    });
+    assert.match(JSON.stringify(f.rows("powerSnapshots")), /"powerRk":3/);
+    await invokeMutation(deleteAggregateRows, f.ctx, {
+      serverSecret,
+      table,
+      ids: [id],
+    });
+    assert.deepEqual(f.rows("powerSnapshots")[0]?.rankings, []);
   } finally {
     if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
     else process.env.CONVEX_SERVER_SECRET = previous;

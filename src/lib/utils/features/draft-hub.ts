@@ -42,12 +42,22 @@ const DRAFT_RANKING_SOURCES = [
 
 type DraftRankingSourceKey = (typeof DRAFT_RANKING_SOURCES)[number]["key"];
 
-function getRankValue(
-  player: DraftRankingPlayer,
-  key: DraftRankingSourceKey,
-): number | null {
-  const value = Number(player[key]);
-  return Number.isFinite(value) && value > 0 ? value : null;
+function draftRank(raw: unknown) {
+  const value = typeof raw === "string" ? Number(raw) : raw;
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? value
+    : null;
+}
+
+export function draftRankingFields(
+  player: Partial<Record<DraftRankingSourceKey, unknown>>,
+) {
+  return {
+    overallRk: draftRank(player.overallRk),
+    yahooDraftRk: draftRank(player.yahooDraftRk),
+    dailyFaceoffRk: draftRank(player.dailyFaceoffRk),
+    nhlRk: draftRank(player.nhlRk),
+  };
 }
 
 /**
@@ -68,7 +78,7 @@ export function getDraftCompositeScores(
       Math.max(
         1,
         ...referencePlayers.flatMap((player) => {
-          const rank = getRankValue(player, key);
+          const rank = draftRank(player[key]);
           return rank === null ? [] : [rank];
         }),
       ),
@@ -78,7 +88,7 @@ export function getDraftCompositeScores(
     players.map((player) => {
       const score = DRAFT_RANKING_SOURCES.reduce((total, { key, weight }) => {
         const maximum = sourceMaximums.get(key) ?? 1;
-        const rank = getRankValue(player, key) ?? maximum + 1;
+        const rank = draftRank(player[key]) ?? maximum + 1;
         return total + ((Math.min(rank, maximum + 1) - 1) / maximum) * weight;
       }, 0);
       return [String(player.id), score] as const;
@@ -95,8 +105,8 @@ export function getDraftCompositeRanks(
     .sort(
       (left, right) =>
         left.score - right.score ||
-        Number(left.player.overallRk ?? Number.MAX_SAFE_INTEGER) -
-          Number(right.player.overallRk ?? Number.MAX_SAFE_INTEGER) ||
+        (draftRank(left.player.overallRk) ?? Number.MAX_SAFE_INTEGER) -
+          (draftRank(right.player.overallRk) ?? Number.MAX_SAFE_INTEGER) ||
         left.player.fullName.localeCompare(right.player.fullName) ||
         String(left.player.id).localeCompare(String(right.player.id)),
     );
@@ -130,6 +140,13 @@ function getDraftPlayerSortValue(
     return player.nhlPos.length > 0 ? player.nhlPos.join("/") : player.posGroup;
   }
   if (key === "draftRk") return null;
+  if (
+    key === "draftOvr" ||
+    key === "draftValue" ||
+    key === "projectedStarts" ||
+    key === "projectedImpact"
+  )
+    return player.projection?.[key] ?? null;
 
   const rawValue =
     key === "overallRk" ||
@@ -143,6 +160,7 @@ function getDraftPlayerSortValue(
     return null;
   }
 
+  if (DRAFT_RANK_SORT_KEYS.has(key)) return draftRank(rawValue);
   const numericValue = Number(rawValue);
   return Number.isFinite(numericValue) ? numericValue : null;
 }
@@ -169,22 +187,28 @@ export function sortDraftEligiblePlayers(
   direction: DraftPlayerSortDirection,
 ): DraftHubEligiblePlayerView[] {
   const compositeRanks =
-    key === "draftRk" ? getDraftCompositeRanks(players) : null;
+    key === "draftRk" && players.some((p) => p.draftCompositeRank == null)
+      ? getDraftCompositeRanks(players)
+      : null;
   return [...players].sort((left, right) => {
     const primary = compareDraftPlayerSortValues(
       key === "draftRk"
-        ? (compositeRanks?.get(String(left.id)) ?? null)
+        ? (left.draftCompositeRank ??
+            compositeRanks?.get(String(left.id)) ??
+            null)
         : getDraftPlayerSortValue(left, key),
       key === "draftRk"
-        ? (compositeRanks?.get(String(right.id)) ?? null)
+        ? (right.draftCompositeRank ??
+            compositeRanks?.get(String(right.id)) ??
+            null)
         : getDraftPlayerSortValue(right, key),
       direction,
     );
     if (primary !== 0) return primary;
 
     const rank =
-      Number(left.overallRk ?? Number.MAX_SAFE_INTEGER) -
-      Number(right.overallRk ?? Number.MAX_SAFE_INTEGER);
+      (draftRank(left.overallRk) ?? Number.MAX_SAFE_INTEGER) -
+      (draftRank(right.overallRk) ?? Number.MAX_SAFE_INTEGER);
     return rank || left.fullName.localeCompare(right.fullName);
   });
 }

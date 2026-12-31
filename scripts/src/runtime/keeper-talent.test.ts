@@ -129,7 +129,8 @@ test("full NHL cohort, no current-grade leakage, ties, missing evidence and sala
 
 test("training targets follow NHL production and discount only goalies", () => {
   const row = { ...example().lines[0], G: 40, A: 45, P: 85, SOG: 260 };
-  const value = nhlSeasonValue(row, row.year);
+  const value = nhlSeasonValue(row, row.year, "keeper");
+  assert.equal(value, 0.8340625909937005);
   assert.ok(value > 0);
   assert.equal(outcome(row), value);
   assert.equal(outcome({ ...row, seasonRating: 1 }), value);
@@ -147,7 +148,7 @@ test("training targets follow NHL production and discount only goalies", () => {
   };
   assert.equal(
     outcome(goalie),
-    goalieValueShare * nhlSeasonValue(goalie, goalie.year),
+    goalieValueShare * nhlSeasonValue(goalie, goalie.year, "keeper"),
   );
   assert.throws(() => outcome({ ...row, SOG: null }), /Missing or invalid/);
 });

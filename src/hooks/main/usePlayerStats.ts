@@ -68,29 +68,25 @@ export function usePlayerStats(
   const totalsEnabled =
     enabled && includeTotals && Boolean(playerId ?? seasonId);
 
-  const dailyResult = useQuery(
+  const daily = useQuery(
     api.frontend.playerDayStats,
     dailyEnabled ? { where } : "skip",
   );
-  const weeklyResult = useQuery(
+  const weekly = useQuery(
     api.frontend.playerWeekStats,
     weeklyEnabled ? { where } : "skip",
   );
   const splitWhere = { ...where };
   delete splitWhere.weekId;
-  const splitsResult = useQuery(
+  const splits = useQuery(
     api.frontend.playerSplitStats,
     splitsEnabled ? { where: splitWhere } : "skip",
   );
-  const totalsResult = useQuery(
+  const totals = useQuery(
     api.frontend.playerTotalStats,
     totalsEnabled ? { where: splitWhere } : "skip",
   );
 
-  const daily = dailyResult as unknown as PlayerDayStatLine[] | undefined;
-  const weekly = weeklyResult as unknown as PlayerWeekStatLine[] | undefined;
-  const splits = splitsResult as unknown as PlayerSplitStatLine[] | undefined;
-  const totals = totalsResult as unknown as PlayerTotalStatLine[] | undefined;
   const queries = {
     daily: state(daily, dailyEnabled),
     weekly: state(weekly, weeklyEnabled),
@@ -123,10 +119,7 @@ export function useCareerSplits(
       : "skip",
   );
   return {
-    data:
-      result === undefined
-        ? EMPTY_CAREER_SPLITS
-        : (result as unknown as PlayerCareerSplitStatLine[]),
+    data: result ?? EMPTY_CAREER_SPLITS,
     isLoading: enabled && uniqueTeamIds.length > 0 && result === undefined,
   };
 }
@@ -137,21 +130,16 @@ export function usePlayerSplitsByTeams(
   const { enabled = true, teamIds = [] } = options;
   const teamIdsKey = normalizeTeamIds(teamIds);
   const uniqueTeamIds = useMemo(() => parseTeamIds(teamIdsKey), [teamIdsKey]);
-  const queries = useMemo<RequestForQueries>(
-    () =>
-      enabled
-        ? Object.fromEntries(
-            uniqueTeamIds.map((teamId) => [
-              teamId,
-              {
-                query: api.frontend.playerSplitStats,
-                args: { where: { gshlTeamId: teamId } },
-              },
-            ]),
-          )
-        : {},
-    [enabled, uniqueTeamIds],
-  );
+  const queries = useMemo<RequestForQueries>(() => {
+    const requests: RequestForQueries = {};
+    if (enabled)
+      for (let i = 0; i < uniqueTeamIds.length; i += 10)
+        requests[i] = {
+          query: api.frontend.playerSplitsByTeams,
+          args: { teamIds: uniqueTeamIds.slice(i, i + 10) },
+        };
+    return requests;
+  }, [enabled, uniqueTeamIds]);
   const results = useQueries(queries);
   return useMemo(() => {
     const values = Object.values(results);
@@ -161,7 +149,7 @@ export function usePlayerSplitsByTeams(
 
     return {
       data: values.flatMap((value) =>
-        Array.isArray(value) ? (value as unknown as PlayerSplitStatLine[]) : [],
+        Array.isArray(value) ? (value as PlayerSplitStatLine[]) : [],
       ),
       isLoading: values.includes(undefined),
       error: error ?? null,
@@ -197,10 +185,7 @@ export function usePlayerNhlStatsByPlayers(
     enabled && ids.length ? { playerIds: ids as Id<"players">[] } : "skip",
   );
   return {
-    data:
-      result === undefined
-        ? EMPTY_NHL_STATS
-        : (result as unknown as PlayerNHLStatLine[]),
+    data: result ?? EMPTY_NHL_STATS,
     isLoading: enabled && ids.length > 0 && result === undefined,
   };
 }
@@ -229,8 +214,7 @@ export function useSeasonNhlStats(seasonId?: string) {
     seasonId ? { where: { seasonId } } : "skip",
   );
   return {
-    data:
-      (result as unknown as PlayerNHLStatLine[] | undefined) ?? EMPTY_NHL_STATS,
+    data: result ?? EMPTY_NHL_STATS,
     isLoading: Boolean(seasonId) && result === undefined,
   };
 }
@@ -270,34 +254,29 @@ export function usePlayerDayStatsForDate(
     api.frontend.playerDayStats,
     seasonId && date ? { where: { seasonId, date } } : "skip",
   );
-  return (
-    (rows as unknown as PlayerDayStatLine[] | undefined) ?? EMPTY_DAY_STATS
-  );
+  return rows ?? EMPTY_DAY_STATS;
 }
 
 export function usePlayerGameRatings(playerId: string, seasonId?: string) {
   const requests = useMemo((): RequestForQueries => {
     if (!seasonId) return {};
-    const args = { where: { playerId, seasonId } };
     return {
-      highlights: { query: api.frontend.playerDayHighlights, args },
-      live: { query: api.frontend.playerDayStats, args },
+      games: {
+        query: api.frontend.playerGameRatings,
+        args: { playerId, seasonId },
+      },
     };
   }, [playerId, seasonId]);
-  const { highlights, live } = useQueries(requests);
+  const { games } = useQueries(requests);
   const ratings = new Map<string, number>();
-  for (const row of [highlights, live].flatMap((result) =>
-    Array.isArray(result) ? (result as PlayerDayStatLine[]) : [],
-  )) {
-    if (
-      typeof row.date === "string" &&
-      typeof row.Rating === "number" &&
-      Number(row.GP) > 0
-    )
-      ratings.set(row.date, row.Rating);
+  if (Array.isArray(games)) {
+    for (const row of games as FunctionReturnType<
+      typeof api.frontend.playerGameRatings
+    >)
+      if (row.Rating !== null) ratings.set(row.date, row.Rating);
   }
   return {
     ratings,
-    error: highlights instanceof Error || live instanceof Error,
+    error: games instanceof Error,
   };
 }

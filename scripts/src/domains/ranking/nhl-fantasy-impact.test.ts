@@ -49,7 +49,12 @@ test("spot starts discount concentrated peripherals while preserving linked scor
   const specialist = [0, 0, 0, 0, 0, 10, 10];
   const balanced = [1, 1, 2, 0, 0, 10, 10];
   const adjusted = adjustForSpotStarts(specialist, market);
-  assert.deepEqual(adjusted, [0, 0, 0, 0, 0, 3, 3]);
+  assert.deepEqual(adjusted, [0, 0, 0, 0, 0, 3, 5.25]);
+  for (const scope of ["lineup", "keeper"] as const)
+    assert.deepEqual(
+      adjustForSpotStarts(specialist, market, scope),
+      [0, 0, 0, 0, 0, 3, 3],
+    );
   assert.deepEqual(
     adjustForSpotStarts(balanced, market),
     [1, 1, 2, 0, 0, 7.5, 7.5],
@@ -63,7 +68,7 @@ test("spot starts discount concentrated peripherals while preserving linked scor
     specialist,
   );
   const shots = adjustForSpotStarts([1, 0, 1, 1, 20, -4, 0], market);
-  assert.deepEqual(shots, [1, 0, 1, 1, 10.5, -3, 0]);
+  assert.deepEqual(shots, [1, 0, 1, 1, 12.75, -3, 0]);
   assert.ok(
     adjustForSpotStarts([0, 0, 0, 0, 0, 11, 10], market)[5] > adjusted[5],
   );
@@ -220,7 +225,7 @@ test("published NHL season path replays the reviewed complete-season scores", as
   });
   assert.deepEqual(
     scored.map((x) => x.seasonRating),
-    [96.28, 73.04],
+    [96.28, 73.45],
   );
   assert.ok(!("seasonRating" in rows[0]));
 });
@@ -516,8 +521,13 @@ test("NHL grades require a known season year and valid goalie win probability", 
 });
 
 test("modern season impact matches NHL grades before GSHL calendar adjustments", async () => {
-  const { marketForYear, nhlSeasonRating, periodValue, seasonAnchor } =
-    await import("../../runtime/fantasy-market");
+  const {
+    marketForYear,
+    nhlSeasonRating,
+    nhlSeasonValue,
+    periodValue,
+    seasonAnchor,
+  } = await import("../../runtime/fantasy-market");
   const categories = [
     "G",
     "A",
@@ -542,6 +552,14 @@ test("modern season impact matches NHL grades before GSHL calendar adjustments",
     BLK: 76,
   };
   for (const posGroup of ["F", "D", "G"]) {
+    if (posGroup === "F") {
+      const forward = { ...skater, posGroup };
+      assert.equal(
+        rating(nhlSeasonValue(forward, 2026, "keeper"), seasonAnchor),
+        64.57,
+      );
+      assert.equal(nhlSeasonRating(forward, 2026), 65.42);
+    }
     for (const stats of posGroup === "G"
       ? [
           { GP: 1, W: 1, TOI: 60, GA: 0, SA: 31, SV: 31 },

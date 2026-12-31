@@ -1,11 +1,11 @@
 "use client";
+import { useDraftContracts } from "../main/useContract";
 
 import type { DraftPick } from "@gshl-types";
 import { useMemo } from "react";
 import {
   useFranchises,
   useTeams,
-  useContracts,
   useDraftPicks,
   useTeamSeasonStats,
   useMatchups,
@@ -46,10 +46,17 @@ export function useTradeValues() {
     enabled: Boolean(rosterSeason),
     isPlayoffs: true,
   });
-  const { season, following } = tradeDraftWindow(
-    seasons.data,
-    today,
-    Date.now(),
+  const now = Date.now();
+  const lastDraft = seasons.data.reduce(
+    (last, s) =>
+      s.draftStartAt && Date.parse(s.draftStartAt) <= now
+        ? Math.max(last, Date.parse(s.draftStartAt))
+        : last,
+    0,
+  );
+  const { season, following, history } = useMemo(
+    () => tradeDraftWindow(seasons.data, today, lastDraft),
+    [seasons.data, today, lastDraft],
   );
   const firstTeams = useTeams({
     seasonId: season?.id,
@@ -77,7 +84,10 @@ export function useTradeValues() {
     enabled: Boolean(rosterSeason),
   });
   const players = usePlayers({ isActive: true, enabled: Boolean(season) });
-  const contracts = useContracts({ enabled: Boolean(season) });
+  const contracts = useDraftContracts(
+    season?.id ?? history[0],
+    season?.id ? "trade" : "projectedTrade",
+  );
   const [firstInventory, laterInventory] = useMemo(() => {
     const teams = [...rosterTeams.data, ...firstTeams.data, ...laterTeams.data];
     const baseline = projectedFranchiseOrder(

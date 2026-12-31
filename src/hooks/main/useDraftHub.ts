@@ -1,5 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
+import { usePlayersByIds } from "./usePlayer";
+import type { Player, DraftHubPickView } from "@gshl-types";
 import { useConvexAuth, useQuery } from "convex/react";
 import { HOME_MOCK_DRAFT_PREVIEW_LIMIT } from "@gshl-utils";
 import { api } from "../../../convex/_generated/api";
@@ -31,7 +34,10 @@ export function useDraftHubStatus(options: UseDraftHubStatusOptions = {}): {
   };
 }
 
-export function useDraftHubState(options: UseDraftHubStateOptions = {}) {
+export function useDraftHubState(
+  options: UseDraftHubStateOptions = {},
+  players?: readonly Player[],
+) {
   const { seasonId, enabled = true } = options;
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
   const canQuery = enabled && isAuthenticated && Boolean(seasonId);
@@ -39,8 +45,52 @@ export function useDraftHubState(options: UseDraftHubStateOptions = {}) {
     api.draft.state,
     canQuery ? { seasonId: seasonId as Id<"seasons"> } : "skip",
   );
+  const known = useMemo(
+    () => new Map(players?.map((p) => [p.id, p])),
+    [players],
+  );
+  const missing = useMemo(
+    () =>
+      players?.length
+        ? (result?.picks ?? []).flatMap((p) =>
+            p.playerId && !known.has(p.playerId) ? [p.playerId] : [],
+          )
+        : [],
+    [result, known, players],
+  );
+  const extra = usePlayersByIds(missing);
+  const data = useMemo(() => {
+    if (!result) return undefined;
+    const teams = new Map(result.teams.map((t) => [t.id, t]));
+    const fallback = new Map(extra.data.map((p) => [p.id, p]));
+    const picks: DraftHubPickView[] = result.picks.map((pick) => {
+      const player = pick.playerId
+        ? (known.get(pick.playerId) ?? fallback.get(pick.playerId))
+        : null;
+      return {
+        pick,
+        team: teams.get(pick.gshlTeamId) ?? null,
+        originalTeam: pick.originalTeamId
+          ? (teams.get(pick.originalTeamId) ?? null)
+          : null,
+        player: player
+          ? {
+              id: player.id,
+              fullName: player.fullName,
+              nhlPos: player.nhlPos ?? [],
+              nhlTeam: Array.isArray(player.nhlTeam)
+                ? player.nhlTeam
+                : player.nhlTeam
+                  ? [player.nhlTeam]
+                  : [],
+            }
+          : null,
+      };
+    });
+    return { ...result, picks };
+  }, [result, known, extra.data]);
   return {
-    data: result,
+    data,
     isLoading:
       enabled &&
       Boolean(seasonId) &&

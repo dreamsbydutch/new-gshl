@@ -166,6 +166,7 @@ void test("My Team draft picks use their own season control", () => {
   assert.match(layout, /"Draft views"/);
   assert.match(content, /<TeamDraftPickHistory\s+view=\{selectedLockerRoomType\}/);
   assert.doesNotMatch(content, /useDraftPicks/);
+  assert.match(history, /view === "draft"[\s\S]*<DraftCareer[\s\S]*!season\)/);
   assert.match(history, /aria-label="Draft season"/);
   assert.match(history, /aria-label="Previous season"/);
   assert.match(history, /aria-label="Next season"/);

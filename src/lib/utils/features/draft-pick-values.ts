@@ -6,20 +6,16 @@ export {
   signingTerms,
 } from "../../../../scripts/src/runtime/draft-pick-values";
 import {
+  buildPickValues,
   signingTerms,
   eliteSigningProbability,
+  eliteReturnGrade,
 } from "../../../../scripts/src/runtime/draft-pick-values";
-import type { Contract, Player } from "@gshl-types";
-import { transferableContractKind } from "../domain/contracts";
+import type { DraftContract, Player } from "@gshl-types";
+import { hasDraftRights, contractCoversDraft } from "../domain/contracts";
 
-// An issued signing slot remains reserved in the official inventory. For
-// forecasts, an expired second contract cannot withhold its player from the pool.
-export function forecastSigningSlots<
-  T extends { isSigning: boolean; playerId?: string | null },
->(picks: readonly T[], startDate: string, contracts: readonly Contract[]) {
-  const rights = contracts.filter(
-    (c) => transferableContractKind(c) && c.signingStatus !== "Buyout",
-  );
+function mandatoryReturns(startDate: string, contracts: readonly DraftContract[]) {
+  const rights = contracts.filter(hasDraftRights);
   const previousDraft =
     String(Number(startDate.slice(0, 4)) - 1) + startDate.slice(4);
   const mandatory = new Set(
@@ -33,8 +29,17 @@ export function forecastSigningSlots<
       .map((c) => c.playerId),
   );
   for (const c of rights)
-    if (c.startDate <= startDate && c.expiryDate >= startDate)
+    if (contractCoversDraft(c, Date.parse(startDate)))
       mandatory.delete(c.playerId);
+  return mandatory;
+}
+
+// An issued signing slot remains reserved in the official inventory. For
+// forecasts, an expired second contract cannot withhold its player from the pool.
+export function forecastSigningSlots<
+  T extends { isSigning: boolean; playerId?: string | null },
+>(picks: readonly T[], startDate: string, contracts: readonly DraftContract[]) {
+  const mandatory = mandatoryReturns(startDate, contracts);
   return picks.map((p) =>
     p.isSigning && p.playerId && mandatory.has(p.playerId)
       ? { ...p, playerId: null }
@@ -45,34 +50,18 @@ export function forecastSigningSlots<
 export function eliteDraftReturns(
   draft: string | undefined,
   players: readonly { id: string; overallRating?: number | null }[],
-  contracts: readonly Contract[],
+  contracts: readonly DraftContract[],
 ) {
-  if (!draft?.startsWith("2027-")) return new Set<string>();
-  const rights = contracts.filter(
-    (c) => transferableContractKind(c) && c.signingStatus !== "Buyout",
-  );
-  const previous = "2026" + draft.slice(4);
-  const forced = new Set(
-    rights
-      .filter(
-        (c) =>
-          c.expiryStatus === "UFA" &&
-          c.expiryDate >= previous &&
-          c.expiryDate < draft,
-      )
-      .map((c) => c.playerId),
-  );
-  for (const c of rights)
-    if (c.startDate <= draft && c.expiryDate >= draft)
-      forced.delete(c.playerId);
+  if (!draft) return new Set<string>();
+  const forced = mandatoryReturns(draft, contracts);
   return new Set(
     players
-      .filter((p) => forced.has(p.id) && Number.isFinite(p.overallRating))
-      .sort(
-        (a, b) =>
-          b.overallRating! - a.overallRating! || a.id.localeCompare(b.id),
+      .filter(
+        (p) =>
+          forced.has(p.id) &&
+          Number.isFinite(p.overallRating) &&
+          p.overallRating! >= eliteReturnGrade,
       )
-      .slice(0, 7)
       .map((p) => p.id),
   );
 }
@@ -81,15 +70,13 @@ export function draftAvailability(
   startDate: string,
   players: readonly (Pick<Player, "id" | "age" | "overallRating" | "ownerId"> &
     Partial<Pick<Player, "isResignable" | "isSignable">>)[],
-  contracts: readonly Contract[],
+  contracts: readonly DraftContract[],
   nearerDraft?: string,
 ) {
-  const rights = contracts.filter(
-    (c) => transferableContractKind(c) && c.signingStatus !== "Buyout",
-  );
+  const rights = contracts.filter(hasDraftRights);
   const held = new Set(
     rights
-      .filter((c) => c.startDate <= startDate && c.expiryDate >= startDate)
+      .filter((c) => contractCoversDraft(c, Date.parse(startDate)))
       .map((c) => c.playerId),
   );
   function expiries(
@@ -105,8 +92,6 @@ export function draftAvailability(
   }
   const expiring = expiries(startDate, nearerDraft);
   const nearExpiring = nearerDraft ? expiries(nearerDraft) : undefined;
-  // League forecast for the 2027 super draft. Re-rank confirmed entrants
-  // as keeper grades change; published playing rights take precedence.
   const eliteReturns = eliteDraftReturns(nearerDraft, players, contracts);
   return new Map(
     players.map((p) => {
@@ -136,4 +121,48 @@ export function draftAvailability(
       ];
     }),
   );
+}
+
+export function forecastDraftValues(
+  picks: Parameters<typeof buildPickValues>[0],
+  players: Parameters<typeof draftAvailability>[1],
+  contracts: readonly DraftContract[],
+  startDate: string,
+  nearerDraft?: string,
+  pending = true,
+) {
+  const eliteRights = eliteDraftReturns(startDate, players, contracts);
+  const chart = buildPickValues(
+    pending ? forecastSigningSlots(picks, startDate, contracts) : picks,
+    players,
+    players,
+    draftAvailability(startDate, players, contracts, nearerDraft),
+    nearerDraft ? 2 : 1,
+    eliteRights,
+  );
+  return { chart, eliteRights };
+}
+
+/** Compare like-sized inventories. Recorded selections break a run of tradeable picks. */
+export function draftClassStrength(chart: ReturnType<typeof buildPickValues>) {
+  if (!chart[0]?.adjusted) return null;
+  let points = 0,
+    reference = 0,
+    drop = 0,
+    after: string | null = null;
+  for (const [i, row] of chart.entries()) {
+    points += row.points;
+    reference += row.historicalPoints;
+    const next = chart[i + 1];
+    if (
+      next &&
+      row.keeperProbability != null &&
+      next.keeperProbability != null &&
+      row.points - next.points > drop
+    ) {
+      drop = row.points - next.points;
+      after = row.pick;
+    }
+  }
+  return { index: Math.round((100 * points) / reference), drop, after };
 }

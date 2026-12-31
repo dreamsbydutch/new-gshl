@@ -1,3 +1,4 @@
+import { withdrawSeasonRatings } from "./lib/nhlSeasonRatings";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getFunctionName, type FunctionReference } from "convex/server";
@@ -310,6 +311,7 @@ void test("published ranks preserve prior grades, ties and corrections and rejec
   await invokeMutation(refreshFallbackGrades, f.ctx, args);
   assert.ok((await read()).publishedAt);
   f.get("d")!.overallRating = 95;
+  await withdrawSeasonRatings(f.ctx.db, "season" as Id<"seasons">);
   assert.deepEqual((await read()).grades, cold.grades);
   await invokeMutation(refreshFallbackGrades, f.ctx, args);
   assert.deepEqual(

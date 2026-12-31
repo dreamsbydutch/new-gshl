@@ -1,3 +1,4 @@
+import { readPerformanceColumns } from "./lib/performanceSnapshots";
 import { formatWeekLabel } from "../src/lib/utils/domain/week-label";
 import { ConvexError, v } from "convex/values";
 import {
@@ -38,7 +39,6 @@ import {
   seasonPerformances,
   snapshotColumns,
   snapshotFields,
-  snapshotLines,
   snapshotVersion,
   type SnapshotTable,
 } from "../src/lib/utils/features/performance-snapshot";
@@ -222,32 +222,12 @@ async function readSnapshot(
   filters: SeasonFilters,
   season: Doc<"seasons">,
 ): Promise<PerformanceLine[] | null> {
-  const snapshot = await ctx.db
-    .query("performanceSnapshots")
-    .withIndex("by_seasonId_table", (q) =>
-      q
-        .eq("seasonId", season._id)
-        .eq("table", PERFORMANCE_TABLES[filters.kind]),
-    )
-    .unique();
-  if (
-    snapshot?.status !== "ready" ||
-    snapshot.version !== snapshotVersion(season)
-  )
-    return null;
-  const columns = await Promise.all(
-    snapshotFields(filters).map((name) =>
-      ctx.db
-        .query("performanceSnapshotColumns")
-        .withIndex("by_snapshotId_name", (q) =>
-          q.eq("snapshotId", snapshot._id).eq("name", name),
-        )
-        .unique(),
-    ),
-  );
-  return snapshotLines(
-    snapshot.rows,
-    columns.filter((column) => column !== null),
+  if (filters.kind === "playerDay") return null;
+  return readPerformanceColumns(
+    ctx,
+    season,
+    PERFORMANCE_TABLES[filters.kind],
+    snapshotFields(filters),
   );
 }
 

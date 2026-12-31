@@ -2,6 +2,77 @@ import type { PlayerTotalStatLine, Season } from "./database";
 import type { PlayerStatCategoryKey } from "./matchup";
 import type { MatchupCategoryConfig } from "./team";
 
+export interface CalderBreakdown {
+  efficiency: number;
+  production: number;
+  decisions: number | null;
+  depth: number;
+}
+export interface DraftPickInsight {
+  provisional?: boolean;
+  openSlot: number;
+  redraftRank: number;
+  expected: number;
+  aboveSlot: number;
+  surplusPercentile: number;
+  forecastDelta: number | null;
+}
+export interface DraftPublishedGrade {
+  score?: number;
+  day: number | null;
+  insight?: DraftPickInsight;
+}
+export interface DraftClassReview {
+  progress?: number;
+  capital: number;
+  capitalRating: number;
+  day: number | null;
+}
+export interface DraftPickGrade {
+  progress?: number;
+  insight?: DraftPickInsight;
+  decision?: number | null;
+  variance: number;
+  score: number;
+  day: number | null;
+  expected: number;
+  surplus: number;
+  production: number;
+  retention: number;
+}
+export interface DraftForecast {
+  rank: number | null;
+  impact: number | null;
+  strength?: number;
+  alternativeGap?: number;
+  position?: string;
+}
+export interface DraftMeritPick {
+  frozenDraft?: DraftForecast;
+  _id?: unknown;
+  id?: unknown;
+  gshlTeamId?: unknown;
+  playerId?: unknown;
+  isSigning?: unknown;
+  pick?: unknown;
+}
+export interface DraftImpactInput {
+  ratingVersion?: unknown;
+  seasonType?: unknown;
+  playerId?: unknown;
+  gshlTeamId?: unknown;
+  Rating?: unknown;
+}
+export interface DraftPickMerit {
+  pickId: string;
+  teamId: string;
+  playerId: string;
+  pick: number;
+  total: number;
+  retained: number;
+  merit: number;
+  grade?: DraftPickGrade;
+}
 export interface DraftResultInput {
   id: string;
   playerId?: string | null;
@@ -30,6 +101,10 @@ export interface DraftHistoryPick {
   signing: boolean;
   salary: number | null;
   pickRating?: number | null;
+  individualRating?: number;
+  insight?: DraftPickInsight;
+  keeper?: { years: number; annualSalary: number };
+  draftDayRating?: number | null;
   teamRating: number | null;
   performanceRating: number | null;
   ratingVersion?: string;
@@ -75,6 +150,8 @@ export interface DraftHistorySeason {
   calderRating: number | null;
   calderRank: number | null;
   winner: boolean;
+  capitalRating?: number;
+  capitalEfficiency?: number;
 }
 
 export type DraftSeasonTotal = Pick<
@@ -84,6 +161,8 @@ export type DraftSeasonTotal = Pick<
   Partial<Pick<PlayerTotalStatLine, PlayerStatCategoryKey>>;
 
 export interface DraftHistoryData {
+  calderBreakdown?: CalderBreakdown;
+  classReview?: DraftClassReview;
   seasons: DraftHistorySeason[];
   selectedSeasonId: string | null;
   picks: DraftHistoryPick[];
@@ -159,6 +238,7 @@ export interface CareerDraftProfile {
   form: { recent: number; earlier: number; earlierCount: number } | null;
   trend: { year: number; calderRating: number }[];
   averageRating: number | null;
+  capitalAdjusted?: { drafts: number; rating: number };
   redrafts: number;
   draftsWithRounds: number;
   positions: CareerDraftPositionShare[];
@@ -190,3 +270,38 @@ export interface OwnerDraftReport {
   newer: { id: string } | undefined;
   season: DraftHistorySeason | undefined;
 }
+
+export type DraftRatingReview =
+  | null
+  | { skipped: string }
+  | {
+      revision: string;
+      progress: number;
+      patches: {
+        id: string;
+        seasonId: string;
+        teamId: string;
+        before: Record<string, unknown>;
+        data: {
+          calderRating: number | null;
+          calderRk: number | null;
+          draftMeritSnapshot?: string;
+          GMOYRating?: number;
+          GMOYRk?: number | null;
+        };
+      }[];
+      picks: Pick<
+        DraftHistoryPick & { expectedRating: number | null },
+        | "id"
+        | "playerId"
+        | "pick"
+        | "signing"
+        | "pickRating"
+        | "individualRating"
+        | "draftDayRating"
+        | "performanceRating"
+        | "ratingVersion"
+        | "expectedRating"
+        | "surplusValue"
+      >[];
+    };

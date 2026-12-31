@@ -635,3 +635,17 @@ void test("career ranks use full precision and reject duplicate results", () => 
     [],
   );
 });
+
+void test("career efficiency uses completed, covered drafts with three neutral priors", () => {
+  const row = { id: "a", year: 2024, complete: true, calderRating: 70 };
+  const career = careerDraftProfile(
+    [],
+    [],
+    [
+      { ...row, capitalEfficiency: 90 },
+      { ...row, id: "b" },
+      { ...row, id: "c", complete: false, capitalEfficiency: 10 },
+    ],
+  );
+  assert.deepEqual(career.capitalAdjusted, { drafts: 1, rating: 60 });
+});

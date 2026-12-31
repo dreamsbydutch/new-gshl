@@ -1,4 +1,5 @@
 import { weeklyTalent } from "../../../../src/lib/utils/domain/team-week-power";
+import { projectAdaptivePower } from "../../../../src/lib/utils/domain/early-power";
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import { leagueDay } from "../../../../src/lib/utils/core/league-day";
@@ -7,7 +8,8 @@ import {
   matchupImportance,
 } from "../../../../src/lib/utils/domain/matchup-rating";
 import { openingSignals } from "../ranking/team-publication";
-import { matchupMerit, projectTeamPower } from "../ranking/team-rating-study";
+import { projectTeamPower } from "../../../../src/lib/utils/domain/team-power";
+import { matchupMerit } from "../ranking/team-rating-study";
 import { impactDate, impactId } from "../ranking/uniform-impact";
 import type { PowerRankingEngineResult } from "./power-engine";
 
@@ -24,7 +26,7 @@ function engineTalentRating(row: Row) {
 
 // Match PowerRankingsAlgo's legacy score fallback. An explicit false means
 // the displayed scores are live, even when both teams have scored.
-function completed(game: Row) {
+export function completed(game: Row) {
   if (!game.homeTeamId || !game.awayTeamId) return false;
   if (typeof game.isComplete === "boolean") return game.isComplete;
   return [game.homeScore, game.awayScore].every(
@@ -52,97 +54,91 @@ function officialMargin(game: Row, categories: number) {
 
 /** Keep the runtime's eligible weeks. Diagnostic inputs stay internal. Compute
  * every published forecast using only evidence available entering that week. */
-export function ratePowerUpdates(
-  result: PowerRankingEngineResult,
-  source: {
-    season: Row;
-    weeks: Row[];
-    teams: Row[];
-    teamWeeks: Row[];
-    matchups: Row[];
-    todayDate?: string | null;
-    projections: Parameters<typeof openingSignals>[1];
-  },
-) {
-  const { season, weeks, teams, teamWeeks, matchups, projections } = source;
+export function createPowerPublisher(source: {
+  todayDate?: string | null;
+  season: Row;
+  weeks: Row[];
+  teams: Row[];
+  teamWeeks: Row[];
+  matchups: Row[];
+  projections: Parameters<typeof openingSignals>[1];
+}) {
+  const { season, teams, teamWeeks, matchups, projections } = source;
   const ids = teams.map(impactId),
     categories = new Set((season.categories as string[]).map(seasonCategoryKey))
       .size;
   const today = source.todayDate ?? leagueDay();
   const history = new Map(ids.map((id) => [id, [] as (number | null)[]]));
   const latest = new Map<string, number>();
-  const patches = result.weekUpdates ?? [],
-    games = result.matchupUpdates ?? [];
-  const processed = new Set<Row>();
-  for (const week of [...weeks].sort(
-    (a, b) => Number(a.weekNum) - Number(b.weekNum),
-  )) {
+  function publishWeek(week: Row, updates: Row[], selected: Row[]) {
     const wid = impactId(week),
       rs = week.weekType === "RS";
-    const rows = teamWeeks.filter((t) => t.weekId === wid),
-      updates = patches.filter((t) => t.weekId === wid);
+    const rows = teamWeeks.filter((t) => t.weekId === wid);
     const fixtures = matchups.filter((t) => t.weekId === wid);
     const played = new Set(
       fixtures.filter(completed).flatMap((m) => [m.homeTeamId, m.awayTeamId]),
     );
-    const selected = games.filter((g) =>
-      fixtures.some((m) => impactId(m) === g.id),
-    );
     const row = (id: string) => rows.find((t) => t.gshlTeamId === id);
     if (updates.length || selected.length) {
-      const projected = projectTeamPower(
-        ids.map((id) => {
-          const update = updates.find((t) => t.gshlTeamId === id),
-            stored = row(id);
-          const details = (r?: Row) => r?.powerTalentDetails as Row | undefined;
-          const fresh = details(update),
-            saved = details(stored);
-          // An archived snapshot records the as-of projection. A missing dated
-          // roster must never replace it with a later roster or a draft fallback.
-          const cutoff = impactDate(week.startDate);
-          const useSaved =
-            saved &&
-            saved.snapshotDate &&
-            String(saved.snapshotDate) <= cutoff &&
-            saved.expectedCategoryPoints != null &&
-            (saved.snapshotDate === cutoff ||
-              !fresh?.snapshotDate ||
-              String(fresh.snapshotDate) <= String(saved.snapshotDate));
-          if (update && useSaved && stored) {
-            // The roster is frozen, but the runtime also carries forward the
-            // league's dated NHL observations for the next opening lineup.
-            const grades =
-              update.powerTalentModel === stored.powerTalentModel
-                ? fresh?.overallGrades
-                : undefined;
-            for (const field of [
-              "powerTalentDetails",
-              "powerTalentModel",
-              "talentRating",
-            ])
-              update[field] = stored[field];
-            if (grades != null)
-              update.powerTalentDetails = { ...saved, overallGrades: grades };
-          }
-          const points = (useSaved ? saved : fresh)?.expectedCategoryPoints;
-          return {
-            id,
-            ...openingSignals(id, projections),
-            impact: history.get(id)!,
-            expectedCategoryPoints:
-              Number(week.weekNum) === 1 || points == null
-                ? null
-                : Number(points),
-          };
-        }),
-      );
+      const inputs = ids.map((id) => {
+        const update = updates.find((t) => t.gshlTeamId === id),
+          stored = row(id);
+        const details = (r?: Row) => r?.powerTalentDetails as Row | undefined;
+        const fresh = details(update),
+          saved = details(stored);
+        // An archived snapshot records the as-of projection. A missing dated
+        // roster must never replace it with a later roster or a draft fallback.
+        const cutoff = impactDate(week.startDate);
+        const useSaved =
+          saved &&
+          saved.snapshotDate &&
+          String(saved.snapshotDate) <= cutoff &&
+          saved.expectedCategoryPoints != null &&
+          (saved.snapshotDate === cutoff ||
+            !fresh?.snapshotDate ||
+            String(fresh.snapshotDate) <= String(saved.snapshotDate));
+        if (update && useSaved && stored) {
+          // The roster is frozen, but the runtime also carries forward the
+          // league's dated NHL observations for the next opening lineup.
+          const grades =
+            update.powerTalentModel === stored.powerTalentModel
+              ? fresh?.overallGrades
+              : undefined;
+          for (const field of [
+            "powerTalentDetails",
+            "powerTalentModel",
+            "talentRating",
+          ])
+            update[field] = stored[field];
+          if (grades != null)
+            update.powerTalentDetails = { ...saved, overallGrades: grades };
+        }
+        const evidence = useSaved ? saved : fresh;
+        const points =
+          evidence?.rosterSize === 0 ? null : evidence?.expectedCategoryPoints;
+        return {
+          id,
+          ...openingSignals(id, projections),
+          impact: history.get(id)!,
+          rosterOverall:
+            evidence?.rosterSize === 0 || Number(week.weekNum) === 1
+              ? null
+              : ((useSaved && stored
+                  ? weeklyTalent(stored)
+                  : (update?.powerTalent as number | null)) ?? null),
+          expectedCategoryPoints:
+            Number(week.weekNum) === 1 || points == null
+              ? null
+              : Number(points),
+        };
+      });
+      const projected = rs
+        ? projectAdaptivePower(inputs, Number(week.weekNum))
+        : projectTeamPower(inputs);
       const get = (id: unknown) => {
         const p = projected.find((t) => t.id === id);
         if (!p) throw Error("Unknown team in power cohort");
-        return {
-          ...p,
-          rank: 1 + projected.filter((t) => t.grade > p.grade).length,
-        };
+        return p;
       };
       for (const update of updates) {
         const p = get(update.gshlTeamId);
@@ -155,7 +151,6 @@ export function ratePowerUpdates(
               ? weeklyTalent(update)
               : engineTalentRating(update),
         });
-        processed.add(update);
         if (
           rs ||
           fixtures.some((m) => [m.homeTeamId, m.awayTeamId].includes(p.id))
@@ -196,7 +191,6 @@ export function ratePowerUpdates(
           previewRating: preview ?? g.pre,
           performanceRating: g.realized,
         });
-        processed.add(patch);
       }
     }
     for (const id of ids) {
@@ -207,42 +201,72 @@ export function ratePowerUpdates(
       history.get(id)!.push(impact == null ? null : Number(impact));
     }
   }
-  if (processed.size !== patches.length + games.length)
+  function finish(result: PowerRankingEngineResult) {
+    result.seasonUpdates = (result.seasonUpdates ?? []).filter((t) => {
+      const rank = latest.get(t.gshlTeamId + "|" + t.seasonType);
+      if (rank === undefined) return false;
+      t.powerRk = rank;
+      return true;
+    });
+    result.updatedSeasonRows = result.seasonUpdates.length;
+    // The legacy runtime also emits intermediate scores. Only persist the two snapshots.
+    result.matchupUpdates = (result.matchupUpdates ?? []).map(
+      ({ id, homeRank, awayRank, previewRating, performanceRating }) => ({
+        id,
+        homeRank,
+        awayRank,
+        previewRating,
+        performanceRating,
+      }),
+    );
+    // Publish only the entering snapshot, never the legacy engine diagnostics.
+    result.weekUpdates = (result.weekUpdates ?? []).map((row) =>
+      Object.fromEntries(
+        [
+          "seasonId",
+          "weekId",
+          "gshlTeamId",
+          "powerRating",
+          "powerRk",
+          "formRating",
+          "talentRating",
+          "powerTalentModel",
+          "powerTalentDetails",
+        ]
+          .filter((key) => row[key] !== undefined)
+          .map((key) => [key, row[key]]),
+      ),
+    );
+    return result;
+  }
+
+  return { publishWeek, finish };
+}
+
+export function ratePowerUpdates(
+  result: PowerRankingEngineResult,
+  source: Parameters<typeof createPowerPublisher>[0],
+) {
+  const publisher = createPowerPublisher(source);
+  let count = 0;
+  for (const week of [...source.weeks].sort(
+    (a, b) => Number(a.weekNum) - Number(b.weekNum),
+  )) {
+    const updates = (result.weekUpdates ?? []).filter(
+      (t) => t.weekId === impactId(week),
+    );
+    const games = (result.matchupUpdates ?? []).filter((g) =>
+      source.matchups.some(
+        (m) => m.weekId === impactId(week) && impactId(m) === g.id,
+      ),
+    );
+    count += updates.length + games.length;
+    publisher.publishWeek(week, updates, games);
+  }
+  if (
+    count !==
+    (result.weekUpdates?.length ?? 0) + (result.matchupUpdates?.length ?? 0)
+  )
     throw Error("Unknown week or matchup in power updates");
-  result.seasonUpdates = (result.seasonUpdates ?? []).filter((t) => {
-    const rank = latest.get(t.gshlTeamId + "|" + t.seasonType);
-    if (rank === undefined) return false;
-    t.powerRk = rank;
-    return true;
-  });
-  result.updatedSeasonRows = result.seasonUpdates.length;
-  // The legacy runtime also emits intermediate scores. Only persist the two snapshots.
-  result.matchupUpdates = games.map(
-    ({ id, homeRank, awayRank, previewRating, performanceRating }) => ({
-      id,
-      homeRank,
-      awayRank,
-      previewRating,
-      performanceRating,
-    }),
-  );
-  // Publish only the entering snapshot, never the legacy engine diagnostics.
-  result.weekUpdates = patches.map((row) =>
-    Object.fromEntries(
-      [
-        "seasonId",
-        "weekId",
-        "gshlTeamId",
-        "powerRating",
-        "powerRk",
-        "formRating",
-        "talentRating",
-        "powerTalentModel",
-        "powerTalentDetails",
-      ]
-        .filter((key) => row[key] !== undefined)
-        .map((key) => [key, row[key]]),
-    ),
-  );
-  return result;
+  return publisher.finish(result);
 }

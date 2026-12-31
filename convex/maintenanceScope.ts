@@ -1,14 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
 import { checkMatchupPreview } from "./lib/matchupRating";
+import type { Doc } from "./_generated/dataModel";
+import { powerWrites, withPowerObservations } from "./lib/powerSnapshots";
 import { invalidateDay } from "./lib/activityDays";
 import { requireServerSecret } from "./lib/auth";
 import { ratingSeason } from "./lib/ratingSeasonYear";
 import { withPlayerGrade } from "./lib/playerGrades";
 import { requireRatingVersions } from "../src/lib/utils/domain/rating-versions";
-import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
+import {
+  invalidatePerformanceSnapshot,
+  sourceRevision,
+} from "./lib/performanceSnapshots";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
-import { query } from "./_generated/server";
-import type { Doc } from "./_generated/dataModel";
+import { mutation, query } from "./_generated/server";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { ConvexError, convexToJson, v } from "convex/values";
 import { normalizeTimestampFields } from "./lib/timestamps";
@@ -246,8 +250,31 @@ export const listWeekRows = queryGeneric({
   },
 });
 
+export const careerSourceRevisions = query({
+  args: { serverSecret: v.string(), seasonIds: v.array(v.id("seasons")) },
+  handler: async (ctx, { serverSecret, seasonIds }) => {
+    requireServerSecret(serverSecret);
+    if (seasonIds.length > 64) throw Error("Too many history seasons");
+    return Promise.all(
+      seasonIds.map(async (seasonId) => ({
+        seasonId,
+        splits: await sourceRevision(ctx.db, seasonId, "playerSplitStatLines"),
+        totals: await sourceRevision(ctx.db, seasonId, "playerTotalStatLines"),
+      })),
+    );
+  },
+});
+
+// Keep evidence-heavy NHL documents on small pages.
+function pageSize(table: string) {
+  return table.startsWith("player") && table !== "playerNhlStatLines"
+    ? 250
+    : 50;
+}
+
 export const listSeasonRows = queryGeneric({
   args: {
+    includePowerObservations: v.optional(v.boolean()),
     serverSecret: v.string(),
     table: v.string(),
     seasonId: v.id("seasons"),
@@ -263,14 +290,24 @@ export const listSeasonRows = queryGeneric({
       .withIndex("by_seasonId" as never, (q: any) =>
         q.eq("seasonId", args.seasonId),
       )
-      .paginate({ cursor: args.cursor, numItems: 50 });
+      .paginate({
+        cursor: args.cursor,
+        numItems: pageSize(args.table),
+        maximumBytesRead: 2_000_000,
+      });
+    const items =
+      args.includePowerObservations && args.table === "teamWeekStatLines"
+        ? await Promise.all(
+            (page.page as unknown as Doc<"teamWeekStatLines">[]).map((row) =>
+              withPowerObservations(ctx.db as never, row),
+            ),
+          )
+        : page.page;
     return {
-      items: page.page.map(
-        (row: Record<string, unknown> & { _id: string }) => ({
-          ...row,
-          id: row._id,
-        }),
-      ),
+      items: items.map((row: Record<string, unknown> & { _id: string }) => ({
+        ...row,
+        id: row._id,
+      })),
       nextCursor: page.isDone ? null : page.continueCursor,
       hasMore: !page.isDone,
     };
@@ -382,7 +419,7 @@ export const listAggregateRows = queryGeneric({
         );
     const page = await scoped.paginate({
       cursor: args.cursor,
-      numItems: 150,
+      numItems: pageSize(args.table),
       maximumBytesRead: 2_000_000,
     });
     return {
@@ -415,6 +452,9 @@ export const upsertAggregateRows = mutationGeneric({
     let updated = 0;
     let inserted = 0;
     const seasonFor = ratingSeason(ctx.db);
+    const changedSeasons = new Set<unknown>();
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    const power = powerWrites(ctx.db, args.table);
     for (const rawRow of args.rows) {
       let doc = normalizeAggregateDoc(args.table, rawRow);
       try {
@@ -435,6 +475,7 @@ export const upsertAggregateRows = mutationGeneric({
               _id: string;
             })
           | null;
+        await power.prepare(existing, doc);
         doc = await withPlayerGrade(args.table, existing, doc, seasonFor);
         await invalidateDay(
           // Generic maintenance mutations use the same deployment schema.
@@ -455,13 +496,15 @@ export const upsertAggregateRows = mutationGeneric({
               updatedAt: doc.updatedAt ?? now,
             } as never,
           );
-          await syncPlayerDayPerformanceIndex(
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-            ctx.db as any,
-            args.table,
-            existing._id,
-            { ...existing, ...doc },
-          );
+          if (args.table === "playerDayStatLines") {
+            await syncPlayerDayPerformanceIndex(
+              // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+              ctx.db,
+              args.table,
+              existing._id,
+              { ...existing, ...doc },
+            );
+          } else changedSeasons.add(doc.seasonId);
           updated += 1;
         } else {
           const id = await ctx.db.insert(args.table as never, {
@@ -469,13 +512,10 @@ export const upsertAggregateRows = mutationGeneric({
             createdAt: doc.createdAt ?? now,
             updatedAt: doc.updatedAt ?? now,
           });
-          await syncPlayerDayPerformanceIndex(
+          if (args.table === "playerDayStatLines") {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-            ctx.db as any,
-            args.table,
-            id,
-            doc,
-          );
+            await syncPlayerDayPerformanceIndex(ctx.db, args.table, id, doc);
+          } else changedSeasons.add(doc.seasonId);
           inserted += 1;
         }
       } catch (error) {
@@ -490,6 +530,11 @@ export const upsertAggregateRows = mutationGeneric({
         });
       }
     }
+    for (const seasonId of changedSeasons) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+      await invalidatePerformanceSnapshot(ctx.db, args.table, seasonId);
+    }
+    await power.flush();
     return { updated, inserted };
   },
 });
@@ -507,6 +552,8 @@ export const deleteAggregateRows = mutationGeneric({
       throw new Error("Aggregate deletes are limited to 50 rows per mutation");
     }
     let deleted = 0;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    const power = powerWrites(ctx.db, args.table);
     for (const id of args.ids) {
       const normalizedId = ctx.db.normalizeId(args.table as never, id) as
         | string
@@ -514,6 +561,7 @@ export const deleteAggregateRows = mutationGeneric({
       if (!normalizedId) continue;
       const row = (await ctx.db.get(normalizedId as never)) as unknown;
       if (!row) continue;
+      await power.prepare(row as Record<string, unknown>);
       await invalidateDay(
         // Generic maintenance mutations use the same deployment schema.
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -537,6 +585,7 @@ export const deleteAggregateRows = mutationGeneric({
       await ctx.db.delete(normalizedId as never);
       deleted += 1;
     }
+    await power.flush();
     return { deleted };
   },
 });
@@ -563,6 +612,8 @@ export const patchRowsById = mutationGeneric({
       );
     }
     let updated = 0;
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
+    const power = powerWrites(ctx.db, args.table);
     for (const entry of args.rows) {
       const id = ctx.db.normalizeId(args.table as never, entry.id) as
         | string
@@ -594,6 +645,7 @@ export const patchRowsById = mutationGeneric({
       if (args.table === "players" && patch.gshlTeamId === null) {
         patch.gshlTeamId = undefined;
       }
+      await power.prepare(existing, patch);
       await ctx.db.patch(id as never, patch);
       await invalidatePerformanceSnapshot(
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
@@ -603,6 +655,58 @@ export const patchRowsById = mutationGeneric({
       );
       updated += 1;
     }
+    await power.flush();
     return { updated };
+  },
+});
+
+/** Native stats and calibrated grades commit with the score index. */
+export const patchPlayerDays = mutation({
+  args: {
+    serverSecret: v.string(),
+    seasonId: v.id("seasons"),
+    rows: v.array(
+      v.object({
+        id: v.id("playerDayStatLines"),
+        data: v.record(v.string(), v.any()),
+      }),
+    ),
+  },
+  handler: async (ctx, { serverSecret, seasonId, rows }) => {
+    requireServerSecret(serverSecret);
+    if (
+      !rows.length ||
+      rows.length > 50 ||
+      new Set(rows.map((r) => r.id)).size !== rows.length
+    )
+      throw Error("Expected 1 to 50 unique player days");
+    const table = "playerDayStatLines";
+    const checked = new Set<string>();
+    const seasonFor = ratingSeason(ctx.db);
+    for (const { id, data } of rows) {
+      const row = await ctx.db.get(id);
+      if (
+        row?.seasonId !== seasonId ||
+        AGGREGATE_KEYS[table]!.some((key) => key in data)
+      )
+        throw Error("Invalid player day scope");
+      if ("GP" in data && !checked.has(row.weekId)) {
+        const week = await ctx.db.get(row.weekId);
+        if (week?.seasonId !== seasonId || week.weeklyRefreshCompletedAt)
+          throw Error("Invalid or finalized scoring week");
+        checked.add(row.weekId);
+      }
+      const patch = await withPlayerGrade(
+        table,
+        row,
+        normalizeTimestampFields(table, data),
+        seasonFor,
+      );
+      const next = { ...row, ...patch };
+      await invalidateDay(ctx.db, table, row, next);
+      await ctx.db.patch(id, patch);
+      await syncPlayerDayPerformanceIndex(ctx.db, table, id, next);
+    }
+    return { updated: rows.length };
   },
 });

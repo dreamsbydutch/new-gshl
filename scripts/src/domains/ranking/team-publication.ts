@@ -1,4 +1,12 @@
-import { scoreDraftPicks } from "../../../../src/lib/utils/domain/draft-merit";
+import {
+  awardRank,
+  calderRanks,
+  draftCohortReady,
+  draftSnapshot,
+  teamDraftGrades,
+  assertDraftMembership,
+  publicationScores,
+} from "../../../../src/lib/utils/domain/draft-merit";
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import { impactDate, impactId } from "./uniform-impact";
@@ -18,7 +26,10 @@ export const awardKeys = [
   "jackAdams",
   "GMOY",
 ] as const;
-export const awardFields = awardKeys.flatMap((k) => [k + "Rating", k + "Rk"]);
+export const awardFields = [
+  "draftMeritSnapshot",
+  ...awardKeys.flatMap((k) => [k + "Rating", k + "Rk"]),
+];
 /** The standings transaction runs after aggregation. Replace just the
  * standings credit so both awards reflect the newly official table. */
 export function refreshStandingsCredit(previous: Row[], updates: Row[]) {
@@ -99,17 +110,7 @@ const team = (r: Row) => String(r.gshlTeamId);
 const sum = (a: number[]) => a.reduce((s, v) => s + v, 0);
 const number = (r: Row, k: string) => Number(r[k] ?? 0);
 const goalie = ["W", "SVP", "GAA", "SO", "SV"];
-export function draftScores(
-  picks: Row[],
-  totals: Row[],
-  splits: Row[],
-  opening: Map<string, Set<string>>,
-  count: number,
-) {
-  const valid = scoreDraftPicks(picks, totals, splits, opening, count);
-  return (id: string) =>
-    valid.filter((p) => p.teamId === id).map((p) => p.merit);
-}
+
 export type TeamInputs = {
   year: number;
   cats: string[];
@@ -122,6 +123,8 @@ export type TeamInputs = {
   splits: Row[];
   totals: Row[];
   picks: Row[];
+  draftProgress: number;
+  teamIds: string[];
   standings: Row[];
   exposure: Map<string, number>;
   projections: Parameters<typeof openingSignals>[1];
@@ -261,13 +264,20 @@ export function rateTeamPeriods(input: TeamInputs) {
     ...new Set(published.filter((t) => t.rs).map((t) => t.weekId)),
   ];
   const rosters = openingRosters(days);
-  const draft = draftScores(
-    picks,
-    totals,
-    splits,
-    rosters,
-    regular.length || 2,
-  );
+  if (regular.length) assertDraftMembership(regular, input.teamIds);
+  const draft =
+    regular.length && picks.length
+      ? publicationScores(
+          picks,
+          totals,
+          splits,
+          rosters,
+          input.teamIds,
+          year,
+          input.draftProgress,
+        )
+      : [];
+  const draftGrades = teamDraftGrades(draft);
   const evidence = [];
   for (const r of seasons) {
     const id = team(r),
@@ -365,27 +375,36 @@ export function rateTeamPeriods(input: TeamInputs) {
           .filter((t) => !roster.has(String(t.playerId)))
           .map((t) => number(t, "Rating")),
       ),
-      draft: draft(id),
+      draft: draftGrades.get(id)?.score ?? null,
     });
   }
   if (regular.length < 2) return;
-  if (evidence.length !== regular.length) {
+  if (evidence.length !== regular.length || !draftCohortReady(regular)) {
     // A correction can invalidate an already published race.
     for (const row of regular)
       for (const field of awardFields) row[field] = null;
     return;
   }
   const grades = teamAwardCandidates(evidence);
+  const ranks = calderRanks(draftGrades);
   for (const a of grades) {
     const row = regular.find((r) => team(r) === a.id)!;
+    row.draftMeritSnapshot = draftSnapshot(
+      draft,
+      a.id,
+      draftGrades.get(a.id)?.components,
+      draftGrades.get(a.id)?.review,
+    );
     for (const k of awardKeys) {
       const value = a[k];
       row[k + "Rating"] = value;
       row[k + "Rk"] =
-        value === null
-          ? null
-          : 1 +
-            grades.filter((v) => v[k] !== null && v[k]! > value + 1e-9).length;
+        k === "calder"
+          ? (ranks.get(a.id) ?? null)
+          : awardRank(
+              grades.map((v) => v[k]),
+              value,
+            );
     }
   }
 }

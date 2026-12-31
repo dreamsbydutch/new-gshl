@@ -25,7 +25,7 @@ void test("small NHL samples keep their grade without a rank", () => {
       seasonId: "s",
       posGroup: "F",
       GP,
-      seasonRating,
+      seasonRating: Number(seasonRating),
       G: "1",
     }) as PlayerNHLStatLine;
   const rows = [
@@ -100,7 +100,7 @@ void test("NHL ranks use played same-position season lines independently of GSHL
       posGroup: "F",
       GP: "10",
       GS: "0",
-      seasonRating: "40",
+      seasonRating: 40,
       G: "2",
       ...extra,
     }) as PlayerNHLStatLine;
@@ -108,7 +108,7 @@ void test("NHL ranks use played same-position season lines independently of GSHL
     [
       row("a"),
       row("b", { G: "5" }),
-      row("c", { seasonRating: "", G: "0" }),
+      row("c", { seasonRating: null, G: "0" }),
       row("d", { seasonId: "other" }),
       row("e", { GP: "0" }),
       row("f", { posGroup: "D" }),

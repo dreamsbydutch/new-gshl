@@ -1,3 +1,5 @@
+import { draftProgress } from "../../../../src/lib/utils/domain/draft-merit";
+import { leagueDay } from "../../../../src/lib/utils/core/league-day";
 import { getLineupBuilder } from "../../domains/lineup/lineup-builder";
 import { replayLineupDecisions } from "../../domains/aggregation/replay-lineup-decisions";
 import {
@@ -44,6 +46,15 @@ export async function teamSourceDays(seasonId: string, weeks: string[]) {
     seasonId,
     weeks,
   );
+  return withArchivedTeamDays(seasonId, weeks, live);
+}
+
+/** Reuse the already paged live rows; only fill wholly archived weeks. */
+export async function withArchivedTeamDays(
+  seasonId: string,
+  weeks: string[],
+  live: Row[],
+) {
   const path = resolveArchiveDbPath();
   if (!existsSync(path)) return live;
   const { DatabaseSync } = await import("node:sqlite");
@@ -126,7 +137,7 @@ export async function rateTeamSets(
     fixtures,
     splits,
     totals,
-    picks,
+    { picks, teamIds },
     standings,
     decisions,
   ] = await Promise.all([
@@ -149,7 +160,9 @@ export async function rateTeamSets(
         ? sets.playerTotalStatLines
         : read("PlayerTotalStatLine")
       : [],
-    full ? store.fetchSeasonDraftPicks<Row>(id) : [],
+    full
+      ? store.readTeamDraftInputs<Row>(id, season.draftStartAt)
+      : { teamIds: [], picks: [] },
     full ? read("TeamSeasonStatLine") : [],
     lineupEvidence(season, weeks, days),
   ]);
@@ -199,7 +212,14 @@ export async function rateTeamSets(
     splits,
     totals,
     picks,
+    draftProgress: draftProgress(
+      weeks,
+      seasons.filter((r) => r.seasonType === "RS"),
+      leagueDay(),
+      season.endDate,
+    ),
     standings,
+    teamIds,
     decisions,
     exposure,
     projections,

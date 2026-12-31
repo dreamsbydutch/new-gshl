@@ -26,6 +26,8 @@ export interface PerformanceFilters {
 
 /** A stat line reduced to what leaderboards filter, rank and add up. */
 export interface PerformanceLine {
+  nhlPos?: string[];
+  nhlTeam?: string[];
   id: string;
   playerId: string | null;
   teamIds: string[];

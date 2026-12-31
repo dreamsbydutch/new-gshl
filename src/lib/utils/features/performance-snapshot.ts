@@ -4,16 +4,8 @@ import type {
   PerformanceLine,
   PerformanceRow,
 } from "../../types/performances";
-import {
-  gshlPerformanceRating,
-  type GshlRatingPeriod,
-  type RatingSeason,
-} from "../domain/gshl-performance-rating";
-import {
-  MARKET_APPEARANCE_VERSION,
-  MARKET_RATING_VERSION,
-  PLAYOFF_RATING_VERSION,
-} from "../domain/rating-versions";
+import type { RatingSeason } from "../domain/gshl-performance-rating";
+import { RATING_PROJECTION_REVISION } from "../domain/rating-versions";
 import { mostGamesByPosition, sampleStatus } from "../domain/sample-status";
 import {
   performanceDisplayStats,
@@ -57,34 +49,10 @@ export function isSnapshotTable(table: string): table is SnapshotTable {
 
 /** Bump when the columns or their meaning change. */
 const SNAPSHOT_FORMAT = 2;
-// Sample grades change with the rating formula, so a deployed recalibration
-// retires stored grades without a manual version bump.
-const ratingFingerprint = Object.values(PERFORMANCE_TABLES)
-  .filter((table) => table !== "playerNhlStatLines")
-  .flatMap((period) =>
-    [
-      MARKET_RATING_VERSION,
-      MARKET_APPEARANCE_VERSION,
-      PLAYOFF_RATING_VERSION,
-    ].map((ratingVersion) =>
-      gshlPerformanceRating(
-        {
-          Rating: 20,
-          ratingVersion,
-          ratingAppearances: 24,
-          posGroup: "G",
-          seasonType: ratingVersion === PLAYOFF_RATING_VERSION ? "PO" : "RS",
-        },
-        period as GshlRatingPeriod,
-        2026,
-      ),
-    ),
-  )
-  .join();
 export function snapshotVersion(season: RatingSeason): string {
   return JSON.stringify([
     SNAPSHOT_FORMAT,
-    ratingFingerprint,
+    RATING_PROJECTION_REVISION,
     season.year ?? null,
     season.nhlSchedule ?? null,
   ]);
@@ -99,6 +67,12 @@ export function performanceLine(
 ): PerformanceLine {
   return {
     id: row._id,
+    ...(kind === "playerTotal"
+      ? {
+          nhlPos: Array.isArray(row.nhlPos) ? row.nhlPos.map(String) : [],
+          nhlTeam: Array.isArray(row.nhlTeam) ? row.nhlTeam.map(String) : [],
+        }
+      : {}),
     playerId: text(row.playerId),
     teamIds:
       typeof row.gshlTeamId === "string"
@@ -136,6 +110,8 @@ export function snapshotColumns(
 ): { name: string; values: string }[] {
   const fields: [string, (line: PerformanceLine) => Cell][] = [
     ["id", (line) => line.id],
+    ["nhlPos", (line) => (line.nhlPos?.length ? line.nhlPos.join() : null)],
+    ["nhlTeam", (line) => (line.nhlTeam?.length ? line.nhlTeam.join() : null)],
     ["playerId", (line) => line.playerId],
     ["teamIds", (line) => line.teamIds.join() || null],
     ["weekId", (line) => line.weekId],
@@ -201,6 +177,12 @@ export function snapshotLines(
   );
   return Array.from({ length: rows }, (_, index) => ({
     id: meta("id", index) ?? "",
+    ...(cells.has("nhlPos")
+      ? { nhlPos: meta("nhlPos", index)?.split(",") ?? [] }
+      : {}),
+    ...(cells.has("nhlTeam")
+      ? { nhlTeam: meta("nhlTeam", index)?.split(",") ?? [] }
+      : {}),
     playerId: meta("playerId", index),
     teamIds: meta("teamIds", index)?.split(",") ?? [],
     weekId: meta("weekId", index),

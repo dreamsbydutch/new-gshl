@@ -26,6 +26,8 @@ function fixture() {
     splits: [],
     totals: [],
     picks: [],
+    draftProgress: 1,
+    teamIds: ["a", "b"],
     standings: [],
     exposure: new Map([
       ["w1", 3],
@@ -62,6 +64,7 @@ function fixture() {
       seasonType: "RS",
       posGroup: "D",
       Rating: 2,
+      ratingVersion: "gshl-category-impact-v3",
     });
     for (const week of input.weeks) {
       const date = String(week.startDate),
@@ -247,4 +250,76 @@ void test("consolation weeks never add to championship grades", () => {
   rateTeamPeriods(input);
   assert.equal(input.seasons[0]!.performanceRating, grade);
   assert.equal(input.seasons[1]!.performanceRating, null);
+});
+
+void test("nightly and manual publication agree after resolving a disputed pick", async () => {
+  const { planCalderBackfill } = await import("./calder-backfill");
+  const input = fixture();
+  input.picks = [
+    { id: "first", isSigning: false, pick: 1, gshlTeamId: "a", playerId: "pa" },
+    {
+      id: "disputed",
+      isSigning: false,
+      pick: 1,
+      gshlTeamId: "b",
+      playerId: "absent",
+    },
+    {
+      id: "second",
+      isSigning: false,
+      pick: 2,
+      gshlTeamId: "b",
+      playerId: "pb",
+    },
+  ];
+  input.totals = input.splits.map((row, i) => ({
+    ...row,
+    Rating: i ? 10 : 30,
+  }));
+  for (const row of input.seasons) row.seasonId = "season";
+  rateTeamPeriods(input);
+  const context = {
+    teamIds: input.teamIds,
+    seasonRows: [{ id: "season", year: input.year }],
+    teamSeasonRows: input.seasons,
+    draftPickRows: input.picks,
+    playerTotalRows: input.totals,
+    playerSplitRows: input.splits,
+  };
+  const opening = new Map([
+    ["a", new Set(["pa"])],
+    ["b", new Set(["pb"])],
+  ]);
+  assert.match(String(input.seasons[0]!.draftMeritSnapshot), /first/);
+  assert.doesNotMatch(String(input.seasons[1]!.draftMeritSnapshot), /disputed/);
+  assert.deepEqual(
+    await planCalderBackfill(input.seasons, context, opening),
+    [],
+  );
+  for (const progress of [0.1, 0.5, 1]) {
+    input.draftProgress = progress;
+    rateTeamPeriods(input);
+    const first = input.seasons[0]!;
+    assert.equal(first.calderRating == null, progress < 0.25);
+    assert.deepEqual(
+      await planCalderBackfill(
+        input.seasons,
+        { ...context, draftProgress: progress },
+        opening,
+      ),
+      [],
+    );
+  }
+  const incomplete = input.seasons.map((row, i) => ({
+    ...row,
+    performanceRating: i ? null : row.performanceRating,
+    calderRating: null,
+  }));
+  assert.deepEqual(await planCalderBackfill(incomplete, context, opening), []);
+});
+
+void test("a missing team without selections still blocks publication", () => {
+  const input = fixture();
+  input.teamIds.push("third");
+  assert.throws(() => rateTeamPeriods(input), /membership/);
 });

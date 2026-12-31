@@ -1,3 +1,4 @@
+import { finiteStatNumber } from "../core/data";
 import type {
   PerformanceFilters,
   PerformanceColumnGroup,
@@ -179,8 +180,7 @@ export function performanceNumber(value: unknown): number | null {
     const [minutes, seconds] = value.split(":").map(Number);
     return minutes! + seconds! / 60;
   }
-  const number = Number(value);
-  return Number.isFinite(number) ? number : null;
+  return finiteStatNumber(value);
 }
 
 const periods: Record<

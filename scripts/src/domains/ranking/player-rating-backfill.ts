@@ -521,7 +521,16 @@ async function executeScopedPlayerRatingBackfill(
       teamIdSet.size === 0 || teamIdSet.has(toTrimmedString(row.gshlTeamId)),
   );
   let updatedRows = 0;
-  if (options.apply) {
+  if (options.apply && modelName === "PlayerDayStatLine") {
+    await dataStore.patchPlayerDays(
+      options.seasonId,
+      targetRows.map((row) => ({
+        id: toTrimmedString(row._id ?? row.id),
+        patch: { ...ratingOutputFields(row), updatedAt: new Date() },
+      })),
+    );
+    updatedRows = targetRows.length;
+  } else if (options.apply) {
     for (const row of targetRows) {
       const id = toTrimmedString(row.id);
       if (!id) throw new Error("[ratings:backfill] Missing Convex row id.");
@@ -621,13 +630,14 @@ export async function executePlayerRatingModelBackfill(
       row.Rating = normalizedRating;
     }
   }
+  const writeRows = targetRecords;
 
   if (options.apply && prepared.targetRows.length > 0) {
     try {
       const result = await dataStore.upsertByCompositeKey(
         modelName as CompositeKeyModelName,
         getCompositeKeyColumnsForModel(modelName as CompositeKeyModelName),
-        targetRecords,
+        writeRows,
         {
           merge: true,
           idColumn: "id",
