@@ -1,4 +1,5 @@
 "use client";
+import { TeamFlag, teamLabel } from "./TeamFlag";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useInternationalRosters } from "@gshl-hooks/features/useInternationalRosters";
 import type { Candidate } from "@gshl-utils/features/international-rosters";
@@ -25,7 +26,7 @@ function Player({
         {p.playerName}
         {p.country && (
           <span className="ml-1 text-[10px] font-normal text-slate-500">
-            {p.country}
+            <TeamFlag team={p.country} compact />
           </span>
         )}
         {p.estimatedCountry && (
@@ -149,11 +150,11 @@ function RosterOverview({
                       className="px-3 py-3 font-semibold text-sky-900 hover:underline"
                       onClick={() => m.openTeam(row.country)}
                     >
-                      {row.country} {row.name}
+                      <TeamFlag team={row.country} /> {row.name}
                     </button>
                   ) : (
                     <span className="block px-3 py-3 font-semibold text-slate-700">
-                      {row.country} {row.name}
+                      <TeamFlag team={row.country} /> {row.name}
                     </span>
                   )}
                 </th>
@@ -223,7 +224,9 @@ function RosterPlayers({
         >
           <option value="">All teams</option>
           {m.countries.map((c) => (
-            <option key={c}>{c}</option>
+            <option key={c} value={c}>
+              {teamLabel(c)}
+            </option>
           ))}
         </select>
         <span role="status">{m.playerCount} players</span>
@@ -262,7 +265,7 @@ function RosterPlayers({
                     className="hover:underline"
                     onClick={() => m.openTeam(country)}
                   >
-                    {country}
+                    <TeamFlag team={country} compact />
                     {p.estimatedCountry ? " †" : ""}
                   </button>
                 </td>
@@ -273,7 +276,7 @@ function RosterPlayers({
                       className="text-sky-900 hover:underline"
                       onClick={() => m.openTeam(combined.team)}
                     >
-                      {combined.team} {combined.tier}
+                      <TeamFlag team={combined.team} /> {combined.tier}
                     </button>
                   ) : (
                     "—"
@@ -336,7 +339,12 @@ export function ProjectedRosters() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div className="max-w-2xl">
           <h2 className="text-xl font-bold">
-            {model.view === "Lineups" ? country + " · " : ""}Projected rosters
+            {model.view === "Lineups" && (
+              <>
+                <TeamFlag team={country} /> ·{" "}
+              </>
+            )}
+            Projected rosters
           </h2>
           <div className="my-3 flex flex-wrap gap-1">
             {["Overview", "Lineups", "Players"].map((view) => (
@@ -399,7 +407,9 @@ export function ProjectedRosters() {
               className="mt-1 block min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-950"
             >
               {countries.map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>
+                  {teamLabel(c)}
+                </option>
               ))}
             </select>
           </label>
@@ -423,7 +433,7 @@ export function ProjectedRosters() {
                 }
               >
                 <h3 className="font-bold">
-                  {country} {r.name}
+                  <TeamFlag team={country} /> {r.name}
                 </h3>
                 <span className="text-xs font-semibold">
                   {formatNhlWar(r.totals.total, 2)} WAR

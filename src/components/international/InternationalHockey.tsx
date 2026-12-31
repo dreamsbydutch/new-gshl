@@ -1,4 +1,5 @@
 "use client";
+import { TeamFlag, teamLabel } from "./TeamFlag";
 import dynamic from "next/dynamic";
 import { Globe2, Minus, Plus } from "lucide-react";
 import { Fragment, useState } from "react";
@@ -168,9 +169,9 @@ function ArchiveTables({
           <p className="mt-1 text-sm text-slate-600">
             {grid ? (
               <>
-                The first block shows {focus}’s record against each row. All
-                other columns show the row team’s results. Group totals count
-                each team’s games.
+                The first block shows {teamLabel(focus)}’s record against each
+                row. All other columns show the row team’s results. Group totals
+                count each team’s games.
               </>
             ) : (
               <>
@@ -189,7 +190,9 @@ function ArchiveTables({
             onChange={(e) => m.change("focus", e.target.value)}
           >
             {m.teams.map((t) => (
-              <option key={t}>{t}</option>
+              <option key={t} value={t}>
+                {teamLabel(t)}
+              </option>
             ))}
           </select>
         </label>
@@ -269,7 +272,7 @@ function ArchiveTables({
                         (r.team === focus ? " text-rose-800" : "")
                       }
                     >
-                      {r.team}
+                      <TeamFlag team={r.team} />
                       <span className="block text-[10px] font-medium text-slate-600 sm:ml-2 sm:inline">
                         {r.summary ? "Total" : r.group}
                       </span>
@@ -381,7 +384,8 @@ function ArchiveTables({
                                         : "px-1"
                                     }
                                   >
-                                    {t.label}
+                                    <TeamFlag team={t.team} compact />
+                                    {t.label.slice(t.team.length)}
                                   </span>
                                 ))
                               : "–"}
@@ -460,7 +464,7 @@ function Records({
                   <span className="mr-2 inline-block w-5 font-normal text-slate-500">
                     {i + 1}
                   </span>
-                  {r.team}
+                  <TeamFlag team={r.team} />
                 </button>
               </th>
               <td className="px-2">{r.gp}</td>
@@ -495,7 +499,7 @@ function Score({ game: g }: { game: InternationalGame }) {
         <span
           className={g.teamA.result === "W" ? "font-bold" : "text-slate-600"}
         >
-          {g.teamA.team}
+          <TeamFlag team={g.teamA.team} />
         </span>
         <span className="rounded-md bg-slate-100 px-3 py-1 text-base font-bold tabular-nums">
           {g.teamA.score} – {g.teamB.score}
@@ -506,7 +510,7 @@ function Score({ game: g }: { game: InternationalGame }) {
             (g.teamB.result === "W" ? "font-bold" : "text-slate-600")
           }
         >
-          {g.teamB.team}
+          <TeamFlag team={g.teamB.team} />
         </span>
       </div>
       {g.note && <p className="mt-1 text-xs text-slate-500">{g.note}</p>}
@@ -574,7 +578,7 @@ function MedalTable({
                         <span aria-hidden="true">
                           {expanded === r.team ? "−" : "+"}{" "}
                         </span>
-                        {r.team}
+                        <TeamFlag team={r.team} />
                       </button>
                     </th>
                     <td className="bg-amber-50">{r.gold.length}</td>
@@ -750,7 +754,9 @@ export function InternationalHockey() {
               >
                 <option value="">All teams</option>
                 {m.teams.map((t) => (
-                  <option key={t}>{t}</option>
+                  <option key={t} value={t}>
+                    {teamLabel(t)}
+                  </option>
                 ))}
               </select>
             </label>
@@ -766,7 +772,9 @@ export function InternationalHockey() {
                 {m.teams
                   .filter((t) => t !== m.team)
                   .map((t) => (
-                    <option key={t}>{t}</option>
+                    <option key={t} value={t}>
+                      {teamLabel(t)}
+                    </option>
                   ))}
               </select>
             </label>

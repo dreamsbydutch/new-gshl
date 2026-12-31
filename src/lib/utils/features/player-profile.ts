@@ -101,19 +101,37 @@ const countryCodes: Record<string, string> = {
   TZA: "tz",
   BRN: "bn",
   PRY: "py",
+  BGR: "bg",
+  BUL: "bg",
+  DDR: "dd",
+  YUG: "yu",
 };
+
+// Local 40px flags from FlagCDN. Historical flags from Wikimedia Commons
+// (Flag_of_East_Germany.svg and Flag_of_Yugoslavia_(1946-1992).svg).
+const regions = new Intl.DisplayNames(["en"], { type: "region" });
+const historical: Record<string, string> = {
+  dd: "East Germany",
+  yu: "Yugoslavia",
+};
+const flagCodes = new Map(Object.entries(countryCodes));
+flagCodes.set("GREAT BRITAIN", "gb");
+for (const code of new Set(Object.values(countryCodes))) {
+  const iso = code.toUpperCase();
+  flagCodes.set(iso, code);
+  const name = historical[code] ?? regions.of(iso);
+  if (name) flagCodes.set(name.toUpperCase(), code);
+}
 
 export function playerCountryFlag(
   country?: string | null,
 ): { src: string; name: string } | null {
-  const code = country ? countryCodes[country.toUpperCase()] : undefined;
+  const key = country?.trim().toUpperCase();
+  const code = key && flagCodes.get(key);
   if (!code) return null;
   return {
-    src: `https://flagcdn.com/w40/${code}.png`,
-    name:
-      new Intl.DisplayNames(["en"], { type: "region" }).of(
-        code.toUpperCase(),
-      ) ?? country!,
+    src: `/flags/${code}.png`,
+    name: historical[code] ?? regions.of(code.toUpperCase()) ?? key,
   };
 }
 

@@ -24,9 +24,19 @@ void test("header bio formats measurements, fractional age and birthplace", () =
   assert.equal(playerBirthplace("Stockholm"), "Stockholm");
   assert.equal(playerBirthplace(), null);
   assert.deepEqual(playerCountryFlag("CAN"), {
-    src: "https://flagcdn.com/w40/ca.png",
+    src: "/flags/ca.png",
     name: "Canada",
   });
+  assert.deepEqual(playerCountryFlag("Canada"), playerCountryFlag("CAN"));
+  assert.deepEqual(playerCountryFlag(" us "), playerCountryFlag("USA"));
+  assert.deepEqual(
+    playerCountryFlag("Great Britain"),
+    playerCountryFlag("GBR"),
+  );
+  assert.equal(playerCountryFlag("East Germany")?.src, "/flags/dd.png");
+  assert.equal(playerCountryFlag("Yugoslavia")?.src, "/flags/yu.png");
+  assert.equal(playerCountryFlag("Europe"), null);
+  assert.equal(playerCountryFlag("North America"), null);
   assert.equal(playerCountryFlag("unknown"), null);
 });
 

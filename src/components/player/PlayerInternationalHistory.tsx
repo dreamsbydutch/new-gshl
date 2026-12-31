@@ -1,3 +1,4 @@
+import { TeamFlag } from "@gshl-components/international/TeamFlag";
 import type { usePlayerProfile } from "@gshl-hooks/features/usePlayerProfile";
 
 export function PlayerInternationalHistory({
@@ -61,7 +62,9 @@ export function PlayerInternationalHistory({
                 >
                   <th scope="row">{row.year}</th>
                   <td>{row.tournament}</td>
-                  <td>{row.team}</td>
+                  <td>
+                    <TeamFlag team={row.team} compact />
+                  </td>
                   <td
                     className={
                       row.played
