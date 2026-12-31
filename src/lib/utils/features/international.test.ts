@@ -8,6 +8,7 @@ import {
   filterGames,
   teamRecords,
   edition,
+  editionView,
   medalTable,
   recordGrid,
   historyFinishes,
@@ -497,4 +498,58 @@ void test("World Championship, U18 and Best-on-Best history tables omit Other te
     bob2025[0]?.cells.map((c) => c.map((t) => t.team)),
     [["Canada"], ["USA"], [], [], [], [], ["Finland", "Sweden"]],
   );
+});
+
+void test("editionView splits groups, carryover relegation standings, and playoff rounds", () => {
+  const g = (
+    id: string,
+    phase: string,
+    a: string,
+    sa: number,
+    pa: number,
+    b: string,
+    sb: number,
+    pb: number,
+    sourceRow: number,
+  ) => ({
+    ...final,
+    id,
+    year: 2008,
+    phase,
+    sourceRow,
+    teamA: { team: a, score: sa, result: sa > sb ? ("W" as const) : ("L" as const), points: pa },
+    teamB: { team: b, score: sb, result: sb > sa ? ("W" as const) : ("L" as const), points: pb },
+  });
+  const layout = editionView([
+    g("a1", "group", "Sweden", 4, 3, "Slovakia", 3, 0, 1),
+    g("a2", "group", "Denmark", 3, 0, "Slovakia", 4, 3, 2),
+    g("b1", "group", "USA", 5, 3, "Kazakhstan", 1, 0, 3),
+    g("b2", "group", "Switzerland", 1, 0, "Kazakhstan", 3, 3, 4),
+    g("r1", "relegation", "Slovakia", 5, 3, "Switzerland", 2, 0, 5),
+    g("r2", "relegation", "Kazakhstan", 6, 3, "Denmark", 3, 0, 6),
+    g("r3", "relegation", "Switzerland", 5, 3, "Denmark", 2, 0, 7),
+    g("r4", "relegation", "Slovakia", 8, 3, "Kazakhstan", 0, 0, 8),
+    g("q1", "quarter", "Canada", 4, 3, "Finland", 2, 0, 9),
+    g("f5", "fifth", "Czechia", 5, 3, "Finland", 1, 0, 10),
+    g("s1", "semi", "USA", 1, 0, "Canada", 4, 3, 11),
+    g("br", "bronze", "USA", 2, 0, "Russia", 4, 3, 12),
+    g("go", "gold", "Sweden", 2, 1, "Canada", 3, 2, 13),
+  ]);
+  assert.equal(layout.groups.length, 2);
+  assert.equal(layout.groups[0]?.name, "Group A");
+  assert.equal(layout.groups[1]?.name, "Group B");
+  assert.deepEqual(
+    layout.relegation?.rows.map((r) => [r.team, r.points]),
+    [
+      ["Slovakia", 9],
+      ["Kazakhstan", 6],
+      ["Switzerland", 3],
+      ["Denmark", 0],
+    ],
+  );
+  assert.equal(layout.playoffs?.quarters.length, 1);
+  assert.equal(layout.playoffs?.semis.length, 1);
+  assert.equal(layout.playoffs?.medals[0]?.phase, "gold");
+  assert.equal(layout.playoffs?.medals[1]?.phase, "bronze");
+  assert.equal(layout.playoffs?.placement[0]?.phase, "fifth");
 });

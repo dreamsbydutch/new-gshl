@@ -748,6 +748,213 @@ export function tournamentHistory(
     });
 }
 
+export type PoolStandingRow = {
+  team: string;
+  gp: number;
+  w: number;
+  ow: number;
+  ol: number;
+  t: number;
+  l: number;
+  gf: number;
+  ga: number;
+  diff: number;
+  points: number;
+};
+
+export type EditionPool = {
+  name: string;
+  hasTies: boolean;
+  rows: PoolStandingRow[];
+  games: InternationalGame[];
+};
+
+export type EditionLayout = {
+  total: number;
+  prelim: EditionPool[];
+  groups: EditionPool[];
+  championship: EditionPool | null;
+  consolation: InternationalGame[];
+  summit: InternationalGame[];
+  relegation: {
+    rows: PoolStandingRow[];
+    hasTies: boolean;
+    games: InternationalGame[];
+  } | null;
+  playoffs: {
+    firstRound: InternationalGame[];
+    quarters: InternationalGame[];
+    semis: InternationalGame[];
+    medals: InternationalGame[];
+    placement: InternationalGame[];
+  } | null;
+};
+
+function poolStandings(
+  teams: string[],
+  games: readonly InternationalGame[],
+): { rows: PoolStandingRow[]; hasTies: boolean } {
+  const byTeam = new Map<string, PoolStandingRow>(
+    teams.map((team) => [
+      team,
+      {
+        team,
+        gp: 0,
+        w: 0,
+        ow: 0,
+        ol: 0,
+        t: 0,
+        l: 0,
+        gf: 0,
+        ga: 0,
+        diff: 0,
+        points: 0,
+      },
+    ]),
+  );
+  let hasTies = false;
+  for (const g of games) {
+    for (const [side, other] of [
+      [g.teamA, g.teamB],
+      [g.teamB, g.teamA],
+    ] as const) {
+      const r = byTeam.get(side.team);
+      if (!r) continue;
+      r.gp++;
+      r.gf += side.score;
+      r.ga += other.score;
+      r.diff = r.gf - r.ga;
+      r.points += side.points;
+      if (side.result === "T") {
+        r.t++;
+        hasTies = true;
+      } else if (side.result === "W") {
+        if (g.ot) r.ow++;
+        else r.w++;
+      } else if (g.ot) {
+        r.ol++;
+      } else {
+        r.l++;
+      }
+    }
+  }
+  const ordered = rankPool(teams, games);
+  return {
+    rows: ordered.map((team) => byTeam.get(team)!),
+    hasTies,
+  };
+}
+
+function buildPools(
+  games: readonly InternationalGame[],
+  singleLabel: string,
+  prefix: string,
+): EditionPool[] {
+  if (!games.length) return [];
+  const sorted = [...games].sort(
+    (a, b) => (a.sourceRow ?? 0) - (b.sourceRow ?? 0),
+  );
+  const comps = groupComponents(sorted).sort((a, b) => {
+    const firstA =
+      sorted.find((g) => a.includes(g.teamA.team))?.sourceRow ?? 0;
+    const firstB =
+      sorted.find((g) => b.includes(g.teamA.team))?.sourceRow ?? 0;
+    return firstA - firstB;
+  });
+  return comps.map((comp, i) => {
+    const compGames = sorted.filter(
+      (g) => comp.includes(g.teamA.team) && comp.includes(g.teamB.team),
+    );
+    const { rows, hasTies } = poolStandings(comp, compGames);
+    return {
+      name:
+        comps.length > 1
+          ? `${prefix} ${String.fromCharCode(65 + i)}`
+          : singleLabel,
+      hasTies,
+      rows,
+      games: compGames,
+    };
+  });
+}
+
+export function editionView(
+  games: readonly InternationalGame[],
+): EditionLayout {
+  const ordered = [...games].sort(
+    (a, b) => (a.sourceRow ?? 0) - (b.sourceRow ?? 0),
+  );
+  const byPhase = (phase: string) => ordered.filter((g) => g.phase === phase);
+  const prelim = buildPools(byPhase("prelim"), "Preliminary round", "Prelim");
+  const groups = buildPools(byPhase("group"), "Group stage", "Group");
+  const champGames = byPhase("championship");
+  const champTeams = [
+    ...new Set(champGames.flatMap((g) => [g.teamA.team, g.teamB.team])),
+  ];
+  const championship = champGames.length
+    ? {
+        name: "Championship round",
+        ...poolStandings(champTeams, champGames),
+        games: champGames,
+      }
+    : null;
+  const consolation = byPhase("consolation");
+  const summit = byPhase("summit");
+
+  const relGames = byPhase("relegation");
+  let relegation: EditionLayout["relegation"] = null;
+  if (relGames.length) {
+    const relTeams = [
+      ...new Set(relGames.flatMap((g) => [g.teamA.team, g.teamB.team])),
+    ];
+    if (relTeams.length > 2) {
+      const pairKey = (a: string, b: string) => [a, b].sort().join("/");
+      const played = new Set(
+        relGames.map((g) => pairKey(g.teamA.team, g.teamB.team)),
+      );
+      const carry = ordered.filter(
+        (g) =>
+          g.phase === "group" &&
+          relTeams.includes(g.teamA.team) &&
+          relTeams.includes(g.teamB.team) &&
+          !played.has(pairKey(g.teamA.team, g.teamB.team)),
+      );
+      const { rows, hasTies } = poolStandings(relTeams, [
+        ...relGames,
+        ...carry,
+      ]);
+      relegation = { rows, hasTies, games: relGames };
+    } else {
+      relegation = { rows: [], hasTies: false, games: relGames };
+    }
+  }
+
+  const firstRound = byPhase("1st rd");
+  const quarters = byPhase("quarter");
+  const semis = byPhase("semi");
+  const medals = [...byPhase("gold"), ...byPhase("bronze")];
+  const placement = [...byPhase("fifth"), ...byPhase("seventh")];
+  const hasPlayoffs =
+    firstRound.length > 0 ||
+    quarters.length > 0 ||
+    semis.length > 0 ||
+    medals.length > 0 ||
+    placement.length > 0;
+
+  return {
+    total: ordered.length,
+    prelim,
+    groups,
+    championship,
+    consolation,
+    summit,
+    relegation,
+    playoffs: hasPlayoffs
+      ? { firstRound, quarters, semis, medals, placement }
+      : null,
+  };
+}
+
 export type ArchiveKey =
   | "best-on-best"
   | "world-juniors"

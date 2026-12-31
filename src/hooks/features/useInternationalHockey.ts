@@ -2,6 +2,7 @@
 import { useAppSearchParams, useAppRouter } from "../main/useNextNavigation";
 import { useInternationalGames } from "../main/useInternationalGames";
 import {
+  editionView,
   parseCompetition,
   filterGames,
   medalTable,
@@ -75,7 +76,8 @@ export function useInternationalHockey() {
       for (const k of ["team", "opponent", "phase"]) params.delete(k);
     }
     if (key === "competition" || key === "reset") {
-      if (key === "competition" && view === "rosters") params.delete("view");
+      if (key === "competition" && (view === "rosters" || view === "tournament"))
+        params.delete("view");
       for (const k of ["year", "team", "opponent", "phase", "sort"])
         params.delete(k);
     }
@@ -114,5 +116,9 @@ export function useInternationalHockey() {
     signedOut,
     total: matches.length,
     results: matches.slice(0, limit),
+    editionLayout:
+      view === "games" && year && !team && !opponent && !phase && matches.length
+        ? editionView(matches)
+        : null,
   } as const;
 }

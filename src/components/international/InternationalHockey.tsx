@@ -1,16 +1,17 @@
 "use client";
 import { TeamFlag, teamLabel } from "./TeamFlag";
+import { EditionView } from "./EditionView";
 import dynamic from "next/dynamic";
-import { Globe2, Minus, Plus } from "lucide-react";
+import { Globe2, Medal, Minus, Plus, Shield, Trophy } from "lucide-react";
 import { Fragment, useState } from "react";
+import { PageContextNavigation } from "@gshl-nav";
+import { cn } from "@gshl-utils";
 import { useInternationalHockey } from "@gshl-hooks/features/useInternationalHockey";
 import {
   competitionNames,
   edition,
   historyFinishes,
-  nhlOlympicYears,
   phaseName,
-  tournamentGroups,
 } from "@gshl-utils/features/international";
 import type {
   InternationalGame,
@@ -144,11 +145,31 @@ function ArchiveTables({
       : "All-time records by round"
     : "Tournament history";
   return (
-    <section className={card}>
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+    <section
+      className={
+        grid
+          ? card
+          : "space-y-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-900 shadow-sm sm:p-6"
+      }
+    >
+      <div
+        className={
+          grid
+            ? "flex flex-wrap items-center justify-between gap-3 p-4"
+            : "flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-3"
+        }
+      >
         <div className="max-w-2xl">
-          <h2 className="text-lg font-bold text-slate-950">{title}</h2>
-          <p className="mt-1 text-xs text-slate-600">
+          <h2
+            className={
+              grid
+                ? "text-lg font-bold text-slate-950"
+                : "text-2xl font-bold tracking-tight text-slate-950"
+            }
+          >
+            {title}
+          </h2>
+          <p className="mt-1 text-xs text-slate-500">
             Select a column heading to collapse or expand it.
             {collapsed.size > 0 && (
               <button
@@ -160,7 +181,7 @@ function ArchiveTables({
               </button>
             )}
           </p>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-xs text-slate-600">
             {grid ? (
               <>
                 The first block shows {teamLabel(focus)}’s record against each
@@ -169,9 +190,8 @@ function ArchiveTables({
               </>
             ) : (
               <>
-                Select a year to see its games. Numbers in parentheses show
-                series wins. Teams without a recorded finish or knockout exit
-                appear under Other teams.
+                Select any year to open its tournament page. Numbers in
+                parentheses show series wins.
               </>
             )}
           </p>
@@ -195,9 +215,19 @@ function ArchiveTables({
         role="region"
         aria-label={title}
         tabIndex={0}
-        className="max-h-[70vh] overflow-auto focus-visible:outline-sky-600"
+        className={
+          grid
+            ? "max-h-[75vh] overflow-auto focus-visible:outline-sky-600"
+            : "max-h-[75vh] overflow-auto rounded-lg border border-slate-200 focus-visible:outline-sky-600"
+        }
       >
-        <table className="w-full border-separate border-spacing-0 whitespace-nowrap text-center text-xs tabular-nums text-slate-800">
+        <table
+          className={
+            grid
+              ? "w-full border-separate border-spacing-0 whitespace-nowrap text-center text-xs tabular-nums text-slate-800"
+              : "w-full border-collapse whitespace-nowrap text-center text-xs tabular-nums text-slate-900 sm:text-sm"
+          }
+        >
           <caption className="sr-only">{title}</caption>
           {grid ? (
             <>
@@ -313,7 +343,7 @@ function ArchiveTables({
               const finishes = historyFinishes(m.competition);
               return (
                 <>
-                  <thead className="sticky top-0 z-20 bg-slate-900 text-white">
+                  <thead className="sticky top-0 z-20 bg-slate-50 text-[11px] uppercase tracking-wide text-slate-600">
                     <tr>
                       {["Year", "Tournament", "Teams", ...finishes].map(
                         (label) => (
@@ -322,8 +352,8 @@ function ArchiveTables({
                             scope="col"
                             className={
                               label === "Year"
-                                ? "sticky left-0 bg-slate-900 px-3 py-3"
-                                : "border-l border-white/20 p-0"
+                                ? "sticky left-0 z-10 border-b border-r border-slate-200 bg-slate-50 px-3 py-2 font-semibold"
+                                : "border-b border-l border-slate-200 bg-slate-50 p-0 font-semibold"
                             }
                           >
                             {label === "Year"
@@ -334,18 +364,18 @@ function ArchiveTables({
                       )}
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-slate-100">
                     {m.history.map((row) => (
                       <tr
                         key={row.year}
-                        className="even:bg-slate-50 hover:bg-sky-50"
+                        className="transition-colors even:bg-slate-50/50 hover:bg-sky-50/40"
                       >
                         <th
                           scope="row"
-                          className="sticky left-0 border-b border-slate-200 bg-white"
+                          className="sticky left-0 border-r border-slate-200 bg-white px-3 py-1.5"
                         >
                           <button
-                            className="min-h-11 px-3 font-bold text-sky-800 underline underline-offset-2"
+                            className="font-bold text-sky-800 hover:underline"
                             onClick={() =>
                               m.change("edition", String(row.year))
                             }
@@ -356,14 +386,14 @@ function ArchiveTables({
                         {collapsed.has("Tournament") ? (
                           foldedCell("Tournament")
                         ) : (
-                          <td className="border-b border-slate-200 px-3 text-left">
+                          <td className="border-l border-slate-100 px-3 py-1.5 text-left text-slate-700">
                             {row.title}
                           </td>
                         )}
                         {collapsed.has("Teams") ? (
                           foldedCell("Teams")
                         ) : (
-                          <td className="border-b border-slate-200">
+                          <td className="border-l border-slate-100 px-2 py-1.5 text-slate-600">
                             {row.count}
                           </td>
                         )}
@@ -374,11 +404,11 @@ function ArchiveTables({
                             <td
                               key={finishes[i]}
                               className={
-                                "border-b border-l border-slate-200 px-2 py-2 " +
+                                "border-l border-slate-100 px-2 py-1.5 " +
                                 (i === 0
-                                  ? "bg-amber-50 font-bold"
+                                  ? "bg-amber-50/70 font-semibold text-amber-950"
                                   : finishes[i] === "Relegated"
-                                    ? "bg-rose-50"
+                                    ? "bg-rose-50/60"
                                     : "")
                               }
                             >
@@ -389,7 +419,7 @@ function ArchiveTables({
                                         key={t.team}
                                         className={
                                           t.team === focus
-                                            ? "rounded bg-rose-100 px-1 font-bold text-rose-900"
+                                            ? "rounded-full bg-rose-100 px-1.5 py-0.5 font-bold text-rose-900"
                                             : "px-1"
                                         }
                                       >
@@ -397,7 +427,9 @@ function ArchiveTables({
                                         {t.label.slice(t.team.length)}
                                       </span>
                                     ))
-                                  : "–"}
+                                  : (
+                                      <span className="text-slate-300">–</span>
+                                    )}
                               </div>
                             </td>
                           ),
@@ -420,6 +452,9 @@ function ArchiveTables({
     </section>
   );
 }
+const wikiTable =
+  "w-full border-collapse text-center text-xs tabular-nums sm:text-sm [&_td]:border-b [&_td]:border-slate-100 [&_td]:px-2 [&_td]:py-1.5 [&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50/90 [&_th]:px-2 [&_th]:py-2 [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-slate-500";
+
 function Records({
   records,
   select,
@@ -436,19 +471,15 @@ function Records({
       role="region"
       aria-label="Scrollable team records"
     >
-      <table className="w-full whitespace-nowrap text-right text-sm tabular-nums">
+      <table className={wikiTable}>
         <caption className="sr-only">
           Team records for the selected games
         </caption>
-        <thead className="bg-slate-100 text-xs text-slate-600">
+        <thead>
           <tr>
-            {["Team", "GP", "W-L-T", goalsLabel, "Pts", "Win %"].map(
+            {["#", "Team", "GP", "W-L-T", goalsLabel, "Pts", "Win %"].map(
               (label) => (
-                <th
-                  key={label}
-                  scope="col"
-                  className="bg-slate-100 px-2 py-3 first:sticky first:left-0 first:pl-4 first:text-left last:pr-4"
-                >
+                <th key={label} scope="col">
                   {label}
                 </th>
               ),
@@ -459,32 +490,27 @@ function Records({
           {records.map((r, i) => (
             <tr
               key={r.team}
-              className={
-                r.team === team ? "bg-cyan-50" : "odd:bg-white even:bg-slate-50"
-              }
+              className={r.team === team ? "bg-sky-50" : "even:bg-slate-50"}
             >
-              <th
-                scope="row"
-                className="sticky left-0 bg-inherit pl-4 pr-2 text-left"
-              >
+              <td className="bg-slate-100 font-semibold">{i + 1}</td>
+              <td className="whitespace-nowrap text-left">
                 <button
-                  className="min-h-11 text-sky-800 hover:underline"
+                  className="text-sky-900 hover:underline"
                   aria-pressed={team === r.team}
                   onClick={() => select(team === r.team ? "" : r.team)}
                 >
-                  <span className="mr-2 inline-block w-5 font-normal text-slate-500">
-                    {i + 1}
-                  </span>
                   <TeamFlag team={r.team} />
                 </button>
-              </th>
-              <td className="px-2">{r.gp}</td>
-              <td className="px-2">{[r.wins, r.losses, r.ties].join("-")}</td>
-              <td className="px-2">
+              </td>
+              <td>{r.gp}</td>
+              <td className="whitespace-nowrap">
+                {[r.wins, r.losses, r.ties].join("-")}
+              </td>
+              <td className="whitespace-nowrap">
                 <Goals gf={r.gf} ga={r.ga} />
               </td>
-              <td className="px-2 font-semibold">{r.points}</td>
-              <td className="px-2 pr-4">{r.winPct.toFixed(1)}%</td>
+              <td className="bg-slate-50 font-bold">{r.points}</td>
+              <td>{r.winPct.toFixed(1)}%</td>
             </tr>
           ))}
         </tbody>
@@ -493,39 +519,71 @@ function Records({
   );
 }
 
-function Score({ game: g }: { game: InternationalGame }) {
+function ResultsTable({
+  games,
+  select,
+}: {
+  games: InternationalGame[];
+  select: (team: string) => void;
+}) {
   return (
-    <li className="px-4 py-3">
-      <div className="mb-1 flex items-center justify-between text-xs font-medium text-slate-500">
-        <span>
-          {g.year} · {phaseName(g.phase)}
-        </span>
-        {g.ot && (
-          <span className="rounded bg-cyan-50 px-2 py-0.5 font-bold text-cyan-800">
-            {g.ot}
-          </span>
-        )}
-      </div>
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-sm">
-        <span
-          className={g.teamA.result === "W" ? "font-bold" : "text-slate-600"}
-        >
-          <TeamFlag team={g.teamA.team} />
-        </span>
-        <span className="rounded-md bg-slate-100 px-3 py-1 text-base font-bold tabular-nums">
-          {g.teamA.score} – {g.teamB.score}
-        </span>
-        <span
-          className={
-            "text-right " +
-            (g.teamB.result === "W" ? "font-bold" : "text-slate-600")
-          }
-        >
-          <TeamFlag team={g.teamB.team} />
-        </span>
-      </div>
-      {g.note && <p className="mt-1 text-xs text-slate-500">{g.note}</p>}
-    </li>
+    <div className="overflow-x-auto">
+      <table className={wikiTable}>
+        <caption className="sr-only">Game results</caption>
+        <thead>
+          <tr>
+            <th>Year</th>
+            <th>Round</th>
+            <th>Team</th>
+            <th>Score</th>
+            <th>Team</th>
+          </tr>
+        </thead>
+        <tbody>
+          {games.map((g) => (
+            <tr key={g.id} className="even:bg-slate-50">
+              <td className="whitespace-nowrap">{g.year}</td>
+              <td className="whitespace-nowrap text-xs text-slate-600">
+                {phaseName(g.phase)}
+              </td>
+              <td className="whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => select(g.teamA.team)}
+                  className={
+                    (g.teamA.result === "W" ? "font-bold " : "") +
+                    "hover:underline"
+                  }
+                >
+                  <TeamFlag team={g.teamA.team} />
+                </button>
+              </td>
+              <td className="whitespace-nowrap font-bold">
+                {g.teamA.score}–{g.teamB.score}
+                {g.ot ? ` ${g.ot}` : ""}
+                {g.note && (
+                  <small className="block font-normal text-slate-500">
+                    {g.note}
+                  </small>
+                )}
+              </td>
+              <td className="whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => select(g.teamB.team)}
+                  className={
+                    (g.teamB.result === "W" ? "font-bold " : "") +
+                    "hover:underline"
+                  }
+                >
+                  <TeamFlag team={g.teamB.team} />
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -535,97 +593,140 @@ function MedalTable({
 }: Pick<ReturnType<typeof useInternationalHockey>, "medals" | "competition">) {
   const [expanded, setExpanded] = useState("");
   const juniors = competition === "world-juniors";
+  const maxTotal = Math.max(
+    1,
+    ...medals.map((r) => r.gold.length + r.silver.length + r.bronze.length),
+  );
   return (
-    <section className={card}>
-      <div className="p-4 sm:p-6">
-        <h2 className="text-xl font-bold">
+    <article className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-900 shadow-sm sm:p-6">
+      <header className="border-b border-slate-200 pb-3">
+        <h2 className="text-2xl font-bold tracking-tight text-slate-950">
           {competitionNames[competition]} · All-time medals
         </h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Ranked by gold, then silver, then bronze. Select a team to see its
-          medal years.
+        <p className="mt-1 text-xs text-slate-600">
+          Ranked by gold, then silver, then bronze. Select any country to view
+          its medal years.
         </p>
-      </div>
+      </header>
       {!medals.length ? (
-        <p className="p-4">No medal results yet.</p>
+        <p className="py-2 text-slate-600">No medal results yet.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-center text-xs tabular-nums sm:text-sm">
+        <div className="max-w-3xl overflow-x-auto rounded-lg border border-slate-200">
+          <table className={wikiTable}>
             <caption className="sr-only">All-time medals by team</caption>
-            <thead className="bg-slate-100 text-slate-700">
+            <thead>
               <tr>
-                <th className="pl-3 text-left sm:pl-6" scope="col">
+                <th scope="col">#</th>
+                <th className="text-left" scope="col">
                   Team
                 </th>
-                <th
-                  className="bg-amber-100 px-1 py-3 text-amber-950"
-                  scope="col"
-                >
+                <th className="!bg-amber-50 !text-amber-900" scope="col">
                   Gold
                 </th>
-                <th className="bg-slate-200 px-1 text-slate-900" scope="col">
+                <th className="!bg-slate-100 !text-slate-700" scope="col">
                   Silver
                 </th>
-                <th className="bg-orange-100 px-1 text-orange-950" scope="col">
+                <th className="!bg-orange-50 !text-orange-900" scope="col">
                   Bronze
                 </th>
-                <th className="px-2" scope="col">
-                  Total
+                <th scope="col">Total</th>
+                <th className="hidden w-36 text-left sm:table-cell" scope="col">
+                  Share
                 </th>
               </tr>
             </thead>
-            <tbody>
-              {medals.map((r) => (
-                <Fragment key={r.team}>
-                  <tr className="border-t border-slate-100">
-                    <th scope="row" className="pl-3 text-left sm:pl-6">
-                      <button
-                        aria-expanded={expanded === r.team}
-                        className="min-h-11 text-left font-semibold text-sky-800 hover:underline"
-                        onClick={() =>
-                          setExpanded(expanded === r.team ? "" : r.team)
-                        }
-                      >
-                        <span aria-hidden="true">
-                          {expanded === r.team ? "−" : "+"}{" "}
-                        </span>
-                        <TeamFlag team={r.team} />
-                      </button>
-                    </th>
-                    <td className="bg-amber-50">{r.gold.length}</td>
-                    <td className="bg-slate-50">{r.silver.length}</td>
-                    <td className="bg-orange-50">{r.bronze.length}</td>
-                    <td className="font-bold">
-                      {r.gold.length + r.silver.length + r.bronze.length}
-                    </td>
-                  </tr>
-                  {expanded === r.team && (
-                    <tr>
-                      <td
-                        colSpan={5}
-                        className="bg-slate-50 px-4 py-3 text-left leading-6"
-                      >
-                        {(["gold", "silver", "bronze"] as const).map(
-                          (color) =>
-                            r[color].length > 0 && (
-                              <p key={color}>
-                                <strong className="mr-2 capitalize">
-                                  {color}
-                                </strong>
-                                {r[color].join(", ")}
-                              </p>
-                            ),
-                        )}
+            <tbody className="divide-y divide-slate-100">
+              {medals.map((r, i) => {
+                const total =
+                  r.gold.length + r.silver.length + r.bronze.length;
+                return (
+                  <Fragment key={r.team}>
+                    <tr className="transition-colors even:bg-slate-50/50 hover:bg-sky-50/40">
+                      <td className="font-semibold text-slate-500">{i + 1}</td>
+                      <td className="whitespace-nowrap text-left">
+                        <button
+                          aria-expanded={expanded === r.team}
+                          className="text-left font-semibold text-slate-900 transition-colors hover:text-sky-800 hover:underline"
+                          onClick={() =>
+                            setExpanded(expanded === r.team ? "" : r.team)
+                          }
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="mr-1.5 inline-block w-3 text-slate-400"
+                          >
+                            {expanded === r.team ? "−" : "+"}
+                          </span>
+                          <TeamFlag team={r.team} />
+                        </button>
+                      </td>
+                      <td className="bg-amber-50/50 font-semibold text-amber-950">
+                        {r.gold.length}
+                      </td>
+                      <td className="bg-slate-50/70 text-slate-800">
+                        {r.silver.length}
+                      </td>
+                      <td className="bg-orange-50/50 text-orange-950">
+                        {r.bronze.length}
+                      </td>
+                      <td className="font-bold text-slate-950">{total}</td>
+                      <td className="hidden sm:table-cell">
+                        <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+                          {r.gold.length > 0 && (
+                            <span
+                              className="bg-amber-400"
+                              style={{
+                                width: `${(r.gold.length / maxTotal) * 100}%`,
+                              }}
+                            />
+                          )}
+                          {r.silver.length > 0 && (
+                            <span
+                              className="bg-slate-400"
+                              style={{
+                                width: `${(r.silver.length / maxTotal) * 100}%`,
+                              }}
+                            />
+                          )}
+                          {r.bronze.length > 0 && (
+                            <span
+                              className="bg-orange-400"
+                              style={{
+                                width: `${(r.bronze.length / maxTotal) * 100}%`,
+                              }}
+                            />
+                          )}
+                        </div>
                       </td>
                     </tr>
-                  )}
-                </Fragment>
-              ))}
+                    {expanded === r.team && (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="bg-slate-50/80 px-4 py-2.5 text-left text-xs leading-6"
+                        >
+                          {(["gold", "silver", "bronze"] as const).map(
+                            (color) =>
+                              r[color].length > 0 && (
+                                <p key={color}>
+                                  <strong className="mr-2 capitalize">
+                                    {color}:
+                                  </strong>
+                                  {r[color].join(", ")}
+                                </p>
+                              ),
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
-      <div className="space-y-1 border-t p-4 text-xs leading-5 text-slate-600">
+      <footer className="space-y-1 border-t border-slate-200 pt-3 text-xs leading-5 text-slate-500">
         <p>
           {juniors ? (
             <>
@@ -651,71 +752,103 @@ function MedalTable({
         <p>
           Russia includes Soviet results. Czechia includes Czechoslovak results.
         </p>
-      </div>
-    </section>
+      </footer>
+    </article>
   );
 }
+
+const INTERNATIONAL_CATEGORIES = [
+  { key: "best-on-best", label: "Best-on-Best", icon: Globe2 },
+  { key: "world-championship", label: "World Championships", icon: Trophy },
+  { key: "world-juniors", label: "World Juniors", icon: Medal },
+  { key: "u18", label: "U18", icon: Shield },
+] as const;
 
 export function InternationalHockey() {
   const m = useInternationalHockey();
   const { change, competition } = m;
+  const activeCategory = [
+    "world-championship",
+    "world-juniors",
+    "u18",
+  ].includes(competition)
+    ? competition
+    : "best-on-best";
+
   return (
-    <main className="mx-auto max-w-7xl space-y-4 px-3 py-5 text-slate-950 sm:px-6">
-      <header className="relative isolate overflow-hidden rounded-2xl bg-slate-950 p-5 text-white sm:p-8">
-        <Globe2
-          aria-hidden="true"
-          strokeWidth={0.65}
-          className="absolute -right-8 -top-16 -z-10 size-80 rotate-12 text-cyan-300/15"
-        />
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">
-          Game archive
-        </p>
-        <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
-          International hockey
+    <div className="font-varela">
+      <PageContextNavigation
+        ariaLabel="International hockey navigation"
+        mobileRows={2}
+        className="border-b border-slate-200/90 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur"
+      >
+        <div className="mx-auto flex max-w-6xl items-center justify-center px-2 py-1 sm:px-3">
+          <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 rounded-lg bg-slate-100/90 p-0.5 lg:max-w-2xl">
+            {INTERNATIONAL_CATEGORIES.map(({ key, label, icon: Icon }) => {
+              const active = activeCategory === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => change("competition", key)}
+                  className={cn(
+                    "flex min-h-8 items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
+                    active
+                      ? "bg-slate-900 text-white shadow-xs"
+                      : "text-slate-600 hover:bg-white/70 hover:text-slate-950",
+                  )}
+                >
+                  <Icon
+                    className={cn(
+                      "hidden h-3.5 w-3.5 shrink-0 sm:block",
+                      active ? "text-white" : "text-slate-500",
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div
+          role="group"
+          aria-label="International views"
+          className="border-t border-slate-100 bg-slate-50/60"
+        >
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 sm:px-3">
+            <div className="no-scrollbar flex min-w-0 flex-1 items-center justify-start gap-0.5 overflow-x-auto sm:gap-1.5 lg:justify-center">
+              {m.views.map(([key, label]) => {
+                const active = m.view === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => change("view", key)}
+                    className={cn(
+                      "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 sm:px-3.5 motion-reduce:transition-none",
+                      active
+                        ? "border-slate-900 font-semibold text-slate-950"
+                        : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </PageContextNavigation>
+      <main
+        aria-labelledby="international-page-heading"
+        className="mx-auto max-w-7xl space-y-4 px-3 py-5 text-slate-950 sm:px-6"
+      >
+        <h1 id="international-page-heading" className="sr-only">
+          International hockey · {competitionNames[competition]}
         </h1>
-        <label className="mt-5 block text-sm font-semibold">
-          Competition
-          <select
-            className="mt-1 block min-h-11 w-full rounded-lg bg-white px-3 text-base text-slate-950 sm:max-w-sm"
-            value={competition}
-            onChange={(e) => change("competition", e.target.value)}
-          >
-            {tournamentGroups.map(({ label, events, combined }) => (
-              <optgroup key={label} label={label}>
-                {combined && (
-                  <option value="best-on-best">All Best-on-Best events</option>
-                )}
-                {events.map((key) => (
-                  <option key={key} value={key}>
-                    {competitionNames[key]}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        {["world-championship", "olympics", "u18"].includes(competition) && (
-          <p className="mt-2 text-sm text-slate-200">
-            {competition === "u18"
-              ? "Top division since 1999"
-              : competition === "olympics"
-                ? "NHL participation only · " + nhlOlympicYears.join(", ")
-                : "Top division since 1972"}
-          </p>
-        )}
-      </header>
-      <div className="flex flex-wrap gap-x-2 border-b border-slate-200">
-        {m.views.map(([key, label]) => (
-          <button
-            key={label}
-            className="min-h-11 border-b-2 border-transparent px-3 text-sm font-semibold text-slate-600 aria-pressed:border-sky-700 aria-pressed:text-sky-800"
-            aria-pressed={m.view === key}
-            onClick={() => change("view", key)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
       {m.signedOut ? (
         <p role="alert">Sign in again to access the archive.</p>
       ) : m.loading ? (
@@ -814,14 +947,22 @@ export function InternationalHockey() {
             </button>
           </section>
           {!m.total ? (
-            <p className={card + " p-6"} role="status">
+            <p className="border border-slate-300 bg-white p-6" role="status">
               No games match these filters. Try another year or opponent.
             </p>
+          ) : m.editionLayout ? (
+            <EditionView
+              title={edition(competition, Number(m.year))}
+              layout={m.editionLayout}
+              selectTeam={(t) => change("team", t)}
+            />
           ) : (
-            <div className="grid items-start gap-4 xl:grid-cols-[1.65fr_1fr]">
-              <section className={card}>
-                <div className="flex flex-wrap items-center justify-between gap-2 p-4">
-                  <h2 className="text-lg font-bold">Team records</h2>
+            <article className="grid items-start gap-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-900 shadow-sm sm:p-6 xl:grid-cols-[1.2fr_1.4fr]">
+              <section className="min-w-0">
+                <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-2">
+                  <h2 className="text-lg font-bold tracking-tight text-slate-900">
+                    Team records
+                  </h2>
                   <label className="flex items-center gap-2 text-xs text-slate-600">
                     Sort by
                     <select
@@ -837,34 +978,40 @@ export function InternationalHockey() {
                     </select>
                   </label>
                 </div>
-                <Records
-                  records={m.records}
-                  select={(t) => change("team", t)}
-                  team={m.team}
-                />
-                <p className="border-t p-4 text-xs leading-5 text-slate-600">
-                  Select a team to filter games. Records include every selected
-                  round. Regulation wins earn 3 points, overtime and shootout
-                  wins earn 2, and overtime and shootout losses earn 1. Ties
-                  earn 2 per team.
+                <div className="overflow-hidden rounded-lg border border-slate-200">
+                  <Records
+                    records={m.records}
+                    select={(t) => change("team", t)}
+                    team={m.team}
+                  />
+                </div>
+                <p className="mt-2 text-xs text-slate-500">
+                  Select a team to filter games. 3 pts regulation win, 2 pts
+                  OT/SO win, 1 pt OT/SO loss, 2 pts tie.
                 </p>
               </section>
-              <section className={card}>
-                <div className="flex items-center justify-between border-b p-4">
-                  <h2 className="text-lg font-bold">Results</h2>
-                  <span role="status" className="text-sm text-slate-600">
+              <section className="min-w-0">
+                <div className="mb-3 flex items-baseline justify-between gap-2 border-b border-slate-200 pb-2">
+                  <h2 className="text-lg font-bold tracking-tight text-slate-900">
+                    Game log
+                  </h2>
+                  <span
+                    role="status"
+                    className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600"
+                  >
                     {m.total.toLocaleString("en-US")}{" "}
                     {m.total === 1 ? "game" : "games"}
                   </span>
                 </div>
-                <ol className="divide-y divide-slate-100">
-                  {m.results.map((g) => (
-                    <Score game={g} key={g.id} />
-                  ))}
-                </ol>
+                <div className="overflow-hidden rounded-lg border border-slate-200">
+                  <ResultsTable
+                    games={m.results}
+                    select={(t) => change("team", t)}
+                  />
+                </div>
                 {m.results.length < m.total && (
                   <button
-                    className="min-h-12 w-full border-t text-sm font-bold text-sky-800 hover:bg-sky-50"
+                    className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-sky-800 transition-colors hover:bg-sky-50"
                     onClick={() =>
                       change("limit", String(m.results.length + 30))
                     }
@@ -873,10 +1020,11 @@ export function InternationalHockey() {
                   </button>
                 )}
               </section>
-            </div>
+            </article>
           )}
         </>
       )}
-    </main>
+      </main>
+    </div>
   );
 }
