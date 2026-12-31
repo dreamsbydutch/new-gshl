@@ -60,12 +60,12 @@ export function teamAwardCandidates(teams: readonly AwardEvidence[]) {
   // Scale by league opportunities so equivalent rates stay tied.
   const bench = (t: AwardEvidence) =>
     -(t.bad * alternatives + 10 * bad) / (t.alternatives + 10);
-  // Equal gains must stay tied even when a rank step is a repeating decimal.
-  // Counting teams below minus teams above preserves half-rank ties.
+  // Rank balances are centered at 50 in percentile space. Twice the gain
+  // over a halfway-regressed opening projection keeps tied gains exact.
   const performances = teams.map((t) => t.performance);
   const projections = teams.map((t) => t.openingRoster);
   const expectation = (t: AwardEvidence) =>
-    rankBalance(performances, t.performance) -
+    2 * rankBalance(performances, t.performance) -
     rankBalance(projections, t.openingRoster);
   return teams.map((t) => {
     if (
@@ -101,7 +101,7 @@ export function teamAwardCandidates(teams: readonly AwardEvidence[]) {
       hart: 0.85 * production + standingsWeights.hart * standing,
       norris: scoreCategory(t, "defense"),
       vezina:
-        0.65 * average(t.goalieWeeks) + 0.35 * scoreCategory(t, "goalieSeason"),
+        0.85 * average(t.goalieWeeks) + 0.15 * scoreCategory(t, "goalieSeason"),
       calder: draft,
       jackAdams:
         0.55 * coverage + 0.2 * decisions + 0.15 * above + 0.1 * production,

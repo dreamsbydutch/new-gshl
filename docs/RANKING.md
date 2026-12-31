@@ -96,18 +96,26 @@ rating combines 25% of the published preview with 75% of realized quality.
 The six rated awards compare regular-season teams within the same season.
 Hart weights production at 85% and standings at 15%. Norris averages the
 defense corps' percentile in each active skater category. Vezina weights
-weekly goalie category shares at 65% and season category percentiles at
-35%. Forfeits earn zero weekly credit. Weekly shares retain full precision.
+weekly goalie category shares at 85% and season category percentiles at
+15%. Forfeits earn zero weekly credit. Weekly shares retain full precision.
 
-Jack Adams weights lineup coverage at 55%, bench decisions at 20%, gains
-over the opening roster rank at 15% and production at 10%. Equal gains
+Jack Adams weights lineup coverage at 55%, bench decisions at 20%,
+improvement at 15% and production at 10%. Expected production is halfway
+between the opening roster percentile and 50. Rank teams by the difference
+between actual production percentile and that expectation. An available
+goalie slot is not a bench swap. Equal gains
 share credit, including moves between tied ranks. The bench error rate
 includes ten opportunities at the league rate to temper small samples.
 If a correction leaves a team without starts, the race is withdrawn until
 the full cohort can be rated again.
 
-GM of the Year weights impact from players outside the opening roster at
-56%, draft merit at 17%, team production at 17% and standings at 10%.
+GM of the Year weights adjusted acquisition impact at 56%, draft merit
+at 17%, team production at 17% and standings at 10%. For each of F, D
+and G, divide total signed regular-season impact from players outside
+their team's opening roster by their counted starts across the league.
+Subtract half that rate times each acquisition's starts from its signed
+impact, then sum by team and rank within the season. A position without
+starts contributes nothing. Only the acquiring team's split counts.
 A team with no draft picks gets 50 for that component. Award ratings and
 ranks describe the race and leave awarded trophies intact. Brophy follows
 last place in the regular season.
