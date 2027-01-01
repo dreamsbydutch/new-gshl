@@ -12,7 +12,7 @@ Built on version 3.5's evidence, with new rules for putting a player together:
 
 fit      work out every fixed level, curve and scale below. Rerun only to publish new ones
 margins  forecasts of whole games and of goalies, next to version 3.5
-current  write ratings as of the day after the last game
+Today's ratings come only from hockey_nightly.py, which calls today() on the latest games.
 """
 import argparse
 from datetime import date
@@ -258,17 +258,11 @@ def today(e, root):
     return out.rename_axis("id").sort_values("rating", ascending=False)
 
 
-def current(root, out):
-    t = today(v34.gather(root), root)
-    t.to_csv(out/"talent-today.csv")
-    print("ratings through", t.last_day.max(), int(t["rank"].notna().sum()), "active players")
-
-
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("root", type=Path)
-    parser.add_argument("step", choices=["fit", "margins", "current"])
+    parser.add_argument("step", choices=["fit", "margins"])
     args = parser.parse_args()
     folder = args.root/"hockey-evidence/v36"
     folder.mkdir(exist_ok=True)
-    dict(fit=publish, margins=margins, current=current)[args.step](args.root, folder)
+    dict(fit=publish, margins=margins)[args.step](args.root, folder)

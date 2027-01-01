@@ -1,6 +1,6 @@
 # Hockey talent, version 3.6
 
-Version 3.6 gives every skater five ratings: **offense, defense, power play, penalty kill and overall**. It uses [version 3.5](hockey-v35.md)'s evidence with new rules for putting a player together. On every scale 50 is an average regular and 100 the usual best. Ratings here run through December 30, 2026.
+Version 3.6 gives every skater five ratings: **offense, defense, power play, penalty kill and overall**. It uses [version 3.5](hockey-v35.md)'s evidence with new rules for putting a player together. On every scale 50 is an average regular and 100 the usual best. Ratings here come from the nightly job and run through December 31, 2026.
 
 The rules came from a review of Team Canada on January 1, 2027.
 
@@ -58,19 +58,19 @@ The position curves and the scale were fitted again with version 3.5's method. D
 | Player | Overall before | Overall now | Offense | Defense | Power play | Penalty kill |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Connor McDavid, F | 114 | 111 | 98 | 60 | 103 | 56 |
-| Quinn Hughes, D | 102 | 107 | 108 | 83 | 99 | — |
-| Cale Makar, D | 97 | 94 | 108 | 73 | 106 | 67 |
-| Nathan MacKinnon, F | 95 | 92 | 89 | 54 | 93 | — |
-| Lane Hutson, D | 80 | 89 | 96 | 78 | 75 | — |
-| Adam Fox, D | 85 | 88 | 94 | 84 | 94 | 70 |
-| Macklin Celebrini, F | 78 | 78 | 71 | 58 | 68 | — |
-| Zach Benson, F | 73 | 74 | 68 | 66 | 51 | 46 |
-| Sidney Crosby, F | 73 | 74 | 76 | 32 | 80 | — |
-| Mark Scheifele, F | 69 | 71 | 70 | 28 | 68 | — |
+| Quinn Hughes, D | 102 | 107 | 108 | 82 | 99 | — |
+| Cale Makar, D | 98 | 94 | 108 | 73 | 106 | 68 |
+| Nathan MacKinnon, F | 94 | 92 | 89 | 54 | 93 | — |
+| Lane Hutson, D | 80 | 89 | 96 | 78 | 76 | — |
+| Adam Fox, D | 84 | 87 | 93 | 84 | 94 | 70 |
+| Macklin Celebrini, F | 79 | 78 | 71 | 58 | 68 | — |
+| Zach Benson, F | 73 | 74 | 68 | 66 | 50 | 46 |
+| Sidney Crosby, F | 72 | 72 | 72 | 37 | 79 | — |
+| Mark Scheifele, F | 70 | 71 | 70 | 28 | 68 | — |
 | Ryan O'Reilly, F | 72 | 69 | 60 | 65 | 62 | 56 |
-| Jared Spurgeon, D | 63 | 65 | 54 | 90 | — | 90 |
-| Josh Morrissey, D | 57 | 60 | 66 | 60 | 67 | — |
-| Colton Parayko, D | 54 | 56 | 40 | 77 | — | 70 |
+| Jared Spurgeon, D | 62 | 64 | 55 | 89 | — | 89 |
+| Josh Morrissey, D | 57 | 60 | 69 | 56 | 68 | — |
+| Colton Parayko, D | 54 | 55 | 41 | 76 | — | 70 |
 | Michael DiPietro, G | 60 | 45 | | | | |
 
 ## Limits
@@ -84,4 +84,5 @@ Update version 3.4's `evidence` and `blocks` as in [version 3.4](hockey-v34.md#r
 
 - `fit` works out every fixed level, curve and scale. Copy its result into `FIT` after changing a rule.
 - `margins` repeats the forecast check.
-- `current` writes today's ratings to hockey-evidence/v36.
+
+Today's ratings come only from the [nightly job](../operations/hockey-nightly.md). To see a changed formula before publishing it, install the job into a separate folder and run it with its own output folder.

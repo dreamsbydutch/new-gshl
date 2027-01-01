@@ -26,7 +26,7 @@ The job itself is in the `GSHL-hockey-nightly` folder of the Windows user profil
 5. Rebuild the season from its first game and both ratings from scratch. Nothing is carried over from the night before, so a bad night cannot linger.
 6. Check the result, then replace the files.
 
-A run takes about ten minutes. The first one, on December 31, 2026, used 639 of 641 games. The product pages used 632, because seven games needed official shift reports that had not been downloaded. Most ratings differ by less than a point for that reason, and the largest by about 4.
+A run takes about ten minutes. The first one, on December 31, 2026, used 639 of 641 games. The pages for versions up to 3.5 used 632, because seven games needed official shift reports that had not been downloaded. Most ratings differ by less than a point for that reason, and the largest by about 4.
 
 ## When a run holds
 
