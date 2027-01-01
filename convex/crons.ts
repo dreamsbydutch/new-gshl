@@ -32,18 +32,10 @@ if (
 )
   crons.interval(
     "deliver due notifications",
-    { minutes: 1 },
+    { minutes: 5 },
     internal.notificationScanner.scan,
     {},
   );
-const tickSchedules = makeFunctionReference<"mutation">(
-  "jobRunner:tickSchedules",
-) as unknown as FunctionReference<
-  "mutation",
-  "internal",
-  Record<string, never>,
-  unknown
->;
 const reconcileUfaOffers = makeFunctionReference<"mutation">(
   "ufa:reconcileDueGroups",
 ) as unknown as FunctionReference<
@@ -60,33 +52,25 @@ const scanDueWeeklyEditionMilestones = makeFunctionReference<"mutation">(
   Record<string, never>,
   unknown
 >;
-if (
-  process.env.GSHL_AUTOMATION_ENABLED === "true" &&
-  scheduledFunctionsEnabled()
-)
-  crons.interval(
-    "dispatch due job schedules",
-    { minutes: 15 },
-    tickSchedules,
-    {},
-  );
+// Each offer group sets its own deadline timer. This only recovers missed ones.
 if (
   process.env.GSHL_AUTOMATION_ENABLED === "true" &&
   scheduledFunctionsEnabled()
 )
   crons.interval(
     "resolve due UFA offer groups",
-    { minutes: 15 },
+    { hours: 1 },
     reconcileUfaOffers,
     {},
   );
+// Finalizing a week queues its edition. This covers milestones and failed writing.
 if (
   process.env.GSHL_AUTOMATION_ENABLED === "true" &&
   scheduledFunctionsEnabled()
 )
   crons.interval(
     "publish due GSHL Weekly editions",
-    { minutes: 15 },
+    { hours: 1 },
     scanDueWeeklyEditionMilestones,
     {},
   );

@@ -569,6 +569,15 @@ void test("completed drafts and stale clocks do not reread the board", async (t)
   assert.equal(f.scheduled.length, 1);
 });
 
+void test("every scan recovers a draft whose timer was missed", async (t) => {
+  const f = draftSeason();
+  const now = Date.UTC(2026, 9, 1, 0, 7);
+  t.mock.method(Date, "now", () => now);
+  f.get(seasonId)!.draftStartAt = now - 3600000;
+  await invokeMutation(scan, f.ctx, {});
+  assert.equal(f.scheduled.length, 1);
+});
+
 void test("board rights retain long extensions and class cutoffs without salary payloads", async () => {
   const f = draftSeason();
   const start = Date.parse(day(0));

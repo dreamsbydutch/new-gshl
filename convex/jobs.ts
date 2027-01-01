@@ -3,12 +3,7 @@ import { mutation, query } from "./_generated/server";
 import { requireServerSecret } from "./lib/auth";
 import { startJob, cancelJob, retryJob } from "./lib/jobLifecycle";
 import { v } from "convex/values";
-import {
-  canonicalJobName,
-  JOB_NAMES,
-  JOB_STATUSES,
-  jobStatusValidator,
-} from "./jobCatalog";
+import { JOB_NAMES, JOB_STATUSES, jobStatusValidator } from "./jobCatalog";
 
 function publicRun(row: Record<string, unknown> & { _id: string }) {
   return { ...row, id: row._id };
@@ -118,80 +113,5 @@ export const retry = mutation({
   handler: async (ctx, args) => {
     requireServerSecret(args.serverSecret);
     return publicRun(await retryJob(ctx, args.runId, args.requestedBy));
-  },
-});
-
-const scheduleFields = {
-  serverSecret: v.string(),
-  name: v.string(),
-  jobName: v.string(),
-  args: v.optional(v.record(v.string(), v.any())),
-  apply: v.optional(v.boolean()),
-  enabled: v.optional(v.boolean()),
-  intervalMinutes: v.number(),
-  nextRunAt: v.optional(v.number()),
-};
-
-export const createSchedule = mutation({
-  args: scheduleFields,
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    canonicalJobName(args.jobName);
-    if (args.intervalMinutes < 1)
-      throw new Error("intervalMinutes must be at least 1");
-    const now = Date.now();
-    return await ctx.db.insert("jobSchedules", {
-      name: args.name,
-      jobName: args.jobName,
-      args: args.args ?? {},
-      apply: args.apply === true,
-      enabled: args.enabled === true,
-      intervalMinutes: args.intervalMinutes,
-      nextRunAt: args.nextRunAt ?? now + args.intervalMinutes * 60_000,
-      createdAt: now,
-      updatedAt: now,
-    });
-  },
-});
-
-export const updateSchedule = mutation({
-  args: { ...scheduleFields, scheduleId: v.id("jobSchedules") },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    canonicalJobName(args.jobName);
-    await ctx.db.patch(args.scheduleId, {
-      name: args.name,
-      jobName: args.jobName,
-      args: args.args ?? {},
-      apply: args.apply === true,
-      enabled: args.enabled === true,
-      intervalMinutes: args.intervalMinutes,
-      nextRunAt: args.nextRunAt ?? Date.now() + args.intervalMinutes * 60_000,
-      updatedAt: Date.now(),
-    });
-    return args.scheduleId;
-  },
-});
-
-export const setScheduleEnabled = mutation({
-  args: {
-    serverSecret: v.string(),
-    scheduleId: v.id("jobSchedules"),
-    enabled: v.boolean(),
-  },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    await ctx.db.patch(args.scheduleId, {
-      enabled: args.enabled,
-      updatedAt: Date.now(),
-    });
-  },
-});
-
-export const listSchedules = query({
-  args: { serverSecret: v.string() },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    return await ctx.db.query("jobSchedules").collect();
   },
 });

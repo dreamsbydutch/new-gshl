@@ -6,7 +6,6 @@ import {
   prepare,
   finish,
   advancePipeline,
-  tickSchedules,
   createExternalTask,
 } from "./jobRunner";
 import { ACTIVE_REFRESH_STAGES, buildLockKey } from "./jobCatalog";
@@ -139,26 +138,6 @@ void test("authorization remains at browser and operator entry paths", async () 
   }
   assert.equal(f.rows("jobRuns").length, 0);
   assert.equal(f.scheduled.length, 0);
-});
-
-void test("scheduled runs use admission and do not duplicate a busy scope", async () => {
-  const f = mutationFixture();
-  f.put("jobSchedules", "schedule", {
-    ...request,
-    enabled: true,
-    nextRunAt: 0,
-    intervalMinutes: 5,
-    apply: false,
-    name: "nightly",
-  });
-  await invokeMutation(tickSchedules, f.ctx, {});
-  const run = f.rows("jobRuns")[0]!;
-  assert.equal(run.mode, "scheduled");
-  assert.equal(f.get("schedule")?.lastRunId, run._id);
-  await f.ctx.db.patch("schedule" as never, { nextRunAt: 0 });
-  await invokeMutation(tickSchedules, f.ctx, {});
-  assert.equal(f.rows("jobRuns").length, 1);
-  assert.equal(f.scheduled.length, 1);
 });
 
 void test("pipeline waits for a busy stage scope then creates one child", async () => {

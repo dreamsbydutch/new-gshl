@@ -8,13 +8,12 @@ export const scan = internalMutation({
   args: {},
   handler: async (ctx) => {
     const now = Date.now();
-    // Pick timers drive live drafts. Check for missed timers every five minutes.
-    const recovery = Math.floor(now / 60000) % 5 === 0;
+    // Pick timers drive live drafts. Recent starts are included to recover missed timers.
     const seasons = await ctx.db
       .query("seasons")
       .withIndex("by_draftStartAt", (q) =>
         q
-          .gte("draftStartAt", recovery ? now - 7 * 86400000 : now)
+          .gte("draftStartAt", now - 7 * 86400000)
           .lte("draftStartAt", now + 15 * 60000),
       )
       .take(20);
