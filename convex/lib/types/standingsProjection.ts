@@ -64,12 +64,6 @@ export type StandingsPlayerTotalSource = {
   W?: NumericStat;
 };
 
-export type StandingsPlayerSplitSource = {
-  seasonId: string;
-  playerId: string;
-  seasonType: string;
-};
-
 export type StandingsPlayerSource = {
   _id: string;
   fullName: string;

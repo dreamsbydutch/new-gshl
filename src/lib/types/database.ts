@@ -11,7 +11,6 @@ import type {
   PositionGroup,
   SeasonType,
   MatchupType,
-  EventType,
   ContractType,
   ContractStatus,
   AwardsList,
@@ -34,16 +33,6 @@ export interface Season {
   nhlSchedule?: { cutoffGames: number; totalGames: number; clubs: number };
   signingEndDate: string;
   draftStartAt?: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface Conference {
-  id: string;
-  name: string;
-  logoUrl: string;
-  abbr: string;
-  leadReporter?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -77,40 +66,6 @@ export interface Matchup extends MatchupRatingFields {
   awayWin?: boolean | null;
   tie?: boolean | null;
   isComplete: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface MatchupMetadata extends MatchupRatingFields {
-  id: string;
-  seasonId: string;
-  weekId: string;
-  homeTeamId: string;
-  awayTeamId: string;
-  gameType: MatchupType;
-  homeRank?: number | null;
-  awayRank?: number | null;
-  createdAt: Date;
-}
-
-export interface MatchupLiveState {
-  id: string;
-  homeScore?: number | null;
-  awayScore?: number | null;
-  homeWin?: boolean | null;
-  awayWin?: boolean | null;
-  tie?: boolean | null;
-  isComplete: boolean;
-  updatedAt: Date;
-}
-
-export interface Event {
-  id: string;
-  seasonId: string;
-  name: string;
-  description: string;
-  date: string;
-  type: EventType;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -401,22 +356,6 @@ export interface PlayerDayStatLine extends CategoryImpactRatingFields {
   createdAt: Date;
   updatedAt: Date;
 }
-export interface PlayerDayHighlight extends PlayerDayStatLine {
-  sourcePlayerDayId: string;
-  sourceKey: string;
-  ratingRank?: number | null;
-  categoryRanks: Array<{ category: string; rank: number; value: number }>;
-  selectionReasons: string[];
-  archiveChecksum: string;
-}
-
-export type SeasonDataArchiveStatus =
-  | "exporting"
-  | "verified"
-  | "deleting"
-  | "archived"
-  | "restored"
-  | "failed";
 export interface PlayerWeekStatLine extends CategoryImpactRatingFields {
   id: string;
   seasonId: string;
@@ -573,44 +512,6 @@ export interface PlayerCareerSplitStatLine extends CategoryImpactRatingFields {
   createdAt: Date;
   updatedAt: Date;
 }
-export interface PlayerCareerTotalStatLine extends CategoryImpactRatingFields {
-  id: string;
-  gshlTeamIds: string[];
-  playerId: string;
-  nhlPos: RosterPosition[];
-  posGroup: PositionGroup;
-  nhlTeam: string | string[];
-  seasonType: SeasonType;
-  days: string;
-  GP: string;
-  MG: string;
-  IR: string;
-  IRplus: string;
-  GS: string;
-  G: string;
-  A: string;
-  P: string;
-  PM: string;
-  PIM: string;
-  PPP: string;
-  SOG: string;
-  HIT: string;
-  BLK: string;
-  W: string;
-  GA: string;
-  GAA: string;
-  SV: string;
-  SA: string;
-  SVP: string;
-  SO: string;
-  TOI: string;
-  Rating: number | null;
-  ADD: string;
-  MS: string;
-  BS: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
 export interface PlayerNHLStatLine {
   GS?: number | string | null;
   id: string;
@@ -643,121 +544,6 @@ export interface PlayerNHLStatLine {
   seasonRating: number | null;
   overallRating: number | null;
   salary: string; // lowercase in the stored schema
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-// Archived stat line types
-export interface ArchivedSkaterDayStatLine {
-  id: string;
-  originalId: string;
-  seasonId: string;
-  gshlTeamId: string;
-  playerId: string;
-  weekId: string;
-  date: string;
-  nhlPos: RosterPosition[];
-  posGroup: PositionGroup;
-  nhlTeam: string;
-  dailyPos: RosterPosition;
-  bestPos: RosterPosition;
-  fullPos: RosterPosition;
-  opp: string;
-  score: string;
-  GP: number;
-  MG: number;
-  IR: number;
-  IRplus: number;
-  GS: number;
-  G: number;
-  A: number;
-  P: number;
-  PM: number;
-  PIM: number;
-  PPP: number;
-  SOG: number;
-  HIT: number;
-  BLK: number;
-  Rating: number;
-  ADD: number;
-  MS: number;
-  BS: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface ArchivedGoalieDayStatLine {
-  id: string;
-  originalId: string;
-  seasonId: string;
-  gshlTeamId: string;
-  playerId: string;
-  weekId: string;
-  date: string;
-  nhlPos: RosterPosition[];
-  posGroup: PositionGroup;
-  nhlTeam: string;
-  dailyPos: RosterPosition;
-  bestPos: RosterPosition;
-  fullPos: RosterPosition;
-  opp: string;
-  score: string;
-  GP: number;
-  MG: number;
-  IR: number;
-  IRplus: number;
-  GS: number;
-  W: number;
-  GA: number;
-  GAA: number;
-  SV: number;
-  SA: number;
-  SVP: number;
-  SO: number;
-  TOI: number;
-  Rating: number;
-  ADD: number;
-  MS: number;
-  BS: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-// Team stat line types
-export interface TeamDayStatLine extends CategoryImpactRatingFields {
-  performanceRating?: number | null;
-  performanceImpact?: number | null;
-  id: string;
-  seasonId: string;
-  gshlTeamId: string;
-  weekId: string;
-  date: string;
-  GP: number;
-  MG: number;
-  IR: number;
-  IRplus: number;
-  GS: number;
-  G: number;
-  A: number;
-  P: number;
-  PM: number;
-  PIM: number;
-  PPP: number;
-  SOG: number;
-  HIT: number;
-  BLK: number;
-  W: number;
-  GA: number;
-  GAA: number;
-  SV: number;
-  SA: number;
-  SVP: number;
-  SO: number;
-  TOI: number;
-  Rating: number | null;
-  ADD: number;
-  MS: number;
-  BS: number;
   createdAt: Date;
   updatedAt: Date;
 }

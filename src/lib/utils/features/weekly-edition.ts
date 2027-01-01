@@ -64,7 +64,10 @@ import type {
   WeeklyEditionRecordObservation,
   WeeklyEditionValidationResult,
 } from "@gshl-types";
+import type { WeeklyEditionSourcePower } from "@gshl-types";
+import { isRecord } from "../core/data";
 import { normalizeDateOnlyValue } from "../core/date";
+import { byUfaInterest, section } from "./weekly-edition-editorial-policy";
 import { ContractStatus, ContractType } from "../domain/constants";
 import {
   buildWeeklyEditionArticleSlots,
@@ -767,9 +770,7 @@ export function buildWeeklyEditionEditorialCandidates(
     const importance = Math.max(
       playoffWeight,
       candidateImportance(
-        58 +
-          matchup.rankUpset * 5 +
-          0.2 * (matchup.competitiveRating ?? 0),
+        58 + matchup.rankUpset * 5 + 0.2 * (matchup.competitiveRating ?? 0),
       ),
     );
     candidates.push({
@@ -1111,26 +1112,7 @@ export function buildWeeklyEditionFactPacket(
     .slice(0, 3);
 
   const powerMovers = input.power
-    .map((team) => {
-      const currentRank = numberValue(team.currentRank);
-      const previousRank = numberValue(team.previousRank);
-      const currentElo = optionalNumber(team.currentElo);
-      const previousElo = optionalNumber(team.previousElo);
-      const talentRating = optionalNumber(team.talentRating);
-      return {
-        teamId: team.teamId,
-        teamName: team.teamName,
-        currentRank,
-        previousRank,
-        rankChange: previousRank - currentRank,
-        currentElo,
-        talentRating,
-        eloChange:
-          currentElo !== undefined && previousElo !== undefined
-            ? currentElo - previousElo
-            : undefined,
-      };
-    })
+    .map(powerMover)
     .filter((team) => team.currentRank > 0 && team.previousRank > 0)
     .sort(
       (left, right) =>
@@ -1543,26 +1525,7 @@ export function buildMilestoneEditionFactPacket(
     .sort((left, right) => right.rating - left.rating)
     .slice(0, 3);
   const powerMovers = (input.power ?? [])
-    .map((team) => {
-      const currentRank = numberValue(team.currentRank);
-      const previousRank = numberValue(team.previousRank);
-      const currentElo = optionalNumber(team.currentElo);
-      const previousElo = optionalNumber(team.previousElo);
-      const talentRating = optionalNumber(team.talentRating);
-      return {
-        teamId: team.teamId,
-        teamName: team.teamName,
-        currentRank,
-        previousRank,
-        rankChange: previousRank - currentRank,
-        currentElo,
-        talentRating,
-        eloChange:
-          currentElo !== undefined && previousElo !== undefined
-            ? currentElo - previousElo
-            : undefined,
-      };
-    })
+    .map(powerMover)
     .sort((left, right) => left.currentRank - right.currentRank);
   const editorialCandidates = [
     ...(input.editorialCandidates ?? []),
@@ -1614,12 +1577,7 @@ export function buildMilestoneEditionFactPacket(
           right.salary - left.salary ||
           left.playerName.localeCompare(right.playerName),
       ),
-      summerUfas: [...(input.summerUfas ?? [])].sort(
-        (left, right) =>
-          (right.rosterTalent ?? 0) - (left.rosterTalent ?? 0) ||
-          right.requiredUfaSalary - left.requiredUfaSalary ||
-          left.playerName.localeCompare(right.playerName),
-      ),
+      summerUfas: [...(input.summerUfas ?? [])].sort(byUfaInterest),
       buyoutCharges: [...(input.buyoutCharges ?? [])].sort(
         (left, right) =>
           right.capHit - left.capHit ||
@@ -1646,15 +1604,26 @@ export {
   WEEKLY_EDITION_STAFF,
 } from "./weekly-edition-editorial-policy";
 
-function section(
-  kind: WeeklyEditionSectionKind,
-  eyebrow: string,
-  headline: string,
-  body: string,
-  links: WeeklyEditionSection["links"],
-  id: string = kind,
-): WeeklyEditionSection {
-  return { id, kind, eyebrow, headline, body, links };
+/** A team's rank and rating change since the previous power rankings. */
+function powerMover(team: WeeklyEditionSourcePower) {
+  const currentRank = numberValue(team.currentRank);
+  const previousRank = numberValue(team.previousRank);
+  const currentElo = optionalNumber(team.currentElo);
+  const previousElo = optionalNumber(team.previousElo);
+  const talentRating = optionalNumber(team.talentRating);
+  return {
+    teamId: team.teamId,
+    teamName: team.teamName,
+    currentRank,
+    previousRank,
+    rankChange: previousRank - currentRank,
+    currentElo,
+    talentRating,
+    eloChange:
+      currentElo !== undefined && previousElo !== undefined
+        ? currentElo - previousElo
+        : undefined,
+  };
 }
 
 export function buildTemplateWeeklyEdition(
@@ -1911,15 +1880,16 @@ function buildMilestoneTemplateEditionCopy(
       firstRoundPickByTeam.set(pick.teamName, pick.pick);
     }
   }
+  const byFirstRoundPick = (
+    left: { teamName: string },
+    right: { teamName: string },
+  ) =>
+    (firstRoundPickByTeam.get(left.teamName) ?? Number.MAX_SAFE_INTEGER) -
+      (firstRoundPickByTeam.get(right.teamName) ?? Number.MAX_SAFE_INTEGER) ||
+    left.teamName.localeCompare(right.teamName);
   const draftLeader = facts.teamOutlooks
     .filter((team) => firstRoundPickByTeam.has(team.teamName))
-    .sort(
-      (left, right) =>
-        (firstRoundPickByTeam.get(left.teamName) ?? Number.MAX_SAFE_INTEGER) -
-          (firstRoundPickByTeam.get(right.teamName) ??
-            Number.MAX_SAFE_INTEGER) ||
-        left.teamName.localeCompare(right.teamName),
-    )[0];
+    .sort(byFirstRoundPick)[0];
   const expiring = facts.expiringContracts.slice(0, 8);
   const signings = facts.recentSignings.slice(0, 8);
   const summerUfas = facts.summerUfas ?? [];
@@ -2168,13 +2138,7 @@ function buildMilestoneTemplateEditionCopy(
   }
 
   if (packet.issueType === "pre_draft") {
-    const orderedTeams = [...facts.teamOutlooks].sort(
-      (left, right) =>
-        (firstRoundPickByTeam.get(left.teamName) ?? Number.MAX_SAFE_INTEGER) -
-          (firstRoundPickByTeam.get(right.teamName) ??
-            Number.MAX_SAFE_INTEGER) ||
-        left.teamName.localeCompare(right.teamName),
-    );
+    const orderedTeams = [...facts.teamOutlooks].sort(byFirstRoundPick);
     return {
       headline: draftLeader
         ? `${draftLeader.teamName} owns the first pressure point of draft night`
@@ -2600,10 +2564,6 @@ export function validateWeeklyEditionImport(
   );
 }
 
-function isUnknownRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function shortenImportedText(value: unknown, maximum: number) {
   if (typeof value !== "string") return value;
   const text = value.trim();
@@ -2627,11 +2587,11 @@ function shortenImportedText(value: unknown, maximum: number) {
 }
 
 function normalizeWeeklyEditionImportLengths(value: unknown): unknown {
-  if (!isUnknownRecord(value)) return value;
+  if (!isRecord(value)) return value;
   const sections = Array.isArray(value.sections)
     ? value.sections.map((section: unknown, index: number) => {
         const slot = weeklyEditionArticleSlot(index);
-        return isUnknownRecord(section) && slot
+        return isRecord(section) && slot
           ? {
               ...section,
               ...slot,

@@ -22,6 +22,7 @@ import {
   hasFlag,
   parseSupportedPlayerRatingModels,
   toBoolean,
+  parseCsvList as parseSeasonIds,
 } from "@gshl-lib/ranking/player-rating-support";
 import {
   getAllSeasonIds,
@@ -69,13 +70,6 @@ function log(
   if (options.logToConsole) {
     console.log(`[ratings:rebuild-all] ${message}`);
   }
-}
-
-function parseSeasonIds(value: string | undefined): string[] {
-  return String(value ?? "")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
 }
 
 async function parseOptions(args: string[]): Promise<FullRebuildOptions> {

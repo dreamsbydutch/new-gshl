@@ -24,23 +24,6 @@ function useNavigationSelection(options: NavigationSelectionOptions) {
 }
 
 /**
- * Schedule type navigation hook
- * @returns Schedule type state and setter with default fallback to "week"
- */
-export function useScheduleNavigation() {
-  const { selectedValue, setSelectedValue } = useNavigationSelection({
-    selector: (state) => state.selectedScheduleType,
-    setter: (state) => state.setScheduleType,
-    fallback: "week",
-  });
-
-  return {
-    selectedType: selectedValue,
-    setSelectedType: setSelectedValue,
-  };
-}
-
-/**
  * Standings type navigation hook
  * @returns Standings type state and setter with default fallback to "overall"
  */
@@ -49,23 +32,6 @@ export function useStandingsNavigation() {
     selector: (state) => state.selectedStandingsType,
     setter: (state) => state.setStandingsType,
     fallback: "overall",
-  });
-
-  return {
-    selectedType: selectedValue,
-    setSelectedType: setSelectedValue,
-  };
-}
-
-/**
- * Locker room type navigation hook
- * @returns Locker room type state and setter with default fallback to "roster"
- */
-export function useLockerRoomNavigation() {
-  const { selectedValue, setSelectedValue } = useNavigationSelection({
-    selector: (state) => state.selectedLockerRoomType,
-    setter: (state) => state.setLockerRoomType,
-    fallback: "roster",
   });
 
   return {
@@ -188,29 +154,5 @@ export function useTeamNavigation() {
   return {
     selectedOwnerId: selectedValue,
     setSelectedOwnerId: setSelectedValue,
-  };
-}
-
-/**
- * Master navigation hook
- * @returns All navigation sections in a single object
- */
-export function useAllNavigation() {
-  const schedule = useScheduleNavigation();
-  const standings = useStandingsNavigation();
-  const lockerRoom = useLockerRoomNavigation();
-  const leagueOffice = useLeagueOfficeNavigation();
-  const season = useSeasonNavigation();
-  const week = useWeekNavigation();
-  const team = useTeamNavigation();
-
-  return {
-    schedule,
-    standings,
-    lockerRoom,
-    leagueOffice,
-    season,
-    week,
-    team,
   };
 }

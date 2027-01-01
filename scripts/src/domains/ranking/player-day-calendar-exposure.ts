@@ -1,3 +1,4 @@
+import { isDayKey as dateKey } from "../../utils/date";
 export type PlayerDayCalendarExposureWeek = {
   weekId: string;
   startDate: string;
@@ -10,15 +11,6 @@ export const CALENDAR_EXPOSURE_CHRONOLOGY_LIMITATION =
 
 function object(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function dateKey(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    Number.isFinite(Date.parse(value)) &&
-    new Date(value).toISOString().slice(0, 10) === value
-  );
 }
 
 /** Parse public schedule metadata only; never reads storage or performance data. */

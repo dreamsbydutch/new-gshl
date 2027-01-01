@@ -739,13 +739,6 @@ export interface WeeklyEditionAiStatus {
   }[];
 }
 
-export interface WeeklyEditionAiGenerationResult {
-  state: "inserted" | "updated";
-  model: string;
-  articleCount: WeeklyEditionArticleCount;
-  edition: WeeklyEdition;
-}
-
 export interface WeeklyEditionMilestoneScheduleInput {
   finalWeekEnd: string;
   signingEndDate?: string;

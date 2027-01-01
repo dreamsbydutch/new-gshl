@@ -23,7 +23,6 @@ import type {
   StandingsWeekSource,
   StandingsOpponentSource,
   StandingsPlayerTotalSource,
-  StandingsPlayerSplitSource,
   StandingsPlayerSource,
   StandingsOwnerSource,
   StandingsConferenceSource,
@@ -175,48 +174,6 @@ export function selectStandingsDetailMatchups<T extends StandingsMatchupSource>(
     7,
   );
   return [...recent, ...(current ? [current] : []), ...upcoming];
-}
-
-/** Selects the same three rating-first player totals used by the snapshot. */
-export function selectStandingsTopPlayerTotals<
-  T extends StandingsPlayerTotalSource,
->(teamId: string, franchiseId: string, playerTotals: readonly T[]): T[] {
-  const acceptedTeamIds = new Set([teamId, franchiseId]);
-
-  return [...playerTotals]
-    .filter((total) =>
-      (total.gshlTeamIds ?? []).some((candidateId) =>
-        acceptedTeamIds.has(String(candidateId)),
-      ),
-    )
-    .sort((left, right) => {
-      const ratingDifference =
-        Number(right.Rating ?? 0) - Number(left.Rating ?? 0);
-      return ratingDifference !== 0
-        ? ratingDifference
-        : Number(right.P ?? 0) - Number(left.P ?? 0);
-    })
-    .slice(0, 3);
-}
-
-/**
- * Selects the distinct indexed total-stat lookups represented by one team's
- * season split rows. First-seen order stays stable for deterministic reads.
- */
-export function selectStandingsPlayerTotalLookupSplits<
-  T extends StandingsPlayerSplitSource,
->(seasonId: string, playerSplits: readonly T[]): T[] {
-  const seen = new Set<string>();
-
-  return playerSplits.filter((split) => {
-    if (String(split.seasonId) !== seasonId) return false;
-
-    const key = JSON.stringify([String(split.playerId), split.seasonType]);
-    if (seen.has(key)) return false;
-
-    seen.add(key);
-    return true;
-  });
 }
 
 function buildCategoryRanks(

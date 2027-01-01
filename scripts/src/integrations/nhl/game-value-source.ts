@@ -13,11 +13,7 @@ import {
   type OfficialEmptyNetSupplement,
 } from "../../domains/nhl/official-empty-net-report";
 import type { PenaltyShotHistory } from "../../runtime/nhl-shot-quality";
-import {
-  parseOfficialPenaltyShots,
-  penaltyShotGameMatches,
-  type PenaltyShotGameTotal,
-} from "../../domains/nhl/official-penalty-shot-report";
+import { type PenaltyShotGameTotal } from "../../domains/nhl/official-penalty-shot-report";
 
 export async function fetchPenaltyShotHistory(
   cache: HockeyDataCache,
@@ -30,23 +26,6 @@ export async function fetchPenaltyShotHistory(
     `seasonId>=${fromSeason} and seasonId<${season} and gameTypeId=${gameType}`,
   );
   return { fromSeason, beforeSeason: season, gameType, rows };
-}
-
-export async function fetchSeasonPenaltyShots(
-  cache: HockeyDataCache,
-  season: number,
-  gameType: number,
-) {
-  if (
-    !Number.isInteger(season) ||
-    Math.floor(season / 10000) + 1 !== season % 10000 ||
-    ![2, 3].includes(gameType)
-  )
-    throw new Error("Invalid penalty-shot season scope");
-  return fetchPenaltyShotRows(
-    cache,
-    `gameTypeId=${gameType} and seasonId<=${season} and seasonId>=${season}`,
-  );
 }
 
 export async function fetchSeasonPenaltyShotGames(
@@ -582,29 +561,6 @@ export async function fetchGamePlayByPlay(
   ).applyCachedOfficialPrimaryEvents(cache, gameId, raw, digest(rawBytes));
 }
 
-export async function repairGamePenaltyShots(
-  cache: HockeyDataCache,
-  gameId: number,
-  totals: PenaltyShotGameTotal[],
-  reportUrls: string[],
-) {
-  const pbp = await fetchGamePlayByPlay(cache, gameId);
-  if (penaltyShotGameMatches(pbp, totals)) return;
-  const year = Math.floor(gameId / 1e6),
-    season = year * 10000 + year + 1;
-  const url = `https://www.nhl.com/scores/htmlreports/${season}/PL${String(gameId % 1e6).padStart(6, "0")}.HTM`;
-  const eventIds = parseOfficialPenaltyShots(
-    (await cache.bytes(url)).toString("utf8"),
-    pbp,
-    totals,
-  );
-  await cache.saveDerived(`penalty-shots-${gameId}`, { gameId, eventIds }, [
-    url,
-    `https://api-web.nhle.com/v1/gamecenter/${gameId}/play-by-play`,
-    ...reportUrls,
-  ]);
-}
-
 export type GameSourceBundle = {
   pbp: unknown;
   box: unknown;
@@ -759,147 +715,4 @@ export async function fetchGameSources(
     start += page.data.length;
   }
   throw new Error("NHL shift pagination limit");
-}
-
-/** Public batch endpoints reduce request volume while preserving per-game source provenance. */
-export async function prefetchSeasonSupport(
-  cache: HockeyDataCache,
-  games: OfficialGame[],
-) {
-  if (games.length && games.every((g) => g.season === 20262027)) return;
-  const ordered = [...games].sort((a, b) => a.id - b.id);
-  for (let offset = 0; offset < ordered.length; offset += 100) {
-    const batch = ordered.slice(offset, offset + 100);
-    if (
-      (await Promise.all(batch.map((g) => cache.derived(`box-${g.id}`)))).every(
-        Boolean,
-      ) &&
-      (
-        await Promise.all(batch.map((g) => cache.derived(`shifts-${g.id}`)))
-      ).every(Boolean)
-    )
-      continue;
-    const filter = `gameId>=${batch[0]!.id} and gameId<=${batch.at(-1)!.id}`;
-    const ids = new Set(batch.map((g) => g.id));
-    const rosterRows: Array<Record<string, unknown>> = [],
-      rosterUrls: string[] = [];
-    for (const kind of ["skater", "goalie"]) {
-      const params = new URLSearchParams({
-        isAggregate: "false",
-        isGame: "true",
-        start: "0",
-        limit: "-1",
-        cayenneExp: filter,
-      });
-      const url = `https://api.nhle.com/stats/rest/en/${kind}/summary?${params}`;
-      const page = await cache.json<{
-        total: number;
-        data: Array<Record<string, unknown>>;
-      }>(url);
-      if (
-        !Array.isArray(page.data) ||
-        page.data.length !== page.total ||
-        page.total >= 10000 ||
-        page.data.some((p) => !ids.has(Number(p.gameId)) || p.gamesPlayed !== 1)
-      )
-        throw new Error("Invalid or truncated batch player-game report");
-      rosterRows.push(...page.data.map((p) => ({ ...p, kind })));
-      rosterUrls.push(url);
-    }
-    const shiftRows: Array<Record<string, unknown>> = [],
-      shiftUrls: string[] = [];
-    let expected: number | undefined;
-    while (true) {
-      const params = new URLSearchParams({
-        cayenneExp: filter,
-        start: String(shiftRows.length),
-        limit: "10000",
-        sort: JSON.stringify([{ property: "id", direction: "ASC" }]),
-      });
-      const url = `https://api.nhle.com/stats/rest/en/shiftcharts?${params}`;
-      const page = await cache.json<{
-        total: number;
-        data: Array<Record<string, unknown>>;
-      }>(url);
-      if (
-        !Array.isArray(page.data) ||
-        (expected !== undefined && expected !== page.total) ||
-        page.data.some((s) => !ids.has(Number(s.gameId)))
-      )
-        throw new Error("Invalid batch shift pagination");
-      expected = page.total;
-      shiftRows.push(...page.data);
-      shiftUrls.push(url);
-      if (shiftRows.length === expected) break;
-      if (
-        !page.data.length ||
-        shiftRows.length > expected ||
-        shiftRows.length > 200000
-      )
-        throw new Error("Incomplete batch shifts");
-    }
-    if (new Set(shiftRows.map((s) => s.id)).size !== shiftRows.length)
-      throw new Error("Duplicate identities across batch shift pages");
-    for (const game of batch) {
-      const team = () => ({
-        forwards: [] as unknown[],
-        defense: [] as unknown[],
-        goalies: [] as unknown[],
-      });
-      const homeTeam = team(),
-        awayTeam = team();
-      for (const p of rosterRows.filter((p) => p.gameId === game.id)) {
-        if (!["H", "R"].includes(String(p.homeRoad)))
-          throw new Error("Unknown player-game venue");
-        const target = p.homeRoad === "H" ? homeTeam : awayTeam;
-        const seconds = Number(
-          p.kind === "goalie" ? p.timeOnIce : p.timeOnIcePerGame,
-        );
-        if (
-          !Number.isFinite(seconds) ||
-          seconds < 0 ||
-          !Number.isInteger(seconds)
-        )
-          throw new Error("Invalid player-game TOI");
-        const row = {
-          playerId: p.playerId,
-          name: { default: p.skaterFullName ?? p.goalieFullName },
-          position: p.kind === "goalie" ? "G" : p.positionCode,
-          toi: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`,
-          shotsAgainst: p.shotsAgainst ?? 0,
-          goalsAgainst: p.goalsAgainst ?? 0,
-        };
-        (p.kind === "goalie"
-          ? target.goalies
-          : p.positionCode === "D"
-            ? target.defense
-            : target.forwards
-        ).push(row);
-      }
-      if (
-        !homeTeam.goalies.length ||
-        !awayTeam.goalies.length ||
-        homeTeam.forwards.length < 3 ||
-        awayTeam.forwards.length < 3
-      )
-        throw new Error("Incomplete batch boxscore projection");
-      await cache.saveDerived(
-        `box-${game.id}`,
-        {
-          id: game.id,
-          gameDate: game.gameDate,
-          playerByGameStats: { homeTeam, awayTeam },
-        },
-        rosterUrls,
-      );
-      await cache.saveDerived(
-        `shifts-${game.id}`,
-        shiftRows.filter((s) => s.gameId === game.id),
-        shiftUrls,
-      );
-    }
-    console.log(
-      `Cached batch roster and shift sources for ${Math.min(offset + 100, ordered.length)}/${ordered.length} games`,
-    );
-  }
 }

@@ -11,52 +11,6 @@ export type PenaltyShotHistory = {
   }>;
 };
 
-/** League penalty-shot chance value, frozen from prior seasons (Jeffreys smoothing). */
-export function fitPenaltyShotBaseline(history: PenaltyShotHistory) {
-  if (
-    ![2, 3].includes(history.gameType) ||
-    !Number.isInteger(history.fromSeason) ||
-    !Number.isInteger(history.beforeSeason) ||
-    history.fromSeason >= history.beforeSeason
-  )
-    throw new Error("Invalid penalty-shot history scope");
-  let attempts = 0,
-    goals = 0;
-  const seen = new Set<string>();
-  for (const r of history.rows) {
-    const key = `${r.seasonId}:${r.playerId}`;
-    if (
-      r.seasonId < history.fromSeason ||
-      r.seasonId >= history.beforeSeason ||
-      !Number.isInteger(r.seasonId) ||
-      !Number.isInteger(r.playerId) ||
-      seen.has(key) ||
-      !Number.isInteger(r.penaltyShotAttempts) ||
-      !Number.isInteger(r.penaltyShotsGoals) ||
-      r.penaltyShotsGoals < 0 ||
-      r.penaltyShotAttempts < r.penaltyShotsGoals
-    )
-      throw new Error("Invalid or future penalty-shot history");
-    seen.add(key);
-    attempts += r.penaltyShotAttempts;
-    goals += r.penaltyShotsGoals;
-  }
-  if (!attempts) throw new Error("No prior penalty-shot attempts available");
-  const probability = (goals + 0.5) / (attempts + 1);
-  return {
-    version: "nhl-penalty-shot-v1" as const,
-    fromSeason: history.fromSeason,
-    beforeSeason: history.beforeSeason,
-    gameType: history.gameType,
-    attempts,
-    goals,
-    probability,
-    standardError: Math.sqrt(
-      (probability * (1 - probability)) / (attempts + 2),
-    ),
-  };
-}
-
 export type ShotTrainingRow = {
   gameId: number;
   date: string;

@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  formatScheduleOpponent,
-  getScheduleBackgroundClass,
   getScheduleGameLocation,
   getScheduleGameTypeDisplay,
   getTeamScheduleResultClass,
@@ -44,15 +42,6 @@ void test("builds team schedule presentation from named inputs", () => {
     selectedTeamId: "home",
   });
   assert.equal(location, "HOME");
-  assert.equal(
-    formatScheduleOpponent({
-      awayTeam: { name: "Away" },
-      homeTeam: { name: "Home" },
-      location,
-      matchup,
-    }),
-    "#2 Away",
-  );
   assert.deepEqual(
     getScheduleGameTypeDisplay({
       awayTeam: { confAbbr: "HH" },
@@ -72,23 +61,7 @@ void test("builds team schedule presentation from named inputs", () => {
   );
 });
 
-void test("centralizes weekly background and matchup validation", () => {
-  assert.equal(
-    getScheduleBackgroundClass({
-      awayTeamConference: "SV",
-      gameType: "RS",
-      homeTeamConference: "HH",
-    }),
-    "bg-gradient-to-r from-sunview-50/50 to-hotel-50/50",
-  );
-  assert.equal(
-    getScheduleBackgroundClass({
-      awayTeamConference: "XX",
-      gameType: "RS",
-      homeTeamConference: "YY",
-    }),
-    "bg-gray-100",
-  );
+void test("validates schedule matchups against their teams", () => {
   assert.equal(
     isValidScheduleMatchup({
       awayTeam: { id: "away" },

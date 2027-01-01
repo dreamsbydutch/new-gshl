@@ -11,8 +11,6 @@ import {
   mutationFixture,
 } from "../tools/testing/convexMutationFixture";
 import {
-  rosterRankings,
-  talentPlayersPage,
   ownerRankingSeason,
   powerRankingsPreview,
   teamWeekStats,
@@ -314,7 +312,7 @@ void test("game log sends only grades and honors corrected null live days", asyn
   );
 });
 
-void test("verified publication replaces compact NHL, peer and roster grades together", async () => {
+void test("verified publication replaces compact NHL and peer grades together", async () => {
   const f = mutationFixture();
   process.env.CONVEX_SERVER_SECRET = "test-only";
   f.put("seasons", seasonId, { year: 2027 });
@@ -340,10 +338,6 @@ void test("verified publication replaces compact NHL, peer and roster grades tog
   assert.equal(reads.nhlSeasonRatings, 1);
   assert.match(JSON.stringify(f.get("old")?.rows), /"seasonRating":77/);
   assert.equal(f.rows("nhlPeerRanks").length, 1);
-  assert.match(
-    JSON.stringify(f.rows("rankingSnapshots")),
-    /"overallRating":81/,
-  );
 });
 
 void test("published power reads a compact snapshot without touching replay data or live stats", async () => {
@@ -705,27 +699,6 @@ void test("older clients retain the draft list and default review during rollout
   assert.deepEqual(detail.picks, legacy.picks);
 });
 
-void test("single-team grade reads retain league ranks and bound the response", async () => {
-  const f = mutationFixture();
-  const payload = Array.from({ length: 1000 }, (_, i) => ({
-    playerId: String(i),
-    overallRating: 80,
-    overallRk: i + 1,
-  }));
-  f.put("rankingSnapshots", "snapshot", {
-    key: "roster:" + seasonId,
-    publishedAt: 1,
-    payload,
-  });
-  const { ctx, reads } = counted(f);
-  const result = await invokeMutation(rosterRankings, ctx, {
-    seasonId,
-    playerIds: ["998"],
-  });
-  assert.deepEqual(result.grades, [payload[998]]);
-  assert.ok(JSON.stringify(result).length < 150);
-  assert.deepEqual(reads, { rankingSnapshots: 1 });
-});
 void test("owner publication uses one power snapshot without loading team weeks", async () => {
   const f = mutationFixture();
   const row = { weekId: "week", gshlTeamId: "t", powerRk: 2 };
@@ -737,23 +710,6 @@ void test("owner publication uses one power snapshot without loading team weeks"
   assert.equal(reads.powerSnapshots, 1);
   assert.equal(reads.teamWeekStatLines, undefined);
 });
-void test("projected WAR pages omit unrelated player data", async () => {
-  const f = mutationFixture();
-  f.put("players", "player", {
-    isActive: true,
-    nhlTeam: ["TOR"],
-    fullName: "One",
-    overallRating: 80,
-    salary: 1e6,
-    notes: "x".repeat(2000),
-  });
-  const result = await invokeMutation(talentPlayersPage, f.ctx, {
-    paginationOpts: { numItems: 200, cursor: null },
-  });
-  assert.equal(result.page[0]?.id, "player");
-  assert.ok(JSON.stringify(result.page).length < 200);
-});
-
 void test("owner signing review compares opening pay with projected RS grades without rival or playoff reads", async () => {
   const f = draftSeason();
   f.get("p0")!.isSigning = true;

@@ -1,8 +1,3 @@
-export const CONFERENCE_LEAD_REPORTERS_BY_LEGACY_ID: Record<string, string> = {
-  "1": "Bruce McAllister",
-  "2": "Ken Brodie",
-};
-
 export const FRANCHISE_BEAT_WRITERS_BY_LEGACY_ID: Record<string, string> = {
   "1": "Gord McKenzie",
   "2": "Darren Whitmore",

@@ -1,7 +1,7 @@
 import { canManageOwnTeam } from "../../src/lib/utils/domain/auth";
 import { matchesSecret } from "../../src/lib/utils/core/secret";
 import type { Id } from "../_generated/dataModel";
-import type { AuthCtx, CurrentUser } from "./types/auth";
+import type { AuthCtx } from "./types/auth";
 
 /** The signed-in account, or null for visitors and disabled accounts. */
 export async function optionalActiveUser(ctx: AuthCtx) {
@@ -35,16 +35,6 @@ export async function requireCommissioner(ctx: AuthCtx) {
   if (user.role !== "commissioner") throw new Error("Forbidden");
   return user;
 }
-
-export async function requireOwnerAccess(ctx: AuthCtx, ownerId: Id<"owners">) {
-  const user = await requireOwnerOrCommissioner(ctx);
-  if (user.role !== "commissioner" && user.ownerId !== ownerId) {
-    throw new Error("Forbidden");
-  }
-  return user;
-}
-
-export type { CurrentUser };
 
 /** Returns true when a configured server secret matches the provided token. */
 export function hasValidServerSecret(serverSecret?: string): boolean {

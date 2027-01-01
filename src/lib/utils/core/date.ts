@@ -41,19 +41,6 @@ export function toIsoDateOnly(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/**
- * Converts input into local iso date only.
- *
- * @param date - The date value to process.
- * @returns The converted local iso date only.
- */
-export function toLocalIsoDateOnly(date: Date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 type DateValueOutput = "date" | "iso";
 type DateFormatMode = "iso" | "display" | "timestamp";
 type DateInput = Date | string | number | boolean | object | null | undefined;
@@ -165,7 +152,9 @@ function resolveDateValue(
   if (typeof input === "number") {
     if (!Number.isFinite(input) || input <= 1) return null;
     const date = convertInputDate(input);
-    return Number.isFinite(date.getTime()) ? formatResolvedDateOutput(date, output) : null;
+    return Number.isFinite(date.getTime())
+      ? formatResolvedDateOutput(date, output)
+      : null;
   }
 
   if (typeof input !== "string") {
@@ -328,40 +317,6 @@ export function showDate(date: Date | string | null): string {
 }
 
 /**
- * Parses record date.
- *
- * @param dateStr - The date str to use.
- * @returns The parsed record date.
- */
-export function parseStoredDate(dateStr: string | null): Date | null {
-  return safeParseDate(dateStr);
-}
-
-/**
- * Formats record date for display.
- *
- * @param date - The date value to process.
- * @returns The formatted record date.
- */
-export function formatStoredDate(date: Date | null): string {
-  return date ? toIsoDateOnly(date) : "";
-}
-
-/**
- * Returns current season.
- *
- * @returns The requested current season.
- */
-export function getCurrentSeason(): number {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-
-  // Hockey season typically starts in October
-  return month >= 9 ? year + 1 : year;
-}
-
-/**
  * Returns season string.
  *
  * @param year - The year to use.
@@ -372,18 +327,6 @@ export function getSeasonString(year: number): string {
 }
 
 /**
- * Checks whether date in range.
- *
- * @param date - The date value to process.
- * @param start - The start to use.
- * @param end - The end to use.
- * @returns True when date in range; otherwise false.
- */
-export function isDateInRange(date: Date, start: Date, end: Date): boolean {
-  return date >= start && date <= end;
-}
-
-/**
  * Formats display date for display.
  *
  * @param date - The date value to process.
@@ -391,16 +334,6 @@ export function isDateInRange(date: Date, start: Date, end: Date): boolean {
  */
 export function formatDisplayDate(date: Date | string | null): string {
   return formatDateValue(date, { mode: "display" });
-}
-
-/**
- * Formats timestamp for display.
- *
- * @param date - The date value to process.
- * @returns The formatted timestamp.
- */
-export function formatTimestamp(date: Date | string | null): string {
-  return formatDateValue(date, { mode: "timestamp" });
 }
 
 /**
@@ -443,7 +376,10 @@ export function addDaysToIsoDate(isoDate: string, days: number): string | null {
 }
 
 /** Formats an epoch-ms timestamp as a compact relative time label (e.g. "5m ago"). */
-export function formatRelativeTime(timestamp: number, now = Date.now()): string {
+export function formatRelativeTime(
+  timestamp: number,
+  now = Date.now(),
+): string {
   if (!Number.isFinite(timestamp)) return "";
   const minutes = Math.max(0, Math.floor((now - timestamp) / 60_000));
   if (minutes < 1) return "just now";

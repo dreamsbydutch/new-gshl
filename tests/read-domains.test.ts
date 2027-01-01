@@ -21,8 +21,6 @@ import {
   useTeams,
   useNHLTeams,
   useFranchises,
-  useTeamDayStats,
-  useTeamWeekStats,
   useTeamSeasonStats,
 } from "../src/hooks/main/useTeam";
 import { usePlayers, usePlayersByIds } from "../src/hooks/main/usePlayer";
@@ -137,20 +135,6 @@ for (const [name, useHook, where] of [
     { ownerId: "owner" },
   ],
   [
-    "teamDayStats",
-    () =>
-      useTeamDayStats({
-        teamId: "team",
-        date: new Date("2026-09-20T00:00:00Z"),
-      }),
-    { gshlTeamId: "team", date: "2026-09-20" },
-  ],
-  [
-    "teamWeekStats",
-    () => useTeamWeekStats({ weekId: "week" }),
-    { weekId: "week" },
-  ],
-  [
     "teamSeasonStats",
     () => useTeamSeasonStats({ seasonId: "season", seasonType: "regular" }),
     { seasonId: "season", seasonType: "regular" },
@@ -252,10 +236,6 @@ void test("draft query adapters expose loading and data without invented errors"
   }
 });
 import { useUfaCatalog } from "../src/hooks/main/useUfa";
-import {
-  useDraftPicksByTeams,
-  selectDraftTemplate,
-} from "../src/hooks/main/useDraftPick";
 import { useLeagueActivity } from "../src/hooks/main/useLeagueActivity";
 
 void test("week-only bundle never requests every historical team", (t) => {
@@ -274,22 +254,6 @@ void test("ineligible owner panel does not subscribe to UFA catalogs or offers",
   const h = mount(t, () => useUfaCatalog("home", false));
   assert.equal(h.subscriptions.size, 0);
   assert.equal(h.current.isLoading, false);
-});
-
-void test("team draft picks never fall back to an unscoped read", (t) => {
-  let ids: string[] = [];
-  const h = mount(t, () => useDraftPicksByTeams(ids));
-  assert.equal(h.subscriptions.size, 0);
-  ids = ["team", "team"];
-  h.rerender();
-  assert.equal(h.caught, undefined);
-  const args: unknown = h.transport.mock.calls.at(-1)?.arguments[1];
-  assert.deepEqual(args, { where: { teamId: "team" } });
-  h.publish("frontend:draftPicks", [{ id: "pick" }]);
-  assert.equal(h.current.data.length, 1);
-  const picks = h.current.data;
-  h.rerender();
-  assert.equal(h.current.data, picks);
 });
 
 void test("activity preview requests six per type and expands only on demand", (t) => {
@@ -338,20 +302,6 @@ void test("activity expansion keeps its preview mounted and never carries it int
   h.rerender();
   assert.deepEqual(h.current.data, []);
   assert.equal(h.current.isLoading, true);
-});
-
-void test("a season without picks falls back to the most recent populated template", () => {
-  const history = ["current", "prior", "older"];
-  const prior = [{ id: "prior-pick" }];
-  assert.deepEqual(
-    selectDraftTemplate(history, {
-      current: [],
-      prior,
-      older: [{ id: "older-pick" }],
-    }),
-    { data: prior, isLoading: false },
-  );
-  assert.equal(selectDraftTemplate(history, { prior }).isLoading, true);
 });
 
 const recordTeams = [

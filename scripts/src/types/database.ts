@@ -1,6 +1,5 @@
 import type {
   CategoryImpactRatingFields,
-  TeamPeriodRatingFields,
   TeamWeekRatingFields,
   MatchupRatingFields,
 } from "../../../src/lib/types/stat-rating";
@@ -11,10 +10,6 @@ import type {
   PositionGroup,
   SeasonType,
   MatchupType,
-  EventType,
-  ContractType,
-  ContractStatus,
-  AwardsList,
   ResignableStatus,
 } from "./enums";
 
@@ -31,16 +26,6 @@ export interface Season {
   isActive: boolean;
   usesLegacyTies: boolean;
   signingEndDate: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface Conference {
-  id: string;
-  name: string;
-  logoUrl: string;
-  abbr: string;
-  leadReporter?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -78,53 +63,6 @@ export interface Matchup extends MatchupRatingFields {
   updatedAt: Date;
 }
 
-export interface MatchupMetadata extends MatchupRatingFields {
-  id: string;
-  seasonId: string;
-  weekId: string;
-  homeTeamId: string;
-  awayTeamId: string;
-  gameType: MatchupType;
-  homeRank?: number | null;
-  awayRank?: number | null;
-  createdAt: Date;
-}
-
-export interface MatchupLiveState {
-  id: string;
-  homeScore?: number | null;
-  awayScore?: number | null;
-  homeWin?: boolean | null;
-  awayWin?: boolean | null;
-  tie?: boolean | null;
-  isComplete: boolean;
-  updatedAt: Date;
-}
-
-export interface Event {
-  id: string;
-  seasonId: string;
-  name: string;
-  description: string;
-  date: string;
-  type: EventType;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface Owner {
-  gmLadderRating?: number | null;
-  id: string;
-  firstName: string;
-  lastName: string;
-  nickName: string;
-  email?: string | null;
-  owing: number;
-  isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
 export interface Franchise {
   id: string;
   ownerId: string;
@@ -137,15 +75,6 @@ export interface Franchise {
   createdAt: Date;
   updatedAt: Date;
 }
-export interface NHLTeam {
-  id: string;
-  name: string;
-  abbr: string;
-  logoUrl: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
 export interface Team {
   id: string;
   seasonId: string;
@@ -155,28 +84,6 @@ export interface Team {
   createdAt: Date;
   updatedAt: Date;
 }
-export interface GSHLTeam {
-  id: string;
-  seasonId: string;
-  franchiseId: string;
-  name: string | null;
-  abbr: string | null;
-  logoUrl: string | null;
-  isActive: boolean;
-  yahooId: string | null;
-  confId: string | null;
-  confName: string | null;
-  confAbbr: string | null;
-  confLogoUrl: string | null;
-  ownerId: string | null;
-  ownerFirstName: string | null;
-  ownerLastName: string | null;
-  ownerNickname: string | null;
-  ownerEmail: string | null;
-  ownerOwing: number | null;
-  ownerIsActive: boolean;
-}
-
 export interface Player {
   id: string;
   yahooId?: string | null;
@@ -219,64 +126,6 @@ export interface Player {
   nhlSigningStatus?: string | null;
   nhlExpiryYear?: number | null;
   nhlExpiryStatus?: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface Contract {
-  id: string;
-  playerId: string;
-  ownerId: string;
-  seasonId: string;
-  contractType: ContractType[];
-  contractLength: number;
-  contractSalary: number;
-  signingDate: string;
-  startDate: string;
-  signingStatus: ContractStatus;
-  expiryStatus: ContractStatus;
-  expiryDate: string;
-  capHit: number;
-  capHitEndDate: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface PlayerNHLSalary {
-  id: string;
-  playerId: string;
-  nhlApiId?: string | null;
-  season: string;
-  seasonStartYear: number;
-  salary: number;
-  capHit?: number | null;
-  salaryCap?: number | null;
-  normalizedSalary?: number | null;
-  source: "historical-json" | "puckpedia";
-  sourceRef?: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface Awards {
-  id: string;
-  seasonId: string;
-  winnerId: string;
-  nomineeIds: string[];
-  award: AwardsList;
-  createdAt: Date;
-  updatedAt: Date;
-}
-export interface DraftPick {
-  id: string;
-  seasonId: string;
-  gshlTeamId: string;
-  originalTeamId?: string | null;
-  round: string;
-  pick: string;
-  playerId?: string | null;
-  isTraded: boolean;
-  isSigning: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -326,216 +175,6 @@ export interface PlayerDayStatLine extends CategoryImpactRatingFields {
   ratingAppearances?: number | null;
   performanceRating?: number | null;
   performanceRatingVersion?: string | null;
-  ADD: string;
-  MS: string;
-  BS: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-export interface PlayerDayHighlight extends PlayerDayStatLine {
-  sourcePlayerDayId: string;
-  sourceKey: string;
-  ratingRank?: number | null;
-  categoryRanks: Array<{ category: string; rank: number; value: number }>;
-  selectionReasons: string[];
-  archiveChecksum: string;
-}
-
-export type SeasonDataArchiveStatus =
-  | "exporting"
-  | "verified"
-  | "deleting"
-  | "archived"
-  | "restored"
-  | "failed";
-export interface PlayerWeekStatLine {
-  id: string;
-  seasonId: string;
-  gshlTeamId: string;
-  playerId: string;
-  weekId: string;
-  nhlPos: RosterPosition[];
-  posGroup: PositionGroup;
-  nhlTeam: string;
-  days: string;
-  GP: string;
-  MG: string;
-  IR: string;
-  IRplus: string; // matches stored schema casing
-  GS: string;
-  G: string;
-  A: string;
-  P: string;
-  PM: string;
-  PIM: string;
-  PPP: string;
-  SOG: string;
-  HIT: string;
-  BLK: string;
-  W: string;
-  GA: string;
-  GAA: string;
-  SV: string;
-  SA: string;
-  SVP: string;
-  SO: string;
-  TOI: string;
-  Rating: string;
-  ADD: string;
-  MS: string;
-  BS: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-export interface PlayerSplitStatLine {
-  lastRosterDate?: string | null;
-  id: string;
-  seasonId: string;
-  gshlTeamId: string;
-  playerId: string;
-  nhlPos: RosterPosition[];
-  posGroup: PositionGroup;
-  nhlTeam: string;
-  seasonType: SeasonType;
-  days: string;
-  GP: string;
-  MG: string;
-  IR: string;
-  IRplus: string;
-  GS: string;
-  G: string;
-  A: string;
-  P: string;
-  PM: string;
-  PIM: string;
-  PPP: string;
-  SOG: string;
-  HIT: string;
-  BLK: string;
-  W: string;
-  GA: string;
-  GAA: string;
-  SV: string;
-  SA: string;
-  SVP: string;
-  SO: string;
-  TOI: string;
-  Rating: string;
-  ADD: string;
-  MS: string;
-  BS: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-export interface PlayerTotalStatLine {
-  id: string;
-  seasonId: string;
-  gshlTeamIds: string[]; // Note: plural in the stored schema
-  playerId: string;
-  nhlPos: RosterPosition[];
-  posGroup: PositionGroup;
-  nhlTeam: string;
-  seasonType: SeasonType;
-  days: string;
-  GP: string;
-  MG: string;
-  IR: string;
-  IRplus: string;
-  GS: string;
-  G: string;
-  A: string;
-  P: string;
-  PM: string;
-  PIM: string;
-  PPP: string;
-  SOG: string;
-  HIT: string;
-  BLK: string;
-  W: string;
-  GA: string;
-  GAA: string;
-  SV: string;
-  SA: string;
-  SVP: string;
-  SO: string;
-  TOI: string;
-  Rating: string;
-  ADD: string;
-  MS: string;
-  BS: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-export interface PlayerCareerSplitStatLine {
-  id: string;
-  gshlTeamId: string;
-  playerId: string;
-  nhlPos: RosterPosition[];
-  posGroup: PositionGroup;
-  nhlTeam: string;
-  seasonType: SeasonType;
-  days: string;
-  GP: string;
-  MG: string;
-  IR: string;
-  IRplus: string;
-  GS: string;
-  G: string;
-  A: string;
-  P: string;
-  PM: string;
-  PIM: string;
-  PPP: string;
-  SOG: string;
-  HIT: string;
-  BLK: string;
-  W: string;
-  GA: string;
-  GAA: string;
-  SV: string;
-  SA: string;
-  SVP: string;
-  SO: string;
-  TOI: string;
-  Rating: string;
-  ADD: string;
-  MS: string;
-  BS: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-export interface PlayerCareerTotalStatLine {
-  id: string;
-  gshlTeamIds: string[];
-  playerId: string;
-  nhlPos: RosterPosition[];
-  posGroup: PositionGroup;
-  nhlTeam: string;
-  seasonType: SeasonType;
-  days: string;
-  GP: string;
-  MG: string;
-  IR: string;
-  IRplus: string;
-  GS: string;
-  G: string;
-  A: string;
-  P: string;
-  PM: string;
-  PIM: string;
-  PPP: string;
-  SOG: string;
-  HIT: string;
-  BLK: string;
-  W: string;
-  GA: string;
-  GAA: string;
-  SV: string;
-  SA: string;
-  SVP: string;
-  SO: string;
-  TOI: string;
-  Rating: string;
   ADD: string;
   MS: string;
   BS: string;
@@ -603,119 +242,6 @@ export interface PlayerNHLStatLine {
   updatedAt: Date;
 }
 
-// Archived stat line types
-export interface ArchivedSkaterDayStatLine {
-  id: string;
-  originalId: string;
-  seasonId: string;
-  gshlTeamId: string;
-  playerId: string;
-  weekId: string;
-  date: string;
-  nhlPos: RosterPosition[];
-  posGroup: PositionGroup;
-  nhlTeam: string;
-  dailyPos: RosterPosition;
-  bestPos: RosterPosition;
-  fullPos: RosterPosition;
-  opp: string;
-  score: string;
-  GP: number;
-  MG: number;
-  IR: number;
-  IRplus: number;
-  GS: number;
-  G: number;
-  A: number;
-  P: number;
-  PM: number;
-  PIM: number;
-  PPP: number;
-  SOG: number;
-  HIT: number;
-  BLK: number;
-  Rating: number;
-  ADD: number;
-  MS: number;
-  BS: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface ArchivedGoalieDayStatLine {
-  id: string;
-  originalId: string;
-  seasonId: string;
-  gshlTeamId: string;
-  playerId: string;
-  weekId: string;
-  date: string;
-  nhlPos: RosterPosition[];
-  posGroup: PositionGroup;
-  nhlTeam: string;
-  dailyPos: RosterPosition;
-  bestPos: RosterPosition;
-  fullPos: RosterPosition;
-  opp: string;
-  score: string;
-  GP: number;
-  MG: number;
-  IR: number;
-  IRplus: number;
-  GS: number;
-  W: number;
-  GA: number;
-  GAA: number;
-  SV: number;
-  SA: number;
-  SVP: number;
-  SO: number;
-  TOI: number;
-  Rating: number;
-  ADD: number;
-  MS: number;
-  BS: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-// Team stat line types
-export interface TeamDayStatLine extends CategoryImpactRatingFields {
-  id: string;
-  seasonId: string;
-  gshlTeamId: string;
-  weekId: string;
-  date: string;
-  GP: number;
-  MG: number;
-  IR: number;
-  IRplus: number;
-  GS: number;
-  G: number;
-  A: number;
-  P: number;
-  PM: number;
-  PIM: number;
-  PPP: number;
-  SOG: number;
-  HIT: number;
-  BLK: number;
-  W: number;
-  GA: number;
-  GAA: number;
-  SV: number;
-  SA: number;
-  SVP: number;
-  SO: number;
-  TOI: number;
-  Rating: number | null;
-  ADD: number;
-  MS: number;
-  BS: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
 export interface TeamWeekStatLine extends TeamWeekRatingFields {
   id: string;
   seasonId: string;
@@ -752,73 +278,6 @@ export interface TeamWeekStatLine extends TeamWeekRatingFields {
   ADD: number;
   MS: number;
   BS: number;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface TeamSeasonStatLine extends TeamPeriodRatingFields {
-  id: string;
-  seasonId: string;
-  seasonType: SeasonType;
-  gshlTeamId: string;
-  days: number;
-  GP: number;
-  MG: number;
-  IR: number;
-  IRplus: number;
-  GS: number;
-  G: number;
-  A: number;
-  P: number;
-  PM: number;
-  PIM: number;
-  PPP: number;
-  SOG: number;
-  HIT: number;
-  BLK: number;
-  W: number;
-  GA: number;
-  GAA: number;
-  SV: number;
-  SA: number;
-  SVP: number;
-  SO: number;
-  TOI: number;
-  Rating: number | null;
-  ADD: number;
-  MS: number;
-  BS: number;
-
-  streak: string;
-  powerRk: number;
-  teamW: number;
-  teamHW: number;
-  teamHL: number;
-  teamL: number;
-  teamT: number;
-  teamCCW: number;
-  teamCCHW: number;
-  teamCCHL: number;
-  teamCCL: number;
-  teamCCT: number;
-  overallRk: number;
-  conferenceRk: number;
-  wildcardRk?: number | null;
-  playersUsed: number;
-  hartRating?: number | null;
-  hartRk?: number | null;
-  norrisRating?: number | null;
-  norrisRk?: number | null;
-  vezinaRating?: number | null;
-  vezinaRk?: number | null;
-  calderRating?: number | null;
-  calderRk?: number | null;
-  draftMeritSnapshot?: string | null;
-  jackAdamsRating?: number | null;
-  jackAdamsRk?: number | null;
-  GMOYRating?: number | null;
-  GMOYRk?: number | null;
-
   createdAt: Date;
   updatedAt: Date;
 }

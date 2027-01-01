@@ -9,6 +9,7 @@ import type {
   WeeklyEditionSectionKind,
   WeeklyEditionStoryAssignment,
   WeeklyEditionStorySubmission,
+  WeeklyEditionSummerUfaFact,
 } from "@gshl-types";
 import {
   buildWeeklyEditionArticleSlots,
@@ -993,7 +994,20 @@ export function normalizeWeeklyEditionArticleGrid(
   return { ...content, sections };
 }
 
-function section(
+/** Best talent first, then the larger salary needed to sign. */
+type UfaInterest = Pick<
+  WeeklyEditionSummerUfaFact,
+  "playerName" | "requiredUfaSalary" | "rosterTalent"
+>;
+export function byUfaInterest(left: UfaInterest, right: UfaInterest) {
+  return (
+    (right.rosterTalent ?? 0) - (left.rosterTalent ?? 0) ||
+    right.requiredUfaSalary - left.requiredUfaSalary ||
+    left.playerName.localeCompare(right.playerName)
+  );
+}
+
+export function section(
   kind: WeeklyEditionSectionKind,
   eyebrow: string,
   headline: string,

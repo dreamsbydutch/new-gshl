@@ -31,6 +31,15 @@ import {
 } from "@gshl-lib/data/convex-store";
 import { MatchupType, SeasonType } from "@gshl-lib/types/enums";
 import type { Matchup } from "@gshl-lib/types/database";
+import {
+  compareSeasonIds,
+  toBoolean,
+  toBooleanFlag,
+  toFiniteNumber as toNullableNumber,
+  toTrimmedString,
+} from "@gshl-lib/utils/core/data";
+import { formatDateOnly } from "@gshl-lib/utils/core/date";
+import { parseCsvList as parseSeasonIds } from "@gshl-lib/ranking/player-rating-support";
 
 type BackfillOptions = {
   seasonIds: string[];
@@ -242,19 +251,6 @@ function hasFlag(args: string[], flagName: string): boolean {
   return args.includes(flagName);
 }
 
-function toTrimmedString(value: unknown): string {
-  if (value === undefined || value === null) return "";
-  if (typeof value === "string") return value.trim();
-  if (
-    typeof value === "number" ||
-    typeof value === "boolean" ||
-    typeof value === "bigint"
-  ) {
-    return String(value).trim();
-  }
-  return "";
-}
-
 function normalizeSeasonCategory(category: unknown): string | null {
   const name = toTrimmedString(category);
   if (!name) return null;
@@ -308,30 +304,6 @@ function getMatchupCategoryRulesForSeason(
     .filter((rule): rule is MatchupCategoryRule => !!rule);
 }
 
-function toBoolean(value: unknown, fallback: boolean): boolean {
-  const normalized = toTrimmedString(value).toLowerCase();
-  if (!normalized) return fallback;
-  if (["1", "true", "yes", "on"].includes(normalized)) return true;
-  if (["0", "false", "no", "off"].includes(normalized)) return false;
-  return fallback;
-}
-
-function parseSeasonIds(value: string | undefined): string[] {
-  return String(value ?? "")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-}
-
-function compareSeasonIds(left: string, right: string): number {
-  const leftNumber = Number(left);
-  const rightNumber = Number(right);
-  if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) {
-    return leftNumber - rightNumber;
-  }
-  return left.localeCompare(right);
-}
-
 function log(options: Pick<BackfillOptions, "logToConsole">, message: string) {
   if (options.logToConsole) {
     console.log(`[standings:backfill] ${message}`);
@@ -343,49 +315,8 @@ function toNumber(value: unknown): number {
   return Number.isFinite(numeric) ? numeric : 0;
 }
 
-function toNullableNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
-}
-
 function hasNonBlankValue(value: unknown): boolean {
   return value !== null && value !== undefined && toTrimmedString(value) !== "";
-}
-
-function toBooleanFlag(value: unknown): boolean {
-  return (
-    value === true ||
-    value === "TRUE" ||
-    value === "true" ||
-    value === 1 ||
-    value === "1"
-  );
-}
-
-function formatDateOnly(value: unknown): string {
-  if (!value && value !== 0) return "";
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      return trimmed;
-    }
-  }
-  if (
-    !(
-      value instanceof Date ||
-      typeof value === "string" ||
-      typeof value === "number"
-    )
-  ) {
-    return "";
-  }
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(date.getUTCDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 function isWeekCompleteRecord(week: WeekRecord, today: string): boolean {
@@ -1108,8 +1039,11 @@ export async function rebuildSeasonStandingsForSeasonId(
       awayScore: scores.awayScore,
       isComplete: status.isComplete,
       performanceRating: matchupPerformance(
-        {...matchup,...scores,isComplete:status.isComplete},
-        matchupCategoryRules.map(rule => rule.field),homeWeek,awayWeek),
+        { ...matchup, ...scores, isComplete: status.isComplete },
+        matchupCategoryRules.map((rule) => rule.field),
+        homeWeek,
+        awayWeek,
+      ),
 
       ...(status.isComplete
         ? (() => {
@@ -1417,7 +1351,12 @@ export async function rebuildSeasonStandingsForSeasonId(
     standingsUpdates as DatabaseRecord[],
   );
   // Omit unchanged fields before batching. A new timestamp alone must never trigger a write.
-  const currentRows = new Map([...seasonMatchups, ...seasonTeamSeasons].map(row => [normalizeRecordId(row.id),row]));
+  const currentRows = new Map(
+    [...seasonMatchups, ...seasonTeamSeasons].map((row) => [
+      normalizeRecordId(row.id),
+      row,
+    ]),
+  );
   async function applyUpdates(
     model: "Matchup" | "TeamSeasonStatLine",
     rows: DatabaseRecord[],
@@ -1428,8 +1367,17 @@ export async function rebuildSeasonStandingsForSeasonId(
       if (!id) throw new Error(`[standings:backfill] Missing ${model} row id.`);
       const { id: _id, ...data } = row;
       const current = currentRows.get(id);
-      const changed = Object.entries(data).filter(([k,v]) => v !== undefined && (current?.[k] ?? null) !== v);
-      return changed.length ? [{ id, data: { ...Object.fromEntries(changed), updatedAt: new Date() } }] : [];
+      const changed = Object.entries(data).filter(
+        ([k, v]) => v !== undefined && (current?.[k] ?? null) !== v,
+      );
+      return changed.length
+        ? [
+            {
+              id,
+              data: { ...Object.fromEntries(changed), updatedAt: new Date() },
+            },
+          ]
+        : [];
     });
     const updated = await updateRowsById(model, patches);
     return { updated, inserted: 0, total: updated };

@@ -5,11 +5,9 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { getFunctionName, type FunctionReference } from "convex/server";
 import { useUfaCatalog, useUfaOfferMutation } from "../src/hooks/main/useUfa";
-import { useMockDraftPreview } from "../src/hooks/main/useDraftHub";
 import { useDraftPickPages } from "../src/hooks/main/useDraftPick";
 import { useOwnerRankingsData } from "../src/hooks/features/useOwnerRankingsData";
 import { useDraftBoardData } from "../src/hooks/features/useDraftBoardData";
-import { HOME_MOCK_DRAFT_PREVIEW_LIMIT } from "../src/lib/utils/features/home-dashboard";
 import type { UfaOverviewMode } from "../src/lib/types/ufa";
 
 function mountRead<T>(
@@ -131,37 +129,6 @@ void test("UFA write adapter preserves Candidate 2 transport and callbacks", asy
   assert.deepEqual(successes, [{ saved: true }]);
   assert.equal(h.current.isPending, false);
   assert.equal(h.current.error, null);
-});
-
-void test("mock draft preview skips missing season without claiming to load", (t) => {
-  const h = mountRead(t, () => useMockDraftPreview(""));
-  assert.equal(h.subscribed.size, 0);
-  assert.deepEqual(h.current, {
-    isLoading: false,
-    nhlTeams: [],
-    projectedDraftPicks: [],
-  });
-});
-
-void test("mock draft preview scopes its loading read by season and home limit", (t) => {
-  const h = mountRead(t, () => useMockDraftPreview("season"));
-  assert.equal(h.current.isLoading, true);
-  assert.deepEqual(h.subscribed.get("frontend:mockDraftPreview"), {
-    seasonId: "season",
-    take: HOME_MOCK_DRAFT_PREVIEW_LIMIT,
-  });
-});
-
-void test("mock draft preview distinguishes loaded empty data", (t) => {
-  const h = mountRead(
-    t,
-    () => useMockDraftPreview("season"),
-    new Map([
-      ["frontend:mockDraftPreview", { nhlTeams: [], projectedDraftPicks: [] }],
-    ]),
-  );
-  assert.equal(h.current.isLoading, false);
-  assert.deepEqual(h.current.projectedDraftPicks, []);
 });
 
 void test("owner rankings keep loading distinct from the empty fallback", (t) => {

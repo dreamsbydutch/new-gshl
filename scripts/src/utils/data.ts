@@ -29,3 +29,36 @@ export function toBoolean(value: unknown, fallback = false): boolean {
   }
   return fallback;
 }
+
+/** A finite number, or null when the source value is blank or not numeric. */
+export function toFiniteNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
+export function toBooleanFlag(value: unknown): boolean {
+  return (
+    value === true ||
+    value === "TRUE" ||
+    value === "true" ||
+    value === 1 ||
+    value === "1"
+  );
+}
+
+/** Orders numeric ids by value and anything else alphabetically. */
+export function compareSeasonIds(left: string, right: string): number {
+  const leftNumber = Number(left);
+  const rightNumber = Number(right);
+  if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) {
+    return leftNumber - rightNumber;
+  }
+  return left.localeCompare(right);
+}
+
+/** True when a row carries the requested id as its own or its legacy id. */
+export function recordMatchesId(record: object, requestedId: string): boolean {
+  const { id, legacyId } = record as { id?: unknown; legacyId?: unknown };
+  return [id, legacyId].some((value) => toText(value) === requestedId);
+}

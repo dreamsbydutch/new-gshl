@@ -2,7 +2,6 @@ import { normalizeDateOnlyValue } from "../core/date";
 import { selectSeasonScope } from "../domain/season-scope";
 import type {
   AdminNavigationContext,
-  AdminNavigationView,
   ContextualNavigationQuery,
   ContextualSelection,
   ContextualSelectionOptions,
@@ -292,14 +291,6 @@ export function buildDraftTeamsNavigationHref(
 
 export function getLeagueOfficeNavigationViews(): readonly LeagueOfficeNavigationView[] {
   return MEMBER_LEAGUE_OFFICE_NAVIGATION_VIEWS;
-}
-
-export function isAdminNavigationView(
-  view: string | null | undefined,
-): view is AdminNavigationView {
-  return Boolean(
-    view && ADMIN_NAVIGATION_VIEWS.includes(view as AdminNavigationView),
-  );
 }
 
 export function buildMatchupNavigationHref(

@@ -1,4 +1,3 @@
-import { displayPositions } from "../domain/player-positions";
 import type { StarPlayer, UfaOfferGroupView, UfaOfferView } from "@gshl-types";
 import { formatMoney } from "../core/format";
 import {
@@ -20,20 +19,6 @@ interface MatchupWhatsAppShareInput {
   isComplete: boolean;
   isTie: boolean;
   stars: readonly StarPlayer[];
-}
-
-interface TradeBlockWhatsAppListing {
-  fullName: string;
-  posGroup: string;
-  nhlPos: readonly string[];
-  defenseSides?: readonly string[] | null;
-  nhlTeam: readonly string[];
-  capHit: number | null;
-  expiryDate: string | null;
-  note: string | null;
-  team: {
-    name: string;
-  };
 }
 
 function formatMatchupTeamLine(
@@ -160,24 +145,5 @@ export function buildUfaOffersWhatsAppShareMessage(
     title: "GSHL Contract Offers",
     summary: `${offerCount} pending ${offerCount === 1 ? "offer" : "offers"} across ${playerCount} ${playerCount === 1 ? "player" : "players"}`,
     lines: offers,
-  });
-}
-
-export function buildTradeBlockWhatsAppShareMessage(
-  listings: readonly TradeBlockWhatsAppListing[],
-): string {
-  const teamCount = new Set(listings.map((listing) => listing.team.name)).size;
-
-  return buildWhatsAppShareMessage({
-    title: "GSHL Trade Block",
-    summary: `${listings.length} ${listings.length === 1 ? "player" : "players"} available from ${teamCount} ${teamCount === 1 ? "team" : "teams"}`,
-    lines: listings.map((listing) =>
-      [
-        `*${listing.fullName} — ${listing.team.name}*`,
-        `${displayPositions(listing).join("/") || listing.posGroup} · ${listing.nhlTeam.join("/") || "FA"}`,
-        `Cap hit: ${formatMoney(listing.capHit)} · Through ${listing.expiryDate?.slice(0, 4) ?? "TBD"}`,
-        `GM note: ${listing.note ?? "Open to offers."}`,
-      ].join("\n"),
-    ),
   });
 }

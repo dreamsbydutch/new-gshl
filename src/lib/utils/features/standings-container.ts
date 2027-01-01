@@ -32,15 +32,7 @@ import { normalizeDateOnlyValue } from "../core/date";
 import { calculateStandingsPoints } from "../domain/season";
 
 // Re-export types for backward compatibility
-export type {
-  StandingsType,
-  StandingsOption,
-  StandingsGroup,
-  StandingsContainerProps,
-  StandingsItemProps,
-  StandingsTeamInfoProps as TeamInfoProps,
-  PlayoffProbType,
-} from "@gshl-types";
+export type { StandingsGroup } from "@gshl-types";
 
 const CONFERENCE_ABBREVIATIONS = {
   SUNVIEW: "SV",

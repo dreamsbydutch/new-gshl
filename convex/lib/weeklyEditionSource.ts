@@ -492,7 +492,7 @@ export async function buildSource(
       ]
     : [];
 
-  const teamWeekCurrentObservations = currentPower.map((row) => {
+  const teamWeekObservation = (row: (typeof allTeamWeeks)[number]) => {
     const team = allTeamById.get(String(row.gshlTeamId));
     return {
       id: String(row._id),
@@ -505,23 +505,11 @@ export async function buildSource(
       franchiseName: team?.franchiseName,
       metrics: teamEditorialMetrics(row, "teamWeekStatLines"),
     };
-  });
+  };
+  const teamWeekCurrentObservations = currentPower.map(teamWeekObservation);
   const teamWeekHistoricalObservations = allTeamWeeks
     .filter((row) => row.weekId !== week._id)
-    .map((row) => {
-      const team = allTeamById.get(String(row.gshlTeamId));
-      return {
-        id: String(row._id),
-        entityType: "team" as const,
-        period: "week" as const,
-        periodId: String(row.weekId),
-        teamId: String(row.gshlTeamId),
-        teamName: team?.name ?? "Unknown team",
-        franchiseId: team?.franchiseId,
-        franchiseName: team?.franchiseName,
-        metrics: teamEditorialMetrics(row, "teamWeekStatLines"),
-      };
-    });
+    .map(teamWeekObservation);
   const teamWeekRecords = buildWeeklyEditionPeriodRecordFacts({
     current: teamWeekCurrentObservations,
     historical: teamWeekHistoricalObservations,

@@ -21,8 +21,6 @@ export type MatchupType = "CC" | "NC" | "QF" | "SF" | "F" | "LT";
 
 export type PlayerPosition = "C" | "LW" | "RW" | "D" | "G";
 
-export type EventType = "DRAFT" | "MEETINGS";
-
 export type ContractType = "STANDARD" | "EXTENSION";
 
 export type ContractStatus =
@@ -33,24 +31,6 @@ export type ContractStatus =
   | "Buyout"
   | "Retired"
   | "Injured";
-
-export type StatCategory =
-  | "G"
-  | "A"
-  | "P"
-  | "SOG"
-  | "HIT"
-  | "BLK"
-  | "PPP"
-  | "PM"
-  | "PIM"
-  | "W"
-  | "GA"
-  | "GAA"
-  | "SV"
-  | "SA"
-  | "SVP"
-  | "SO";
 
 export type AwardsList =
   | "hart"

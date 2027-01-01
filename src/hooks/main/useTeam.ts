@@ -14,8 +14,6 @@ import type {
   GSHLTeam,
   NHLTeam,
   Franchise,
-  TeamDayStatLine,
-  TeamWeekStatLine,
   TeamSeasonStatLine,
   UseTeamsOptions,
   UseNHLTeamsOptions,
@@ -39,8 +37,6 @@ const seasonStatsQuery = api.frontend.teamSeasonStats;
 const EMPTY_TEAMS: GSHLTeam[] = [];
 const EMPTY_NHL_TEAMS: NHLTeam[] = [];
 const EMPTY_FRANCHISES: Franchise[] = [];
-const EMPTY_DAY_STATS: TeamDayStatLine[] = [];
-const EMPTY_WEEK_STATS: TeamWeekStatLine[] = [];
 const EMPTY_SEASON_STATS: TeamSeasonStatLine[] = [];
 
 /** The legacy facade reshapes stored IDs/dates; keep its row assertion here. */
@@ -111,24 +107,6 @@ export function useNHLTeams(options: UseNHLTeamsOptions = {}) {
 
 export function useFranchises(options: UseFranchisesOptions = {}) {
   return useTeamCollection(api.frontend.franchises, options, EMPTY_FRANCHISES);
-}
-
-export function useTeamDayStats(options: UseTeamDayStatsOptions = {}) {
-  return useTeamCollection(
-    api.frontend.teamDayStats,
-    options,
-    EMPTY_DAY_STATS,
-    true,
-  );
-}
-
-export function useTeamWeekStats(options: UseTeamWeekStatsOptions = {}) {
-  return useTeamCollection(
-    api.frontend.teamWeekStats,
-    options,
-    EMPTY_WEEK_STATS,
-    true,
-  );
 }
 
 export function useTeamSeasonStats(options: UseTeamSeasonStatsOptions = {}) {

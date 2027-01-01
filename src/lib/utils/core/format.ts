@@ -3,34 +3,6 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { toNumber } from "./data";
 
-const USD_DOLLARS_FORMATTER = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
-/** Formats a whole USD dollar amount with a cached formatter, or an em-dash for nullish inputs. */
-export function formatUsdDollars(value: number | null | undefined): string {
-  return value === null || value === undefined
-    ? "—"
-    : USD_DOLLARS_FORMATTER.format(value);
-}
-
-/** Formats a signed numeric score (e.g. "+1.25", "-0.40"), or an em-dash for nullish inputs. */
-export function formatSignedScore(
-  value: number | null | undefined,
-  decimals = 2,
-): string {
-  return value === null || value === undefined
-    ? "—"
-    : `${value > 0 ? "+" : ""}${value.toFixed(decimals)}`;
-}
-
-/** Formats an NHL season span from its starting year (e.g. 2025 -> "2025–26"). */
-export function formatNhlSeasonSpan(startYear: number): string {
-  return `${startYear}–${String(startYear + 1).slice(-2)}`;
-}
-
 /**
  * Cn.
  *
@@ -154,29 +126,6 @@ export function formatRank(value: number | string | null | undefined): string {
 
   const lastDigit = num % 10;
   return `${num}${["th", "st", "nd", "rd"][lastDigit] ?? "th"}`;
-}
-
-/**
- * Formats time for display.
- *
- * @param value - The source value to process.
- * @returns The formatted time.
- */
-export function formatTime(value: Date | string | null | undefined): string {
-  if (!value) return "N/A";
-
-  const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return "N/A";
-
-  try {
-    return date.toLocaleString("en-US", {
-      hour: "numeric",
-      minute: "numeric",
-      hour12: true,
-    });
-  } catch {
-    return "N/A";
-  }
 }
 
 export function formatCompactMoney(amount: number): string {

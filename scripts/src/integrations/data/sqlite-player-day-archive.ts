@@ -58,7 +58,7 @@ export type ArchiveManifest = {
   updatedAt: string;
 };
 
-function repositoryRoot(): string {
+export function repositoryRoot(): string {
   return path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
     "../../../../",

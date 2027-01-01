@@ -1,4 +1,3 @@
-import { parseCsv } from "../ranking/nhl-rating-diagnostics";
 import { reviewedEventSourcePeriods } from "./reviewed-event-source-availability";
 import type { ShotTrainingRow } from "../../runtime/nhl-shot-quality";
 
@@ -133,52 +132,6 @@ export function clockSeconds(v: unknown): number {
   const [m, s] = v.split(":").map(Number);
   if (s! >= 60) throw new Error("Invalid clock seconds");
   return m! * 60 + s!;
-}
-
-/** Chunking bounds temporary CSV objects while retaining only modeling fields. */
-export function parseShotFile(
-  text: string,
-  season: number,
-): Map<number, Shot[]> {
-  const lines = text.split(/\r?\n/),
-    header = lines.shift()!;
-  const games = new Map<number, Shot[]>();
-  const year = Math.floor(season / 10000);
-  for (let start = 0; start < lines.length; start += 1000)
-    for (const row of parseCsv(
-      header + "\n" + lines.slice(start, start + 1000).join("\n"),
-    )) {
-      if (num(row.season) !== year) throw new Error("Mixed shot-file season");
-      const suffix = num(row.game_id),
-        period = num(row.period),
-        time = num(row.time);
-      const gameId = suffix > 1e9 ? suffix : year * 1e6 + suffix;
-      const xg = num(row.xGoal);
-      if (
-        xg < 0 ||
-        xg > 1 ||
-        !Number.isInteger(gameId) ||
-        !Number.isInteger(period) ||
-        period < 1
-      )
-        throw new Error("Invalid shot probability/identity");
-      const second = time - (period - 1) * 1200;
-      if (second < 0 || second > 1200)
-        throw new Error("Unexpected shot time convention");
-      const list = games.get(gameId) ?? [];
-      list.push({
-        gameId,
-        period,
-        second,
-        xg,
-        home: num(row.isHomeTeam) === 1,
-        kind: String(row.event),
-        shooter: Number(row.shooterPlayerId) || 0,
-        goalie: Number(row.goalieIdForShot) || 0,
-      });
-      games.set(gameId, list);
-    }
-  return games;
 }
 
 type Play = {

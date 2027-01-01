@@ -225,10 +225,6 @@ export interface DraftHubTeamToggleProps {
   onSelectOwner: (ownerId: string) => void;
 }
 
-export interface DraftHubNavbarProps {
-  seasonId?: string;
-}
-
 export interface DraftHubCardProps {
   season: Season;
 }

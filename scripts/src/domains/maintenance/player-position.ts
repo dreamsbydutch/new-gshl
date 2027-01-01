@@ -2,6 +2,7 @@ import { toText } from "../../utils/data";
 import { canonicalName } from "./player-directory";
 import type { RoleEvidence } from "./forward-roles";
 import type { ScrapedYahooPlayer } from "../yahoo/player-yahoo-id-backfill";
+import { dateOnly } from "../../utils/date";
 
 export type PositionSeason = Record<string, unknown> & {
   id: string;
@@ -64,11 +65,6 @@ export type PlayerPositionReconciliation = {
 
 const POSITION_ORDER = ["C", "LW", "RW", "D", "G"] as const;
 const VALID_POSITIONS = new Set<string>(POSITION_ORDER);
-
-function dateOnly(value: unknown): string {
-  const match = /^(\d{4}-\d{2}-\d{2})/.exec(toText(value));
-  return match?.[1] ?? "";
-}
 
 function numericYear(value: unknown): number {
   const parsed = Number(toText(value));

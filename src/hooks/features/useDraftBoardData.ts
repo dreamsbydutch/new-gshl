@@ -25,8 +25,6 @@ import {
 } from "@gshl-utils";
 import type { DraftPick, UseDraftBoardDataOptions } from "@gshl-types";
 
-export { useMockDraftPreview } from "../main/useDraftHub";
-
 /**
  * useDraftBoardData Hook
  * ----------------------

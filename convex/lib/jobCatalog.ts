@@ -10,8 +10,6 @@ export const JOB_STATUSES = [
   "cancelled",
 ] as const;
 
-export type JobStatus = (typeof JOB_STATUSES)[number];
-
 export const jobStatusValidator = v.union(
   v.literal("queued"),
   v.literal("running"),

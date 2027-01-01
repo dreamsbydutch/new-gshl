@@ -25,30 +25,6 @@ export function keyBy<T, K extends PropertyKey>(
   return keyedItems;
 }
 
-/**
- * Sorts by.
- *
- * @param items - The collection of items to process.
- * @param key - The key to use for the operation.
- * @param direction - The direction to apply.
- * @returns The sorted by.
- */
-export function sortBy<T>(
-  items: T[],
-  key: keyof T,
-  direction: "asc" | "desc" = "asc",
-): T[] {
-  return [...items].sort((a, b) => {
-    const aVal = a[key];
-    const bVal = b[key];
-
-    if (!isDefined(aVal) || !isDefined(bVal)) return 0;
-    if (aVal < bVal) return direction === "asc" ? -1 : 1;
-    if (aVal > bVal) return direction === "asc" ? 1 : -1;
-    return 0;
-  });
-}
-
 /** Group rows in input order without modifying the source collection. */
 export function groupByKey<T, K>(rows: readonly T[], keyFor: (row: T) => K) {
   const groups = new Map<K, T[]>();

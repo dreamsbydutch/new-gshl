@@ -3,8 +3,6 @@ import test from "node:test";
 import {
   nhlLeaderSchema,
   indexDraftRosterNhlStats,
-  selectQualifiedNHLGoalies,
-  selectNHLLeaders,
   getNHLLeaderStat,
   formatNHLLeaderStat,
 } from "./nhl-leaders";
@@ -49,25 +47,8 @@ void test("draft roster joins official stats by NHL ID and preserves zeros and g
   assert.equal(result.get("goalie")?.GAA, "2.00");
   assert.equal(result.has("unlinked"), false);
 });
-void test("goalies require 90 total minutes at 10 team games, inclusive and before the top 20", () => {
-  const players = [
-    player(100, 5399, 2),
-    ...Array.from({ length: 21 }, (_, i) => player(i + 1, 5400, 2)),
-  ];
-  const selected = selectQualifiedNHLGoalies(players, "W", 10);
-  assert.equal(selected.length, 20);
-  assert.equal(selected[0]?.id, 21);
-  assert.equal(
-    selected.some((p) => p.id === 100),
-    false,
-  );
-  assert.equal(selectQualifiedNHLGoalies(players, "GAA", 10)[0]?.id, 1);
-  assert.equal(selectQualifiedNHLGoalies(players, "W", 11).length, 0);
-  assert.equal(players[0]?.id, 100);
-});
-void test("TOI displays and sorts per game while keeping total seconds for qualification", () => {
+void test("TOI displays per game without changing total seconds", () => {
   const players = [player(1, 12000, 10), player(2, 5400, 2)];
-  assert.equal(selectNHLLeaders(players, "TOI", 100)[0]?.id, 2);
   assert.equal(
     formatNHLLeaderStat("TOI", getNHLLeaderStat(players[0]!, "TOI")),
     "20:00",

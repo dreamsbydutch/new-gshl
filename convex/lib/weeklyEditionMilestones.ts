@@ -18,6 +18,7 @@ import {
   matchupCompetitiveness,
   matchupImportance,
 } from "../../src/lib/utils/domain/matchup-rating";
+import { byUfaInterest } from "../../src/lib/utils/features/weekly-edition-editorial-policy";
 import { buildSource } from "./weeklyEditionSource";
 import { buildOwnerRankingFacts } from "./ownerRankingResearch";
 import { weeklyTalent } from "../../src/lib/utils/domain/team-week-power";
@@ -173,48 +174,27 @@ export async function buildMilestoneSource(
   const conferenceById = new Map(
     conferences.map((conference) => [String(conference._id), conference]),
   );
-  const teamById = new Map(
-    teams.map((team) => {
-      const franchise = franchiseById.get(String(team.franchiseId));
-      const conference = conferenceById.get(String(team.confId));
-      return [
-        String(team._id),
-        {
-          teamId: String(team._id),
-          name: franchise?.name ?? "Unknown team",
-          abbr: franchise?.abbr ?? "GSHL",
-          logoUrl: franchise?.logoUrl ?? undefined,
-          conferenceId: String(team.confId),
-          conferenceName: conference?.name,
-          conferenceLogoUrl: conference?.logoUrl ?? undefined,
-          beatWriter: franchise?.beatWriter ?? undefined,
-          leadReporter: conference?.leadReporter ?? undefined,
-          ownerId: String(franchise?.ownerId ?? ""),
-        },
-      ];
-    }),
-  );
-  const sourceTeamById = new Map(
-    sourceTeams.map((team) => {
-      const franchise = franchiseById.get(String(team.franchiseId));
-      const conference = conferenceById.get(String(team.confId));
-      return [
-        String(team._id),
-        {
-          teamId: String(team._id),
-          name: franchise?.name ?? "Unknown team",
-          abbr: franchise?.abbr ?? "GSHL",
-          logoUrl: franchise?.logoUrl ?? undefined,
-          conferenceId: String(team.confId),
-          conferenceName: conference?.name,
-          conferenceLogoUrl: conference?.logoUrl ?? undefined,
-          beatWriter: franchise?.beatWriter ?? undefined,
-          leadReporter: conference?.leadReporter ?? undefined,
-          ownerId: String(franchise?.ownerId ?? ""),
-        },
-      ];
-    }),
-  );
+  const describeTeam = (team: Doc<"teams">) => {
+    const franchise = franchiseById.get(String(team.franchiseId));
+    const conference = conferenceById.get(String(team.confId));
+    return [
+      String(team._id),
+      {
+        teamId: String(team._id),
+        name: franchise?.name ?? "Unknown team",
+        abbr: franchise?.abbr ?? "GSHL",
+        logoUrl: franchise?.logoUrl ?? undefined,
+        conferenceId: String(team.confId),
+        conferenceName: conference?.name,
+        conferenceLogoUrl: conference?.logoUrl ?? undefined,
+        beatWriter: franchise?.beatWriter ?? undefined,
+        leadReporter: conference?.leadReporter ?? undefined,
+        ownerId: String(franchise?.ownerId ?? ""),
+      },
+    ] as const;
+  };
+  const teamById = new Map(teams.map(describeTeam));
+  const sourceTeamById = new Map(sourceTeams.map(describeTeam));
   const teamByOwnerId = new Map(
     [...teamById.values()].map((team) => [team.ownerId, team]),
   );
@@ -367,12 +347,7 @@ export async function buildMilestoneSource(
             rosterTalent: finiteNumber(player.currentRating) || undefined,
           };
         })
-        .sort(
-          (left, right) =>
-            (right.rosterTalent ?? 0) - (left.rosterTalent ?? 0) ||
-            right.requiredUfaSalary - left.requiredUfaSalary ||
-            left.playerName.localeCompare(right.playerName),
-        )
+        .sort(byUfaInterest)
         .slice(0, 24)
     : [];
   const buyoutCharges = relevantContracts

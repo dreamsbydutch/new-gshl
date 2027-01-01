@@ -11,7 +11,6 @@ export type TradePartnerAssets = FunctionReturnType<
   typeof api.tradeBlock.partnerAssets
 >;
 export type TradeBuilderSide = "viewer" | "partner";
-export type TradeAssetTab = "players" | "picks";
 export type TradeBlockFilterGroup = "all" | "F" | "D" | "G" | "pick";
 
 export interface TradeSideSummary {
@@ -97,9 +96,12 @@ export interface LeagueTradeSummary {
 }
 export type AdminAssetFilterScope = "receiving" | "all";
 
-export type TradeProposalsResponse = FunctionReturnType<typeof api.tradeProposals.list>;
+export type TradeProposalsResponse = FunctionReturnType<
+  typeof api.tradeProposals.list
+>;
 export type TradeProposalItem = TradeProposalsResponse["incoming"][number];
-export type TradeProposalAssetDetail = TradeProposalItem["proposerAssets"][number];
+export type TradeProposalAssetDetail =
+  TradeProposalItem["proposerAssets"][number];
 
 export type TradeDraftHandoff =
   | { kind: "target"; asset: TradeAsset; nonce: number }

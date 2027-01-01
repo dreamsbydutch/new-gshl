@@ -63,19 +63,6 @@ export {
   calculateUfaFitScore,
 } from "../domain/ufa-odds";
 
-export function selectUfaOffer(
-  probabilities: Array<{ id: string; probability: number }>,
-  roll: number,
-) {
-  if (!probabilities.length) return null;
-  let cumulative = 0;
-  for (const entry of probabilities) {
-    cumulative += entry.probability;
-    if (roll < cumulative) return entry.id;
-  }
-  return probabilities.at(-1)!.id;
-}
-
 export function rankUfas<
   T extends Pick<Player, "fullName"> & {
     salary: number;
@@ -88,12 +75,6 @@ export function rankUfas<
       Number(right.overallRating ?? 0) - Number(left.overallRating ?? 0) ||
       left.fullName.localeCompare(right.fullName),
   );
-}
-
-export function selectTopAffordableUfas<
-  T extends { affordableTerms: readonly unknown[] },
->(players: T[], limit = 15): T[] {
-  return selectAffordableUfas(players).slice(0, limit);
 }
 
 export function selectAffordableUfas<
@@ -264,14 +245,8 @@ export function formatUfaStat(
   return value == null || value === "" ? "—" : String(value);
 }
 
-export function getAffordableUfaTerms(
-  options: UfaCapOptions & { salary: number },
-) {
-  return ufaTermSelector(options)(options.salary);
-}
-
 // All candidates share the same commitments and pending offers.
-function ufaTermSelector(options: UfaCapOptions) {
+export function ufaTermSelector(options: UfaCapOptions) {
   const { ownerId, signingSeason, seasons, contracts, groups, offers } =
     options;
   if (!ownerId || !signingSeason) return () => [];

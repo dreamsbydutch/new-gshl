@@ -15,12 +15,8 @@ import { doesContractAffectSeason } from "../domain/contracts";
 import { resolveContractDefaultSeason } from "../domain/season";
 import { coerceDate, toNumber } from "../core";
 
-type DateCandidate = Date | string | number | null | undefined;
-
 export const CAP_CEILING = 25000000;
-export const CAP_SEASON_END_MONTH = 3; // April (0-indexed)
-export const CAP_SEASON_END_DAY = 19;
-
+// April (0-indexed)
 // Re-export types for backward compatibility
 export type {
   ContractTableProps,
@@ -142,15 +138,6 @@ export const getSeasonDisplay = (seasonName: string, yearOffset: number) => {
   const year = +seasonName.slice(0, 4) + yearOffset;
   return `${year}-${year - 1999}`;
 };
-
-/**
- * Checks whether valid date.
- *
- * @param value - The source value to process.
- * @returns The resulting valid date.
- */
-export const isValidDate = (value: DateCandidate): value is Date =>
-  value instanceof Date && !Number.isNaN(value.getTime());
 
 /**
  * Returns display season year.

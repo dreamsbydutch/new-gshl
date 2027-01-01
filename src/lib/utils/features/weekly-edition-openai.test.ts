@@ -5,7 +5,6 @@ import {
   buildWeeklyEditionPitchOpenAiRequest,
   extractWeeklyEditionOpenAiText,
   parseWeeklyEditionStorySubmissions,
-  parseWeeklyEditionReview,
   parseWeeklyEditionEditorialReview,
   applyWeeklyEditionReviewVerdicts,
   resolveNewsroomModel,
@@ -74,7 +73,7 @@ void test("editorial review must cover the front page and every article", () => 
   };
   assert.throws(
     () =>
-      parseWeeklyEditionReview(
+      parseWeeklyEditionEditorialReview(
         JSON.stringify({ reviewedArticleIds: ["article_1"], issues: [] }),
         content,
       ),
@@ -82,7 +81,7 @@ void test("editorial review must cover the front page and every article", () => 
   );
   assert.throws(
     () =>
-      parseWeeklyEditionReview(
+      parseWeeklyEditionEditorialReview(
         JSON.stringify({
           reviewedArticleIds: ["front_page", "front_page"],
           issues: [],
@@ -92,7 +91,7 @@ void test("editorial review must cover the front page and every article", () => 
     /every article/,
   );
   assert.deepEqual(
-    parseWeeklyEditionReview(
+    parseWeeklyEditionEditorialReview(
       JSON.stringify({
         reviewedArticleIds: ["front_page", "article_1"],
         issues: [
@@ -103,7 +102,7 @@ void test("editorial review must cover the front page and every article", () => 
         ],
       }),
       content,
-    ),
+    ).errors,
     ["article_1: The quoted score has no supporting matchup."],
   );
   assert.deepEqual(
@@ -137,13 +136,13 @@ void test("editorial review must cover the front page and every article", () => 
     );
   }
   assert.deepEqual(
-    parseWeeklyEditionReview(
+    parseWeeklyEditionEditorialReview(
       JSON.stringify({
         reviewedArticleIds: ["front_page", "article_1"],
         issues: [],
       }),
       content,
-    ),
+    ).errors,
     [],
   );
 });

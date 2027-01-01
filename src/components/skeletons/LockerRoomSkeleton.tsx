@@ -15,43 +15,6 @@ export function LockerRoomHeaderSkeleton() {
   );
 }
 
-export function CapLabSkeleton() {
-  return (
-    <section className="mx-auto w-full max-w-7xl">
-      <div className="bg-white">
-        <div className="space-y-3 border-b border-slate-200 py-3">
-          <Skeleton className="h-4 w-32 bg-slate-200" />
-          <Skeleton className="h-8 w-52 bg-slate-200" />
-          <Skeleton className="h-4 w-[34rem] max-w-[90%] bg-slate-200" />
-        </div>
-        <div className="grid lg:grid-cols-2">
-          <div className="space-y-3 border-b border-slate-200 p-5 lg:border-b-0 lg:border-r">
-            <Skeleton className="h-5 w-40" />
-            <Skeleton className="h-11 w-full rounded-md" />
-            <Skeleton className="h-11 w-36 rounded-md" />
-          </div>
-          <div className="p-5">
-            <Skeleton className="h-5 w-28" />
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, index) => (
-                <Skeleton key={index} className="h-20 rounded-xl" />
-              ))}
-            </div>
-          </div>
-        </div>
-        <div className="border-t border-slate-200 bg-slate-50 p-5">
-          <Skeleton className="h-5 w-32" />
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <Skeleton key={index} className="h-16 rounded-xl" />
-            ))}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 export function ContractHistorySkeleton() {
   return (
     <section
@@ -209,20 +172,6 @@ export function TeamRecordBookSkeleton() {
         </div>
       </div>
     </section>
-  );
-}
-
-export function LockerRoomSalarySkeleton() {
-  return (
-    <>
-      <LockerRoomHeaderSkeleton />
-      <div className="mb-3 flex gap-4">
-        {[0, 1, 2].map((index) => (
-          <Skeleton key={index} className="h-9 w-20" />
-        ))}
-      </div>
-      <TeamContractTableSkeleton />
-    </>
   );
 }
 

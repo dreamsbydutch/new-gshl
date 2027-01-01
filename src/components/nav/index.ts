@@ -22,4 +22,4 @@ export {
 } from "./PageContextNavigation";
 
 // Toggle Components
-export { HorizontalToggle, DropdownToggle } from "./Toggle";
+export { HorizontalToggle } from "./Toggle";

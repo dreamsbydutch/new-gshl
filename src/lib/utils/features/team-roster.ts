@@ -1,26 +1,19 @@
 import { playerRatingTier } from "./player-rating-tiers";
-import type { Contract, GSHLTeam, Player, PlayerDirectoryEntry } from "@gshl-types";
+import type {
+  Contract,
+  GSHLTeam,
+  Player,
+  PlayerDirectoryEntry,
+} from "@gshl-types";
 import { ContractStatus, RosterPosition } from "../domain/constants";
 import { CAP_CEILING } from "./contract-table";
 import { isPlayingContract } from "../domain/contracts";
 import { normalizeDateOnlyValue, toNullableNumber, toNumber } from "../core";
-import type {
-  TeamRosterProps,
-  PlayerCardProps,
-  BenchPlayersProps,
-  RosterLineupProps,
-  RosterCapSpaceDisplayProps,
-} from "@gshl-types";
+import type { TeamRosterProps } from "@gshl-types";
 
 // Re-export for backward compatibility
 export { CAP_CEILING };
-export type {
-  TeamRosterProps,
-  PlayerCardProps,
-  BenchPlayersProps,
-  RosterLineupProps,
-  RosterCapSpaceDisplayProps as CapSpaceDisplayProps,
-};
+export type { TeamRosterProps };
 
 export { RATING_RANGES } from "./player-rating-tiers";
 

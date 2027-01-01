@@ -1,9 +1,5 @@
 import type { AppRole } from "../../types/auth";
 
-export function isCommissioner(role: AppRole | undefined): boolean {
-  return role === "commissioner";
-}
-
 export function canManageOwnTeam(role: AppRole | undefined): boolean {
   return role === "owner" || role === "commissioner";
 }
@@ -19,8 +15,6 @@ export function isActiveTeamManager(
     | undefined,
 ): boolean {
   return Boolean(
-    user?.status === "active" &&
-      canManageOwnTeam(user.role) &&
-      user.ownerId,
+    user?.status === "active" && canManageOwnTeam(user.role) && user.ownerId,
   );
 }

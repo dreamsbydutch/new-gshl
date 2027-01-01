@@ -4,7 +4,6 @@ import test from "node:test";
 import type { MatchupDetailsTeam, StarPlayer } from "@gshl-types";
 import {
   buildMatchupWhatsAppShareMessage,
-  buildTradeBlockWhatsAppShareMessage,
   buildUfaOffersWhatsAppShareMessage,
 } from "./whatsapp-messages";
 
@@ -103,28 +102,6 @@ void test("builds one detailed summary for pending contract offers", () => {
       "*GSHL Contract Offers*",
       "_1 pending offer across 1 player_",
       "*Alex Star — Diamonds*\n3 years · $7.500 M per season · 62.5% odds\nDecision: Aug 22, 2026 at 9:30 PM ET",
-    ].join("\n\n"),
-  );
-});
-
-void test("builds one detailed summary for the trade block", () => {
-  assert.equal(
-    buildTradeBlockWhatsAppShareMessage([
-      {
-        fullName: "Alex Star",
-        posGroup: "F",
-        nhlPos: ["C"],
-        nhlTeam: ["TOR"],
-        capHit: 7_500_000,
-        expiryDate: "2028-06-30",
-        note: "Looking for a pick.",
-        team: { name: "Diamonds" },
-      },
-    ]),
-    [
-      "*GSHL Trade Block*",
-      "_1 player available from 1 team_",
-      "*Alex Star — Diamonds*\nC · TOR\nCap hit: $7.500 M · Through 2028\nGM note: Looking for a pick.",
     ].join("\n\n"),
   );
 });

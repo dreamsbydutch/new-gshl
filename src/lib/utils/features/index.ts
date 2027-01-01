@@ -45,15 +45,7 @@ export {
   calculatePercentage,
   formatSeedPosition,
 } from "./standings-container";
-export type {
-  StandingsType,
-  StandingsOption,
-  StandingsGroup,
-  StandingsContainerProps,
-  StandingsItemProps,
-  TeamInfoProps as StandingsTeamInfoProps,
-  PlayoffProbType,
-} from "./standings-container";
+export type { StandingsGroup } from "./standings-container";
 
 export * from "./team-draft-pick-list";
 export * from "./team-record-book";
@@ -66,13 +58,9 @@ export * from "./trophy-case";
 
 export type {
   TeamScheduleItemProps,
-  OpponentDisplayProps,
   GameResultProps,
-  WeekDisplayProps,
   GameLocation,
-  TeamScheduleGameType,
   GameTypeDisplay,
-  ConferenceConfig,
 } from "@gshl-types";
 
 export * from "./ufa";
@@ -84,9 +72,6 @@ export type {
   WeekScheduleItemProps,
   TeamDisplayProps,
   ScoreDisplayProps,
-  WeeklyGameType,
-  ConferenceAbbr,
-  GameTypeConfig,
 } from "@gshl-types";
 
 export * from "./franchise-contracts";

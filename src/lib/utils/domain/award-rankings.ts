@@ -1,5 +1,7 @@
-import type { AwardTotal } from "../../types/awards-ui";
-import { gshlPerformanceRating, hasPeriodGrade } from "./gshl-performance-rating";
+import {
+  gshlPerformanceRating,
+  hasPeriodGrade,
+} from "./gshl-performance-rating";
 export const awardRanks = {
   hart: "hartRk",
   norris: "norrisRk",
@@ -115,48 +117,3 @@ export function playerAwardGrade(row: Record<string, unknown>) {
     ? gshlPerformanceRating(row, "playerTotalStatLines")
     : numeric(row.Rating);
 }
-
-export const playerRaces = [
-  "crosby",
-  "lidstrom",
-  "brodeur",
-  "gretzky",
-  "ovechkin",
-  "connSmythe",
-] as const;
-export function playerCandidates(
-  key: (typeof playerRaces)[number],
-  playerTotals: readonly AwardTotal[],
-  seasonId: string,
-) {
-  return playerTotals
-    .filter(
-      (r) =>
-        r.seasonId === seasonId &&
-        r.seasonType === (key === "connSmythe" ? "PO" : "RS") &&
-        Number(r.GP) > 0,
-    )
-    .flatMap((row) => {
-      if (key === "lidstrom" && !row.nhlPos?.includes("D")) return [];
-      if (
-        key === "brodeur" &&
-        row.posGroup !== "G" &&
-        !row.nhlPos?.includes("G")
-      )
-        return [];
-      const value = numeric(
-        key === "ovechkin" ? row.G : key === "gretzky" ? row.P : row.Rating,
-      );
-
-      return value === null
-        ? []
-        : [{ row, value, tie: numeric(row.Rating) ?? -Infinity }];
-    })
-    .sort(
-      (a, b) =>
-        b.value - a.value ||
-        b.tie - a.tie ||
-        a.row.playerId.localeCompare(b.row.playerId),
-    );
-}
-export const finalistCount = 4;
