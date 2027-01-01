@@ -6,6 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useWeeklyScheduleSummary } from "@gshl-hooks/main/useWeeklySchedule";
 import { usePowerRankingsPreview } from "@gshl-hooks/main/usePowerRankings";
+import { useHorizontalScrollAffordance } from "@gshl-hooks/features/useHorizontalScrollAffordance";
+import { HorizontalScrollAffordance } from "@gshl-ui";
 import { buildMatchupNavigationHref } from "@gshl-utils";
 
 export function WeekMatchupScroller({
@@ -21,6 +23,8 @@ export function WeekMatchupScroller({
   const { data: powerRankings } = usePowerRankingsPreview(seasonId, 8, weekId);
   const track = useRef<HTMLUListElement>(null);
   const selected = useRef<HTMLLIElement>(null);
+  const { canScrollLeft, canScrollRight, scrollByDirection } =
+    useHorizontalScrollAffordance(track, `${weekId}-${data.matchups.length}`);
   useEffect(() => {
     const list = track.current;
     const item = selected.current;
@@ -36,12 +40,13 @@ export function WeekMatchupScroller({
           Loading matchups…
         </p>
       ) : (
-        <ul
-          ref={track}
-          tabIndex={0}
-          aria-label="Weekly matchups"
-          className="relative flex min-w-0 snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
-        >
+        <div className="relative">
+          <ul
+            ref={track}
+            tabIndex={0}
+            aria-label="Weekly matchups"
+            className="no-scrollbar relative flex min-w-0 snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500"
+          >
           {data.matchups.map((matchup) => (
             <li
               key={matchup.id}
@@ -101,7 +106,16 @@ export function WeekMatchupScroller({
               </Link>
             </li>
           ))}
-        </ul>
+          </ul>
+          <HorizontalScrollAffordance
+            canScrollLeft={canScrollLeft}
+            canScrollRight={canScrollRight}
+            onScrollLeft={() => scrollByDirection("left")}
+            onScrollRight={() => scrollByDirection("right")}
+            label="weekly matchups"
+            compact
+          />
+        </div>
       )}
     </nav>
   );

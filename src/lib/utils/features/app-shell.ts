@@ -16,6 +16,16 @@ function isRoute(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(`${route}/`);
 }
 
+/**
+ * Routes that already render their own inline back control beside page content
+ * so the shell navbar/mobile bar should not render a duplicate back link.
+ */
+export function hasInlineBackControl(pathname: string): boolean {
+  return (
+    pathname.startsWith("/matchup/") || pathname.startsWith("/nhl/matchup/")
+  );
+}
+
 export function calculatePageScrollProgress(
   scrollTop: number,
   scrollHeight: number,

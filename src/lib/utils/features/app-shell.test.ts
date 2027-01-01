@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   calculatePageScrollProgress,
   getAppShellRouteContext,
+  hasInlineBackControl,
 } from "./app-shell";
 
 void test("Records remains reachable through the league section", () => {
@@ -122,4 +123,12 @@ void test("NHL Explorer keeps League active", () => {
     title: "NHL Explorer",
     activeNavId: "league",
   });
+});
+
+void test("identifies routes that already render an inline back control", () => {
+  assert.equal(hasInlineBackControl("/matchup/weekly-123"), true);
+  assert.equal(hasInlineBackControl("/nhl/matchup/2025020100"), true);
+  assert.equal(hasInlineBackControl("/headlines/edition-123"), false);
+  assert.equal(hasInlineBackControl("/draft/my-team"), false);
+  assert.equal(hasInlineBackControl("/leagueoffice/mock-draft"), false);
 });

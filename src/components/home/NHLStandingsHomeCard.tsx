@@ -50,7 +50,7 @@ export function NHLStandingsHomeCard({
               Preseason
             </p>
           )}
-          <div className="mx-auto grid max-w-md grid-cols-[1fr_1fr_1.5rem_1fr_1fr] sm:grid-cols-[1fr_1fr_2rem_1fr_1fr]">
+          <div className="grid w-full grid-cols-[1fr_1fr_1.5rem_1fr_1fr] sm:grid-cols-[1fr_1fr_2rem_1fr_1fr]">
             {data.standings.some((team) => team.conferenceName) && (
               <>
                 <div className="col-span-2 border-b text-center text-[10px] font-semibold">

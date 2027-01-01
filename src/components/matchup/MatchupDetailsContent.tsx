@@ -7,7 +7,7 @@ import { useTeams } from "@gshl-hooks/main/useTeam";
 import { useMatchupRecords } from "@gshl-hooks/main/useMatchupRecords";
 import type { MatchupRecords } from "@gshl-lib/types/performance-records";
 import { PerformanceRecordBadge } from "./PerformanceRecordBadge";
-import { type ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
@@ -46,7 +46,7 @@ import { useMatchupActivity } from "@gshl-hooks/features/useMatchupActivity";
 import { useMatchupNHLGames } from "@gshl-hooks/features/useMatchupNHLGames";
 import { MatchupTodayValue } from "./MatchupTodaySummary";
 import { MatchupPlayersToWatch } from "./MatchupPlayersToWatch";
-import { ArrowLeftIcon } from "lucide-react";
+import { ArrowLeftIcon, Columns2 } from "lucide-react";
 
 function CategoryResultsCard({
   records,
@@ -457,6 +457,7 @@ export function MatchupDetailsContent({
     stars,
   });
 
+  const [compareBoth, setCompareBoth] = useState(false);
   const selectedTeam = selectedSide === "away" ? awayTeam : homeTeam;
   const selectedPlayers = selectedSide === "away" ? awayPlayers : homePlayers;
 
@@ -509,7 +510,7 @@ export function MatchupDetailsContent({
     >
       <main
         aria-labelledby="matchup-page-heading"
-        className="mx-auto max-w-6xl px-2 py-3 sm:px-4 sm:py-5"
+        className={`mx-auto px-2 py-3 sm:px-4 sm:py-5 ${compareBoth ? "max-w-6xl xl:max-w-[96rem]" : "max-w-6xl"}`}
       >
         <h1 id="matchup-page-heading" className="sr-only">
           {awayTeam?.name ?? "Away team"} at {homeTeam?.name ?? "Home team"}
@@ -607,6 +608,17 @@ export function MatchupDetailsContent({
         )}
 
         <section className="mt-3 space-y-2 sm:mt-6 sm:space-y-4">
+          <div className="hidden items-center justify-end xl:flex">
+            <button
+              type="button"
+              aria-pressed={compareBoth}
+              onClick={() => setCompareBoth((current) => !current)}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 motion-reduce:transition-none ${compareBoth ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-950"}`}
+            >
+              <Columns2 className="h-4 w-4" aria-hidden="true" />
+              <span>{compareBoth ? "Comparing both teams" : "Compare both teams"}</span>
+            </button>
+          </div>
           <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
             <div
               role="tablist"
@@ -617,7 +629,8 @@ export function MatchupDetailsContent({
                 { side: "away" as const, team: awayTeam, label: "Away Team" },
                 { side: "home" as const, team: homeTeam, label: "Home Team" },
               ].map(({ side, team, label }) => {
-                const isSelected = selectedSide === side;
+                const isSelected = compareBoth || selectedSide === side;
+                const isActiveTab = selectedSide === side;
                 const teamColor =
                   side === "away" ? awayTeamColor : homeTeamColor;
                 const base = teamColor ? lighten(teamColor, 0.82) : "#f8fafc";
@@ -631,9 +644,12 @@ export function MatchupDetailsContent({
                     type="button"
                     role="tab"
                     aria-controls="matchup-player-statistics-panel"
-                    aria-selected={isSelected}
-                    tabIndex={isSelected ? 0 : -1}
-                    onClick={() => matchupNavigation.selectSide(side)}
+                    aria-selected={isActiveTab}
+                    tabIndex={isActiveTab ? 0 : -1}
+                    onClick={() => {
+                      setCompareBoth(false);
+                      matchupNavigation.selectSide(side);
+                    }}
                     onKeyDown={(event) => {
                       const nextSide =
                         event.key === "ArrowLeft" || event.key === "Home"
@@ -693,10 +709,46 @@ export function MatchupDetailsContent({
             </div>
           </div>
 
+          {compareBoth ? (
+            <div className="hidden gap-4 xl:grid xl:grid-cols-2">
+              <div className="min-w-0">
+                <PlayerStatsTable
+                  matchup={matchup}
+                  week={week}
+                  records={records}
+                  team={awayTeam}
+                  headline={awayTeam?.name ?? "Away Team"}
+                  nhlTeams={details?.nhlTeams ?? []}
+                  players={awayPlayers}
+                  opponentDays={details?.playerDays?.home ?? []}
+                  playerDays={details?.playerDays?.away ?? []}
+                  currentRoster={details?.currentRosters?.away}
+                  seasonCategories={season?.categories}
+                />
+              </div>
+              <div className="min-w-0">
+                <PlayerStatsTable
+                  matchup={matchup}
+                  week={week}
+                  records={records}
+                  team={homeTeam}
+                  headline={homeTeam?.name ?? "Home Team"}
+                  nhlTeams={details?.nhlTeams ?? []}
+                  players={homePlayers}
+                  opponentDays={details?.playerDays?.away ?? []}
+                  playerDays={details?.playerDays?.home ?? []}
+                  currentRoster={details?.currentRosters?.home}
+                  seasonCategories={season?.categories}
+                />
+              </div>
+            </div>
+          ) : null}
+
           <div
             id="matchup-player-statistics-panel"
             role="tabpanel"
             aria-labelledby={`matchup-${selectedSide}-players-tab`}
+            className={compareBoth ? "xl:hidden" : undefined}
           >
             <PlayerStatsTable
               matchup={matchup}

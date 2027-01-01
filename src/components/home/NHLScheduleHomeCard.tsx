@@ -23,7 +23,7 @@ export function NHLScheduleHomeCard() {
           </span>
         </h2>
         <div
-          className="mx-auto mt-1 grid max-w-sm grid-cols-3 gap-1"
+          className="mt-1 grid w-full grid-cols-3 gap-1"
           role="group"
           aria-label="NHL schedule day"
         >
@@ -40,7 +40,7 @@ export function NHLScheduleHomeCard() {
           ))}
         </div>
       </header>
-      <div className="mx-auto max-w-sm py-1">
+      <div className="w-full py-1">
         <h3 className="py-2 text-xs font-semibold text-slate-600">
           <time dateTime={schedule.selectedDay.date}>
             {schedule.selectedDay.dateLabel}

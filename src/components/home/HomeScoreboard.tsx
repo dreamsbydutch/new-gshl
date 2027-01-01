@@ -5,7 +5,9 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useHomeScoreboard } from "@gshl-hooks/features/useHomeScoreboard";
+import { useHorizontalScrollAffordance } from "@gshl-hooks/features/useHorizontalScrollAffordance";
 import { buildMatchupNavigationHref } from "@gshl-utils";
+import { HorizontalScrollAffordance } from "../ui/HorizontalScrollAffordance";
 import { Skeleton } from "../ui/SkeletonPrimitive";
 
 export function HomeScoreboardSkeleton() {
@@ -38,6 +40,11 @@ export function HomeScoreboard({
   const currentWeekStart = useRef<HTMLLIElement>(null);
   const positionedTrack = useRef<HTMLUListElement | null>(null);
   const hasCurrentWeek = matchupGroups.some((group) => group.isCurrentWeek);
+  const { canScrollLeft, canScrollRight, scrollByDirection } =
+    useHorizontalScrollAffordance(
+      track,
+      `${week?.id ?? ""}-${matchupGroups.length}`,
+    );
   useEffect(() => {
     const list = track.current;
     const item = currentWeekStart.current;
@@ -68,13 +75,13 @@ export function HomeScoreboard({
             : "The season schedule is not available yet."}
         </p>
       ) : (
-        <>
+        <div className="relative">
           <ul
             key={week?.id}
             ref={track}
             aria-label="Weekly matchups"
             tabIndex={0}
-            className="flex snap-x snap-mandatory scroll-px-0.5 gap-3 overflow-x-auto overscroll-x-contain p-0.5 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:gap-3"
+            className="no-scrollbar flex snap-x snap-mandatory scroll-px-0.5 gap-3 overflow-x-auto overscroll-x-contain p-0.5 pb-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 sm:gap-3"
           >
             {matchupGroups.map(
               ({
@@ -107,11 +114,25 @@ export function HomeScoreboard({
                       const isFinal = matchup.isComplete;
                       const isUpcoming =
                         !isFinal && matchupPhase === "upcoming";
+                      const isActive = !isFinal && matchupPhase === "current";
                       const status = isFinal
                         ? "Final"
                         : isUpcoming
                           ? "Upcoming"
                           : "Active";
+                      const awayNum =
+                        typeof matchup.awayScore === "number"
+                          ? matchup.awayScore
+                          : null;
+                      const homeNum =
+                        typeof matchup.homeScore === "number"
+                          ? matchup.homeScore
+                          : null;
+                      const hasLeader =
+                        !isUpcoming &&
+                        awayNum !== null &&
+                        homeNum !== null &&
+                        awayNum !== homeNum;
                       return (
                         <li
                           key={matchup.id}
@@ -129,7 +150,7 @@ export function HomeScoreboard({
                                 ? `Your matchup (${status})`
                                 : `${status} matchup`
                             }
-                            className={`relative flex items-center gap-2 rounded border ${isOwn ? "border-blue-600 ring-1 ring-inset ring-blue-600" : "border-slate-200"} px-2 py-1.5 text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${!isFinal && matchupPhase === "current" ? "bg-sky-50/70 hover:bg-sky-50" : "bg-white hover:bg-slate-50"}`}
+                            className={`relative flex items-center gap-2 rounded border ${isOwn ? "border-blue-600 ring-1 ring-inset ring-blue-600" : "border-slate-200"} px-2 py-1.5 text-slate-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${isActive ? "bg-sky-50/70 hover:bg-sky-50" : "bg-white hover:bg-slate-50"}`}
                           >
                             <span className="sr-only">{status}. </span>
                             <div className="min-w-0 flex-1 space-y-1">
@@ -142,6 +163,12 @@ export function HomeScoreboard({
                                   (entry) => entry.team.id === team?.id,
                                 )?.rank;
                                 const score = matchup[`${side}Score`];
+                                const isLeading =
+                                  hasLeader &&
+                                  (side === "away"
+                                    ? awayNum > homeNum
+                                    : homeNum > awayNum);
+                                const isTrailing = hasLeader && !isLeading;
                                 return (
                                   <div
                                     key={side}
@@ -171,7 +198,9 @@ export function HomeScoreboard({
                                     <span className="sr-only">
                                       {team?.name ?? "Team TBD"}
                                     </span>
-                                    <span className="ml-auto font-oswald text-lg tabular-nums">
+                                    <span
+                                      className={`ml-auto font-oswald text-lg tabular-nums ${isLeading ? "font-bold text-slate-950" : isTrailing ? "font-normal text-slate-400" : "font-medium text-slate-700"}`}
+                                    >
                                       {isUpcoming ? "–" : (score ?? "–")}
                                     </span>
                                   </div>
@@ -180,9 +209,13 @@ export function HomeScoreboard({
                             </div>
                             <span
                               aria-hidden="true"
-                              className="w-2 shrink-0 text-center text-[10px] font-semibold text-slate-500"
+                              className="flex w-2 shrink-0 items-center justify-center text-center text-[10px] font-semibold text-slate-500"
                             >
-                              {isFinal ? "F" : null}
+                              {isFinal ? (
+                                "F"
+                              ) : isActive ? (
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                              ) : null}
                             </span>
                             {isOwn && (
                               <span className="absolute inset-x-0 top-full mt-0.5 text-center text-[10px] font-semibold text-blue-700">
@@ -198,7 +231,14 @@ export function HomeScoreboard({
               ),
             )}
           </ul>
-        </>
+          <HorizontalScrollAffordance
+            canScrollLeft={canScrollLeft}
+            canScrollRight={canScrollRight}
+            onScrollLeft={() => scrollByDirection("left")}
+            onScrollRight={() => scrollByDirection("right")}
+            label="matchups"
+          />
+        </div>
       )}
     </section>
   );

@@ -155,7 +155,7 @@
     @apply -mx-2 -mt-2 rounded-t-[7px] border-slate-300 bg-slate-100 px-2;
   }
   .gshl-masonry {
-    @apply grid min-w-0 grid-cols-1 items-start gap-2 md:grid-cols-2;
+    @apply grid min-w-0 grid-cols-1 items-start gap-2 md:grid-cols-2 xl:grid-cols-3;
   }
   .gshl-masonry[data-masonry="ready"] {
     grid-auto-flow: row dense;

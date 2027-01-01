@@ -64,7 +64,7 @@ export function StandingsPreview({
       ) : !groups.some((group) => group.teams.length) ? (
         <p className="py-2 text-sm text-slate-500">No standings yet.</p>
       ) : (
-        <div className="mx-auto grid w-full max-w-sm grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] gap-x-1">
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] gap-x-1">
           <div aria-hidden="true" className="col-start-2 row-start-1">
             <div className="border-b border-slate-100 py-1 text-sm">
               &nbsp;

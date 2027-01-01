@@ -35,7 +35,7 @@ export function HockeyQuickLinksCard() {
       className="gshl-section"
     >
       <SectionHeading id="hockey-quick-links-heading" title="Quick links" />
-      <ul className="mx-auto grid max-w-sm grid-cols-2 gap-2 py-2">
+      <ul className="grid w-full grid-cols-2 gap-2 py-2">
         {links.map(({ label, accessibleLabel, href, icon: Icon }) => (
           <li key={href}>
             <a

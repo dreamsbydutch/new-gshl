@@ -13,6 +13,7 @@ import {
 } from "@gshl-hooks";
 import {
   PageContextNavigation,
+  PageContextSubRow,
   TeamsToggle,
   TertiaryPageToolbar,
   WeeksToggle,
@@ -108,10 +109,10 @@ function SeasonPrimaryHeader({
           <DesktopPageSeasonSelect />
         </div>
       </div>
-      <div
-        role="group"
-        aria-label={subTabsLabel}
-        className="border-t border-slate-100 bg-slate-50/60"
+      <PageContextSubRow
+        ariaLabel={subTabsLabel}
+        resetKey={activeSection}
+        className="bg-slate-50/60"
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 sm:px-3">
           <div className="no-scrollbar flex min-w-0 flex-1 items-center justify-start gap-0.5 overflow-x-auto sm:gap-1.5 lg:justify-center">
@@ -139,7 +140,7 @@ function SeasonPrimaryHeader({
             <DesktopPageSeasonSelect />
           </div>
         </div>
-      </div>
+      </PageContextSubRow>
     </PageContextNavigation>
   );
 }

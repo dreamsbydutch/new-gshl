@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Award, BookOpenText, ClipboardList, ListOrdered } from "lucide-react";
 import { useAppPathname, useAppSearchParams } from "@gshl-hooks";
-import { PageContextNavigation } from "@gshl-nav";
+import { PageContextNavigation, PageContextSubRow } from "@gshl-nav";
 import { cn } from "@gshl-utils";
 
 const PRIMARY_SECTIONS = [
@@ -190,12 +190,12 @@ export function LeagueHubHeader({
         </div>
       </div>
       {subTabs ? (
-        <div
-          role="group"
-          aria-label={
+        <PageContextSubRow
+          ariaLabel={
             activeSection === "draft" ? "Draft views" : "League history views"
           }
-          className="border-t border-slate-100 bg-slate-50/60"
+          resetKey={activeSection}
+          className="bg-slate-50/60"
         >
           <div className="no-scrollbar mx-auto flex max-w-6xl items-center justify-start gap-0.5 overflow-x-auto px-2 sm:justify-center sm:gap-1.5 sm:px-3">
             {subTabs.map((tab) => {
@@ -218,7 +218,7 @@ export function LeagueHubHeader({
               );
             })}
           </div>
-        </div>
+        </PageContextSubRow>
       ) : null}
     </PageContextNavigation>
   );

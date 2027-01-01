@@ -1,7 +1,8 @@
 "use client";
 
-import { useGlobalSeasonContextNavigation } from "@gshl-hooks";
-import { CalendarRange, RotateCcw } from "lucide-react";
+import { useState } from "react";
+import { useAppPathname, useGlobalSeasonContextNavigation } from "@gshl-hooks";
+import { CalendarRange, RotateCcw, X } from "lucide-react";
 
 import type {
   GlobalSeasonSelectFallbackProps,
@@ -9,6 +10,7 @@ import type {
 } from "@gshl-types";
 import { Skeleton } from "@gshl-ui";
 import { cn, formatSeasonEndYear } from "@gshl-utils";
+import { isGlobalSeasonUrlPath } from "@gshl-utils/features/contextual-navigation";
 
 export function GlobalSeasonSelectFallback({
   placement,
@@ -105,6 +107,69 @@ export function DesktopPageSeasonSelect() {
       ) : (
         <GlobalSeasonSelectFallback placement="desktop" />
       )}
+    </div>
+  );
+}
+
+/**
+ * Slim dismissible banner shown on season-scoped routes when browsing a
+ * historical season so users don't mistake past standings/schedules for current.
+ */
+export function HistoricalSeasonBanner() {
+  const { pathname } = useAppPathname();
+  const navigation = useGlobalSeasonContextNavigation();
+  const [dismissedSeasonId, setDismissedSeasonId] = useState<string | null>(
+    null,
+  );
+
+  const selected = navigation.selectedSeasonSummary;
+  const current = navigation.currentSeasonSummary;
+
+  if (
+    !isGlobalSeasonUrlPath(pathname) ||
+    !navigation.isReady ||
+    !navigation.isHistoricalSeason ||
+    !selected ||
+    !current ||
+    dismissedSeasonId === selected.id
+  ) {
+    return null;
+  }
+
+  return (
+    <div
+      role="status"
+      className="border-b border-amber-300/90 bg-amber-50 text-amber-950 print:hidden"
+    >
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1 text-xs sm:px-3">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <CalendarRange
+            className="h-3.5 w-3.5 shrink-0 text-amber-800"
+            aria-hidden="true"
+          />
+          <span className="truncate font-semibold">
+            Viewing {selected.name}
+          </span>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => navigation.selectSeason(current.id)}
+            className="inline-flex min-h-8 items-center gap-1 rounded-md border border-amber-400/80 bg-white px-2 py-1 text-xs font-semibold text-amber-950 transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 motion-reduce:transition-none"
+          >
+            <RotateCcw className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>Return to {current.name}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDismissedSeasonId(selected.id)}
+            aria-label="Dismiss historical season notice"
+            className="grid h-8 w-8 place-items-center rounded-md text-amber-800 transition-colors hover:bg-amber-100 hover:text-amber-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 motion-reduce:transition-none"
+          >
+            <X className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

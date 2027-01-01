@@ -11,10 +11,12 @@ import Image from "next/image";
 import { ArrowLeft, House, Landmark, Shirt, Trophy } from "lucide-react";
 import { useAppPathname } from "@gshl-hooks";
 import { cn, getAppShellRouteContext } from "@gshl-utils";
+import { hasInlineBackControl } from "@gshl-utils/features/app-shell";
 import { NavContainer, LinkNavItem } from "./BaseComponents";
 import type { LinkNavItem as LinkNavItemType, NavbarProps } from "@gshl-types";
 import { useOwnerTeam } from "@gshl-hooks/features/useOwnerTeam";
 import { AuthNavControl } from "@gshl-components/auth";
+import { DesktopQuickSearchTrigger } from "./GlobalQuickSearch";
 
 /**
  * Main navigation bar component with responsive design and active state detection
@@ -100,13 +102,14 @@ export function MainNavbar({ className, search = "" }: NavbarProps) {
               />
             ))}
           </div>
-          <div className="hidden shrink-0 lg:block">
-            {routeContext.backHref ? (
+          <div className="hidden shrink-0 items-center gap-2 lg:flex">
+            {routeContext.backHref && !hasInlineBackControl(pathname) ? (
               <Link href={routeContext.backHref} className="gshl-text-action">
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 {routeContext.backLabel}
               </Link>
             ) : null}
+            <DesktopQuickSearchTrigger />
           </div>
           <div className="hidden shrink-0 lg:block">
             <AuthNavControl />

@@ -7,7 +7,7 @@ import {
   useLockerRoomContextNavigation,
   useIncomingTradeCount,
 } from "@gshl-hooks";
-import { PageContextNavigation } from "@gshl-nav";
+import { PageContextNavigation, PageContextSubRow } from "@gshl-nav";
 import { LockerRoomSkeleton } from "@gshl-skeletons";
 import { cn } from "@gshl-utils";
 import {
@@ -136,9 +136,8 @@ export function LockerRoomLayout({
           </div>
         </div>
         {subTabs ? (
-          <div
-            role="group"
-            aria-label={
+          <PageContextSubRow
+            ariaLabel={
               isRoster
                 ? "Roster views"
                 : isOpenMarket
@@ -147,7 +146,16 @@ export function LockerRoomLayout({
                     ? "Draft views"
                     : "Team history views"
             }
-            className="border-t border-slate-100 bg-slate-50/60"
+            resetKey={
+              isRoster
+                ? "roster"
+                : isOpenMarket
+                  ? "market"
+                  : isDraft
+                    ? "draft"
+                    : "history"
+            }
+            className="bg-slate-50/60"
           >
             <div className="no-scrollbar mx-auto flex max-w-6xl items-center justify-start gap-0.5 overflow-x-auto px-2 sm:justify-center sm:gap-1.5 sm:px-3">
               {subTabs.map(({ key, label }) => {
@@ -178,7 +186,7 @@ export function LockerRoomLayout({
                 );
               })}
             </div>
-          </div>
+          </PageContextSubRow>
         ) : null}
       </PageContextNavigation>
       <main aria-labelledby="locker-room-page-heading" className="gshl-page">

@@ -59,6 +59,7 @@ export {
   TableCaption,
 } from "./TablePrimitive";
 export { TableViewport } from "./TableViewport";
+export { HorizontalScrollAffordance } from "./HorizontalScrollAffordance";
 
 // Toast Components
 export {

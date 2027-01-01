@@ -382,6 +382,69 @@ export interface PageContextNavigationProps {
   mobileRows?: 1 | 2;
 }
 
+export interface PageContextSubRowProps {
+  children: ReactNode;
+  ariaLabel: string;
+  className?: string;
+  /** Resets collapsed state whenever the active parent section changes. */
+  resetKey?: string;
+}
+
+export interface HorizontalScrollAffordanceState {
+  canScrollLeft: boolean;
+  canScrollRight: boolean;
+  scrollByDirection: (direction: "left" | "right") => void;
+}
+
+export interface HorizontalScrollAffordanceProps {
+  canScrollLeft: boolean;
+  canScrollRight: boolean;
+  onScrollLeft: () => void;
+  onScrollRight: () => void;
+  /** Accessible subject for button labels, e.g. "matchups" or "weeks". */
+  label: string;
+  /** Fade background color matching the surface behind the scroller. */
+  fadeFromClassName?: string;
+  /** Compact mode for thin toolbars such as week/team toggles. */
+  compact?: boolean;
+}
+
+export interface QuickSearchDestination {
+  id: string;
+  label: string;
+  href: string;
+  group: "Navigate";
+  keywords: readonly string[];
+}
+
+export interface QuickSearchTeamResult {
+  id: string;
+  name: string;
+  abbr?: string | null;
+  logoUrl?: string | null;
+  ownerName?: string | null;
+  href: string;
+}
+
+export interface QuickSearchPlayerResult {
+  id: string;
+  fullName: string;
+  nhlTeam?: string | null;
+  nhlPos?: string[];
+  gshlTeamName?: string | null;
+  overallRk?: number | null;
+}
+
+export interface QuickSearchResults {
+  players: QuickSearchPlayerResult[];
+  teams: QuickSearchTeamResult[];
+  destinations: QuickSearchDestination[];
+}
+
+export type QuickSearchActionItem =
+  | { kind: "player"; id: string; name: string }
+  | { kind: "link"; id: string; href: string };
+
 export interface TeamsToggleProps {
   className?: string;
   seasonId?: string | null;

@@ -14,17 +14,16 @@ export function SectionHeading({
 }) {
   return (
     <header className="flex min-h-9 items-center justify-between gap-2 border-b border-slate-200">
-      <h2 id={id} className="text-sm font-bold text-slate-950">
+      <h2 id={id} className="min-w-0 truncate text-sm font-bold text-slate-950">
         {title}
       </h2>
       {href && action ? (
         <Link
           href={href}
-          className="gshl-text-action min-w-11 justify-center"
-          aria-label={action}
-          title={action}
+          className="gshl-text-action px-1"
         >
-          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>{action}</span>
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         </Link>
       ) : null}
     </header>

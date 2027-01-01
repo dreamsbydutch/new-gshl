@@ -17,6 +17,7 @@ import { HockeyQuickLinksCard } from "./HockeyQuickLinksCard";
 import { NHLScheduleHomeCard } from "./NHLScheduleHomeCard";
 import { NHLStandingsHomeCard } from "./NHLStandingsHomeCard";
 import { DraftHubCard } from "./DraftHubCard";
+import { HomeMobileHeader } from "./HomeMobileHeader";
 import { HomeScoreboard, HomeScoreboardSkeleton } from "./HomeScoreboard";
 import { StandingsPreview } from "./StandingsPreview";
 import { PowerRankingsHomeCard } from "./PowerRankingsHomeCard";
@@ -62,6 +63,10 @@ export function HomeContent() {
       aria-labelledby="home-dashboard-heading"
       className="gshl-page space-y-2"
     >
+      <HomeMobileHeader
+        season={view.season}
+        seasonLoading={view.seasonLoading}
+      />
       <div className="min-w-0">
         <h1 id="home-dashboard-heading" className="sr-only">
           GSHL home
@@ -87,7 +92,7 @@ export function HomeContent() {
             href="/headlines"
             action="All news"
           />
-          <div className="mx-auto w-full max-w-sm">
+          <div className="w-full">
             <WeeklyEditionHomeCard />
           </div>
         </section>
@@ -149,7 +154,7 @@ export function HomeContent() {
               Loading updates…
             </p>
           ) : view.activity.length ? (
-            <ul className="mx-auto w-full max-w-sm divide-y divide-slate-100">
+            <ul className="w-full divide-y divide-slate-100">
               {view.activity.map((group) => (
                 <li key={group.id}>
                   <ActivityTeamGroup

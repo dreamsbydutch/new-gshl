@@ -10,7 +10,8 @@
 import { useRef, useEffect } from "react";
 import { cn } from "@gshl-utils";
 import type { DropdownToggleProps, HorizontalToggleProps } from "@gshl-types";
-import { Skeleton } from "@gshl-ui";
+import { HorizontalScrollAffordance, Skeleton } from "@gshl-ui";
+import { useHorizontalScrollAffordance } from "@gshl-hooks/features/useHorizontalScrollAffordance";
 
 /**
  * Horizontal toggle component with scrollable item selector
@@ -30,8 +31,11 @@ export function HorizontalToggle<T>({
   className,
   itemClassName,
 }: HorizontalToggleProps<T>) {
+  const containerRef = useRef<HTMLDivElement>(null);
   const selectedItemRef = useRef<HTMLButtonElement>(null);
   const selectedItemKey = selectedItem ? getItemKey(selectedItem) : null;
+  const { canScrollLeft, canScrollRight, scrollByDirection } =
+    useHorizontalScrollAffordance(containerRef, items.length);
 
   useEffect(() => {
     selectedItemRef.current?.scrollIntoView({
@@ -69,19 +73,42 @@ export function HorizontalToggle<T>({
   }
 
   return (
-    <div
-      className={cn(
-        "no-scrollbar mx-auto flex flex-row gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap",
-        className,
-      )}
-    >
-      {items.map((item) => {
-        const key = getItemKey(item);
-        const isSelected = selectedItem === item;
-        const label = getItemLabel(item);
-        const description = getItemDescription?.(item);
+    <div className="relative min-w-0 w-full">
+      <div
+        ref={containerRef}
+        className={cn(
+          "no-scrollbar mx-auto flex flex-row gap-1 overflow-x-auto overflow-y-hidden whitespace-nowrap",
+          className,
+        )}
+      >
+        {items.map((item) => {
+          const key = getItemKey(item);
+          const isSelected = selectedItem === item;
+          const label = getItemLabel(item);
+          const description = getItemDescription?.(item);
 
-        if (renderCustomItem) {
+          if (renderCustomItem) {
+            return (
+              <button
+                type="button"
+                key={key}
+                ref={isSelected ? selectedItemRef : undefined}
+                onClick={() => onSelect(item)}
+                aria-pressed={isSelected}
+                aria-label={label}
+                title={description}
+                className={cn(
+                  "flex min-h-11 min-w-9 flex-shrink-0 cursor-pointer items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
+                  isSelected
+                    ? "bg-slate-200 ring-1 ring-slate-400"
+                    : "bg-transparent hover:bg-slate-100",
+                )}
+              >
+                {renderCustomItem(item, isSelected)}
+              </button>
+            );
+          }
+
           return (
             <button
               type="button"
@@ -89,40 +116,29 @@ export function HorizontalToggle<T>({
               ref={isSelected ? selectedItemRef : undefined}
               onClick={() => onSelect(item)}
               aria-pressed={isSelected}
-              aria-label={label}
-              title={description}
               className={cn(
-                "flex min-h-11 min-w-9 flex-shrink-0 cursor-pointer items-center justify-center rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
+                "min-h-11 rounded px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
                 isSelected
-                  ? "bg-slate-200 ring-1 ring-slate-400"
-                  : "bg-transparent hover:bg-slate-100",
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted hover:bg-muted/80",
+                itemClassName,
               )}
+              title={description}
             >
-              {renderCustomItem(item, isSelected)}
+              {label}
             </button>
           );
-        }
-
-        return (
-          <button
-            type="button"
-            key={key}
-            ref={isSelected ? selectedItemRef : undefined}
-            onClick={() => onSelect(item)}
-            aria-pressed={isSelected}
-            className={cn(
-              "min-h-11 rounded px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
-              isSelected
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted hover:bg-muted/80",
-              itemClassName,
-            )}
-            title={description}
-          >
-            {label}
-          </button>
-        );
-      })}
+        })}
+      </div>
+      <HorizontalScrollAffordance
+        canScrollLeft={canScrollLeft}
+        canScrollRight={canScrollRight}
+        onScrollLeft={() => scrollByDirection("left")}
+        onScrollRight={() => scrollByDirection("right")}
+        label="options"
+        fadeFromClassName="from-slate-50"
+        compact
+      />
     </div>
   );
 }
