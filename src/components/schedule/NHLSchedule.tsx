@@ -1,5 +1,6 @@
 "use client";
 
+import { formatShortDate } from "@gshl-utils/core/date";
 import { useState } from "react";
 import Link from "next/link";
 import { useNHLScheduleData } from "@gshl-hooks/features/useNHLScheduleData";
@@ -146,11 +147,7 @@ export function NHLSchedule() {
                                 {new Date(day.date + "T12:00:00Z").getUTCDate()}
                               </span>
                               <span className="hidden font-normal sm:block">
-                                {new Intl.DateTimeFormat("en-US", {
-                                  month: "short",
-                                  day: "numeric",
-                                  timeZone: "UTC",
-                                }).format(new Date(day.date + "T12:00:00Z"))}
+                                {formatShortDate(day.date)}
                               </span>
                             </time>
                           </button>

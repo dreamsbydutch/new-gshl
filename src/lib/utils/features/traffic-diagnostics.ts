@@ -351,7 +351,7 @@ export const trafficNumberFormat = new Intl.NumberFormat("en-CA", {
   maximumFractionDigits: 2,
 });
 
-const trafficDateFormat = new Intl.DateTimeFormat("en-CA", {
+export const trafficDateFormat = new Intl.DateTimeFormat("en-CA", {
   month: "short",
   day: "numeric",
   timeZone: "UTC",

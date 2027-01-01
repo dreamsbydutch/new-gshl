@@ -41,19 +41,6 @@ export function toIsoDateOnly(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-/**
- * Converts input into local iso date only.
- *
- * @param date - The date value to process.
- * @returns The converted local iso date only.
- */
-export function toLocalIsoDateOnly(date: Date = new Date()): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
 type DateValueOutput = "date" | "iso";
 type DateFormatMode = "iso" | "display" | "timestamp";
 type DateInput = Date | string | number | boolean | object | null | undefined;
@@ -330,40 +317,6 @@ export function showDate(date: Date | string | null): string {
 }
 
 /**
- * Parses record date.
- *
- * @param dateStr - The date str to use.
- * @returns The parsed record date.
- */
-export function parseStoredDate(dateStr: string | null): Date | null {
-  return safeParseDate(dateStr);
-}
-
-/**
- * Formats record date for display.
- *
- * @param date - The date value to process.
- * @returns The formatted record date.
- */
-export function formatStoredDate(date: Date | null): string {
-  return date ? toIsoDateOnly(date) : "";
-}
-
-/**
- * Returns current season.
- *
- * @returns The requested current season.
- */
-export function getCurrentSeason(): number {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth();
-
-  // Hockey season typically starts in October
-  return month >= 9 ? year + 1 : year;
-}
-
-/**
  * Returns season string.
  *
  * @param year - The year to use.
@@ -374,18 +327,6 @@ export function getSeasonString(year: number): string {
 }
 
 /**
- * Checks whether date in range.
- *
- * @param date - The date value to process.
- * @param start - The start to use.
- * @param end - The end to use.
- * @returns True when date in range; otherwise false.
- */
-export function isDateInRange(date: Date, start: Date, end: Date): boolean {
-  return date >= start && date <= end;
-}
-
-/**
  * Formats display date for display.
  *
  * @param date - The date value to process.
@@ -393,16 +334,6 @@ export function isDateInRange(date: Date, start: Date, end: Date): boolean {
  */
 export function formatDisplayDate(date: Date | string | null): string {
   return formatDateValue(date, { mode: "display" });
-}
-
-/**
- * Formats timestamp for display.
- *
- * @param date - The date value to process.
- * @returns The formatted timestamp.
- */
-export function formatTimestamp(date: Date | string | null): string {
-  return formatDateValue(date, { mode: "timestamp" });
 }
 
 /**

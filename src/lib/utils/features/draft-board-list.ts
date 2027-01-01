@@ -26,7 +26,7 @@ import type {
 } from "@gshl-types";
 
 // Re-export types for backward compatibility
-export type { DraftBoardToolbarProps, DraftBoardPlayer } from "@gshl-types";
+export type { DraftBoardPlayer } from "@gshl-types";
 
 /**
  * Checks whether roster position exists.
@@ -192,18 +192,6 @@ export function prepareDraftBoardPlayers<T extends DraftBoardPlayer>(
 }
 
 /**
- * Exclude goalies.
- *
- * @param player - The player to use.
- * @returns True when exclude goalies; otherwise false.
- */
-export function excludeGoalies(
-  player: Pick<DraftBoardPlayer, "nhlPos">,
-): boolean {
-  return !hasRosterPosition(player, RosterPosition.G);
-}
-
-/**
  * Filters draft picks by season.
  *
  * @param draftPicks - The draft picks to use.
@@ -276,10 +264,6 @@ export function groupProjectedDraftPicksByRound<
     }))
     .sort((left, right) => Number(left.round) - Number(right.round));
 }
-
-export const draftBoardFilters = { matchesFilter };
-export const draftBoardSorters = { sortByPreDraftRank, sortByOverallRank };
-export const draftBoardHelpers = { excludeGoalies };
 
 /** The catalog shared by live picks and public roster boards. */
 export function buildDraftPlayerCatalog(

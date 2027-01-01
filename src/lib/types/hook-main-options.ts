@@ -9,11 +9,6 @@ export interface UseLeagueActivityWindow {
   days: 1 | 7;
 }
 
-export interface UseCareerSplitsOptions {
-  enabled?: boolean;
-  teamIds?: string[];
-}
-
 export interface UsePlayerSplitsByTeamsOptions {
   enabled?: boolean;
   teamIds?: string[];

@@ -1,7 +1,5 @@
 import type { GSHLTeam, TeamAward } from "./database";
 
-export type ConferenceContestRatingMode = "current" | "allTime";
-
 export interface ConferenceContestConferenceInfo {
   id: string;
   name: string;
@@ -27,9 +25,6 @@ export interface ConferenceContestRatingComponents {
   cups: number;
   awards: number;
 }
-
-export type ConferenceContestComponentKey =
-  keyof ConferenceContestRatingComponents;
 
 export interface ConferenceContestRating {
   ratingByConferenceId: Record<string, number>;

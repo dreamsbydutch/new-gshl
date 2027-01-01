@@ -39,29 +39,9 @@ export interface CountdownProps {
   deadlineAt: number;
 }
 
-export interface PlayerRowsProps {
-  players: UfaFreeAgentView[];
-  showStats: boolean;
-  showOffers: boolean;
-}
-
-export interface PlayerTableProps {
-  players: UfaFreeAgentView[];
-  showStats?: boolean;
-  showOffers?: boolean;
-}
-
 export interface ActiveOffersProps {
   groups: UfaOfferGroupView[];
   canShare: boolean;
-}
-
-export interface HomeActiveOffersProps {
-  groups: UfaOfferGroupView[];
-}
-
-export interface HomeFreeAgentsProps {
-  players: UfaFreeAgentView[];
 }
 
 export interface UfaLeagueOfficeProps {

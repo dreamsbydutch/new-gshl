@@ -25,8 +25,7 @@ import {
 } from "@gshl-utils";
 import type {
   SeasonPrimaryHeaderProps,
-  ScheduleSectionShellProps,
-  StandingsSectionShellProps,
+  SeasonSectionShellProps,
   SeasonHubLayoutProps,
 } from "@gshl-lib/types/season-props";
 
@@ -82,7 +81,7 @@ function ScheduleSectionShell({
   children,
   activeSection,
   hrefs,
-}: ScheduleSectionShellProps) {
+}: SeasonSectionShellProps) {
   const navigation = useScheduleContextNavigation();
   const { router } = useAppRouter();
   const scheduleType = navigation.selectedView;
@@ -139,7 +138,7 @@ function StandingsSectionShell({
   children,
   activeSection,
   hrefs,
-}: StandingsSectionShellProps) {
+}: SeasonSectionShellProps) {
   const navigation = useStandingsContextNavigation();
   const { router } = useAppRouter();
   const selectedType = navigation.selectedView;

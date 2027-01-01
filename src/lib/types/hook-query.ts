@@ -19,8 +19,3 @@ export type QueryLike<TData> = {
 export type QueryState = {
   isLoading: boolean;
 };
-
-export interface QueryAdapterOptions<TData, TMapped> {
-  fallback: TMapped;
-  map?: (data: TData | undefined) => TMapped;
-}

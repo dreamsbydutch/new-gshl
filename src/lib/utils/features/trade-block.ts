@@ -30,16 +30,6 @@ export const positionGroups = [
   "Other",
 ] as const;
 
-export const tradeBlockFilterOptions: ReadonlyArray<
-  readonly [TradeBlockFilterGroup, string]
-> = [
-  ["all", "All"],
-  ["F", "Forwards"],
-  ["D", "Defense"],
-  ["G", "Goalies"],
-  ["pick", "Picks"],
-] as const;
-
 export function isTradePlayer(asset: TradeAsset): asset is TradePlayerAsset {
   return "playerId" in asset;
 }
@@ -50,20 +40,6 @@ export function isTradePick(asset: TradeAsset): asset is TradePickAsset {
 
 export function tradeAssetId(asset: TradeAsset): string {
   return isTradePick(asset) ? asset.pickId : asset.playerId;
-}
-
-export function tradeAssetGroup(
-  asset: TradeAsset,
-): Exclude<TradeBlockFilterGroup, "all"> {
-  if (isTradePick(asset)) return "pick";
-  if (
-    asset.posGroup === "F" ||
-    asset.posGroup === "D" ||
-    asset.posGroup === "G"
-  ) {
-    return asset.posGroup;
-  }
-  return "F";
 }
 
 export function filterTradeAssets<T extends TradeAsset>(

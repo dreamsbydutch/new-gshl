@@ -1,12 +1,9 @@
 import type { AwardsList, SeasonType } from "./enums";
 import type {
   PlayerAward,
-  Conference,
   Contract,
-  Franchise,
   GSHLTeam,
   NHLTeam,
-  Owner,
   Player,
   PlayerCareerSplitStatLine,
   PlayerSplitStatLine,
@@ -15,12 +12,6 @@ import type {
   TeamAward,
   TeamWeekStatLine,
 } from "./database";
-
-export type TeamRelations = {
-  franchises?: Franchise[];
-  conferences?: Conference[];
-  owners?: Owner[];
-};
 
 export interface TeamPaletteCacheEntry {
   primary: string | null;
@@ -54,35 +45,6 @@ export interface TeamRosterProps {
   currentTeam: GSHLTeam;
   showSalaries?: boolean;
 }
-
-export interface PlayerCardProps {
-  player: Player;
-  contract?: Contract;
-  showSalaries: boolean;
-  nhlTeamByAbbr: Map<string, NHLTeam>;
-}
-
-export interface RosterLineupProps {
-  teamLineup: Array<Array<Array<Player | null>>>;
-  contracts: Contract[] | undefined;
-  showSalaries: boolean;
-  nhlTeamByAbbr: Map<string, NHLTeam>;
-}
-
-export interface BenchPlayersProps {
-  benchPlayers: Player[];
-  contracts: Contract[] | undefined;
-  showSalaries: boolean;
-  nhlTeamByAbbr: Map<string, NHLTeam>;
-}
-
-export interface RosterCapSpaceDisplayProps {
-  contracts: Contract[] | undefined;
-  showSalaries: boolean;
-  totalCapHit: number;
-}
-
-export type CapSpaceDisplayProps = RosterCapSpaceDisplayProps;
 
 export type MatchupCategoryConfig = {
   field: keyof TeamWeekStatLine;
@@ -192,17 +154,6 @@ export interface RecordBookStatColumn {
   label: string;
   title: string;
   precision?: number;
-}
-
-export type AllTimeRosterSlot = "C" | "LW" | "RW" | "D" | "G";
-
-export interface AllTimeRosterEntry {
-  slot: AllTimeRosterSlot;
-  playerId: string;
-  playerName: string;
-  nhlTeam: NHLTeam | undefined;
-  positions: string;
-  row: FranchiseCareerRow;
 }
 
 export interface TeamRecordBookProps {

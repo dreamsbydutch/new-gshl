@@ -130,13 +130,6 @@ void test("team schedule rows implement a labelled disclosure", () => {
   );
 });
 
-void test("shared dropdown navigation uses a labelled native select", () => {
-  const source = readSource("src/components/nav/Toggle.tsx");
-
-  assert.match(source, /<select\s+aria-label=\{ariaLabel\}/);
-  assert.match(source, /<option key=\{getItemKey\(item\)\}/);
-});
-
 void test("the application header owns the accessible global season control", () => {
   const shell = readSource("src/components/nav/AppShell.tsx");
   const navbar = readSource("src/components/nav/MainNavbar.tsx");

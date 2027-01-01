@@ -143,5 +143,3 @@ export function FranchiseContractHistory({
     </section>
   );
 }
-
-export const OwnerContractHistory = FranchiseContractHistory;

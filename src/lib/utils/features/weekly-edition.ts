@@ -64,8 +64,10 @@ import type {
   WeeklyEditionRecordObservation,
   WeeklyEditionValidationResult,
 } from "@gshl-types";
+import { isRecord } from "../core/data";
 import { normalizeDateOnlyValue } from "../core/date";
-import { ContractStatus, ContractType } from "../domain/constants";
+import { isPlayingContract } from "../domain/contracts";
+import { ContractStatus } from "../domain/constants";
 import {
   buildWeeklyEditionArticleSlots,
   DEFAULT_WEEKLY_EDITION_ARTICLE_COUNT,
@@ -87,6 +89,7 @@ import {
   referencedTeams,
   sameWeeklyEditionAuthor,
   scoreline,
+  section,
 } from "./weekly-edition-editorial-policy";
 
 export const WEEKLY_EDITION_SECTION_KINDS = [
@@ -349,28 +352,7 @@ const optionalNumber = (value: unknown) => {
 };
 
 const INVERSE_CATEGORIES = new Set(["GAA"]);
-const NON_PLAYING_CONTRACT_STATUSES = new Set<string>([
-  String(ContractStatus.BUYOUT),
-  String(ContractStatus.RETIRED),
-  String(ContractStatus.INJURED),
-]);
-
-export function isWeeklyEditionPlayingContract(
-  contract: WeeklyEditionContractCoverageSource,
-) {
-  if (NON_PLAYING_CONTRACT_STATUSES.has(String(contract.expiryStatus))) {
-    return false;
-  }
-  const types = Array.isArray(contract.contractType)
-    ? contract.contractType.map(String)
-    : [String(contract.contractType)];
-  return types.some(
-    (type) =>
-      type === String(ContractType.STANDARD) ||
-      type === String(ContractType.EXTENSION),
-  );
-}
-
+export { isPlayingContract as isWeeklyEditionPlayingContract };
 export function weeklyEditionContractAffectsSeason(
   contract: WeeklyEditionContractCoverageSource,
   season: WeeklyEditionContractSeasonSource,
@@ -767,9 +749,7 @@ export function buildWeeklyEditionEditorialCandidates(
     const importance = Math.max(
       playoffWeight,
       candidateImportance(
-        58 +
-          matchup.rankUpset * 5 +
-          0.2 * (matchup.competitiveRating ?? 0),
+        58 + matchup.rankUpset * 5 + 0.2 * (matchup.competitiveRating ?? 0),
       ),
     );
     candidates.push({
@@ -1645,17 +1625,6 @@ export {
   selectWeeklyEditionStoryAssignments,
   WEEKLY_EDITION_STAFF,
 } from "./weekly-edition-editorial-policy";
-
-function section(
-  kind: WeeklyEditionSectionKind,
-  eyebrow: string,
-  headline: string,
-  body: string,
-  links: WeeklyEditionSection["links"],
-  id: string = kind,
-): WeeklyEditionSection {
-  return { id, kind, eyebrow, headline, body, links };
-}
 
 export function buildTemplateWeeklyEdition(
   packet: WeeklyEditionFactPacket,
@@ -2600,10 +2569,6 @@ export function validateWeeklyEditionImport(
   );
 }
 
-function isUnknownRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function shortenImportedText(value: unknown, maximum: number) {
   if (typeof value !== "string") return value;
   const text = value.trim();
@@ -2627,11 +2592,11 @@ function shortenImportedText(value: unknown, maximum: number) {
 }
 
 function normalizeWeeklyEditionImportLengths(value: unknown): unknown {
-  if (!isUnknownRecord(value)) return value;
+  if (!isRecord(value)) return value;
   const sections = Array.isArray(value.sections)
     ? value.sections.map((section: unknown, index: number) => {
         const slot = weeklyEditionArticleSlot(index);
-        return isUnknownRecord(section) && slot
+        return isRecord(section) && slot
           ? {
               ...section,
               ...slot,

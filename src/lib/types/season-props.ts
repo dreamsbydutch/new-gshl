@@ -13,13 +13,7 @@ export interface SeasonPrimaryHeaderProps {
   onSelectSubTab: (key: string) => void;
 }
 
-export interface ScheduleSectionShellProps {
-  children: React.ReactNode;
-  activeSection: SeasonHubSection;
-  hrefs: SeasonHubHrefs;
-}
-
-export interface StandingsSectionShellProps {
+export interface SeasonSectionShellProps {
   children: React.ReactNode;
   activeSection: SeasonHubSection;
   hrefs: SeasonHubHrefs;

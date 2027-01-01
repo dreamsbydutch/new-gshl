@@ -1,4 +1,4 @@
-﻿import {
+import {
   peerNumber as numericStat,
   peerRank,
   type PeerField,
@@ -10,28 +10,8 @@ import type {
   PlayerNHLStatLine,
   Season,
 } from "@gshl-types";
-import { gshlPerformanceRating } from "../domain/gshl-performance-rating";
-import { playerSeasonColumns } from "./player-game-log";
 
-export function seasonPeerSnapshot(
-  totals: readonly PlayerTotalStatLine[],
-  playerId: string,
-  season: Season | undefined,
-) {
-  const regular = totals.filter(
-    (row) =>
-      row.seasonId === season?.id &&
-      row.seasonType === "RS" &&
-      Number(row.GS) > 0,
-  );
-  return compareSeasonPeers(
-    regular,
-    playerId,
-    season,
-    (row) => gshlPerformanceRating(row, "playerTotalStatLines", season),
-    (row) => row.GS,
-  );
-}
+import { playerSeasonColumns } from "./player-game-log";
 
 export function nhlSeasonPeerSnapshot(
   totals: readonly PlayerNHLStatLine[],

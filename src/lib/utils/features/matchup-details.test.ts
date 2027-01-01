@@ -1,16 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type {
-  PlayerStatColumn,
-  PlayerStatColumnKey,
-  PlayerStatRow,
-} from "@gshl-types";
+import type { PlayerStatRow } from "@gshl-types";
 import type { NHLSchedule } from "@gshl-lib/types/nhl";
 import {
   buildPlayerStatColumns,
   columnsForMatchupPosition,
-  getPlayerStatCardColumns,
   getPlayerTodayGames,
   getMatchupTodayGames,
   countScheduledStarters,
@@ -338,10 +333,6 @@ function player(
   };
 }
 
-function columns(...keys: PlayerStatColumnKey[]): PlayerStatColumn[] {
-  return keys.map((key) => ({ key, label: String(key) }));
-}
-
 void test("weekly status columns include zeroes and retain values for skaters and goalies", () => {
   for (const position of ["F", "G"] as const) {
     const row = player(position, {
@@ -429,37 +420,6 @@ void test("eligible zeroes, goalie precision, and shared stats retain their valu
       "8.125",
     );
   }
-});
-
-void test("selects compact skater stats in the season column order", () => {
-  const result = getPlayerStatCardColumns(
-    player("F"),
-    columns("player", "W", "P", "G", "SVP", "A", "SOG"),
-  );
-
-  assert.deepEqual(
-    result.map((column) => column.key),
-    ["P", "G", "A", "SOG"],
-  );
-});
-
-void test("selects only goalie categories for compact goalie cards", () => {
-  const result = getPlayerStatCardColumns(
-    player("G"),
-    columns("player", "G", "W", "GAA", "SVP", "SO", "P"),
-  );
-
-  assert.deepEqual(
-    result.map((column) => column.key),
-    ["W", "GAA", "SVP", "SO"],
-  );
-});
-
-void test("returns no compact columns when the requested limit is empty", () => {
-  assert.deepEqual(
-    getPlayerStatCardColumns(player("D"), columns("G", "A"), 0),
-    [],
-  );
 });
 
 void test("builds identity, available context, and deduplicated season columns", () => {

@@ -16,7 +16,6 @@ import { playerWeekPerformanceRating } from "../domain/player-week-rating";
 type Games = NHLSchedule["gameWeek"][number]["games"];
 export type MatchupPlayerSort = PlayerStatColumnKey | "activity";
 export type MatchupPlayerSortDirection = "asc" | "desc";
-export type MatchupPlayerView = "today" | "week";
 export type PlayerActivity =
   | "live"
   | "upcoming"

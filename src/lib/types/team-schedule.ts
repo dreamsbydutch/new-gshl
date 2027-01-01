@@ -1,5 +1,3 @@
-import type { MatchupTeamWeekStats } from "./matchup";
-
 export interface TeamScheduleMatchupSummary {
   id: string;
   seasonId: string;
@@ -45,19 +43,5 @@ export interface TeamSchedulePayload {
 export interface UseTeamScheduleSummaryOptions {
   seasonId: string | null;
   ownerId: string | null;
-  enabled?: boolean;
-}
-
-export interface TeamScheduleStatsPayload {
-  updatedAt?: { home: number | null; away: number | null };
-  home: MatchupTeamWeekStats | null;
-  away: MatchupTeamWeekStats | null;
-}
-
-export interface UseTeamScheduleStatsOptions {
-  seasonId: string;
-  weekId: string;
-  homeTeamId: string;
-  awayTeamId: string;
   enabled?: boolean;
 }

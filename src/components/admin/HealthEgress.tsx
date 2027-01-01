@@ -1,5 +1,6 @@
 "use client";
 
+import { trafficDateFormat } from "@gshl-utils/features/traffic-diagnostics";
 import { useState } from "react";
 import {
   Bar,
@@ -40,11 +41,6 @@ const billed: Record<string, string> = {
   actionComputeConvexGbHours: "Action compute",
   actionComputeNodeJsGbHours: "Node action compute",
 };
-const day = new Intl.DateTimeFormat("en-CA", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
 const hour = new Intl.DateTimeFormat("en-CA", {
   weekday: "short",
   hour: "numeric",
@@ -55,7 +51,7 @@ export function HealthEgress({ data }: HealthEgressProps) {
   const { collector } = data.overview;
   const { usage, site, now } = data;
   const time = (start: number) =>
-    usage?.hourly ? hour.format(start) : day.format(start);
+    usage?.hourly ? hour.format(start) : trafficDateFormat.format(start);
   const points = usage ? usageChart(usage, measure) : [];
   const missed = usage?.points.reduce((sum, row) => sum + row.missedMs, 0) ?? 0;
   const rows = [...(usage?.rows ?? [])].sort((a, b) => b[measure] - a[measure]);

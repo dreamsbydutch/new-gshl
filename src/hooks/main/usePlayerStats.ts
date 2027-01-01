@@ -9,7 +9,6 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type {
-  PlayerCareerSplitStatLine,
   PlayerDayStatLine,
   PlayerNHLStatLine,
   PlayerSplitStatLine,
@@ -18,17 +17,13 @@ import type {
   UsePlayerStatsOptions,
   UsePlayerStatsResult,
 } from "@gshl-types";
-import type {
-  UseCareerSplitsOptions,
-  UsePlayerSplitsByTeamsOptions,
-} from "@gshl-lib/types/hook-main-options";
+import type { UsePlayerSplitsByTeamsOptions } from "@gshl-lib/types/hook-main-options";
 import { normalizeTeamIds, parseTeamIds } from "@gshl-utils/core/ids";
 
 const EMPTY_DAY_STATS: PlayerDayStatLine[] = [];
 const EMPTY_WEEK_STATS: PlayerWeekStatLine[] = [];
 const EMPTY_SPLITS: PlayerSplitStatLine[] = [];
 const EMPTY_TOTALS: PlayerTotalStatLine[] = [];
-const EMPTY_CAREER_SPLITS: PlayerCareerSplitStatLine[] = [];
 const EMPTY_NHL_STATS: PlayerNHLStatLine[] = [];
 const EMPTY_RATINGS: FunctionReturnType<typeof api.frontend.nhlSeasonRatings> =
   [];
@@ -100,22 +95,6 @@ export function usePlayerStats(
     ready: !status.isLoading,
     status,
     queries,
-  };
-}
-
-export function useCareerSplits(options: UseCareerSplitsOptions = {}) {
-  const { enabled = true, teamIds = [] } = options;
-  const teamIdsKey = normalizeTeamIds(teamIds);
-  const uniqueTeamIds = useMemo(() => parseTeamIds(teamIdsKey), [teamIdsKey]);
-  const result = useQuery(
-    api.frontend.careerSplitsByTeams,
-    enabled && uniqueTeamIds.length
-      ? { teamIds: uniqueTeamIds as Id<"teams">[] }
-      : "skip",
-  );
-  return {
-    data: result ?? EMPTY_CAREER_SPLITS,
-    isLoading: enabled && uniqueTeamIds.length > 0 && result === undefined,
   };
 }
 
@@ -231,18 +210,6 @@ export function useLatestPlayerNhlStats(seasonId?: string, enabled = true) {
         : (result as unknown as PlayerNHLStatLine[]),
     isLoading: enabled && Boolean(seasonId) && result === undefined,
   };
-}
-
-/** The previous scoring day may belong to the preceding matchup week. */
-export function usePlayerDayStatsForDate(
-  seasonId: string | null,
-  date: string | null,
-) {
-  const rows = useQuery(
-    api.frontend.playerDayStats,
-    seasonId && date ? { where: { seasonId, date } } : "skip",
-  );
-  return rows ?? EMPTY_DAY_STATS;
 }
 
 export function usePlayerGameRatings(playerId: string, seasonId?: string) {

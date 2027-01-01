@@ -3,13 +3,9 @@ import test from "node:test";
 
 import {
   HOME_LEAGUE_ACTIVITY_PREVIEW_LIMIT,
-  HOME_MOCK_DRAFT_PREVIEW_LIMIT,
   HOME_POWER_RANKINGS_LIMIT,
-  HOME_UFA_PREVIEW_LIMIT,
   selectHomeLeagueActivity,
-  selectHomeMockDraftPreview,
   selectHomePowerRankingPreview,
-  selectHomeUfaPreview,
   isHomeDraftHubVisible,
   isHomeUfaWindowOpen,
   prioritizeHomeActivity,
@@ -209,39 +205,6 @@ void test("home power rankings retain every entry when the league is smaller", (
 
   assert.deepEqual(selectHomePowerRankingPreview(entries), entries);
   assert.notEqual(selectHomePowerRankingPreview(entries), entries);
-});
-
-void test("home UFA preview keeps five players without mutating the full pool", () => {
-  const players = Array.from({ length: 15 }, (_, index) => ({
-    id: `player-${index + 1}`,
-  }));
-
-  const preview = selectHomeUfaPreview(players);
-
-  assert.equal(preview.length, HOME_UFA_PREVIEW_LIMIT);
-  assert.deepEqual(preview, players.slice(0, HOME_UFA_PREVIEW_LIMIT));
-  assert.equal(players.length, 15);
-});
-
-void test("home mock draft preview keeps four first-round picks in order", () => {
-  const projections = [
-    ...Array.from({ length: 6 }, (_, index) => ({
-      id: `round-one-${index + 1}`,
-      pick: { round: "1" },
-    })),
-    { id: "round-two-1", pick: { round: "2" } },
-  ];
-
-  const preview = selectHomeMockDraftPreview(projections);
-
-  assert.equal(preview.length, HOME_MOCK_DRAFT_PREVIEW_LIMIT);
-  assert.deepEqual(
-    preview.map((projection) => projection.id),
-    projections
-      .slice(0, HOME_MOCK_DRAFT_PREVIEW_LIMIT)
-      .map((projection) => projection.id),
-  );
-  assert.equal(projections.length, 7);
 });
 
 void test("home UFA notice checks window open state purely from seasons", () => {

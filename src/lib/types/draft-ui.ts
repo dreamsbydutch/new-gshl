@@ -1,18 +1,8 @@
 import type { Contract, DraftPick, GSHLTeam, Player, Season } from "./database";
 import type { RosterPosition } from "./enums";
-import type { TeamDraftView, ToggleItem } from "./nav";
-
-export interface DraftBoardToolbarProps {
-  toolbarKeys: ToggleItem<string | null>[];
-  activeKey: string | null;
-  className?: [string?, string?, string?];
-}
+import type { TeamDraftView } from "./nav";
 
 export interface MockDraftProps {
-  seasonId: string;
-}
-
-export interface MockDraftPreviewProps {
   seasonId: string;
 }
 

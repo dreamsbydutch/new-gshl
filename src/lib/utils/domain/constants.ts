@@ -2,14 +2,11 @@ import type {
   AwardsList as AwardsListType,
   ContractStatus as ContractStatusType,
   ContractType as ContractTypeType,
-  EventType as EventTypeType,
   MatchupType as MatchupTypeType,
-  PlayerPosition as PlayerPositionType,
   PositionGroup as PositionGroupType,
   ResignableStatus as ResignableStatusType,
   RosterPosition as RosterPositionType,
   SeasonType as SeasonTypeType,
-  StatCategory,
 } from "@gshl-types";
 
 export const RosterPosition = {
@@ -52,19 +49,6 @@ export const MatchupType = {
   LOSERS_TOURNAMENT: "LT",
 } as const satisfies Record<string, MatchupTypeType>;
 
-export const PlayerPosition = {
-  CENTER: "C",
-  LEFT_WING: "LW",
-  RIGHT_WING: "RW",
-  DEFENSE: "D",
-  GOALIE: "G",
-} as const satisfies Record<string, PlayerPositionType>;
-
-export const EventType = {
-  DRAFT: "DRAFT",
-  SUMMER_MEETINGS: "MEETINGS",
-} as const satisfies Record<string, EventTypeType>;
-
 export const ContractType = {
   STANDARD: "STANDARD",
   EXTENSION: "EXTENSION",
@@ -81,12 +65,6 @@ export const ContractStatus = {
 } as const satisfies Record<string, ContractStatusType>;
 
 export const SALARY_CAP = 25_000_000;
-
-export const STAT_CATEGORIES = {
-  FORWARD: ["G", "A", "P", "SOG", "HIT", "BLK", "PPP", "PM", "PIM"],
-  DEFENSE: ["G", "A", "P", "SOG", "HIT", "BLK", "PPP", "PM", "PIM"],
-  GOALIE: ["W", "GA", "GAA", "SV", "SA", "SVP", "SO"],
-} as const satisfies Record<string, readonly StatCategory[]>;
 
 export const AwardsList = {
   HART: "hart",

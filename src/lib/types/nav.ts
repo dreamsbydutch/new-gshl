@@ -202,14 +202,6 @@ export interface BaseNavItem {
 }
 
 /**
- * Navigation item with click handler
- */
-export interface ClickableNavItem extends BaseNavItem {
-  /** Click handler function */
-  onClick: () => void;
-}
-
-/**
  * Navigation item with link
  */
 export interface LinkNavItem extends BaseNavItem {
@@ -235,109 +227,14 @@ export interface ToggleItem<T = string> {
 // COMPONENT-SPECIFIC TYPES
 // ============================================================================
 
-/**
- * Main navigation bar configuration
- */
-export interface NavbarConfig {
-  /** Navigation items */
-  items: LinkNavItem[];
-  /** Custom container classes */
-  containerClassName?: string;
-  /** Custom item classes */
-  itemClassName?: string;
-}
-
-/**
- * Secondary toolbar configuration
- */
-export interface SecondaryToolbarConfig {
-  /** Toolbar toggle items */
-  toolbarKeys: ToggleItem[];
-  /** Currently active key */
-  activeKey: string | null;
-  /** Custom CSS classes [container, content, item] */
-  className?: [string?, string?, string?];
-}
-
-/**
- * Dropdown selector configuration
- */
-export interface DropdownSelectorConfig<T = unknown> {
-  /** Available options */
-  options: T[];
-  /** Selected option value */
-  selectedValue: unknown;
-  /** Selection change handler */
-  onSelect: (value: T) => void;
-  /** Option display formatter */
-  displayFormatter: (option: T) => string;
-  /** Option value getter */
-  valueGetter: (option: T) => unknown;
-  /** Custom CSS classes [trigger, content, item] */
-  className?: [string?, string?, string?];
-  /** Loading state */
-  isLoading?: boolean;
-  /** Error state */
-  error?: Error | null;
-}
-
-/**
- * Horizontal toggle bar configuration
- */
-export interface HorizontalToggleConfig<T = unknown> {
-  /** Available items */
-  items: T[];
-  /** Selected item value */
-  selectedValue: unknown;
-  /** Selection change handler */
-  onSelect: (value: T) => void;
-  /** Item display formatter */
-  displayFormatter: (item: T) => ReactNode;
-  /** Item value getter */
-  valueGetter: (item: T) => unknown;
-  /** Item key getter */
-  keyGetter: (item: T) => string;
-  /** Custom CSS classes [container, content, item, activeItem] */
-  className?: [string?, string?, string?, string?];
-  /** Loading state */
-  isLoading?: boolean;
-  /** Error state */
-  error?: Error | null;
-}
-
 // ============================================================================
 // LAYOUT TYPES
 // ============================================================================
-
-/**
- * Navigation layout positions
- */
-export type NavPosition = "top" | "bottom" | "left" | "right" | "secondary";
-
-/**
- * Navigation container variant
- */
-export type NavVariant = "primary" | "secondary" | "sidebar" | "floating";
-
-/**
- * Navigation size variants
- */
-export type NavSize = "sm" | "md" | "lg";
 
 export interface NavContainerProps {
   children: ReactNode;
   className?: string;
   ariaLabel?: string;
-}
-
-export interface ClickableNavItemProps {
-  id: string;
-  label: string;
-  icon?: ReactNode | string;
-  isActive?: boolean;
-  isDisabled?: boolean;
-  onClick: () => void;
-  className?: string;
 }
 
 export interface NavbarProps {
@@ -471,16 +368,6 @@ export interface BaseToggleProps<T> {
 
 export interface HorizontalToggleProps<T> extends BaseToggleProps<T> {
   itemClassName?: string;
-}
-
-export interface DropdownToggleProps<T> extends BaseToggleProps<T> {
-  ariaLabel?: string;
-  renderSelectedItem?: (item: T) => ReactNode;
-  buttonClassName?: string;
-  dropdownClassName?: string;
-  placeholder?: string;
-  maxHeight?: string;
-  dropdownPosition?: "above" | "below" | "auto";
 }
 
 export type AppShellNavId = "home" | "season" | "league" | "lockerroom";

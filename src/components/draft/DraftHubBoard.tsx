@@ -37,10 +37,7 @@ import type {
   DraftPickFlowProps,
   DraftStatusHeroProps,
 } from "@gshl-lib/types/draft-props";
-import {
-  formatDraftClock,
-  formatDraftTvClock,
-} from "@gshl-utils/features/draft-tv-clock";
+import { formatDraftTvClock } from "@gshl-utils/features/draft-tv-clock";
 
 function NextUserPickNotice({ notice }: NextUserPickNoticeProps) {
   const pickLabel = `Round ${notice.pick.pick.round}, Pick ${notice.pick.pick.pick}`;
@@ -345,11 +342,7 @@ function DraftStatusHero({
                   : `${displayedSeconds} seconds remaining`
             }
           >
-            {expired
-              ? "00:00"
-              : upcoming
-                ? formatDraftTvClock(displayedSeconds)
-                : formatDraftClock(displayedSeconds)}
+            {formatDraftTvClock(displayedSeconds)}
           </div>
         </div>
         <div className="text-left md:text-right">

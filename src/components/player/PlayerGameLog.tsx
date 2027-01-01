@@ -1,4 +1,5 @@
 "use client";
+import { formatShortDate } from "@gshl-utils/core/date";
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 
 import { ErrorBoundary } from "@gshl-ui";
@@ -146,13 +147,7 @@ export function PlayerGameLog({
                 >
                   <th scope="row" className="px-2 py-1.5 font-medium">
                     <time dateTime={game.gameDate}>
-                      {new Date(
-                        `${game.gameDate}T12:00:00Z`,
-                      ).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "numeric",
-                        timeZone: "UTC",
-                      })}
+                      {formatShortDate(game.gameDate)}
                     </time>
                   </th>
                   <td className="px-2 py-1.5">

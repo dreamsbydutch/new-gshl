@@ -18,7 +18,13 @@ import type {
   UsageReport,
   UsageSource,
 } from "@gshl-types";
-import { accuracy, percent, rosterState, shortDate } from "./health-checks";
+import {
+  accuracy,
+  percent,
+  plural,
+  rosterState,
+  shortDate,
+} from "./health-checks";
 import { formatBytes, functionIssues, pipelineIssues } from "./health-usage";
 import { isApiRoute } from "./request-timings";
 import { rankedCounts, vitalRating } from "./traffic-diagnostics";
@@ -89,9 +95,6 @@ const measured = (site: TrafficDashboard | null) =>
   site?.diagnostics.status === "ready" ? site.diagnostics : undefined;
 const slowestPaint = (site: TrafficDashboard | null) =>
   measured(site)?.vitals.find((vital) => vital.name === "LCP");
-const plural = (count: number, name: string) =>
-  `${count.toLocaleString("en-CA")} ${name}${count === 1 ? "" : "s"}`;
-
 /** Why browser measurements are missing or partial, or null when complete. */
 export function measurementNotice(site: TrafficDashboard) {
   const { diagnostics } = site;

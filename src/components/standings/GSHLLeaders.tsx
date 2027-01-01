@@ -12,7 +12,7 @@ import { StandingsSkeleton } from "@gshl-skeletons";
 import { Skeleton } from "@gshl-ui";
 import type { GSHLLeadersProps, GSHLLeaderStatKey } from "@gshl-types";
 import type { StatsFilters } from "@gshl-lib/types/stats-browser";
-import { abbreviatePlayerName, cn, formatGSHLLeaderValue } from "@gshl-utils";
+import { abbreviatePlayerName, cn } from "@gshl-utils";
 import { groupStats, statGroup } from "@gshl-utils/features/stat-sections";
 import {
   STATS_PAGE_SIZE,
@@ -647,7 +647,7 @@ function GSHLTeamLeadersTable() {
                         )}
                       >
                         {Number.isFinite(value)
-                          ? formatGSHLLeaderValue(stat, value)
+                          ? formatPlayerStatValue(value, stat)
                           : "—"}
                       </td>
                     );

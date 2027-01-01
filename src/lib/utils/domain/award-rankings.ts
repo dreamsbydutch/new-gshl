@@ -1,5 +1,9 @@
+import { finiteStatNumber as numeric } from "../core/data";
 import type { AwardTotal } from "../../types/awards-ui";
-import { gshlPerformanceRating, hasPeriodGrade } from "./gshl-performance-rating";
+import {
+  gshlPerformanceRating,
+  hasPeriodGrade,
+} from "./gshl-performance-rating";
 export const awardRanks = {
   hart: "hartRk",
   norris: "norrisRk",
@@ -99,14 +103,6 @@ export function compareAwardTeams(
     a.teamId.localeCompare(b.teamId)
   );
 }
-
-const numeric = (value: unknown): number | null =>
-  value === null ||
-  value === undefined ||
-  value === "" ||
-  !Number.isFinite(Number(value))
-    ? null
-    : Number(value);
 
 /** Player trophies follow the displayed grade. Stored totals keep the raw
  * contribution in Rating, which breaks ties between equal grades. */

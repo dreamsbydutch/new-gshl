@@ -500,35 +500,6 @@ export function buildPlayerStatColumns({
   });
 }
 
-export const PLAYER_STAT_COLUMNS = buildPlayerStatColumns({
-  players: [],
-});
-
-/**
- * Selects the season-scoring columns that deserve immediate space on a compact
- * matchup player card. The comprehensive disclosure still owns every column.
- */
-export function getPlayerStatCardColumns(
-  player: PlayerStatRow,
-  columns: readonly PlayerStatColumn[],
-  limit = 4,
-): PlayerStatColumn[] {
-  if (limit <= 0) return [];
-
-  const eligibleKeys =
-    String(player.posGroup) === "G"
-      ? GOALIE_CARD_STAT_KEYS
-      : SKATER_CARD_STAT_KEYS;
-
-  return columns
-    .filter(
-      (column) =>
-        eligibleKeys.has(column.key as PlayerStatCategoryKey) &&
-        column.key in MATCHUP_CATEGORY_MAP,
-    )
-    .slice(0, limit);
-}
-
 /**
  * Converts input into stat number.
  *
@@ -594,57 +565,6 @@ export function resolveCategoryWinner(
 }
 
 /**
- * Determines whether win category happened.
- *
- * @param teamValue - The team value to use.
- * @param opponentValue - The opponent value to use.
- * @param isInverse - The is inverse to use.
- * @returns True when win category; otherwise false.
- */
-export function didWinCategory(
-  teamValue: number,
-  opponentValue: number,
-  isInverse = false,
-): boolean {
-  return resolveCategoryWinner(teamValue, opponentValue, isInverse) === "home";
-}
-
-/**
- * Returns stat cell class.
- *
- * @param won - The won to use.
- * @returns The requested stat cell class.
- */
-export function getStatCellClass(won: boolean): string {
-  return `py-1 text-center ${won ? "font-semibold" : "font-light text-gray-400"}`;
-}
-
-/**
- * Returns score cell class.
- *
- * @param won - The won to use.
- * @returns The requested score cell class.
- */
-export function getScoreCellClass(won: boolean): string {
-  return `justify-center py-1 text-center text-lg ${won ? "font-semibold" : "font-light text-gray-400"}`;
-}
-
-/**
- * Converts input into category number.
- *
- * @param stats - The stats to use.
- * @param category - The category to use.
- * @returns The converted category number.
- */
-export function toCategoryNumber(
-  stats: MatchupCategoryStats,
-  category: MatchupCategoryConfig,
-): number {
-  if (!isPlayerStatCategoryKey(category.field)) return 0;
-  return toStatNumber(stats[category.field]);
-}
-
-/**
  * Formats category value for display.
  *
  * @param stats - The stats to use.
@@ -669,27 +589,6 @@ function isMissingGoalieCategory(
     return false;
   const value = stats[category.field];
   return value === null || value === undefined || value === "";
-}
-
-/**
- * Formats week range for display.
- *
- * @param startDate - The start date to use.
- * @param endDate - The end date to use.
- * @returns The formatted week range.
- */
-export function formatWeekRange(
-  startDate?: string | null,
-  endDate?: string | null,
-): string | null {
-  if (!startDate || !endDate) return null;
-
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    month: "short",
-    day: "numeric",
-  });
-
-  return `${formatter.format(new Date(startDate))} - ${formatter.format(new Date(endDate))}`;
 }
 
 /**

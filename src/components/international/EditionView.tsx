@@ -12,13 +12,12 @@ import type {
   EditionViewProps,
 } from "@gshl-lib/types/international-props";
 
-const modernTable =
-  "w-full border-collapse text-center text-xs tabular-nums sm:text-sm";
-const thClass =
-  "border-b border-slate-200 bg-slate-50/90 px-2 py-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500";
-const tdClass = "border-b border-slate-100 px-2 py-1.5";
-const sectionHeading =
-  "mb-3 flex items-baseline justify-between border-b border-slate-200 pb-1.5 text-lg font-bold tracking-tight text-slate-900";
+import {
+  modernTable,
+  sectionHeading,
+  tdClass,
+  thClass,
+} from "@gshl-utils/features/international-styles";
 
 function Side({ side, onSelect }: SideProps) {
   const cls =

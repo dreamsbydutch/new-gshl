@@ -9,7 +9,6 @@ import {
   calculateUfaSalary,
   formatUfaSigningDate,
   formatUfaStat,
-  getAffordableUfaTerms,
   getUfaWindow,
   indexLatestUfaNhlStats,
   ufaStatSeasons,
@@ -18,9 +17,11 @@ import {
   resolveUfaViewerContext,
   selectAffordableUfas,
   selectUfaHomeCatalogPlayerIds,
-  selectTopAffordableUfas,
-  selectUfaOffer,
 } from "./ufa";
+
+type UfaOffer = Parameters<
+  typeof buildUfaCatalogCandidates
+>[0]["offers"][number];
 
 const capSeasons = Array.from(
   { length: 4 },
@@ -102,16 +103,6 @@ void test("in-season UFA preview releases expiring cap and labels consecutive co
       ?.nextContractExpiryStatus,
     "RFA",
   );
-  const currentWindowTerms = getAffordableUfaTerms({
-    ownerId: "owner-1",
-    salary: 10_000_000,
-    signingSeason: capSeasons[0]!,
-    seasons: capSeasons,
-    contracts: [expiring],
-    groups: [],
-    offers: [],
-  });
-  assert.deepEqual(currentWindowTerms, []);
 });
 
 void test("excludes players whose second contract sends them to the draft", () => {
@@ -206,10 +197,6 @@ void test("UFAs rank by salary and the home list keeps only affordable players",
     ["Too Expensive", "Affordable One", "Affordable Two"],
   );
   assert.deepEqual(
-    selectTopAffordableUfas(ranked, 2).map((player) => player.fullName),
-    ["Affordable One", "Affordable Two"],
-  );
-  assert.deepEqual(
     selectAffordableUfas(ranked).map((player) => player.fullName),
     ["Affordable One", "Affordable Two"],
   );
@@ -225,34 +212,6 @@ void test("UFAs break equal salaries by overall rating before name", () => {
   assert.deepEqual(
     ranked.map((player) => player.fullName),
     ["Higher Rated", "Higher Rated Two", "Lower Rated"],
-  );
-});
-
-void test("UFA affordability includes committed cap and pending offer reservations", () => {
-  const common = {
-    ownerId: "owner-1",
-    salary: 4_000_000,
-    signingSeason: capSeasons[0]!,
-    seasons: capSeasons,
-    contracts: [committedContract],
-    groups: [{ id: "group-1", seasonId: "season-2026" }],
-  };
-
-  assert.deepEqual(getAffordableUfaTerms({ ...common, offers: [] }), [1, 2, 3]);
-  assert.deepEqual(
-    getAffordableUfaTerms({
-      ...common,
-      offers: [
-        {
-          groupId: "group-1",
-          contractLength: 1,
-          salary: 2_000_000,
-          status: "pending",
-          isMine: true,
-        },
-      ],
-    }),
-    [],
   );
 });
 
@@ -434,8 +393,6 @@ void test("weighted odds total one and preserve the five percent floor", () => {
       1e-12,
   );
   assert.ok(odds.every((entry) => entry.probability >= 0.05));
-  assert.equal(selectUfaOffer(odds, 0), "favorite");
-  assert.equal(selectUfaOffer(odds, 0.999999), "underdog");
 });
 
 void test("fit scoring rewards term and changes roster preference with player performance", () => {
@@ -488,4 +445,40 @@ void test("UFA weights stay finite and sum to one for large pools and extreme ra
       Math.abs(odds.reduce((sum, o) => sum + o.probability, 0) - 1) < 1e-10,
     );
   }
+});
+
+void test("UFA affordability includes committed cap and pending offer reservations", () => {
+  const affordableTerms = (offers: UfaOffer[]) =>
+    buildUfaCatalogCandidates({
+      players: [
+        {
+          id: "target",
+          fullName: "target",
+          isActive: true,
+          overallRk: 10,
+          overallRating: 80,
+          salary: 3_200_000,
+        },
+      ],
+      ownerId: "owner-1",
+      signingSeason: capSeasons[0]!,
+      seasons: capSeasons,
+      contracts: [committedContract],
+      groups: [{ id: "group-1", seasonId: "season-2026" }],
+      offers,
+    })[0]?.affordableTerms;
+
+  assert.deepEqual(affordableTerms([]), [1, 2, 3]);
+  assert.deepEqual(
+    affordableTerms([
+      {
+        groupId: "group-1",
+        contractLength: 1,
+        salary: 2_000_000,
+        status: "pending",
+        isMine: true,
+      },
+    ]),
+    [],
+  );
 });
