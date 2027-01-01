@@ -17,8 +17,15 @@ const ProjectedTalent = dynamic(
   { loading: () => <p role="status">Loading talent model…</p> },
 );
 
+const HockeyRatings = dynamic(
+  () => import("./NhlHockeyRatings").then((m) => m.NhlHockeyRatings),
+  { loading: () => <p role="status">Loading hockey ratings…</p> },
+);
+
 export function NhlPlayerWarRankings() {
-  const [basis, setBasis] = useState<"recorded" | "talent">("recorded");
+  const [basis, setBasis] = useState<"hockey" | "recorded" | "talent">(
+    "hockey",
+  );
   return (
     <ErrorBoundary
       fallback={(_error, reset) => (
@@ -39,6 +46,13 @@ export function NhlPlayerWarRankings() {
           className="flex flex-wrap gap-2"
         >
           <Button
+            variant={basis === "hockey" ? "default" : "outline"}
+            aria-pressed={basis === "hockey"}
+            onClick={() => setBasis("hockey")}
+          >
+            Hockey ratings
+          </Button>
+          <Button
             variant={basis === "recorded" ? "default" : "outline"}
             aria-pressed={basis === "recorded"}
             onClick={() => setBasis("recorded")}
@@ -53,7 +67,9 @@ export function NhlPlayerWarRankings() {
             Projected talent
           </Button>
         </div>
-        {basis === "recorded" ? <PlayerWarTable /> : <ProjectedTalent />}
+        {basis === "hockey" && <HockeyRatings />}
+        {basis === "recorded" && <PlayerWarTable />}
+        {basis === "talent" && <ProjectedTalent />}
       </div>
     </ErrorBoundary>
   );
