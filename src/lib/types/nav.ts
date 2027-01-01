@@ -70,8 +70,6 @@ export type LeagueOfficeNavigationView =
 
 export type AdminNavigationView =
   | "health"
-  | "nhlRosters"
-  | "nhlContracts"
   | "accounts"
   | "draftPicks"
   | "contracts"

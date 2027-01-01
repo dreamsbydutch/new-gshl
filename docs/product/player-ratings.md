@@ -18,11 +18,10 @@ A **Grade** scores something that already happened. **Overall** is a player's fa
 
 **The salary rating is never shown.** It is the three-season forecast in `players.overallRating`, from `keeperBoard`, and it alone sets base salaries. Roster Strength, draft projections, the blended draft rank and trade points also read it. Older documents call it Contract Value or keeper overall. Stored field names did not change, so `currentRating` means Overall.
 
-Nothing in the app shows WAR any more. Everything that needs a real-hockey rating uses the two hockey ratings:
+Nothing in the app shows WAR any more. Real-hockey ratings appear in two places:
 
-- **Contracts** show the average Hockey Season over the completed years and today's Hockey Talent. The average needs every completed year to be rated, so contracts that began before 2016–17 have none. A missed season counts as about 34, the rating of someone who added nothing.
 - **Best-on-Best projected rosters** pick teams, set lines and rate each player by Hockey Talent. A team's rating is the average over its 23 spots, and open spots count as zero.
-- **NHL team ratings** pick each club's lineup by Hockey Talent and average it over ice time. Finished seasons use Hockey Season.
+- **Player profiles** show both ratings, with past seasons, on the NHL tab.
 
 Goals Added is gone. It put a player's Hockey Talent in goals over expected ice time, and it ordered players differently from the rating owners see. The nightly feed still writes its `rates`, but nothing in the app reads them.
 

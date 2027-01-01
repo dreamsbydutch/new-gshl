@@ -798,16 +798,6 @@ seasons; contract evaluations average all years of fully observed two/three-year
 terms. Totals use 82-game equivalents. See `docs/RANKING.md` for validation
 boundaries and exclusions. This is research, not a production salary command.
 
-#### Lineup usage forecast
-
-`src/commands/ratings/fit-nhl-lineup-usage.ts` fits next-season skater minutes per
-appearance from verified complete NHL cohorts, including positive-exposure
-seasons with unrated GAR. It predicts deployment conditional on playing, not
-games played or return probability. It writes a new artifact and chronological
-validation rows offline. Run its help for input, ending-year cutoff and output
-flags; it never publishes or replaces the shipped reference. Team comparisons
-normalize these role estimates to a shared minute budget separately from GAR/60.
-
 #### Compare salary-rating upgrades with the current talent formula
 
 `src/commands/ratings/test-salary-rating-upgrades.ts` reuses the category experiment's

@@ -11,10 +11,12 @@ const API_ROUTES = [
   "/api/international/rosters",
   "/api/matchup/[id]/records",
   "/api/nhl",
+  // Removed with the NHL Explorer. Stored reports still name it.
   "/api/nhl/client-error",
   "/api/nhl/game/[id]",
   "/api/nhl/game/[id]/roster",
   "/api/nhl/injuries",
+  // Removed with the NHL Explorer. Stored reports still name it.
   "/api/nhl/organizations",
   "/api/nhl/period-ranks",
   "/api/nhl/player/[id]",

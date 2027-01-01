@@ -3,13 +3,10 @@ import test from "node:test";
 
 import finishedSeasons from "../../data/nhl-season-ratings.json";
 import {
-  FINISHED_HOCKEY_SEASONS,
-  filterHockeyRatings,
   formatHockeyRating,
   hockeyRatingsSchema,
   parseSeasonRatings,
   playerSeasonRatings,
-  withFantasyRatings,
 } from "./hockey-ratings";
 
 const feed = {
@@ -45,33 +42,6 @@ void test("places count only players who have appeared this season", () => {
   assert.deepEqual(row(3).teams, ["VAN", "MIN"]);
 });
 
-void test("Overall joins by NHL ID and ranks only published grades", () => {
-  const rows = withFantasyRatings(data.rows, [
-    { nhlPlayerId: 1, overall: 70 },
-    { nhlPlayerId: 2, overall: "88.5" },
-    { nhlPlayerId: 3, overall: 0 },
-    { nhlPlayerId: 4, overall: null },
-    { nhlPlayerId: 5, overall: " " },
-    { nhlPlayerId: null, overall: 99 },
-    { nhlPlayerId: 6, overall: 95 },
-  ]);
-  const listed = filterHockeyRatings(rows, {
-    by: "overall",
-    position: "all",
-    search: "",
-  });
-  assert.deepEqual(
-    listed.map((r) => [r.nhlPlayerId, r.overall?.rating, r.overall?.rank]),
-    [
-      [2, 88.5, 1],
-      [1, 70, 2],
-      [3, 0, 3],
-    ],
-  );
-  assert.equal(rows[3]!.overall, null);
-  assert.equal(data.rows[0]!.overall, undefined);
-});
-
 void test("a damaged file is refused", () => {
   const change = (patch: object) =>
     hockeyRatingsSchema.safeParse({ ...feed, ...patch }).success;
@@ -83,21 +53,6 @@ void test("a damaged file is refused", () => {
     change({ players: [[1, "Ann Able", "C", "TOR", 110, 90, 40, 21.5]] }),
     false,
   );
-});
-
-void test("the table ranks by either rating and filters without re-ranking", () => {
-  const ids = (options: Parameters<typeof filterHockeyRatings>[1]) =>
-    filterHockeyRatings(data.rows, options).map((r) => r.nhlPlayerId);
-  const all = { position: "all", search: "" };
-  assert.deepEqual(ids({ ...all, by: "talent" }), [1, 3, 4, 5]);
-  assert.deepEqual(ids({ ...all, by: "season" }), [3, 1, 4, 5]);
-  assert.deepEqual(ids({ ...all, by: "season", search: " min" }), [3, 4]);
-  const [only] = filterHockeyRatings(data.rows, {
-    by: "season",
-    position: "F",
-    search: "dunn",
-  });
-  assert.equal(only!.season!.rank, 3);
 });
 
 void test("finished seasons make one history, newest first", () => {
@@ -122,7 +77,10 @@ void test("finished seasons make one history, newest first", () => {
 
 void test("the finished seasons in the app are complete and in order", () => {
   const past = parseSeasonRatings(finishedSeasons);
-  assert.deepEqual([...past.keys()], [...FINISHED_HOCKEY_SEASONS]);
+  assert.deepEqual(
+    [...past.keys()],
+    [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017],
+  );
   for (const rows of past.values()) {
     assert.ok(rows.length > 900);
     assert.equal(new Set(rows.map((r) => r.nhlPlayerId)).size, rows.length);

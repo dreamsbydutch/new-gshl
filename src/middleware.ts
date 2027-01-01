@@ -19,7 +19,6 @@ export const config = {
     "/draftboard",
     "/international",
     "/leagueoffice/:path*",
-    "/nhl",
     "/notifications",
     "/players",
     "/records",

@@ -13,7 +13,6 @@ const SIGNED_IN_PAGES = new Set([
   "/international",
   "/leagueoffice",
   "/leagueoffice/mock-draft",
-  "/nhl",
   "/notifications",
   "/records",
 ]);

@@ -39,20 +39,6 @@ const JobManagement = dynamic(
   () => import("./JobManagement").then((module) => module.JobManagement),
   { loading: () => <AdminPanelSkeleton /> },
 );
-const NormalizedNhlContracts = dynamic(
-  () =>
-    import("./NormalizedNhlContracts").then(
-      (module) => module.NormalizedNhlContracts,
-    ),
-  { loading: () => <AdminPanelSkeleton /> },
-);
-const NormalizedNhlRosters = dynamic(
-  () =>
-    import("./NormalizedNhlRosters").then(
-      (module) => module.NormalizedNhlRosters,
-    ),
-  { loading: () => <AdminPanelSkeleton /> },
-);
 const ImageUpload = dynamic(
   () => import("./ImageUpload").then((module) => module.ImageUpload),
   { loading: () => <AdminPanelSkeleton /> },
@@ -81,8 +67,6 @@ export function AdminContent() {
       {selectedView === "accounts" ? <AccountsManagement /> : null}
       {selectedView === "contracts" ? <ContractManagement /> : null}
       {selectedView === "trades" ? <TradeManagement /> : null}
-      {selectedView === "nhlContracts" ? <NormalizedNhlContracts /> : null}
-      {selectedView === "nhlRosters" ? <NormalizedNhlRosters /> : null}
       {selectedView === "draftPicks" ? <DraftPickManagement /> : null}
       {selectedView === "users" ? <UserManagement /> : null}
       {selectedView === "jobs" ? <JobManagement /> : null}

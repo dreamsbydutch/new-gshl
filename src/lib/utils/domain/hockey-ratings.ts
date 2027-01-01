@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import type {
-  HockeyOrdering,
   HockeyPosition,
   HockeyRatingRow,
   HockeyRatings,
@@ -13,11 +12,6 @@ import type {
 export const HOCKEY_RATINGS_URL =
   "https://raw.githubusercontent.com/dreamsbydutch/new-gshl/ratings-data/nhl-hockey-ratings.json";
 export const HOCKEY_RATINGS_REFRESH_SECONDS = 3600;
-
-/** Seasons in src/lib/data/nhl-season-ratings.json, by the year they end. */
-export const FINISHED_HOCKEY_SEASONS = [
-  2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017,
-] as const;
 
 const id = z.number().int().positive();
 const position = z.enum(["F", "D", "G"]);
@@ -104,7 +98,7 @@ export const hockeyRatingsSchema = feed.transform((data): HockeyRatings => {
     through: data.through,
     counts: count(active.map((row) => ({ position: row[2] }))),
     rows: data.players.map(
-      ([nhlPlayerId, name, pos, teams, now, year, played, perGame]) => ({
+      ([nhlPlayerId, name, pos, teams, now, year, played]) => ({
         nhlPlayerId,
         name,
         position: pos,
@@ -117,13 +111,12 @@ export const hockeyRatingsSchema = feed.transform((data): HockeyRatings => {
         season:
           year === null ? null : { rating: year, ...season.get(nhlPlayerId)! },
         games: played,
-        minutesPerGame: perGame,
       }),
     ),
   };
 });
 
-/** Finished seasons, newest first, each ready for the same table. */
+/** Finished seasons, newest first, each from the best rating down. */
 export function parseSeasonRatings(input: unknown): HockeySeasons {
   const data = finished.parse(input);
   return new Map(
@@ -132,7 +125,7 @@ export function parseSeasonRatings(input: unknown): HockeySeasons {
         const seen = { F: 0, D: 0, G: 0 };
         return [
           Number(year),
-          rows.map(([nhlPlayerId, pos, teams, value, played, perGame], i) => ({
+          rows.map(([nhlPlayerId, pos, teams, value, played], i) => ({
             nhlPlayerId,
             name: data.names[nhlPlayerId] ?? "Unknown player",
             position: pos,
@@ -140,7 +133,6 @@ export function parseSeasonRatings(input: unknown): HockeySeasons {
             talent: null,
             season: { rating: value, rank: i + 1, positionRank: ++seen[pos] },
             games: played,
-            minutesPerGame: perGame,
           })),
         ];
       })
@@ -157,68 +149,6 @@ export function playerSeasonRatings(
     const row = rows.find((r) => r.nhlPlayerId === nhlPlayerId);
     return row?.season ? [{ season, games: row.games, ...row.season }] : [];
   });
-}
-
-type FantasyRatings = {
-  nhlPlayerId: number | null;
-  overall?: unknown;
-};
-
-function publishedPlaces(
-  rows: readonly HockeyRatingRow[],
-  players: readonly FantasyRatings[],
-) {
-  const values = new Map<number, number>();
-  for (const player of players) {
-    const { nhlPlayerId, overall: published } = player;
-    if (nhlPlayerId === null || published == null) continue;
-    if (typeof published === "string" && !published.trim()) continue;
-    const value = Number(published);
-    if (Number.isFinite(value)) values.set(nhlPlayerId, value);
-  }
-  const found = places(
-    rows.flatMap(({ nhlPlayerId: id, position }) => {
-      const rating = values.get(id);
-      return rating === undefined ? [] : [{ id, position, rating }];
-    }),
-  );
-  return (id: number) => {
-    const place = found.get(id);
-    return place ? { rating: values.get(id)!, ...place } : null;
-  };
-}
-
-/** Adds published Overall by NHL player ID. Unpublished ones stay empty. */
-export function withFantasyRatings(
-  rows: readonly HockeyRatingRow[],
-  players: readonly FantasyRatings[],
-): HockeyRatingRow[] {
-  const overall = publishedPlaces(rows, players);
-  return rows.map((row) => ({
-    ...row,
-    overall: overall(row.nhlPlayerId),
-  }));
-}
-
-export function filterHockeyRatings(
-  rows: readonly HockeyRatingRow[],
-  {
-    by,
-    position: pos,
-    search,
-  }: { by: HockeyOrdering; position: string; search: string },
-) {
-  const wanted = search.trim().toLowerCase();
-  return rows
-    .filter(
-      (row) =>
-        row[by]?.rank != null &&
-        (pos === "all" || row.position === pos) &&
-        `${row.name} ${row.teams.join(" ")}`.toLowerCase().includes(wanted),
-    )
-    .sort(
-      (a, b) => b[by]!.rating - a[by]!.rating || a.name.localeCompare(b.name),
-    );
 }
 
 /** Team averages sit close together, so they keep one decimal. */

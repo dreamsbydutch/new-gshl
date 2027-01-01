@@ -118,13 +118,6 @@ void test("uses segment boundaries and leaves fallback pages unselected", () => 
   });
 });
 
-void test("NHL Explorer keeps League active", () => {
-  assert.deepEqual(getAppShellRouteContext("/nhl", "view=players"), {
-    title: "NHL Explorer",
-    activeNavId: "league",
-  });
-});
-
 void test("identifies routes that already render an inline back control", () => {
   assert.equal(hasInlineBackControl("/matchup/weekly-123"), true);
   assert.equal(hasInlineBackControl("/nhl/matchup/2025020100"), true);
