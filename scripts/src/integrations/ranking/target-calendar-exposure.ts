@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { localDataPath } from "../data/local-data";
 import { HockeyDataCache } from "../nhl/game-value-source";
 import { parsePlayerDayCalendarExposure } from "../../domains/ranking/player-day-calendar-exposure";
 
@@ -20,7 +20,6 @@ export type TargetCalendarExposureOptions = {
   cacheDirectory?: string;
   readSource?: (url: string) => Promise<Source>;
 };
-const root = fileURLToPath(new URL("../../../../", import.meta.url));
 const dayMs = 864e5;
 const digest = (bytes: Uint8Array | string) =>
   createHash("sha256").update(bytes).digest("hex");
@@ -143,9 +142,8 @@ export async function ensureTargetCalendarExposure(
 
   const directory =
     options.cacheDirectory ??
-    resolve(
-      root,
-      ".local-data/gshl-uniform-impact-20261020/target-calendar-cache",
+    localDataPath(
+      "gshl-uniform-impact-20261020/target-calendar-cache",
       new Date().toISOString().slice(0, 10),
     );
   const cache = new HockeyDataCache(directory);

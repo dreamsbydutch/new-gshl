@@ -6,6 +6,7 @@ import {
   withConvexCaller,
   type ConvexCaller,
 } from "../integrations/data/convex-store";
+import { useTemporaryLocalData } from "../integrations/data/local-data";
 import { fetchDailyGameStatus } from "../integrations/nhl/daily-game-status";
 import { nightlyNhlClient } from "../integrations/nhl/nightly-season-refresh";
 import { refreshNightlySeason } from "../integrations/nhl/refresh-nightly-season";
@@ -34,6 +35,7 @@ import type {
 import runtimeSources from "./runtime-sources.json";
 
 embedRuntimeSources(runtimeSources);
+useTemporaryLocalData();
 
 /** Reads through to Convex but counts every write instead of sending it. */
 export function countingCaller(caller: { query: unknown; mutation: unknown }) {
