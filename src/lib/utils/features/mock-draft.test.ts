@@ -191,6 +191,8 @@ void test("compacts Home mock-draft cards to their exact display shape", () => {
     seasonRating: 88.25,
     seasonRk: 12,
     overallRk: 3,
+    currentRating: 90,
+    currentRk: 5,
   });
   const projectedPick = {
     pick: pick("pick-1", 1),
@@ -216,8 +218,8 @@ void test("compacts Home mock-draft cards to their exact display shape", () => {
         age: 22.5,
         seasonRating: 88.25,
         seasonRk: 12,
-        overallRating: 95,
-        overallRk: 3,
+        currentRating: 90,
+        currentRk: 5,
       },
     },
   ]);

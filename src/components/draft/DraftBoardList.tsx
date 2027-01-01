@@ -87,12 +87,12 @@ function MockDraftPickCard({
                   ` (#${projectedPlayer.seasonRk})`}
               </span>
               <span className="whitespace-nowrap">
-                Contract Value{" "}
-                {projectedPlayer.overallRating == null
+                Overall{" "}
+                {projectedPlayer.currentRating == null
                   ? "\u2014"
-                  : formatNumber(projectedPlayer.overallRating, 2)}
-                {projectedPlayer.overallRk != null &&
-                  ` (#${projectedPlayer.overallRk})`}
+                  : formatNumber(projectedPlayer.currentRating, 2)}
+                {projectedPlayer.currentRk != null &&
+                  ` (#${projectedPlayer.currentRk})`}
               </span>
             </div>
           </div>

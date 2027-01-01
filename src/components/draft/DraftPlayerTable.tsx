@@ -45,7 +45,7 @@ const RANKINGS = [
   { key: "draftValue", label: "Draft Value", dividerBefore: false },
   { key: "projectedImpact", label: "Proj Impact", dividerBefore: false },
   { key: "projectedStarts", label: "Proj GS", dividerBefore: false },
-  { key: "overallRk", label: "Contract Value Rk", dividerBefore: true },
+  { key: "currentRk", label: "Overall Rk", dividerBefore: true },
   { key: "yahooDraftRk", label: "Yahoo Rk", dividerBefore: false },
   { key: "dailyFaceoffRk", label: "DF Rk", dividerBefore: false },
   { key: "nhlRk", label: "NHL Rk", dividerBefore: false },
@@ -161,7 +161,7 @@ export function DraftPlayerTable({
   ): number | null | undefined {
     if (key === "draftRk") return player.draftCompositeRank;
 
-    if (key === "overallRk") return player.overallRk;
+    if (key === "currentRk") return player.currentRk;
     if (key === "yahooDraftRk") return player.yahooDraftRk;
     if (key === "dailyFaceoffRk") return player.dailyFaceoffRk;
     if (key === "nhlRk") return player.nhlRk;
@@ -187,8 +187,9 @@ export function DraftPlayerTable({
               final-round impact at the same position. Proj GS estimates fantasy
               starts. For top goalies with limited history, impact uses all
               positions and starts stay at the highest supported goalie
-              estimate. A dash means insufficient history. Rank still blends Contract Value,
-              Yahoo, Daily Faceoff and NHL rankings.
+              estimate. A dash means insufficient history. Rank blends Yahoo,
+              Daily Faceoff and NHL rankings with the league&apos;s own
+              three-season forecast.
             </p>
           </details>
           <TableViewport

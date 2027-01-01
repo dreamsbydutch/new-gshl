@@ -27,7 +27,9 @@ function player(id: string, overrides: Partial<Player> = {}): Player {
     isActive: true,
     isSignable: true,
     isResignable: ResignableStatus.UFA,
-    overallRating: 50,
+    // Overall leads this list. The salary rating must not.
+    currentRating: 50,
+    overallRating: 99,
     salary: 1_000_000,
     createdAt: new Date(0),
     updatedAt: new Date(0),
@@ -63,8 +65,8 @@ function contract(
 void test("draft class rows distinguish guaranteed UFAs and sort by rating", () => {
   const rows = buildDraftClassRows({
     players: [
-      player("Lower", { overallRating: 40 }),
-      player("Guaranteed", { overallRating: 80 }),
+      player("Lower", { currentRating: 40, overallRating: 95 }),
+      player("Guaranteed", { currentRating: 80, overallRating: 10 }),
     ],
     contracts: [contract("ufa", "Guaranteed", ContractStatus.UFA)],
     draftYear: 2026,
@@ -134,8 +136,8 @@ void test("April 19 belongs to the next draft class at UTC midnight", () => {
 });
 
 void test("unrated players do not dilute class averages and zero is retained", () => {
-  const rows = [80, null, 0].map((overallRating, i) => ({
-    player: player(String(i), { overallRating }),
+  const rows = [80, null, 0].map((currentRating, i) => ({
+    player: player(String(i), { currentRating }),
     isGuaranteedUfa: false,
   }));
   assert.equal(summarizeDraftClass(rows.slice(0, 2)).averageRating, 80);

@@ -57,7 +57,7 @@ export function resolveTradeAsset(
     unpriced: true,
     detail:
       kind === "player"
-        ? "Player is inactive or has no Contract Value"
+        ? "Player is inactive or has no rating"
         : "Pick is outside the current two-draft valuation window",
   };
 }

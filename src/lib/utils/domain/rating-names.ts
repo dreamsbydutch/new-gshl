@@ -1,18 +1,14 @@
 /** The one list of rating names owners see.
  *
  * A Grade scores something that already happened. Overall is a player's fantasy
- * worth today and Contract Value is a forecast. "Hockey" marks the two
- * ratings that ignore fantasy scoring. */
+ * worth today. "Hockey" marks the two ratings that ignore fantasy scoring.
+ * The salary rating (`overallRating`) only sets prices, so it has no name here
+ * and is never shown. */
 export const RATING_NAMES = {
   overall: {
     label: "Overall",
     description:
       "What the player gives a GSHL team right now, out of 100. No forecasting. It expects a healthy player and, for goalies, the usual share of starts.",
-  },
-  contractValue: {
-    label: "Contract Value",
-    description:
-      "A forecast of the next three seasons, out of 100. It sets base salaries and guides the draft.",
   },
   seasonGrade: {
     label: "Season Grade",
@@ -52,7 +48,7 @@ export const RATING_NAMES = {
   rosterStrength: {
     label: "Roster Strength",
     description:
-      "The players' Contract Values across 15 weighted roster slots.",
+      "A three-season forecast of the players across 15 weighted roster slots.",
   },
   gmRating: {
     label: "GM Rating",

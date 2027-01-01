@@ -42,7 +42,10 @@ export interface Candidate {
   position: string;
   positions: string[];
   hand?: string | null;
+  /** Goals Added. Selects the rosters and adds up to team totals. */
   rating: number;
+  /** Hockey Talent, shown for each player. */
+  talent?: number | null;
 }
 
 const countries: Record<string, string> = {

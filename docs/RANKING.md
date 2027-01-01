@@ -2298,8 +2298,8 @@ older nightly copies valid, and they leave Overall unchanged.
 
 ## Keeper overall and annual base salary
 
-Owners see this rating as **Contract Value**. The stored fields are still
-`overallRating` and `overallRk`.
+This is the salary rating, called Contract Value elsewhere in these documents.
+It is stored in `overallRating` and `overallRk` and the app never shows it.
 
 `scripts/src/runtime/keeper-talent.ts` estimates player value from up to five
 calendar years of NHL production. Expected wins

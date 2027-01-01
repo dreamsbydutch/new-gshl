@@ -2,12 +2,11 @@
 
 ## What owners see
 
-A **Grade** scores something that already happened. **Overall** is a player's fantasy worth today and **Contract Value** is a forecast. The word **Hockey** marks the two ratings that ignore fantasy scoring. Labels and one-line explanations live in `src/lib/utils/domain/rating-names.ts`.
+A **Grade** scores something that already happened. **Overall** is a player's fantasy worth today, and the only fantasy rating shown for a player. The word **Hockey** marks the two ratings that ignore fantasy scoring. Labels and one-line explanations live in `src/lib/utils/domain/rating-names.ts`.
 
 | Name | What it says | Authority | Earlier names |
 | --- | --- | --- | --- |
 | Overall (OVR) | What a player gives a GSHL team right now. No forecasting | `players.currentRating` from `overallBoard` | New on January 1, 2027 |
-| Contract Value | Forecast of the next three seasons. Sets base salaries and guides the draft | `players.overallRating` from `keeperBoard` | Fantasy Value, Overall, Talent |
 | Season Grade | The full NHL season in GSHL categories, against the same position | `playerNhlStatLines.seasonRating` from `positionalNhlRating` | Fantasy Rating, Season rating |
 | GSHL Grade | Only what counted in a GSHL lineup that day, week or season | `Rating` on GSHL player stat lines | Rating |
 | Hockey Talent | How good a player is at hockey now, uncapped | The nightly hockey feed. See [hockey talent](hockey-v35.md) | Talent |
@@ -18,11 +17,12 @@ A **Grade** scores something that already happened. **Overall** is a player's fa
 | GM Rating | An owner's career results | The owner ladder | Rating |
 | Draft Percentile, Draft Value | Where a projected season ranks, and its impact above a final-round pick | Draft projections | Draft OVR |
 
-Stored field names did not change, so `overallRating` means Contract Value and `currentRating` means Overall.
+**The salary rating is never shown.** It is the three-season forecast in `players.overallRating`, from `keeperBoard`, and it alone sets base salaries. Roster Strength, draft projections, the blended draft rank and trade points also read it. Older documents call it Contract Value or keeper overall. Stored field names did not change, so `currentRating` means Overall.
 
 Nothing in the app shows WAR any more. Everything that needs a real-hockey rating uses the two hockey ratings:
 
 - **Contracts** show the average Hockey Season over the completed years and today's Hockey Talent. The average needs every completed year to be rated, so contracts that began before 2016–17 have none. A missed season counts as about 34, the rating of someone who added nothing.
+- **International projected rosters** show each player's Hockey Talent. Selection and team totals use Goals Added.
 - **Team Talent and international projected rosters** add up Goals Added: goals above a fringe NHL player at the same position over 82 games. Ratings cannot be added because they are lined up across positions afterwards. This season's value is talent per 60 minutes times expected ice time. Finished seasons use what each player actually did, from 2016–17 on.
 
 Goals Added is for adding up a lineup, not for comparing positions: it puts far more goalies and far fewer defensemen near the top than the ratings do.

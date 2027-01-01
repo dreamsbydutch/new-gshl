@@ -41,10 +41,10 @@ function compactMockDraftPlayer(
       ? { seasonRating: player.seasonRating }
       : {}),
     ...(player.seasonRk !== undefined ? { seasonRk: player.seasonRk } : {}),
-    ...(player.overallRating !== undefined
-      ? { overallRating: player.overallRating }
+    ...(player.currentRating !== undefined
+      ? { currentRating: player.currentRating }
       : {}),
-    ...(player.overallRk !== undefined ? { overallRk: player.overallRk } : {}),
+    ...(player.currentRk !== undefined ? { currentRk: player.currentRk } : {}),
   };
 }
 

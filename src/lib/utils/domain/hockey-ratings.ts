@@ -172,17 +172,15 @@ export function playerSeasonRatings(
 type FantasyRatings = {
   nhlPlayerId: number | null;
   overall?: unknown;
-  contractValue?: unknown;
 };
 
 function publishedPlaces(
   rows: readonly HockeyRatingRow[],
   players: readonly FantasyRatings[],
-  key: "overall" | "contractValue",
 ) {
   const values = new Map<number, number>();
   for (const player of players) {
-    const { nhlPlayerId, [key]: published } = player;
+    const { nhlPlayerId, overall: published } = player;
     if (nhlPlayerId === null || published == null) continue;
     if (typeof published === "string" && !published.trim()) continue;
     const value = Number(published);
@@ -200,18 +198,15 @@ function publishedPlaces(
   };
 }
 
-/** Adds published Overall and Contract Value by NHL player ID. Unpublished
- * ones stay empty. */
+/** Adds published Overall by NHL player ID. Unpublished ones stay empty. */
 export function withFantasyRatings(
   rows: readonly HockeyRatingRow[],
   players: readonly FantasyRatings[],
 ): HockeyRatingRow[] {
-  const overall = publishedPlaces(rows, players, "overall");
-  const contractValue = publishedPlaces(rows, players, "contractValue");
+  const overall = publishedPlaces(rows, players);
   return rows.map((row) => ({
     ...row,
     overall: overall(row.nhlPlayerId),
-    contractValue: contractValue(row.nhlPlayerId),
   }));
 }
 

@@ -32,8 +32,8 @@ export interface MockDraftDisplayPlayer {
   age?: number | string | null;
   seasonRating?: number | string | null;
   seasonRk?: number | string | null;
-  overallRating?: number | string | null;
-  overallRk?: number | string | null;
+  currentRating?: number | string | null;
+  currentRk?: number | string | null;
 }
 
 export interface MockDraftDisplayPick {

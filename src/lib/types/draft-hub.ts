@@ -128,7 +128,7 @@ export type DraftPlayerSortKey =
   | "nhlPosition"
   | "draftRk"
   | keyof DraftPlayerProjection
-  | "overallRk"
+  | "currentRk"
   | "yahooDraftRk"
   | "dailyFaceoffRk"
   | "nhlRk"
