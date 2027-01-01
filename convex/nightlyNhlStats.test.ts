@@ -68,111 +68,6 @@ function args(f: ReturnType<typeof fixture>) {
     teams: [],
   };
 }
-function attachReviewedSource(f: ReturnType<typeof fixture>) {
-  f.put("nhlSeasonValues", "source", {
-    seasonId: "season",
-    playerId: "player",
-    nhlSeason: 20242025,
-    gameType: 2,
-    profile: "core",
-    modelVersion: "nhl-hockey-overall-reviewed-v1",
-    sourceFetchedAt: 123,
-    sourceHash: "a".repeat(64),
-    nhlPlayerId: 123,
-    name: "Player",
-    team: "TOR",
-    position: "F",
-    games: 2,
-    minutes: 20,
-    status: "provisional",
-    missing: [],
-    seasonValue: null,
-    seasonRating: null,
-    impactPer60: null,
-    rank: null,
-    hockeyOverall: {
-      revision: "2026-10-19-reviewed-annual-crossfit",
-      method: "nhl-hockey-overall-reviewed-v1",
-      units: "goals-above-same-position-reference",
-      reference: "annual-depth-proxy",
-      qualification: "provisional",
-      sourceStatus: "provisional",
-      components: null,
-      abilityPer60: 0,
-      abilityPositionRank: null,
-      coverage: {
-        officialMinutes: 1,
-        processMinutes: 1,
-        individualShots: 1,
-        missingGoals: 0,
-      },
-      modeledMinutes: 20,
-      includedGames: 2,
-      verifiedGames: 2,
-      sourceArtifactHash: "a".repeat(64),
-      rawValueArtifactHash: "b".repeat(64),
-      referenceArtifactHash: "c".repeat(64),
-      warnings: ["Low exposure"],
-      depthSensitivity: {
-        narrower: { value: null, rank: null },
-        wider: { value: null, rank: null },
-      },
-    },
-  });
-  f.get("line")!.hockeyRating = {
-    sourceId: "source",
-    modelVersion: "nhl-hockey-overall-reviewed-v1",
-    units: "goals-above-same-position-reference",
-    seasonValue: null,
-    rank: null,
-    qualification: "provisional",
-    reasons: ["Low exposure"],
-  };
-}
-void test("reviewed source survives unchanged native statistics; corrections or minutes mismatch withhold it permanently until model publication", async () => {
-  process.env.CONVEX_SERVER_SECRET = "test-only";
-  for (const mode of [
-    "unchanged",
-    "fractional-minutes",
-    "correction",
-    "minutes",
-  ]) {
-    const f = fixture();
-    attachReviewedSource(f);
-    if (mode === "fractional-minutes") {
-      f.fields.TOI = 20 + 1 / 60;
-      f.get("line")!.TOI = f.fields.TOI;
-      f.get("source")!.minutes = f.fields.TOI;
-      (
-        f.get("source")!.hockeyOverall as { modeledMinutes: number }
-      ).modeledMinutes = f.fields.TOI;
-    }
-    if (mode === "minutes") f.get("source")!.minutes = 19;
-    const frozenSources = structuredClone(f.rows("nhlSeasonValues")),
-      input = args(f);
-    if (mode === "correction") input.players[0]!.fields.HIT += 1;
-    await invokeMutation(refreshBatch, f.ctx, { ...input, apply: true });
-    const rating = f.get("line")!.hockeyRating as {
-      qualification: string;
-      seasonValue: null;
-    };
-    assert.equal(
-      rating.qualification,
-      ["unchanged", "fractional-minutes"].includes(mode)
-        ? "provisional"
-        : "missing-source",
-    );
-    assert.equal(rating.seasonValue, null);
-    const replay = args(f);
-    replay.players[0]!.fields = { ...input.players[0]!.fields };
-    await invokeMutation(refreshBatch, f.ctx, { ...replay, apply: true });
-    assert.equal(
-      (f.get("line")!.hockeyRating as { qualification: string }).qualification,
-      rating.qualification,
-    );
-    assert.deepEqual(f.rows("nhlSeasonValues"), frozenSources);
-  }
-});
 void test("server authorization protects both reads and writes", async () => {
   process.env.CONVEX_SERVER_SECRET = "test-only";
   const f = fixture();
@@ -202,10 +97,6 @@ void test("dry run is read-only; native refresh protects ratings/financial metad
   assert.equal(row.G, 2);
   for (const key of ["salary", "overallRating", "legacyId", "updatedAt"])
     assert.equal(row[key], before[0]![key]);
-  assert.equal(
-    (row.hockeyRating as { qualification: string }).qualification,
-    "missing-source",
-  );
   const replay = args(f);
   replay.players[0]!.fields = { ...input.players[0]!.fields };
   const result = (await invokeMutation(refreshBatch, f.ctx, {
@@ -213,7 +104,6 @@ void test("dry run is read-only; native refresh protects ratings/financial metad
     apply: true,
   })) as { changed: number };
   assert.equal(result.changed, 0);
-  assert.equal(f.rows("nhlSeasonValues").length, 0);
   f.put("nhlSeasonRatings", "published", { seasonId: "season", rows: [] });
   await invokeMutation(refreshBatch, f.ctx, {
     ...replay,

@@ -13,7 +13,7 @@ import pandas as pd
 from hockey_attribution import comparisons, indicators
 from hockey_candidate import (FIRST, SIDES, TARGET, archive_games, calibrate, evidence, first_model,
                               fit_environment, margin_scores, margins, matchup, offset, rate, replay,
-                              side_scores, war23)
+                              side_scores)
 from hockey_candidate_votes import overlap
 from hockey_talent import lineup_matrix
 
@@ -257,7 +257,7 @@ def study(root, out, seasons, histories, forecasts, past):
     results.to_csv(out/"goals.csv", index=False)
     print(results.round(3).to_string())
 
-    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv")
+    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv")
     frames, ballots = {"actual": [], "planned": []}, []
     for y, ice, margin in ledgers:
         f, first = forecasts[y][0], first_model(root, y)
@@ -267,17 +267,16 @@ def study(root, out, seasons, histories, forecasts, past):
         for k, r in ratings.items():
             ballots += overlap(active.assign(value=r.reindex(active.index)*active.pos.map(hours)), votes, y, k)
         ballots += overlap(first.assign(value=first.skill_goals, defense=first.defense_rate), votes, y, "first_model")
-        war = war23(root, y)
-        ratings.update(first_model=first.skill_rate, war23=war)
-        # Two diagnostic changes to the uncalibrated ratings, to locate the gap with WAR 2.3.
+        ratings.update(first_model=first.skill_rate)
+        # Diagnostic: the uncalibrated ratings with newcomers filled in.
         ids = pd.Index(np.unique(ice[:, 1].astype(int)))
         pos = pd.concat([f.pos, seasons[y]["frame"].pos])
         pos = pos[~pos.index.duplicated()].reindex(ids)
         filled = with_unknowns(ratings["none"], f, ids, pos, y)
-        ratings.update(filled=filled, filled_war_goalies=filled.where(pos != "G", war.reindex(ids)))
+        ratings.update(filled=filled)
         for label, table_ in [("actual", ice), ("planned", planned_ice(ice, margin, seasons[y-1]["frame"]))]:
             frames[label].append(margins(table_, margin, ratings))
-    names = ["war23", *ARMS, "first_model", "filled", "filled_war_goalies"]
+    names = [*ARMS, "first_model", "filled"]
     t = pd.concat([margin_scores(pd.concat(v), names).assign(minutes=k) for k, v in frames.items()])
     t.to_csv(out/"margins.csv", index=False)
     print(t.round(3).to_string())

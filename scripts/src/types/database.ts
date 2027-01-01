@@ -4,7 +4,6 @@ import type {
   MatchupRatingFields,
 } from "../../../src/lib/types/stat-rating";
 // Core database model types
-import type { NHL_HOCKEY_OVERALL_VERSION } from "../../../src/lib/utils/domain/rating-versions";
 import type {
   RosterPosition,
   PositionGroup,
@@ -181,30 +180,6 @@ export interface PlayerDayStatLine extends CategoryImpactRatingFields {
   createdAt: Date;
   updatedAt: Date;
 }
-export interface PlayerNHLHockeyRating {
-  sourceId?: string;
-  modelVersion: typeof NHL_HOCKEY_OVERALL_VERSION;
-  units: "goals-above-same-position-reference";
-  seasonValue: number | null;
-  rank: number | null;
-  qualification:
-    | "ranked"
-    | "provisional"
-    | "incomplete"
-    | "insufficient-reference"
-    | "no-nhl-games"
-    | "missing-source"
-    | "unresolved-player"
-    | "source-stat-mismatch";
-  sourceFetchedAt?: number;
-  nhlPlayerId?: number;
-  sourceGames?: number;
-  sourcePosition?: "F" | "D" | "G";
-  identityResolution?: "canonical" | "reviewed-source";
-  identityReviewHash?: string;
-  reasons: string[];
-}
-
 export interface PlayerNHLStatLine {
   GS?: number | string | null;
   id: string;
@@ -235,7 +210,6 @@ export interface PlayerNHLStatLine {
   RBS: string;
   TOI: string;
   seasonRating: string; // lowercase in the stored schema
-  hockeyRating?: PlayerNHLHockeyRating;
   overallRating: string; // lowercase in the stored schema
   salary: string; // lowercase in the stored schema
   createdAt: Date;

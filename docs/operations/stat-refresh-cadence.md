@@ -45,12 +45,8 @@ setup proofs and readbacks are under `.local-data/stat-refresh-20261020/`.
 
 ## NHL model boundary
 
-Official NHL native stats and category ratings refresh nightly. The immutable
-reviewed hockey-model publication workflow requires a separate model rebuild
-and reviewed publication when source statistics change. The nightly stat job
-clears stale hockey contributions to null with an explicit status rather than
-pretending an old model covers new games. It does not overwrite authoritative
-model records, salaries or fantasy rights. See [NHL nightly details](nhl-nightly-refresh.md).
+Official NHL native stats and category ratings refresh nightly. The job does not
+overwrite salaries or fantasy rights. See [NHL nightly details](nhl-nightly-refresh.md).
 
 ## Transport and validation
 

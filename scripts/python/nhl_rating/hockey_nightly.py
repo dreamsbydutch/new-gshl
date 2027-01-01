@@ -47,7 +47,7 @@ from hockey_v3 import HALF
 
 HERE = Path(__file__).resolve().parent
 EXPORT = "commands/ratings/export-hockey-season.mts"
-SHOTS = "domains/nhl/war23-frozen.json"         # the frozen shot model, read from beside the exporter
+SHOTS = "domains/nhl/shot-model.json"            # the frozen shot model, read from beside the exporter
 BLOCKS = ("blocks31", "blocks32", "blocks34")
 NODE = ["node"]
 # Lets the exporter load libraries written for older Node.

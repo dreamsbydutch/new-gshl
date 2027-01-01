@@ -18,7 +18,7 @@ import pandas as pd
 
 from hockey_defense_events import kill_rows
 from hockey_evidence import observe
-from war2_events import verified_games
+from hockey_archive import verified_games
 
 FIRST = 2017
 NOW = 2027

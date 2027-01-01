@@ -394,7 +394,7 @@ def run(root):
     recent.sort_values(["pos","adjusted_defense_rank"])[fields].to_csv(
         out/"defense-2026.csv",index=False)
     # Awards are read only after computing the independent predictions.
-    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv")
+    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv")
     ballots = []
     for year in range(2022,2027):
         pool = source[source.year==year].copy()

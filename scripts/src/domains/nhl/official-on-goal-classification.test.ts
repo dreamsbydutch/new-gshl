@@ -4,11 +4,8 @@ import { createHash } from "node:crypto";
 import { extractShotTrainingRows } from "./game-value-input";
 import {
   parseOfficialOnGoalClassification,
-  reviewedOnGoalClassificationGroups,
-  validateReviewedOnGoalClassificationGroup,
   type OnGoalOfficialGameRow,
 } from "./official-on-goal-classification";
-import type { NhlRatingSource } from "./season-rating-input";
 
 const SHOOTER = 8462042,
   GOALIE = 8462152;
@@ -240,36 +237,6 @@ function unpricedZherdevFixture() {
   };
 }
 
-test("exact reviewed empty-net goal remains unpriced and unknown while accounting identity is certified", () => {
-  for (const makeFixture of [unpricedNashFixture, unpricedZherdevFixture]) {
-    const f = makeFixture(),
-      before = JSON.stringify(f.raw),
-      training = extractShotTrainingRows(f.raw),
-      proof = f.parse();
-    assert.equal(JSON.stringify(f.raw), before);
-    assert.equal(proof.groups[0]!.events.length, 2);
-    const goal = proof.groups[0]!.events.find(
-      (p) => p.eventId === f.goal.eventId,
-    )!;
-    assert.equal(goal.kind, "GOAL");
-    assert.deepEqual(goal.nativeGeometry, {});
-    assert.equal(goal.nativeGoalieInNetId, null);
-    assert.equal(goal.resolvedPrimaryGoalie, null);
-    assert.equal(proof.unpricedNativeContextDiscrepancies?.length, 1);
-    assert.deepEqual(
-      proof.unpricedNativeContextDiscrepancies![0]!.originalNativeEvent,
-      f.goal,
-    );
-    assert(!training.some((p) => p.eventId === f.goal.eventId));
-    assert.deepEqual(extractShotTrainingRows(f.raw), training);
-    assert.doesNotThrow(() =>
-      validateReviewedOnGoalClassificationGroup(
-        reviewedOnGoalClassificationGroups(proof)[0]!,
-      ),
-    );
-  }
-});
-
 test("empty-net accounting exception never trusts other unknown or contradictory native contexts", () => {
   for (const mutate of [
     (f: ReturnType<typeof unpricedNashFixture>) => {
@@ -404,28 +371,6 @@ function fixture() {
   return { raw, rows, box, html, hashes, parse };
 }
 
-test("exact whole physical groups preserve goals, misses and native geometry without assigning the disputed SOG", () => {
-  const f = fixture(),
-    before = JSON.stringify(f),
-    proof = f.parse();
-  assert.equal(proof.groups.length, 2);
-  for (const group of proof.groups) {
-    assert.equal(group.officialOnGoalAttempts, 1);
-    assert.equal(group.primaryLabeledOnGoalAttempts, 2);
-    assert.deepEqual(
-      group.events.map((e) => e.kind),
-      ["SHOT", "MISS", "GOAL"],
-    );
-  }
-  assert.deepEqual(
-    proof.groups[0]!.events.map((e) => e.nativeGeometry.xCoord),
-    [80, 80, 80],
-  );
-  assert.equal(JSON.stringify(f), before);
-  for (const g of reviewedOnGoalClassificationGroups(proof))
-    assert.doesNotThrow(() => validateReviewedOnGoalClassificationGroup(g));
-});
-
 test("primary identity, goalie, manpower and complete conflict population remain strict", () => {
   for (const mutate of [
     (f: ReturnType<typeof fixture>) => {
@@ -490,43 +435,6 @@ test("primary identity, goalie, manpower and complete conflict population remain
         f.hashes,
       ),
     /unique primary|hash differs/,
-  );
-});
-
-test("reviewed group hash cannot authorize changed event identity or arbitrary excess", () => {
-  const f = fixture(),
-    g = reviewedOnGoalClassificationGroups(f.parse())[0]!;
-  for (const mutate of [
-    (x: typeof g) => {
-      x.events[0]!.eventId++;
-    },
-    (x: typeof g) => {
-      x.officialOnGoalAttempts = 0;
-    },
-    (x: typeof g) => {
-      x.events.pop();
-    },
-  ]) {
-    const bad = structuredClone(g);
-    mutate(bad);
-    assert.throws(() => validateReviewedOnGoalClassificationGroup(bad));
-  }
-});
-
-test("a recomputed hash cannot expand the declared historical player scope", () => {
-  const f = fixture(),
-    group = reviewedOnGoalClassificationGroups(f.parse())[0]!;
-  const forged = structuredClone(group);
-  forged.playerId = 999;
-  for (const event of forged.events) event.shooter = 999;
-  const { groupSha256: discard, ...body } = forged;
-  void discard;
-  forged.groupSha256 = createHash("sha256")
-    .update(JSON.stringify(body))
-    .digest("hex");
-  assert.throws(
-    () => validateReviewedOnGoalClassificationGroup(forged),
-    /binding/,
   );
 });
 
@@ -695,169 +603,4 @@ test("bounded unordered pair never enriches or remaps distinct native geometries
     );
   }
   assert.deepEqual(outputs[0], outputs[1]);
-});
-
-test("2008 reviewed scope retains exact selected IDs and unknown labels, without altering goals or source facts", () => {
-  const f = fixture(),
-    replace = <T>(value: T): T =>
-      JSON.parse(JSON.stringify(value).replaceAll(String(SHOOTER), "8470041"));
-  const raw = replace(f.raw),
-    box = replace(f.box),
-    rows = replace(f.rows);
-  raw.id = 2008020084;
-  box.id = raw.id;
-  for (const row of rows) {
-    row.gameId = raw.id;
-    if (row.playerId === GOALIE) row.onGoal = 2;
-  }
-  box.playerByGameStats.awayTeam.goalies[0]!.shotsAgainst = 2;
-  const html = f.html.replace("Game 0213", "Game 0084"),
-    hashes = {
-      ...f.hashes,
-      pbpSha256: createHash("sha256").update(JSON.stringify(raw)).digest("hex"),
-      htmlSha256: createHash("sha256").update(html).digest("hex"),
-    },
-    before = JSON.stringify({ raw, box, rows });
-  const proof = parseOfficialOnGoalClassification(
-    html,
-    raw,
-    box,
-    rows,
-    [8470041],
-    hashes,
-  );
-  assert.equal(proof.groups.length, 1);
-  assert.equal(proof.groups[0]!.officialGoals, 1);
-  assert.equal(proof.groups[0]!.officialOnGoalAttempts, 1);
-  assert.equal(proof.groups[0]!.primaryLabeledOnGoalAttempts, 2);
-  assert.deepEqual(
-    proof.groups[0]!.events.map((e) => e.kind),
-    ["SHOT", "MISS", "GOAL"],
-  );
-  assert.equal(JSON.stringify({ raw, box, rows }), before);
-  assert.throws(
-    () =>
-      parseOfficialOnGoalClassification(
-        html,
-        raw,
-        box,
-        rows,
-        [8470041, GOALIE],
-        hashes,
-      ),
-    /scope/,
-  );
-  const group = reviewedOnGoalClassificationGroups(proof)[0]!;
-  assert.doesNotThrow(() => validateReviewedOnGoalClassificationGroup(group));
-  assert.throws(() =>
-    validateReviewedOnGoalClassificationGroup({ ...group, playerId: 999 }),
-  );
-  const forwardHtml = html.replaceAll("1 C 3 G", "1 L 3 G");
-  const forwardProof = parseOfficialOnGoalClassification(
-    forwardHtml,
-    raw,
-    box,
-    rows,
-    [8470041],
-    {
-      ...hashes,
-      htmlSha256: createHash("sha256").update(forwardHtml).digest("hex"),
-    },
-  );
-  assert.deepEqual(forwardProof.groups, proof.groups);
-  for (const replacement of ["1 D 3 G", "1 G 3 G", "9 C 3 G"]) {
-    const badHtml = html.replaceAll("1 C 3 G", replacement);
-    assert.throws(() =>
-      parseOfficialOnGoalClassification(badHtml, raw, box, rows, [8470041], {
-        ...hashes,
-        htmlSha256: createHash("sha256").update(badHtml).digest("hex"),
-      }),
-    );
-  }
-  const backup = { playerId: 4, starter: false };
-  raw.rosterSpots.push({
-    playerId: 4,
-    teamId: 2,
-    sweaterNumber: 4,
-    positionCode: "G",
-    lastName: { default: "BACKUP" },
-  });
-  const backupBox = {
-    ...box,
-    playerByGameStats: {
-      ...box.playerByGameStats,
-      awayTeam: {
-        goalies: [...box.playerByGameStats.awayTeam.goalies, backup],
-      },
-    },
-  };
-  const backupHashes = {
-    ...hashes,
-    pbpSha256: createHash("sha256").update(JSON.stringify(raw)).digest("hex"),
-  };
-  const backupProof = parseOfficialOnGoalClassification(
-    html.replace("Game 0084", "Match/Game 0084"),
-    raw,
-    backupBox,
-    rows,
-    [8470041],
-    {
-      ...backupHashes,
-      htmlSha256: createHash("sha256")
-        .update(html.replace("Game 0084", "Match/Game 0084"))
-        .digest("hex"),
-    },
-  );
-  assert.deepEqual(
-    backupProof.unplayedFreshBoxGoalies?.[0]?.originalRecord,
-    backup,
-  );
-  assert.equal(
-    "shotsAgainst" in backupProof.unplayedFreshBoxGoalies![0]!.originalRecord,
-    false,
-  );
-  assert.throws(() =>
-    parseOfficialOnGoalClassification(
-      html.replace("Game 0084", "Match/Game 0085"),
-      raw,
-      backupBox,
-      rows,
-      [8470041],
-      {
-        ...backupHashes,
-        htmlSha256: createHash("sha256")
-          .update(html.replace("Game 0084", "Match/Game 0085"))
-          .digest("hex"),
-      },
-    ),
-  );
-  for (const invalid of [
-    { ...backup, starter: true },
-    { ...backup, toi: "00:01" },
-    { ...backup, shotsAgainst: 1 },
-  ]) {
-    const invalidBox = {
-      ...box,
-      playerByGameStats: {
-        ...box.playerByGameStats,
-        awayTeam: {
-          goalies: [...box.playerByGameStats.awayTeam.goalies, invalid],
-        },
-      },
-    };
-    assert.throws(() =>
-      parseOfficialOnGoalClassification(
-        html,
-        raw,
-        invalidBox,
-        rows,
-        [8470041],
-        backupHashes,
-      ),
-    );
-  }
-  rows.find((r) => r.playerId === 8470041)!.goals = 0;
-  assert.throws(() =>
-    parseOfficialOnGoalClassification(html, raw, box, rows, [8470041], hashes),
-  );
 });

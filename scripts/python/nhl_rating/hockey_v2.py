@@ -1,4 +1,4 @@
-"""Hockey talent, version 2. Built and judged on NHL results only, never on an earlier WAR.
+"""Hockey talent, version 2. Built and judged on NHL results only, never on an earlier rating.
 
 Changes from the locked candidate: no game-level calibration, a learned starting point for
 newcomers, special-teams value learned from later power plays, and a goalie forecast with
@@ -307,7 +307,7 @@ def study(root, seasons):
     result.to_csv(out/"goals.csv", index=False)
     print(result.round(3).to_string())
 
-    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv")
+    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv")
     games, ballots, parts = [], [], []
     for y, (ice, margin) in ledgers.items():
         table = planned_ice(ice, margin, seasons[y-1]["frame"])

@@ -1,10 +1,10 @@
 # Independent NHL hockey ratings
 
-The research model produces season contributions and preseason skill in goal units. Zero denotes neutral contribution under the model's assumptions. No replacement level or goals-to-wins conversion is imposed. There is no fantasy, salary, AAV, voting, external player rating or previous WAR input. The inherited shot model estimates the chance of a shot becoming a goal. Its calibration and the archive's game eligibility still affect the results.
+The research model produces season contributions and preseason skill in goal units. Zero denotes neutral contribution under the model's assumptions. There is no fantasy, salary, AAV, voting, external or previous player rating input. The inherited shot model estimates the chance of a shot becoming a goal. Its calibration and the archive's game eligibility still affect the results.
 
 ## Data and replay
 
-The [extractor](../../scripts/python/nhl_rating/hockey_evidence.py) reads audited NHL stint archives and the raw [play-by-play counts](../../scripts/python/nhl_rating/war2_events.py) for seasons ending 2019–26. The latter supply goals, shots, assists, goalie results and penalties only. Of 9,781 games, 9,109 passed existing coverage checks. Missing games are omitted, including 232 games in 2019–20 and 190 in 2020–21. The script verifies the archive digest, frozen shot model, game identities and counts. The raw event totals are matched by season counts and player ID. They lack an independent per-game manifest in this replay.
+The [extractor](../../scripts/python/nhl_rating/hockey_evidence.py) reads audited NHL stint archives and the raw [play-by-play counts](../../scripts/python/nhl_rating/hockey_archive.py) for seasons ending 2019–26. The latter supply goals, shots, assists, goalie results and penalties only. Of 9,781 games, 9,109 passed existing coverage checks. Missing games are omitted, including 232 games in 2019–20 and 190 in 2020–21. The script verifies the archive digest, frozen shot model, game identities and counts. The raw event totals are matched by season counts and player ID. They lack an independent per-game manifest in this replay.
 
 Run the extractor and then [the model](../../scripts/python/nhl_rating/hockey_talent.py) with the same local NHL rating root. The hockey-evidence directory holds derived tables. Both commands operate on the local archive. No production publication, live-season refresh or remote data retrieval is included.
 
@@ -33,4 +33,4 @@ Each test year from 2022 through 2026 uses only prior years for fitting. Compare
 | Vezina, goalies | 29/44 | 29/44 | 18/44 |
 | Selke, forward defense | 6/50 | 6/50 | 8/50 |
 
-The [ballots](war31-votes.csv) enter only after predictions are computed. Selke uses even-strength defense plus penalty killing. Vezina has 44 listed positions across the five seasons. Some award voters value scoring, ice time and team results. Use these overlaps alongside future hockey outcomes. The main open questions are goalie versus skater scale, attribution of forward defense, special-team credit and stability for players changing teams.
+The [ballots](award-votes.csv) enter only after predictions are computed. Selke uses even-strength defense plus penalty killing. Vezina has 44 listed positions across the five seasons. Some award voters value scoring, ice time and team results. Use these overlaps alongside future hockey outcomes. The main open questions are goalie versus skater scale, attribution of forward defense, special-team credit and stability for players changing teams.

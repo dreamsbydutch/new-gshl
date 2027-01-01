@@ -2,7 +2,7 @@
 
 Version 2 rates every NHL player from automatically available game data. It was frozen on December 31, 2026, before any game from that date onward was read. It will be scored once on those games. Production ratings are unchanged.
 
-No earlier WAR was used as an input, target or comparison. The rating to beat is a simple baseline built from ice time and club strength.
+No earlier rating was used as an input, target or comparison. The rating to beat is a simple baseline built from ice time and club strength.
 
 ## The role baseline
 

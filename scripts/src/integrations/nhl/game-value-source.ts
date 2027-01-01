@@ -12,21 +12,7 @@ import {
   parseOfficialEmptyNetCorrections,
   type OfficialEmptyNetSupplement,
 } from "../../domains/nhl/official-empty-net-report";
-import type { PenaltyShotHistory } from "../../runtime/nhl-shot-quality";
 import { type PenaltyShotGameTotal } from "../../domains/nhl/official-penalty-shot-report";
-
-export async function fetchPenaltyShotHistory(
-  cache: HockeyDataCache,
-  season: number,
-  gameType: number,
-): Promise<PenaltyShotHistory> {
-  const fromSeason = Math.max(20052006, season - 5 * 10001);
-  const rows = await fetchPenaltyShotRows(
-    cache,
-    `seasonId>=${fromSeason} and seasonId<${season} and gameTypeId=${gameType}`,
-  );
-  return { fromSeason, beforeSeason: season, gameType, rows };
-}
 
 export async function fetchSeasonPenaltyShotGames(
   cache: HockeyDataCache,
@@ -65,7 +51,7 @@ export async function fetchSeasonPenaltyShotGames(
   return { rows, urls };
 }
 
-async function fetchPenaltyShotRows<T = PenaltyShotHistory["rows"][number]>(
+async function fetchPenaltyShotRows<T>(
   cache: HockeyDataCache,
   expression: string,
   isGame = false,

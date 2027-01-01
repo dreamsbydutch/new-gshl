@@ -1,17 +1,10 @@
-import { NHL_HOCKEY_OVERALL_VERSION as MODEL } from "../src/lib/utils/domain/rating-versions";
 import { mutation, query } from "./_generated/server";
-import { seasonLink } from "./lib/nhlSeasonLink";
-import { v, type Infer } from "convex/values";
-import {
-  nightlyPlayerFields,
-  nightlyTeamFields,
-} from "./lib/nightlyNhlStatFields";
-import { type nhlStatLineHockeyRating } from "./lib/nhlSeasonValueFields";
+import { v } from "convex/values";
+import { nightlyTeamFields } from "./lib/nightlyNhlStatFields";
 import {
   invalidatePerformanceSnapshot,
   sourceRevision,
 } from "./lib/performanceSnapshots";
-import { validateSeasonValue } from "./lib/nhlSeasonValidation";
 import { NIGHTLY_NHL_ATOMIC_LIMIT } from "../src/lib/utils/domain/nightly-nhl-refresh";
 
 import {
@@ -190,9 +183,7 @@ export const provisionHistoricalIdentities = mutation({
       await syncPlayers(
         ctx,
         rows.flatMap(({ action, playerId }) =>
-          action !== "existing" && playerId
-            ? [playerId as Id<"players">]
-            : [],
+          action !== "existing" && playerId ? [playerId as Id<"players">] : [],
         ),
       );
     return {
@@ -398,95 +389,10 @@ export const refreshBatch = mutation({
         row.nhlStatsSourceFetchedAt > args.sourceFetchedAt
       )
         throw Error("Older NHL player source refused");
-      const sources = await ctx.db
-        .query("nhlSeasonValues")
-        .withIndex("by_identity", (q) =>
-          q
-            .eq("seasonId", args.seasonId)
-            .eq("gameType", 2)
-            .eq("profile", "core")
-            .eq("modelVersion", MODEL)
-            .eq("nhlPlayerId", entry.nhlPlayerId),
-        )
-        .take(2);
-      if (sources.length > 1) throw Error("Ambiguous reviewed hockey source");
-      const source = sources[0];
-      let hockeyRating: Infer<typeof nhlStatLineHockeyRating> = {
-        modelVersion: MODEL,
-        units: "goals-above-same-position-reference",
-        nhlPlayerId: entry.nhlPlayerId,
-        identityResolution: "canonical",
-        seasonValue: null,
-        rank: null,
-        qualification: "missing-source",
-        reasons: [
-          "stale-nhl-hockey-source: No matching reviewed source for this official native-stat snapshot.",
-        ],
-      };
-      if (source) {
-        validateSeasonValue(source, MODEL);
-        if (
-          source.playerId !== entry.playerId ||
-          source.nhlSeason !==
-            Number(`${Number(season.year) - 1}${season.year}`)
-        )
-          throw Error("Reviewed hockey source identity or season mismatch");
-        // Native TOI is recorded to two decimal minutes. A source's official-minute
-        // coverage must reproduce that same value; uncertain exposure is withheld.
-        const officialMinutes =
-          Math.round(
-            source.minutes *
-              source.hockeyOverall!.coverage.officialMinutes *
-              100,
-          ) / 100;
-        const unchanged =
-          row !== null &&
-          Object.keys(nightlyPlayerFields)
-            .filter((k) => !["seasonRating", "nhlTeam", "nhlPos"].includes(k))
-            .every(
-              (k) =>
-                canonicalJson(row[k as keyof typeof row]) ===
-                canonicalJson(entry.fields[k as keyof typeof entry.fields]),
-            );
-        const existingAssociation = row?.hockeyRating;
-        const matchesSource =
-          unchanged &&
-          existingAssociation?.sourceId === source._id &&
-          ![
-            "missing-source",
-            "source-stat-mismatch",
-            "unresolved-player",
-          ].includes(existingAssociation.qualification) &&
-          source.games === entry.fields.GP &&
-          source.position === entry.fields.posGroup &&
-          officialMinutes === Math.round(entry.fields.TOI! * 100) / 100;
-        hockeyRating = seasonLink(
-          {
-            ...hockeyRating,
-            sourceId: source._id,
-            sourceFetchedAt: source.sourceFetchedAt,
-            sourceGames: source.games,
-            sourcePosition: source.position,
-            ...(matchesSource
-              ? {
-                  seasonValue: source.seasonValue,
-                  rank: source.rank,
-                  qualification: source.hockeyOverall!.qualification,
-                  reasons: [
-                    ...source.missing,
-                    ...source.hockeyOverall!.warnings,
-                  ],
-                }
-              : {}),
-          },
-          source.sourceHash,
-        );
-      }
       const stats = {
         ...entry.fields,
         seasonId: args.seasonId,
         playerId: entry.playerId,
-        hockeyRating,
       };
       const fields = {
         ...stats,

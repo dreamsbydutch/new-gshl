@@ -3,11 +3,6 @@ import { defineSchema, defineTable, type TableDefinition } from "convex/server";
 import { v, type GenericValidator } from "convex/values";
 import { nightlyTeamFields } from "./lib/nightlyNhlStatFields";
 import {
-  nhlSeasonValueMetadata,
-  nhlSeasonValueResult,
-  nhlStatLineHockeyRating,
-} from "./lib/nhlSeasonValueFields";
-import {
   nhlContractFields,
   nhlContractSeasonFields,
   nhlContractSource,
@@ -1459,24 +1454,6 @@ export default defineSchema({
     ["playerId", "seasonType", ["playerId", "seasonType"]],
   ),
 
-  nhlSeasonValues: defineTable({
-    seasonId: id("seasons"),
-    playerId: v.optional(id("players")),
-    ...nhlSeasonValueMetadata,
-    ...nhlSeasonValueResult.fields,
-    createdAt: v.number(),
-    updatedAt: v.number(),
-  })
-    .index("by_seasonId", ["seasonId"])
-    .index("by_playerId", ["playerId"])
-    .index("by_identity", [
-      "seasonId",
-      "gameType",
-      "profile",
-      "modelVersion",
-      "nhlPlayerId",
-    ]),
-
   playerNhlStatLines: table(
     {
       seasonId: id("seasons"),
@@ -1504,7 +1481,8 @@ export default defineSchema({
           v.literal("live-native"),
         ),
       ),
-      hockeyRating: v.optional(nhlStatLineHockeyRating),
+      // Retired. Older rows still hold it, and nothing reads or writes it.
+      hockeyRating: v.optional(v.any()),
       nhlStatsSourceFetchedAt: optionalNullableNumber,
       nhlStatsSourceSha256: optionalNullableString,
       overallRating: optionalNullableNumber,

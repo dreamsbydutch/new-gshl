@@ -93,13 +93,6 @@ export type OfficialOnGoalClassificationProof = {
   }>;
   interpretation: string;
 };
-export type ReviewedOnGoalClassificationGroup = Group & {
-  gameId: number;
-  date: string;
-  sourceHashes: OnGoalClassificationHashes;
-  proofSha256: string;
-  groupSha256: string;
-};
 export const REVIEWED_ON_GOAL_CLASSIFICATION_GAMES = [
   { gameId: 2008020084, playerIds: [8470041] },
   { gameId: 2008020301, playerIds: [8456464] },
@@ -813,101 +806,4 @@ export function parseOfficialOnGoalClassification(
         ? "Entire selected player-game native and primary physical groups and GOAL/GA facts agree; completed official SOG/SA accounting differs. GOAL labels remain immutable, including a verified GOAL with official SOG zero. This accounting disagreement is not evidence that a GOAL was a MISS. No particular event is assigned a different SOG label, relabeled, removed or assigned a new value. Unrelated deficits remain missing exposure and are not forgiven."
         : "Entire selected player-game native and primary physical groups and GOAL facts agree; official pergame SOG/SA totals disagree. Unrelated native deficits remain recorded as missing exposure and are not repaired or forgiven. Which attempt has a different official SOG classification is unknown. No event is relabeled, removed or assigned a new value.",
   };
-}
-export function reviewedOnGoalClassificationGroups(
-  proof: OfficialOnGoalClassificationProof,
-): ReviewedOnGoalClassificationGroup[] {
-  if (
-    proof.version !== "nhl-official-on-goal-classification-conflict-v1" ||
-    !allowedGames.has(proof.gameId)
-  )
-    throw Error("Invalid classification proof");
-  return proof.groups.map((group) => {
-    const result = {
-      ...structuredClone(group),
-      gameId: proof.gameId,
-      date: proof.date,
-      sourceHashes: { ...proof.sourceHashes },
-      proofSha256: sha(proof),
-    };
-    return { ...result, groupSha256: sha(result) };
-  });
-}
-export function validateReviewedOnGoalClassificationGroup(
-  group: ReviewedOnGoalClassificationGroup,
-) {
-  const { groupSha256, ...body } = group;
-  const date = new Date(group.date + "T00:00:00Z");
-  if (
-    !Number.isFinite(date.getTime()) ||
-    date.toISOString().slice(0, 10) !== group.date ||
-    group.playerId === 0 ||
-    !Array.isArray(group.events) ||
-    group.events.some(
-      (e) =>
-        !count(e.eventId) ||
-        !count(e.period) ||
-        e.period < 1 ||
-        e.period > 4 ||
-        !count(e.second) ||
-        e.second > 1200 ||
-        !count(e.shooter) ||
-        e.shooter === 0 ||
-        !count(e.goalie) ||
-        (e.nativeGoalieInNetId !== null &&
-          (!count(e.nativeGoalieInNetId) ||
-            e.nativeGoalieInNetId !== e.goalie)) ||
-        (e.resolvedPrimaryGoalie !== null &&
-          (!count(e.resolvedPrimaryGoalie) ||
-            e.resolvedPrimaryGoalie !== e.goalie ||
-            e.nativeGoalieInNetId !== null ||
-            e.goalie === 0)) ||
-        (e.nativeGoalieInNetId === null &&
-          e.resolvedPrimaryGoalie === null &&
-          e.goalie !== 0) ||
-        !["SHOT", "MISS", "GOAL"].includes(e.kind) ||
-        (group.position === "G"
-          ? e.goalie !== group.playerId
-          : e.shooter !== group.playerId) ||
-        !e.nativeGeometry ||
-        Object.entries(e.nativeGeometry).some(
-          ([k, v]) =>
-            ![
-              "xCoord",
-              "yCoord",
-              "shotType",
-              "zoneCode",
-              "situationCode",
-            ].includes(k) ||
-            (["xCoord", "yCoord"].includes(k)
-              ? typeof v !== "number" || !Number.isFinite(v)
-              : typeof v !== "string"),
-        ),
-    )
-  )
-    throw Error("Invalid reviewed classification event/date/owner");
-  if (
-    !REVIEWED_ON_GOAL_CLASSIFICATION_GAMES.some(
-      (s) =>
-        s.gameId === group.gameId &&
-        (s.playerIds as readonly number[]).includes(group.playerId),
-    ) ||
-    !isHash(groupSha256) ||
-    sha(body) !== groupSha256 ||
-    !isHash(group.proofSha256) ||
-    Object.keys(group.sourceHashes).length !== 4 ||
-    !Object.values(group.sourceHashes).every(isHash) ||
-    !count(group.playerId) ||
-    !["F", "D", "G"].includes(group.position) ||
-    !count(group.officialOnGoalAttempts) ||
-    !count(group.primaryLabeledOnGoalAttempts) ||
-    group.primaryLabeledOnGoalAttempts <= group.officialOnGoalAttempts ||
-    !count(group.officialGoals) ||
-    !group.events.length ||
-    new Set(group.events.map((e) => e.eventId)).size !== group.events.length ||
-    group.events.filter((e) => e.kind !== "MISS").length !==
-      group.primaryLabeledOnGoalAttempts ||
-    group.events.filter((e) => e.kind === "GOAL").length !== group.officialGoals
-  )
-    throw Error("Invalid reviewed classification group binding");
 }

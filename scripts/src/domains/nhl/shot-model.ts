@@ -10,7 +10,7 @@ import type { ShotTrainingRow } from "../../runtime/nhl-shot-quality";
 /** The shot model behind the hockey ratings, frozen on 2017-18. */
 export function frozenPredictor() {
   const raw = readFileSync(
-    new URL("./war23-frozen.json", import.meta.url),
+    new URL("./shot-model.json", import.meta.url),
     "utf8",
   ).replaceAll("\r\n", "\n");
   if (

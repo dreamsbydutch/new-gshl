@@ -22,9 +22,7 @@ then inspected at field level.
   rollout verified 667,613 rows; the career repair verified the additional 302
   and preserved the existing ratings.
 - All 13,915 NHL season stat rows match the reviewed official snapshot and
-  category-score calculation. Hockey rating associations match the reviewed
-  contribution model. The audit also checked all 40,233 model records and 2,893
-  canonical players.
+  category-score calculation.
 
 See the [post-All-Star reconciliation](season-rollup-post-allstar-reconciliation.md),
 [rating rollout](gshl-uniform-rating-rollout.md),
@@ -38,12 +36,6 @@ The current NHL season is a static snapshot fetched October 19, 2026 at
 that snapshot does not establish inclusion of games played later that day.
 The 756 current-season player rows must be refreshed before calling the NHL
 season statistics current.
-
-There are 3,886 intentionally unsupported numeric NHL hockey scores: 3,861
-provisional assessments and 25 with insufficient replacement references. These
-are explicit model statuses, not accidentally missing category ratings. The
-hockey policy excludes playoffs; it estimates observed contribution and does
-not establish perfect causal value or prospective predictive accuracy.
 
 Historical source review retains 52 undersized-roster flags; counts cannot prove
 every individual lineup membership. Seven corroborated official goalie

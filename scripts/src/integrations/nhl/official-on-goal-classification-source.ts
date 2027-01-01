@@ -2,11 +2,8 @@ import { createHash } from "node:crypto";
 import type { HockeyDataCache } from "./game-value-source";
 import {
   parseOfficialOnGoalClassification,
-  reviewedOnGoalClassificationGroups,
   REVIEWED_ON_GOAL_CLASSIFICATION_GAMES,
-  type OfficialOnGoalClassificationProof,
   type OnGoalOfficialGameRow,
-  type ReviewedOnGoalClassificationGroup,
 } from "../../domains/nhl/official-on-goal-classification";
 
 const hash = (bytes: Uint8Array | string) =>
@@ -135,46 +132,6 @@ export async function replayOfficialOnGoalClassification(
       ...summarySources.map((s) => s.url),
     ],
   };
-}
-
-/** Every saved group is independently replayed from retained primary sources. */
-export async function loadReviewedOnGoalClassifications(
-  cache: HockeyDataCache,
-  season: number,
-) {
-  const groups = [];
-  for (const { gameId } of REVIEWED_ON_GOAL_CLASSIFICATION_GAMES) {
-    if (Math.floor(gameId / 1e6) !== Math.floor(season / 10000)) continue;
-    const proof = await cache.derived<OfficialOnGoalClassificationProof>(
-      proofKey(gameId),
-    );
-    if (!proof) continue;
-    const replayed = await replayOfficialOnGoalClassification(cache, gameId);
-    if (JSON.stringify(replayed.proof) !== JSON.stringify(proof))
-      throw Error("Reviewed on-goal classification proof changed");
-    groups.push(...reviewedOnGoalClassificationGroups(replayed.proof));
-  }
-  return groups;
-}
-
-export async function withReviewedOnGoalClassifications<
-  T extends {
-    playerId: number;
-    reviewedOnGoalClassifications?: readonly ReviewedOnGoalClassificationGroup[];
-  },
->(cache: HockeyDataCache, season: number, reference: readonly T[]) {
-  const groups = await loadReviewedOnGoalClassifications(cache, season);
-  const ids = new Set(reference.map((p) => p.playerId));
-  if (ids.size !== reference.length || groups.some((g) => !ids.has(g.playerId)))
-    throw Error("Reviewed classification reference population differs");
-  return reference.map((p) => {
-    const selected = groups.filter((g) => g.playerId === p.playerId);
-    if (p.reviewedOnGoalClassifications !== undefined)
-      throw Error("Classification reference was already decorated");
-    return selected.length
-      ? { ...p, reviewedOnGoalClassifications: selected }
-      : p;
-  });
 }
 
 /** Explicit local additive collection after independent source review. */

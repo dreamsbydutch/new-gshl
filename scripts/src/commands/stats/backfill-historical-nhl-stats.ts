@@ -380,7 +380,6 @@ async function main() {
             "nhlStatsSourceFetchedAt",
             "sourceSha256",
             "sourceFetchedAt",
-            "hockeyRating",
             "updatedAt",
           ]);
           const unmanaged = (r: Row) =>
@@ -415,8 +414,6 @@ async function codeHashes() {
     "convex/nightlyNhlStats.ts",
     "convex/lib/nhlIdentity.ts",
     "convex/lib/nightlyNhlStatFields.ts",
-    "convex/lib/nhlSeasonValueFields.ts",
-    "convex/nhlSeasonValues.ts",
     "convex/historicalNhlMetadata.ts",
     "scripts/src/domains/ranking/ranking-engine.ts",
     "scripts/src/runtime/RankingEngine/config.js",

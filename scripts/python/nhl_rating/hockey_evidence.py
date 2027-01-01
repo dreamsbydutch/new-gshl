@@ -67,7 +67,7 @@ def extract(args):
         eligible += int(game["eligible"])
         observe(game, people, totals, shifts, context)
     del text
-    # Raw play-by-play counts from war2_events.extract. No derived player values.
+    # Raw play-by-play counts from hockey_archive.extract. No derived player values.
     events = json.loads((root/f"war-direct/verified/{year}.json").read_bytes())
     if (eligible != audit["eligible"] or len(seen)!=audit["expectedGames"]
             or events["eligible"]!=eligible or events["games"]!=len(seen)):
