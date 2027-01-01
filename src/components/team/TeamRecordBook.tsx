@@ -20,8 +20,6 @@ import type {
   RecordBookSortableHeadProps,
   RecordBookToolbarProps,
   RecordBookView,
-  AwardsList as AwardsListType,
-  SeasonType as SeasonTypeValue,
   TeamHistoryScopeProps,
 } from "@gshl-types";
 import { TableViewport } from "@gshl-ui";
@@ -30,8 +28,12 @@ import {
   cn,
   formatRecordBookStat,
   getRecordBookVisibleAwards,
-  SeasonType,
 } from "@gshl-utils";
+import type {
+  AwardColumnHeadingProps,
+  AwardCountMarksProps,
+} from "@gshl-lib/types/team-props";
+import { getSeasonTypeLabel } from "@gshl-utils/features/team-record-book";
 
 const RECORD_BOOK_VIEWS: Array<{
   label: string;
@@ -93,12 +95,6 @@ const PLAYER_TROPHY_TABLE_COLUMNS = [
   },
 ] as const;
 
-function getSeasonTypeLabel(seasonType: SeasonTypeValue): string {
-  if (seasonType === SeasonType.PLAYOFFS) return "Playoffs";
-  if (seasonType === SeasonType.LOSERS_TOURNAMENT) return "Losers";
-  return "Regular";
-}
-
 function SortableHead({
   iconAward,
   activeSort,
@@ -159,11 +155,7 @@ function AwardColumnHeading({
   iconAward,
   label,
   title,
-}: {
-  iconAward?: AwardsListType;
-  label: string;
-  title: string;
-}) {
+}: AwardColumnHeadingProps) {
   const imageUrl = iconAward
     ? (PLAYER_TROPHY_ICON_URLS.get(iconAward) ??
       AWARD_CATALOG_BY_KEY.get(iconAward)?.imageUrl)
@@ -189,15 +181,7 @@ function AwardColumnHeading({
   );
 }
 
-function AwardCountMarks({
-  count,
-  iconAward,
-  label,
-}: {
-  count: number | undefined;
-  iconAward: AwardsListType;
-  label: string;
-}) {
+function AwardCountMarks({ count, iconAward, label }: AwardCountMarksProps) {
   const imageUrl =
     PLAYER_TROPHY_ICON_URLS.get(iconAward) ??
     AWARD_CATALOG_BY_KEY.get(iconAward)?.imageUrl;

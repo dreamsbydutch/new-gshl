@@ -8,55 +8,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@gshl-utils";
-import type {
-  ClickableNavItemProps,
-  LinkNavItem,
-  NavContainerProps,
-} from "@gshl-types";
-
-/**
- * Clickable navigation item component
- * @param props - Component props
- * @returns Clickable navigation item with accessibility support
- */
-export function ClickableNavItem({
-  label,
-  icon,
-  isActive = false,
-  isDisabled = false,
-  onClick,
-  className,
-}: ClickableNavItemProps) {
-  return (
-    <button
-      type="button"
-      onClick={isDisabled ? undefined : onClick}
-      className={cn(
-        "flex min-h-11 cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 motion-reduce:transition-none",
-        isActive
-          ? "bg-slate-900 text-white"
-          : "text-gray-700 hover:bg-gray-100",
-        isDisabled && "cursor-not-allowed opacity-50",
-        className,
-      )}
-      disabled={isDisabled}
-      aria-disabled={isDisabled}
-    >
-      {typeof icon === "string" ? (
-        <Image
-          src={icon}
-          alt={`${label} icon`}
-          width={20}
-          height={20}
-          className="h-5 w-5"
-        />
-      ) : (
-        icon
-      )}
-      <span>{label}</span>
-    </button>
-  );
-}
+import type { LinkNavItem, NavContainerProps } from "@gshl-types";
 
 /**
  * Link navigation item component with Next.js routing

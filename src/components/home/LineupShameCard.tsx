@@ -3,10 +3,15 @@
 import Image from "next/image";
 import { ClipboardX } from "lucide-react";
 import { useLineupShame } from "@gshl-hooks/features/useLineupShame";
-import type { LineupShameTeam } from "@gshl-lib/types/lineup-shame";
-import { ErrorBoundary, Skeleton } from "@gshl-ui";
 
-function TeamMark({ team }: { team: LineupShameTeam }) {
+import { ErrorBoundary, Skeleton } from "@gshl-ui";
+import type {
+  TeamMarkProps,
+  LineupShameCardProps,
+  LineupShamePanelProps,
+} from "@gshl-lib/types/home-props";
+
+function TeamMark({ team }: TeamMarkProps) {
   return team.logoUrl ? (
     <Image
       src={team.logoUrl}
@@ -25,7 +30,7 @@ function TeamMark({ team }: { team: LineupShameTeam }) {
   );
 }
 
-export function LineupShameCard({ seasonId }: { seasonId: string }) {
+export function LineupShameCard({ seasonId }: LineupShameCardProps) {
   return (
     <ErrorBoundary
       key={seasonId}
@@ -56,7 +61,7 @@ export function LineupShameCard({ seasonId }: { seasonId: string }) {
   );
 }
 
-function LineupShamePanel({ seasonId }: { seasonId: string }) {
+function LineupShamePanel({ seasonId }: LineupShamePanelProps) {
   const { data, isLoading, error, addsByTeam } = useLineupShame(seasonId);
   return (
     <section

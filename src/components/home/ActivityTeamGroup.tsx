@@ -2,7 +2,7 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import Image from "next/image";
 import Link from "next/link";
 import { Plus, Minus, ArrowLeftRight } from "lucide-react";
-import type { LeagueActivityGroup } from "@gshl-lib/types/league-activity";
+import type { ActivityTeamGroupProps } from "@gshl-lib/types/home-props";
 
 export function ActivityTeamGroup({
   group,
@@ -10,15 +10,9 @@ export function ActivityTeamGroup({
   ownId,
   opponentId,
   showCounts = false,
-}: {
-  group: LeagueActivityGroup;
-  href?: string;
-  ownId?: string;
-  opponentId?: string;
-  showCounts?: boolean;
-}) {
-  const content = (
-    <>
+}: ActivityTeamGroupProps) {
+  return (
+    <div className="flex min-h-11 items-start gap-2 py-2">
       {group.teamLogoUrl ? (
         <Image
           src={group.teamLogoUrl}
@@ -48,7 +42,16 @@ export function ActivityTeamGroup({
                   ? "Your opponent: "
                   : ""}
             </span>
-            {group.teamName || "Trade"}
+            {href && group.teamId ? (
+              <Link
+                href={href}
+                className="rounded hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+              >
+                {group.teamName}
+              </Link>
+            ) : (
+              group.teamName || "Trade"
+            )}
           </span>
         </div>
         <ul className="space-y-1">
@@ -102,19 +105,6 @@ export function ActivityTeamGroup({
           ))}
         </ul>
       </div>
-    </>
-  );
-  const className = "flex min-h-11 items-start gap-2 py-2";
-  return href ? (
-    <Link
-      href={href}
-      className={
-        className + " focus-visible:ring-2 focus-visible:ring-slate-500"
-      }
-    >
-      {content}
-    </Link>
-  ) : (
-    <div className={className}>{content}</div>
+    </div>
   );
 }

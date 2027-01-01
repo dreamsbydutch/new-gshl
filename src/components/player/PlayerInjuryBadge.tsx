@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@gshl-utils/core/date";
 import { useId } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@gshl-ui";
 import { useInjuryReport } from "@gshl-hooks/main/useInjuryReport";
@@ -8,14 +9,9 @@ import {
   isInjuredReserveDesignation,
 } from "@gshl-utils/features/injuries";
 import { cn } from "@gshl-utils";
+import type { PlayerInjuryBadgeProps } from "@gshl-lib/types/player-props";
 
-export function PlayerInjuryBadge({
-  name,
-  teams,
-}: {
-  name: string;
-  teams?: string | string[] | null;
-}) {
+export function PlayerInjuryBadge({ name, teams }: PlayerInjuryBadgeProps) {
   const headingId = useId();
   const { data, error } = useInjuryReport();
   const injury = data ? findPlayerInjury(data.injuries, name, teams) : null;
@@ -85,9 +81,9 @@ export function PlayerInjuryBadge({
         )}
         <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
           {injury.updatedAt && (
-            <p>Updated {new Date(injury.updatedAt).toLocaleString()}</p>
+            <p>Updated {formatDateTime(injury.updatedAt)}</p>
           )}
-          <p>Last checked {new Date(data!.fetchedAt).toLocaleString()}</p>
+          <p>Last checked {formatDateTime(data!.fetchedAt)}</p>
           <a
             href="https://www.espn.com/nhl/injuries"
             target="_blank"

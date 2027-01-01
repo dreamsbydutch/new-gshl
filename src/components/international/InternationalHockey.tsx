@@ -1,5 +1,6 @@
 "use client";
-import { TeamFlag, teamLabel } from "./TeamFlag";
+import { TeamFlag } from "./TeamFlag";
+import { teamLabel } from "@gshl-utils/features/international";
 import { EditionView } from "./EditionView";
 import dynamic from "next/dynamic";
 import { Globe2, Medal, Minus, Plus, Shield, Trophy } from "lucide-react";
@@ -14,9 +15,10 @@ import {
   phaseName,
 } from "@gshl-utils/features/international";
 import type {
-  InternationalGame,
-  InternationalRecord,
-} from "@gshl-lib/types/international";
+  GoalsProps,
+  RecordsProps,
+  ResultsTableProps,
+} from "@gshl-lib/types/international-props";
 
 const JuniorTournament = dynamic(() =>
   import("./JuniorTournament").then((m) => m.JuniorTournament),
@@ -46,13 +48,7 @@ const groupColors = {
   "Combined teams": "bg-indigo-50",
 };
 const goalsLabel = "GF / GA (±)";
-function Goals({
-  gf,
-  ga,
-}: {
-  gf: number | null | undefined;
-  ga: number | null | undefined;
-}) {
+function Goals({ gf, ga }: GoalsProps) {
   if (gf == null || ga == null)
     return <span className="text-slate-400">–</span>;
   const diff = gf - ga;
@@ -443,15 +439,7 @@ function ArchiveTables({
 const wikiTable =
   "w-full border-collapse text-center text-xs tabular-nums sm:text-sm [&_td]:border-b [&_td]:border-slate-100 [&_td]:px-2 [&_td]:py-1.5 [&_th]:border-b [&_th]:border-slate-200 [&_th]:bg-slate-50/90 [&_th]:px-2 [&_th]:py-2 [&_th]:text-[11px] [&_th]:font-semibold [&_th]:uppercase [&_th]:tracking-wide [&_th]:text-slate-500";
 
-function Records({
-  records,
-  select,
-  team,
-}: {
-  records: InternationalRecord[];
-  select: (value: string) => void;
-  team: string;
-}) {
+function Records({ records, select, team }: RecordsProps) {
   return (
     <div
       className="overflow-x-auto"
@@ -507,13 +495,7 @@ function Records({
   );
 }
 
-function ResultsTable({
-  games,
-  select,
-}: {
-  games: InternationalGame[];
-  select: (team: string) => void;
-}) {
+function ResultsTable({ games, select }: ResultsTableProps) {
   return (
     <div className="overflow-x-auto">
       <table className={wikiTable}>
@@ -625,8 +607,7 @@ function MedalTable({
             </thead>
             <tbody className="divide-y divide-slate-100">
               {medals.map((r, i) => {
-                const total =
-                  r.gold.length + r.silver.length + r.bronze.length;
+                const total = r.gold.length + r.silver.length + r.bronze.length;
                 return (
                   <Fragment key={r.team}>
                     <tr className="transition-colors even:bg-slate-50/50 hover:bg-sky-50/40">
@@ -783,7 +764,7 @@ export function InternationalHockey() {
                   className={cn(
                     "flex min-h-8 items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
                     active
-                      ? "bg-slate-900 text-white shadow-xs"
+                      ? "shadow-xs bg-slate-900 text-white"
                       : "text-slate-600 hover:bg-white/70 hover:text-slate-950",
                   )}
                 >
@@ -816,7 +797,7 @@ export function InternationalHockey() {
                     aria-pressed={active}
                     onClick={() => change("view", key)}
                     className={cn(
-                      "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 sm:px-3.5 motion-reduce:transition-none",
+                      "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 motion-reduce:transition-none sm:px-3.5",
                       active
                         ? "border-slate-900 font-semibold text-slate-950"
                         : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
@@ -837,181 +818,181 @@ export function InternationalHockey() {
         <h1 id="international-page-heading" className="sr-only">
           International hockey · {competitionNames[competition]}
         </h1>
-      {m.signedOut ? (
-        <p role="alert">Sign in again to access the archive.</p>
-      ) : m.loading ? (
-        <p role="status">Loading games…</p>
-      ) : m.view === "tournament" ? (
-        <JuniorTournament />
-      ) : m.view === "rosters" ? (
-        <ProjectedRosters />
-      ) : !m.years.length ? (
-        <p>No games have been added yet.</p>
-      ) : m.grid || m.view === "history" ? (
-        <ArchiveTables key={competition + m.view} model={m} />
-      ) : m.view === "medals" ? (
-        <MedalTable
-          key={competition}
-          competition={competition}
-          medals={m.medals}
-        />
-      ) : (
-        <>
-          <section
-            aria-label="Game filters"
-            className={
-              card +
-              " grid grid-cols-2 items-end gap-3 p-4 text-xs font-semibold text-slate-600 md:grid-cols-[1.6fr_1fr_1fr_1fr_auto]"
-            }
-          >
-            <label className="col-span-2 md:col-span-1">
-              Tournament
-              <select
-                className={selectStyle}
-                value={m.year || "all"}
-                onChange={(e) => change("year", e.target.value)}
-              >
-                <option value="all">All years</option>
-                {m.years.map((y) => (
-                  <option key={y} value={y}>
-                    {edition(competition, Number(y))}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Team
-              <select
-                className={selectStyle}
-                value={m.team}
-                onChange={(e) => change("team", e.target.value)}
-              >
-                <option value="">All teams</option>
-                {m.teams.map((t) => (
-                  <option key={t} value={t}>
-                    {teamLabel(t)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Opponent
-              <select
-                disabled={!m.team}
-                className={selectStyle + " disabled:bg-slate-100"}
-                value={m.opponent}
-                onChange={(e) => change("opponent", e.target.value)}
-              >
-                <option value="">Any opponent</option>
-                {m.teams
-                  .filter((t) => t !== m.team)
-                  .map((t) => (
+        {m.signedOut ? (
+          <p role="alert">Sign in again to access the archive.</p>
+        ) : m.loading ? (
+          <p role="status">Loading games…</p>
+        ) : m.view === "tournament" ? (
+          <JuniorTournament />
+        ) : m.view === "rosters" ? (
+          <ProjectedRosters />
+        ) : !m.years.length ? (
+          <p>No games have been added yet.</p>
+        ) : m.grid || m.view === "history" ? (
+          <ArchiveTables key={competition + m.view} model={m} />
+        ) : m.view === "medals" ? (
+          <MedalTable
+            key={competition}
+            competition={competition}
+            medals={m.medals}
+          />
+        ) : (
+          <>
+            <section
+              aria-label="Game filters"
+              className={
+                card +
+                " grid grid-cols-2 items-end gap-3 p-4 text-xs font-semibold text-slate-600 md:grid-cols-[1.6fr_1fr_1fr_1fr_auto]"
+              }
+            >
+              <label className="col-span-2 md:col-span-1">
+                Tournament
+                <select
+                  className={selectStyle}
+                  value={m.year || "all"}
+                  onChange={(e) => change("year", e.target.value)}
+                >
+                  <option value="all">All years</option>
+                  {m.years.map((y) => (
+                    <option key={y} value={y}>
+                      {edition(competition, Number(y))}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Team
+                <select
+                  className={selectStyle}
+                  value={m.team}
+                  onChange={(e) => change("team", e.target.value)}
+                >
+                  <option value="">All teams</option>
+                  {m.teams.map((t) => (
                     <option key={t} value={t}>
                       {teamLabel(t)}
                     </option>
                   ))}
-              </select>
-            </label>
-            <label>
-              Round
-              <select
-                className={selectStyle}
-                value={m.phase}
-                onChange={(e) => change("phase", e.target.value)}
+                </select>
+              </label>
+              <label>
+                Opponent
+                <select
+                  disabled={!m.team}
+                  className={selectStyle + " disabled:bg-slate-100"}
+                  value={m.opponent}
+                  onChange={(e) => change("opponent", e.target.value)}
+                >
+                  <option value="">Any opponent</option>
+                  {m.teams
+                    .filter((t) => t !== m.team)
+                    .map((t) => (
+                      <option key={t} value={t}>
+                        {teamLabel(t)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label>
+                Round
+                <select
+                  className={selectStyle}
+                  value={m.phase}
+                  onChange={(e) => change("phase", e.target.value)}
+                >
+                  <option value="">All rounds</option>
+                  {m.phases.map((p) => (
+                    <option key={p} value={p}>
+                      {phaseName(p)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                className="min-h-11 px-2 text-sm text-sky-800 hover:underline"
+                onClick={() => change("reset", "")}
               >
-                <option value="">All rounds</option>
-                {m.phases.map((p) => (
-                  <option key={p} value={p}>
-                    {phaseName(p)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="min-h-11 px-2 text-sm text-sky-800 hover:underline"
-              onClick={() => change("reset", "")}
-            >
-              Reset filters
-            </button>
-          </section>
-          {!m.total ? (
-            <p className="border border-slate-300 bg-white p-6" role="status">
-              No games match these filters. Try another year or opponent.
-            </p>
-          ) : m.editionLayout ? (
-            <EditionView
-              title={edition(competition, Number(m.year))}
-              layout={m.editionLayout}
-              selectTeam={(t) => change("team", t)}
-            />
-          ) : (
-            <article className="grid items-start gap-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-900 shadow-sm sm:p-6 xl:grid-cols-[1.2fr_1.4fr]">
-              <section className="min-w-0">
-                <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-2">
-                  <h2 className="text-lg font-bold tracking-tight text-slate-900">
-                    Team records
-                  </h2>
-                  <label className="flex items-center gap-2 text-xs text-slate-600">
-                    Sort by
-                    <select
-                      className={selectStyle}
-                      value={m.sort}
-                      onChange={(e) => change("sort", e.target.value)}
+                Reset filters
+              </button>
+            </section>
+            {!m.total ? (
+              <p className="border border-slate-300 bg-white p-6" role="status">
+                No games match these filters. Try another year or opponent.
+              </p>
+            ) : m.editionLayout ? (
+              <EditionView
+                title={edition(competition, Number(m.year))}
+                layout={m.editionLayout}
+                selectTeam={(t) => change("team", t)}
+              />
+            ) : (
+              <article className="grid items-start gap-6 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-900 shadow-sm sm:p-6 xl:grid-cols-[1.2fr_1.4fr]">
+                <section className="min-w-0">
+                  <div className="mb-3 flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 pb-2">
+                    <h2 className="text-lg font-bold tracking-tight text-slate-900">
+                      Team records
+                    </h2>
+                    <label className="flex items-center gap-2 text-xs text-slate-600">
+                      Sort by
+                      <select
+                        className={selectStyle}
+                        value={m.sort}
+                        onChange={(e) => change("sort", e.target.value)}
+                      >
+                        {m.sorts.map((s) => (
+                          <option key={s} value={s}>
+                            {sortLabels[s]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="overflow-hidden rounded-lg border border-slate-200">
+                    <Records
+                      records={m.records}
+                      select={(t) => change("team", t)}
+                      team={m.team}
+                    />
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">
+                    Select a team to filter games. 3 pts regulation win, 2 pts
+                    OT/SO win, 1 pt OT/SO loss, 2 pts tie.
+                  </p>
+                </section>
+                <section className="min-w-0">
+                  <div className="mb-3 flex items-baseline justify-between gap-2 border-b border-slate-200 pb-2">
+                    <h2 className="text-lg font-bold tracking-tight text-slate-900">
+                      Game log
+                    </h2>
+                    <span
+                      role="status"
+                      className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600"
                     >
-                      {m.sorts.map((s) => (
-                        <option key={s} value={s}>
-                          {sortLabels[s]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <div className="overflow-hidden rounded-lg border border-slate-200">
-                  <Records
-                    records={m.records}
-                    select={(t) => change("team", t)}
-                    team={m.team}
-                  />
-                </div>
-                <p className="mt-2 text-xs text-slate-500">
-                  Select a team to filter games. 3 pts regulation win, 2 pts
-                  OT/SO win, 1 pt OT/SO loss, 2 pts tie.
-                </p>
-              </section>
-              <section className="min-w-0">
-                <div className="mb-3 flex items-baseline justify-between gap-2 border-b border-slate-200 pb-2">
-                  <h2 className="text-lg font-bold tracking-tight text-slate-900">
-                    Game log
-                  </h2>
-                  <span
-                    role="status"
-                    className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600"
-                  >
-                    {m.total.toLocaleString("en-US")}{" "}
-                    {m.total === 1 ? "game" : "games"}
-                  </span>
-                </div>
-                <div className="overflow-hidden rounded-lg border border-slate-200">
-                  <ResultsTable
-                    games={m.results}
-                    select={(t) => change("team", t)}
-                  />
-                </div>
-                {m.results.length < m.total && (
-                  <button
-                    className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-sky-800 transition-colors hover:bg-sky-50"
-                    onClick={() =>
-                      change("limit", String(m.results.length + 30))
-                    }
-                  >
-                    Show more games ({m.results.length} of {m.total})
-                  </button>
-                )}
-              </section>
-            </article>
-          )}
-        </>
-      )}
+                      {m.total.toLocaleString("en-US")}{" "}
+                      {m.total === 1 ? "game" : "games"}
+                    </span>
+                  </div>
+                  <div className="overflow-hidden rounded-lg border border-slate-200">
+                    <ResultsTable
+                      games={m.results}
+                      select={(t) => change("team", t)}
+                    />
+                  </div>
+                  {m.results.length < m.total && (
+                    <button
+                      className="mt-2 w-full rounded-lg border border-slate-200 bg-slate-50 py-2 text-xs font-semibold text-sky-800 transition-colors hover:bg-sky-50"
+                      onClick={() =>
+                        change("limit", String(m.results.length + 30))
+                      }
+                    >
+                      Show more games ({m.results.length} of {m.total})
+                    </button>
+                  )}
+                </section>
+              </article>
+            )}
+          </>
+        )}
       </main>
     </div>
   );

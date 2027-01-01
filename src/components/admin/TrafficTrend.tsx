@@ -12,65 +12,25 @@ import {
   YAxis,
 } from "recharts";
 import { Download } from "lucide-react";
-import type { TrafficBucket } from "@gshl-types";
 import {
   trafficTotals,
-  relativeChange,
+  buildTrafficCsv,
+  formatTrafficChange,
 } from "@gshl-utils/features/web-traffic";
-
-const format = new Intl.NumberFormat("en-CA", { maximumFractionDigits: 2 });
-const dateFormat = new Intl.DateTimeFormat("en-CA", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-function label(date: string) {
-  return (
-    dateFormat.format(new Date(date)) +
-    (date.includes("T") ? " " + date.slice(11, 16) : "")
-  );
-}
-function change(value: number | null, prior: number | null) {
-  const delta = relativeChange(value, prior);
-  if (delta === null)
-    return prior === 0 && value ? "New activity" : "No baseline";
-  if (delta === 0) return "No change";
-  return (delta > 0 ? "+" : "") + format.format(delta) + "%";
-}
-function download(days: TrafficBucket[], previous?: TrafficBucket[]) {
-  const lines = [
-    "Period,UTC,Page views,Visits",
-    ...days.map((d) => ["Current", d.date, d.views, d.visits].join(",")),
-    ...(previous ?? []).map((d) =>
-      ["Previous", d.date, d.views, d.visits].join(","),
-    ),
-  ];
-  const url = URL.createObjectURL(
-    new Blob([lines.join("\r\n")], { type: "text/csv" }),
-  );
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "gshl-traffic-" + days[0]?.date.slice(0, 10) + ".csv";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-export function TrafficTrend({
-  days,
-  previous,
-  hourly,
-}: {
-  days: TrafficBucket[];
-  previous?: TrafficBucket[];
-  hourly: boolean;
-}) {
+import type { TrafficTrendProps } from "@gshl-lib/types/admin-props";
+import { downloadCsv } from "@gshl-utils/core/download";
+import {
+  trafficNumberFormat,
+  formatTrafficPeriod,
+} from "@gshl-utils/features/traffic-diagnostics";
+export function TrafficTrend({ days, previous, hourly }: TrafficTrendProps) {
   const [metric, setMetric] = useState<"views" | "visits">("views");
   const [compare, setCompare] = useState(true);
   const current = trafficTotals(days);
   const past = previous ? trafficTotals(previous) : null;
   const points = days.map((d, i) => ({
     ...d,
-    label: label(d.date),
+    label: formatTrafficPeriod(d.date),
     past: previous?.[i]?.[metric],
   }));
   const peak = points.reduce(
@@ -104,10 +64,14 @@ export function TrafficTrend({
               }
             </div>
             <div className="my-1 text-2xl font-semibold tracking-tight">
-              {current[key] === null ? "-" : format.format(current[key])}
+              {current[key] === null
+                ? "-"
+                : trafficNumberFormat.format(current[key])}
             </div>
             <div className="text-xs text-muted-foreground">
-              {past ? change(current[key], past[key]) : "No comparison"}
+              {past
+                ? formatTrafficChange(current[key], past[key])
+                : "No comparison"}
             </div>
           </div>
         ))}
@@ -116,7 +80,7 @@ export function TrafficTrend({
             Peak {hourly ? "hour" : "day"}
           </div>
           <div className="my-1 text-2xl font-semibold tracking-tight">
-            {format.format(peak[metric])}
+            {trafficNumberFormat.format(peak[metric])}
           </div>
           <div className="text-xs text-muted-foreground">
             {peak[metric] ? peak.label : "No activity"}
@@ -188,7 +152,7 @@ export function TrafficTrend({
                 const date = (
                   payload[0]?.payload as { date?: string } | undefined
                 )?.date;
-                return date ? label(date) + " UTC" : "";
+                return date ? formatTrafficPeriod(date) + " UTC" : "";
               }}
             />
             <Area
@@ -246,8 +210,8 @@ export function TrafficTrend({
                   <th scope="row" className="py-2 text-left font-normal">
                     {p.label}
                   </th>
-                  <td>{format.format(p.views)}</td>
-                  <td>{format.format(p.visits)}</td>
+                  <td>{trafficNumberFormat.format(p.views)}</td>
+                  <td>{trafficNumberFormat.format(p.visits)}</td>
                   {show && <td>{p.past}</td>}
                 </tr>
               ))}
@@ -255,7 +219,12 @@ export function TrafficTrend({
           </table>
         </details>
         <button
-          onClick={() => download(days, previous)}
+          onClick={() =>
+            downloadCsv(
+              `gshl-traffic-${days[0]?.date.slice(0, 10)}.csv`,
+              buildTrafficCsv(days, previous),
+            )
+          }
           className="flex h-11 items-center gap-1 text-xs font-medium"
         >
           <Download size={14} /> CSV

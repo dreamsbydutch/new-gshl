@@ -4,7 +4,7 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import { useState } from "react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { TableViewport } from "@gshl-ui";
-import type { buildNHLGameEvents } from "@gshl-utils/features/nhl-events";
+import type { NHLGameEventsProps } from "@gshl-lib/types/matchup-props";
 
 export function NHLGameEvents({
   events,
@@ -12,13 +12,7 @@ export function NHLGameEvents({
   upcoming,
   rosterLoading,
   rosterError,
-}: {
-  events: ReturnType<typeof buildNHLGameEvents>;
-  available: boolean;
-  upcoming: boolean;
-  rosterLoading: boolean;
-  rosterError?: string;
-}) {
+}: NHLGameEventsProps) {
   const [filter, setFilter] = useState<"goals" | "penalties">("goals");
   const goals = filter === "goals";
   const visibleEvents = events.filter((event) =>

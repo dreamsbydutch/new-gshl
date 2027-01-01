@@ -1,6 +1,9 @@
 "use client";
 
-import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
+import {
+  formatShortDateRange,
+  normalizeDateOnlyValue,
+} from "@gshl-utils/core/date";
 import { WeekDisplay } from "./WeekDisplay";
 import Link from "next/link";
 import type { TeamScheduleItemProps } from "@gshl-types";
@@ -12,12 +15,6 @@ import {
 import { GameResult } from "./GameResult";
 import { ScheduleTeamIdentity } from "./ScheduleTeamIdentity";
 import { scheduleGrid } from "./TeamScheduleHeader";
-
-const shortDate = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
 
 export function TeamScheduleItem({
   matchup,
@@ -64,11 +61,7 @@ export function TeamScheduleItem({
       >
         <WeekDisplay label={gameDisplay.label} />
         <span className="hidden text-xs text-slate-600 lg:block">
-          {start && end && start <= end
-            ? shortDate.formatRange(new Date(start), new Date(end))
-            : end
-              ? shortDate.format(new Date(end))
-              : "—"}
+          {formatShortDateRange(start, end)}
         </span>
         <div className="min-w-0 font-varela text-sm sm:text-base">
           <ScheduleTeamIdentity

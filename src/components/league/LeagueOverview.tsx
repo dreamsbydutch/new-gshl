@@ -4,12 +4,18 @@ import { DesktopPageSeasonSelect } from "@gshl-components/nav/SeasonNavigation";
 import { useSeasonState } from "@gshl-hooks";
 import { LeagueActivityCard } from "@gshl-components/home/LeagueActivityCard";
 import { PowerRankingsHomeCard } from "@gshl-components/home/PowerRankingsHomeCard";
-import { HomeScoreboard } from "@gshl-components/home/HomeScoreboard";
+import {
+  HomeScoreboard,
+  HomeScoreboardSkeleton,
+} from "@gshl-components/home/HomeScoreboard";
+import { WeeklyEditionHomeCard } from "@gshl-components/headlines/WeeklyEditionHomeCard";
+import { SectionBoundary } from "@gshl-components/ui/SectionBoundary";
 import { SectionHeading } from "@gshl-components/ui/SectionHeading";
 import { LeaguePlayoffPreview } from "./LeaguePlayoffPreview";
 
 export function LeagueOverview() {
-  const { selectedSeason, currentSeason, defaultSeason } = useSeasonState();
+  const { selectedSeason, currentSeason, defaultSeason, isLoading } =
+    useSeasonState();
   const season = selectedSeason ?? currentSeason ?? defaultSeason;
   return (
     <main className="gshl-page" aria-labelledby="league-heading">
@@ -32,8 +38,12 @@ export function LeagueOverview() {
           </div>
           <DesktopPageSeasonSelect />
         </div>
-        {season ? (
-          <HomeScoreboard seasonId={season.id} />
+        {isLoading ? (
+          <HomeScoreboardSkeleton />
+        ) : season ? (
+          <SectionBoundary label="Matchups">
+            <HomeScoreboard seasonId={season.id} />
+          </SectionBoundary>
         ) : (
           <p className="py-3 text-sm text-slate-500">
             Matchups will appear when a season is available.
@@ -43,11 +53,36 @@ export function LeagueOverview() {
       <div className="grid items-start gap-x-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         {season ? (
           <div className="min-w-0">
-            <LeaguePlayoffPreview season={season} />
-            <PowerRankingsHomeCard seasonId={season.id} />
+            <SectionBoundary label="Playoff picture">
+              <LeaguePlayoffPreview season={season} />
+            </SectionBoundary>
+            <SectionBoundary label="Power rankings">
+              <PowerRankingsHomeCard seasonId={season.id} />
+            </SectionBoundary>
           </div>
         ) : null}
-        <LeagueActivityCard seasonId={season?.id} />
+        <div className="min-w-0">
+          <section
+            aria-labelledby="league-news-heading"
+            className="gshl-section"
+          >
+            <SectionHeading
+              id="league-news-heading"
+              title="League news"
+              href="/headlines"
+              action="All news"
+            />
+            <SectionBoundary label="League news">
+              <WeeklyEditionHomeCard />
+            </SectionBoundary>
+          </section>
+          <SectionBoundary label="League activity">
+            <LeagueActivityCard
+              seasonId={season?.id}
+              seasonLoading={isLoading}
+            />
+          </SectionBoundary>
+        </div>
       </div>
     </main>
   );

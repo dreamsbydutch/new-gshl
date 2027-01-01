@@ -4,7 +4,6 @@ import { useMemo } from "react";
 import {
   useAuthSession,
   useContracts,
-  useLeagueActivity,
   useSeasonState,
   useTeamScheduleSummary,
   useTeamSeasonStats,
@@ -16,7 +15,6 @@ import { useLeagueToday } from "./useLeagueToday";
 import {
   buildHomeOwnerAttention,
   isHomeUfaWindowOpen,
-  prioritizeHomeActivity,
 } from "@gshl-utils/features/home-dashboard";
 import { getOwnerMatchupPhase } from "@gshl-utils/features/owner-command-center";
 import {
@@ -87,7 +85,8 @@ export function useHomeDashboard() {
   const ownerTeamId = ownerTeam?.id;
 
   const isUfaOpen = useMemo(
-    () => isHomeUfaWindowOpen(seasonState.seasons, new Date(`${today}T12:00:00Z`)),
+    () =>
+      isHomeUfaWindowOpen(seasonState.seasons, new Date(`${today}T12:00:00Z`)),
     [seasonState.seasons, today],
   );
 
@@ -208,11 +207,6 @@ export function useHomeDashboard() {
     [ownerId, season],
   );
 
-  const activity = useLeagueActivity(season?.id, 30, false, {
-    end: today,
-    days: 1,
-  });
-
   const rankIndex = rankedTeams.findIndex((team) => team.id === ownerTeamId);
   const contenderIds =
     rankIndex >= 0
@@ -241,14 +235,10 @@ export function useHomeDashboard() {
     attention,
     conferenceStandings,
     standingsLoading:
-      seasonState.isLoading || teamsQuery.isLoading || seasonStatsQuery.isLoading,
-    activityLoading: seasonState.isLoading || activity.isLoading,
-    activity: prioritizeHomeActivity(
-      activity.data,
-      ownerTeamId,
-      matchup?.opponent?.id,
-      contenderIds,
-    ),
+      seasonState.isLoading ||
+      teamsQuery.isLoading ||
+      seasonStatsQuery.isLoading,
+    contenderIds,
     teamHref: (teamId: string | null) => {
       const team = rankedTeams.find((item) => item.id === teamId);
       return team?.ownerId && season

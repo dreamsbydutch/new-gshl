@@ -1,12 +1,13 @@
 "use client";
 
+import { formatDateTime } from "@gshl-utils/core/date";
 import Image from "next/image";
 import { useOwnerRankingsData } from "@gshl-hooks";
 import { useDraftBoardFit } from "@gshl-hooks/features/useDraftBoardFit";
 import { abbreviatePlayerName, cn } from "@gshl-utils";
-import type { DraftRosterTeamView } from "@gshl-types";
+import type { DraftOwnerLadderProps } from "@gshl-lib/types/draft-props";
 
-export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
+export function DraftOwnerLadder({ teams }: DraftOwnerLadderProps) {
   const { data, isLoading, publishedAt } = useOwnerRankingsData();
   const { panelRef, contentRef } = useDraftBoardFit();
   const activeOwnerIds = new Set(teams.map((team) => team.ownerId));
@@ -27,7 +28,7 @@ export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
           </p>
           {publishedAt && (
             <p className="text-xs text-slate-500">
-              Rankings as of {new Date(publishedAt).toLocaleString()}
+              Rankings as of {formatDateTime(publishedAt)}
             </p>
           )}
         </header>

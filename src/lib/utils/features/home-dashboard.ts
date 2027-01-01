@@ -15,7 +15,7 @@ import { isUfaOfferWindowOpen, resolveUfaSigningSeason } from "./ufa-deadline";
 
 export const HOME_LEAGUE_ACTIVITY_PREVIEW_LIMIT = 5;
 export const HOME_LEAGUE_ACTIVITY_QUERY_LIMIT = 12;
-export const HOME_MOCK_DRAFT_PREVIEW_LIMIT = 4;
+export const HOME_RECENT_ACTIVITY_LIMIT = 4;
 export const HOME_POWER_RANKINGS_LIMIT = 8;
 export const HOME_UFA_PREVIEW_LIMIT = 5;
 
@@ -33,6 +33,30 @@ export function isHomeDraftHubVisible(
   return currentTime >= startsAt - 7 * day && currentTime < startsAt + 3 * day;
 }
 
+export function resolveWeekPhase(
+  start: string | null,
+  end: string | null,
+  today: string,
+): "upcoming" | "current" | "completed" {
+  if (start && today < start) return "upcoming";
+  return end && today > end ? "completed" : "current";
+}
+
+/** Says where a week stands, e.g. "This week · 3 days left". */
+export function describeWeekTiming(
+  start: string | null,
+  end: string | null,
+  today: string,
+): string {
+  const phase = resolveWeekPhase(start, end, today);
+  if (phase === "upcoming") return "Next";
+  if (phase === "completed") return "Previous";
+  if (!end) return "This week";
+  const days = Math.round((Date.parse(end) - Date.parse(today)) / 86_400_000);
+  if (days === 0) return "This week · Last day";
+  return `This week · ${days} ${days === 1 ? "day" : "days"} left`;
+}
+
 /** Returns the compact activity inventory until the reader expands it. */
 export function selectHomeLeagueActivity<T>(
   entries: readonly T[],
@@ -43,23 +67,9 @@ export function selectHomeLeagueActivity<T>(
     : entries.slice(0, HOME_LEAGUE_ACTIVITY_PREVIEW_LIMIT);
 }
 
-/** Keeps the first few first-round projections as a representative preview. */
-export function selectHomeMockDraftPreview<
-  T extends { pick: { round: string } },
->(entries: readonly T[]): T[] {
-  return entries
-    .filter((entry) => Number(entry.pick.round) === 1)
-    .slice(0, HOME_MOCK_DRAFT_PREVIEW_LIMIT);
-}
-
 /** Returns a compact, immutable preview while preserving ranking order. */
 export function selectHomePowerRankingPreview<T>(entries: readonly T[]): T[] {
   return entries.slice(0, HOME_POWER_RANKINGS_LIMIT);
-}
-
-/** Limits Home to a decision-ready sample; League Office owns the full pool. */
-export function selectHomeUfaPreview<T>(entries: readonly T[]): T[] {
-  return entries.slice(0, HOME_UFA_PREVIEW_LIMIT);
 }
 
 /** Returns whether the Summer Free Agency window is currently open for these seasons. */

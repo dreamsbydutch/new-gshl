@@ -4,7 +4,6 @@ import type {
   Season,
   SeasonSummary,
   TeamSeasonStatLine,
-  Week,
 } from "@gshl-types";
 import { coerceDate, getSeasonString } from "../core/date";
 import { formatRecord } from "../core/format";
@@ -298,34 +297,6 @@ export function findMockDraftSeason(
 }
 
 /**
- * Checks whether between seasons.
- *
- * @param seasons - The seasons to use.
- * @param referenceDate - The reference date to use.
- * @returns True when between seasons; otherwise false.
- */
-export function isBetweenSeasons(
-  seasons: Season[] | undefined,
-  referenceDate: Date = new Date(),
-): boolean {
-  const offseasonWindow = findOffseasonWindow(seasons, referenceDate);
-  if (!offseasonWindow) {
-    return false;
-  }
-
-  const endedAt = parseSeasonDateOnly(offseasonWindow.endedSeason.endDate);
-  const startsAt = parseSeasonDateOnly(
-    offseasonWindow.upcomingSeason.startDate,
-  );
-  if (!endedAt || !startsAt) {
-    return false;
-  }
-
-  const currentTime = Date.parse(leagueDay(referenceDate));
-  return endedAt.getTime() < currentTime && currentTime < startsAt.getTime();
-}
-
-/**
  * Finds closest adjacent season.
  *
  * @param seasons - The seasons to use.
@@ -441,8 +412,9 @@ export function findSeasonById(
   seasons: Season[] | undefined,
   seasonId: string | number | null | undefined,
 ): Season | undefined {
-  if (!seasons?.length || seasonId == null) return undefined;
-  const target = String(seasonId);
+  const target = String(seasonId ?? "");
+  // An empty id would otherwise match every season without a legacy id.
+  if (!seasons?.length || !target) return undefined;
   return seasons.find(
     (season) =>
       (isFantasySeason(season) && String(season.id) === target) ||
@@ -599,51 +571,4 @@ export function buildSeasonSummaries(
     .filter((season) => isSeasonPickable(season, referenceDate))
     .map((season) => toSeasonSummary(season))
     .filter((summary): summary is SeasonSummary => Boolean(summary));
-}
-
-/**
- * Find the week that contains the given reference date.
- * Weeks are identified by their startDate and endDate range.
- *
- * @param weeks - Array of Week objects to search
- * @param referenceDate - The date to find the week for (defaults to now)
- * @param seasonId - Optional season ID to filter weeks by
- * @returns The Week containing the reference date, or undefined if not found
- */
-export function findWeekByDate(
-  weeks: Week[] | undefined,
-  referenceDate: Date = new Date(),
-  seasonId?: string,
-): Week | undefined {
-  if (!weeks?.length) return undefined;
-
-  // Filter by seasonId if provided
-  const filteredWeeks = seasonId
-    ? weeks.filter((week) => String(week.seasonId) === String(seasonId))
-    : weeks;
-
-  // Normalize reference date to start of day in UTC to avoid timezone issues
-  const refDateStr = leagueDay(referenceDate);
-  const normalizedRef = new Date(refDateStr + "T00:00:00.000Z");
-  const refTime = normalizedRef.getTime();
-
-  const matchedWeek = filteredWeeks.find((week) => {
-    const start = parseSeasonDateOnly(week.startDate);
-    const end = parseSeasonDateOnly(week.endDate);
-
-    if (!start || !end) return false;
-
-    // Normalize start and end dates to start of day in UTC
-    const startDateStr = start.toISOString().split("T")[0]!;
-    const normalizedStart = new Date(startDateStr + "T00:00:00.000Z");
-
-    const endDateStr = end.toISOString().split("T")[0]!;
-    const normalizedEnd = new Date(endDateStr + "T00:00:00.000Z");
-
-    return (
-      normalizedStart.getTime() <= refTime && refTime <= normalizedEnd.getTime()
-    );
-  });
-
-  return matchedWeek;
 }

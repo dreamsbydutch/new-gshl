@@ -10,10 +10,9 @@ import { Button, TableViewport } from "@gshl-ui";
 import { abbreviatePlayerName, cn, formatUfaStat } from "@gshl-utils";
 import type {
   DraftHubEligiblePlayerView,
-  DraftHubPickView,
-  DraftPlayerSortDirection,
   DraftPlayerSortKey,
 } from "@gshl-types";
+import type { DraftPlayerTableProps } from "@gshl-lib/types/draft-props";
 
 const SKATER_STATS = [
   "GP",
@@ -63,19 +62,7 @@ export function DraftPlayerTable({
   onSort,
   onSubmit,
   error,
-}: {
-  players: DraftHubEligiblePlayerView[];
-  activePick: DraftHubPickView | null;
-  canSubmit: boolean;
-  commissionerRequired: boolean;
-  disabledReason: string;
-  submittingPlayerId: string | null;
-  sortKey: DraftPlayerSortKey;
-  sortDirection: DraftPlayerSortDirection;
-  onSort: (key: DraftPlayerSortKey) => void;
-  onSubmit: (playerId: string) => void;
-  error?: string | null;
-}) {
+}: DraftPlayerTableProps) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);

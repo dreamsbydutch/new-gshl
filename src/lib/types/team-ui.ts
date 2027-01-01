@@ -1,5 +1,5 @@
 import type { HistoryRecord } from "./team-history";
-import type { GSHLTeam, NHLTeam, Season, TeamAward, Week } from "./database";
+import type { GSHLTeam, NHLTeam, Season, TeamAward } from "./database";
 import type { AwardsList } from "./enums";
 import type {
   WeeklyScheduleMatchupSummary,
@@ -101,35 +101,16 @@ export interface TeamScheduleItemProps {
   matchupHref?: string;
 }
 
-export interface OpponentDisplayProps {
-  matchup: TeamScheduleMatchupSummary;
-  homeTeam: TeamScheduleTeamSummary | undefined;
-  awayTeam: TeamScheduleTeamSummary | undefined;
-  gameLocation: GameLocation;
-}
-
 export interface GameResultProps {
   matchup: TeamScheduleMatchupSummary;
   selectedTeamId: string;
 }
 
-export interface WeekDisplayProps {
-  week: Week | undefined;
-  gameType: string;
-}
-
 export type GameLocation = "HOME" | "AWAY";
-
-export type TeamScheduleGameType = "QF" | "SF" | "F" | "LT" | "RS" | "CC";
 
 export interface GameTypeDisplay {
   label: string | number | undefined;
   className: string;
-}
-
-export interface ConferenceConfig {
-  name: string;
-  abbr: string;
 }
 
 export interface WeekScheduleItemProps {
@@ -146,13 +127,4 @@ export interface TeamDisplayProps {
 
 export interface ScoreDisplayProps {
   matchup: WeeklyScheduleMatchupSummary;
-}
-
-export type WeeklyGameType = "RS" | "CC" | "NC" | "QF" | "SF" | "F" | "LT";
-
-export type ConferenceAbbr = "SV" | "HH";
-
-export interface GameTypeConfig {
-  label: string;
-  color: string;
 }

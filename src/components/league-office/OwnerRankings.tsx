@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@gshl-utils/core/date";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -14,11 +15,6 @@ import {
 import { useOwnerRankingsData } from "@gshl-hooks";
 import { OwnerRankingsSkeleton } from "@gshl-skeletons";
 import { AWARD_CATALOG_BY_KEY } from "@gshl-lib/config/awards";
-import type {
-  AwardsList as AwardsListType,
-  OwnerRankingBrowserEntry,
-  OwnerRankingRecord,
-} from "@gshl-types";
 import {
   AwardsList,
   cn,
@@ -26,14 +22,23 @@ import {
   ownerRatingBreakdown,
   OWNER_LADDER_PROVISIONAL_GAMES,
 } from "@gshl-utils";
+import type {
+  OwnerMarkProps,
+  LeagueOfficeMovementProps,
+  RecordCellProps,
+  AwardMarkProps,
+  AwardMarksProps,
+  AwardHeadingProps,
+  RatingDetailsProps,
+} from "@gshl-lib/types/league-office-props";
+import { formatPercentage } from "@gshl-utils/core/format";
+import {
+  formatLadderRating,
+  formatOwnerRecord,
+  signedLadderPointsFormat,
+} from "@gshl-utils/features/owner-rankings";
 
-const formatRating = (value: number) =>
-  Math.round(value).toLocaleString("en-CA");
-const formatPercentage = (value: number) => `${(value * 100).toFixed(1)}%`;
-const recordLabel = (record: OwnerRankingRecord) =>
-  `${record.wins}-${record.losses}${record.ties ? `-${record.ties}` : ""}`;
-
-function OwnerMark({ entry }: { entry: OwnerRankingBrowserEntry }) {
+function OwnerMark({ entry }: OwnerMarkProps) {
   if (entry.primaryTeam?.logoUrl) {
     return (
       <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white p-0.5 sm:h-8 sm:w-8 sm:p-1">
@@ -55,7 +60,7 @@ function OwnerMark({ entry }: { entry: OwnerRankingBrowserEntry }) {
   );
 }
 
-function Movement({ entry }: { entry: OwnerRankingBrowserEntry }) {
+function Movement({ entry }: LeagueOfficeMovementProps) {
   const direction = entry.rankChange > 0 ? "Up" : "Down";
   const label = entry.rankChange
     ? `${direction} ${Math.abs(entry.rankChange)} since season start`
@@ -87,28 +92,20 @@ function Movement({ entry }: { entry: OwnerRankingBrowserEntry }) {
   return <Minus className="h-3 w-3 text-slate-300" aria-label={label} />;
 }
 
-function RecordCell({ record }: { record: OwnerRankingRecord }) {
+function RecordCell({ record }: RecordCellProps) {
   return (
     <div className="whitespace-nowrap tabular-nums">
       <div className="text-[11px] font-medium text-slate-700 sm:text-xs">
-        {recordLabel(record)}
+        {formatOwnerRecord(record)}
       </div>
       <div className="text-[10px] text-slate-400">
-        {formatPercentage(record.winPercentage)}
+        {formatPercentage(record.winPercentage, true)}
       </div>
     </div>
   );
 }
 
-function AwardMark({
-  award,
-  label,
-  size = 18,
-}: {
-  award: AwardsListType;
-  label: string;
-  size?: number;
-}) {
+function AwardMark({ award, label, size = 18 }: AwardMarkProps) {
   const imageUrl = AWARD_CATALOG_BY_KEY.get(award)?.imageUrl;
   return imageUrl ? (
     <Image
@@ -127,12 +124,7 @@ function AwardMarks({
   count,
   label,
   negative = false,
-}: {
-  award: AwardsListType;
-  count: number;
-  label: string;
-  negative?: boolean;
-}) {
+}: AwardMarksProps) {
   if (!count) return <span className="text-slate-300">—</span>;
 
   return (
@@ -156,13 +148,7 @@ function AwardMarks({
   );
 }
 
-function AwardHeading({
-  award,
-  label,
-}: {
-  award: AwardsListType;
-  label: string;
-}) {
+function AwardHeading({ award, label }: AwardHeadingProps) {
   return (
     <div
       className="flex items-center justify-center gap-1 sm:gap-1.5"
@@ -174,25 +160,19 @@ function AwardHeading({
   );
 }
 
-const signedPoints = new Intl.NumberFormat("en-CA", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-  signDisplay: "exceptZero",
-});
-
-function RatingDetails({ entry }: { entry: OwnerRankingBrowserEntry }) {
+function RatingDetails({ entry }: RatingDetailsProps) {
   const { base, record, achievements, power, elo, form } =
     ownerRatingBreakdown(entry);
   const games = ownerLadderGames(entry);
   const rows: [string, string, number][] = [
     ["Starting rating", "Every GM starts here.", base],
-    ["Regular season", recordLabel(entry.overallRecord), record.regular],
+    ["Regular season", formatOwnerRecord(entry.overallRecord), record.regular],
     [
       "Conference",
-      recordLabel(entry.conferenceRecord) + " · additional weight",
+      formatOwnerRecord(entry.conferenceRecord) + " · additional weight",
       record.conference,
     ],
-    ["Playoff record", recordLabel(entry.playoffRecord), record.playoffs],
+    ["Playoff record", formatOwnerRecord(entry.playoffRecord), record.playoffs],
     [
       "Playoff achievements",
       `${entry.playoffAppearances} berths · ${entry.finalsAppearances} finals · ${entry.cups} Cups`,
@@ -267,14 +247,14 @@ function RatingDetails({ entry }: { entry: OwnerRankingBrowserEntry }) {
               >
                 {name === "Starting rating"
                   ? points
-                  : signedPoints.format(points)}
+                  : signedLadderPointsFormat.format(points)}
               </dd>
             </div>
           ))}
           <div className="flex items-baseline justify-between py-3 font-semibold text-slate-950">
             <dt>GM Rating</dt>
             <dd className="font-oswald text-2xl tabular-nums">
-              {formatRating(entry.gmLadderRating)}
+              {formatLadderRating(entry.gmLadderRating)}
             </dd>
           </div>
         </dl>
@@ -322,12 +302,12 @@ export function OwnerRankings() {
       </dialog>
       <div className="flex flex-wrap items-center justify-between gap-1 px-2 py-2 text-xs text-slate-600">
         <p>
-          Select a GM Rating for the breakdown. Arrows show rank changes since the
-          season started.
+          Select a GM Rating for the breakdown. Arrows show rank changes since
+          the season started.
         </p>
         {publishedAt && (
           <p className="text-xs text-slate-500">
-            Rankings as of {new Date(publishedAt).toLocaleString()}
+            Rankings as of {formatDateTime(publishedAt)}
           </p>
         )}
       </div>
@@ -505,7 +485,7 @@ export function OwnerRankings() {
                           </span>
                         )}
                       </div>
-                      <div className="max-w-28 truncate text-[9px] sm:max-w-48 text-slate-400 sm:text-[10px]">
+                      <div className="max-w-28 truncate text-[9px] text-slate-400 sm:max-w-48 sm:text-[10px]">
                         {entry.primaryTeam?.name ?? "GSHL GM"}
                       </div>
                     </div>
@@ -517,11 +497,11 @@ export function OwnerRankings() {
                     <button
                       type="button"
                       aria-haspopup="dialog"
-                      aria-label={`${entry.displayName}, rating ${formatRating(entry.gmLadderRating)}. Show breakdown`}
+                      aria-label={`${entry.displayName}, rating ${formatLadderRating(entry.gmLadderRating)}. Show breakdown`}
                       onClick={() => setSelected(entry.owner.id)}
                       className="inline-flex min-h-10 items-center gap-1 rounded px-1 text-sky-800 hover:bg-sky-50 focus-visible:outline-2 focus-visible:outline-sky-700"
                     >
-                      {formatRating(entry.gmLadderRating)}
+                      {formatLadderRating(entry.gmLadderRating)}
                       <ChevronRight size={14} aria-hidden="true" />
                     </button>
                   </td>

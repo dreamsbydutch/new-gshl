@@ -4,7 +4,7 @@ import {
   CircleDashed,
   TriangleAlert,
 } from "lucide-react";
-import type { HealthState } from "@gshl-types";
+import type { HealthStateIconProps } from "@gshl-lib/types/admin-props";
 
 const states = {
   ok: { Icon: CircleCheck, label: "Healthy", color: "text-emerald-700" },
@@ -17,12 +17,7 @@ export function HealthStateIcon({
   state,
   label,
   size = 16,
-}: {
-  state: HealthState;
-  /** Shown beside the icon. Otherwise the state is read aloud only. */
-  label?: string;
-  size?: number;
-}) {
+}: HealthStateIconProps) {
   const { Icon, color, label: name } = states[state];
   return (
     <span className="inline-flex items-center gap-1.5">

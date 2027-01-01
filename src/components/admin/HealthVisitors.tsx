@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { TrafficDashboard } from "@gshl-types";
+
 import { trafficNotice } from "@gshl-utils/features/health-dashboard";
 import { trafficTotals } from "@gshl-utils/features/web-traffic";
 import { HealthToggle } from "./HealthToggle";
@@ -9,6 +9,7 @@ import { TrafficActivity, TrafficPaths } from "./TrafficActivity";
 import { TrafficAudience } from "./TrafficAudience";
 import { TrafficBreakdown } from "./TrafficBreakdown";
 import { TrafficTrend } from "./TrafficTrend";
+import type { HealthVisitorsProps } from "@gshl-lib/types/admin-props";
 
 const views = [
   ["visits", "Visits"],
@@ -16,13 +17,7 @@ const views = [
   ["behavior", "Behavior"],
 ] as const;
 
-export function HealthVisitors({
-  site,
-  hourly,
-}: {
-  site: TrafficDashboard;
-  hourly: boolean;
-}) {
+export function HealthVisitors({ site, hourly }: HealthVisitorsProps) {
   const [view, setView] = useState<(typeof views)[number][0]>("visits");
   const traffic = site.traffic.status === "ready" ? site.traffic : null;
   const measured =

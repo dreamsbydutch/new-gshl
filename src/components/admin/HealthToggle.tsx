@@ -1,17 +1,14 @@
 "use client";
 
+import type { HealthToggleProps } from "@gshl-lib/types/admin-props";
+
 /** One choice from a short list, matching the traffic page controls. */
 export function HealthToggle<Key extends string>({
   label,
   options,
   value,
   onChange,
-}: {
-  label: string;
-  options: readonly (readonly [Key, string])[];
-  value: Key;
-  onChange: (value: Key) => void;
-}) {
+}: HealthToggleProps<Key>) {
   return (
     <div
       className="flex w-fit rounded-md border p-0.5"

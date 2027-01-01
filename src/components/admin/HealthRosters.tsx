@@ -1,5 +1,5 @@
-import type { HealthDashboard } from "@gshl-types";
 import { rosterState, shortDate } from "@gshl-utils/features/health-checks";
+import type { HealthRostersProps } from "@gshl-lib/types/admin-props";
 
 const cells = {
   ok: "text-foreground",
@@ -14,7 +14,7 @@ const names = {
   none: "No roster expected",
 };
 
-export function HealthRosters({ data }: { data: HealthDashboard }) {
+export function HealthRosters({ data }: HealthRostersProps) {
   const grid = data.overview.check.report?.rosters;
   if (!grid?.teams.length)
     return <p className="text-muted-foreground">No season in progress.</p>;

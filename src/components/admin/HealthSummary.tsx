@@ -1,6 +1,10 @@
-import type { HealthDashboard, HealthIncident, HealthTab } from "@gshl-types";
+import type { HealthIncident, HealthTab } from "@gshl-types";
 import { BROWSER_ERRORS, timeAgo } from "@gshl-utils/features/health-dashboard";
 import { HealthStateIcon } from "./HealthStateIcon";
+import type {
+  HealthProblemsProps,
+  HealthTilesProps,
+} from "@gshl-lib/types/admin-props";
 
 const areaTabs: Record<HealthIncident["area"], HealthTab> = {
   stats: "data",
@@ -18,15 +22,7 @@ const groups = {
   Visitors: "Visitors, last 24 hours",
 };
 
-export function HealthProblems({
-  issues,
-  now,
-  onOpen,
-}: {
-  issues: HealthIncident[];
-  now: number;
-  onOpen: (tab: HealthTab) => void;
-}) {
+export function HealthProblems({ issues, now, onOpen }: HealthProblemsProps) {
   return (
     <ul className="divide-y border-y" aria-label="Current problems">
       {issues.map((issue) => (
@@ -60,13 +56,7 @@ export function HealthProblems({
   );
 }
 
-export function HealthTiles({
-  tiles,
-  onOpen,
-}: {
-  tiles: HealthDashboard["tiles"];
-  onOpen: (tab: HealthTab) => void;
-}) {
+export function HealthTiles({ tiles, onOpen }: HealthTilesProps) {
   const shown = (group: string) => tiles.filter((tile) => tile.group === group);
   return Object.entries(groups).map(([group, title]) => (
     <section key={group}>

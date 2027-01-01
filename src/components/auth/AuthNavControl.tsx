@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { Bell, Globe2, LogIn, LogOut, ShieldCheck, User } from "lucide-react";
-import { useAuthActions, useAuthSession } from "@gshl-hooks";
+import {
+  useAppPathname,
+  useAppSearchParams,
+  useAuthActions,
+  useAuthSession,
+} from "@gshl-hooks";
+import { buildSignInHref } from "@gshl-utils";
 import { useNotificationCount } from "@gshl-hooks/main/useNotifications";
 import {
   DropdownMenu,
@@ -19,6 +25,9 @@ export function AuthNavControl({ compact = false }: AuthNavControlProps) {
   const { session, status } = useAuthSession();
   const { signOut } = useAuthActions();
   const { count: unreadCount } = useNotificationCount();
+  const { pathname } = useAppPathname();
+  const { search } = useAppSearchParams();
+  const signInHref = buildSignInHref(pathname, search);
 
   if (status === "loading") {
     if (compact) {
@@ -35,7 +44,7 @@ export function AuthNavControl({ compact = false }: AuthNavControlProps) {
     if (compact) {
       return (
         <Link
-          href="/signin"
+          href={signInHref}
           className="flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 motion-reduce:transition-none"
         >
           <LogIn className="h-5 w-5" aria-hidden="true" />
@@ -46,7 +55,7 @@ export function AuthNavControl({ compact = false }: AuthNavControlProps) {
 
     return (
       <Link
-        href="/signin"
+        href={signInHref}
         className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-900 shadow-sm transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 motion-reduce:transition-none"
       >
         <LogIn className="h-4 w-4" aria-hidden="true" />
@@ -106,10 +115,15 @@ export function AuthNavControl({ compact = false }: AuthNavControlProps) {
             ) : null}
           </div>
           <DropdownMenuSeparator />
-          <DropdownMenuItem asChild className="min-h-11 cursor-pointer rounded px-3 py-2">
+          <DropdownMenuItem
+            asChild
+            className="min-h-11 cursor-pointer rounded px-3 py-2"
+          >
             <Link href="/international">
               <Globe2 className="h-4 w-4 text-slate-600" aria-hidden="true" />
-              <span className="font-semibold text-slate-900">International hockey</span>
+              <span className="font-semibold text-slate-900">
+                International hockey
+              </span>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem
@@ -174,7 +188,12 @@ export function AuthNavControl({ compact = false }: AuthNavControlProps) {
           {session.user.role}
         </div>
       </div>
-      <Link href="/international" title="International hockey" aria-label="International hockey" className="grid min-h-11 min-w-11 place-items-center rounded-lg text-gray-600 hover:bg-gray-100">
+      <Link
+        href="/international"
+        title="International hockey"
+        aria-label="International hockey"
+        className="grid min-h-11 min-w-11 place-items-center rounded-lg text-gray-600 hover:bg-gray-100"
+      >
         <Globe2 className="h-5 w-5" aria-hidden="true" />
       </Link>
       <NotificationBell />

@@ -1,6 +1,10 @@
 import { Skeleton } from "../ui/SkeletonPrimitive";
+import type {
+  PlayerCardSkeletonProps,
+  LineupRowSkeletonProps,
+} from "@gshl-lib/types/skeletons-props";
 
-function PlayerCardSkeleton({ wide = true }: { wide?: boolean }) {
+function PlayerCardSkeleton({ wide = true }: PlayerCardSkeletonProps) {
   return (
     <div
       className={`${wide ? "col-span-2" : ""} grid grid-cols-3 gap-x-1 px-2 py-1 text-center`}
@@ -14,7 +18,7 @@ function PlayerCardSkeleton({ wide = true }: { wide?: boolean }) {
   );
 }
 
-function LineupRowSkeleton({ players = 3 }: { players?: number }) {
+function LineupRowSkeleton({ players = 3 }: LineupRowSkeletonProps) {
   return (
     <div className="grid min-h-14 grid-cols-6 items-center py-1.5">
       {Array.from({ length: players }).map((_, index) => (

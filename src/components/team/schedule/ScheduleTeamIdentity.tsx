@@ -1,18 +1,14 @@
 import Image from "next/image";
-import type { TeamScheduleTeamSummary } from "@gshl-types";
+
 import { shouldDisplayRank } from "@gshl-utils";
+import type { ScheduleTeamIdentityProps } from "@gshl-lib/types/team-props";
 
 export function ScheduleTeamIdentity({
   team,
   fallbackName,
   rank,
   away = false,
-}: {
-  team?: TeamScheduleTeamSummary;
-  fallbackName: string;
-  rank?: number | null;
-  away?: boolean;
-}) {
+}: ScheduleTeamIdentityProps) {
   const name = team?.name ?? fallbackName;
   return (
     <span className="flex min-w-0 items-center gap-2.5 text-left">

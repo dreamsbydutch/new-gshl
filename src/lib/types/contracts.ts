@@ -10,7 +10,6 @@ import type { ContractStatus, ContractType } from "./enums";
 
 export type MaybeArray<T> = T | T[] | null | undefined;
 export type ContractLength = 1 | 2 | 3;
-export type InteractiveContractAction = "sign" | "trade";
 
 export interface ContractFilters {
   ids?: MaybeArray<string>;
@@ -40,13 +39,6 @@ export interface ContractSortOption {
   by?: ContractSortKey;
   direction?: "asc" | "desc";
   comparator?: (a: Contract, b: Contract) => number;
-}
-
-export interface ContractSummary {
-  count: number;
-  totalCapHit: number;
-  totalSalary: number;
-  averageCapHit: number;
 }
 
 export interface ContractCreationTerms {
@@ -79,22 +71,6 @@ export interface CapSpaceEntry {
   label: string;
   year: number;
   remaining: number;
-}
-
-export interface CapScenarioImpactEntry {
-  label: string;
-  year: number;
-  before: number;
-  after: number;
-  change: number;
-}
-
-export interface CapScenarioMoveListRow {
-  id: string;
-  name: string;
-  detail: string;
-  direction: "in" | "out";
-  onUndo: () => void;
 }
 
 export interface FranchiseContractHistoryRowType {
@@ -181,8 +157,6 @@ export interface CapSpaceRowProps {
   compact?: boolean;
   showRemoveAction?: boolean;
 }
-
-export type TeamContractTableProps = ContractTableProps;
 
 /** Data needed to project one owner's contracts in a franchise context. */
 export interface FranchiseContractViewInput {

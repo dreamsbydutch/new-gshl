@@ -5,12 +5,16 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import { MatchupRankBadge } from "./MatchupRankBadge";
 import Image from "next/image";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
-import type { MatchupDetailsPayload, MatchupDetailsTeam } from "@gshl-types";
+
 import { useMatchupPlayersToWatch } from "@gshl-hooks/features/useMatchupPlayersToWatch";
 import { useMatchupPreviewArticles } from "@gshl-hooks/main/useMatchupPreviewArticles";
-import type { MatchupPreviewArticle } from "@gshl-lib/types/matchup-preview-article";
+import type {
+  TeamPlayersProps,
+  TeamPreviewProps,
+  MatchupPlayersToWatchProps,
+} from "@gshl-lib/types/matchup-props";
 
-function TeamPlayers({ teamId }: { teamId: string }) {
+function TeamPlayers({ teamId }: TeamPlayersProps) {
   const preview = useMatchupPlayersToWatch(teamId);
   return (
     <>
@@ -65,17 +69,7 @@ function TeamPlayers({ teamId }: { teamId: string }) {
   );
 }
 
-function TeamPreview({
-  team,
-  teamId,
-  article,
-  previewOnly,
-}: {
-  team: MatchupDetailsTeam | null;
-  teamId: string;
-  article?: MatchupPreviewArticle;
-  previewOnly: boolean;
-}) {
+function TeamPreview({ team, teamId, article, previewOnly }: TeamPreviewProps) {
   return (
     <div className="min-w-0 p-3">
       <h3 className="mb-2 flex items-center gap-2 font-semibold text-slate-900">
@@ -116,11 +110,7 @@ export function MatchupPlayersToWatch({
   details,
   previewOnly = false,
   className,
-}: {
-  details: MatchupDetailsPayload;
-  previewOnly?: boolean;
-  className?: string;
-}) {
+}: MatchupPlayersToWatchProps) {
   const articles = useMatchupPreviewArticles(details.matchup.id);
   const conversation = articles.find(
     (article) => article.format === "conversation",

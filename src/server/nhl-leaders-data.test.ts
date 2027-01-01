@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadNHLLeaders } from "./nhl-leaders-data";
 import { loadPeriodRanks } from "./nhl-period-ranks";
-import {
-  formatNHLLeaderStat,
-  selectNHLLeaders,
-} from "../lib/utils/features/nhl-leaders";
+import { formatNHLLeaderStat } from "../lib/utils/features/nhl-leaders";
 
 const skater = (playerId: number) => ({
   playerId,
@@ -78,28 +75,7 @@ void test("season reports paginate, merge by player ID, and reselect leaders fro
   assert.equal(data.skaters[0]?.stats.BLK, 102);
   assert.equal(data.skaters[0]?.stats.TOI, 12001);
   assert.equal(data.skaters[0]?.team, "TOR,EDM");
-  const points = selectNHLLeaders(data.skaters, "P", 100);
-  const goals = selectNHLLeaders(data.skaters, "G", 100);
-  assert.equal(points.length, 100);
-  assert.equal(
-    points.some((row) => row.id === 101),
-    false,
-  );
-  assert.equal(goals[0]?.id, 101);
   assert.equal(data.skaters[0]?.id, 1, "sorting preserves query input order");
-  assert.equal(
-    selectNHLLeaders(data.goalies, "W", 20).some((row) => row.id === 21),
-    false,
-  );
-  assert.equal(selectNHLLeaders(data.goalies, "GAA", 20)[0]?.id, 21);
-  const withoutRate = {
-    ...data.goalies[0]!,
-    stats: { ...data.goalies[0]!.stats, GAA: null },
-  };
-  assert.equal(
-    selectNHLLeaders([withoutRate, data.goalies[20]!], "GAA", 1)[0]?.id,
-    21,
-  );
 });
 
 void test("missing physical stats fail rather than showing incorrect zeros", async () => {

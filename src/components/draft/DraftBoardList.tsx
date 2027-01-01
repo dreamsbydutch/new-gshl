@@ -3,11 +3,7 @@
 import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
-import {
-  type MockDraftDisplayNhlTeam,
-  type MockDraftDisplayPick,
-  type MockDraftProps,
-} from "@gshl-types";
+import { type MockDraftProps } from "@gshl-types";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { MockDraftSkeleton } from "@gshl-skeletons";
 import {
@@ -16,6 +12,10 @@ import {
   groupProjectedDraftPicksByRound,
 } from "@gshl-utils";
 import { useDraftBoardData, useTeamColor } from "@gshl-hooks";
+import type {
+  MockDraftPickCardProps,
+  MockDraftListProps,
+} from "@gshl-lib/types/draft-props";
 
 /**
  * Displays a single draft pick card with team branding, projected player,
@@ -24,10 +24,7 @@ import { useDraftBoardData, useTeamColor } from "@gshl-hooks";
 function MockDraftPickCard({
   projectedPick,
   nhlTeams,
-}: {
-  projectedPick: MockDraftDisplayPick;
-  nhlTeams: MockDraftDisplayNhlTeam[];
-}) {
+}: MockDraftPickCardProps) {
   const { pick, projectedPlayer, gshlTeam } = projectedPick;
   const { teamColor } = useTeamColor(gshlTeam?.logoUrl);
   const accent = teamColor ?? "#cbd5e1";
@@ -110,13 +107,7 @@ function MockDraftPickCard({
  * Displays a mock draft with all picks organized by round,
  * showing projected players for each pick with team branding.
  */
-function MockDraftList({
-  projectedDraftPicks,
-  nhlTeams,
-}: {
-  projectedDraftPicks: MockDraftDisplayPick[];
-  nhlTeams: MockDraftDisplayNhlTeam[];
-}) {
+function MockDraftList({ projectedDraftPicks, nhlTeams }: MockDraftListProps) {
   const rounds = groupProjectedDraftPicksByRound(projectedDraftPicks);
 
   return (

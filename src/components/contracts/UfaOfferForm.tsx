@@ -6,18 +6,14 @@ import { CheckCircle2 } from "lucide-react";
 import { useSubmitUfaOffer } from "@gshl-hooks";
 import { Button } from "@gshl-ui";
 import { cn, formatMoney } from "@gshl-utils";
-import type { UfaFreeAgentView } from "@gshl-types";
+import type { UfaOfferFormProps } from "@gshl-lib/types/contracts-props";
 
 /** A visible, staged binding-offer form shared by UFA cards and tables. */
 export function UfaOfferForm({
   player,
   variant = "table",
   preview = false,
-}: {
-  player: UfaFreeAgentView;
-  preview?: boolean;
-  variant?: "inline" | "table";
-}) {
+}: UfaOfferFormProps) {
   const firstAffordableTerm = player.affordableTerms[0] ?? 1;
   const [years, setYears] = useState<number>(firstAffordableTerm);
   const [message, setMessage] = useState<string | null>(null);

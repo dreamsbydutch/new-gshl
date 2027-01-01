@@ -1,21 +1,18 @@
 "use client";
 
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext } from "react";
 
 export const MatchupRanksContext = createContext<ReadonlyMap<string, number>>(
   new Map(),
 );
 import { shouldDisplayRank } from "@gshl-utils";
+import type { MatchupRankBadgeProps } from "@gshl-lib/types/matchup-props";
 
 export function MatchupRankBadge({
   rank,
   children,
   teamId,
-}: {
-  rank?: number | string | null;
-  children: ReactNode;
-  teamId?: string;
-}) {
+}: MatchupRankBadgeProps) {
   const ranks = useContext(MatchupRanksContext);
   rank = rank ?? (teamId ? ranks.get(teamId) : undefined);
   return (

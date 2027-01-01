@@ -35,19 +35,7 @@ import {
 } from "@gshl-hooks/features/useTradeDraftHandoff";
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
 import { useTradeBuilder } from "@gshl-hooks/features/useTradeBuilder";
-import type {
-  GSHLTeam,
-  MarketCapSeasonProjection,
-  NHLTeam,
-  Season,
-  TradeAsset,
-  TradeCapImpactSeason,
-  TradePartner,
-  TradePickAsset,
-  TradePlayerAsset,
-  TradeRatingLookup,
-  TradeSideSummary,
-} from "@gshl-types";
+import type { TradeAsset } from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
 import {
   cn,
@@ -68,16 +56,16 @@ import {
   sortTradePlayers,
   tradeAssetId,
 } from "@gshl-utils/features/trade-block";
+import type {
+  CapImpactRowProps,
+  TeamTradeColumnProps,
+  PlayerPickRowProps,
+  DraftPickRowProps,
+  TradePackagePanelProps,
+  MakeTradeBuilderProps,
+} from "@gshl-lib/types/team-props";
 
-function CapImpactRow({
-  teamLabel,
-  seasons,
-  isLoading,
-}: {
-  teamLabel: string;
-  seasons: readonly TradeCapImpactSeason[];
-  isLoading?: boolean;
-}) {
+function CapImpactRow({ teamLabel, seasons, isLoading }: CapImpactRowProps) {
   if (isLoading && !seasons.length) {
     return (
       <div className="mt-2 flex gap-2">
@@ -158,22 +146,7 @@ function TeamTradeColumn({
   isLoading = false,
   emptyPartnerMessage,
   partnerSelect,
-}: {
-  title: string;
-  logoUrl?: string | null;
-  assets: readonly TradeAsset[];
-  selectedIds: readonly string[];
-  onToggle: (id: string) => void;
-  nhlTeams: NHLTeam[];
-  ratingLookup?: TradeRatingLookup;
-  isLoading?: boolean;
-  emptyPartnerMessage?: string;
-  partnerSelect?: {
-    partners: readonly TradePartner[];
-    value: string;
-    onChange: (ownerId: string) => void;
-  };
-}) {
+}: TeamTradeColumnProps) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<keyof typeof playerSortOptions>("overall");
   const [playersOpen, setPlayersOpen] = useState(true);
@@ -404,13 +377,7 @@ function PlayerPickRow({
   onToggle,
   nhlTeams,
   ratingLookup,
-}: {
-  player: TradePlayerAsset;
-  selected: boolean;
-  onToggle: () => void;
-  nhlTeams: NHLTeam[];
-  ratingLookup?: TradeRatingLookup;
-}) {
+}: PlayerPickRowProps) {
   const nhlTeam = findNhlTeamByAbbreviation(nhlTeams, player.nhlTeam);
   const tier = playerRatingTier(player.currentRank, "overall");
   const seasonRatingEntry = ratingLookup?.(
@@ -511,15 +478,7 @@ function PlayerPickRow({
   );
 }
 
-function DraftPickRow({
-  pick,
-  selected,
-  onToggle,
-}: {
-  pick: TradePickAsset;
-  selected: boolean;
-  onToggle: () => void;
-}) {
+function DraftPickRow({ pick, selected, onToggle }: DraftPickRowProps) {
   return (
     <button
       type="button"
@@ -578,18 +537,7 @@ function TradePackagePanel({
   ratingLookup,
   tone,
   onRemove,
-}: {
-  teamName: string;
-  logoUrl?: string | null;
-  assets: readonly TradeAsset[];
-  summary: TradeSideSummary;
-  capSeasons: readonly TradeCapImpactSeason[];
-  capLoading?: boolean;
-  nhlTeams: NHLTeam[];
-  ratingLookup?: TradeRatingLookup;
-  tone: "viewer" | "partner";
-  onRemove: (id: string) => void;
-}) {
+}: TradePackagePanelProps) {
   const selectedPlayers = assets.filter(isTradePlayer);
   const overallValues = selectedPlayers
     .map((p) => p.currentRating)
@@ -832,12 +780,7 @@ export function MakeTradeBuilder({
   seasons,
   baseSeason,
   viewerCapSeasons,
-}: {
-  currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
-  seasons: readonly Season[];
-  baseSeason?: Season | null;
-  viewerCapSeasons?: readonly MarketCapSeasonProjection[];
-}) {
+}: MakeTradeBuilderProps) {
   const { data: nhlTeams = [] } = useNHLTeams();
   const { toast } = useToast();
   const propose = useProposeTrade();

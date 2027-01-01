@@ -1,8 +1,6 @@
 import { displayPositions } from "../domain/player-positions";
 import { getAwardLabel } from "@gshl-lib/config/awards";
 import type {
-  AllTimeRosterEntry,
-  AllTimeRosterSlot,
   AwardsList as AwardsListType,
   BuildRecordBookAwardRowsOptions,
   BuildRecordBookPlayerRowsOptions,
@@ -27,7 +25,7 @@ import type {
 } from "@gshl-types";
 import { formatNumber, toNumber } from "../core";
 import { normalizeIdList } from "../core/ids";
-import { AwardsList, PositionGroup, SeasonType } from "../domain/constants";
+import { AwardsList, SeasonType } from "../domain/constants";
 import {
   findNhlTeamByAbbreviation,
   formatPlayerPositionList,
@@ -52,15 +50,6 @@ export function getRecordBookVisibleAwards(
       : [AwardsList.LIDSTROM, AwardsList.GRETZKY, AwardsList.OVECHKIN]),
   ];
 }
-
-export const ALL_TIME_ROSTER_SLOTS: AllTimeRosterSlot[] = [
-  "C",
-  "LW",
-  "RW",
-  "D",
-  "D",
-  "G",
-];
 
 const PLAYER_AWARD_KEYS = new Set<AwardsListType>([
   AwardsList.CROSBY,
@@ -168,29 +157,6 @@ export const RECORD_BOOK_GOALIE_COLUMNS: RecordBookStatColumn[] = [
   { key: "SO", label: "SO", title: "Shutouts" },
   { key: "TOI", label: "TOI", title: "Time on ice", precision: 1 },
 ];
-
-const RECORD_BOOK_PRIORITY_COLUMN_KEYS: Record<
-  RecordBookGroup,
-  RecordBookStatKey[]
-> = {
-  skater: ["GP", "G", "A", "P"],
-  goalie: ["GP", "W", "GAA", "SVP"],
-};
-
-/**
- * Keeps the most decision-useful record-book stats visible on narrow screens.
- * The complete column set remains available in each card's disclosure.
- */
-export function getRecordBookPriorityColumns(
-  group: RecordBookGroup,
-  columns: RecordBookStatColumn[],
-): RecordBookStatColumn[] {
-  const columnsByKey = new Map(columns.map((column) => [column.key, column]));
-  return RECORD_BOOK_PRIORITY_COLUMN_KEYS[group].flatMap((key) => {
-    const column = columnsByKey.get(key);
-    return column ? [column] : [];
-  });
-}
 
 function isRecordBookSeasonType(value: string): value is SeasonTypeValue {
   return RECORD_BOOK_SEASON_TYPES.has(value as SeasonTypeValue);
@@ -478,112 +444,6 @@ export function buildFranchiseCareerRows(
   }
 
   return Array.from(grouped.values()).map(finalizeRates);
-}
-
-function getRosterSlotCandidates(
-  rows: FranchiseCareerRow[],
-  playersById: Map<string, Player>,
-  slot: AllTimeRosterSlot,
-): FranchiseCareerRow[] {
-  const eligibleRows = rows.filter((row) => {
-    const player = playersById.get(row.playerId);
-    const positions = new Set([
-      ...row.nhlPos.map(String),
-      ...(player?.nhlPos ?? []).map(String),
-    ]);
-
-    if (slot === "G") {
-      return row.posGroup === PositionGroup.G || positions.has("G");
-    }
-    if (slot === "D") {
-      return row.posGroup === PositionGroup.D || positions.has("D");
-    }
-
-    return (
-      row.posGroup !== PositionGroup.G &&
-      row.posGroup !== PositionGroup.D &&
-      (positions.has(slot) ||
-        row.posGroup === PositionGroup.F ||
-        positions.size === 0)
-    );
-  });
-
-  const exactRows = eligibleRows.filter((row) => {
-    const player = playersById.get(row.playerId);
-    return new Set([
-      ...row.nhlPos.map(String),
-      ...(player?.nhlPos ?? []).map(String),
-    ]).has(slot);
-  });
-
-  return exactRows.length > 0 ? exactRows : eligibleRows;
-}
-
-function compareRosterRows(
-  left: FranchiseCareerRow,
-  right: FranchiseCareerRow,
-  slot: AllTimeRosterSlot,
-  playersById: Map<string, Player>,
-): number {
-  const leftPrimary = slot === "G" ? left.W : left.P;
-  const rightPrimary = slot === "G" ? right.W : right.P;
-  if (rightPrimary !== leftPrimary) return rightPrimary - leftPrimary;
-
-  if (slot === "G") {
-    const leftSavePercentage = left.SVP ?? -Infinity;
-    const rightSavePercentage = right.SVP ?? -Infinity;
-    if (rightSavePercentage !== leftSavePercentage) {
-      return rightSavePercentage - leftSavePercentage;
-    }
-    if (right.SO !== left.SO) return right.SO - left.SO;
-    if (right.GP !== left.GP) return right.GP - left.GP;
-  } else {
-    if (right.G !== left.G) return right.G - left.G;
-    if (right.A !== left.A) return right.A - left.A;
-    if (right.GP !== left.GP) return right.GP - left.GP;
-  }
-
-  const leftName = playersById.get(left.playerId)?.fullName ?? left.playerId;
-  const rightName = playersById.get(right.playerId)?.fullName ?? right.playerId;
-  return leftName.localeCompare(rightName);
-}
-
-/**
- * Builds the franchise's all-time lineup from regular-season career rows.
- */
-export function buildAllTimeFranchiseRoster(
-  rows: FranchiseCareerRow[],
-  playersById: Map<string, Player>,
-  nhlTeamsByAbbr: Map<string, NHLTeam>,
-): AllTimeRosterEntry[] {
-  const regularSeasonRows = rows.filter(
-    (row) => row.seasonType === SeasonType.REGULAR_SEASON,
-  );
-  const selectedPlayerIds = new Set<string>();
-
-  return ALL_TIME_ROSTER_SLOTS.map((slot) => {
-    const candidates = getRosterSlotCandidates(
-      regularSeasonRows,
-      playersById,
-      slot,
-    )
-      .filter((row) => !selectedPlayerIds.has(row.playerId))
-      .sort((left, right) => compareRosterRows(left, right, slot, playersById));
-    const row = candidates[0];
-
-    if (!row) return null;
-    selectedPlayerIds.add(row.playerId);
-
-    const player = playersById.get(row.playerId);
-    return {
-      slot,
-      playerId: row.playerId,
-      playerName: player?.fullName ?? `Player ${row.playerId}`,
-      nhlTeam: getNhlTeamForPlayer(nhlTeamsByAbbr, player, row.nhlTeams, true),
-      positions: getPlayerPositions(player, row.nhlPos),
-      row,
-    } satisfies AllTimeRosterEntry;
-  }).filter((entry): entry is AllTimeRosterEntry => entry !== null);
 }
 
 /**
@@ -927,4 +787,30 @@ export function formatRecordBookStat(
   const value = row[column.key];
   if (value == null) return "-";
   return formatNumber(value, column.precision ?? 0);
+}
+
+export function getSeasonTypeLabel(seasonType: SeasonTypeValue): string {
+  if (seasonType === SeasonType.PLAYOFFS) return "Playoffs";
+  if (seasonType === SeasonType.LOSERS_TOURNAMENT) return "Losers";
+  return "Regular";
+}
+
+export function getDefaultPlayerSortKey(
+  group: RecordBookGroup,
+): RecordBookSortKey {
+  return group === "goalie" ? "W" : "P";
+}
+
+export function getDefaultRecordBookSort(
+  group: RecordBookGroup,
+): RecordBookSortState {
+  return { key: getDefaultPlayerSortKey(group), direction: "desc" };
+}
+
+export function getNewRecordBookSortDirection(
+  key: RecordBookSortKey,
+): "asc" | "desc" {
+  return key === "playerName" || key === "positions" || key === "GAA"
+    ? "asc"
+    : "desc";
 }

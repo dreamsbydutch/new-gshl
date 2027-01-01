@@ -26,26 +26,16 @@ import {
   SeasonType,
   sortRecordBookPlayerRows,
 } from "@gshl-utils";
+import {
+  getDefaultRecordBookSort,
+  getNewRecordBookSortDirection,
+} from "@gshl-utils/features/team-record-book";
 
 const SEASON_TYPE_ORDER: SeasonTypeValue[] = [
   SeasonType.REGULAR_SEASON,
   SeasonType.PLAYOFFS,
   SeasonType.LOSERS_TOURNAMENT,
 ];
-
-function getDefaultPlayerSortKey(group: RecordBookGroup): RecordBookSortKey {
-  return group === "goalie" ? "W" : "P";
-}
-
-function getDefaultSort(group: RecordBookGroup): RecordBookSortState {
-  return { key: getDefaultPlayerSortKey(group), direction: "desc" };
-}
-
-function getNewSortDirection(key: RecordBookSortKey): "asc" | "desc" {
-  return key === "playerName" || key === "positions" || key === "GAA"
-    ? "asc"
-    : "desc";
-}
 
 export function useTeamRecordBookView(
   props: TeamRecordBookProps,
@@ -69,7 +59,7 @@ export function useTeamRecordBookView(
   );
   const [query, setQuery] = useState("");
   const [requestedSort, setSort] = useState<RecordBookSortState>(() =>
-    getDefaultSort("skater"),
+    getDefaultRecordBookSort("skater"),
   );
 
   const playersById = useMemo(
@@ -170,7 +160,7 @@ export function useTeamRecordBookView(
       (view === "career" && requestedSort.key === "seasonYear") ||
       (view === "season" && requestedSort.key === "seasonCount")
     )
-      return getDefaultSort(group);
+      return getDefaultRecordBookSort(group);
     return requestedSort;
   }, [group, requestedSort, view, selectedSeasonType]);
 
@@ -203,7 +193,7 @@ export function useTeamRecordBookView(
   }, [group, normalizedQuery, playerRowSets, selectedSeasonType, sort, view]);
   const onGroupChange = useCallback((nextGroup: RecordBookGroup) => {
     setGroup(nextGroup);
-    setSort(getDefaultSort(nextGroup));
+    setSort(getDefaultRecordBookSort(nextGroup));
   }, []);
   const onSeasonTypeChange = useCallback((nextSeasonType: SeasonTypeValue) => {
     setSeasonType(nextSeasonType);
@@ -217,7 +207,7 @@ export function useTeamRecordBookView(
             ? sort.direction === "asc"
               ? "desc"
               : "asc"
-            : getNewSortDirection(key),
+            : getNewRecordBookSortDirection(key),
       });
     },
     [sort],

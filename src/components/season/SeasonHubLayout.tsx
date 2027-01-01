@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { CalendarDays, Medal, Shield, Trophy } from "lucide-react";
 import { DesktopPageSeasonSelect } from "@gshl-components/nav/SeasonNavigation";
 import {
@@ -12,24 +11,23 @@ import {
   useStandingsContextNavigation,
 } from "@gshl-hooks";
 import {
-  PageContextNavigation,
-  PageContextSubRow,
+  HubNavigation,
   TeamsToggle,
   TertiaryPageToolbar,
   WeeksToggle,
 } from "@gshl-nav";
 import { ScheduleSkeleton, StandingsSkeleton } from "@gshl-skeletons";
-import type {
-  LabeledToggleOption,
-  SeasonHubHrefs,
-  SeasonHubSection,
-} from "@gshl-types";
+import type { LabeledToggleOption } from "@gshl-types";
 import {
   buildSeasonHubHrefs,
-  cn,
   readContextualNavigationQuery,
   resolveSeasonHubSection,
 } from "@gshl-utils";
+import type {
+  SeasonPrimaryHeaderProps,
+  SeasonSectionShellProps,
+  SeasonHubLayoutProps,
+} from "@gshl-lib/types/season-props";
 
 const SCHEDULE_SUB_VIEWS: LabeledToggleOption[] = [
   { key: "week", label: "By week" },
@@ -61,87 +59,21 @@ function SeasonPrimaryHeader({
   activeSubTabKey,
   subTabsLabel,
   onSelectSubTab,
-}: {
-  activeSection: SeasonHubSection;
-  hrefs: SeasonHubHrefs;
-  subTabs: readonly LabeledToggleOption[];
-  activeSubTabKey: string | null;
-  subTabsLabel: string;
-  onSelectSubTab: (key: string) => void;
-}) {
+}: SeasonPrimaryHeaderProps) {
   return (
-    <PageContextNavigation
-      ariaLabel="Season navigation"
-      mobileRows={2}
-      className="border-b border-slate-200/90 bg-white/95 shadow-[0_1px_2px_rgba(15,23,42,0.04)] backdrop-blur"
-    >
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 py-1 sm:px-3">
-        <div className="grid min-w-0 flex-1 grid-cols-4 gap-0.5 rounded-lg bg-slate-100/90 p-0.5 lg:max-w-lg">
-          {PRIMARY_SECTIONS.map(({ key, label, icon: Icon }) => {
-            const active = activeSection === key;
-            const href = hrefs[key];
-            return (
-              <Link
-                key={key}
-                href={href}
-                scroll={false}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex min-h-8 items-center justify-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
-                  active
-                    ? "bg-slate-900 text-white shadow-xs"
-                    : "text-slate-600 hover:bg-white/70 hover:text-slate-950",
-                )}
-              >
-                <Icon
-                  className={cn(
-                    "hidden h-3.5 w-3.5 shrink-0 sm:block",
-                    active ? "text-white" : "text-slate-500",
-                  )}
-                  aria-hidden="true"
-                />
-                <span className="truncate">{label}</span>
-              </Link>
-            );
-          })}
-        </div>
-        <div className="hidden shrink-0 lg:block">
-          <DesktopPageSeasonSelect />
-        </div>
-      </div>
-      <PageContextSubRow
-        ariaLabel={subTabsLabel}
-        resetKey={activeSection}
-        className="bg-slate-50/60"
-      >
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-2 sm:px-3">
-          <div className="no-scrollbar flex min-w-0 flex-1 items-center justify-start gap-0.5 overflow-x-auto sm:gap-1.5 lg:justify-center">
-            {subTabs.map((tab) => {
-              const active = activeSubTabKey === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onSelectSubTab(tab.key)}
-                  className={cn(
-                    "relative flex min-h-8 shrink-0 items-center justify-center border-b-2 px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-500 sm:px-3.5 motion-reduce:transition-none",
-                    active
-                      ? "border-slate-900 font-semibold text-slate-950"
-                      : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
-                  )}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-          <div className="shrink-0 border-l border-slate-200/80 py-0.5 pl-2 lg:hidden">
-            <DesktopPageSeasonSelect />
-          </div>
-        </div>
-      </PageContextSubRow>
-    </PageContextNavigation>
+    <HubNavigation
+      ariaLabel="Season"
+      sections={PRIMARY_SECTIONS.map((section) => ({
+        ...section,
+        href: hrefs[section.key],
+      }))}
+      activeSection={activeSection}
+      subTabs={subTabs}
+      activeSubTab={activeSubTabKey}
+      subTabsLabel={subTabsLabel}
+      onSelectSubTab={onSelectSubTab}
+      control={<DesktopPageSeasonSelect />}
+    />
   );
 }
 
@@ -149,11 +81,7 @@ function ScheduleSectionShell({
   children,
   activeSection,
   hrefs,
-}: {
-  children: React.ReactNode;
-  activeSection: SeasonHubSection;
-  hrefs: SeasonHubHrefs;
-}) {
+}: SeasonSectionShellProps) {
   const navigation = useScheduleContextNavigation();
   const { router } = useAppRouter();
   const scheduleType = navigation.selectedView;
@@ -210,11 +138,7 @@ function StandingsSectionShell({
   children,
   activeSection,
   hrefs,
-}: {
-  children: React.ReactNode;
-  activeSection: SeasonHubSection;
-  hrefs: SeasonHubHrefs;
-}) {
+}: SeasonSectionShellProps) {
   const navigation = useStandingsContextNavigation();
   const { router } = useAppRouter();
   const selectedType = navigation.selectedView;
@@ -260,11 +184,7 @@ function StandingsSectionShell({
         subTabs={subTabs}
         activeSubTabKey={activeSubTabKey}
         subTabsLabel={
-          isNhl
-            ? "NHL views"
-            : isLeaders
-              ? "Leaders views"
-              : "Standings views"
+          isNhl ? "NHL views" : isLeaders ? "Leaders views" : "Standings views"
         }
         onSelectSubTab={(key) => {
           if (isNhl) {
@@ -300,14 +220,11 @@ function StandingsSectionShell({
   );
 }
 
-export function SeasonHubLayout({ children }: { children: React.ReactNode }) {
+export function SeasonHubLayout({ children }: SeasonHubLayoutProps) {
   const { pathname } = useAppPathname();
   const { search } = useAppSearchParams();
-  const {
-    selectedSeasonId,
-    selectedScheduleType,
-    selectedStandingsType,
-  } = useNav();
+  const { selectedSeasonId, selectedScheduleType, selectedStandingsType } =
+    useNav();
   const query = readContextualNavigationQuery(search);
   const isStandingsRoute =
     pathname === "/standings" || pathname.startsWith("/standings/");

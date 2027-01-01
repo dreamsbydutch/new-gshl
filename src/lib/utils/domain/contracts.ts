@@ -11,7 +11,6 @@ import type {
   ContractCapCheck,
   ContractCreationTerms,
   ContractSortOption,
-  ContractSummary,
   MaybeArray,
   Player,
   ResignableStatus as ResignableStatusType,
@@ -559,13 +558,6 @@ export function deriveContractCreationTerms(options: {
 }
 
 /**
- * Identity.
- *
- * @param value - The source value to process.
- */
-export const identity = <Value>(value: Value) => value;
-
-/**
  * Converts input into array.
  *
  * @param value - The source value to process.
@@ -702,60 +694,6 @@ export function sortContracts(
 }
 
 /**
- * Merges contract filters.
- *
- * @param base - The base to use.
- * @param overrides - The overrides to use.
- * @returns The merged contract filters.
- */
-export function mergeContractFilters(
-  base?: ContractFilters,
-  overrides?: ContractFilters,
-): ContractFilters | undefined {
-  if (!base) return overrides ? { ...overrides } : undefined;
-  if (!overrides) return base;
-
-  const merged: ContractFilters = { ...base, ...overrides };
-
-  if (base.predicate || overrides.predicate) {
-    merged.predicate = (contract) => {
-      const baseResult = base.predicate ? base.predicate(contract) : true;
-      const overrideResult = overrides.predicate
-        ? overrides.predicate(contract)
-        : true;
-      return baseResult && overrideResult;
-    };
-  }
-
-  return merged;
-}
-
-/**
- * Computes contract summary.
- *
- * @param contracts - The contracts to use.
- * @returns The calculated contract summary.
- */
-export function computeContractSummary(contracts: Contract[]): ContractSummary {
-  const count = contracts.length;
-  const totalCapHit = contracts.reduce(
-    (sum, contract) => sum + (contract.capHit ?? 0),
-    0,
-  );
-  const totalSalary = contracts.reduce(
-    (sum, contract) => sum + (contract.contractSalary ?? 0),
-    0,
-  );
-
-  return {
-    count,
-    totalCapHit,
-    totalSalary,
-    averageCapHit: count > 0 ? totalCapHit / count : 0,
-  };
-}
-
-/**
  * Checks whether valid contract date.
  *
  * @param value - The source value to process.
@@ -795,37 +733,3 @@ export const getContractDedupeKey = (contract: Contract) =>
     String(contract.capHit ?? "0"),
     String(contract.signingStatus ?? "no-status"),
   ].join("|");
-
-/**
- * Calculates cap space.
- *
- * @param contracts - The contracts to use.
- * @returns The calculated cap space.
- */
-export function calculateCapSpace(
-  contracts: Array<{ CapHit?: string | null }>,
-): number {
-  const totalCapHit = contracts.reduce((sum, contract) => {
-    const capHit = parseFloat(contract.CapHit ?? "0");
-    return sum + (Number.isNaN(capHit) ? 0 : capHit);
-  }, 0);
-
-  return SALARY_CAP - totalCapHit;
-}
-
-/**
- * Calculates cap percentage.
- *
- * @param contracts - The contracts to use.
- * @returns The calculated cap percentage.
- */
-export function calculateCapPercentage(
-  contracts: Array<{ CapHit?: string | null }>,
-): number {
-  const totalCapHit = contracts.reduce((sum, contract) => {
-    const capHit = parseFloat(contract.CapHit ?? "0");
-    return sum + (Number.isNaN(capHit) ? 0 : capHit);
-  }, 0);
-
-  return (totalCapHit / SALARY_CAP) * 100;
-}

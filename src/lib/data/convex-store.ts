@@ -3,10 +3,8 @@ import { env } from "@gshl-env";
 import {
   CONVEX_TABLE_TO_MODEL,
   getConvexTableName,
-  MODEL_TO_CONVEX_TABLE,
   type ModelName,
 } from "./model-map";
-import { normalizePageLimit } from "./pagination";
 
 type AnyRow = Record<string, unknown>;
 const UTC_DATE_FIELD_NAMES = new Set([
@@ -24,24 +22,6 @@ const DATE_KEY_MODELS = new Set<ModelName>([
   "PlayerDayStatLine",
   "TeamDayStatLine",
 ]);
-
-export type BaseQueryInput = {
-  where?: Record<string, unknown> | undefined;
-  orderBy?: Record<string, "asc" | "desc"> | undefined;
-  take?: number | undefined;
-  skip?: number | undefined;
-};
-
-export type PageQueryInput = Omit<BaseQueryInput, "take" | "skip"> & {
-  cursor?: string | null;
-  limit?: number;
-};
-
-export type PageResult<T> = {
-  items: T[];
-  nextCursor: string | null;
-  hasMore: boolean;
-};
 
 type UpsertOptions = {
   merge?: boolean;
@@ -255,69 +235,6 @@ function hydrateRow<T>(model: ModelName, row: AnyRow): T {
   return hydrated as T;
 }
 
-export async function getMany<T>(
-  model: ModelName,
-  input: BaseQueryInput = {},
-): Promise<T[]> {
-  const args = { table: getConvexTableName(model), ...input };
-  const rows = await runConvex("query data:list", model, args, () =>
-    callConvex<AnyRow[]>("query", "data:list", args),
-  );
-  return rows.map((row) => hydrateRow<T>(model, row));
-}
-
-export async function getPage<T>(
-  model: ModelName,
-  input: PageQueryInput = {},
-): Promise<PageResult<T>> {
-  const args = {
-    table: getConvexTableName(model),
-    where: input.where,
-    orderBy: input.orderBy,
-    cursor: input.cursor ?? undefined,
-    limit: normalizePageLimit(input.limit),
-  };
-  const result = await runConvex("query data:listPage", model, args, () =>
-    callConvex<PageResult<AnyRow>>("query", "data:listPage", args),
-  );
-  return {
-    ...result,
-    items: result.items.map((row) => hydrateRow<T>(model, row)),
-  };
-}
-
-export async function getFirst<T>(
-  model: ModelName,
-  input: BaseQueryInput = {},
-): Promise<T | null> {
-  const rows = await getMany<T>(model, { ...input, take: 1 });
-  return rows[0] ?? null;
-}
-
-export async function getById<T>(
-  model: ModelName,
-  id: string,
-): Promise<T | null> {
-  const args = { table: getConvexTableName(model), id };
-  const row = await runConvex("query data:byId", model, args, () =>
-    callConvex<AnyRow | null>("query", "data:byId", args),
-  );
-  return row ? hydrateRow<T>(model, row) : null;
-}
-
-export async function getCount(
-  model: ModelName,
-  input: Pick<BaseQueryInput, "where"> = {},
-): Promise<number> {
-  const args = {
-    table: getConvexTableName(model),
-    where: input.where,
-  };
-  return runConvex("query data:count", model, args, () =>
-    callConvex<number>("query", "data:count", args),
-  );
-}
-
 export async function fetchSnapshot<M extends readonly ModelName[]>(
   models: M,
 ): Promise<Record<M[number], AnyRow[]>> {
@@ -376,15 +293,3 @@ export async function upsertByCompositeKey<T extends Record<string, unknown>>(
     callConvex<UpsertResult>("mutation", "data:upsertByCompositeKey", args),
   );
 }
-
-export const convexDataStore = {
-  models: MODEL_TO_CONVEX_TABLE,
-  getMany,
-  getPage,
-  getFirst,
-  getById,
-  getCount,
-  fetchSnapshot,
-  updateById,
-  upsertByCompositeKey,
-};

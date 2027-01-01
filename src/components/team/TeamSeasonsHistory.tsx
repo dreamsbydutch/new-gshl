@@ -9,14 +9,14 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import Image from "next/image";
 import Link from "next/link";
 import { useOwnerSeasons } from "@gshl-hooks/features/useOwnerSeasons";
-import type {
-  Season,
-  SeasonCaptainCandidate,
-  SeasonCaptainProfile,
-  TeamHistoryScopeProps,
-} from "@gshl-types";
+import type { TeamHistoryScopeProps } from "@gshl-types";
 import { formatRank } from "@gshl-utils";
 import { TableViewport } from "@gshl-ui";
+import type {
+  CaptainNameProps,
+  SeasonCaptainProps,
+  CaptainSelectionProps,
+} from "@gshl-lib/types/team-props";
 
 const honors = {
   gshlCup: {
@@ -72,7 +72,7 @@ function FinalistMedal() {
   );
 }
 
-function CaptainName({ captain }: { captain: SeasonCaptainProfile }) {
+function CaptainName({ captain }: CaptainNameProps) {
   const role =
     captain.role === "C"
       ? "NHL captain"
@@ -88,7 +88,7 @@ function CaptainName({ captain }: { captain: SeasonCaptainProfile }) {
   );
 }
 
-function SeasonCaptain({ teamId, season }: { teamId: string; season: Season }) {
+function SeasonCaptain({ teamId, season }: SeasonCaptainProps) {
   const { captain, candidates, loading } = useSeasonCaptain(teamId, season);
   if (captain) return <CaptainName captain={captain} />;
   if (loading) return "…";
@@ -108,11 +108,7 @@ function CaptainSelection({
   teamId,
   seasonId,
   candidates,
-}: {
-  teamId: string;
-  seasonId: string;
-  candidates: SeasonCaptainCandidate[];
-}) {
+}: CaptainSelectionProps) {
   const { captain, loading } = useCaptainSelection(
     teamId,
     seasonId,

@@ -1,3 +1,4 @@
+import { formatRecord } from "../core/format";
 import { hasFinalScores } from "../domain/matchup-rating";
 import type {
   ConferenceContestAwardSummary,
@@ -34,7 +35,6 @@ export type {
   ConferenceContestSeasonViewModel,
 } from "@gshl-types";
 
-type TeamLike = GSHLTeam | Partial<GSHLTeam> | null | undefined;
 type IdLike = string | number | null | undefined;
 type ScoreLike = string | number | null | undefined;
 type BooleanLike = string | number | boolean | null | undefined;
@@ -98,11 +98,6 @@ export const getConferenceContestVisibleSeasons = (
       if (leftIsDefault !== rightIsDefault) return leftIsDefault ? -1 : 1;
       return right.year - left.year;
     });
-};
-
-export const isGshlTeam = (team: TeamLike): team is GSHLTeam => {
-  if (!team || typeof team !== "object") return false;
-  return "id" in team && "seasonId" in team && "confId" in team;
 };
 
 const normalizeId = (value: IdLike): string | null => {
@@ -185,23 +180,6 @@ export const getSeasonConferences = (
   const conferences = new Map<string, ConferenceContestConferenceInfo>();
   for (const team of gshlTeams) {
     if (normalizeId(team.seasonId) !== normalizeId(seasonId)) continue;
-    const id = normalizeId(team.confId);
-    if (!id || conferences.has(id)) continue;
-    conferences.set(id, {
-      id,
-      name: team.confName ?? id,
-      abbr: team.confAbbr,
-      logoUrl: team.confLogoUrl,
-    });
-  }
-  return [...conferences.values()].sort((a, b) => a.name.localeCompare(b.name));
-};
-
-export const getAllConferences = (
-  gshlTeams: GSHLTeam[],
-): ConferenceContestConferenceInfo[] => {
-  const conferences = new Map<string, ConferenceContestConferenceInfo>();
-  for (const team of gshlTeams) {
     const id = normalizeId(team.confId);
     if (!id || conferences.has(id)) continue;
     conferences.set(id, {
@@ -668,18 +646,6 @@ export const aggregateConferenceRatings = (
   return { currentRating: aggregate(true), allTimeRating: aggregate(false) };
 };
 
-export const buildConferenceContestOverallViewModel = (params: {
-  seasons: Season[];
-  matchups: Matchup[];
-  gshlTeams: GSHLTeam[];
-  teamAwards?: TeamAward[];
-  fallbackConferences?: ConferenceContestConferenceInfo[];
-  referenceDate?: Date;
-}): ConferenceContestOverallViewModel | null =>
-  buildConferenceContestOverallFromSeasonModels(
-    buildConferenceContestSeasonViewModels(params),
-  );
-
 export const buildConferenceContestOverallFromSeasonModels = (
   seasonModels: ConferenceContestSeasonViewModel[],
 ): ConferenceContestOverallViewModel | null => {
@@ -942,4 +908,20 @@ export function mergeConferenceViews(
     };
   });
   return { overall, seasons: [...recent.seasons, ...history.seasons] };
+}
+
+export const cleanConferenceName = (name: string) => name.replace(" Hotel", "");
+
+export const getConferenceTone = (
+  conference: ConferenceContestConferenceInfo,
+) => {
+  const value = `${conference.name} ${conference.abbr ?? ""}`.toLowerCase();
+  return value.includes("sunview") || value.includes("sv")
+    ? { line: "#3b82f6", text: "text-sunview-800" }
+    : { line: "#ef4444", text: "text-hotel-800" };
+};
+
+/** Formats a head-to-head record, treating a missing one as 0-0. */
+export function formatConferenceRecord(record?: ConferenceContestRecord) {
+  return formatRecord(record?.wins ?? 0, record?.losses ?? 0);
 }

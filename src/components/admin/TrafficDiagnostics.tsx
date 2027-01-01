@@ -8,7 +8,7 @@ import {
   Tooltip,
 } from "recharts";
 import { useState } from "react";
-import type { Diagnostics, VitalName } from "@gshl-types";
+import type { VitalName } from "@gshl-types";
 import {
   errorTimeline,
   vitalRating,
@@ -17,6 +17,11 @@ import {
 import { HealthStateIcon } from "./HealthStateIcon";
 import { TrafficBar } from "./TrafficBar";
 import { TrafficBreakdown } from "./TrafficBreakdown";
+import type {
+  TrafficPerformanceProps,
+  TrafficErrorsProps,
+} from "@gshl-lib/types/admin-props";
+import { formatVitalValue } from "@gshl-utils/features/traffic-diagnostics";
 const labels = {
   Load: "Whole page loaded",
   TTFB: "Server's first byte (TTFB)",
@@ -35,18 +40,7 @@ const widths = {
   Medium: "640 to 1,023 px",
   Large: "1,024 px and up",
 };
-function value(name: VitalName, n: number) {
-  return name === "CLS"
-    ? n.toFixed(3)
-    : n >= 1000
-      ? (n / 1000).toFixed(2) + " s"
-      : Math.round(n) + " ms";
-}
-export function TrafficPerformance({
-  data,
-}: {
-  data: Extract<Diagnostics, { status: "ready" }>;
-}) {
+export function TrafficPerformance({ data }: TrafficPerformanceProps) {
   const [group, setGroup] = useState("");
   const [metric, setMetric] = useState<VitalName>("LCP");
   const active = data.segments.find((s) => s.label === group);
@@ -121,11 +115,13 @@ export function TrafficPerformance({
                   axisLine={false}
                   tickLine={false}
                   fontSize={10}
-                  tickFormatter={(n: number) => value(selected.name, n)}
+                  tickFormatter={(n: number) =>
+                    formatVitalValue(selected.name, n)
+                  }
                 />
                 <Tooltip
                   isAnimationActive={false}
-                  formatter={(n) => value(selected.name, Number(n))}
+                  formatter={(n) => formatVitalValue(selected.name, Number(n))}
                 />
                 <Bar
                   dataKey="p75"
@@ -156,7 +152,9 @@ export function TrafficPerformance({
                       {row.date.replace("T", " ").slice(0, 16)}
                     </td>
                     <td>
-                      {row.p75 === null ? "-" : value(selected.name, row.p75)}
+                      {row.p75 === null
+                        ? "-"
+                        : formatVitalValue(selected.name, row.p75)}
                     </td>
                     <td>{row.count}</td>
                   </tr>
@@ -191,7 +189,7 @@ export function TrafficPerformance({
                       {["Median", "P75", "P95"][i]}
                     </div>
                     <strong className="my-1 block text-base">
-                      {value(name, n)}
+                      {formatVitalValue(name, n)}
                     </strong>
                     <TrafficBar max={p95 || 1} value={n} />
                   </div>
@@ -210,11 +208,7 @@ export function TrafficPerformance({
     </section>
   );
 }
-export function TrafficErrors({
-  data,
-}: {
-  data: Extract<Diagnostics, { status: "ready" }>;
-}) {
+export function TrafficErrors({ data }: TrafficErrorsProps) {
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(10);
   const [period, setPeriod] = useState("");

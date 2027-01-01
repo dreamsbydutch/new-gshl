@@ -993,7 +993,7 @@ export function normalizeWeeklyEditionArticleGrid(
   return { ...content, sections };
 }
 
-function section(
+export function section(
   kind: WeeklyEditionSectionKind,
   eyebrow: string,
   headline: string,

@@ -41,6 +41,12 @@ export interface ErrorBoundaryProps {
   fallbackMessage?: string;
 }
 
+export interface SectionBoundaryProps {
+  /** Names the section in the error message, e.g. "Power rankings". */
+  label: string;
+  children: React.ReactNode;
+}
+
 export interface ErrorBoundaryState {
   error: Error | null;
 }

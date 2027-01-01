@@ -16,19 +16,6 @@ import { filterAvailableDraftPlayers } from "./draft-board-list";
 export { getDraftClassCutoff } from "../domain/contracts";
 
 /**
- * Returns draft class offset.
- *
- * @param selectedType - The selected type to use.
- * @returns The requested draft class offset.
- */
-export function getDraftClassOffset(selectedType: string): number {
-  if (selectedType === "cyufa") return 0;
-  if (selectedType === "nyufa") return 1;
-  if (selectedType === "fyufa") return 2;
-  return 3;
-}
-
-/**
  * Finds expiring draft class contract.
  *
  * @param activeContracts - The active contracts to use.

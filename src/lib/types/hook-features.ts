@@ -22,10 +22,7 @@ import type {
   TeamHistoryTeamSummary,
   TeamHistoryWeekSummary,
 } from "./team-history";
-import type {
-  WeeklyScheduleMatchupSummary,
-  WeeklyScheduleTeamSummary,
-} from "./weekly-schedule";
+
 import type { TeamScheduleRow, TeamScheduleTeamSummary } from "./team-schedule";
 
 export interface UseContractDataOptions {
@@ -165,16 +162,6 @@ export interface UseTeamScheduleDataResult {
 export interface UseWeeklyScheduleDataOptions {
   seasonId?: string | null;
   weekId?: string | null;
-}
-
-export interface UseWeeklyScheduleDataResult {
-  selectedSeasonId: string | null;
-  selectedWeekId: string | null;
-  matchups: WeeklyScheduleMatchupSummary[];
-  teams: WeeklyScheduleTeamSummary[];
-  isLoading: boolean;
-  error: Error | null;
-  ready: boolean;
 }
 
 export interface UseTeamHistoryDataResult {

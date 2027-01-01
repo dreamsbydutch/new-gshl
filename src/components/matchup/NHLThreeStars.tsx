@@ -1,8 +1,9 @@
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
-import type { NHLGame } from "@gshl-lib/types/nhl";
-import { isNHLGameFinal } from "@gshl-utils/features/nhl";
 
-export function NHLThreeStars({ game }: { game: NHLGame }) {
+import { isNHLGameFinal } from "@gshl-utils/features/nhl";
+import type { NHLThreeStarsProps } from "@gshl-lib/types/matchup-props";
+
+export function NHLThreeStars({ game }: NHLThreeStarsProps) {
   if (!isNHLGameFinal(game.gameState)) return null;
   const stars = [...(game.threeStars ?? [])].sort((a, b) => a.star - b.star);
   return (

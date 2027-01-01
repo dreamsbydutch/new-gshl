@@ -2,14 +2,12 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { abbreviatePlayerName } from "@gshl-utils/core/format";
+import type { FittedPlayerNameProps } from "@gshl-lib/types/player-props";
 
 export function FittedPlayerName({
   name,
   className = "max-w-24 lg:max-w-none",
-}: {
-  name: string;
-  className?: string;
-}) {
+}: FittedPlayerNameProps) {
   const container = useRef<HTMLSpanElement>(null);
   const full = useRef<HTMLSpanElement>(null);
   const [shorten, setShorten] = useState(false);

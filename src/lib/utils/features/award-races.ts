@@ -1,3 +1,4 @@
+import { finiteStatNumber as number } from "../core/data";
 import {
   AWARD_CATALOG,
   AWARD_CATALOG_BY_KEY,
@@ -20,14 +21,6 @@ const rankFields: Record<string, keyof TeamSeasonStatLine> = {
   gmoy: "GMOYRk",
   jackAdams: "jackAdamsRk",
 };
-const number = (value: unknown): number | null =>
-  value === null ||
-  value === undefined ||
-  value === "" ||
-  !Number.isFinite(Number(value))
-    ? null
-    : Number(value);
-
 // A stable shuffle avoids revealing rank without moving names on every render.
 function displayOrder(id: string): number {
   let hash = 2166136261;

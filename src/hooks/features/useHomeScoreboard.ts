@@ -5,9 +5,13 @@ import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { useScoreboard } from "../main/useWeeklySchedule";
 import { useWeeks } from "../main";
 import { useLeagueToday } from "./useLeagueToday";
-import { orderHomeMatchups } from "@gshl-utils/features/home-dashboard";
+import {
+  describeWeekTiming,
+  orderHomeMatchups,
+  resolveWeekPhase,
+} from "@gshl-utils/features/home-dashboard";
 import { selectWeekForReferenceDate } from "@gshl-utils/domain/schedule";
-import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
+import { formatShortDate, normalizeDateOnlyValue } from "@gshl-utils/core/date";
 
 /** Home follows today's week, independently of the schedule's saved selection. */
 export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
@@ -30,18 +34,7 @@ export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
   );
   const start = normalizeDateOnlyValue(week?.startDate);
   const end = normalizeDateOnlyValue(week?.endDate);
-  const phase =
-    start && today < start
-      ? "upcoming"
-      : end && today > end
-        ? "completed"
-        : "current";
-  const formatDay = (day: string) =>
-    new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-    });
+  const phase = resolveWeekPhase(start, end, today);
 
   return {
     matchupGroups: groupWeeks
@@ -50,12 +43,6 @@ export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
         if (!matchupWeek || !data.matchups.length) return [];
         const startsAt = normalizeDateOnlyValue(matchupWeek.startDate);
         const endsAt = normalizeDateOnlyValue(matchupWeek.endDate);
-        const matchupPhase =
-          startsAt && today < startsAt
-            ? "upcoming"
-            : endsAt && today > endsAt
-              ? "completed"
-              : "current";
         return [
           {
             powerRankings,
@@ -63,14 +50,16 @@ export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
             week: matchupWeek,
             weekLabel: formatWeekLabel(matchupWeek, weeks.data),
             teams: data.teams,
-            phase: matchupPhase,
+            phase: resolveWeekPhase(startsAt, endsAt, today),
+            timing: describeWeekTiming(startsAt, endsAt, today),
             isCurrentWeek: matchupWeek.id === week?.id,
           },
         ];
       }),
     week,
     phase,
-    dateLabel: start && end ? `${formatDay(start)} – ${formatDay(end)}` : "",
+    dateLabel:
+      start && end ? `${formatShortDate(start)} – ${formatShortDate(end)}` : "",
     isLoading: weeks.isLoading,
     isScheduleLoading: scoreboard.isLoading,
     error: weeks.error,

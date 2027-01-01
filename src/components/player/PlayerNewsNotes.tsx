@@ -1,8 +1,9 @@
 "use client";
 import { ArrowUpRight } from "lucide-react";
 import { usePlayerNewsNotes } from "@gshl-hooks/main/usePlayerNewsNotes";
+import type { PlayerNewsNotesProps } from "@gshl-lib/types/player-props";
 
-export function PlayerNewsNotes({ playerId }: { playerId: string }) {
+export function PlayerNewsNotes({ playerId }: PlayerNewsNotesProps) {
   const { data, isLoading } = usePlayerNewsNotes(playerId);
   return (
     <section className="space-y-3">

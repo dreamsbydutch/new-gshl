@@ -16,13 +16,7 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { useNHLTeams, useToast } from "@gshl-hooks";
 import { useTradeBlockBoard } from "@gshl-hooks/features/useTradeBlockBoard";
-import type {
-  GSHLTeam,
-  MarketPositionSlot,
-  NHLTeam,
-  TradeAsset,
-  TradeRatingLookup,
-} from "@gshl-types";
+import type { TradeAsset } from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
 import {
   findNhlTeamByAbbreviation,
@@ -33,7 +27,6 @@ import {
   categories,
   formatCategoryStat,
   goalieCategories,
-  type indexCategories,
 } from "@gshl-utils/features/roster-categories";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
@@ -46,18 +39,19 @@ import {
   isTradePlayer,
 } from "@gshl-utils/features/trade-block";
 import { TradeAssetDialog } from "./TradeAssetDialog";
+import type {
+  TradeBlockProps,
+  TradeListingRowsProps,
+  InlineListingNoteInputProps,
+  ListingNoteProps,
+} from "@gshl-lib/types/team-props";
 
 export function TradeBlock({
   currentTeam,
   mode = "all",
   selectedPositions,
   onStartTrade,
-}: {
-  currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
-  mode?: "all" | "league" | "myBlock";
-  selectedPositions?: readonly MarketPositionSlot[];
-  onStartTrade?: (asset?: TradeAsset) => void;
-}) {
+}: TradeBlockProps) {
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
   const [search, setSearch] = useState("");
@@ -298,18 +292,7 @@ export function TradeListingRows({
   onSaveNote,
   onRemove,
   onTrade,
-}: {
-  listings: TradeAsset[];
-  nhlTeams: NHLTeam[];
-  lookup?: ReturnType<typeof indexCategories>;
-  seasonRatings?: TradeRatingLookup;
-  seasonSort?: boolean;
-  viewer?: string | null;
-  busy?: boolean;
-  onSaveNote?: (row: TradeAsset, note: string) => Promise<void>;
-  onRemove?: (row: TradeAsset) => void;
-  onTrade?: (row: TradeAsset) => void;
-}) {
+}: TradeListingRowsProps) {
   const rows = useMemo(() => {
     const mapped = listings.map((row) => {
       if ("pickId" in row) return { row, sortRating: null, metric: undefined };
@@ -335,8 +318,8 @@ export function TradeListingRows({
     <div className={t.wrapper}>
       <table className="w-full min-w-[740px] border-collapse text-left text-xs">
         <caption className="sr-only">
-          Trade block listings with Overall, Season Grade, active
-          contracts, and notes
+          Trade block listings with Overall, Season Grade, active contracts, and
+          notes
         </caption>
         <thead className={t.thead}>
           <tr>
@@ -594,11 +577,7 @@ function InlineListingNoteInput({
   assetName,
   initialNote,
   onSave,
-}: {
-  assetName: string;
-  initialNote: string;
-  onSave: (note: string) => Promise<void>;
-}) {
+}: InlineListingNoteInputProps) {
   const [value, setValue] = useState(initialNote);
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -673,7 +652,7 @@ function InlineListingNoteInput({
   );
 }
 
-function ListingNote({ note }: { note: string }) {
+function ListingNote({ note }: ListingNoteProps) {
   const [expanded, setExpanded] = useState(false);
   return (
     <button

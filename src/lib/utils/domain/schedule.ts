@@ -1,4 +1,3 @@
-import { compareMatchupRatings } from "./matchup-rating";
 import { leagueDay } from "../core/league-day";
 /**
  * Schedule Domain Utilities
@@ -14,24 +13,9 @@ import type {
   GSHLTeam,
   Matchup,
   TeamScheduleMatchupSummary,
-  TeamScheduleTeamSummary,
   Week,
 } from "@gshl-types";
 import { getTeamMatchupResult } from "./team";
-
-/**
- * Game type abbreviations used throughout the schedule system.
- * Covers regular season, conference championships, and all playoff rounds.
- */
-export const GAME_TYPES = {
-  QUARTER_FINAL: "QF",
-  SEMI_FINAL: "SF",
-  FINAL: "F",
-  LOSERS_TOURNAMENT: "LT",
-  REGULAR_SEASON: "RS",
-  CONFERENCE_CHAMPIONSHIP: "CC",
-  NON_CONFERENCE: "NC", // Used by weekly schedule
-} as const;
 
 /**
  * Conference abbreviations for Sunview and Hickory Hotel.
@@ -57,14 +41,6 @@ export const CONFERENCES = {
 } as const;
 
 /**
- * Game location constants (home/away).
- */
-export const GAME_LOCATIONS = {
-  HOME: "HOME",
-  AWAY: "AWAY",
-} as const;
-
-/**
  * Threshold for displaying team rankings in schedule views.
  * Only teams ranked 8 or better will show their rank badge.
  */
@@ -77,17 +53,6 @@ export const TEAM_LOGO_DIMENSIONS = {
   width: 64,
   height: 64,
 } as const;
-
-type MatchupFilterOptions = {
-  teamId?: string | null;
-  weekId?: string | number | null;
-};
-
-type MatchupSortOptions = {
-  by: "rating" | "week";
-  direction?: "asc" | "desc";
-  weeks?: Week[];
-};
 
 type ScheduleCompletionOptions = {
   matchup?: Pick<Matchup, "awayScore" | "homeScore">;
@@ -125,19 +90,6 @@ type ScheduleGameTypeDisplayOptions = {
   week?: { weekNum: number | string };
 };
 
-type ScheduleOpponentDisplayOptions = {
-  awayTeam?: Pick<TeamScheduleTeamSummary, "name">;
-  homeTeam?: Pick<TeamScheduleTeamSummary, "name">;
-  location: GameLocation;
-  matchup: Pick<TeamScheduleMatchupSummary, "awayRank" | "homeRank">;
-};
-
-type ScheduleBackgroundClassOptions = {
-  awayTeamConference: string;
-  gameType: string;
-  homeTeamConference: string;
-};
-
 type ScheduleMatchupValidityOptions = {
   awayTeam?: Pick<GSHLTeam, "id">;
   homeTeam?: Pick<GSHLTeam, "id">;
@@ -158,35 +110,6 @@ const SCHEDULE_GAME_TYPE_STYLES: Record<string, GameTypeDisplay> = {
   F: { label: "F", className: "text-yellow-800 bg-yellow-100" },
   LT: { label: "LT", className: "text-brown-800 bg-brown-100" },
 };
-
-const SCHEDULE_BACKGROUND_CLASSES = {
-  RSSVSV: "bg-sunview-50/50",
-  CCSVSV: "bg-sunview-50/50",
-  RSHHHH: "bg-hotel-50/50",
-  CCHHHH: "bg-hotel-50/50",
-  RSSVHH: "bg-gradient-to-r from-sunview-50/50 to-hotel-50/50",
-  NCSVHH: "bg-gradient-to-r from-sunview-50/50 to-hotel-50/50",
-  RSHHSV: "bg-gradient-to-r from-hotel-50/50 to-sunview-50/50",
-  NCHHSV: "bg-gradient-to-r from-hotel-50/50 to-sunview-50/50",
-  QFSVSV: "bg-orange-200/30",
-  QFHHHH: "bg-orange-200/30",
-  QFHHSV: "bg-orange-200/30",
-  QFSVHH: "bg-orange-200/30",
-  SFSVSV: "bg-slate-200/30",
-  SFHHHH: "bg-slate-200/30",
-  SFHHSV: "bg-slate-200/30",
-  SFSVHH: "bg-slate-200/30",
-  FSVSV: "bg-yellow-200/30",
-  FHHHH: "bg-yellow-200/30",
-  FHHSV: "bg-yellow-200/30",
-  FSVHH: "bg-yellow-200/30",
-  LTSVSV: "bg-brown-200/40",
-  LTHHHH: "bg-brown-200/40",
-  LTHHSV: "bg-brown-200/40",
-  LTSVHH: "bg-brown-200/40",
-} as const;
-
-const DEFAULT_SCHEDULE_BACKGROUND_CLASS = "bg-gray-100";
 
 const TEAM_SCHEDULE_RESULT_STYLES = {
   defaultClass: "text-gray-500",
@@ -217,17 +140,6 @@ type SelectWeekForReferenceDateOptions<TWeek extends WeekDateRange> = {
    */
   fallback?: "first" | "none";
 };
-/**
- * Checks whether empty filter value.
- *
- * @param value - The source value to process.
- * @returns True when empty filter value; otherwise false.
- */
-function isEmptyFilterValue(
-  value: string | number | null | undefined,
-): boolean {
-  return value === null || value === undefined || value === "";
-}
 
 /**
  * Selects the week most relevant to a reference date.
@@ -271,78 +183,6 @@ export function selectWeekForReferenceDate<TWeek extends WeekDateRange>({
   if (previousWeek) return previousWeek.week;
 
   return fallback === "first" ? (weeks[0] ?? null) : null;
-}
-
-/**
- * Filters matchups.
- *
- * @param matchups - The matchups to use.
- * @param options - Configuration options for the operation.
- * @returns The filtered matchups.
- */
-export function filterMatchups(
-  matchups: Matchup[] | undefined,
-  options: MatchupFilterOptions = {},
-): Matchup[] {
-  if (!matchups?.length) return [];
-
-  const requestedTeamFilter = "teamId" in options;
-  const requestedWeekFilter = "weekId" in options;
-  const { teamId, weekId } = options;
-
-  if (
-    (requestedTeamFilter && isEmptyFilterValue(teamId)) ||
-    (requestedWeekFilter && isEmptyFilterValue(weekId))
-  ) {
-    return [];
-  }
-
-  return matchups.filter((matchup) => {
-    if (
-      teamId &&
-      matchup.homeTeamId !== teamId &&
-      matchup.awayTeamId !== teamId
-    ) {
-      return false;
-    }
-
-    if (!isEmptyFilterValue(weekId) && matchup.weekId !== weekId) {
-      return false;
-    }
-
-    return true;
-  });
-}
-
-/**
- * Sorts matchups.
- *
- * @param matchups - The matchups to use.
- * @param options - Configuration options for the operation.
- * @returns The sorted matchups.
- */
-export function sortMatchups(
-  matchups: Matchup[],
-  options: MatchupSortOptions,
-): Matchup[] {
-  const { by, direction = "asc", weeks = [] } = options;
-  const directionFactor = direction === "desc" ? -1 : 1;
-
-  if (by === "rating") {
-    return [...matchups].sort((left, right) => {
-      return (
-        compareMatchupRatings(left, right, direction) ||
-        left.id.localeCompare(right.id)
-      );
-    });
-  }
-
-  const weekNumById = new Map(weeks.map((week) => [week.id, week.weekNum]));
-  return [...matchups].sort((left, right) => {
-    const leftWeekNum = weekNumById.get(left.weekId) ?? 0;
-    const rightWeekNum = weekNumById.get(right.weekId) ?? 0;
-    return (leftWeekNum - rightWeekNum) * directionFactor;
-  });
 }
 
 /**
@@ -454,40 +294,6 @@ export function getScheduleGameTypeDisplay({
       : CONFERENCES.SUNVIEW.textColor;
 
   return { label: week?.weekNum, className };
-}
-
-/** Formats a schedule opponent label from the selected team's perspective. */
-export function formatScheduleOpponent({
-  awayTeam,
-  homeTeam,
-  location,
-  matchup,
-}: ScheduleOpponentDisplayOptions): string {
-  if (location === "HOME") {
-    const rankPrefix = shouldDisplayRank(matchup.awayRank)
-      ? `#${matchup.awayRank} `
-      : "";
-    return rankPrefix + (awayTeam?.name ?? "Away Team");
-  }
-
-  const rankPrefix = shouldDisplayRank(matchup.homeRank)
-    ? `#${matchup.homeRank} `
-    : "";
-  return "@ " + rankPrefix + (homeTeam?.name ?? "Home Team");
-}
-
-/** Returns the weekly-schedule background class for a matchup. */
-export function getScheduleBackgroundClass({
-  awayTeamConference,
-  gameType,
-  homeTeamConference,
-}: ScheduleBackgroundClassOptions): string {
-  const key = `${gameType}${awayTeamConference}${homeTeamConference}`;
-  return (
-    SCHEDULE_BACKGROUND_CLASSES[
-      key as keyof typeof SCHEDULE_BACKGROUND_CLASSES
-    ] ?? DEFAULT_SCHEDULE_BACKGROUND_CLASS
-  );
 }
 
 /** Checks that a schedule matchup has two different resolved teams. */

@@ -194,3 +194,10 @@ void test("formatSeasonEndYear extracts the four-digit season end year", () => {
   assert.equal(formatSeasonEndYear({ name: "2026-2027", year: 2027 }), "2027");
   assert.equal(formatSeasonEndYear({ name: "Season 12", year: 2026 }), "2026");
 });
+
+void test("an empty season id never matches a season without a legacy id", () => {
+  const season = { id: "new", name: "2025-26" } as Season;
+  assert.equal(findSeasonById([season], ""), undefined);
+  assert.equal(findSeasonById([season], null), undefined);
+  assert.equal(findSeasonById([season], "new"), season);
+});

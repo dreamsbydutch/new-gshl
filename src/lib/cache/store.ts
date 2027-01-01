@@ -8,12 +8,15 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import type { NavigationStoreState } from "@gshl-types";
+import { migrateNavigationState } from "../utils/features/navigation-state";
 
+// Empty ids mean "nothing chosen", so each page falls back to the current
+// season, the current week and the signed-in owner.
 const DEFAULT_STORE_STATE = {
   selectedScheduleType: "week",
-  selectedSeasonId: "11",
+  selectedSeasonId: "",
   selectedWeekId: "0",
-  selectedOwnerId: "1",
+  selectedOwnerId: "",
   selectedLockerRoomType: "roster",
   selectedLeagueOfficeType: "draft",
   selectedStandingsType: "overall",
@@ -50,10 +53,12 @@ export const useNavStore = create<NavigationStoreState>()(
     }),
     {
       name: "gshl-nav-state",
+      version: 1,
+      migrate: migrateNavigationState,
+      // The season and week are left out on purpose. Saving them reopened an
+      // old week on the next visit instead of what is happening now.
       partialize: (state) => ({
         selectedScheduleType: state.selectedScheduleType,
-        selectedSeasonId: state.selectedSeasonId,
-        selectedWeekId: state.selectedWeekId,
         selectedOwnerId: state.selectedOwnerId,
         selectedLockerRoomType: state.selectedLockerRoomType,
         selectedLeagueOfficeType: state.selectedLeagueOfficeType,

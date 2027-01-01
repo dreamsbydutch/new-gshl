@@ -1,18 +1,10 @@
+import type { AppShellRouteContext } from "@gshl-types";
 import {
   readContextualNavigationQuery,
   resolveMatchupBackHref,
 } from "./contextual-navigation";
 
-export type AppShellNavId = "home" | "season" | "league" | "lockerroom";
-
-export interface AppShellRouteContext {
-  title: string;
-  activeNavId: AppShellNavId | null;
-  backHref?: string;
-  backLabel?: string;
-}
-
-function isRoute(pathname: string, route: string): boolean {
+export function isRoute(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(`${route}/`);
 }
 
@@ -24,18 +16,6 @@ export function hasInlineBackControl(pathname: string): boolean {
   return (
     pathname.startsWith("/matchup/") || pathname.startsWith("/nhl/matchup/")
   );
-}
-
-export function calculatePageScrollProgress(
-  scrollTop: number,
-  scrollHeight: number,
-  viewportHeight: number,
-): number {
-  const scrollableHeight = Math.max(0, scrollHeight - viewportHeight);
-  if (scrollableHeight === 0) return 0;
-
-  const progress = (scrollTop / scrollableHeight) * 100;
-  return Math.round(Math.min(100, Math.max(0, progress)));
 }
 
 /**
@@ -76,8 +56,8 @@ export function getAppShellRouteContext(
     return {
       title: "Mock draft",
       activeNavId: "league",
-      backHref: "/stats",
-      backLabel: "Back to Stats",
+      backHref: "/leagueoffice?view=draft",
+      backLabel: "Back to Draft classes",
     };
   }
 
@@ -102,7 +82,7 @@ export function getAppShellRouteContext(
   if (pathname === "/teams")
     return { title: "Teams", activeNavId: "lockerroom" };
   if (pathname === "/activity")
-    return { title: "League activity", activeNavId: "home" };
+    return { title: "League activity", activeNavId: "league" };
   if (pathname === "/") return { title: "Home", activeNavId: "home" };
   if (isRoute(pathname, "/schedule")) {
     return { title: "Matchups", activeNavId: "season" };

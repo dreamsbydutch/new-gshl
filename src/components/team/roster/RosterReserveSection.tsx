@@ -1,8 +1,8 @@
 "use client";
 
-import type { Contract, NHLTeam, Player } from "@gshl-types";
 import { RosterPlayerCard } from "./RosterPlayerCard";
 import { cn } from "@gshl-utils";
+import type { RosterReserveSectionProps } from "@gshl-lib/types/team-props";
 
 export function RosterReserveSection({
   players,
@@ -12,15 +12,7 @@ export function RosterReserveSection({
   showSalaries,
   nhlTeamByAbbr,
   seasonId,
-}: {
-  players: Player[];
-  title: "Bench" | "IR";
-  contractedPlayerIds: ReadonlySet<string>;
-  contractByPlayerId: Map<string, Contract>;
-  showSalaries: boolean;
-  nhlTeamByAbbr: Map<string, NHLTeam>;
-  seasonId?: string;
-}) {
+}: RosterReserveSectionProps) {
   if (players.length === 0) return null;
 
   return (

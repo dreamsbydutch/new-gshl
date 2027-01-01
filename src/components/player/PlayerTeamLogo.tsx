@@ -2,17 +2,10 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Shield } from "lucide-react";
+import type { PlayerTeamLogoProps } from "@gshl-lib/types/player-props";
 
 /** Names remain available to assistive technology and in the native tooltip. */
-export function PlayerTeamLogo({
-  src,
-  name,
-  size = 32,
-}: {
-  src?: string | null;
-  name: string;
-  size?: number;
-}) {
+export function PlayerTeamLogo({ src, name, size = 32 }: PlayerTeamLogoProps) {
   const [failed, setFailed] = useState<string | null>(null);
   return (
     <span

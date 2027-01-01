@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useDraftLiveTvBoard } from "@gshl-hooks";
-import type { DraftRosterTeamView } from "@gshl-types";
+
 import { cn } from "@gshl-utils";
 import { DraftLiveHeader, DraftPickRail } from "./DraftLiveFlow";
 import { DraftOwnerLadder } from "./DraftOwnerLadder";
+import type { DraftRosterCenterProps } from "@gshl-lib/types/draft-props";
 
 function CenterLiveDraft() {
   const draft = useDraftLiveTvBoard();
@@ -35,7 +36,7 @@ function CenterLiveDraft() {
   );
 }
 
-export function DraftRosterCenter({ teams }: { teams: DraftRosterTeamView[] }) {
+export function DraftRosterCenter({ teams }: DraftRosterCenterProps) {
   const [view, setView] = useState<"owners" | "live">("owners");
   return (
     <aside

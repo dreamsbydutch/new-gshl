@@ -15,11 +15,8 @@ import { doesContractAffectSeason } from "../domain/contracts";
 import { resolveContractDefaultSeason } from "../domain/season";
 import { coerceDate, toNumber } from "../core";
 
-type DateCandidate = Date | string | number | null | undefined;
-
 export const CAP_CEILING = 25000000;
-export const CAP_SEASON_END_MONTH = 3; // April (0-indexed)
-export const CAP_SEASON_END_DAY = 19;
+// April (0-indexed)
 
 // Re-export types for backward compatibility
 export type {
@@ -144,15 +141,6 @@ export const getSeasonDisplay = (seasonName: string, yearOffset: number) => {
 };
 
 /**
- * Checks whether valid date.
- *
- * @param value - The source value to process.
- * @returns The resulting valid date.
- */
-export const isValidDate = (value: DateCandidate): value is Date =>
-  value instanceof Date && !Number.isNaN(value.getTime());
-
-/**
  * Returns display season year.
  *
  * @param currentSeason - The current season to use.
@@ -210,4 +198,14 @@ function isContractActiveForDisplayYear(
   if (startYear !== null && year <= startYear) return false;
   if (endYear === null) return true;
   return endYear + 1 > year;
+}
+
+export function getContractValueClassName(contractValue: number | null) {
+  return contractValue === null
+    ? "text-muted-foreground"
+    : contractValue > 0
+      ? "text-emerald-700"
+      : contractValue < 0
+        ? "text-rose-700"
+        : "";
 }

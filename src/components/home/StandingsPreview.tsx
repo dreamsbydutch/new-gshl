@@ -2,25 +2,20 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { Season } from "@gshl-types";
+
 import {
   buildLockerRoomNavigationHref,
   buildStandingsNavigationHref,
-  type StandingsGroup,
 } from "@gshl-utils";
 import { SectionHeading } from "@gshl-components/ui/SectionHeading";
+import type { StandingsPreviewProps } from "@gshl-lib/types/home-props";
 
 export function StandingsPreview({
   seasonId,
   selectedSeason,
   groups,
   isLoading,
-}: {
-  seasonId: string;
-  selectedSeason: Season | null;
-  groups: StandingsGroup[];
-  isLoading: boolean;
-}) {
+}: StandingsPreviewProps) {
   const rankedTeams = groups
     .flatMap((group) => group.teams)
     .filter(
@@ -66,9 +61,7 @@ export function StandingsPreview({
       ) : (
         <div className="grid w-full grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] gap-x-1">
           <div aria-hidden="true" className="col-start-2 row-start-1">
-            <div className="border-b border-slate-100 py-1 text-sm">
-              &nbsp;
-            </div>
+            <div className="border-b border-slate-100 py-1 text-sm">&nbsp;</div>
             <ol className="divide-y divide-slate-100">
               {["1st", "2nd", "3rd", "4th", "5th", "6th", "7th"].map(
                 (place) => (

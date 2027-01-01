@@ -5,9 +5,9 @@ import { MatchupRankBadge, MatchupRanksContext } from "./MatchupRankBadge";
 import { usePowerRankingsPreview } from "@gshl-hooks/main/usePowerRankings";
 import { useTeams } from "@gshl-hooks/main/useTeam";
 import { useMatchupRecords } from "@gshl-hooks/main/useMatchupRecords";
-import type { MatchupRecords } from "@gshl-lib/types/performance-records";
+
 import { PerformanceRecordBadge } from "./PerformanceRecordBadge";
-import { type ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
@@ -24,7 +24,6 @@ import type {
   CategoryResult,
   MatchupDetailsContentProps,
   MatchupDetailsTeam,
-  MatchupDetailsPayload,
 } from "@gshl-types";
 import {
   buildCategoryResults,
@@ -47,6 +46,10 @@ import { useMatchupNHLGames } from "@gshl-hooks/features/useMatchupNHLGames";
 import { MatchupTodayValue } from "./MatchupTodaySummary";
 import { MatchupPlayersToWatch } from "./MatchupPlayersToWatch";
 import { ArrowLeftIcon, Columns2 } from "lucide-react";
+import type {
+  CategoryResultsCardProps,
+  MatchupSummaryLayoutProps,
+} from "@gshl-lib/types/matchup-props";
 
 function CategoryResultsCard({
   records,
@@ -57,16 +60,7 @@ function CategoryResultsCard({
   homeTeam,
   awayTeam,
   details,
-}: {
-  records: MatchupRecords | null;
-  title: string;
-  scores: { away: number; home: number };
-  updatedAt: number | null;
-  categories: CategoryResult[];
-  homeTeam: MatchupDetailsTeam | null;
-  awayTeam: MatchupDetailsTeam | null;
-  details: MatchupDetailsPayload;
-}) {
+}: CategoryResultsCardProps) {
   const categories = groupStats(sourceCategories, (c) => c.label);
   const activity = useMatchupActivity(details);
   const { data: hosts, isLoading: venueLoading } = useTeams({
@@ -323,10 +317,7 @@ function CategoryResultsCard({
 function MatchupSummaryLayout({
   details,
   categoryPanel,
-}: {
-  details: MatchupDetailsPayload;
-  categoryPanel: ReactNode;
-}) {
+}: MatchupSummaryLayoutProps) {
   const games = useMatchupNHLGames(details);
 
   if (!games.isActive) {
@@ -616,7 +607,9 @@ export function MatchupDetailsContent({
               className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 motion-reduce:transition-none ${compareBoth ? "border-slate-900 bg-slate-900 text-white" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-950"}`}
             >
               <Columns2 className="h-4 w-4" aria-hidden="true" />
-              <span>{compareBoth ? "Comparing both teams" : "Compare both teams"}</span>
+              <span>
+                {compareBoth ? "Comparing both teams" : "Compare both teams"}
+              </span>
             </button>
           </div>
           <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">

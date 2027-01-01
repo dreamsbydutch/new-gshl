@@ -4,19 +4,20 @@ import Link from "next/link";
 import { ClipboardList, Shield, UsersRound } from "lucide-react";
 import { SecondaryPageToolbar, TertiaryPageToolbar } from "@gshl-nav";
 import { useDraftHubNavigation } from "@gshl-hooks/features/useDraftHubNavigation";
-import { SectionNavigation } from "@gshl-components/nav/SectionNavigation";
+import { LeagueHubHeader } from "@gshl-components/league-office/LeagueHubHeader";
 import { cn } from "@gshl-utils";
 import { DraftHubTeamToggle } from "./DraftHubTeamToggle";
 import { DraftModeControl } from "./DraftModeControl";
+import type { DraftHubLayoutProps } from "@gshl-lib/types/draft-props";
 
-export function DraftHubLayout({ children }: { children: React.ReactNode }) {
+export function DraftHubLayout({ children }: DraftHubLayoutProps) {
   const navigation = useDraftHubNavigation();
   const showTeamToggle = navigation.isTeamsPage;
   const icons = { board: ClipboardList, mine: Shield, teams: UsersRound };
 
   return (
     <div>
-      <SectionNavigation section="players" />
+      <LeagueHubHeader />
       <div
         className="gshl-local-controls"
         role="group"

@@ -9,6 +9,7 @@ import { useHorizontalScrollAffordance } from "@gshl-hooks/features/useHorizonta
 import { buildMatchupNavigationHref } from "@gshl-utils";
 import { HorizontalScrollAffordance } from "../ui/HorizontalScrollAffordance";
 import { Skeleton } from "../ui/SkeletonPrimitive";
+import type { HomeScoreboardProps } from "@gshl-lib/types/home-props";
 
 export function HomeScoreboardSkeleton() {
   return (
@@ -27,13 +28,7 @@ export function HomeScoreboardSkeleton() {
   );
 }
 
-export function HomeScoreboard({
-  seasonId,
-  ownerTeamId,
-}: {
-  seasonId: string;
-  ownerTeamId?: string;
-}) {
+export function HomeScoreboard({ seasonId, ownerTeamId }: HomeScoreboardProps) {
   const { week, matchupGroups, isLoading, isScheduleLoading, error } =
     useHomeScoreboard(seasonId, ownerTeamId);
   const track = useRef<HTMLUListElement>(null);
@@ -91,6 +86,7 @@ export function HomeScoreboard({
                 weekLabel,
                 teams,
                 phase: matchupPhase,
+                timing,
                 isCurrentWeek,
               }) => (
                 <li
@@ -99,12 +95,7 @@ export function HomeScoreboard({
                   className="w-max shrink-0 border-l-2 border-slate-300 pl-3 first:border-l-0 first:pl-0"
                 >
                   <h2 className="sticky left-0 mb-1 w-max max-w-full bg-white text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    {weekLabel} ·{" "}
-                    {matchupPhase === "current"
-                      ? "This week"
-                      : matchupPhase === "upcoming"
-                        ? "Next"
-                        : "Previous"}
+                    {weekLabel} · {timing}
                   </h2>
                   <ul
                     aria-label={`${weekLabel} matchups`}

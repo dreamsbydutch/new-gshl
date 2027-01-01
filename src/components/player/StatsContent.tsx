@@ -1,6 +1,11 @@
 "use client";
 
-import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
+import {
+  formatStatColumnLabel,
+  formatStatColumnValue,
+  statGroup,
+  groupStats,
+} from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { Fragment } from "react";
@@ -11,21 +16,6 @@ import { Skeleton } from "@gshl-ui";
 
 const control =
   "mt-1 min-h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500";
-const label = (stat: string) =>
-  stat === "PM"
-    ? "+/−"
-    : stat === "SVP"
-      ? "SV%"
-      : stat === "Rating"
-        ? "GSHL Grade / 100"
-        : stat;
-const value = (number: number | null | undefined, stat: string) =>
-  number == null
-    ? "—"
-    : number.toLocaleString("en-CA", {
-        maximumFractionDigits: stat === "SVP" ? 3 : 2,
-        minimumFractionDigits: stat === "SVP" ? 3 : stat === "GAA" ? 2 : 0,
-      });
 
 export function StatsContent() {
   const view = useStatsBrowser();
@@ -169,7 +159,7 @@ export function StatsContent() {
           >
             {columns.map((stat) => (
               <option key={stat} value={stat}>
-                {label(stat)}
+                {formatStatColumnLabel(stat)}
               </option>
             ))}
           </select>
@@ -221,7 +211,7 @@ export function StatsContent() {
             <table className="w-full whitespace-nowrap text-sm">
               <caption className="sr-only">
                 {view.selected.name} player statistics, sorted by{" "}
-                {label(filters.stat)}{" "}
+                {formatStatColumnLabel(filters.stat)}{" "}
                 {filters.direction === "desc" ? "descending" : "ascending"}
               </caption>
               <thead className="bg-slate-50 text-xs text-slate-500">
@@ -256,9 +246,9 @@ export function StatsContent() {
                         type="button"
                         onClick={() => view.selectStat(stat)}
                         className="inline-flex min-h-12 items-center gap-1 rounded px-1 focus-visible:ring-2 focus-visible:ring-slate-500"
-                        aria-label={`Sort by ${label(stat)}`}
+                        aria-label={`Sort by ${formatStatColumnLabel(stat)}`}
                       >
-                        {label(stat)}
+                        {formatStatColumnLabel(stat)}
                         {filters.stat === stat ? (
                           filters.direction === "desc" ? (
                             <ArrowDown className="h-3 w-3" />
@@ -315,7 +305,7 @@ export function StatsContent() {
                           key={stat}
                           className={`px-3 text-right font-mono tabular-nums ${filters.stat === stat ? "bg-slate-50 font-semibold text-slate-950" : "text-slate-600"}`}
                         >
-                          {value(row.stats[stat], stat)}
+                          {formatStatColumnValue(row.stats[stat], stat)}
                         </td>
                       ))}
                     </tr>
@@ -345,10 +335,10 @@ export function StatsContent() {
                                 .map(([stat, number]) => (
                                   <div key={stat}>
                                     <dt className="text-xs text-slate-500">
-                                      {label(stat)}
+                                      {formatStatColumnLabel(stat)}
                                     </dt>
                                     <dd className="font-mono text-sm">
-                                      {value(number, stat)}
+                                      {formatStatColumnValue(number, stat)}
                                     </dd>
                                   </div>
                                 ))}

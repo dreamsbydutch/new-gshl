@@ -9,7 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import type { OwnerDraftReport } from "@gshl-types";
+
 import { PositionGroup } from "@gshl-utils/domain/constants";
 import {
   draftFinish,
@@ -17,6 +17,10 @@ import {
   priorDrafts,
 } from "@gshl-utils/features/draft-comparison";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
+import type {
+  DraftComparisonProps,
+  DraftCareerProps,
+} from "@gshl-lib/types/team-props";
 
 const POSITION_COLORS: Record<string, string> = {
   [PositionGroup.F]: "bg-sky-600",
@@ -30,7 +34,7 @@ const POSITION_LABELS: Record<string, string> = {
   [PositionGroup.G]: "Goalies",
 };
 
-export function DraftComparison({ report }: { report: OwnerDraftReport }) {
+export function DraftComparison({ report }: DraftComparisonProps) {
   const { owner, leaderboard } = report;
   if (!leaderboard.length)
     return (
@@ -147,7 +151,7 @@ export function DraftComparison({ report }: { report: OwnerDraftReport }) {
   );
 }
 
-export function DraftCareer({ report }: { report: OwnerDraftReport }) {
+export function DraftCareer({ report }: DraftCareerProps) {
   const { career, data, owner } = report;
   if (!career)
     return (

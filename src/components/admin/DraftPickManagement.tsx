@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@gshl-utils/core/date";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useEffect, useRef } from "react";
 import { Button, TableViewport } from "@gshl-ui";
@@ -233,8 +234,7 @@ export function DraftPickManagement() {
               vm.history.map((entry) => (
                 <div key={entry._id} className="space-y-1 border-t py-2">
                   <p>
-                    {new Date(entry.createdAt).toLocaleString()} —{" "}
-                    {entry.reason}
+                    {formatDateTime(entry.createdAt)} — {entry.reason}
                   </p>
                 </div>
               ))

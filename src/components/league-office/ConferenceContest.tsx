@@ -23,37 +23,28 @@ import {
   useConferenceContestData,
   useSeasonState,
 } from "@gshl-hooks";
-import type {
-  ConferenceContestConferenceInfo,
-  ConferenceContestTrophy,
-  ConferenceContestTrophyWinner,
-  ConferenceContestBrowserSeason,
-  ConferenceContestRawStatRow,
-  ConferenceContestRecord,
-} from "@gshl-types";
+import type { ConferenceContestRawStatRow } from "@gshl-types";
 import { buildStandingsNavigationHref, cn } from "@gshl-utils";
-
-const cleanConferenceName = (name: string) => name.replace(" Hotel", "");
-
-const formatRecord = (record?: ConferenceContestRecord) =>
-  `${record?.wins ?? 0}-${record?.losses ?? 0}`;
-
-const conferenceTone = (conference: ConferenceContestConferenceInfo) => {
-  const value = `${conference.name} ${conference.abbr ?? ""}`.toLowerCase();
-  return value.includes("sunview") || value.includes("sv")
-    ? { line: "#3b82f6", text: "text-sunview-800" }
-    : { line: "#ef4444", text: "text-hotel-800" };
-};
+import type {
+  ConferenceLogoProps,
+  ConferenceHeaderProps,
+  RawStatsTableProps,
+  RatingTrendProps,
+  WinnerLogosProps,
+  LeagueOfficeTrophyCaseProps,
+  SeasonExplorerProps,
+} from "@gshl-lib/types/league-office-props";
+import {
+  cleanConferenceName,
+  formatConferenceRecord,
+  getConferenceTone,
+} from "@gshl-utils/features/conference-contest";
 
 function ConferenceLogo({
   conference,
   size = 52,
   decorative = false,
-}: {
-  conference: ConferenceContestConferenceInfo;
-  size?: number;
-  decorative?: boolean;
-}) {
+}: ConferenceLogoProps) {
   if (!conference.logoUrl) {
     return (
       <div
@@ -82,13 +73,7 @@ function ConferenceLogo({
   );
 }
 
-function ConferenceHeader({
-  left,
-  right,
-}: {
-  left: ConferenceContestConferenceInfo;
-  right: ConferenceContestConferenceInfo;
-}) {
+function ConferenceHeader({ left, right }: ConferenceHeaderProps) {
   return (
     <section
       aria-label="Conference matchup"
@@ -120,17 +105,7 @@ function ConferenceHeader({
   );
 }
 
-function RawStatsTable({
-  title,
-  left,
-  right,
-  rows,
-}: {
-  title: string;
-  left: ConferenceContestConferenceInfo;
-  right: ConferenceContestConferenceInfo;
-  rows: ConferenceContestRawStatRow[];
-}) {
+function RawStatsTable({ title, left, right, rows }: RawStatsTableProps) {
   return (
     <section className="overflow-hidden rounded-lg border border-slate-200 bg-white">
       <div className="border-b border-slate-200 px-3 py-3 sm:px-5 sm:py-4">
@@ -189,7 +164,7 @@ function RawStatsTable({
               <td
                 className={cn(
                   "px-2 py-2.5 text-center font-oswald text-lg tabular-nums sm:px-5 sm:py-3 sm:text-xl",
-                  conferenceTone(left).text,
+                  getConferenceTone(left).text,
                 )}
               >
                 {row.left}
@@ -203,7 +178,7 @@ function RawStatsTable({
               <td
                 className={cn(
                   "px-2 py-2.5 text-center font-oswald text-lg tabular-nums sm:px-5 sm:py-3 sm:text-xl",
-                  conferenceTone(right).text,
+                  getConferenceTone(right).text,
                 )}
               >
                 {row.right}
@@ -216,18 +191,10 @@ function RawStatsTable({
   );
 }
 
-function RatingTrend({
-  seasons,
-  left,
-  right,
-}: {
-  seasons: ConferenceContestBrowserSeason[];
-  left: ConferenceContestConferenceInfo;
-  right: ConferenceContestConferenceInfo;
-}) {
+function RatingTrend({ seasons, left, right }: RatingTrendProps) {
   const [metric, setMetric] = useState("rating");
-  const leftTone = conferenceTone(left);
-  const rightTone = conferenceTone(right);
+  const leftTone = getConferenceTone(left);
+  const rightTone = getConferenceTone(right);
   let leftCups = 0;
   let rightCups = 0;
   const data = [...seasons]
@@ -327,11 +294,7 @@ function RatingTrend({
   );
 }
 
-function WinnerLogos({
-  winners,
-}: {
-  winners: ConferenceContestTrophyWinner[];
-}) {
+function WinnerLogos({ winners }: WinnerLogosProps) {
   const teams = [
     ...new Map(winners.map((winner) => [winner.teamName, winner])).values(),
   ];
@@ -367,15 +330,7 @@ function WinnerLogos({
   );
 }
 
-function TrophyCase({
-  trophies,
-  left,
-  right,
-}: {
-  trophies: ConferenceContestTrophy[];
-  left: ConferenceContestConferenceInfo;
-  right: ConferenceContestConferenceInfo;
-}) {
+function TrophyCase({ trophies, left, right }: LeagueOfficeTrophyCaseProps) {
   return (
     <section
       aria-label="Conference trophy case"
@@ -407,7 +362,7 @@ function TrophyCase({
                   <span
                     className={cn(
                       "block font-oswald text-2xl tabular-nums",
-                      conferenceTone(left).text,
+                      getConferenceTone(left).text,
                     )}
                   >
                     <span className="sr-only">{left.name}: </span>
@@ -435,7 +390,7 @@ function TrophyCase({
                   <span
                     className={cn(
                       "block font-oswald text-2xl tabular-nums",
-                      conferenceTone(right).text,
+                      getConferenceTone(right).text,
                     )}
                   >
                     <span className="sr-only">{right.name}: </span>
@@ -489,11 +444,7 @@ function TrophyCase({
   );
 }
 
-function SeasonExplorer({
-  selectedSeason,
-}: {
-  selectedSeason: ConferenceContestBrowserSeason;
-}) {
+function SeasonExplorer({ selectedSeason }: SeasonExplorerProps) {
   const { router } = useAppRouter();
   const left = selectedSeason.leftConference;
   const right = selectedSeason.rightConference;
@@ -507,8 +458,10 @@ function SeasonExplorer({
     },
     {
       label: "Head-to-head record",
-      left: formatRecord(selectedSeason.headToHeadRecordByConferenceId[leftId]),
-      right: formatRecord(
+      left: formatConferenceRecord(
+        selectedSeason.headToHeadRecordByConferenceId[leftId],
+      ),
+      right: formatConferenceRecord(
         selectedSeason.headToHeadRecordByConferenceId[rightId],
       ),
     },

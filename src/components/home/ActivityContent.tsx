@@ -4,17 +4,11 @@ import { useAuthSession, useLeagueActivity, useSeasonState } from "@gshl-hooks";
 import { useLeagueToday } from "@gshl-hooks/features/useLeagueToday";
 import { groupLeagueActivity } from "@gshl-utils/features/league-activity";
 import { canShareOwnerContent } from "@gshl-utils/features/whatsapp-share";
-import { showDate } from "@gshl-utils";
+import { addDaysToIsoDate, showDate } from "@gshl-utils";
 import { ActivityTeamGroup } from "./ActivityTeamGroup";
 import { ActivityRow } from "./LeagueActivityCard";
 import { LeagueActivityRowsSkeleton } from "@gshl-skeletons";
 import type { LeagueActivityGroup } from "@gshl-lib/types/league-activity";
-
-function shiftDate(date: string, days: number) {
-  return new Date(Date.parse(date) + days * 86400000)
-    .toISOString()
-    .slice(0, 10);
-}
 
 export function ActivityContent() {
   const { currentSeason, defaultSeason, isLoading } = useSeasonState({
@@ -24,8 +18,8 @@ export function ActivityContent() {
   const { session } = useAuthSession();
   const today = useLeagueToday();
   const [page, setPage] = useState(0);
-  const end = shiftDate(today, -7 * page);
-  const start = shiftDate(end, -6);
+  const end = addDaysToIsoDate(today, -7 * page) ?? today;
+  const start = addDaysToIsoDate(end, -6) ?? end;
   const activity = useLeagueActivity(season?.id, 30, false, { end, days: 7 });
   const days = new Map<string, LeagueActivityGroup[]>();
   for (const group of groupLeagueActivity(activity.data)) {

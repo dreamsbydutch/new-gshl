@@ -1,18 +1,12 @@
 "use client";
 
-import { useMemo } from "react";
-import { useQueryRows } from "./useQueryRows";
-import { useQueries, usePaginatedQuery, useQuery } from "convex/react";
-import type { RequestForQueries } from "convex/react";
+import { usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { DraftPick, UseDraftPicksOptions } from "@gshl-types";
+import type { UseDraftPickPagesOptions } from "@gshl-lib/types/hook-main-options";
 
-export function useDraftPickPages(options: {
-  seasonId?: string | null;
-  enabled?: boolean;
-  limit?: number;
-}) {
+export function useDraftPickPages(options: UseDraftPickPagesOptions) {
   const { seasonId, enabled = true, limit = 50 } = options;
   const query = usePaginatedQuery(
     api.frontend.draftPicksPage,
@@ -44,51 +38,4 @@ export function useDraftPicks(options: UseDraftPicksOptions = {}) {
     data: (result ?? []) as unknown as DraftPick[],
     isLoading: enabled && result === undefined,
   };
-}
-
-export function useDraftTemplate(history: string[]) {
-  const key = JSON.stringify(history);
-  const queries = useMemo<RequestForQueries>(
-    () =>
-      Object.fromEntries(
-        (JSON.parse(key) as string[]).map((seasonId) => [
-          seasonId,
-          { query: api.frontend.draftPicks, args: { where: { seasonId } } },
-        ]),
-      ),
-    [key],
-  );
-  return selectDraftTemplate(history, useQueries(queries));
-}
-
-export function selectDraftTemplate(
-  history: string[],
-  results: Record<string, unknown>,
-) {
-  for (const id of history) {
-    const result = results[id];
-    if (result instanceof Error) throw result;
-    if (result === undefined) return { data: [], isLoading: true };
-    if (Array.isArray(result) && result.length)
-      return { data: result as DraftPick[], isLoading: false };
-  }
-  return { data: [], isLoading: false };
-}
-
-export function useDraftPicksByTeams(teamIds: string[], enabled = true) {
-  const teamKey = JSON.stringify([...new Set(teamIds)].sort());
-  const queries = useMemo<RequestForQueries>(
-    () =>
-      Object.fromEntries(
-        (enabled ? (JSON.parse(teamKey) as string[]) : []).map((teamId) => [
-          teamId,
-          {
-            query: api.frontend.draftPicks,
-            args: { where: { teamId } },
-          },
-        ]),
-      ),
-    [enabled, teamKey],
-  );
-  return useQueryRows<DraftPick>(queries, true);
 }

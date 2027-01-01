@@ -1,3 +1,5 @@
+import { latencyBound } from "./health-usage";
+import type { UsageRow } from "@gshl-types";
 import type {
   CronHealth,
   HealthIncident,
@@ -16,7 +18,13 @@ import type {
   UsageReport,
   UsageSource,
 } from "@gshl-types";
-import { accuracy, percent, rosterState, shortDate } from "./health-checks";
+import {
+  accuracy,
+  percent,
+  plural,
+  rosterState,
+  shortDate,
+} from "./health-checks";
 import { formatBytes, functionIssues, pipelineIssues } from "./health-usage";
 import { isApiRoute } from "./request-timings";
 import { rankedCounts, vitalRating } from "./traffic-diagnostics";
@@ -87,9 +95,6 @@ const measured = (site: TrafficDashboard | null) =>
   site?.diagnostics.status === "ready" ? site.diagnostics : undefined;
 const slowestPaint = (site: TrafficDashboard | null) =>
   measured(site)?.vitals.find((vital) => vital.name === "LCP");
-const plural = (count: number, name: string) =>
-  `${count.toLocaleString("en-CA")} ${name}${count === 1 ? "" : "s"}`;
-
 /** Why browser measurements are missing or partial, or null when complete. */
 export function measurementNotice(site: TrafficDashboard) {
   const { diagnostics } = site;
@@ -517,3 +522,21 @@ export function usageReason(usage: UsageReport, measure: UsageMeasure) {
     `${top.calls.toLocaleString("en-CA")} ${top.calls === 1 ? "call" : "calls"} at about ${formatBytes(each)} each. ${cause}`
   ).trim();
 }
+
+export const formatHealthCount = (value: number | null) => value ?? "Blank";
+
+export const formatUsageAmount = (value: number, unit: string) =>
+  unit === "GB"
+    ? formatBytes(value * 1e9)
+    : value.toLocaleString("en-CA", {
+        maximumFractionDigits: value < 100 ? 2 : 0,
+      });
+
+export const formatLatencyBound = (row: UsageRow) => {
+  const value = latencyBound(row);
+  return value === null
+    ? "-"
+    : value === Infinity
+      ? "Over 5 s"
+      : `Under ${formatMs(value)}`;
+};

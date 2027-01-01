@@ -1,24 +1,17 @@
 "use client";
 
 import { useMemo } from "react";
-import type {
-  GSHLTeam,
-  TeamHistoryTeamSummary,
-  TeamHistoryGame,
-} from "@gshl-types";
+
 import { buildMatchupNavigationHref } from "@gshl-utils";
 import { TeamScheduleHeader } from "../schedule/TeamScheduleHeader";
 import { TeamScheduleItem } from "../schedule/TeamScheduleItem";
+import type { HistoryMatchupListProps } from "@gshl-lib/types/team-props";
 
 export function HistoryMatchupList({
   schedule,
   teams,
   teamInfo,
-}: {
-  schedule: TeamHistoryGame[];
-  teams: TeamHistoryTeamSummary[];
-  teamInfo: GSHLTeam;
-}) {
+}: HistoryMatchupListProps) {
   const ownerTeamsById = useMemo(
     () =>
       new Map(

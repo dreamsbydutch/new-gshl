@@ -431,13 +431,6 @@ const reviewResult = z.object({
   ),
 });
 
-export function parseWeeklyEditionReview(
-  raw: string,
-  content: WeeklyEditionContent,
-): string[] {
-  return parseWeeklyEditionEditorialReview(raw, content).errors;
-}
-
 export function parseWeeklyEditionEditorialReview(
   raw: string,
   content: WeeklyEditionContent,

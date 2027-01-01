@@ -1,9 +1,14 @@
 import type {
+  TrafficBucket,
   TrafficDimension,
   TrafficRange,
   TrafficReport,
 } from "@gshl-types";
-import { rankedCounts, trafficPage } from "./traffic-diagnostics";
+import {
+  rankedCounts,
+  trafficNumberFormat,
+  trafficPage,
+} from "./traffic-diagnostics";
 import { z } from "zod";
 
 export const trafficHost = "gshlapp.vercel.app";
@@ -180,4 +185,29 @@ export function trafficQuery(hourly: boolean, includeGroups = true) {
       }
     }
   }`;
+}
+
+export function formatTrafficChange(
+  value: number | null,
+  prior: number | null,
+) {
+  const delta = relativeChange(value, prior);
+  if (delta === null)
+    return prior === 0 && value ? "New activity" : "No baseline";
+  if (delta === 0) return "No change";
+  return (delta > 0 ? "+" : "") + trafficNumberFormat.format(delta) + "%";
+}
+
+/** Builds the traffic export, with the earlier period after the current one. */
+export function buildTrafficCsv(
+  days: readonly TrafficBucket[],
+  previous: readonly TrafficBucket[] = [],
+): string {
+  const rows = (period: string, buckets: readonly TrafficBucket[]) =>
+    buckets.map((day) => [period, day.date, day.views, day.visits].join(","));
+  return [
+    "Period,UTC,Page views,Visits",
+    ...rows("Current", days),
+    ...rows("Previous", previous),
+  ].join("\r\n");
 }

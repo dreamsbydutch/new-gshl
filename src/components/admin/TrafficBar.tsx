@@ -1,14 +1,7 @@
+import type { TrafficBarProps } from "@gshl-lib/types/admin-props";
+
 /** A thin share bar. Browsers ignore accent colors once a bar is resized. */
-export function TrafficBar({
-  value,
-  max,
-  label,
-}: {
-  value: number;
-  max: number;
-  /** Omit when the number is already written beside the bar. */
-  label?: string;
-}) {
+export function TrafficBar({ value, max, label }: TrafficBarProps) {
   return (
     <progress
       aria-hidden={label ? undefined : true}

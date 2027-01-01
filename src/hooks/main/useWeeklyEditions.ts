@@ -9,6 +9,7 @@ import {
   useQuery,
 } from "convex/react";
 import { api } from "../../../convex/_generated/api";
+import { isStoredId } from "@gshl-utils/core/ids";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type {
   WeeklyEdition,
@@ -47,13 +48,16 @@ export function useWeeklyEditionArchive(
 export function useWeeklyEdition(
   editionId: string,
 ): WeeklyEditionQueryState<WeeklyEditionReaderDetail | null> {
+  // The server rejects a mistyped id, which would show an error instead of
+  // "not found".
+  const isKnownId = isStoredId(editionId);
   const data = useQuery(
     api.weeklyEditions.publishedById,
-    editionId ? { editionId: editionId as Id<"weeklyEditions"> } : "skip",
+    isKnownId ? { editionId: editionId as Id<"weeklyEditions"> } : "skip",
   );
   return {
     data,
-    isLoading: Boolean(editionId) && data === undefined,
+    isLoading: isKnownId && data === undefined,
   };
 }
 

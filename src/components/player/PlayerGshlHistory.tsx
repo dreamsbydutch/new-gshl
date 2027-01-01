@@ -9,21 +9,18 @@ import { useState } from "react";
 import { usePlayerHistory } from "@gshl-hooks/main/usePlayerHistory";
 import { PlayerSeasonHistory } from "./PlayerSeasonHistory";
 import { PlayerAwardHistory } from "./PlayerAwardHistory";
-import type { Season } from "@gshl-types";
+
 import {
   gshlHistoryRows,
   sumHistoryStats,
 } from "@gshl-utils/features/player-gshl-history";
+import type { PlayerGshlHistoryProps } from "@gshl-lib/types/player-props";
 
 export function PlayerGshlHistory({
   playerId,
   goalie,
   seasons,
-}: {
-  playerId: string;
-  goalie: boolean;
-  seasons: readonly Pick<Season, "id" | "name" | "year" | "isActive">[];
-}) {
+}: PlayerGshlHistoryProps) {
   const today = useLeagueToday();
   const contracts = useContracts({
     filters: { playerIds: [playerId] },

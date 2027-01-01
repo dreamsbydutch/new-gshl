@@ -2,8 +2,9 @@
 
 import { useDraftModeControl } from "@gshl-hooks/features/useDraftModeControl";
 import { cn } from "@gshl-utils";
+import type { DraftModeControlProps } from "@gshl-lib/types/draft-props";
 
-export function DraftModeControl({ seasonId }: { seasonId?: string }) {
+export function DraftModeControl({ seasonId }: DraftModeControlProps) {
   const control = useDraftModeControl(seasonId);
   if (!control.team) return null;
   return (

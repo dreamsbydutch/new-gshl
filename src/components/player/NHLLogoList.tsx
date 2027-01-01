@@ -1,14 +1,7 @@
 import { NHLLogo } from "./NHLLogo";
+import type { NHLLogoListProps } from "@gshl-lib/types/player-props";
 
-export function NHLLogoList({
-  teams,
-  size = 18,
-  className,
-}: {
-  teams: ReadonlyArray<{ id: string; name: string; logoUrl: string }>;
-  size?: number;
-  className?: string;
-}) {
+export function NHLLogoList({ teams, size = 18, className }: NHLLogoListProps) {
   const uniqueTeams = Array.from(
     new Map(teams.map((team) => [team.id, team])).values(),
   );

@@ -29,20 +29,13 @@ export {
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuGroup,
-  DropdownMenuPortal,
-  DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuRadioGroup,
 } from "./DropdownMenuPrimitive";
 
 // Popover Components
-export {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-  PopoverAnchor,
-} from "./PopoverPrimitive";
+export { Popover, PopoverTrigger, PopoverContent } from "./PopoverPrimitive";
 
 // Skeleton Components
 export { Skeleton } from "./SkeletonPrimitive";
@@ -75,3 +68,4 @@ export {
 } from "./ToastPrimitive";
 
 export { Toaster } from "./ToasterPrimitive";
+export { SectionBoundary } from "./SectionBoundary";

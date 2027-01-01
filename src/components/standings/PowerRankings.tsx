@@ -3,11 +3,16 @@
 import { PowerRankingsJourney } from "./PowerRankingsJourney";
 import Image from "next/image";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import type { PowerRankingEntry, PowerRankingsProps } from "@gshl-types";
+import type { PowerRankingsProps } from "@gshl-types";
 import { TableViewport } from "@gshl-ui";
 import { formatStandingsRecord } from "@gshl-utils";
+import type {
+  RankMovementProps,
+  RatingValueProps,
+  StandingsTeamLogoProps,
+} from "@gshl-lib/types/standings-props";
 
-function RankMovement({ entry }: { entry: PowerRankingEntry }) {
+function RankMovement({ entry }: RankMovementProps) {
   if (entry.rankChange === null || entry.rankChange === 0) return null;
   if (entry.rankChange > 0) {
     return (
@@ -34,13 +39,7 @@ function RankMovement({ entry }: { entry: PowerRankingEntry }) {
   return null;
 }
 
-function RatingValue({
-  value,
-  change,
-}: {
-  value?: number | null;
-  change?: number | null;
-}) {
+function RatingValue({ value, change }: RatingValueProps) {
   const delta = change == null ? 0 : Number(change.toFixed(1));
   return (
     <span className="inline-flex items-baseline justify-end gap-1.5 whitespace-nowrap">
@@ -58,7 +57,7 @@ function RatingValue({
   );
 }
 
-function TeamLogo({ entry }: { entry: PowerRankingEntry }) {
+function TeamLogo({ entry }: StandingsTeamLogoProps) {
   return (
     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-slate-100 bg-slate-50">
       {entry.team.logoUrl ? (

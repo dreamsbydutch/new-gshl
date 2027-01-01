@@ -1,12 +1,11 @@
 import { ArrowRight } from "lucide-react";
+import type {
+  StageProps,
+  MatchupProps,
+  ConnectorProps,
+} from "@gshl-lib/types/league-office-props";
 
-function Stage({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
+function Stage({ title, children }: StageProps) {
   return (
     <div className="min-w-0">
       <p className="mb-2 text-center text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
@@ -19,7 +18,7 @@ function Stage({
   );
 }
 
-function Matchup({ children }: { children: React.ReactNode }) {
+function Matchup({ children }: MatchupProps) {
   return (
     <div className="rounded border bg-background px-3 py-2 text-center text-xs leading-5 text-foreground/80">
       {children}
@@ -27,7 +26,7 @@ function Matchup({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Connector({ afterLabel = false }: { afterLabel?: boolean }) {
+function Connector({ afterLabel = false }: ConnectorProps) {
   return (
     <div
       className={`flex items-center justify-center text-muted-foreground ${afterLabel ? "pt-6" : ""}`}

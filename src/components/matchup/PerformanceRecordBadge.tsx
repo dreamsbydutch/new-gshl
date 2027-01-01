@@ -5,19 +5,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@gshl-components/ui/PopoverPrimitive";
-import type { MatchupRecords } from "@gshl-lib/types/performance-records";
+import type { PerformanceRecordBadgeProps } from "@gshl-lib/types/matchup-props";
 
 export function PerformanceRecordBadge({
   records,
   entityId,
   stat,
   value,
-}: {
-  records: MatchupRecords | null;
-  entityId: string;
-  stat: string;
-  value?: string;
-}) {
+}: PerformanceRecordBadgeProps) {
   const badge = records?.badges.find(
     (row) => row.entityId === entityId && row.stat === stat,
   );

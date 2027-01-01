@@ -65,44 +65,12 @@ export const nhlLeadersSchema = z.object({
   goalies: z.array(nhlLeaderSchema),
 });
 
-export function selectNHLLeaders(
-  players: readonly NHLLeader[],
-  stat: NHLLeaderStat,
-  limit: number,
-) {
-  const direction = stat === "GA" || stat === "GAA" ? 1 : -1;
-  return [...players]
-    .sort((a, b) => {
-      const left = getNHLLeaderStat(a, stat);
-      const right = getNHLLeaderStat(b, stat);
-      if (left === null) return right === null ? a.id - b.id : 1;
-      if (right === null) return -1;
-      return (
-        direction * (left - right) || b.stats.GP - a.stats.GP || a.id - b.id
-      );
-    })
-    .slice(0, limit);
-}
-
 export function getNHLLeaderStat(player: NHLLeader, stat: NHLLeaderStat) {
   return stat === "TOI"
     ? player.stats.GP > 0
       ? player.stats.TOI / player.stats.GP
       : null
     : player.stats[stat];
-}
-
-export function selectQualifiedNHLGoalies(
-  players: readonly NHLLeader[],
-  stat: NHLLeaderStat,
-  maxTeamGamesPlayed: number,
-) {
-  const minimumSeconds = maxTeamGamesPlayed * 60 * 60 * 0.15;
-  return selectNHLLeaders(
-    players.filter((player) => player.stats.TOI >= minimumSeconds),
-    stat,
-    20,
-  );
 }
 
 export function formatNHLLeaderStat(stat: NHLLeaderStat, value: number | null) {
@@ -114,4 +82,10 @@ export function formatNHLLeaderStat(stat: NHLLeaderStat, value: number | null) {
   if (stat === "GAA") return value.toFixed(2);
   if (stat === "SVP") return value.toFixed(3);
   return String(value);
+}
+
+export function formatNhlStatLabel(stat: NHLLeaderStat): string {
+  if (stat === "SVP") return "SV%";
+  if (stat === "TOI") return "TOI/G";
+  return stat;
 }

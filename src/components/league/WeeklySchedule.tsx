@@ -23,6 +23,10 @@ import {
   TEAM_LOGO_DIMENSIONS,
 } from "@gshl-utils";
 import { useAuthSession, useWeeklyScheduleData } from "@gshl-hooks";
+import type {
+  GoalieMaskProps,
+  UsageTableProps,
+} from "@gshl-lib/types/league-props";
 
 const ScheduleHeader = () => (
   <div className="mx-auto mb-2 grid grid-cols-10 text-center font-varela text-xs font-semibold">
@@ -32,7 +36,7 @@ const ScheduleHeader = () => (
   </div>
 );
 
-function GoalieMask({ label }: { label: string }) {
+function GoalieMask({ label }: GoalieMaskProps) {
   return (
     <svg
       className="size-4 shrink-0 text-red-600"
@@ -181,15 +185,7 @@ const WeekScheduleItem = ({
   );
 };
 
-function UsageTable({
-  entries,
-  conference,
-  className = "",
-}: {
-  entries: WeeklyTeamUsage[];
-  conference: string;
-  className?: string;
-}) {
+function UsageTable({ entries, conference, className = "" }: UsageTableProps) {
   if (!entries.length) return null;
   return (
     <table

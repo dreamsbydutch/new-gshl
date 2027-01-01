@@ -1,14 +1,14 @@
 import Image from "next/image";
+import Link from "next/link";
+import type { SignInContentProps } from "@gshl-lib/types/auth-props";
 
 export function SignInContent({
+  destinationTitle,
   error,
+  isDisabledUser,
   isOAuthConfigured,
   signInAction,
-}: {
-  error?: string;
-  isOAuthConfigured: boolean;
-  signInAction: () => Promise<void>;
-}) {
+}: SignInContentProps) {
   return (
     <main className="flex min-h-[calc(100vh-5rem)] items-center justify-center px-4">
       <section className="w-full max-w-sm border-y border-slate-200 py-6 text-center">
@@ -21,10 +21,22 @@ export function SignInContent({
         />
         <h1 className="text-2xl font-bold">Sign in to GSHL</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Access My Team, player research, free agency, and draft tools.
+          {destinationTitle
+            ? `${destinationTitle} is for signed-in members. You will go straight there after signing in.`
+            : "Access My Team, free agency, records, and draft tools."}
         </p>
-        {error ? (
-          <p className="mt-4 border-y border-red-200 py-2 text-sm text-red-700">
+        {isDisabledUser ? (
+          <p
+            role="alert"
+            className="mt-4 border-y border-red-200 py-2 text-sm text-red-700"
+          >
+            This account is turned off. Ask a commissioner to turn it back on.
+          </p>
+        ) : error ? (
+          <p
+            role="alert"
+            className="mt-4 border-y border-red-200 py-2 text-sm text-red-700"
+          >
             Sign-in failed. Confirm your account is active or ask a
             commissioner.
           </p>
@@ -43,7 +55,10 @@ export function SignInContent({
             Google sign-in is not configured for this deployment.
           </p>
         )}
-        <p className="mt-5 text-xs text-muted-foreground">
+        <Link href="/" className="gshl-text-action mt-3 justify-center">
+          Keep browsing without signing in
+        </Link>
+        <p className="mt-3 text-xs text-muted-foreground">
           New accounts receive viewer access until a commissioner approves a
           different role.
         </p>

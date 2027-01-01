@@ -10,16 +10,18 @@ import {
   usePowerRankingsPreview,
 } from "@gshl-hooks";
 import { PowerRankingsHomeCardSkeleton } from "@gshl-skeletons";
-import type {
-  PowerRankingPreviewEntry,
-  PowerRankingsHomeCardProps,
-} from "@gshl-types";
+import type { PowerRankingsHomeCardProps } from "@gshl-types";
 import {
   buildStandingsNavigationHref,
   selectHomePowerRankingPreview,
 } from "@gshl-utils";
+import type {
+  MovementProps,
+  ScoreMovementProps,
+  HomeTeamMarkProps,
+} from "@gshl-lib/types/home-props";
 
-function Movement({ entry }: { entry: PowerRankingPreviewEntry }) {
+function Movement({ entry }: MovementProps) {
   if (entry.rankChange === null) {
     return <span className="text-xs text-slate-400">New</span>;
   }
@@ -48,7 +50,7 @@ function Movement({ entry }: { entry: PowerRankingPreviewEntry }) {
   return <Minus className="h-3 w-3 text-slate-300" aria-label="No movement" />;
 }
 
-function ScoreMovement({ entry }: { entry: PowerRankingPreviewEntry }) {
+function ScoreMovement({ entry }: ScoreMovementProps) {
   const change =
     entry.ratingChange == null ? null : Number(entry.ratingChange.toFixed(1));
   return (
@@ -69,7 +71,7 @@ function ScoreMovement({ entry }: { entry: PowerRankingPreviewEntry }) {
   );
 }
 
-function TeamMark({ entry }: { entry: PowerRankingPreviewEntry }) {
+function TeamMark({ entry }: HomeTeamMarkProps) {
   return (
     <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-100 bg-slate-50">
       {entry.team.logoUrl ? (

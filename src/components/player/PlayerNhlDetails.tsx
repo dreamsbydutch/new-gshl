@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
-import type { NhlPlayerProfile } from "@gshl-lib/types/nhl-player-profile";
+
 import { nhlSeasonHistory } from "@gshl-utils/features/nhl-player-profile";
 import { PlayerSeasonHistory } from "./PlayerSeasonHistory";
+import type { PlayerNhlDetailsProps } from "@gshl-lib/types/player-props";
 
 export function PlayerNhlDetails({
   data,
@@ -10,13 +11,7 @@ export function PlayerNhlDetails({
   ratings,
   error,
   inProgressSeasonId,
-}: {
-  data?: NhlPlayerProfile;
-  loading: boolean;
-  ratings: ReadonlyMap<number | undefined, number | null>;
-  error?: string;
-  inProgressSeasonId?: string;
-}) {
+}: PlayerNhlDetailsProps) {
   const [phase, setPhase] = useState("RS");
   if (loading) return <p role="status">Loading NHL information…</p>;
   if (!data)

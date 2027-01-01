@@ -97,3 +97,10 @@ export function resolveSafeCallbackPath(
     return fallback;
   }
 }
+
+/** Links to sign-in and returns the visitor to the page they were reading. */
+export function buildSignInHref(pathname: string, search = ""): string {
+  if (pathname === "/signin") return "/signin";
+  const returnTo = search ? `${pathname}?${search}` : pathname;
+  return `/signin?callbackUrl=${encodeURIComponent(returnTo)}`;
+}
