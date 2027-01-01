@@ -40,7 +40,7 @@ const views = [
   },
   {
     id: "players",
-    label: "Player WAR",
+    label: "Player ratings",
     icon: ChartNoAxesCombined,
   },
 ] as const;

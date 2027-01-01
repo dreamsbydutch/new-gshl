@@ -14,6 +14,7 @@ import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerGshlHistory } from "./PlayerGshlHistory";
 import { PlayerTransactionList } from "./PlayerTransactionList";
 import { PlayerNhlDetails } from "./PlayerNhlDetails";
+import dynamic from "next/dynamic";
 import { PlayerNewsNotes } from "./PlayerNewsNotes";
 import { PlayerRecentNews } from "./PlayerRecentNews";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
@@ -22,6 +23,11 @@ import { RatingLegend } from "../team/roster/RatingLegend";
 import { GameLogBoundary, PlayerGameLog } from "./PlayerGameLog";
 import { PlayerProfileHeader } from "./PlayerProfileHeader";
 import { PlayerInternationalHistory } from "./PlayerInternationalHistory";
+
+const PlayerHockeyRatings = dynamic(
+  () => import("./PlayerHockeyRatings").then((m) => m.PlayerHockeyRatings),
+  { loading: () => <p role="status">Loading hockey ratings&hellip;</p> },
+);
 
 function PlayerMoneyCard({
   title,
@@ -533,6 +539,12 @@ export function PlayerProfileContent({
             {tab === "nhl" && (
               <>
                 {" "}
+                {Number(player.nhlApiId) > 0 && (
+                  <PlayerHockeyRatings
+                    key={"ratings:" + playerId}
+                    nhlPlayerId={Number(player.nhlApiId)}
+                  />
+                )}
                 <PlayerNhlDetails
                   key={playerId}
                   ratings={profile.nhlSeasonRatings}
