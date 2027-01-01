@@ -1,5 +1,15 @@
 export type HockeyPosition = "F" | "D" | "G";
 
+/** Each against regulars at the same position, on the Hockey Talent scale. */
+export interface HockeySides {
+  offense: number | null;
+  defense: number | null;
+  /** Null for anyone under a fifth of the club's power-play time. */
+  powerPlay: number | null;
+  /** Null for anyone under a fifth of the club's penalty-kill time. */
+  penaltyKill: number | null;
+}
+
 export interface HockeyRatingRow {
   nhlPlayerId: number;
   name: string;
@@ -12,6 +22,8 @@ export interface HockeyRatingRow {
     rank: number | null;
     positionRank: number | null;
   };
+  /** Missing for goalies and in files written before the sides existed. */
+  sides: HockeySides | null;
 }
 
 export interface HockeyRatings {

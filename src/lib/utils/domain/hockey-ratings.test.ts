@@ -9,11 +9,11 @@ const feed = {
   through: "2026-12-30",
   games: 641,
   players: [
-    [1, "Ann Able", "F", "TOR", 110, 90, 40, 21.5],
+    [1, "Ann Able", "F", "TOR", 110, 90, 40, 21.5, [90, 40.5, 101, null]],
     [2, "Bo Baker", "D", "", 95, null, 0, null],
     [3, "Cy Cole", "D", "VAN/MIN", 80, 95, 41, 25],
     [4, "Di Dunn", "F", "MIN", 80, 40, 12, 9.1],
-    [5, "Ed Eve", "G", "BOS", -3, 20, 3, 58],
+    [5, "Ed Eve", "G", "BOS", -3, 20, 3, 58, [null, null, null, null]],
   ],
 };
 const data = hockeyRatingsSchema.parse(feed);
@@ -34,12 +34,27 @@ void test("places count only players who have appeared this season", () => {
   assert.deepEqual(row(3).teams, ["VAN", "MIN"]);
 });
 
+void test("sides are read when the file has them", () => {
+  assert.deepEqual(row(1).sides, {
+    offense: 90,
+    defense: 40.5,
+    powerPlay: 101,
+    penaltyKill: null,
+  });
+  assert.equal(row(3).sides, null);
+  assert.equal(row(5).sides, null);
+});
+
 void test("a damaged file is refused", () => {
   const change = (patch: object) =>
     hockeyRatingsSchema.safeParse({ ...feed, ...patch }).success;
   assert.equal(change({}), true);
   assert.equal(change({ version: "hockey-ratings-v2" }), false);
   assert.equal(change({ players: [] }), false);
+  assert.equal(
+    change({ players: [[1, "Ann Able", "F", "TOR", 1, 90, 40, 21.5, [90]]] }),
+    false,
+  );
   assert.equal(change({ through: "soon" }), false);
   assert.equal(
     change({ players: [[1, "Ann Able", "C", "TOR", 110, 90, 40, 21.5]] }),

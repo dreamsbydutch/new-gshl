@@ -15,6 +15,7 @@ void test("talent is listed by NHL player ID", () => {
         position: "F",
         teams: [],
         talent: { rating: 80, rank: null, positionRank: null },
+        sides: null,
       },
     ],
   });

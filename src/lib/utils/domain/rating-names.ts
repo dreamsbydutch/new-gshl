@@ -23,6 +23,24 @@ export const RATING_NAMES = {
     label: "Hockey Talent",
     description: "How good the player is at hockey now. No fantasy scoring.",
   },
+  offense: {
+    label: "Offense",
+    description: "Five-on-five offense, against regulars at the same position.",
+  },
+  defense: {
+    label: "Defense",
+    description: "Five-on-five defense, against regulars at the same position.",
+  },
+  powerPlay: {
+    label: "Power Play",
+    description:
+      "Only for players who get at least a fifth of their team's power-play time.",
+  },
+  penaltyKill: {
+    label: "Penalty Kill",
+    description:
+      "Only for players who get at least a fifth of their team's penalty-kill time.",
+  },
   teamGrade: {
     label: "Team Grade",
     description: "How well a GSHL team performed that day, week or season.",

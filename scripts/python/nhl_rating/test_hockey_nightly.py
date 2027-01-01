@@ -19,7 +19,8 @@ def ratings(shift=0., count=40):
     ids = pd.RangeIndex(1, count+1, name="id")
     x = 100.-np.arange(count)+shift
     rank = pd.Series(x, ids).rank(ascending=False)
-    now = pd.DataFrame(dict(name=[f"Player {i}" for i in ids], pos="F", rating=x, overall_rank=rank, rank=rank, minutes=20., last_day="2026-12-30"), ids)
+    now = pd.DataFrame(dict(name=[f"Player {i}" for i in ids], pos="F", rating=x, offense=60., defense=40., pp=np.nan,
+                            pk=55.5, overall_rank=rank, rank=rank, minutes=20., last_day="2026-12-30"), ids)
     return now, now.assign(games=30)
 
 
@@ -219,9 +220,10 @@ class App(unittest.TestCase):
         club = pd.Series({1: "VAN/MIN", 4: "TOR"})
         data = json.loads(nightly.for_app(now, year.loc[[1, 4]], club, report()))
         self.assertEqual((data["season"], data["through"], data["games"]), (nightly.NOW, "2026-12-30", 100))
-        self.assertEqual(data["players"], [[1, "Player 1", "F", "VAN/MIN", 100, 100, 30, 20],
-                                           [2, "Player 2", "F", "", 99, None, 0, None],        # out all season
-                                           [4, "Player 4", "F", "TOR", 97, 97, 30, 20]])       # 3 has retired
+        sides = [60, 40, None, 55.5]
+        self.assertEqual(data["players"], [[1, "Player 1", "F", "VAN/MIN", 100, 100, 30, 20, sides],
+                                           [2, "Player 2", "F", "", 99, None, 0, None, sides],        # out all season
+                                           [4, "Player 4", "F", "TOR", 97, 97, 30, 20, sides]])       # 3 has retired
         now.loc[1, "rating"] = np.nan
         with self.assertRaises(ValueError):
             nightly.for_app(now, year.loc[[1, 4]], club, report())
@@ -271,7 +273,7 @@ class Install(unittest.TestCase):
 
     def test_every_needed_module_is_copied(self):
         found = nightly.modules(nightly.HERE, "hockey_nightly")
-        for k in ("hockey_v35", "hockey_season", "hockey_state", "war2_events"):
+        for k in ("hockey_v35", "hockey_v36", "hockey_season", "hockey_state", "war2_events"):
             self.assertIn(k, found)
         self.assertNotIn("numpy", found)
 

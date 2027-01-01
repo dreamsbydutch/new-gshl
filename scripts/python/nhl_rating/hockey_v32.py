@@ -96,9 +96,9 @@ def read_blocks(root):
         return {int(m): {k: z[f"{k}-{m}"] for k in ("hours", "gram", "rhs")} for m in z["months"]}
 
 
-def walk(blocks):
+def walk(blocks, defend=DEFEND):
     """Version 3.1's formula with light use, learned at the start of every month from earlier months only."""
-    fields = [("attack", f) for f in ATTACK]+[("defense", f) for f in DEFEND]
+    fields = [("attack", f) for f in ATTACK]+[("defense", f) for f in defend]
     want = [(*f, p) for f in fields for p in "FD"]+LIGHT+SHIFT
     ix = [COLUMNS.index(c) for c in want]
     prior = np.diag([HOLD/10 if c[1] in (*NEW, "light_use") else HOLD/1000 for c in want])
@@ -127,9 +127,9 @@ def rating(e, m, weights, kill_weights, saving):
     return f.assign(light_use=light)
 
 
-def version(e, blocks, special):
+def version(e, blocks, special, defend=DEFEND):
     """Special teams and goalies are version 3.1's, so `special` is its set of blocks."""
-    weights, kills = walk(blocks), v31.walk(special, TIE, MIX, True)
+    weights, kills = walk(blocks, defend), v31.walk(special, TIE, MIX, True)
     saving = goalie_walk(e["goalies"], e["when"], float(HALF), len(e["ids"]))
     return {m: rating(e, m, weights[m], kills[m], saving[m]) for m in weights if m > BEGIN}, weights, kills
 
