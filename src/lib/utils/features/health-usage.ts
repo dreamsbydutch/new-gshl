@@ -62,6 +62,7 @@ export const WATCHED_CRONS = [
     label: "GSHL Weekly editions",
     every: 60,
   },
+  { fn: "liveStatState:tick", label: "Live stat checks", every: 60 },
   { fn: "health:check", label: "Data checks", every: 8 * 60 },
   { fn: "standings:refreshPower", label: "Preseason power", every: 24 * 60 },
   { fn: "matchupPreviews:scan", label: "Matchup previews", every: 24 * 60 },

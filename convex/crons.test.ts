@@ -34,7 +34,7 @@ for (const [enabled, scheduling] of [
       { name: string; schedule: Record<string, number | string> }
     >;
     const shouldRegister = enabled === "true" && scheduling !== "false";
-    assert.equal(Object.keys(jobs).length, shouldRegister ? 11 : 0);
+    assert.equal(Object.keys(jobs).length, shouldRegister ? 12 : 0);
     if (shouldRegister) {
       // The admin health page watches every registered cron at its interval.
       assert.deepEqual(

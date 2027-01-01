@@ -10,7 +10,7 @@ import path from "node:path";
 import { finished } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { createGzip } from "node:zlib";
-import { env } from "@gshl-env";
+import { env } from "../../env";
 
 export type ArchiveRow = {
   sourceId: string;

@@ -1,6 +1,6 @@
-import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import type { DatabaseRecord } from "../../integrations/data/records";
+import { readRuntimeSource } from "./runtime-source";
 
 export type DayImpactPolicy = {
   ratioPrecision: { GAA: number; SVP: number };
@@ -106,13 +106,7 @@ export type DayImpactApi = {
 let apiPromise: Promise<DayImpactApi> | undefined;
 export function loadPlayerDayImpact(): Promise<DayImpactApi> {
   apiPromise ??= (async () => {
-    const source = await readFile(
-      new URL(
-        "../../runtime/RankingEngine/player-day-impact.js",
-        import.meta.url,
-      ),
-      "utf8",
-    );
+    const source = await readRuntimeSource("player-day-impact.js");
     const context = vm.createContext({ RankingEngine: {} });
     vm.runInContext(source, context, {
       filename: "RankingEngine/player-day-impact.js",

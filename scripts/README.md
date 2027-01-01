@@ -534,7 +534,8 @@ Browser-assisted Yahoo commands may also support:
 
 ### Python helper for NHL scripts
 
-The NHL helper scripts use `nhl-api-py`:
+The NHL roster and player directory helpers use `nhl-api-py`. Daily stats do not
+need Python:
 
 ```bash
 python -m pip install -r python/requirements.txt
@@ -1594,10 +1595,8 @@ use `--help` for browser options. HTML and session material are never saved.
 
 `--sync-nhl` runs the existing NHL daily sync for those teams after a successful
 roster apply and metadata verification, preserving existing ratings. In dry-run
-mode it is deferred because new day rows are only planned. This phase requires
-the Python prerequisites above; a failure can
-leave roster metadata applied, and both phases can be rerun. Use `--python-bin`
-if Python is not on PATH. No managed schedule is enabled by this command.
+mode it is deferred because new day rows are only planned. A failure in this
+phase can leave roster metadata applied, and both phases can be rerun. No managed schedule is enabled by this command.
 Capture lineups during the day and rerun for the same date after games finish to
 collect final NHL stats.
 
@@ -1647,8 +1646,8 @@ rerun the dry run and apply; existing buyouts are not charged again.
 #### `stats:yahoo-cycle`
 
 Runs one resumable cycle for a Windows Task Scheduler task or another operator
-scheduler. Consult `--help` for the required deployment, league, season, scoring
-date range and Python executable. Dry runs exercise the child import previews
+scheduler. Consult `--help` for the required deployment, league, season and scoring
+date range. Dry runs exercise the child import previews
 without advancing the checkpoint; `--apply` enables the validated stages.
 
 Trigger the runner every five minutes. In `America/Toronto`, including DST,
@@ -1690,7 +1689,7 @@ Immediately before finalization, the rollover rechecks the entire ended matchup
 once more. Its persisted `weeklyRefreshCompletedAt` marker then freezes player-day
 stats and Yahoo roster imports; subsequent NHL corrections are ignored for that
 week. Merely passing Sunday midnight does not freeze a week before the morning
-handoff succeeds. Standalone rollover accepts `--python-bin` for this final pass.
+handoff succeeds.
 Sunday-ending weeks therefore roll over on the first successful Monday run after
 03:00 Toronto provisionally, with final reconciliation, stat freeze and newsletter release on the first successful cycle at or after 12:00. The operator PC must be available; this is not a hosted calculation job.
 
@@ -1744,7 +1743,7 @@ See [refresh cadence](../docs/operations/stat-refresh-cadence.md).
 
 #### `stats:sync-nhl-daily`
 
-Uses the Python `nhl-api-py` client to fetch real NHL boxscore data for one or
+Reads official NHL box scores and play-by-play for one or
 more dates, matches those rows to existing `PlayerDayStatLine` records, and can
 write refreshed day-level stats back to Convex. Existing Yahoo eligibility and
 daily slots are preserved; NHL position is only a fallback for missing eligibility.
@@ -1758,8 +1757,6 @@ Notable flags:
 - `--date <yyyy-mm-dd>`
 - `--start-date <date>`
 - `--end-date <date>`
-- `--python-bin <path>`
-- `--ssl-verify <bool>`
 - `--aggregate`
 - `--apply`
 

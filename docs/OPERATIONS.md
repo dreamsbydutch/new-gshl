@@ -45,6 +45,29 @@ Verify `gshl_measurement` in PostHog after loading the production site and `$exc
 
 Publish Next.js before retiring the old Convex traffic functions and cron. Removing the schema definition does not purge existing documents. Review legacy data separately before any deletion. Do not deploy a backend that drops the live trade block features missing from main.
 
+## Live stat checks
+
+`convex/liveStats.ts` rehearses the operator PC's live stat refresh inside
+Convex. It runs the same operator code through `scripts/src/hosted/`, but counts
+each write instead of sending it, so it cannot change stats.
+
+It is off until configured with a canonical season ID:
+
+```bash
+npx convex run liveStatState:configure '{"seasonId":"ID","enabled":true}'
+npx convex run liveStatState:report
+```
+
+Checks run about every 15 minutes during games, hourly after a date finishes
+until its stats match, and otherwise wait for the next game. In the report, an
+empty `changes` list for a finished date means both refreshes agree. During games
+some changes are expected, because the two refreshes run at different times.
+Watch `memoryMb`: a Node action has 512 MB by default.
+
+Deploying bundles the operator package, so run `npm ci --prefix scripts` first.
+After changing `player-day-impact.js` or `period-impact.js`, run
+`npm --prefix scripts run hosted:sources`.
+
 ## Admin dashboard
 
 Commissioners open **Admin > Dashboard** to see data problems, stale feeds, cron

@@ -7,9 +7,10 @@ import {
   isMarketImpactVersion,
   requireRatingVersions,
 } from "../../../../src/lib/utils/domain/gshl-performance-rating";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
-import { env } from "@gshl-env";
+import { env } from "../../env";
 import { readHistoricalSeason } from "./historical-season-cache";
 import type { DatabaseRecord } from "./records";
 import { selectSeasonScope } from "../../../../src/lib/utils/domain/season-scope";
@@ -240,7 +241,21 @@ export function configureConvexTarget(target: "development" | "production") {
   configuredTarget = target;
 }
 
-function getClient(): ConvexHttpClient {
+/** The two calls operator code makes; a Convex action can supply its own. */
+export type ConvexCaller = Pick<ConvexHttpClient, "query" | "mutation">;
+const callerScope = new AsyncLocalStorage<ConvexCaller>();
+
+/** Runs operator code against the given caller instead of an HTTP client. */
+export function withConvexCaller<T>(
+  caller: ConvexCaller,
+  run: () => Promise<T>,
+): Promise<T> {
+  return callerScope.run(caller, run);
+}
+
+function getClient(): ConvexCaller {
+  const scoped = callerScope.getStore();
+  if (scoped) return scoped;
   client ??= new ConvexHttpClient(resolveConvexUrl());
   return client;
 }
@@ -878,12 +893,19 @@ export async function fetchCachedCareerRows(
   const table = getConvexTableName(model);
   const rows = await readHistoricalSeason<DatabaseRecord>(
     [resolveConvexUrl(), table, seasonId],
-    (knownDigest) => getClient().query(
-      makeFunctionReference<"query">("maintenanceScope:historicalSeasonRows"),
-      serverArgs({ table, seasonId, ...(knownDigest ? { knownDigest } : {}) }),
-    ),
+    (knownDigest) =>
+      getClient().query(
+        makeFunctionReference<"query">("maintenanceScope:historicalSeasonRows"),
+        serverArgs({
+          table,
+          seasonId,
+          ...(knownDigest ? { knownDigest } : {}),
+        }),
+      ),
   );
-  return rows ? rows.map(hydrateRow<DatabaseRecord>) : fetchAggregateRows<DatabaseRecord>(model, seasonId);
+  return rows
+    ? rows.map(hydrateRow<DatabaseRecord>)
+    : fetchAggregateRows<DatabaseRecord>(model, seasonId);
 }
 
 export async function fetchAggregateRows<T extends AnyRow>(
@@ -907,7 +929,7 @@ export async function fetchAggregateRows<T extends AnyRow>(
       refs.maintenanceAggregatePage,
       serverArgs(args),
     );
-    rows.push(...(raw ? page.items as T[] : page.items.map(hydrateRow<T>)));
+    rows.push(...(raw ? (page.items as T[]) : page.items.map(hydrateRow<T>)));
     cursor = page.hasMore ? page.nextCursor : null;
   } while (cursor);
   return rows;
@@ -1143,16 +1165,19 @@ export async function updatePlayerDays(
 ): Promise<void> {
   const ref = makeFunctionReference<"mutation">("data:updatePlayerDays");
   for (let start = 0; start < rows.length; start += 25) {
-    await getClient().mutation(ref, serverArgs({
-      rows: rows.slice(start, start + 25).map(({ id, expected, data }) => {
-        const { id: _id, ...fields } = expected;
-        return {
-          id,
-          expected: compactRecord(fields),
-          data: compactRatedRecord("PlayerDayStatLine", data),
-        };
+    await getClient().mutation(
+      ref,
+      serverArgs({
+        rows: rows.slice(start, start + 25).map(({ id, expected, data }) => {
+          const { id: _id, ...fields } = expected;
+          return {
+            id,
+            expected: compactRecord(fields),
+            data: compactRatedRecord("PlayerDayStatLine", data),
+          };
+        }),
       }),
-    }));
+    );
   }
 }
 

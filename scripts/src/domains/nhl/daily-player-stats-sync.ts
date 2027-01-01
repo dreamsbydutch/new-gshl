@@ -1,10 +1,16 @@
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
+import {
+  readNhlDailyStats,
+  readNhlSeasonRosters,
+  type NhlDailyPlayerStat,
+  type NhlDailyStats,
+  type NhlGameRosterPlayer,
+  type NhlSeasonRosterPlayer,
+  type NhlTeamGame,
+} from "../../../../src/lib/utils/domain/nhl-daily-stats";
+import { readNhlWebJson } from "../../integrations/nhl/nhl-web-json";
 import { isUniformImpactVersion } from "../ranking/uniform-impact";
 import * as dataStore from "@gshl-lib/data/convex-store";
-import { promisify } from "node:util";
-import { execFile as execFileCallback } from "node:child_process";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
 import { addDays, format, isAfter, parseISO } from "date-fns";
 import type {
   Player,
@@ -43,14 +49,6 @@ import {
 } from "@gshl-lib/ranking/player-rating-support";
 import { runSeasonStatsAggregation } from "@gshl-lib/stats/season-stat-aggregation";
 
-const execFile = promisify(execFileCallback);
-
-const CURRENT_FILE_DIR = path.dirname(fileURLToPath(import.meta.url));
-const PYTHON_FETCHER_PATH = path.resolve(
-  CURRENT_FILE_DIR,
-  "../../../python/fetch_nhl_daily_stats.py",
-);
-
 const HELP_TEXT = `
 Usage:
   npm run stats:sync-nhl-daily -- --season-id 12 --date 2026-06-04
@@ -66,8 +64,6 @@ Options:
   --date <yyyy-mm-dd>     Sync one date. Defaults to today if no date range is provided.
   --start-date <date>     Inclusive lower date bound.
   --end-date <date>       Inclusive upper date bound.
-  --python-bin <path>     Python executable to run. Default: python
-  --ssl-verify <bool>     Use OS-trusted TLS verification. Default: true
   --aggregate             Rebuild season aggregates after applying PlayerDay updates.
   --apply                 Write PlayerDayStatLine changes to Convex.
   --log <true|false>      Enable or disable console logging. Default: true.
@@ -192,90 +188,23 @@ export type DailyNhlPlayerStatSyncOptions = {
   apply: boolean;
   aggregateAfterApply: boolean;
   logToConsole: boolean;
-  pythonBin: string;
-  sslVerify: boolean;
 };
 
-type ExternalPlayerStat = {
-  date: string;
-  gameId: string;
-  season: string;
-  gameType: string;
-  nhlPlayerId: string;
-  fullName: string;
-  nhlTeam: string;
-  nhlTeamId: string;
-  opponentAbbr: string;
-  opp: string;
-  score: string;
-  positionCode: string;
-  posGroup: string;
-  GP: string;
-  G: string;
-  A: string;
-  P: string;
-  PM: string;
-  PIM: string;
-  PPP: string;
-  SOG: string;
-  HIT: string;
-  BLK: string;
-  W: string;
-  GA: string;
-  GAA: string;
-  SV: string;
-  SA: string;
-  SVP: string;
-  SO: string;
-  TOI: string;
-};
-
-type PythonFetcherPayload = {
-  dates: string[];
-  gamesByDate: Record<string, number>;
-  players: ExternalPlayerStat[];
-  teamGames?: ExternalTeamGame[];
-  rosterPlayers?: ExternalRosterPlayer[];
-  seasonRosterPlayers?: ExternalSeasonRosterPlayer[];
-};
+type ExternalPlayerStat = NhlDailyPlayerStat;
 
 type MatchedExternalStat = ExternalPlayerStat & {
   playerId: string;
 };
 
-type ExternalTeamGame = {
-  date: string;
-  gameId: string;
-  teamAbbr: string;
-  opponentAbbr: string;
-  opp: string;
-  score: string;
-  gameState?: string;
-  gameScheduleState?: string;
-};
-
-type ExternalRosterPlayer = {
-  date: string;
-  gameId: string;
-  nhlPlayerId: string;
-  nhlTeam: string;
-  positionCode: string;
-  posGroup: string;
-};
-
-type ExternalSeasonRosterPlayer = {
-  nhlPlayerId: string;
-  nhlTeam: string;
-  positionCode: string;
-  posGroup: string;
-};
+type ExternalTeamGame = NhlTeamGame;
+type ExternalRosterPlayer = NhlGameRosterPlayer;
+type ExternalSeasonRosterPlayer = NhlSeasonRosterPlayer;
 
 type KnownPlayerDayTeam = {
   date: string;
   nhlTeam: string;
 };
 
-const EXTERNAL_FETCH_DATE_BATCH_SIZE = 7;
 const NHL_SEASON_TOKEN_OVERRIDES_BY_GSHL_SEASON_ID: Record<string, string> = {
   // Season 7 was the pandemic-shortened 2020-21 NHL season even though both
   // GSHL boundary dates fall inside calendar year 2021.
@@ -958,24 +887,15 @@ function findKnownPlayerDayTeamForDate(
   return latestBefore || earliestAfter;
 }
 
+/** The team from the day's own evidence; empty when none identifies it. */
 function resolveTargetRowNhlTeam(params: {
   existing: PlayerDayStatLine;
-  player?: Player;
   stat: MatchedExternalStat;
   rosterPlayer?: ExternalRosterPlayer;
   historyByPlayerId: ReadonlyMap<string, KnownPlayerDayTeam[]>;
-  uniqueSeasonRosterTeamByNhlPlayerId: ReadonlyMap<string, string>;
 }): string {
-  const {
-    existing,
-    player,
-    stat,
-    rosterPlayer,
-    historyByPlayerId,
-    uniqueSeasonRosterTeamByNhlPlayerId,
-  } = params;
+  const { existing, stat, rosterPlayer, historyByPlayerId } = params;
   const existingPlayerId = toTrimmedString(existing.playerId);
-  const playerNhlApiId = toTrimmedString(player?.nhlApiId);
 
   const directStatTeam = normalizeTeamAbbr(stat.nhlTeam);
   if (directStatTeam) return directStatTeam;
@@ -986,19 +906,11 @@ function resolveTargetRowNhlTeam(params: {
   const existingTeam = getPrimaryTeamAbbr(existing.nhlTeam);
   if (existingTeam) return existingTeam;
 
-  const historyTeam = findKnownPlayerDayTeamForDate(
+  return findKnownPlayerDayTeamForDate(
     existingPlayerId,
     normalizeDateKey(existing.date),
     historyByPlayerId,
   );
-  if (historyTeam) return historyTeam;
-
-  const uniqueSeasonRosterTeam = playerNhlApiId
-    ? (uniqueSeasonRosterTeamByNhlPlayerId.get(playerNhlApiId) ?? "")
-    : "";
-  if (uniqueSeasonRosterTeam) return uniqueSeasonRosterTeam;
-
-  return getPrimaryTeamAbbr(player?.nhlTeam);
 }
 
 function sumIntegerStrings(left: unknown, right: unknown): string {
@@ -1397,73 +1309,8 @@ function buildTargetDatesFromWeeks(weeks: Week[]): string[] {
   return Array.from(dates).sort((left, right) => left.localeCompare(right));
 }
 
-async function fetchExternalPlayerStats(
-  dates: string[],
-  nhlSeasonToken: string,
-  options: Pick<DailyNhlPlayerStatSyncOptions, "pythonBin" | "sslVerify">,
-): Promise<PythonFetcherPayload> {
-  const payloads: PythonFetcherPayload[] = [];
-  for (
-    let index = 0;
-    index < dates.length;
-    index += EXTERNAL_FETCH_DATE_BATCH_SIZE
-  ) {
-    const batchDates = dates.slice(
-      index,
-      index + EXTERNAL_FETCH_DATE_BATCH_SIZE,
-    );
-    const args = [
-      PYTHON_FETCHER_PATH,
-      "--dates",
-      batchDates.join(","),
-      "--season",
-      nhlSeasonToken,
-      "--ssl-verify",
-      String(options.sslVerify),
-    ];
-    const { stdout, stderr } = await execFile(options.pythonBin, args, {
-      cwd: path.resolve(CURRENT_FILE_DIR, "../../.."),
-      maxBuffer: 16 * 1024 * 1024,
-    });
-    if (stderr?.trim()) {
-      console.error(stderr.trim());
-    }
-    payloads.push(JSON.parse(stdout) as PythonFetcherPayload);
-  }
-
-  const mergedGamesByDate: Record<string, number> = {};
-  const mergedPlayers: ExternalPlayerStat[] = [];
-  const mergedTeamGames: ExternalTeamGame[] = [];
-  const mergedRosterPlayers: ExternalRosterPlayer[] = [];
-  const mergedSeasonRosterPlayers = new Map<
-    string,
-    ExternalSeasonRosterPlayer
-  >();
-
-  for (const payload of payloads) {
-    Object.assign(mergedGamesByDate, payload.gamesByDate ?? {});
-    mergedPlayers.push(...(payload.players ?? []));
-    mergedTeamGames.push(...(payload.teamGames ?? []));
-    mergedRosterPlayers.push(...(payload.rosterPlayers ?? []));
-    for (const row of payload.seasonRosterPlayers ?? []) {
-      const key = `${toTrimmedString(row.nhlPlayerId)}|${normalizeTeamAbbr(row.nhlTeam)}|${normalizePosToken(row.positionCode)}`;
-      if (!key.replace(/\|/g, "")) continue;
-      mergedSeasonRosterPlayers.set(key, row);
-    }
-  }
-
-  return {
-    dates,
-    gamesByDate: mergedGamesByDate,
-    players: mergedPlayers,
-    teamGames: mergedTeamGames,
-    rosterPlayers: mergedRosterPlayers,
-    seasonRosterPlayers: Array.from(mergedSeasonRosterPlayers.values()),
-  };
-}
-
 function parseExternalPlayerStatRows(
-  payload: PythonFetcherPayload,
+  payload: NhlDailyStats,
 ): ExternalPlayerStat[] {
   return (payload.players ?? []).map((row) => ({
     ...row,
@@ -1478,9 +1325,7 @@ function parseExternalPlayerStatRows(
   }));
 }
 
-function parseExternalTeamGameRows(
-  payload: PythonFetcherPayload,
-): ExternalTeamGame[] {
+function parseExternalTeamGameRows(payload: NhlDailyStats): ExternalTeamGame[] {
   return (payload.teamGames ?? []).map((row) => ({
     ...row,
     date: normalizeDateKey(row.date),
@@ -1492,7 +1337,7 @@ function parseExternalTeamGameRows(
 }
 
 function parseExternalRosterPlayers(
-  payload: PythonFetcherPayload,
+  payload: NhlDailyStats,
 ): ExternalRosterPlayer[] {
   return (payload.rosterPlayers ?? []).map((row) => ({
     ...row,
@@ -1504,9 +1349,9 @@ function parseExternalRosterPlayers(
 }
 
 function parseExternalSeasonRosterPlayers(
-  payload: PythonFetcherPayload,
+  rows: readonly NhlSeasonRosterPlayer[],
 ): ExternalSeasonRosterPlayer[] {
-  return (payload.seasonRosterPlayers ?? []).map((row) => ({
+  return rows.map((row) => ({
     ...row,
     nhlTeam: normalizeTeamAbbr(row.nhlTeam),
     positionCode: normalizePosToken(row.positionCode),
@@ -1642,8 +1487,6 @@ export function parseDailyNhlPlayerStatSyncOptions(
     apply: hasFlag(args, "--apply"),
     aggregateAfterApply: hasFlag(args, "--aggregate"),
     logToConsole: toBoolean(getArgValue(args, "--log"), true),
-    pythonBin: toTrimmedString(getArgValue(args, "--python-bin")) || "python",
-    sslVerify: toBoolean(getArgValue(args, "--ssl-verify"), true),
   };
 }
 
@@ -1831,15 +1674,8 @@ export async function runDailyNhlPlayerStatSync(
         resolvedTeamIdSet.has(toTrimmedString(row.gshlTeamId))),
   );
 
-  log(
-    options,
-    `Fetching NHL boxscore stats via ${path.basename(PYTHON_FETCHER_PATH)} for ${datesSynced.join(", ")}.`,
-  );
-  const externalPayload = await fetchExternalPlayerStats(
-    datesSynced,
-    nhlSeasonToken,
-    options,
-  );
+  log(options, `Fetching NHL boxscore stats for ${datesSynced.join(", ")}.`);
+  const externalPayload = await readNhlDailyStats(readNhlWebJson, datesSynced);
   const externalRows = parseExternalPlayerStatRows(externalPayload);
   const externalTeamGames = parseExternalTeamGameRows(externalPayload);
   const accountingFinalizedDates = new Set(
@@ -1851,14 +1687,10 @@ export async function runDailyNhlPlayerStatSync(
     ),
   );
   const externalRosterPlayers = parseExternalRosterPlayers(externalPayload);
-  const externalSeasonRosterPlayers =
-    parseExternalSeasonRosterPlayers(externalPayload);
   const teamGameByTeamDate = buildTeamGameMapByTeamDate(externalTeamGames);
   const gameRosterByPlayerDate = buildGameRosterMapByPlayerDate(
     externalRosterPlayers,
   );
-  const uniqueSeasonRosterTeamByNhlPlayerId =
-    buildUniqueSeasonRosterTeamMapByNhlPlayerId(externalSeasonRosterPlayers);
   const playerRows = (await dataStore.fetchDailyPlayers(
     seasonPlayerDayRows.map((row) => toTrimmedString(row.playerId)),
     externalRows.map((row) => toTrimmedString(row.nhlPlayerId)),
@@ -1947,7 +1779,7 @@ export async function runDailyNhlPlayerStatSync(
 
   const matchedStatByPlayerDate = buildStatMapByPlayerDate(matchedExternalRows);
 
-  const preparedRows = targetPlayerDayRows.map((existing) => {
+  const targets = targetPlayerDayRows.map((existing) => {
     const key = `${toTrimmedString(existing.playerId)}|${normalizeDateKey(existing.date)}`;
     const stat =
       matchedStatByPlayerDate.get(key) ?? createEmptyDailyStatRow(existing);
@@ -1957,41 +1789,66 @@ export async function runDailyNhlPlayerStatSync(
           `${toTrimmedString(player.nhlApiId)}|${normalizeDateKey(existing.date)}`,
         )
       : undefined;
-    const rowTeamAbbr = resolveTargetRowNhlTeam({
+    return {
       existing,
-      player,
+      key,
       stat,
-      rosterPlayer,
-      historyByPlayerId: knownPlayerDayTeamHistory,
-      uniqueSeasonRosterTeamByNhlPlayerId,
-    });
-    const teamGame =
-      teamGameByTeamDate.get(
-        `${rowTeamAbbr}|${normalizeDateKey(existing.date)}`,
-      ) ?? undefined;
-    if (!matchedStatByPlayerDate.has(key) && !teamGame) {
-      if (hasGameplayData(existing)) {
-        flags.push({
-          kind: "player-day-without-nhl-stat",
-          date: normalizeDateKey(existing.date),
-          playerId: toTrimmedString(existing.playerId),
-          nhlTeam: rowTeamAbbr,
-          details: `No NHL game context was found for playerId=${existing.playerId} on ${normalizeDateKey(existing.date)}; existing gameplay stats were cleared from that PlayerDay row.`,
-        });
-      }
-    }
-    return applySeasonCategoryVisibility(
-      buildUpdatedPlayerDayRow(
+      player,
+      nhlTeam: resolveTargetRowNhlTeam({
         existing,
         stat,
-        activeSeasonCategories,
-        rowTeamAbbr,
-        teamGame,
-        accountingFinalizedDates.has(normalizeDateKey(existing.date)),
-      ),
-      activeSeasonCategories,
-    );
+        rosterPlayer,
+        historyByPlayerId: knownPlayerDayTeamHistory,
+      }),
+    };
   });
+  // Every NHL roster costs a request, so read them only for an unknown team.
+  const seasonRosterTeams = buildUniqueSeasonRosterTeamMapByNhlPlayerId(
+    targets.some(({ nhlTeam, player }) => !nhlTeam && player?.nhlApiId)
+      ? parseExternalSeasonRosterPlayers(
+          await readNhlSeasonRosters(
+            readNhlWebJson,
+            nhlSeasonToken,
+            datesSynced.at(-1)!,
+          ),
+        )
+      : [],
+  );
+
+  const preparedRows = targets.map(
+    ({ existing, key, stat, player, nhlTeam }) => {
+      const rowTeamAbbr =
+        nhlTeam ||
+        seasonRosterTeams.get(toTrimmedString(player?.nhlApiId)) ||
+        getPrimaryTeamAbbr(player?.nhlTeam);
+      const teamGame =
+        teamGameByTeamDate.get(
+          `${rowTeamAbbr}|${normalizeDateKey(existing.date)}`,
+        ) ?? undefined;
+      if (!matchedStatByPlayerDate.has(key) && !teamGame) {
+        if (hasGameplayData(existing)) {
+          flags.push({
+            kind: "player-day-without-nhl-stat",
+            date: normalizeDateKey(existing.date),
+            playerId: toTrimmedString(existing.playerId),
+            nhlTeam: rowTeamAbbr,
+            details: `No NHL game context was found for playerId=${existing.playerId} on ${normalizeDateKey(existing.date)}; existing gameplay stats were cleared from that PlayerDay row.`,
+          });
+        }
+      }
+      return applySeasonCategoryVisibility(
+        buildUpdatedPlayerDayRow(
+          existing,
+          stat,
+          activeSeasonCategories,
+          rowTeamAbbr,
+          teamGame,
+          accountingFinalizedDates.has(normalizeDateKey(existing.date)),
+        ),
+        activeSeasonCategories,
+      );
+    },
+  );
 
   // Reject invalid source tuples before persisting days that would block rollups.
   assertLeagueGameSourceDays(preparedRows as unknown as DatabaseRecord[]);

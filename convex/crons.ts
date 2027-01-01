@@ -133,4 +133,16 @@ if (
   );
 }
 
+// Live checks schedule each other. This only restarts a broken chain.
+if (
+  process.env.GSHL_AUTOMATION_ENABLED === "true" &&
+  scheduledFunctionsEnabled()
+)
+  crons.interval(
+    "recover live stat checks",
+    { hours: 1 },
+    internal.liveStatState.tick,
+    {},
+  );
+
 export default crons;

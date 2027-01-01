@@ -30,12 +30,14 @@ import type { DatabaseRecord } from "../../integrations/data/records";
 import { refreshDailySeasonAggregates } from "../../domains/aggregation/daily-season-aggregation";
 import { shiftYahooDate } from "../../domains/yahoo/sync-cycle";
 import { refreshOpenWeekStats } from "../../domains/nhl/refresh-open-week-stats";
+import {
+  expectedScoringTeamIds,
+  refreshStoredNhlDay,
+  syncNhlDay,
+} from "../../domains/nhl/refresh-nhl-day";
 import { backupSupersededYahooDays } from "../../integrations/yahoo/superseded-roster-backup";
 import { supersededPlayerWeeks } from "../../domains/yahoo/superseded-player-weeks";
-import {
-  expectedRosterTeamIds,
-  selectRosterScoringCohort,
-} from "../../domains/yahoo/active-roster-teams";
+import { selectRosterScoringCohort } from "../../domains/yahoo/active-roster-teams";
 
 const HELP = `Usage: npm.cmd run stats:sync-yahoo-daily-rosters -- --target production --league-id 44541
 
@@ -60,7 +62,6 @@ Yahoo supplies team membership, eligibility and daily slot; NHL supplies stats.
   --summary                       Print counts and conflicts instead of all roster-day payloads.
   --daily-pipeline                Run NHL sync, current rosters, optimizer, buyouts and six season rollups.
                                   Current Toronto date only; includes --sync-nhl.
-  --python-bin PATH               Python executable for --sync-nhl (default python).
   --browser-fallback true|false    Use the existing Yahoo browser transport.
   --browser-headless true|false    Browser mode (default true for this command).
   --browser-path PATH             Browser executable.
@@ -95,7 +96,6 @@ async function main() {
       target: { type: "string" },
       "league-id": { type: "string" },
       "season-id": { type: "string" },
-      "python-bin": { type: "string" },
       date: { type: "string" },
       "browser-fallback": { type: "string" },
       "browser-headless": { type: "string" },
@@ -231,7 +231,6 @@ async function main() {
           season: season as DatabaseRecord & { id: string },
           today,
           apply: !!values.apply,
-          pythonBin: values["python-bin"] ?? "python",
           aggregateMode,
           maxWeeks: correctionWeekLimit,
         }),
@@ -267,45 +266,21 @@ async function main() {
     Record<string, unknown> & RosterDay
   >(season.id, date);
   const syncNhl = async () => {
-    const { parseDailyNhlPlayerStatSyncOptions, runDailyNhlPlayerStatSync } =
-      await import("../../domains/nhl/daily-player-stats-sync");
-    const result = await runDailyNhlPlayerStatSync(
-      parseDailyNhlPlayerStatSyncOptions([
-        "--season-id",
-        season.id,
-        "--date",
-        date,
-        "--team-ids",
-        teams.map((team) => team.id).join(","),
-        ...(values.apply ? ["--apply"] : []),
-        "--ssl-verify",
-        "true",
-        "--python-bin",
-        values["python-bin"] ?? "python",
-      ]),
-    );
+    const result = await syncNhlDay({
+      seasonId: season.id,
+      teamIds: teams.map((team) => team.id),
+      date,
+      apply: !!values.apply,
+    });
     console.log(JSON.stringify(result, null, 2));
-    if (result.skippedDates.length || !result.datesSynced.includes(date))
-      throw new Error(
-        "NHL sync did not complete the requested date; later stages were not run.",
-      );
   };
-  const expectedTeams = expectedRosterTeamIds(
-    week,
-    teams,
-    await fetchSeasonModel<DatabaseRecord>("Matchup", season.id),
+  const expectedTeams = await expectedScoringTeamIds(
+    week as DatabaseRecord & { id: string },
+    teams as (DatabaseRecord & { id: string })[],
+    season.id,
   );
   const scoringTeams = teams.filter((team) => expectedTeams.includes(team.id));
   if (values["nhl-only"]) {
-    if (
-      !teams.length ||
-      expectedTeams.some(
-        (teamId) => !existing.some((row) => row.gshlTeamId === teamId),
-      )
-    )
-      throw new Error(
-        "NHL-only sync requires stored player days for every season team.",
-      );
     console.log(
       JSON.stringify({
         stage: "nhl-only",
@@ -314,18 +289,17 @@ async function main() {
         apply: !!values.apply,
       }),
     );
-    await syncNhl();
     console.log(
       JSON.stringify(
-        await refreshDailySeasonAggregates(
-          season as DatabaseRecord & { id: string },
-          !!values.apply,
-          undefined,
-          {
-            mode: aggregateMode,
-            ...(aggregateMode === "frequent" ? { weekIds: [week.id] } : {}),
-          },
-        ),
+        await refreshStoredNhlDay({
+          season: season as DatabaseRecord & { id: string },
+          week: week as DatabaseRecord & { id: string },
+          teams: teams as (DatabaseRecord & { id: string })[],
+          existing: existing as unknown as DatabaseRecord[],
+          date,
+          apply: !!values.apply,
+          aggregateMode,
+        }),
         null,
         2,
       ),

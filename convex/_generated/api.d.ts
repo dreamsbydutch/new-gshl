@@ -41,6 +41,7 @@ import type * as lib_draftRatings from "../lib/draftRatings.js";
 import type * as lib_frontendQuery from "../lib/frontendQuery.js";
 import type * as lib_jobLifecycle from "../lib/jobLifecycle.js";
 import type * as lib_lineupShame from "../lib/lineupShame.js";
+import type * as lib_liveStats from "../lib/liveStats.js";
 import type * as lib_marketPlayer from "../lib/marketPlayer.js";
 import type * as lib_matchupPreviewEvidence from "../lib/matchupPreviewEvidence.js";
 import type * as lib_matchupProjection from "../lib/matchupProjection.js";
@@ -87,6 +88,8 @@ import type * as lib_weeklyEditionPublication from "../lib/weeklyEditionPublicat
 import type * as lib_worldJuniors from "../lib/worldJuniors.js";
 import type * as lib_yahooOAuth from "../lib/yahooOAuth.js";
 import type * as lineupAccounting from "../lineupAccounting.js";
+import type * as liveStatState from "../liveStatState.js";
+import type * as liveStats from "../liveStats.js";
 import type * as maintenanceScope from "../maintenanceScope.js";
 import type * as matchup from "../matchup.js";
 import type * as matchupPreviews from "../matchupPreviews.js";
@@ -165,6 +168,7 @@ declare const fullApi: ApiFromModules<{
   "lib/frontendQuery": typeof lib_frontendQuery;
   "lib/jobLifecycle": typeof lib_jobLifecycle;
   "lib/lineupShame": typeof lib_lineupShame;
+  "lib/liveStats": typeof lib_liveStats;
   "lib/marketPlayer": typeof lib_marketPlayer;
   "lib/matchupPreviewEvidence": typeof lib_matchupPreviewEvidence;
   "lib/matchupProjection": typeof lib_matchupProjection;
@@ -211,6 +215,8 @@ declare const fullApi: ApiFromModules<{
   "lib/worldJuniors": typeof lib_worldJuniors;
   "lib/yahooOAuth": typeof lib_yahooOAuth;
   lineupAccounting: typeof lineupAccounting;
+  liveStatState: typeof liveStatState;
+  liveStats: typeof liveStats;
   maintenanceScope: typeof maintenanceScope;
   matchup: typeof matchup;
   matchupPreviews: typeof matchupPreviews;
