@@ -15,6 +15,15 @@ const schema = z.object({
       provisional: z.boolean(),
       hand: z.string().nullish(),
       rating: z.number(),
+      sides: z
+        .object({
+          offense: z.number().nullable(),
+          defense: z.number().nullable(),
+          powerPlay: z.number().nullable(),
+          penaltyKill: z.number().nullable(),
+        })
+        .nullable()
+        .optional(),
     }),
   ),
 });

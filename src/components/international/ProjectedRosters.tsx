@@ -9,6 +9,13 @@ import {
 } from "@gshl-utils/domain/hockey-ratings";
 import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 
+const cardSides = [
+  ["offense", "OFF"],
+  ["defense", "DEF"],
+  ["powerPlay", "PP"],
+  ["penaltyKill", "PK"],
+] as const;
+
 function Player({
   player: p,
 }: {
@@ -20,50 +27,72 @@ function Player({
         Open
       </div>
     );
+  const breakdowns = p.sides
+    ? cardSides.flatMap(([key, short]) => {
+        const value = p.sides?.[key];
+        return value == null ? [] : [{ key, short, value }];
+      })
+    : [];
   return (
     <PlayerProfileTrigger
       playerId={p.id}
       name={p.playerName}
       className="flex h-full min-h-16 w-full flex-col justify-between gap-1 rounded-lg border border-slate-200 bg-white p-1.5 text-left hover:border-sky-500 hover:bg-sky-50 sm:p-2"
     >
-      <span className="text-xs font-semibold text-slate-950 [overflow-wrap:anywhere] sm:text-sm">
-        {p.playerName}
-        {p.country && (
-          <span className="ml-1 text-[10px] font-normal text-slate-500">
-            <TeamFlag team={p.country} compact />
-          </span>
-        )}
-        {p.estimatedCountry && (
-          <sup
-            className="ml-0.5 text-slate-600"
-            title="Provisional team for a dual national"
-            aria-label="Provisional team for a dual national"
-          >
-            †
-          </sup>
-        )}
-        {p.adjusted && (
-          <span className="text-amber-700" aria-label="Adjusted position">
-            {" "}
-            *
-          </span>
-        )}
-      </span>
-      <span className="flex w-full flex-wrap items-center justify-between gap-1 text-[11px] text-slate-500">
-        <span>
-          {p.nhlTeam.join("/")} ·{" "}
-          {p.position === "D"
-            ? (p.hand ?? "D")
-            : p.positions.join("/") || p.position}
+      <span className="flex w-full items-start justify-between gap-1.5">
+        <span className="text-xs font-semibold text-slate-950 [overflow-wrap:anywhere] sm:text-sm">
+          {p.playerName}
+          {p.country && (
+            <span className="ml-1 text-[10px] font-normal text-slate-500">
+              <TeamFlag team={p.country} compact />
+            </span>
+          )}
+          {p.estimatedCountry && (
+            <sup
+              className="ml-0.5 text-slate-600"
+              title="Provisional team for a dual national"
+              aria-label="Provisional team for a dual national"
+            >
+              †
+            </sup>
+          )}
+          {p.adjusted && (
+            <span className="text-amber-700" aria-label="Adjusted position">
+              {" "}
+              *
+            </span>
+          )}
         </span>
         <span
-          className="font-bold tabular-nums text-sky-800"
+          className="shrink-0 rounded bg-sky-50 px-1.5 py-0.5 text-xs font-bold tabular-nums text-sky-900"
           title={RATING_NAMES.hockeyTalent.description}
         >
           <span className="sr-only">{RATING_NAMES.hockeyTalent.label} </span>
           {formatHockeyRating(p.rating)}
         </span>
       </span>
+      <span className="text-[11px] text-slate-500">
+        {p.nhlTeam.join("/")} ·{" "}
+        {p.position === "D"
+          ? (p.hand ?? "D")
+          : p.positions.join("/") || p.position}
+      </span>
+      {breakdowns.length > 0 && (
+        <span className="flex flex-wrap gap-1 pt-0.5">
+          {breakdowns.map(({ key, short, value }) => (
+            <span
+              key={key}
+              title={RATING_NAMES[key].description}
+              className="inline-flex items-baseline gap-0.5 rounded bg-slate-100 px-1 py-0.5 text-[10px] tabular-nums text-slate-700"
+            >
+              <span className="font-medium text-slate-500">{short}</span>
+              <span className="font-semibold text-slate-900">
+                {formatHockeyRating(value)}
+              </span>
+            </span>
+          ))}
+        </span>
+      )}
     </PlayerProfileTrigger>
   );
 }

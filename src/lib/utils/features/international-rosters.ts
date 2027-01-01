@@ -1,5 +1,6 @@
 import nationalTeams from "../../data/international-national-teams.json";
 import experience from "../../data/international-experience.json";
+import type { HockeySides } from "../../types/hockey-ratings";
 
 // 2026 archive snapshot keyed by NHL ID via linked intlPlayers. Use the
 // latest national roster, preferring senior teams within a year and ignoring
@@ -44,6 +45,7 @@ export interface Candidate {
   hand?: string | null;
   /** Hockey Talent. Picks the rosters, sets the lines and rates the teams. */
   rating: number;
+  sides?: HockeySides | null;
 }
 
 const countries: Record<string, string> = {
