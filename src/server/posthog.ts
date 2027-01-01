@@ -4,7 +4,17 @@ import {
   browserEvent,
   summarizeDiagnostics,
 } from "@gshl-utils/features/traffic-diagnostics";
-import type { Diagnostics, TrafficIssue, TrafficSample } from "@gshl-types";
+import {
+  mergeRequests,
+  requestEvent,
+} from "@gshl-utils/features/request-timings";
+import type {
+  Diagnostics,
+  RequestReport,
+  RequestSample,
+  TrafficIssue,
+  TrafficSample,
+} from "@gshl-types";
 
 function settings() {
   const region = env.GSHL_POSTHOG_REGION;
@@ -25,7 +35,9 @@ function settings() {
 // Best-effort per-instance ceiling. PostHog billing limits apply across instances.
 let since = 0;
 let sent = 0;
-export async function captureDiagnostic(data: z.infer<typeof browserEvent>) {
+export async function captureDiagnostic(
+  data: z.infer<typeof browserEvent> | z.infer<typeof requestEvent>,
+) {
   const config = settings();
   if (!config) return 204;
   const now = Date.now();
@@ -59,7 +71,12 @@ export async function captureDiagnostic(data: z.infer<typeof browserEvent>) {
         body: JSON.stringify({
           api_key: config.token,
           distinct_id: crypto.randomUUID(),
-          event: issue ? "$exception" : "gshl_measurement",
+          // Requests have their own event so traffic reports never read them.
+          event: issue
+            ? "$exception"
+            : "requests" in data
+              ? "gshl_requests"
+              : "gshl_measurement",
           properties: {
             $process_person_profile: false,
             $geoip_disable: true,
@@ -91,16 +108,16 @@ export async function captureDiagnostic(data: z.infer<typeof browserEvent>) {
 const reply = z.object({
   results: z.array(z.tuple([z.number().int(), z.string()])),
 });
-export async function diagnostics(
+function reader(
+  config: NonNullable<ReturnType<typeof settings>>,
   start: number,
   end: number,
-  dates?: string[],
-): Promise<Diagnostics> {
-  const config = settings();
-  if (!config) return { status: "unconfigured" };
+) {
   const signal = AbortSignal.timeout(10000);
-  async function rows(event: "$exception" | "gshl_measurement", limit: number) {
-    if (!config) throw new Error("Missing configuration");
+  return async function rows(
+    event: "$exception" | "gshl_measurement" | "gshl_requests",
+    limit: number,
+  ) {
     // All inputs are server-selected constants or UTC epoch seconds.
     const query = `SELECT toUnixTimestamp(timestamp), properties.gshl_payload
    FROM events WHERE event = '${event}' AND properties.gshl_source = 'gshlapp.vercel.app'
@@ -127,7 +144,40 @@ export async function diagnostics(
     );
     if (!response.ok) throw new Error("Query unavailable");
     return reply.parse(await response.json()).results;
+  };
+}
+
+/** Same-origin transfers measured by visitors' browsers, grouped by route. */
+export async function requestReport(
+  start: number,
+  end: number,
+): Promise<RequestReport> {
+  const config = settings();
+  if (!config) return { status: "unconfigured" };
+  try {
+    const limit = 5000;
+    const events = await reader(config, start, end)("gshl_requests", limit);
+    const samples: RequestSample[] = events
+      .slice(0, limit)
+      .flatMap(([, value]) => requestEvent.parse(JSON.parse(value)).requests);
+    return {
+      status: "ready",
+      rows: mergeRequests(samples),
+      limited: events.length > limit,
+    };
+  } catch {
+    return { status: "error" };
   }
+}
+
+export async function diagnostics(
+  start: number,
+  end: number,
+  dates?: string[],
+): Promise<Diagnostics> {
+  const config = settings();
+  if (!config) return { status: "unconfigured" };
+  const rows = reader(config, start, end);
   try {
     const [measurements, exceptions] = await Promise.all([
       rows("gshl_measurement", 2000),

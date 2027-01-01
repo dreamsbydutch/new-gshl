@@ -17,6 +17,14 @@ import {
   type PlayerDayScore,
 } from "./lib/playerDayPerformanceIndex";
 import {
+  checkFields,
+  collectorFields,
+  healthDay,
+  healthIssue,
+  usageWindow,
+  workerFields,
+} from "./lib/appHealth";
+import {
   notificationCategory,
   notificationSubject,
 } from "./lib/notificationValidators";
@@ -548,6 +556,27 @@ export default defineSchema({
       ),
     ],
   ),
+  // App health. Each of the first three tables holds a single row.
+  healthCollector: defineTable(collectorFields),
+  healthWorker: defineTable(workerFields),
+  healthChecks: defineTable(checkFields),
+  healthDays: defineTable({
+    seasonId: v.id("seasons"),
+    date: v.string(),
+    day: healthDay,
+  }).index("by_date", ["date"]),
+  healthIncidents: defineTable({
+    ...healthIssue.fields,
+    firstSeenAt: v.number(),
+    lastSeenAt: v.number(),
+    resolvedAt: v.optional(v.number()),
+  }).index("by_resolvedAt", ["resolvedAt"]),
+  // Hour rows are kept for three days and UTC day rows for forty.
+  healthUsage: defineTable({
+    period: v.union(v.literal("hour"), v.literal("day")),
+    ...usageWindow.fields,
+  }).index("by_period_start", ["period", "start"]),
+
   playerDayPerformanceCoverage: defineTable({
     source: v.union(
       v.literal("playerDayStatLines"),

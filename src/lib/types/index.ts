@@ -94,6 +94,7 @@ export * from "./team-schedule";
 export * from "./trades";
 export * from "./waivers";
 export * from "./web-traffic";
+export * from "./app-health";
 export * from "./weekly-edition";
 export * from "./weekly-schedule";
 

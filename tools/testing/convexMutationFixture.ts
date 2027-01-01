@@ -68,7 +68,7 @@ export function mutationFixture() {
         const query = {
           withIndex: (
             _name: string,
-            selectRange: (range: Range) => unknown,
+            selectRange?: (range: Range) => unknown,
           ) => {
             indexFields = _name.replace(/^by_/, "").split("_");
             const range: Range = {
@@ -93,7 +93,7 @@ export function mutationFixture() {
                 return range;
               },
             };
-            selectRange(range);
+            selectRange?.(range);
             return query;
           },
           order: (value: "asc" | "desc") => {

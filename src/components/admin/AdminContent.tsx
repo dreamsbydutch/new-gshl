@@ -6,6 +6,10 @@ import { AdminPanelSkeleton, UserManagementSkeleton } from "@gshl-skeletons";
 import { TvDisplays } from "./TvDisplays";
 import { readContextualNavigationQuery, resolveAdminView } from "@gshl-utils";
 
+const AppHealth = dynamic(
+  () => import("./AppHealth").then((module) => module.AppHealth),
+  { loading: () => <AdminPanelSkeleton /> },
+);
 const AccountsManagement = dynamic(
   () =>
     import("./AccountsManagement").then((module) => module.AccountsManagement),
@@ -77,6 +81,7 @@ export function AdminContent() {
 
   return (
     <div className="container mx-auto px-4 py-8">
+      {selectedView === "health" ? <AppHealth /> : null}
       {selectedView === "accounts" ? <AccountsManagement /> : null}
       {selectedView === "contracts" ? <ContractManagement /> : null}
       {selectedView === "trades" ? <TradeManagement /> : null}

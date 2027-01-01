@@ -79,6 +79,57 @@ void test("diagnostics use only regional PostHog endpoints and keep read credent
   }
   assert.equal(calls.length, 3);
 });
+void test("request timings use their own event and reader", async (t) => {
+  const { POST } = await import("../src/app/api/traffic/route");
+  const { diagnostics, requestReport } = await import("../src/server/posthog");
+  const row = {
+    route: "/api/nhl",
+    count: 2,
+    bytes: 500,
+    ms: 90,
+    slowest: 60,
+    failed: 0,
+  };
+  const payload = JSON.stringify({ requests: [row] });
+  const events: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    const body = init.body as string;
+    if (url.endsWith("/i/v0/e/")) {
+      events.push((JSON.parse(body) as { event: string }).event);
+      return Response.json({ status: 1 });
+    }
+    // Traffic queries must never select the request event.
+    return Response.json({
+      results: body.includes("gshl_requests")
+        ? [
+            [10, payload],
+            [9, payload],
+          ]
+        : [],
+    });
+  });
+  const host = "https://gshlapp.vercel.app";
+  const result = await POST(
+    new Request(host + "/api/traffic", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        origin: host,
+        "content-length": String(payload.length),
+      },
+      body: payload,
+    }),
+  );
+  assert.equal(result.status, 204);
+  assert.deepEqual(events, ["gshl_requests"]);
+  assert.deepEqual(await requestReport(0, 20000), {
+    status: "ready",
+    limited: false,
+    rows: [{ ...row, count: 4, bytes: 1000, ms: 180 }],
+  });
+  const traffic = await diagnostics(0, 20000);
+  assert.ok(traffic.status === "ready" && traffic.vitals.length === 0);
+});
 void test("provider errors stay distinct from empty traffic", async (t) => {
   const { diagnostics } = await import("../src/server/posthog");
   t.mock.method(

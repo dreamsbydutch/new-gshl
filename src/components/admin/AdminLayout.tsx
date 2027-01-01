@@ -13,6 +13,7 @@ const ADMIN_TABS: ReadonlyArray<{
   key: AdminNavigationView;
   label: string;
 }> = [
+  { key: "health", label: "App health" },
   { key: "accounts", label: "Accounts" },
   { key: "contracts", label: "Contracts" },
   { key: "trades", label: "Trades" },

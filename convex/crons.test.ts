@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { WATCHED_CRONS } from "../src/lib/utils/features/health-usage";
 
 for (const [enabled, scheduling] of [
   [undefined, undefined],
@@ -30,11 +31,22 @@ for (const [enabled, scheduling] of [
     );
     const jobs = JSON.parse(output) as Record<
       string,
-      { schedule: Record<string, number | string> }
+      { name: string; schedule: Record<string, number | string> }
     >;
     const shouldRegister = enabled === "true" && scheduling !== "false";
-    assert.equal(Object.keys(jobs).length, shouldRegister ? 9 : 0);
+    assert.equal(Object.keys(jobs).length, shouldRegister ? 12 : 0);
     if (shouldRegister) {
+      // The admin health page watches every registered cron at its interval.
+      assert.deepEqual(
+        WATCHED_CRONS.map((cron) => cron.fn as string).sort(),
+        [...new Set(Object.values(jobs).map((job) => job.name))].sort(),
+      );
+      for (const { name, schedule } of Object.values(jobs))
+        if (schedule.type === "interval")
+          assert.equal(
+            WATCHED_CRONS.find((cron) => cron.fn === name)?.every,
+            schedule.minutes,
+          );
       assert.ok(jobs["publish due GSHL Weekly editions"]);
       assert.ok(jobs["deliver due notifications"]);
       assert.ok(jobs["resolve due UFA offer groups"]);

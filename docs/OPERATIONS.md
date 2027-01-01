@@ -45,6 +45,35 @@ Verify `gshl_measurement` in PostHog after loading the production site and `$exc
 
 Publish Next.js before retiring the old Convex traffic functions and cron. Removing the schema definition does not purge existing documents. Review legacy data separately before any deletion. Do not deploy a backend that drops the live trade block features missing from main.
 
+## App health
+
+Commissioners open **Admin > App health** to see data problems, stale feeds,
+cron jobs, Convex use and site speed. `convex/health.ts` owns the stored part.
+Its crons run only where `GSHL_AUTOMATION_ENABLED` is `true`.
+
+- **Data checks** run five times a day, when the page opens after 20 minutes, and
+  from **Check now**. They compare rostered player stats with NHL box scores,
+  team days with their starters, and standings with results. A problem stays
+  open until a later check no longer finds it.
+- **Function monitoring** runs every 10 minutes. It adds Convex's execution log
+  into hourly totals by function and caller. Convex keeps about 1,000
+  executions, so a busy period can lose some; the page says how much. Billed
+  totals come from Convex and are complete.
+- **Stat worker reports** come from `run-yahoo-roster-cycle.ts` with `--apply`.
+  The scheduled task runs its own checkout, so it reports only after that
+  checkout has this change.
+- **API speed and website transfers** come from visitors' browsers through
+  PostHog as `gshl_requests` events with route names only.
+
+Function monitoring needs one secret. In the Convex dashboard, open the
+production deployment's settings, generate a deploy key limited to
+`deployment:logs:view` and `deployment:usage:view`, and save it in Convex as
+`GSHL_CONVEX_METRICS_KEY`. Never use the key that deploys. Without it the page
+still runs data checks and notices when crons stop.
+
+A new cron belongs in `WATCHED_CRONS` too; `convex/crons.test.ts` fails
+otherwise.
+
 ## Runtime configuration
 
 Common local names are listed in `.env.example`; the complete Next.js contract

@@ -11,6 +11,7 @@ import {
 } from "../../domains/yahoo/sync-cycle";
 import { fetchDailyGameStatus } from "../../integrations/nhl/daily-game-status";
 import { allScoringGamesFinished } from "../../domains/yahoo/weekly-rollover";
+import { reportWorker } from "../../integrations/worker-report";
 
 const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -159,6 +160,23 @@ async function main() {
     fs.appendFileSync(logPath, `${new Date().toISOString()} ${safe}\n`);
     console.log(safe);
   };
+  // The admin health page shows when this PC last refreshed stats.
+  const report = async (
+    status: "running" | "success" | "failed",
+    error?: string,
+  ) => {
+    if (!values.apply || !secret) return;
+    const problem = await reportWorker(
+      { deployment, serverSecret: secret },
+      {
+        status,
+        startedAt: now.getTime(),
+        liveGames: plan.liveGames,
+        ...(error ? { error: error.split(secret).join("[redacted]") } : {}),
+      },
+    );
+    if (problem) log(`Health report not sent (${problem}).`);
+  };
   const save = () => {
     const temporary = `${statePath}.${process.pid}.tmp`;
     fs.writeFileSync(
@@ -276,6 +294,7 @@ async function main() {
     }
     if (!secret || /[\r\n]/.test(secret))
       throw new Error("Production server credential is unavailable.");
+    await report("running");
     const run = (date: string, flags: string[]) => {
       log(`Starting ${date}: ${flags.join(" ")}`);
       const child = spawnSync(
@@ -590,6 +609,7 @@ async function main() {
       ),
     );
     log("Yahoo cycle completed.");
+    await report("success");
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Yahoo cycle failed.";
@@ -607,6 +627,7 @@ async function main() {
         2,
       ),
     );
+    await report("failed", message);
     process.exitCode = 1;
   } finally {
     fs.closeSync(lock);

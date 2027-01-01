@@ -9,7 +9,12 @@ import {
   metricNames,
 } from "@gshl-utils/features/traffic-diagnostics";
 import { trafficHost } from "@gshl-utils/features/web-traffic";
-import type { VitalName, PageStay } from "@gshl-types";
+import {
+  mergeRequests,
+  requestReportBody,
+  requestTiming,
+} from "@gshl-utils/features/request-timings";
+import type { VitalName, PageStay, RequestSample } from "@gshl-types";
 
 let errors = 0;
 const seen = new WeakSet<Error>();
@@ -60,6 +65,17 @@ function flush() {
     width: widthGroup(window.innerWidth),
   });
   for (const key of metricNames) delete pending[key];
+}
+
+let requests: RequestSample[] = [];
+function measureRequest(entry: PerformanceResourceTiming) {
+  const sample = requestTiming(entry, location.origin);
+  if (sample) requests = mergeRequests([...requests, sample]);
+}
+function sendRequests() {
+  const body = requestReportBody(requests);
+  requests = [];
+  if (body) send(body);
 }
 
 function metric({ name, value }: { name: string; value: number }) {
@@ -123,6 +139,31 @@ export function useTrafficDiagnostics(pathname: string) {
       window.removeEventListener("pageshow", start);
     };
   }, [pathname]);
+
+  useEffect(() => {
+    if (!active() || typeof PerformanceObserver === "undefined") return;
+    const [page] = performance.getEntriesByType("navigation");
+    const read = (list: PerformanceEntryList) =>
+      list.forEach((entry) =>
+        measureRequest(entry as PerformanceResourceTiming),
+      );
+    const observer = new PerformanceObserver((list) => read(list.getEntries()));
+    observer.observe({ type: "resource", buffered: true });
+    let sentPage = false;
+    // One report each time the visitor leaves the tab.
+    const finish = () => {
+      if (document.visibilityState !== "hidden") return;
+      if (page && !sentPage) measureRequest(page as PerformanceResourceTiming);
+      sentPage = true;
+      read(observer.takeRecords());
+      sendRequests();
+    };
+    document.addEventListener("visibilitychange", finish);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", finish);
+    };
+  }, []);
 
   useReportWebVitals(metric);
   useEffect(() => {

@@ -69,6 +69,7 @@ export type LeagueOfficeNavigationView =
   | "performances";
 
 export type AdminNavigationView =
+  | "health"
   | "nhlRosters"
   | "nhlContracts"
   | "accounts"

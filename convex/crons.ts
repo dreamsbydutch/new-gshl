@@ -123,4 +123,30 @@ if (
     {},
   );
 
+if (
+  process.env.GSHL_AUTOMATION_ENABLED === "true" &&
+  scheduledFunctionsEnabled()
+) {
+  crons.interval(
+    "record function health",
+    { minutes: 10 },
+    internal.health.collect,
+    {},
+  );
+  // During games, after the last ones finish, and before the morning refresh.
+  crons.cron(
+    "check today's data",
+    "0 1,4,12,20 * * *",
+    internal.health.check,
+    {},
+  );
+  // After the morning refresh has rechecked the previous two days.
+  crons.daily(
+    "check recent data",
+    { hourUTC: 16, minuteUTC: 30 },
+    internal.health.check,
+    { deep: true },
+  );
+}
+
 export default crons;

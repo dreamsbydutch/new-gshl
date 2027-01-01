@@ -1,5 +1,6 @@
 import { captureDiagnostic } from "@gshl-server/posthog";
 import { browserEvent } from "@gshl-utils/features/traffic-diagnostics";
+import { requestEvent } from "@gshl-utils/features/request-timings";
 import { trafficHost } from "@gshl-utils/features/web-traffic";
 
 export async function POST(request: Request) {
@@ -16,7 +17,9 @@ export async function POST(request: Request) {
     request.headers.get("content-type") !== "application/json"
   )
     return new Response(null, { status: 400 });
-  const event = browserEvent.safeParse(await request.json().catch(() => null));
+  const event = browserEvent
+    .or(requestEvent)
+    .safeParse(await request.json().catch(() => null));
   if (!event.success) return new Response(null, { status: 400 });
   return new Response(null, { status: await captureDiagnostic(event.data) });
 }
