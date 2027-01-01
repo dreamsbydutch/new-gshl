@@ -1,6 +1,7 @@
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import {
   readNhlDailyStats,
+  readNhlSeasonRosters,
   type NhlDailyPlayerStat,
   type NhlDailyStats,
   type NhlGameRosterPlayer,
@@ -886,24 +887,15 @@ function findKnownPlayerDayTeamForDate(
   return latestBefore || earliestAfter;
 }
 
+/** The team from the day's own evidence; empty when none identifies it. */
 function resolveTargetRowNhlTeam(params: {
   existing: PlayerDayStatLine;
-  player?: Player;
   stat: MatchedExternalStat;
   rosterPlayer?: ExternalRosterPlayer;
   historyByPlayerId: ReadonlyMap<string, KnownPlayerDayTeam[]>;
-  uniqueSeasonRosterTeamByNhlPlayerId: ReadonlyMap<string, string>;
 }): string {
-  const {
-    existing,
-    player,
-    stat,
-    rosterPlayer,
-    historyByPlayerId,
-    uniqueSeasonRosterTeamByNhlPlayerId,
-  } = params;
+  const { existing, stat, rosterPlayer, historyByPlayerId } = params;
   const existingPlayerId = toTrimmedString(existing.playerId);
-  const playerNhlApiId = toTrimmedString(player?.nhlApiId);
 
   const directStatTeam = normalizeTeamAbbr(stat.nhlTeam);
   if (directStatTeam) return directStatTeam;
@@ -914,19 +906,11 @@ function resolveTargetRowNhlTeam(params: {
   const existingTeam = getPrimaryTeamAbbr(existing.nhlTeam);
   if (existingTeam) return existingTeam;
 
-  const historyTeam = findKnownPlayerDayTeamForDate(
+  return findKnownPlayerDayTeamForDate(
     existingPlayerId,
     normalizeDateKey(existing.date),
     historyByPlayerId,
   );
-  if (historyTeam) return historyTeam;
-
-  const uniqueSeasonRosterTeam = playerNhlApiId
-    ? (uniqueSeasonRosterTeamByNhlPlayerId.get(playerNhlApiId) ?? "")
-    : "";
-  if (uniqueSeasonRosterTeam) return uniqueSeasonRosterTeam;
-
-  return getPrimaryTeamAbbr(player?.nhlTeam);
 }
 
 function sumIntegerStrings(left: unknown, right: unknown): string {
@@ -1365,9 +1349,9 @@ function parseExternalRosterPlayers(
 }
 
 function parseExternalSeasonRosterPlayers(
-  payload: NhlDailyStats,
+  rows: readonly NhlSeasonRosterPlayer[],
 ): ExternalSeasonRosterPlayer[] {
-  return (payload.seasonRosterPlayers ?? []).map((row) => ({
+  return rows.map((row) => ({
     ...row,
     nhlTeam: normalizeTeamAbbr(row.nhlTeam),
     positionCode: normalizePosToken(row.positionCode),
@@ -1691,11 +1675,7 @@ export async function runDailyNhlPlayerStatSync(
   );
 
   log(options, `Fetching NHL boxscore stats for ${datesSynced.join(", ")}.`);
-  const externalPayload = await readNhlDailyStats(
-    readNhlWebJson,
-    datesSynced,
-    nhlSeasonToken,
-  );
+  const externalPayload = await readNhlDailyStats(readNhlWebJson, datesSynced);
   const externalRows = parseExternalPlayerStatRows(externalPayload);
   const externalTeamGames = parseExternalTeamGameRows(externalPayload);
   const accountingFinalizedDates = new Set(
@@ -1707,14 +1687,10 @@ export async function runDailyNhlPlayerStatSync(
     ),
   );
   const externalRosterPlayers = parseExternalRosterPlayers(externalPayload);
-  const externalSeasonRosterPlayers =
-    parseExternalSeasonRosterPlayers(externalPayload);
   const teamGameByTeamDate = buildTeamGameMapByTeamDate(externalTeamGames);
   const gameRosterByPlayerDate = buildGameRosterMapByPlayerDate(
     externalRosterPlayers,
   );
-  const uniqueSeasonRosterTeamByNhlPlayerId =
-    buildUniqueSeasonRosterTeamMapByNhlPlayerId(externalSeasonRosterPlayers);
   const playerRows = (await dataStore.fetchDailyPlayers(
     seasonPlayerDayRows.map((row) => toTrimmedString(row.playerId)),
     externalRows.map((row) => toTrimmedString(row.nhlPlayerId)),
@@ -1803,7 +1779,7 @@ export async function runDailyNhlPlayerStatSync(
 
   const matchedStatByPlayerDate = buildStatMapByPlayerDate(matchedExternalRows);
 
-  const preparedRows = targetPlayerDayRows.map((existing) => {
+  const targets = targetPlayerDayRows.map((existing) => {
     const key = `${toTrimmedString(existing.playerId)}|${normalizeDateKey(existing.date)}`;
     const stat =
       matchedStatByPlayerDate.get(key) ?? createEmptyDailyStatRow(existing);
@@ -1813,41 +1789,66 @@ export async function runDailyNhlPlayerStatSync(
           `${toTrimmedString(player.nhlApiId)}|${normalizeDateKey(existing.date)}`,
         )
       : undefined;
-    const rowTeamAbbr = resolveTargetRowNhlTeam({
+    return {
       existing,
-      player,
+      key,
       stat,
-      rosterPlayer,
-      historyByPlayerId: knownPlayerDayTeamHistory,
-      uniqueSeasonRosterTeamByNhlPlayerId,
-    });
-    const teamGame =
-      teamGameByTeamDate.get(
-        `${rowTeamAbbr}|${normalizeDateKey(existing.date)}`,
-      ) ?? undefined;
-    if (!matchedStatByPlayerDate.has(key) && !teamGame) {
-      if (hasGameplayData(existing)) {
-        flags.push({
-          kind: "player-day-without-nhl-stat",
-          date: normalizeDateKey(existing.date),
-          playerId: toTrimmedString(existing.playerId),
-          nhlTeam: rowTeamAbbr,
-          details: `No NHL game context was found for playerId=${existing.playerId} on ${normalizeDateKey(existing.date)}; existing gameplay stats were cleared from that PlayerDay row.`,
-        });
-      }
-    }
-    return applySeasonCategoryVisibility(
-      buildUpdatedPlayerDayRow(
+      player,
+      nhlTeam: resolveTargetRowNhlTeam({
         existing,
         stat,
-        activeSeasonCategories,
-        rowTeamAbbr,
-        teamGame,
-        accountingFinalizedDates.has(normalizeDateKey(existing.date)),
-      ),
-      activeSeasonCategories,
-    );
+        rosterPlayer,
+        historyByPlayerId: knownPlayerDayTeamHistory,
+      }),
+    };
   });
+  // Every NHL roster costs a request, so read them only for an unknown team.
+  const seasonRosterTeams = buildUniqueSeasonRosterTeamMapByNhlPlayerId(
+    targets.some(({ nhlTeam, player }) => !nhlTeam && player?.nhlApiId)
+      ? parseExternalSeasonRosterPlayers(
+          await readNhlSeasonRosters(
+            readNhlWebJson,
+            nhlSeasonToken,
+            datesSynced.at(-1)!,
+          ),
+        )
+      : [],
+  );
+
+  const preparedRows = targets.map(
+    ({ existing, key, stat, player, nhlTeam }) => {
+      const rowTeamAbbr =
+        nhlTeam ||
+        seasonRosterTeams.get(toTrimmedString(player?.nhlApiId)) ||
+        getPrimaryTeamAbbr(player?.nhlTeam);
+      const teamGame =
+        teamGameByTeamDate.get(
+          `${rowTeamAbbr}|${normalizeDateKey(existing.date)}`,
+        ) ?? undefined;
+      if (!matchedStatByPlayerDate.has(key) && !teamGame) {
+        if (hasGameplayData(existing)) {
+          flags.push({
+            kind: "player-day-without-nhl-stat",
+            date: normalizeDateKey(existing.date),
+            playerId: toTrimmedString(existing.playerId),
+            nhlTeam: rowTeamAbbr,
+            details: `No NHL game context was found for playerId=${existing.playerId} on ${normalizeDateKey(existing.date)}; existing gameplay stats were cleared from that PlayerDay row.`,
+          });
+        }
+      }
+      return applySeasonCategoryVisibility(
+        buildUpdatedPlayerDayRow(
+          existing,
+          stat,
+          activeSeasonCategories,
+          rowTeamAbbr,
+          teamGame,
+          accountingFinalizedDates.has(normalizeDateKey(existing.date)),
+        ),
+        activeSeasonCategories,
+      );
+    },
+  );
 
   // Reject invalid source tuples before persisting days that would block rollups.
   assertLeagueGameSourceDays(preparedRows as unknown as DatabaseRecord[]);

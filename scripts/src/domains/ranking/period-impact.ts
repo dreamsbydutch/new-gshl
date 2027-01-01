@@ -1,5 +1,5 @@
-import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { readRuntimeSource } from "./runtime-source";
 import type {
   DayImpactContext,
   DayImpactPolicy,
@@ -68,10 +68,7 @@ export function loadPeriodImpact(): Promise<PeriodImpactApi> {
   apiPromise ??= (async () => {
     const context = vm.createContext({ RankingEngine: {} });
     for (const file of ["player-day-impact.js", "period-impact.js"]) {
-      const source = await readFile(
-        new URL(`../../runtime/RankingEngine/${file}`, import.meta.url),
-        "utf8",
-      );
+      const source = await readRuntimeSource(file);
       vm.runInContext(source, context, { filename: `RankingEngine/${file}` });
     }
     const api: PeriodImpactApi = context.RankingEngine.PeriodImpact;

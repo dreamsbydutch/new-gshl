@@ -68,7 +68,6 @@ export type NhlDailyStats = {
   players: NhlDailyPlayerStat[];
   teamGames: NhlTeamGame[];
   rosterPlayers: NhlGameRosterPlayer[];
-  seasonRosterPlayers: NhlSeasonRosterPlayer[];
 };
 
 type GoalieGame = {
@@ -555,6 +554,7 @@ export async function readNhlDate(
   };
 }
 
+/** Every team's season roster. This takes one request per team. */
 export async function readNhlSeasonRosters(
   readJson: NhlJsonReader,
   season: string,
@@ -581,7 +581,6 @@ export async function readNhlSeasonRosters(
 export async function readNhlDailyStats(
   readJson: NhlJsonReader,
   dates: string[],
-  season: string,
 ): Promise<NhlDailyStats> {
   const stats: NhlDailyStats = {
     dates,
@@ -589,7 +588,6 @@ export async function readNhlDailyStats(
     players: [],
     teamGames: [],
     rosterPlayers: [],
-    seasonRosterPlayers: [],
   };
   for (const date of dates) {
     const day = await readNhlDate(readJson, date);
@@ -598,12 +596,5 @@ export async function readNhlDailyStats(
     stats.teamGames.push(...day.teamGames);
     stats.rosterPlayers.push(...day.rosterPlayers);
   }
-  const lastDate = dates.at(-1);
-  if (season && lastDate)
-    stats.seasonRosterPlayers = await readNhlSeasonRosters(
-      readJson,
-      season,
-      lastDate,
-    );
   return stats;
 }

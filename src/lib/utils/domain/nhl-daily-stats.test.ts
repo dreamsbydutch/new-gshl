@@ -3,8 +3,8 @@ import test from "node:test";
 import {
   isPowerPlayGoal,
   powerPlayPoints,
-  readNhlDailyStats,
   readNhlDate,
+  readNhlSeasonRosters,
   reconcileGoalieCounts,
 } from "./nhl-daily-stats";
 
@@ -172,25 +172,22 @@ void test("skater and goalie lines use the stored stat format", async () => {
   assert.equal(day.rosterPlayers[0]?.nhlTeam, "SJS");
 });
 
-void test("season rosters are read once, for the last date", async () => {
-  const { read } = source([]);
+void test("season rosters list every team in the standings", async () => {
   const requests: string[] = [];
-  const stats = await readNhlDailyStats(
+  const rosters = await readNhlSeasonRosters(
     async (resource) => {
       requests.push(resource);
-      if (resource.startsWith("standings/"))
-        return { standings: [{ teamAbbrev: { default: "TOR" } }] };
-      if (resource.startsWith("roster/"))
-        return { defensemen: [{ id: 5, positionCode: "D" }] };
-      return read(resource);
+      return resource.startsWith("standings/")
+        ? { standings: [{ teamAbbrev: { default: "TOR" } }] }
+        : { defensemen: [{ id: 5, positionCode: "D" }] };
     },
-    [DATE],
     "20262027",
+    DATE,
   );
-  assert.deepEqual(stats.seasonRosterPlayers, [
+  assert.deepEqual(rosters, [
     { nhlPlayerId: "5", nhlTeam: "TOR", positionCode: "D", posGroup: "D" },
   ]);
-  assert.ok(requests.includes("roster/TOR/20262027"));
+  assert.deepEqual(requests, ["standings/2026-10-24", "roster/TOR/20262027"]);
 });
 
 void test("an extra attacker does not create a power play", () => {
