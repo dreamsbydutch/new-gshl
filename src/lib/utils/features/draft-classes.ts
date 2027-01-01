@@ -96,10 +96,10 @@ export function buildDraftClassRows(options: {
     })
     .sort(
       (left, right) =>
-        Number(right.player.overallRating ?? -1) -
-          Number(left.player.overallRating ?? -1) ||
-        Number(left.player.overallRk ?? Number.MAX_SAFE_INTEGER) -
-          Number(right.player.overallRk ?? Number.MAX_SAFE_INTEGER) ||
+        Number(right.player.currentRating ?? -1) -
+          Number(left.player.currentRating ?? -1) ||
+        Number(left.player.currentRk ?? Number.MAX_SAFE_INTEGER) -
+          Number(right.player.currentRk ?? Number.MAX_SAFE_INTEGER) ||
         left.player.fullName.localeCompare(right.player.fullName),
     );
 }
@@ -139,7 +139,7 @@ export function filterDraftClassRows(options: {
 }
 
 export function summarizeDraftClass(rows: DraftClassRow[]): DraftClassSummary {
-  const ratings = rows.map((row) => toNullableNumber(row.player.overallRating));
+  const ratings = rows.map((row) => toNullableNumber(row.player.currentRating));
   return {
     available: rows.length,
     guaranteedUfas: rows.filter((row) => row.isGuaranteedUfa).length,

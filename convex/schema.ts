@@ -839,7 +839,8 @@ export default defineSchema({
       // Overall: what the player gives a GSHL team right now.
       currentRk: statValue,
       currentRating: statValue,
-      // Contract Value, not Overall: the forecast that sets base salaries.
+      // The salary rating, not Overall: the forecast that sets base salaries.
+      // Never show it. Owners see currentRating.
       overallRk: statValue,
       overallRating: statValue,
       salary: statValue,

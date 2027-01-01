@@ -18,7 +18,6 @@ const labels: Record<string, string> = {
   talentRating: "Roster Strength",
   ADD: "Adds",
   seasonRating: "Season Grade",
-  overallRating: "Contract Value",
   PM: "+/−",
   SVP: "SV%",
   IRplus: "IR+",

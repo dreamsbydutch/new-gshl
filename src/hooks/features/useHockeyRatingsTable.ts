@@ -74,7 +74,7 @@ export function useHockeyRatingsTable() {
     isLoading:
       !failed &&
       ((!source && (isCurrent ? current : finished).isLoading) ||
-        ((by === "overall" || by === "contractValue") && fantasy.isLoading)),
+        (by === "overall" && fantasy.isLoading)),
     retry: isCurrent ? current.retry : finished.retry,
   };
 }

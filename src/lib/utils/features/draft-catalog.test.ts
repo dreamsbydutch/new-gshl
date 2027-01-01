@@ -153,9 +153,9 @@ void test("catalog consumes the globally latest eligible stat season, not each p
 
 void test("hub catalog filters group and individual positions, normalizes search and sorts stats", () => {
   const players = [
-    player("center", { overallRk: 3 }),
-    player("wing", { nhlPos: ["LW"], nhlTeam: "NJD", overallRk: 1 }),
-    player("goalie", { nhlPos: ["G"], posGroup: "G", overallRk: 2 }),
+    player("center", { currentRk: 3 }),
+    player("wing", { nhlPos: ["LW"], nhlTeam: "NJD", currentRk: 1 }),
+    player("goalie", { nhlPos: ["G"], posGroup: "G", currentRk: 2 }),
   ];
   const catalog = buildDraftPlayerCatalog({
     players,
@@ -212,7 +212,7 @@ void test("hub catalog filters group and individual positions, normalizes search
     filterDraftPlayerCatalog(catalog, {
       ...options,
       positionFilter: "all",
-      sortKey: "overallRk",
+      sortKey: "currentRk",
       sortDirection: "asc",
     }).map((row) => row.id),
     ["wing", "goalie", "center"],

@@ -28,7 +28,7 @@ export const ESTIMATED_DRAFT_PICK_MS = 82 * 1000;
 
 const DRAFT_RANK_SORT_KEYS = new Set<DraftPlayerSortKey>([
   "draftRk",
-  "overallRk",
+  "currentRk",
   "yahooDraftRk",
   "dailyFaceoffRk",
   "nhlRk",
@@ -150,7 +150,7 @@ function getDraftPlayerSortValue(
     return player.projection?.[key] ?? null;
 
   const rawValue =
-    key === "overallRk" ||
+    key === "currentRk" ||
     key === "yahooDraftRk" ||
     key === "dailyFaceoffRk" ||
     key === "nhlRk" ||

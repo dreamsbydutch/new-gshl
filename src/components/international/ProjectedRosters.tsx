@@ -3,7 +3,9 @@ import { TeamFlag, teamLabel } from "./TeamFlag";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useInternationalRosters } from "@gshl-hooks/features/useInternationalRosters";
 import type { Candidate } from "@gshl-utils/features/international-rosters";
+import { formatHockeyRating } from "@gshl-utils/domain/hockey-ratings";
 import { formatGoalsValue } from "@gshl-utils/domain/hockey-value";
+import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 
 function Player({
   player: p,
@@ -52,8 +54,12 @@ function Player({
             ? (p.hand ?? "D")
             : p.positions.join("/") || p.position}
         </span>
-        <span className="font-bold tabular-nums text-sky-800">
-          {formatGoalsValue(p.rating)}
+        <span
+          className="font-bold tabular-nums text-sky-800"
+          title={RATING_NAMES.hockeyTalent.description}
+        >
+          <span className="sr-only">{RATING_NAMES.hockeyTalent.label} </span>
+          {formatHockeyRating(p.talent)}
         </span>
       </span>
     </PlayerProfileTrigger>
@@ -244,7 +250,8 @@ function RosterPlayers({
                 "Country",
                 "Roster",
                 "Combined",
-                "Goals Added",
+                RATING_NAMES.hockeyTalent.label,
+                RATING_NAMES.goalsAdded.label,
               ].map((h) => (
                 <th scope="col" key={h}>
                   {h}
@@ -288,6 +295,9 @@ function RosterPlayers({
                   )}
                 </td>
                 <td className="font-semibold tabular-nums">
+                  {formatHockeyRating(p.talent)}
+                </td>
+                <td className="tabular-nums">
                   {formatGoalsValue(p.rating)}
                 </td>
               </tr>
@@ -368,7 +378,8 @@ export function ProjectedRosters() {
           <p className="text-sm text-slate-600">
             Europe draws from European countries other than Sweden, Finland,
             Czechia and Russia. North America draws from Canada and USA outside
-            their A rosters.
+            their A rosters. The number beside each player is their Hockey
+            Talent.
           </p>
           <details className="mt-2">
             <summary className="cursor-pointer text-sm font-semibold">

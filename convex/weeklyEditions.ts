@@ -1664,7 +1664,7 @@ async function buildMilestoneSource(
         : undefined,
       returnsToDraft: normalizedExpiryStatus === "UFA",
       playerRating:
-        asNumber(player?.overallRating ?? player?.seasonRating) || undefined,
+        asNumber(player?.currentRating) || undefined,
     };
   };
   const draftBoundPlayerIds = new Set(
@@ -1707,8 +1707,7 @@ async function buildMilestoneSource(
             updatedSalary,
             requiredUfaSalary: Math.round(updatedSalary * 1.25),
             rosterTalent:
-              asNumber(player.overallRating ?? player.seasonRating) ||
-              undefined,
+              asNumber(player.currentRating) || undefined,
           };
         })
         .sort(
@@ -1750,8 +1749,7 @@ async function buildMilestoneSource(
     selectedPlayerRating:
       issueType === "preseason" && pick.playerId
         ? asNumber(
-            playerById.get(String(pick.playerId))?.overallRating ??
-              playerById.get(String(pick.playerId))?.seasonRating,
+            playerById.get(String(pick.playerId))?.currentRating,
           ) || undefined
         : undefined,
   }));

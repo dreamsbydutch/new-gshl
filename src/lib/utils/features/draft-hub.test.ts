@@ -584,7 +584,11 @@ void test("missing ranks are last on composite ties across live and frozen input
     ranks,
   );
   assert.equal(
-    sortDraftEligiblePlayers(players, "overallRk", "asc")[0]?.id,
-    "Z",
+    sortDraftEligiblePlayers(
+      players.map((p) => ({ ...p, currentRk: p.id === "B" ? 1 : 2 })),
+      "currentRk",
+      "asc",
+    )[0]?.id,
+    "B",
   );
 });

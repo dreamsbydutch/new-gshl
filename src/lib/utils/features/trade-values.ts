@@ -242,7 +242,7 @@ export function buildTradeAssets(
         label: player.fullName,
         points: 0,
         unpriced: true,
-        detail: "Contract Value unavailable",
+        detail: "Rating unavailable",
       });
       continue;
     }

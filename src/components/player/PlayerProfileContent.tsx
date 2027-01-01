@@ -562,10 +562,6 @@ export function PlayerProfileContent({
                       RATING_NAMES.overall.label,
                       formatPlayerProfileStat(player.currentRating, 1),
                     ],
-                    [
-                      RATING_NAMES.contractValue.label,
-                      formatPlayerProfileStat(player.overallRating, 1),
-                    ],
                   ]}
                 />
               </>

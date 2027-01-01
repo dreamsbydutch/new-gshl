@@ -45,7 +45,7 @@ void test("places count only players who have appeared this season", () => {
   assert.deepEqual(row(3).teams, ["VAN", "MIN"]);
 });
 
-void test("Overall and Contract Value join by NHL ID and rank only published grades", () => {
+void test("Overall joins by NHL ID and ranks only published grades", () => {
   const rows = withFantasyRatings(data.rows, [
     { nhlPlayerId: 1, overall: 70 },
     { nhlPlayerId: 2, overall: "88.5" },

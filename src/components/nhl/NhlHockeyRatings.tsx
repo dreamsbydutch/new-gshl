@@ -10,12 +10,10 @@ import { formatHockeyRating as rating } from "../../lib/utils/domain/hockey-rati
 
 const seasonName = (year: number) => formatNhlSeasonSpan(year - 1);
 
-const fantasyColumns = ["overall", "contractValue"] as const;
 const orderings = {
   talent: RATING_NAMES.hockeyTalent.label,
   season: RATING_NAMES.hockeySeason.label,
   overall: RATING_NAMES.overall.label,
-  contractValue: RATING_NAMES.contractValue.label,
 } as const;
 
 export function NhlHockeyRatings() {
@@ -44,9 +42,7 @@ function HockeyRatingsTable() {
     ["Player"],
     ...(view.isCurrent ? [[orderings.talent, "rating"]] : []),
     [orderings.season, "rating"],
-    ...(view.isCurrent
-      ? fantasyColumns.map((key) => [orderings[key], "rating"])
-      : []),
+    ...(view.isCurrent ? [[orderings.overall, "rating"]] : []),
     ["Pos"],
     ["Team"],
     ["GP", statGroup("GP")],
@@ -61,9 +57,8 @@ function HockeyRatingsTable() {
           2016–17, and each game counts a little less every day. Hockey Season
           is how good one season was, so missed games earn nothing. On both, 100
           is the usual best player in the league, 50 is an average regular, and
-          nothing is capped. Neither uses fantasy scoring. Overall and Contract
-          Value do: Overall is what a player gives a GSHL team right now, and
-          Contract Value is the three-season forecast behind base salaries.
+          nothing is capped. Neither uses fantasy scoring. Overall does: it is
+          what a player gives a GSHL team right now.
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
@@ -195,18 +190,16 @@ function HockeyRatingsTable() {
                     >
                       {rating(row.season?.rating)}
                     </td>
-                    {view.isCurrent &&
-                      fantasyColumns.map((key) => (
-                        <td
-                          key={key}
-                          data-stat-group="rating"
-                          className={`px-2 py-3 tabular-nums sm:px-4 ${view.by === key ? "font-semibold" : ""}`}
-                        >
-                          {view.fantasyLoading
-                            ? "…"
-                            : (row[key]?.rating.toFixed(2) ?? "—")}
-                        </td>
-                      ))}
+                    {view.isCurrent && (
+                      <td
+                        data-stat-group="rating"
+                        className={`px-2 py-3 tabular-nums sm:px-4 ${view.by === "overall" ? "font-semibold" : ""}`}
+                      >
+                        {view.fantasyLoading
+                          ? "…"
+                          : (row.overall?.rating.toFixed(2) ?? "—")}
+                      </td>
+                    )}
                     <td className="px-2 py-3 sm:px-4">{row.position}</td>
                     <td className="px-2 py-3 sm:px-4">
                       {row.teams.join(" / ") || "—"}

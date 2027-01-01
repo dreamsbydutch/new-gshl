@@ -80,7 +80,6 @@ export function performanceStats(kind: PerformanceKind): string[] {
   if (kind === "playerNhl")
     return [
       "seasonRating",
-      "overallRating",
       ...hockeyStats,
       "QS",
       "RBS",

@@ -210,7 +210,7 @@ export interface Player {
   /** Overall: fantasy worth right now. */
   currentRating?: number | null;
   overallRk?: number | null;
-  /** Contract Value, not Overall: the forecast behind base salaries. */
+  /** The salary rating, not Overall. It sets base salaries and is never shown. */
   overallRating?: number | null;
   salary?: number | null;
   age?: number | null;

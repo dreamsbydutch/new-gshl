@@ -32,7 +32,6 @@ export function useNhlTalentPlayers() {
           nhlTeam: teams,
           nhlPlayerId: Number.isSafeInteger(id) && id > 0 ? id : null,
           overall: player.currentRating,
-          contractValue: player.overallRating,
         },
       ];
     });

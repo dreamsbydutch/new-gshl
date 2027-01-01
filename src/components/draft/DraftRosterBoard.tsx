@@ -178,7 +178,7 @@ export function TeamRosterCard({
           </div>
           <div
             className="ml-auto shrink-0 text-right"
-            title="The players' Contract Values across 15 weighted roster slots. Empty slots count as zero; primary starters count most, followed by secondary starters and goalie, utility, then bench."
+            title="A three-season forecast of the players across 15 weighted roster slots. Empty slots count as zero; primary starters count most, followed by secondary starters and goalie, utility, then bench."
           >
             <p className="text-[0.68em] font-medium uppercase tracking-wide text-slate-600">
               Roster Strength

@@ -120,7 +120,7 @@ export function DraftClasses() {
           value={String(explorer.summary.guaranteedUfas)}
         />
         <SummaryStat
-          label="Average Contract Value"
+          label="Average Overall"
           value={explorer.summary.averageRating?.toFixed(1) ?? "—"}
         />
         <SummaryStat label="Goalies" value={String(explorer.summary.goalies)} />
@@ -175,7 +175,7 @@ export function DraftClasses() {
                     scope="col"
                     className="min-w-20 border-b border-slate-200 px-2 py-2 text-right sm:px-3"
                   >
-                    Contract Value
+                    Overall
                   </th>
                   <th
                     data-stat-group="rating"
@@ -245,7 +245,7 @@ export function DraftClasses() {
                             <span className="block text-[10px] text-slate-500 sm:text-xs">
                               {displayPositions(row.player).join("/") ||
                                 row.player.posGroup}
-                              {" / "}Contract Value #{row.player.overallRk ?? "—"}
+                              {" / "}Overall #{row.player.currentRk ?? "—"}
                             </span>
                           </span>
                         </span>
@@ -262,7 +262,7 @@ export function DraftClasses() {
                         data-stat-group="rating"
                         className="border-b border-slate-200 px-2 py-1.5 text-right font-mono font-semibold tabular-nums sm:px-3"
                       >
-                        {formatRating(row.player.overallRating)}
+                        {formatRating(row.player.currentRating)}
                       </td>
                       <td
                         data-stat-group="rating"

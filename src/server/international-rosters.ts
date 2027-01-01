@@ -30,6 +30,9 @@ export const getInternationalRosterPool = unstable_cache(
   async (year: number) => {
     const ratings = await loadHockeyRatings();
     const rates = hockeyRates(ratings);
+    const talent = new Map(
+      ratings.rows.map((row) => [row.nhlPlayerId, row.talent?.rating]),
+    );
     if (
       ratings.season !== year + 1 ||
       !rates.size ||
@@ -117,11 +120,12 @@ export const getInternationalRosterPool = unstable_cache(
             hockeyNationality: nationality?.hockeyNationality,
             provisional: nationality?.event === "dual-primary",
             rating: projection.gar,
+            talent: talent.get(nhlPlayerId) ?? null,
           },
         ];
       }),
     };
   },
-  ["international-roster-pool-v4"],
+  ["international-roster-pool-v5"],
   { revalidate: 1800 },
 );

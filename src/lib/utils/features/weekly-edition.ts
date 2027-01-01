@@ -1366,7 +1366,7 @@ function buildMilestoneEditorialCandidates(
             : [
                 {
                   key: "playerRating",
-                  label: "Contract Value",
+                  label: "Overall",
                   value: contract.playerRating,
                 },
               ]),
@@ -1465,7 +1465,7 @@ function buildMilestoneEditorialCandidates(
             : [
                 {
                   key: "selectedPlayerRating",
-                  label: "Contract Value",
+                  label: "Overall",
                   value: pick.selectedPlayerRating,
                 },
               ]),
