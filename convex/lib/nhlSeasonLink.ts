@@ -1,12 +1,4 @@
-import type { Infer } from "convex/values";
-import type { nhlStatLineHockeyRating } from "./nhlSeasonValueFields";
-
-type Link = Infer<typeof nhlStatLineHockeyRating>;
-type Revision = {
-  sourceHash: unknown;
-  sourceFetchedAt: unknown;
-  seasonValue: unknown;
-};
+import type { Link, Revision } from "./types/nhlSeasonLink";
 
 /** Only the versioned source owns the score. Retain explicit nulls for unavailable results. */
 export function seasonLink(link: Link, sourceHash: string): Link {

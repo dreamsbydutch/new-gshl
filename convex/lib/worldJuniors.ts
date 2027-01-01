@@ -3,11 +3,11 @@ import {
   groups,
   type EventRow,
 } from "../../src/lib/utils/features/junior-fixtures";
-import type { Doc } from "../_generated/dataModel";
+import { fetchFeed, readResponseBytes } from "../../src/lib/utils/core/http";
+import type { Game } from "./types/worldJuniors";
 
-export const juniorsFeed =
+const juniorsFeed =
   "https://api.thescore.com/wjhc/events?game_date.in=2026-12-26,2027-01-07";
-type Game = Omit<Doc<"intlGames">, "_id" | "_creationTime">;
 function side(team: string, score: number, against: number, extra: boolean) {
   const won = score > against;
   return {
@@ -17,6 +17,18 @@ function side(team: string, score: number, against: number, extra: boolean) {
     points: extra ? (won ? 2 : 1) : won ? 3 : 0,
   };
 }
+/** Today's tournament scoreboard as the feed sent it. */
+export async function fetchJuniorEvents(): Promise<unknown> {
+  const response = await fetchFeed(juniorsFeed, {
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+    label: "World Juniors feed",
+  });
+  return JSON.parse(
+    new TextDecoder().decode(await readResponseBytes(response, 600_000)),
+  ) as unknown;
+}
+
 export function juniorFinals(input: unknown): Game[] {
   if (!Array.isArray(input) || !input.length || input.length > 60)
     throw Error("Invalid World Juniors feed");

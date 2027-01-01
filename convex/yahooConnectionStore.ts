@@ -1,22 +1,16 @@
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
+import { leagueConnection } from "./lib/yahooConnection";
 
 export const get = internalQuery({
   args: {},
-  handler: async (ctx) =>
-    ctx.db
-      .query("yahooConnections")
-      .withIndex("by_key", (q) => q.eq("key", "league"))
-      .unique(),
+  handler: async (ctx) => leagueConnection(ctx),
 });
 
 export const begin = internalMutation({
   args: { ticketHash: v.string() },
   handler: async (ctx, args) => {
-    const row = await ctx.db
-      .query("yahooConnections")
-      .withIndex("by_key", (q) => q.eq("key", "league"))
-      .unique();
+    const row = await leagueConnection(ctx);
     if (row?.leaseUntil && row.leaseUntil > Date.now())
       throw new Error("Yahoo connection is busy. Retry shortly.");
     const fields = {
@@ -39,10 +33,7 @@ export const claimTicket = internalMutation({
     browserHash: v.string(),
   },
   handler: async (ctx, args) => {
-    const row = await ctx.db
-      .query("yahooConnections")
-      .withIndex("by_key", (q) => q.eq("key", "league"))
-      .unique();
+    const row = await leagueConnection(ctx);
     if (
       row?.ticketHash !== args.ticketHash ||
       (row.pendingUntil ?? 0) <= Date.now()
@@ -60,10 +51,7 @@ export const claimTicket = internalMutation({
 export const consumeState = internalMutation({
   args: { stateHash: v.string(), browserHash: v.string(), lease: v.string() },
   handler: async (ctx, args) => {
-    const row = await ctx.db
-      .query("yahooConnections")
-      .withIndex("by_key", (q) => q.eq("key", "league"))
-      .unique();
+    const row = await leagueConnection(ctx);
     if (
       row?.stateHash !== args.stateHash ||
       row.browserHash !== args.browserHash ||
@@ -85,10 +73,7 @@ export const consumeState = internalMutation({
 export const acquire = internalMutation({
   args: { lease: v.string() },
   handler: async (ctx, args) => {
-    const row = await ctx.db
-      .query("yahooConnections")
-      .withIndex("by_key", (q) => q.eq("key", "league"))
-      .unique();
+    const row = await leagueConnection(ctx);
     if (!row?.encryptedTokens) throw new Error("Yahoo is not connected.");
     if (
       (row.leaseUntil ?? 0) > Date.now() ||
@@ -110,10 +95,7 @@ export const save = internalMutation({
     encryptedTokens: v.string(),
   },
   handler: async (ctx, args) => {
-    const row = await ctx.db
-      .query("yahooConnections")
-      .withIndex("by_key", (q) => q.eq("key", "league"))
-      .unique();
+    const row = await leagueConnection(ctx);
     if (
       row?.lease !== args.lease ||
       row.generation !== args.generation ||
@@ -131,10 +113,7 @@ export const save = internalMutation({
 export const release = internalMutation({
   args: { lease: v.string() },
   handler: async (ctx, args) => {
-    const row = await ctx.db
-      .query("yahooConnections")
-      .withIndex("by_key", (q) => q.eq("key", "league"))
-      .unique();
+    const row = await leagueConnection(ctx);
     if (row?.lease === args.lease)
       await ctx.db.patch(row._id, { lease: undefined, leaseUntil: undefined });
   },
@@ -143,10 +122,7 @@ export const release = internalMutation({
 export const disconnect = internalMutation({
   args: {},
   handler: async (ctx) => {
-    const row = await ctx.db
-      .query("yahooConnections")
-      .withIndex("by_key", (q) => q.eq("key", "league"))
-      .unique();
+    const row = await leagueConnection(ctx);
     if (row) await ctx.db.delete(row._id);
     return { connected: false };
   },

@@ -6,6 +6,42 @@ export function finiteStatNumber(value: unknown): number | null {
   return Number.isFinite(result) ? result : null;
 }
 
+/** Read any stored value as a finite number, or use the fallback. */
+export function finiteNumber(value: unknown, fallback = 0): number {
+  const result = Number(value);
+  return Number.isFinite(result) ? result : fallback;
+}
+
+/** The value as a plain record, or an empty one. */
+export function asRecord(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {};
+}
+
+/**
+ * Deep equality for stored documents. Key order is irrelevant; array order and
+ * the difference between an absent and a null field are not.
+ */
+export function deepEqual(a: unknown, b: unknown): boolean {
+  if (a === b || Object.is(a, b)) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) || Array.isArray(b))
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((value: unknown, index) => deepEqual(value, b[index]))
+    );
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const keys = Object.keys(left);
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every(
+      (key) => Object.hasOwn(right, key) && deepEqual(left[key], right[key]),
+    )
+  );
+}
+
 type UtilityValue =
   | string
   | number

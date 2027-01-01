@@ -12,10 +12,7 @@ import {
   projectMatchupTeamWeekStats,
 } from "./lib/matchupProjection";
 import { utcTimestampToDateKey } from "./lib/timestamps";
-
-function present<T>(value: T | null): value is T {
-  return value !== null;
-}
+import { isDefined } from "../src/lib/utils/core/data";
 
 /**
  * Loads the complete public payload for one matchup detail page.
@@ -136,7 +133,7 @@ export const details = query({
       home: projectRoster(currentHome),
       away: projectRoster(currentAway),
     };
-    const teamRows = [homeTeam, awayTeam].filter(present);
+    const teamRows = [homeTeam, awayTeam].filter(isDefined);
     const franchiseIds = Array.from(
       new Set(teamRows.map((team) => team.franchiseId)),
     );
@@ -160,9 +157,9 @@ export const details = query({
       ),
       Promise.all(playerIds.map((playerId) => ctx.db.get(playerId))),
     ]);
-    const franchises = franchiseRows.filter(present);
-    const conferences = conferenceRows.filter(present);
-    const players = playerRows.filter(present);
+    const franchises = franchiseRows.filter(isDefined);
+    const conferences = conferenceRows.filter(isDefined);
+    const players = playerRows.filter(isDefined);
     const franchisesById = new Map(
       franchises.map((franchise) => [franchise._id, franchise] as const),
     );
@@ -209,7 +206,7 @@ export const details = query({
       ),
     ]);
     const ownersById = new Map(
-      ownerRows.filter(present).map((owner) => [owner._id, owner] as const),
+      ownerRows.filter(isDefined).map((owner) => [owner._id, owner] as const),
     );
 
     const projectTeam = (team: NonNullable<typeof homeTeam>) => {
@@ -268,7 +265,7 @@ export const details = query({
           ),
         ),
       },
-      nhlTeams: nhlTeamRows.filter(present).map(projectMatchupNhlTeam),
+      nhlTeams: nhlTeamRows.filter(isDefined).map(projectMatchupNhlTeam),
     };
   },
 });

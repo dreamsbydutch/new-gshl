@@ -7,6 +7,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type {
   Player,
+  PlayerDirectoryEntry,
   PlayerRankField,
   UsePlayerPagesOptions,
   UsePlayersOptions,
@@ -14,6 +15,7 @@ import type {
 } from "@gshl-types";
 
 const EMPTY_PLAYERS: Player[] = [];
+const EMPTY_DIRECTORY: PlayerDirectoryEntry[] = [];
 
 export function usePlayerPages(options: UsePlayerPagesOptions = {}) {
   const { active, positionGroup, enabled = true, limit = 50 } = options;
@@ -75,10 +77,14 @@ export function usePlayers(options: UsePlayersOptions = {}) {
   };
 }
 
-export function useActivePlayers(
-  options: Omit<UsePlayersOptions, "isActive"> = {},
-) {
-  return usePlayers({ ...options, isActive: true });
+/** Every active player with the fields lists and search need. Screens about
+ * one roster or player should use usePlayers, which returns full rows. */
+export function usePlayerDirectory({ enabled = true } = {}) {
+  const result = useQuery(api.frontend.playerDirectory, enabled ? {} : "skip");
+  return {
+    data: result ?? EMPTY_DIRECTORY,
+    isLoading: enabled && result === undefined,
+  };
 }
 
 export function useRosterPlayers(options: UseRosterPlayersOptions = {}) {

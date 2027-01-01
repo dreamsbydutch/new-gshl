@@ -8,7 +8,7 @@ import {
   advancePipeline,
   createExternalTask,
 } from "./jobRunner";
-import { ACTIVE_REFRESH_STAGES, buildLockKey } from "./jobCatalog";
+import { ACTIVE_REFRESH_STAGES, buildLockKey } from "./lib/jobCatalog";
 import {
   mutationFixture,
   invokeMutation,

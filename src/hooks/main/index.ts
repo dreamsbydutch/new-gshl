@@ -106,7 +106,7 @@ export {
   usePlayers,
   usePlayerPages,
   usePlayersByIds,
-  useActivePlayers,
+  usePlayerDirectory,
   useRosterPlayers,
 } from "./usePlayer";
 export type {

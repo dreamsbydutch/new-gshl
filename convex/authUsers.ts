@@ -1,36 +1,8 @@
 import { requireServerSecret } from "./lib/auth";
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { validateAuthUserOwnerLink } from "./lib/authUserOwnerLink";
-
-const role = v.union(
-  v.literal("viewer"),
-  v.literal("owner"),
-  v.literal("commissioner"),
-);
-const status = v.union(v.literal("active"), v.literal("disabled"));
-
-function publicUser(user: {
-  _id: string;
-  googleSubject: string;
-  email: string;
-  name?: string;
-  image?: string;
-  role: "viewer" | "owner" | "commissioner";
-  ownerId?: string;
-  status: "active" | "disabled";
-  createdAt: string | number;
-  updatedAt: string | number;
-  lastLoginAt: string | number;
-}) {
-  return {
-    ...user,
-    id: user._id,
-    createdAt: new Date(user.createdAt).toISOString(),
-    updatedAt: new Date(user.updatedAt).toISOString(),
-    lastLoginAt: new Date(user.lastLoginAt).toISOString(),
-  };
-}
+import { applyAuthUserAccess, publicAuthUser } from "./lib/authUserOwnerLink";
+import { appRoleValidator, userStatusValidator } from "./lib/validators";
 
 export const upsertGoogleUser = mutation({
   args: {
@@ -60,16 +32,21 @@ export const upsertGoogleUser = mutation({
       throw new Error("Google identity conflicts with an existing account");
     }
 
+    // Google subjects never change. A new subject on a known address means the
+    // mailbox changed hands, so it must not inherit that account's access.
+    if (existing && existing.googleSubject !== args.googleSubject) {
+      throw new Error("This email is linked to a different Google account");
+    }
+
     if (existing) {
       await ctx.db.patch(existing._id, {
-        googleSubject: args.googleSubject,
         email: normalizedEmail,
         name: args.name,
         image: args.image,
         updatedAt: now,
         lastLoginAt: now,
       });
-      return publicUser((await ctx.db.get(existing._id))!);
+      return publicAuthUser((await ctx.db.get(existing._id))!);
     }
 
     const id = await ctx.db.insert("authUsers", {
@@ -83,7 +60,7 @@ export const upsertGoogleUser = mutation({
       updatedAt: now,
       lastLoginAt: now,
     });
-    return publicUser((await ctx.db.get(id))!);
+    return publicAuthUser((await ctx.db.get(id))!);
   },
 });
 
@@ -97,7 +74,7 @@ export const byGoogleSubject = query({
         q.eq("googleSubject", args.googleSubject),
       )
       .unique();
-    return user ? publicUser(user) : null;
+    return user ? publicAuthUser(user) : null;
   },
 });
 
@@ -105,7 +82,7 @@ export const list = query({
   args: { serverSecret: v.string() },
   handler: async (ctx, args) => {
     requireServerSecret(args.serverSecret);
-    return (await ctx.db.query("authUsers").collect()).map(publicUser);
+    return (await ctx.db.query("authUsers").collect()).map(publicAuthUser);
   },
 });
 
@@ -113,28 +90,12 @@ export const updateAccess = mutation({
   args: {
     serverSecret: v.string(),
     id: v.id("authUsers"),
-    role,
-    status,
+    role: appRoleValidator,
+    status: userStatusValidator,
     ownerId: v.optional(v.id("owners")),
   },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    const user = await ctx.db.get(args.id);
-    if (!user) throw new Error("User not found");
-
-    const ownerId = await validateAuthUserOwnerLink(
-      ctx,
-      args.id,
-      args.role,
-      args.ownerId,
-    );
-
-    await ctx.db.patch(args.id, {
-      role: args.role,
-      status: args.status,
-      ownerId,
-      updatedAt: Date.now(),
-    });
-    return publicUser((await ctx.db.get(args.id))!);
+  handler: async (ctx, { serverSecret, ...access }) => {
+    requireServerSecret(serverSecret);
+    return publicAuthUser(await applyAuthUserAccess(ctx, access));
   },
 });

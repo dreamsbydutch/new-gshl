@@ -9,16 +9,8 @@ import {
   projectTeamHistoryWeek,
 } from "./lib/teamHistoryProjection";
 import { utcTimestampToDateKey } from "./lib/timestamps";
-
-function present<T>(value: T | null): value is T {
-  return value !== null;
-}
-
-function uniqueIds<
-  TableName extends "conferences" | "owners" | "seasons" | "weeks",
->(values: Id<TableName>[]) {
-  return Array.from(new Set(values));
-}
+import { isDefined } from "../src/lib/utils/core/data";
+import { uniqueValues } from "../src/lib/utils/core/array";
 
 /**
  * Returns one owner's complete matchup history with only referenced relations.
@@ -90,7 +82,7 @@ export const byOwner = query({
     );
     const opponentTeams = (
       await Promise.all(opponentTeamIds.map((teamId) => ctx.db.get(teamId)))
-    ).filter(present);
+    ).filter(isDefined);
     const opponentTeamsById = new Map(
       opponentTeams.map((team) => [team._id, team] as const),
     );
@@ -99,7 +91,7 @@ export const byOwner = query({
         (teamId) =>
           ownerTeamsById.get(teamId) ?? opponentTeamsById.get(teamId) ?? null,
       )
-      .filter(present);
+      .filter(isDefined);
 
     const ownerFranchisesById = new Map(
       ownerFranchises.map((franchise) => [franchise._id, franchise] as const),
@@ -115,7 +107,7 @@ export const byOwner = query({
       await Promise.all(
         opponentFranchiseIds.map((franchiseId) => ctx.db.get(franchiseId)),
       )
-    ).filter(present);
+    ).filter(isDefined);
     const franchisesById = new Map<Id<"franchises">, Doc<"franchises">>([
       ...ownerFranchises.map(
         (franchise) => [franchise._id, franchise] as const,
@@ -129,13 +121,17 @@ export const byOwner = query({
       new Set(referencedTeams.map((team) => team.franchiseId)),
     )
       .map((franchiseId) => franchisesById.get(franchiseId) ?? null)
-      .filter(present);
-    const conferenceIds = uniqueIds(referencedTeams.map((team) => team.confId));
-    const ownerIds = uniqueIds(
+      .filter(isDefined);
+    const conferenceIds = uniqueValues(
+      referencedTeams.map((team) => team.confId),
+    );
+    const ownerIds = uniqueValues(
       referencedFranchises.map((franchise) => franchise.ownerId),
     );
-    const weekIds = uniqueIds(matchupRows.map((matchup) => matchup.weekId));
-    const seasonIds = uniqueIds(matchupRows.map((matchup) => matchup.seasonId));
+    const weekIds = uniqueValues(matchupRows.map((matchup) => matchup.weekId));
+    const seasonIds = uniqueValues(
+      matchupRows.map((matchup) => matchup.seasonId),
+    );
 
     const [conferenceRows, ownerRows, weekRows, seasonRows] = await Promise.all(
       [
@@ -149,11 +145,11 @@ export const byOwner = query({
     );
     const conferencesById = new Map(
       conferenceRows
-        .filter(present)
+        .filter(isDefined)
         .map((conference) => [conference._id, conference] as const),
     );
     const ownersById = new Map(
-      ownerRows.filter(present).map((owner) => [owner._id, owner] as const),
+      ownerRows.filter(isDefined).map((owner) => [owner._id, owner] as const),
     );
 
     const teams = referencedTeams.map((team) => {
@@ -166,12 +162,12 @@ export const byOwner = query({
       );
     });
     const weeks = weekRows
-      .filter(present)
+      .filter(isDefined)
       .map((week) =>
         projectTeamHistoryWeek(week, utcTimestampToDateKey(week.endDate)),
       );
     const seasons = seasonRows
-      .filter(present)
+      .filter(isDefined)
       .map(projectTeamHistorySeason)
       .sort(
         (left, right) =>

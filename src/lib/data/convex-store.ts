@@ -170,6 +170,8 @@ export async function callConvex<T>(
   const url = getConvexUrl();
   const response = await fetch(`${url}/api/${kind}`, {
     method: "POST",
+    // A stalled connection must not hang sign-in or a page render.
+    signal: AbortSignal.timeout(30_000),
     headers: {
       "Content-Type": "application/json",
       "Convex-Client": "gshl-server",

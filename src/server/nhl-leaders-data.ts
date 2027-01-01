@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { NHLLeader, NHLLeaders } from "../lib/types/nhl-leaders";
+import { fetchFeedJson } from "../lib/utils/core/http";
 
 const number = z.number().finite();
 const skaterSchema = z.object({
@@ -33,14 +34,8 @@ const goalieSchema = z.object({
   timeOnIce: number,
 });
 
-async function readNHLStats(url: string): Promise<unknown> {
-  const response = await fetch(url, {
-    cache: "no-store",
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) throw new Error("NHL player stats unavailable");
-  return response.json();
-}
+const readNHLStats = (url: string) =>
+  fetchFeedJson(url, { cache: "no-store", label: "NHL player stats" });
 
 // The NHL caps each response at 100 rows. Stable IDs keep page boundaries consistent.
 export async function readReport<T>(

@@ -3,11 +3,8 @@ import { mutation, query } from "./_generated/server";
 import { requireServerSecret } from "./lib/auth";
 import { startJob, cancelJob, retryJob } from "./lib/jobLifecycle";
 import { v } from "convex/values";
-import { JOB_NAMES, JOB_STATUSES, jobStatusValidator } from "./jobCatalog";
-
-function publicRun(row: Record<string, unknown> & { _id: string }) {
-  return { ...row, id: row._id };
-}
+import { JOB_NAMES, JOB_STATUSES, jobStatusValidator } from "./lib/jobCatalog";
+import { publicRun } from "./lib/jobRows";
 
 export const catalog = query({
   args: { serverSecret: v.string() },

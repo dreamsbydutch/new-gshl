@@ -1,13 +1,10 @@
-import type { OwnerRankingBrowserEntry } from "../src/lib/types";
-import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
-import { readMarketRows } from "./lib/marketPlayer";
-import type { Doc, Id } from "./_generated/dataModel";
-import type { DatabaseReader } from "./_generated/server";
-
-const num = (value: unknown, fallback = 0) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-};
+import type { OwnerRankingBrowserEntry } from "../../src/lib/types";
+import { selectSeasonScope } from "../../src/lib/utils/domain/season-scope";
+import { readMarketRows } from "./marketPlayer";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { DatabaseReader } from "../_generated/server";
+import { finiteNumber } from "../../src/lib/utils/core/data";
+import type { UfaOddsData } from "./types/ufaOddsData";
 
 async function collectTeamsBySeason(
   db: DatabaseReader,
@@ -39,21 +36,6 @@ async function collectMatchupsBySeason(
   return pages.flat();
 }
 
-export interface UfaOddsData {
-  contracts: Doc<"contracts">[];
-  franchises: Doc<"franchises">[];
-  matchups: Doc<"matchups">[];
-  orderedSeasons: Doc<"seasons">[];
-  playerById: Map<string, Doc<"players">>;
-  players: Doc<"players">[];
-  ladderByOwner: Map<string, number>;
-  teams: Doc<"teams">[];
-  loadSigningWindow: (signingSeasonId: Id<"seasons">) => Promise<{
-    nhlStats: Doc<"playerNhlStatLines">[];
-    picks: Doc<"draftPicks">[];
-  }>;
-}
-
 /**
  * Loads the shared inputs for every open UFA group in one function execution.
  * Formula-wide populations are read once instead of once per group. Inputs
@@ -67,7 +49,7 @@ export async function loadUfaOddsData(
 ): Promise<UfaOddsData> {
   const seasons = await db.query("seasons").collect();
   const orderedSeasons = selectSeasonScope(seasons).sort(
-    (left, right) => num(left.year) - num(right.year),
+    (left, right) => finiteNumber(left.year) - finiteNumber(right.year),
   );
   const seasonIndexById = new Map(
     orderedSeasons.map((season, index) => [String(season._id), index]),

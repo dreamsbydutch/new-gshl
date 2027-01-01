@@ -2,5 +2,5 @@
 export {
   selectCompatibilityIndexPlan as selectFrontendIndexPlan,
   canTakeRowsBeforeFiltering as canTakeFrontendRowsBeforeFiltering,
-  type CompatibilityIndexPlan as FrontendIndexPlan,
 } from "./compatibilityRead";
+export type { CompatibilityIndexPlan as FrontendIndexPlan } from "./types/compatibilityRead";

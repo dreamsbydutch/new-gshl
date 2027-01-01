@@ -1,6 +1,6 @@
 import type {
   GSHLTeam,
-  Player,
+  PlayerDirectoryEntry,
   QuickSearchDestination,
   QuickSearchPlayerResult,
   QuickSearchResults,
@@ -128,7 +128,7 @@ export function rankQuickSearchMatches(
     maxTeams = 6,
     maxDestinations = 5,
   }: {
-    players: readonly Player[];
+    players: readonly PlayerDirectoryEntry[];
     teams: readonly GSHLTeam[];
     seasonId?: string | null;
     maxPlayers?: number;

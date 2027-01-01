@@ -6,7 +6,7 @@ import type {
   DraftClassPosition,
   DraftClassRow,
   DraftClassSummary,
-  Player,
+  PlayerDirectoryEntry,
 } from "@gshl-types";
 import { safeParseDate } from "../core";
 import { getDraftClassCutoff, hasDraftRights } from "../domain/contracts";
@@ -69,7 +69,7 @@ export function findExpiringDraftClassContract(
 
 /** Builds one projected draft class without mutating source player rows. */
 export function buildDraftClassRows(options: {
-  players: Player[];
+  players: PlayerDirectoryEntry[];
   contracts: DraftContract[];
   draftYear: number;
   offset: number;

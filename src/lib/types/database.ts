@@ -238,6 +238,36 @@ export interface Player {
   updatedAt: Date;
 }
 
+/** An active player as the stored player directory lists them. */
+export type PlayerDirectoryEntry = Pick<
+  Player,
+  | "id"
+  | "nhlApiId"
+  | "fullName"
+  | "nhlPos"
+  | "defenseSides"
+  | "posGroup"
+  | "nhlTeam"
+  | "isActive"
+  | "isSignable"
+  | "isResignable"
+  | "preDraftRk"
+  | "yahooDraftRk"
+  | "dailyFaceoffRk"
+  | "nhlRk"
+  | "seasonRk"
+  | "seasonRating"
+  | "currentRk"
+  | "currentRating"
+  | "overallRk"
+  | "overallRating"
+  | "salary"
+  | "age"
+  | "lineupPos"
+  | "ownerId"
+  | "gshlTeamId"
+>;
+
 export interface Contract {
   tradeSigningDate?: string | null;
   id: string;

@@ -1,4 +1,4 @@
-type StorageRow = Record<string, unknown>;
+import type { StorageRow } from "./types/timestamps";
 
 function validEpochMilliseconds(value: number): number | null {
   return Number.isSafeInteger(value) &&
@@ -184,4 +184,9 @@ export function utcTimestampToDateKey(value: unknown): string | null {
   return timestamp === null
     ? null
     : new Date(timestamp).toISOString().slice(0, 10);
+}
+
+/** A date key, or an empty string when the stored value is not a date. */
+export function dateKey(value: unknown): string {
+  return utcTimestampToDateKey(value) ?? "";
 }

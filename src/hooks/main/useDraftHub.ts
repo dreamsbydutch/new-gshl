@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { usePlayersByIds } from "./usePlayer";
-import type { Player, DraftHubPickView } from "@gshl-types";
+import type { PlayerDirectoryEntry, DraftHubPickView } from "@gshl-types";
 import { useConvexAuth, useQuery } from "convex/react";
 import { HOME_MOCK_DRAFT_PREVIEW_LIMIT } from "@gshl-utils";
 import { api } from "../../../convex/_generated/api";
@@ -36,7 +36,7 @@ export function useDraftHubStatus(options: UseDraftHubStatusOptions = {}): {
 
 export function useDraftHubState(
   options: UseDraftHubStateOptions = {},
-  players?: readonly Player[],
+  players?: readonly PlayerDirectoryEntry[],
 ) {
   const { seasonId, enabled = true } = options;
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
@@ -46,7 +46,7 @@ export function useDraftHubState(
     canQuery ? { seasonId: seasonId as Id<"seasons"> } : "skip",
   );
   const known = useMemo(
-    () => new Map(players?.map((p) => [p.id, p])),
+    () => new Map<string, PlayerDirectoryEntry>(players?.map((p) => [p.id, p])),
     [players],
   );
   const missing = useMemo(

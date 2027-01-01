@@ -4,7 +4,6 @@ import {
   selectSeasonScope,
 } from "../src/lib/utils/domain/season-scope";
 import { v } from "convex/values";
-import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireCommissioner } from "./lib/auth";
 import {
@@ -12,11 +11,6 @@ import {
   validateSchedule,
 } from "../src/lib/utils/features/schedule-builder";
 import type { PairHistory } from "../src/lib/types/schedule-builder";
-import type { Doc, Id } from "./_generated/dataModel";
-import {
-  projectWeeklyScheduleMatchups,
-  projectWeeklyScheduleTeam,
-} from "./lib/scheduleProjection";
 import {
   projectTeamScheduleRows,
   projectTeamScheduleTeam,
@@ -26,43 +20,12 @@ import {
   validateCalendarDates,
   validateSeasonCalendar,
 } from "../src/lib/utils/features/season-calendar";
-
-function calendarRevision(weeks: Doc<"weeks">[]) {
-  return JSON.stringify(
-    [...weeks]
-      .sort((a, b) => String(a._id).localeCompare(String(b._id)))
-      .map((week) => [
-        week._id,
-        week.weekNum,
-        week.startDate,
-        week.endDate,
-        week.gameDays,
-        week.isPlayoffs,
-        week.updatedAt,
-      ]),
-  );
-}
-
-function present<T>(value: T | null): value is T {
-  return value !== null;
-}
-
-/** Shared current-team contract for draft generation and publication. */
-async function projectBuilderTeams(ctx: QueryCtx, teams: Doc<"teams">[]) {
-  return Promise.all(
-    teams.map(async (team) => {
-      const franchise = await ctx.db.get(team.franchiseId);
-      if (!franchise)
-        throw new Error("A team is missing its franchise / owner.");
-      return {
-        id: String(team._id),
-        ownerId: String(franchise.ownerId),
-        conferenceId: String(team.confId),
-        name: franchise.name,
-      };
-    }),
-  );
-}
+import {
+  calendarRevision,
+  projectBuilderTeams,
+  weeklyReader,
+} from "./lib/scheduleReads";
+import { isDefined } from "../src/lib/utils/core/data";
 
 /** Each reactive history read is bounded to one earlier season. */
 export const builderSeasonHistory = query({
@@ -497,118 +460,6 @@ export const publishBuilderSchedule = mutation({
   },
 });
 
-/**
- * Returns the complete public payload for one weekly schedule view.
- *
- * The indexed matchup read and related point reads keep both the payload and
- * the query's reactive dependency set bounded to the selected week.
- */
-function weeklyReader(ctx: QueryCtx, includeRatings = false) {
-  const reads = new Map<string, Promise<unknown>>();
-  function get<
-    T extends "seasons" | "weeks" | "teams" | "franchises" | "conferences",
-  >(id: Id<T>) {
-    if (!reads.has(id)) reads.set(id, ctx.db.get(id));
-    return reads.get(id) as Promise<Doc<T> | null>;
-  }
-  return async (args: { seasonId: Id<"seasons">; weekId: Id<"weeks"> }) => {
-    const [season, week] = await Promise.all([
-      get(args.seasonId),
-      get(args.weekId),
-    ]);
-    const today = leagueDay();
-    const start = utcTimestampToDateKey(week?.startDate);
-    const hasStarted = Boolean(today && start && start <= today);
-    const matchupRows = await ctx.db
-      .query("matchups")
-      .withIndex("by_seasonId_weekId", (q) =>
-        q.eq("seasonId", args.seasonId).eq("weekId", args.weekId),
-      )
-      .collect();
-
-    const referencedTeamIds = Array.from(
-      new Set(
-        matchupRows.flatMap((matchup) => [
-          matchup.awayTeamId,
-          matchup.homeTeamId,
-        ]),
-      ),
-    );
-    const teamRows = (
-      await Promise.all(referencedTeamIds.map((teamId) => get(teamId)))
-    ).filter(present);
-
-    const franchiseIds = Array.from(
-      new Set(teamRows.map((team) => team.franchiseId)),
-    );
-    const conferenceIds = Array.from(
-      new Set(teamRows.map((team) => team.confId)),
-    );
-    const [franchiseRows, conferenceRows] = await Promise.all([
-      Promise.all(franchiseIds.map((franchiseId) => get(franchiseId))),
-      Promise.all(conferenceIds.map((conferenceId) => get(conferenceId))),
-    ]);
-    const franchisesById = new Map(
-      franchiseRows
-        .filter(present)
-        .map((franchise) => [franchise._id, franchise] as const),
-    );
-    const conferencesById = new Map(
-      conferenceRows
-        .filter(present)
-        .map((conference) => [conference._id, conference] as const),
-    );
-
-    // Final scores are authoritative once recorded. Until then, keep reading
-    // weekly totals even after the calendar end date or UTC midnight passes.
-    const isInProgress =
-      hasStarted &&
-      matchupRows.some(
-        (matchup) =>
-          !matchup.isComplete &&
-          !matchup.homeWin &&
-          !matchup.awayWin &&
-          !matchup.tie,
-      );
-    const liveStats =
-      isInProgress || (includeRatings && hasStarted)
-        ? await ctx.db
-            .query("teamWeekStatLines")
-            .withIndex("by_seasonId_weekId_gshlTeamId", (q) =>
-              q.eq("seasonId", args.seasonId).eq("weekId", args.weekId),
-            )
-            .collect()
-        : [];
-
-    return {
-      ...(includeRatings
-        ? {
-            teamStats: liveStats.map((row) => ({
-              gshlTeamId: String(row.gshlTeamId),
-              ADD: Number(row.ADD) || 0,
-            })),
-          }
-        : {}),
-      matchups: projectWeeklyScheduleMatchups(matchupRows, {
-        isInProgress,
-        categories: season?.categories ?? [],
-        teamStats: new Map(
-          liveStats
-            .filter(present)
-            .map((stats) => [String(stats.gshlTeamId), stats]),
-        ),
-      }),
-      teams: teamRows.map((team: Doc<"teams">) =>
-        projectWeeklyScheduleTeam(
-          team,
-          franchisesById.get(team.franchiseId) ?? null,
-          conferencesById.get(team.confId) ?? null,
-        ),
-      ),
-    };
-  };
-}
-
 export const weeklySchedule = query({
   args: { seasonId: v.id("seasons"), weekId: v.id("weeks") },
   handler: (ctx, args) => weeklyReader(ctx, true)(args),
@@ -653,7 +504,7 @@ export const teamSchedule = query({
             .first(),
         ),
       )
-    ).filter(present);
+    ).filter(isDefined);
     const selectedTeam = ownerTeamRows[0] ?? null;
 
     if (!selectedTeam) {
@@ -703,12 +554,12 @@ export const teamSchedule = query({
       Promise.all(weekIds.map((weekId) => ctx.db.get(weekId))),
       Promise.all(referencedTeamIds.map((teamId) => ctx.db.get(teamId))),
     ]);
-    const weeks = weekRows.filter(present).map((week) => ({
+    const weeks = weekRows.filter(isDefined).map((week) => ({
       id: String(week._id),
       weekNum: week.weekNum,
       endDate: utcTimestampToDateKey(week.endDate),
     }));
-    const teams = teamRows.filter(present);
+    const teams = teamRows.filter(isDefined);
     const franchiseIds = Array.from(
       new Set(teams.map((team) => team.franchiseId)),
     );
@@ -721,12 +572,12 @@ export const teamSchedule = query({
     ]);
     const franchisesById = new Map(
       referencedFranchises
-        .filter(present)
+        .filter(isDefined)
         .map((franchise) => [franchise._id, franchise] as const),
     );
     const conferencesById = new Map(
       referencedConferences
-        .filter(present)
+        .filter(isDefined)
         .map((conference) => [conference._id, conference] as const),
     );
     const projectedTeams = teams.map((team) =>

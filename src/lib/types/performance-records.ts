@@ -27,3 +27,18 @@ export interface MatchupRecords {
   badges: PerformanceRecordBadge[];
   scope: string;
 }
+
+export type RecordRow = Record<string, unknown> & { id: string };
+export interface RecordReader {
+  matchup(id: string): Promise<RecordRow[]>;
+  calendar(): Promise<{ seasons: RecordRow[]; weeks: RecordRow[] }>;
+  week(
+    seasonId: string,
+    weekId: string,
+    finalizedAt?: number,
+  ): Promise<{
+    teams: RecordRow[];
+    players: RecordRow[];
+    matchups: RecordRow[];
+  }>;
+}

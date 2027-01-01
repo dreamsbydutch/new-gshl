@@ -2,7 +2,7 @@ import { NHL_SEASON_VALUE_VERSION } from "../src/lib/utils/domain/rating-version
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import { nhlSeasonFinalization } from "./lib/nhlSeasonValueFields";
-import { validateSeasonValue } from "./nhlSeasonValues";
+import { validateSeasonValue } from "./lib/nhlSeasonValidation";
 
 /** Narrow reviewed closure of the already-published 2019-20 snapshot; no score replacement. */
 export const finalize2019 = internalMutation({

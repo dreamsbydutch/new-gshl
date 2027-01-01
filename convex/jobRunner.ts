@@ -3,18 +3,13 @@ import { leagueDay } from "../src/lib/utils/core/league-day";
 import { scheduleAfter } from "./lib/scheduling";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/no-base-to-string */
-import {
-  internalActionGeneric,
-  internalMutationGeneric,
-  makeFunctionReference,
-  type FunctionReference,
-} from "convex/server";
+import { internalActionGeneric, internalMutationGeneric } from "convex/server";
 import { v } from "convex/values";
 import {
   ACTIVE_REFRESH_STAGES,
   canonicalJobName,
   isExternalJob,
-} from "./jobCatalog";
+} from "./lib/jobCatalog";
 import {
   queueJob,
   isActiveJob,
@@ -30,45 +25,26 @@ import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
 import {
   calculatePlayerAwards,
   calculateTeamAwards,
-} from "./awardCalculations";
-
-const mutationRef = (name: string) =>
-  makeFunctionReference<"mutation">(name) as unknown as FunctionReference<
-    "mutation",
-    "internal",
-    Record<string, unknown>,
-    unknown
-  >;
-const actionRef = (name: string) =>
-  makeFunctionReference<"action">(name) as unknown as FunctionReference<
-    "action",
-    "internal",
-    Record<string, unknown>,
-    unknown
-  >;
+} from "./lib/awardCalculations";
+import {
+  actionRef,
+  JOB_SOURCE_SITES,
+  MAX_JOB_SOURCE_BYTES,
+  mutationRef,
+  targetTable,
+} from "./lib/jobRunnerSupport";
+import type { Progress } from "./lib/types/jobRunnerSupport";
+import { asRecord } from "../src/lib/utils/core/data";
+import { errorMessage } from "../src/lib/utils/core/error";
+import {
+  fetchFeed,
+  readResponseBytes,
+  trustedSourceUrl,
+} from "../src/lib/utils/core/http";
 const runner = actionRef("jobRunner:run");
 const BATCH_SIZE = 100;
 
-type Progress = {
-  processed: number;
-  inserted: number;
-  updated: number;
-  deleted: number;
-  unchanged: number;
-  skipped: number;
-};
-
 const emptyProgress = emptyJobProgress;
-
-function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
-}
-
-function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
 
 export const prepare = internalMutation({
   args: { runId: v.id("jobRuns") },
@@ -138,25 +114,6 @@ export const finish = internalMutation({
   },
   handler: (ctx, args) => finishJob(ctx, args),
 });
-
-function targetTable(jobName: string) {
-  switch (jobName) {
-    case "season-stat-aggregation":
-      return "playerDayStatLines";
-    case "player-rating-rebuild":
-      return "playerTotalStatLines";
-    case "team-rating-rebuild":
-      return "teamSeasonStatLines";
-    case "power-rating-rebuild":
-      return "teamWeekStatLines";
-    case "standings-backfill":
-      return "matchups";
-    case "lineup-recalculation":
-      return "playerDayStatLines";
-    default:
-      return null;
-  }
-}
 
 export const processNativeBatch = internalMutationGeneric({
   args: { runId: v.id("jobRuns") },
@@ -632,24 +589,6 @@ export const advancePipeline = internalMutation({
   },
 });
 
-async function fetchWithRetry(url: string, init: RequestInit, attempts = 3) {
-  let last: unknown;
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      const response = await fetch(url, init);
-      if (response.ok) return response;
-      if (response.status < 500 && response.status !== 429)
-        throw new Error(`HTTP ${response.status}`);
-      last = new Error(`HTTP ${response.status}`);
-    } catch (error) {
-      last = error;
-    }
-    if (attempt + 1 < attempts)
-      await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
-  }
-  throw last;
-}
-
 export const run = internalActionGeneric({
   args: { runId: v.id("jobRuns") },
   handler: async (ctx, args) => {
@@ -724,16 +663,27 @@ export const run = internalActionGeneric({
         const url = typeof jobArgs.url === "string" ? jobArgs.url : undefined;
         if (url) {
           try {
-            const response = await fetchWithRetry(url, {
-              headers: {
-                accept: "application/json,text/html",
-                "user-agent": "GSHL-Convex-Jobs/1.0",
+            const response = await fetchFeed(
+              trustedSourceUrl(url, JOB_SOURCE_SITES),
+              {
+                attempts: 3,
+                timeoutMs: 30_000,
+                // A redirect could leave the approved sites.
+                redirect: "error",
+                label: "Job source",
+                headers: {
+                  accept: "application/json,text/html",
+                  "user-agent": "GSHL-Convex-Jobs/1.0",
+                },
               },
-            });
+            );
             const contentType =
               response.headers.get("content-type") ??
               "application/octet-stream";
-            const blob = await response.blob();
+            const blob = new Blob(
+              [await readResponseBytes(response, MAX_JOB_SOURCE_BYTES)],
+              { type: contentType },
+            );
             const storageId = await ctx.storage.store(blob);
             await ctx.runMutation(mutationRef("jobRunner:saveArtifact"), {
               ...args,

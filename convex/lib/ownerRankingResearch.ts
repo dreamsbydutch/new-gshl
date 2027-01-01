@@ -4,11 +4,9 @@ import type { QueryCtx } from "../_generated/server";
 import type { AwardsList, MatchupType, SeasonType } from "../../src/lib/types";
 import { hasFinalScores } from "../../src/lib/utils/domain/matchup-rating";
 import { buildOwnerRankings } from "../../src/lib/utils/features/owner-rankings";
-import { toUtcTimestamp, utcTimestampToDateKey } from "./timestamps";
+import { finiteNumber } from "../../src/lib/utils/core/data";
+import { dateKey, toUtcTimestamp } from "./timestamps";
 
-const asNumber = (value: unknown) =>
-  Number.isFinite(Number(value)) ? Number(value) : 0;
-const dateKey = (value: unknown) => utcTimestampToDateKey(value) ?? "";
 const isoTimestamp = (value: unknown) => {
   const timestamp = toUtcTimestamp(value);
   return timestamp === null ? undefined : new Date(timestamp).toISOString();
@@ -101,14 +99,14 @@ export async function buildOwnerRankingFacts(
       id: String(owner._id),
       nickName: String(owner.nickName ?? ""),
       email: owner.email ?? undefined,
-      owing: asNumber(owner.owing),
+      owing: finiteNumber(owner.owing),
       createdAt: new Date(toUtcTimestamp(owner.createdAt) ?? 0),
       updatedAt: new Date(toUtcTimestamp(owner.updatedAt) ?? 0),
     })),
     seasons: seasons.map((season) => ({
       ...season,
       id: String(season._id),
-      year: asNumber(season.year),
+      year: finiteNumber(season.year),
       categories: season.categories ?? [],
       rosterSpots: season.rosterSpots ?? [],
       startDate: dateKey(season.startDate),
@@ -144,7 +142,7 @@ export async function buildOwnerRankingFacts(
           ownerLastName: owner?.lastName ?? null,
           ownerNickname: owner?.nickName ?? null,
           ownerEmail: owner?.email ?? null,
-          ownerOwing: owner ? asNumber(owner.owing) : null,
+          ownerOwing: owner ? finiteNumber(owner.owing) : null,
           ownerIsActive: owner?.isActive ?? false,
         };
       }),
@@ -153,9 +151,9 @@ export async function buildOwnerRankingFacts(
       .map((week) => ({
         id: String(week._id),
         seasonId: String(week.seasonId),
-        weekNum: asNumber(week.weekNum),
+        weekNum: finiteNumber(week.weekNum),
         weekType: week.weekType as SeasonType,
-        gameDays: asNumber(week.gameDays),
+        gameDays: finiteNumber(week.gameDays),
         startDate: dateKey(week.startDate),
         endDate: dateKey(week.endDate),
         isActive: week.isActive,
@@ -181,10 +179,10 @@ export async function buildOwnerRankingFacts(
         homeTeamId: String(matchup.homeTeamId),
         awayTeamId: String(matchup.awayTeamId),
         gameType: matchup.gameType as MatchupType,
-        homeRank: asNumber(matchup.homeRank),
-        awayRank: asNumber(matchup.awayRank),
-        homeScore: asNumber(matchup.homeScore),
-        awayScore: asNumber(matchup.awayScore),
+        homeRank: finiteNumber(matchup.homeRank),
+        awayRank: finiteNumber(matchup.awayRank),
+        homeScore: finiteNumber(matchup.homeScore),
+        awayScore: finiteNumber(matchup.awayScore),
         homeWin: Boolean(matchup.homeWin),
         awayWin: Boolean(matchup.awayWin),
         tie: Boolean(matchup.tie),
@@ -219,7 +217,7 @@ export async function buildOwnerRankingFacts(
         seasonId: String(row.seasonId),
         weekId: String(row.weekId),
         gshlTeamId: String(row.gshlTeamId),
-        powerRk: asNumber(row.powerRk),
+        powerRk: finiteNumber(row.powerRk),
       })),
   });
   return rankings.rankings
@@ -255,7 +253,9 @@ export async function loadOwnerRankingResearch(
   if (!season) return [];
   return buildOwnerRankingFacts(
     ctx,
-    seasons.filter((row) => asNumber(row.year) <= asNumber(season.year)),
+    seasons.filter(
+      (row) => finiteNumber(row.year) <= finiteNumber(season.year),
+    ),
     franchises,
     conferences,
     asOf,

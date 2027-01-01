@@ -12,24 +12,9 @@ import {
   hashToken,
   randomToken,
   readHockeyLeagues,
-  type YahooLeague,
+  yahooConfig,
 } from "./lib/yahooOAuth";
-
-function config() {
-  const clientId = process.env.YAHOO_CLIENT_ID;
-  const secret = process.env.YAHOO_CLIENT_SECRET;
-  const siteUrl = process.env.CONVEX_SITE_URL;
-  if (!clientId || !secret || !siteUrl)
-    throw new Error(
-      "Configure YAHOO_CLIENT_ID and YAHOO_CLIENT_SECRET in this Convex deployment.",
-    );
-  return {
-    clientId,
-    secret,
-    siteUrl,
-    redirectUri: `${siteUrl}${CALLBACK_PATH}`,
-  };
-}
+import type { YahooLeague } from "./lib/types/yahooOAuth";
 
 // Run from the authenticated Convex dashboard/CLI, never from a public client.
 export const beginConnection = internalAction({
@@ -41,7 +26,7 @@ export const beginConnection = internalAction({
     callbackUrl: string;
     expiresInMinutes: number;
   }> => {
-    const { siteUrl, redirectUri } = config();
+    const { siteUrl, redirectUri } = yahooConfig();
     const ticket = randomToken();
     await ctx.runMutation(internal.yahooConnectionStore.begin, {
       ticketHash: hashToken(ticket),
@@ -61,7 +46,7 @@ export const startBrowserConnection = internalAction({
     args,
   ): Promise<{ url: string; browserToken: string } | null> => {
     if (!/^[A-Za-z0-9_-]{43}$/.test(args.ticket)) return null;
-    const { clientId, redirectUri } = config();
+    const { clientId, redirectUri } = yahooConfig();
     const state = randomToken();
     const browserToken = randomToken();
     const claimed = await ctx.runMutation(
@@ -90,7 +75,7 @@ export const finishConnection = internalAction({
       !/^[A-Za-z0-9_-]{43}$/.test(args.browserToken)
     )
       return false;
-    const { clientId, secret, redirectUri } = config();
+    const { clientId, secret, redirectUri } = yahooConfig();
     const lease = randomToken();
     const generation = await ctx.runMutation(
       internal.yahooConnectionStore.consumeState,
@@ -161,7 +146,7 @@ export const checkConnection = internalAction({
     leagueCount: number;
     leagues: YahooLeague[];
   }> => {
-    const { clientId, secret } = config();
+    const { clientId, secret } = yahooConfig();
     const lease = randomToken();
     const stored = await ctx.runMutation(
       internal.yahooConnectionStore.acquire,

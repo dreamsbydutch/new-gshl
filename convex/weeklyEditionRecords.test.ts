@@ -4,11 +4,8 @@ import {
   mutationFixture,
   invokeMutation,
 } from "../tools/testing/convexMutationFixture";
-import {
-  calendar,
-  readWeek,
-  enrichWeeklyEditionRecords,
-} from "./weeklyEditionRecords";
+import { calendar, readWeek } from "./weeklyEditionRecords";
+import { enrichWeeklyEditionRecords } from "./lib/weeklyEditionRecordEnrichment";
 import { getFunctionName } from "convex/server";
 import type { ActionCtx } from "./_generated/server";
 import type { WeeklyEditionFactPacket } from "../src/lib/types/weekly-edition";

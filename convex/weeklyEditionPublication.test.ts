@@ -9,8 +9,8 @@ import {
 import {
   publishTemplateEdition,
   publishAiEdition,
-  type EditionPublicationSource,
 } from "./lib/weeklyEditionPublication";
+import type { EditionPublicationSource } from "./lib/types/weeklyEditionPublication";
 import {
   buildTemplateWeeklyEdition,
   hashWeeklyEditionSource,

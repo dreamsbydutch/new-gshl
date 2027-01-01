@@ -60,3 +60,8 @@ export function groupByKey<T, K>(rows: readonly T[], keyFor: (row: T) => K) {
   }
   return groups;
 }
+
+/** The distinct values, in the order they first appear. */
+export const uniqueValues = <T>(values: Iterable<T>): T[] => [
+  ...new Set(values),
+];

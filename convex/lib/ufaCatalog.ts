@@ -46,52 +46,48 @@ export async function loadLatestNhlStats(
   return [];
 }
 
-/**
- * Loads the UFA catalog through a fixed set of indexed ranges. In particular,
- * NHL statistics are loaded once for the latest populated season instead of
- * once per active player across their complete history.
- */
-export async function loadUfaCatalog(db: DatabaseReader, deferStats = false) {
-  const seasons = await db.query("seasons").collect();
-  const allOrderedSeasons = [...seasons].sort(
+export async function loadUfaSeasons(db: DatabaseReader) {
+  const allOrderedSeasons = (await db.query("seasons").collect()).sort(
     (left, right) => seasonYear(left) - seasonYear(right),
   );
-  const orderedSeasons = selectSeasonScope(allOrderedSeasons);
-  const signingSeason = resolveUfaSigningSeason(orderedSeasons);
-
-  const [players, nhlTeams, franchises, teams, contracts, nhlStats] =
-    await Promise.all([
-      db
-        .query("players")
-        .withIndex("by_isActive_overallRating", (query) =>
-          query.eq("isActive", true),
-        )
-        .collect(),
-      db.query("nhlTeams").collect(),
-      db.query("franchises").collect(),
-      signingSeason
-        ? db
-            .query("teams")
-            .withIndex("by_seasonId", (query) =>
-              query.eq("seasonId", signingSeason._id),
-            )
-            .collect()
-        : Promise.resolve([]),
-      db.query("contracts").collect(),
-      deferStats
-        ? []
-        : loadLatestNhlStats(db, allOrderedSeasons, signingSeason),
-    ]);
-
+  const seasons = selectSeasonScope(allOrderedSeasons);
   return {
-    seasons: orderedSeasons,
+    seasons,
     allOrderedSeasons,
-    signingSeason,
-    players,
-    nhlStats,
-    nhlTeams,
-    franchises,
-    teams,
-    contracts,
+    signingSeason: resolveUfaSigningSeason(seasons),
   };
+}
+
+/** The teams and logos shown beside free agents and offers. */
+export async function loadUfaLeague(
+  db: DatabaseReader,
+  signingSeason: Doc<"seasons"> | undefined,
+) {
+  const [nhlTeams, franchises, teams] = await Promise.all([
+    db.query("nhlTeams").collect(),
+    db.query("franchises").collect(),
+    signingSeason
+      ? db
+          .query("teams")
+          .withIndex("by_seasonId", (query) =>
+            query.eq("seasonId", signingSeason._id),
+          )
+          .collect()
+      : [],
+  ]);
+  return { nhlTeams, franchises, teams };
+}
+
+/** Everything that decides who is a free agent. */
+export async function loadUfaMarket(db: DatabaseReader) {
+  const [players, contracts] = await Promise.all([
+    db
+      .query("players")
+      .withIndex("by_isActive_overallRating", (query) =>
+        query.eq("isActive", true),
+      )
+      .collect(),
+    db.query("contracts").collect(),
+  ]);
+  return { players, contracts };
 }

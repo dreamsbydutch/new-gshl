@@ -1,8 +1,9 @@
 import { mutation } from "./_generated/server";
 import { v } from "convex/values";
 import { requireServerSecret } from "./lib/auth";
-import { canonicalEqual } from "./lib/canonicalJson";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
+import type { Row } from "./lib/types/lineupAccounting";
+import { equal } from "./lib/lineupAccounting";
 
 const tables = new Set([
   "playerDayStatLines",
@@ -16,15 +17,6 @@ const tables = new Set([
   "teamWeekStatLines",
   "teamSeasonStatLines",
 ]);
-type Row = Record<string, unknown>;
-const withoutUpdateTimestamp = (value: unknown) =>
-  value && typeof value === "object" && !Array.isArray(value)
-    ? Object.fromEntries(
-        Object.entries(value).filter(([key]) => key !== "updatedAt"),
-      )
-    : value;
-const equal = (a: unknown, b: unknown) =>
-  canonicalEqual(withoutUpdateTimestamp(a), withoutUpdateTimestamp(b));
 
 /** Operator-only accounting/source-team correction with full-row optimistic concurrency. */
 export const applyBatch = mutation({

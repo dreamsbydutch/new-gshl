@@ -1,13 +1,14 @@
 import { scheduleAfter } from "./lib/scheduling";
-/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/prefer-optional-chain */
+/* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return */
 import { makeFunctionReference, mutationGeneric } from "convex/server";
 import { v } from "convex/values";
-
-function requireWorkerSecret(secret: string) {
-  const expected = process.env.BROWSER_WORKER_SECRET;
-  if (!expected || secret !== expected)
-    throw new Error("Unauthorized worker request");
-}
+import { requireWorkerSecret } from "./lib/auth";
+import {
+  MAX_CHUNKS,
+  MAX_CHUNK_CHARS,
+  leaseFor,
+  requireLease,
+} from "./lib/workerLease";
 
 const runner = makeFunctionReference<"action", { runId: string }>(
   "jobRunner:run",
@@ -22,13 +23,7 @@ export const uploadUrl = mutationGeneric({
   handler: async (ctx, args) => {
     requireWorkerSecret(args.workerSecret);
     const task = await ctx.db.get(args.taskId);
-    if (
-      !task ||
-      task.status !== "leased" ||
-      task.leaseOwner !== args.workerId ||
-      task.leaseExpiresAt <= Date.now()
-    )
-      throw new Error("Task lease is not owned by this worker");
+    requireLease(task, args.workerId);
     return ctx.storage.generateUploadUrl();
   },
 });
@@ -58,8 +53,7 @@ export const lease = mutationGeneric({
     await ctx.db.patch(task._id, {
       status: "leased",
       leaseOwner: args.workerId,
-      leaseExpiresAt:
-        now + Math.max(30_000, Math.min(args.leaseMs ?? 120_000, 600_000)),
+      leaseExpiresAt: now + leaseFor(args.leaseMs),
       heartbeatAt: now,
       updatedAt: now,
     });
@@ -77,13 +71,11 @@ export const heartbeat = mutationGeneric({
   handler: async (ctx, args) => {
     requireWorkerSecret(args.workerSecret);
     const task = await ctx.db.get(args.taskId);
-    if (!task || task.status !== "leased" || task.leaseOwner !== args.workerId)
-      throw new Error("Task lease is not owned by this worker");
+    requireLease(task, args.workerId);
     const now = Date.now();
     await ctx.db.patch(args.taskId, {
       heartbeatAt: now,
-      leaseExpiresAt:
-        now + Math.max(30_000, Math.min(args.leaseMs ?? 120_000, 600_000)),
+      leaseExpiresAt: now + leaseFor(args.leaseMs),
       updatedAt: now,
     });
   },
@@ -99,9 +91,11 @@ export const complete = mutationGeneric({
   handler: async (ctx, args) => {
     requireWorkerSecret(args.workerSecret);
     const task = await ctx.db.get(args.taskId);
-    if (!task || task.status !== "leased" || task.leaseOwner !== args.workerId)
-      throw new Error("Task lease is not owned by this worker");
-    if (args.chunks.length > 100)
+    requireLease(task, args.workerId);
+    if (
+      args.chunks.length > MAX_CHUNKS ||
+      JSON.stringify(args.chunks).length > MAX_CHUNK_CHARS
+    )
       throw new Error("Return at most 100 bounded result chunks");
     await ctx.db.patch(args.taskId, {
       status: "completed",
@@ -122,8 +116,7 @@ export const fail = mutationGeneric({
   handler: async (ctx, args) => {
     requireWorkerSecret(args.workerSecret);
     const task = await ctx.db.get(args.taskId);
-    if (!task || task.leaseOwner !== args.workerId)
-      throw new Error("Task lease is not owned by this worker");
+    requireLease(task, args.workerId);
     await ctx.db.patch(args.taskId, {
       status: "failed",
       error: args.error.slice(0, 4000),

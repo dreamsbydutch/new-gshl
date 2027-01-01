@@ -3,6 +3,7 @@ import { internalAction, internalMutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { playerNameKey } from "../src/lib/utils/domain/player-name";
 import { parseRotowireNews } from "../src/lib/utils/features/rotowire-news";
+import { fetchFeed } from "../src/lib/utils/core/http";
 
 const FEED_URL = "https://www.rotowire.com/rss/news.php?sport=NHL";
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -45,11 +46,12 @@ export const store = internalMutation({
 export const sync = internalAction({
   args: {},
   handler: async (ctx): Promise<{ added: number; pruned: number }> => {
-    const response = await fetch(FEED_URL, {
+    const response = await fetchFeed(FEED_URL, {
       headers: { accept: "application/rss+xml, application/xml" },
-      signal: AbortSignal.timeout(15000),
+      timeoutMs: 15_000,
+      attempts: 2,
+      label: "RotoWire feed",
     });
-    if (!response.ok) throw new Error(`RotoWire feed: HTTP ${response.status}`);
     const items = parseRotowireNews(await response.text());
     return ctx.runMutation(internal.playerNews.store, { items });
   },

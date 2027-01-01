@@ -3,19 +3,11 @@ import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 import {
   DATE_KEY_TABLE_FIELDS,
-  describeTimestampValue,
-  timestampFieldsForTable,
-  toUtcTimestamp,
   UTC_TIMESTAMP_TABLE_FIELDS,
+  describeTimestampValue,
+  toUtcTimestamp,
 } from "./lib/timestamps";
-
-function requireTimestampTable(table: string): readonly string[] {
-  const fields = timestampFieldsForTable(table);
-  if (fields.length === 0) {
-    throw new Error(`Unsupported timestamp migration table: ${table}`);
-  }
-  return fields;
-}
+import { requireTimestampTable } from "./lib/timestampMigration";
 
 export const plan = queryGeneric({
   args: { serverSecret: v.string() },

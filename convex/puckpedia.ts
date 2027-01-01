@@ -1,18 +1,13 @@
 import { v } from "convex/values";
-import {
-  internalAction,
-  internalMutation,
-  type MutationCtx,
-} from "./_generated/server";
+import { internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
 import { finishJob } from "./lib/jobLifecycle";
 import {
   normalizeTimestampFields,
-  toUtcTimestamp,
   utcTimestampToDateKey,
 } from "./lib/timestamps";
-import { writeNhlContracts } from "./nhlContracts";
+import { writeNhlContracts } from "./lib/nhlContractWrites";
 import {
   reconcilePlayerDirectory,
   sourcePatch,
@@ -26,58 +21,9 @@ import {
   candidatesFromPuckPedia,
   seasonLabel,
 } from "../scripts/src/domains/maintenance/nhl-salaries";
-
-type Source = {
-  seasonStartYear: number;
-  seasonToken: string;
-  players: DirectoryPlayer[];
-};
-type Snapshot = { capturedAt: number; sources: Source[] };
-type Counts = {
-  processed: number;
-  updated: number;
-  inserted: number;
-  contractsInserted: number;
-  contractsUpdated: number;
-  seasonsInserted: number;
-  skipped: number;
-};
-const emptyCounts = (): Counts => ({
-  processed: 0,
-  updated: 0,
-  inserted: 0,
-  contractsInserted: 0,
-  contractsUpdated: 0,
-  seasonsInserted: 0,
-  skipped: 0,
-});
-
-async function candidates(ctx: MutationCtx, source: DirectoryPlayer) {
-  const byId = await ctx.db
-    .query("players")
-    .withIndex("by_nhlApiId", (q) => q.eq("nhlApiId", source.nhlApiId))
-    .take(3);
-  if (byId.length) return byId;
-  const byName = await ctx.db
-    .query("players")
-    .withIndex("by_fullName", (q) => q.eq("fullName", source.fullName))
-    .take(10);
-  const birthday = toUtcTimestamp(source.birthDate);
-  if (birthday === null) return byName;
-  const byBirth = await ctx.db
-    .query("players")
-    .withIndex("by_birthday", (q) => q.eq("birthday", birthday))
-    .take(100);
-  const legacyBirth = await ctx.db
-    .query("players")
-    .withIndex("by_birthday", (q) => q.eq("birthday", source.birthDate))
-    .take(100);
-  return [
-    ...new Map(
-      [...byName, ...byBirth, ...legacyBirth].map((p) => [p._id, p]),
-    ).values(),
-  ];
-}
+import type { Counts, Snapshot } from "./lib/types/puckpediaImport";
+import { candidates, emptyCounts } from "./lib/puckpediaImport";
+import { syncPlayers } from "./lib/storedLists";
 
 export const initialize = internalMutation({
   args: { runId: v.id("jobRuns"), storageId: v.id("_storage") },
@@ -184,8 +130,10 @@ export const batch = internalMutation({
             JSON.stringify(value),
         );
         if (changed) {
-          if (run.apply)
+          if (run.apply) {
             await ctx.db.patch(player._id, { ...patch, updatedAt: Date.now() });
+            await syncPlayers(ctx, [player._id]);
+          }
           progress.updated++;
         }
         // Contract matching must see the identity just refreshed above, also
@@ -207,6 +155,7 @@ export const batch = internalMutation({
             createdAt: Date.now(),
             updatedAt: Date.now(),
           });
+          await syncPlayers(ctx, [id]);
           player = (await ctx.db.get(id))!;
         }
       }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { InjuryReport, PlayerInjury } from "@gshl-lib/types/injuries";
 import { getPlayerNhlAbbreviations } from "../domain/player";
 import { playerNameKey } from "../domain/player-name";
+import { fetchFeedJson } from "../core/http";
 
 export const INJURY_REFRESH_MS = 5 * 60 * 1000;
 
@@ -87,4 +88,19 @@ export function findPlayerInjury(
       injury.team === abbreviations[0],
   );
   return matches.length === 1 ? matches[0]! : null;
+}
+
+/** The one place the league reads ESPN's injury report. */
+export async function fetchEspnInjuries(): Promise<InjuryReport> {
+  return parseEspnInjuries(
+    await fetchFeedJson(
+      "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/injuries",
+      {
+        cache: "no-store",
+        timeoutMs: 15_000,
+        attempts: 2,
+        label: "ESPN injury feed",
+      },
+    ),
+  );
 }

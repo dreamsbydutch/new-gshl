@@ -13,18 +13,23 @@ import {
   nhlLandingStarsSchema,
   isNHLGameFinal,
 } from "@gshl-utils/features/nhl";
+import { HttpError, NHL_WEB_API, fetchFeedJson } from "@gshl-utils/core/http";
 
 async function fetchNHL<T>(
   path: string,
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
 ): Promise<T | null> {
-  const response = await fetch(`https://api-web.nhle.com/v1/${path}`, {
-    cache: "no-store",
-    signal: AbortSignal.timeout(10000),
-  });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error("NHL data unavailable");
-  return schema.parse(await response.json());
+  try {
+    return schema.parse(
+      await fetchFeedJson(`${NHL_WEB_API}/${path}`, {
+        cache: "no-store",
+        label: "NHL data",
+      }),
+    );
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 404) return null;
+    throw error;
+  }
 }
 
 async function seasonCatalog() {

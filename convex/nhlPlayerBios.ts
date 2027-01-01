@@ -4,28 +4,22 @@ import {
   internalAction,
   internalMutation,
   internalQuery,
-  type ActionCtx,
 } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { internal } from "./_generated/api";
 import { requireServerSecret } from "./lib/auth";
 import { utcTimestampToDateKey } from "./lib/timestamps";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
 import {
   needsLandingBioFallback,
-  parseNhlLandingBio,
-  parseNhlRosterPlayers,
-  parseStandingsTeamAbbrs,
   planNhlPlayerBioPatch,
-  type ExistingPlayerBio,
-  type NhlApiBioRecord,
-  type NhlLandingApiResponse,
-  type NhlRosterApiResponse,
 } from "./lib/nhlPlayerBioSync";
-
-const NHL_API_BASE = "https://api-web.nhle.com/v1";
-const BATCH_SIZE = 50;
-const MAX_LANDING_FALLBACKS_PER_RUN = 150;
+import type { ExistingPlayerBio } from "./lib/types/nhlPlayerBioSync";
+import {
+  MAX_LANDING_FALLBACKS_PER_RUN,
+  executeNhlBioSync,
+} from "./lib/nhlPlayerBioSyncRun";
+import type { NhlBioSyncSummary } from "./lib/types/nhlPlayerBioSyncRun";
+import { syncPlayers } from "./lib/storedLists";
 
 const bioRecordValidator = v.object({
   nhlApiId: v.string(),
@@ -38,31 +32,6 @@ const bioRecordValidator = v.object({
   birthDate: v.union(v.string(), v.null()),
   onActiveRoster: v.boolean(),
 });
-
-async function fetchJsonWithRetry<T>(url: string, attempts = 3): Promise<T> {
-  let lastError: unknown;
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      const response = await fetch(url, {
-        headers: {
-          accept: "application/json",
-          "user-agent": "GSHL-NHL-Bio-Sync/1.0",
-        },
-      });
-      if (response.ok) return (await response.json()) as T;
-      if (response.status < 500 && response.status !== 429) {
-        throw new Error(`NHL API ${response.status} for ${url}`);
-      }
-      lastError = new Error(`NHL API ${response.status} for ${url}`);
-    } catch (error) {
-      lastError = error;
-    }
-    if (attempt + 1 < attempts) {
-      await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt));
-    }
-  }
-  throw lastError;
-}
 
 /**
  * Lists current-season NHL stat players who were not on any of the 32 active rosters
@@ -166,6 +135,7 @@ export const applyBioBatch = internalMutation({
           ...patch,
           updatedAt: args.nowMs,
         });
+        await syncPlayers(ctx, [player._id]);
       }
       updated += 1;
       if (sampleUpdates.length < 15) {
@@ -187,136 +157,6 @@ export const applyBioBatch = internalMutation({
     };
   },
 });
-
-export type NhlBioSyncSummary = {
-  apply: boolean;
-  teamsFetched: number;
-  rosterPlayersFetched: number;
-  fallbackCandidatesChecked: number;
-  fallbackBiosFetched: number;
-  matched: number;
-  updated: number;
-  unchanged: number;
-  unmatched: number;
-  ambiguous: number;
-  sampleUpdates: Array<{
-    playerId: string;
-    fullName: string;
-    fields: string[];
-  }>;
-};
-
-async function executeNhlBioSync(
-  ctx: ActionCtx,
-  options: { apply: boolean; maxFallbackLookups?: number },
-): Promise<NhlBioSyncSummary> {
-  const nowMs = Date.now();
-  const standings = await fetchJsonWithRetry<unknown>(
-    `${NHL_API_BASE}/standings/now`,
-  );
-  const teamAbbrs = parseStandingsTeamAbbrs(standings);
-  if (teamAbbrs.length < 30) {
-    throw new Error(
-      `Unexpected NHL standings team count (${teamAbbrs.length}); aborting bio sync`,
-    );
-  }
-
-  const byNhlApiId = new Map<string, NhlApiBioRecord>();
-  // Fetch in modest chunks of 4 to stay polite to api-web.nhle.com.
-  for (let i = 0; i < teamAbbrs.length; i += 4) {
-    const slice = teamAbbrs.slice(i, i + 4);
-    const results = await Promise.all(
-      slice.map(async (abbr) => {
-        const roster = await fetchJsonWithRetry<NhlRosterApiResponse>(
-          `${NHL_API_BASE}/roster/${abbr}/current`,
-        );
-        return parseNhlRosterPlayers(abbr, roster);
-      }),
-    );
-    for (const players of results) {
-      for (const player of players) {
-        byNhlApiId.set(player.nhlApiId, player);
-      }
-    }
-  }
-
-  const rosterPlayersFetched = byNhlApiId.size;
-  const fallbackCandidates = (await ctx.runQuery(
-    internal.nhlPlayerBios.listFallbackCandidates,
-    {
-      rosterNhlApiIds: [...byNhlApiId.keys()],
-      limit: options.maxFallbackLookups ?? MAX_LANDING_FALLBACKS_PER_RUN,
-    },
-  )) as Array<{ nhlApiId: string; latestStatTeam: string | null }>;
-
-  let fallbackBiosFetched = 0;
-  for (let i = 0; i < fallbackCandidates.length; i += 4) {
-    const slice = fallbackCandidates.slice(i, i + 4);
-    const results = await Promise.all(
-      slice.map(async (candidate) => {
-        try {
-          const landing = await fetchJsonWithRetry<NhlLandingApiResponse>(
-            `${NHL_API_BASE}/player/${candidate.nhlApiId}/landing`,
-          );
-          return parseNhlLandingBio(landing, candidate.latestStatTeam);
-        } catch {
-          return null;
-        }
-      }),
-    );
-    for (const bio of results) {
-      if (bio) {
-        byNhlApiId.set(bio.nhlApiId, bio);
-        fallbackBiosFetched += 1;
-      }
-    }
-  }
-
-  const records = [...byNhlApiId.values()];
-  const totals: NhlBioSyncSummary = {
-    apply: options.apply,
-    teamsFetched: teamAbbrs.length,
-    rosterPlayersFetched,
-    fallbackCandidatesChecked: fallbackCandidates.length,
-    fallbackBiosFetched,
-    matched: 0,
-    updated: 0,
-    unchanged: 0,
-    unmatched: 0,
-    ambiguous: 0,
-    sampleUpdates: [],
-  };
-
-  for (let i = 0; i < records.length; i += BATCH_SIZE) {
-    const batchResult = (await ctx.runMutation(
-      internal.nhlPlayerBios.applyBioBatch,
-      {
-        records: records.slice(i, i + BATCH_SIZE),
-        nowMs,
-        apply: options.apply,
-      },
-    )) as Omit<
-      NhlBioSyncSummary,
-      | "apply"
-      | "teamsFetched"
-      | "rosterPlayersFetched"
-      | "fallbackCandidatesChecked"
-      | "fallbackBiosFetched"
-    >;
-    totals.matched += batchResult.matched;
-    totals.updated += batchResult.updated;
-    totals.unchanged += batchResult.unchanged;
-    totals.unmatched += batchResult.unmatched;
-    totals.ambiguous += batchResult.ambiguous;
-    if (totals.sampleUpdates.length < 25) {
-      totals.sampleUpdates.push(
-        ...batchResult.sampleUpdates.slice(0, 25 - totals.sampleUpdates.length),
-      );
-    }
-  }
-
-  return totals;
-}
 
 export const syncDaily = internalAction({
   args: {},

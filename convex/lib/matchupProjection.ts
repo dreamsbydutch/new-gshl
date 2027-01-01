@@ -1,8 +1,18 @@
 import { projectMatchupOutcome } from "./publicProjection";
 import { projectPlayerWeekRating } from "../../src/lib/utils/domain/player-week-rating";
 import { projectGshlPerformanceRating } from "../../src/lib/utils/domain/gshl-performance-rating";
-
-type StatValue = string | number | null | undefined;
+import type {
+  StatValue,
+  MatchupSource,
+  TeamSource,
+  FranchiseSource,
+  ConferenceSource,
+  OwnerSource,
+  TeamWeekSource,
+  PlayerWeekSource,
+  PlayerSource,
+  NhlTeamSource,
+} from "./types/matchupProjection";
 
 export function projectMatchupStatUpdatedAt(value: unknown): number | null {
   const timestamp =
@@ -13,106 +23,6 @@ export function projectMatchupStatUpdatedAt(value: unknown): number | null {
         : NaN;
   return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : null;
 }
-
-type MatchupSource = {
-  [key: string]: unknown;
-  _id: string;
-  seasonId: string;
-  weekId: string;
-  homeTeamId: string;
-  awayTeamId: string;
-  gameType: string;
-  homeScore?: number | null;
-  awayScore?: number | null;
-  homeWin?: boolean | null;
-  awayWin?: boolean | null;
-  tie?: boolean | null;
-  isComplete?: boolean | null;
-};
-
-type TeamSource = {
-  [key: string]: unknown;
-  _id: string;
-};
-
-type FranchiseSource = {
-  [key: string]: unknown;
-  name: string;
-  abbr: string;
-  logoUrl?: string | null;
-};
-
-type ConferenceSource = {
-  [key: string]: unknown;
-  abbr: string;
-};
-
-type OwnerSource = {
-  [key: string]: unknown;
-  nickName?: string | null;
-};
-
-type TeamWeekSource = {
-  [key: string]: unknown;
-  G?: StatValue;
-  A?: StatValue;
-  P?: StatValue;
-  PM?: StatValue;
-  PIM?: StatValue;
-  PPP?: StatValue;
-  SOG?: StatValue;
-  HIT?: StatValue;
-  BLK?: StatValue;
-  W?: StatValue;
-  GA?: StatValue;
-  GAA?: StatValue;
-  SV?: StatValue;
-  SA?: StatValue;
-  SVP?: StatValue;
-  SO?: StatValue;
-};
-
-type PlayerWeekSource = TeamWeekSource & {
-  performanceRating?: number | null;
-  performanceRatingVersion?: string | null;
-  _id: string;
-  gshlTeamId: string;
-  nhlPos?: string[] | null;
-  posGroup: string;
-  nhlTeam?: string[] | null;
-  days?: StatValue;
-  GP?: StatValue;
-  GS?: StatValue;
-  MG?: StatValue;
-  IR?: StatValue;
-  IRplus?: StatValue;
-  ADD?: StatValue;
-  MS?: StatValue;
-  BS?: StatValue;
-  Rating?: StatValue;
-  ratingVersion?: string | null;
-  ratingAppearances?: number | null;
-};
-
-type PlayerSource = {
-  [key: string]: unknown;
-  _id: string;
-  firstName: string;
-  lastName: string;
-  fullName: string;
-  nhlPos?: string[] | null;
-  defenseSides?: string[] | null;
-  posGroup: string;
-  nhlTeam?: string[] | null;
-};
-
-type NhlTeamSource = {
-  [key: string]: unknown;
-  _id: string;
-  name: string;
-  abbr: string;
-  logoUrl: string;
-};
 
 /** Projects the selected matchup and preserves the playoff tiebreak outcome. */
 export function projectMatchupDetailsMatchup(matchup: MatchupSource) {

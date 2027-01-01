@@ -3,7 +3,7 @@ import type { QueryCtx } from "../_generated/server";
 import type { WeeklyEditionFactPacket } from "../../src/lib/types/weekly-edition";
 import type { EditionInjuryContext } from "../../src/lib/types/weekly-edition-injuries";
 import { enrichEditionWithInjuries } from "../../src/lib/utils/features/weekly-edition-injuries";
-import { parseEspnInjuries } from "../../src/lib/utils/features/injuries";
+import { fetchEspnInjuries } from "../../src/lib/utils/features/injuries";
 import { utcTimestampToDateKey } from "./timestamps";
 
 export async function prepareEditionInjuryContext(
@@ -86,13 +86,7 @@ export async function addEditionInjuryReporting(
 ): Promise<WeeklyEditionFactPacket> {
   if (!context) return packet;
   try {
-    const response = await fetch(
-      "https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/injuries",
-      { signal: AbortSignal.timeout(15000) },
-    );
-    if (!response.ok) throw new Error("Injury feed unavailable");
-    const payload: unknown = await response.json();
-    const report = parseEspnInjuries(payload);
+    const report = await fetchEspnInjuries();
     const sourceAge = report.fetchedAt - Date.parse(report.sourceUpdatedAt);
     if (sourceAge > 86400000 || sourceAge < -300000)
       throw new Error("Injury feed timestamp is not current");

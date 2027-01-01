@@ -1,11 +1,12 @@
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
+import type { AppRole, UserStatus } from "../../src/lib/types/auth";
 
 /** Owner identity is independent of current league participation. */
 export async function validateAuthUserOwnerLink(
   ctx: Pick<MutationCtx, "db">,
   userId: Id<"authUsers">,
-  role: "viewer" | "owner" | "commissioner",
+  role: AppRole,
   ownerId?: Id<"owners">,
 ): Promise<Id<"owners"> | undefined> {
   if (role === "viewer") return undefined;
@@ -26,4 +27,37 @@ export async function validateAuthUserOwnerLink(
     throw new Error("That owner is already linked to another account");
   }
   return ownerId;
+}
+
+/** Save an account's role, status and owner link after checking the link. */
+export async function applyAuthUserAccess(
+  ctx: Pick<MutationCtx, "db">,
+  access: {
+    id: Id<"authUsers">;
+    role: AppRole;
+    status: UserStatus;
+    ownerId?: Id<"owners">;
+  },
+) {
+  const { id, role, status } = access;
+  if (!(await ctx.db.get(id))) throw new Error("User not found");
+  const ownerId = await validateAuthUserOwnerLink(
+    ctx,
+    id,
+    role,
+    access.ownerId,
+  );
+  await ctx.db.patch(id, { role, status, ownerId, updatedAt: Date.now() });
+  return (await ctx.db.get(id))!;
+}
+
+/** An account as the web server reads it, with readable dates. */
+export function publicAuthUser(user: Doc<"authUsers">) {
+  return {
+    ...user,
+    id: user._id,
+    createdAt: new Date(user.createdAt).toISOString(),
+    updatedAt: new Date(user.updatedAt).toISOString(),
+    lastLoginAt: new Date(user.lastLoginAt).toISOString(),
+  };
 }

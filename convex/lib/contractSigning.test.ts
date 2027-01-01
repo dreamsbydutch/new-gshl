@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { resolveContractSigningAssignments } from "./contractSigning";
-import type { ContractSigningPick } from "./contractSigning";
+import type { ContractSigningPick } from "./types/contractSigning";
 
 void test("preserves legacy ordering for null and absent overall pick numbers", () => {
   const basePick = {

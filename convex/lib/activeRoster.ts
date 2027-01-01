@@ -6,6 +6,8 @@ import { utcTimestampToDateKey } from "./timestamps";
 import { toLineupCandidate } from "./teamLineup";
 import { generateLineupAssignments } from "../../src/lib/utils/features/draft-admin";
 import { ContractType } from "../../src/lib/utils/domain/constants";
+import type { Membership } from "./types/activeRoster";
+import { syncPlayers } from "./storedLists";
 
 const MAX_ROWS = 4000;
 function bounded<T>(rows: T[]): T[] {
@@ -78,8 +80,6 @@ export function activeRosterContract(
     signed !== null && expires !== null && signed <= today && today <= expires
   );
 }
-
-type Membership = { playerId: Id<"players">; teamId: Id<"teams"> };
 
 /** Build the complete replacement before writing, including free-agent cleanup. */
 export function planActiveRoster(
@@ -244,6 +244,10 @@ export async function refreshActiveRoster(
         updatedAt: request.now,
       });
     }
+    await syncPlayers(
+      ctx,
+      changes.map(({ playerId }) => playerId),
+    );
   }
   return {
     seasonId: season._id,

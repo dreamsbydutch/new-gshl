@@ -5,6 +5,7 @@ import {
   rankMetric,
   type periodRanksSchema,
 } from "../lib/utils/features/nhl-period-ranks";
+import { fetchFeedJson } from "../lib/utils/core/http";
 
 const n = z.number();
 const base = z.object({ playerId: n, gamesPlayed: n });
@@ -33,14 +34,8 @@ const goalie = base.extend({
   shutouts: n,
 });
 
-async function read(url: string): Promise<unknown> {
-  const r = await fetch(url, {
-    next: { revalidate: 60 },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!r.ok) throw Error("NHL period stats unavailable");
-  return r.json();
-}
+const read = (url: string) =>
+  fetchFeedJson(url, { next: { revalidate: 60 }, label: "NHL period stats" });
 
 export async function loadPeriodRanks(
   playerId: number,

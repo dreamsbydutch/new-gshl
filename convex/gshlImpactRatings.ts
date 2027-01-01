@@ -1,9 +1,11 @@
-import {rankedAwardKeys, rankedTeamPodiums} from "../src/lib/utils/domain/award-rankings";
+import {
+  rankedAwardKeys,
+  rankedTeamPodiums,
+} from "../src/lib/utils/domain/award-rankings";
 import { checkMatchupPreview } from "./lib/matchupRating";
 import {
-  requireRatingVersions,
   NHL_HOCKEY_OVERALL_VERSION,
-  RATING_PERIODS,
+  requireRatingVersions,
 } from "../src/lib/utils/domain/rating-versions";
 import { assertDraftMembership } from "../src/lib/utils/domain/draft-merit";
 import { ratingSeason } from "./lib/ratingSeasonYear";
@@ -16,16 +18,15 @@ import {
 } from "./lib/draftRatings";
 import { query, mutation } from "./_generated/server";
 import {
-  LEGACY_IMPACT_VERSION,
+  GOALIE_WEEK_GRADE_VERSION,
   MARKET_APPEARANCE_VERSION,
   MARKET_RATING_VERSION,
-  PLAYER_SEASON_MARKET_VERSION,
-  marketVersion,
-  PLAYOFF_RATING_VERSION,
   PLAYER_PERIOD_GRADE_VERSION,
-  GOALIE_WEEK_GRADE_VERSION,
+  PLAYER_SEASON_MARKET_VERSION,
+  PLAYOFF_RATING_VERSION,
   hasPeriodGrade,
   isPlayoffSeasonType,
+  marketVersion,
 } from "../src/lib/utils/domain/gshl-performance-rating";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
@@ -34,16 +35,19 @@ import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
 import { powerWrites, withPowerObservations } from "./lib/powerSnapshots";
 import { withPlayerGrade } from "./lib/playerGrades";
-
-const VERSION = LEGACY_IMPACT_VERSION;
-const TABLES = new Set<string>(RATING_PERIODS);
-const FIELDS = [
-  "Rating",
-  "averageRating",
-  "ratingVersion",
-  "ratingAppearances",
-] as const;
-type Row = Record<string, unknown>;
+import {
+  FIELDS,
+  VERSION,
+  authorize,
+  authorizeBatch,
+  expectedIdentity,
+  validNext,
+  validOverall,
+} from "./lib/ratingMaintenance";
+import type { Row } from "./lib/types/ratingMaintenance";
+import { deepEqual, isRecord } from "../src/lib/utils/core/data";
+import type { Id } from "./_generated/dataModel";
+import { syncPlayers } from "./lib/storedLists";
 const nextValidator = v.object({
   Rating: v.number(),
   averageRating: v.number(),
@@ -60,60 +64,6 @@ const restoreValidator = v.object({
   ratingVersion: restoreState,
   ratingAppearances: restoreState,
 });
-
-function object(value: unknown): value is Row {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-/** Exact recursive equality preserves absent versus null fields and array order. */
-function equal(a: unknown, b: unknown): boolean {
-  if (Object.is(a, b)) return true;
-  if (Array.isArray(a) || Array.isArray(b))
-    return (
-      Array.isArray(a) &&
-      Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((x, i) => equal(x, b[i]))
-    );
-  if (!object(a) || !object(b)) return false;
-  const left = Object.keys(a).sort(),
-    right = Object.keys(b).sort();
-  return (
-    left.length === right.length &&
-    left.every((k, i) => k === right[i] && equal(a[k], b[k]))
-  );
-}
-function authorize(secret: string, table: string, ids: string[]) {
-  if (!TABLES.has(table)) throw Error("Unsupported GSHL rating table");
-  authorizeBatch(secret, ids);
-}
-function authorizeBatch(secret: string, ids: string[]) {
-  requireServerSecret(secret, "Unauthorized rating maintenance");
-  if (ids.length > 100 || new Set(ids).size !== ids.length)
-    throw Error("Rating batches require unique IDs and at most 100 rows");
-}
-function validNext(next: Row) {
-  if (
-    Object.keys(next).length !== FIELDS.length ||
-    FIELDS.some((k) => !Object.hasOwn(next, k)) ||
-    next.ratingVersion !== VERSION ||
-    typeof next.Rating !== "number" ||
-    !Number.isFinite(next.Rating) ||
-    typeof next.averageRating !== "number" ||
-    !Number.isFinite(next.averageRating) ||
-    typeof next.ratingAppearances !== "number" ||
-    !Number.isSafeInteger(next.ratingAppearances) ||
-    next.ratingAppearances < 0
-  )
-    throw Error("Invalid GSHL impact rating fields");
-}
-function expectedIdentity(expected: Row, id: string) {
-  if (
-    expected._id !== id ||
-    typeof expected._creationTime !== "number" ||
-    !Number.isFinite(expected._creationTime)
-  )
-    throw Error("Full canonical rating preimage required");
-}
 
 /** Population checks complement row CAS: new or removed source identities fail the operator. */
 export const readScopeIds = queryGeneric({
@@ -151,7 +101,7 @@ export const readScopeIds = queryGeneric({
       isDone: page.isDone,
       ids: rows
         .map((row: unknown) => {
-          if (!object(row) || typeof row._id !== "string")
+          if (!isRecord(row) || typeof row._id !== "string")
             throw Error("Invalid rating population identity");
           return row._id;
         })
@@ -220,14 +170,14 @@ export const applyBatch = mutationGeneric({
         typeof normalized === "string"
           ? await ctx.db.get(normalized as never)
           : null;
-      if (!object(current))
+      if (!isRecord(current))
         throw Error("Rating source row missing or wrong table");
       const postimage = { ...entry.expected, ...entry.next };
-      if (equal(current, postimage)) {
+      if (deepEqual(current, postimage)) {
         already++;
         continue;
       }
-      if (!equal(current, entry.expected))
+      if (!deepEqual(current, entry.expected))
         throw Error("Rating source preimage changed");
       changes.push({ id: entry.id, patch: { ...entry.next }, postimage });
     }
@@ -283,7 +233,7 @@ export const rollbackBatch = mutationGeneric({
       for (const field of FIELDS) {
         const state = entry.restore[field];
         if (
-          !object(state) ||
+          !isRecord(state) ||
           typeof state.present !== "boolean" ||
           Object.keys(state).some((k) => k !== "present" && k !== "value") ||
           (state.present
@@ -320,13 +270,13 @@ export const rollbackBatch = mutationGeneric({
         typeof normalized === "string"
           ? await ctx.db.get(normalized as never)
           : null;
-      if (!object(current))
+      if (!isRecord(current))
         throw Error("Rating rollback source row missing or wrong table");
-      if (equal(current, postimage)) {
+      if (deepEqual(current, postimage)) {
         already++;
         continue;
       }
-      if (!equal(current, entry.expected))
+      if (!deepEqual(current, entry.expected))
         throw Error("Rating rollback postimage changed");
       changes.push({ id: entry.id, patch, postimage });
     }
@@ -469,7 +419,7 @@ export const completeSeasonTalentBatch = mutation({
             gp !== Number(line.GP) ||
             source.minutes !== Number(line.TOI) ||
             expectedSource.games !== gp - 1 ||
-            !equal(source, { ...expectedSource, games: source.games }) ||
+            !deepEqual(source, { ...expectedSource, games: source.games }) ||
             ![gp - 1, gp].includes(source.games)
           )
             throw Error("Rating evidence changed");
@@ -479,8 +429,8 @@ export const completeSeasonTalentBatch = mutation({
       const next = expectedSource
         ? { ...patch, hockeyRating: { ...h, sourceGames: Number(line.GP) } }
         : patch;
-      if (equal(line, { ...expected, ...next })) continue;
-      if (!equal(line, expected)) throw Error("Rating preimage changed");
+      if (deepEqual(line, { ...expected, ...next })) continue;
+      if (!deepEqual(line, expected)) throw Error("Rating preimage changed");
       count++;
       if (args.apply) {
         if (expectedSource && h.sourceId)
@@ -560,8 +510,8 @@ export const applySeasonTalentBatch = mutation({
           value.components?.defensiveProcess !== row.defense)
       )
         throw Error("NHL evidence changed");
-      if (equal(line, { ...expected, seasonTalent: grade })) continue;
-      if (!equal(line, expected)) throw Error("NHL preimage changed");
+      if (deepEqual(line, { ...expected, seasonTalent: grade })) continue;
+      if (!deepEqual(line, expected)) throw Error("NHL preimage changed");
       pending.push(row);
     }
     if (args.apply) {
@@ -736,11 +686,11 @@ export const applyMarketBatch = mutationGeneric({
         typeof normalized === "string"
           ? await ctx.db.get(normalized as never)
           : null;
-      if (!object(current))
+      if (!isRecord(current))
         throw Error("Rating source row missing or wrong table");
       const postimage = { ...expected, ...patch };
-      if (equal(current, postimage)) continue;
-      if (!equal(current, expected))
+      if (deepEqual(current, postimage)) continue;
+      if (!deepEqual(current, expected))
         throw Error("Rating source preimage changed");
       changes.push({ id, patch, postimage });
     }
@@ -787,17 +737,6 @@ export const applyMarketBatch = mutationGeneric({
     };
   },
 });
-
-function validOverall(rating?: number | null, rank?: number | null) {
-  if (rating == null || rank == null) return rating === rank;
-  return (
-    Number.isFinite(rating) &&
-    rating >= 0 &&
-    rating <= 100 &&
-    Number.isSafeInteger(rank) &&
-    rank >= 1
-  );
-}
 const keeperGrade = v.union(v.number(), v.null());
 const keeperChange = v.object({
   player: v.record(v.string(), v.any()),
@@ -833,6 +772,7 @@ export const publishKeeperBatch = mutation({
       throw Error("Keeper season changed");
     let changedNhl = false;
     let changes = 0;
+    const regraded: Id<"players">[] = [];
     for (const { player, line, next } of args.rows) {
       const { overallRating, overallRk, salary, currentRating, currentRk } =
         next;
@@ -904,7 +844,7 @@ export const publishKeeperBatch = mutation({
                 "SV",
                 "SA",
               ]),
-        ].every((k) => equal(row[k], expected[k]));
+        ].every((k) => deepEqual(row[k], expected[k]));
       const patch = { overallRating, salary };
       if (
         matches(current, { ...player, ...next }) &&
@@ -916,12 +856,14 @@ export const publishKeeperBatch = mutation({
       changes++;
       if (args.apply) {
         await ctx.db.patch(id, next);
+        regraded.push(id);
         if (nhl) {
           await ctx.db.patch(nhl._id, patch);
           changedNhl = true;
         }
       }
     }
+    await syncPlayers(ctx, regraded);
     // Keep the previous complete publication until the keeper workflow verifies every batch.
     if (changedNhl)
       await invalidatePerformanceSnapshot(
@@ -1066,7 +1008,7 @@ export const publishTeamBatch = mutationGeneric({
       if (!normalized) throw Error("Invalid team rating identity");
       const current: unknown =
         currentRegular.get(id) ?? (await ctx.db.get(normalized));
-      if (equal(current, { ...expected, ...next })) continue;
+      if (deepEqual(current, { ...expected, ...next })) continue;
       if (
         args.table === "teamWeekStatLines" &&
         current &&
@@ -1077,7 +1019,7 @@ export const publishTeamBatch = mutationGeneric({
           current as Parameters<typeof withPowerObservations>[1],
         );
         if (
-          equal(hydrated, {
+          deepEqual(hydrated, {
             ...expected,
             ...next,
             powerObservationId: hydrated.powerObservationId,
@@ -1085,7 +1027,7 @@ export const publishTeamBatch = mutationGeneric({
         )
           continue;
       }
-      if (!equal(current, expected)) throw Error("Team rating source changed");
+      if (!deepEqual(current, expected)) throw Error("Team rating source changed");
       if (args.table === "matchups")
         await checkMatchupPreview(
           ctx.db as DatabaseReader,

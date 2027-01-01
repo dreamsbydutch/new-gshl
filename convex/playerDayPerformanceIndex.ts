@@ -2,20 +2,15 @@ import { performanceImpact } from "../src/lib/utils/domain/gshl-performance-rati
 import { RATING_PROJECTION_REVISION } from "../src/lib/utils/domain/rating-versions";
 import { scheduleAfter } from "./lib/scheduling";
 import { v } from "convex/values";
-import {
-  internalMutation,
-  mutation,
-  type MutationCtx,
-} from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import { internalMutation, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { requireServerSecret } from "./lib/auth";
 import {
   playerDayScores,
-  type PlayerDaySource,
   syncPlayerDayPerformanceIndex,
 } from "./lib/playerDayPerformanceIndex";
 import { isPlayerDayGradeVersion } from "../src/lib/utils/domain/gshl-performance-rating";
+import { restartIndex } from "./lib/playerDayIndexState";
 
 export const refreshGrades = mutation({
   args: {
@@ -72,39 +67,6 @@ const scope = {
   ),
   seasonId: v.id("seasons"),
 };
-
-/** Restart a prepared index. The leaderboard stays unavailable until it finishes. */
-export async function restartIndex(
-  ctx: MutationCtx,
-  source: PlayerDaySource,
-  seasonId: Id<"seasons">,
-) {
-  const state = await ctx.db
-    .query("playerDayPerformanceCoverage")
-    .withIndex("by_source_season", (q) =>
-      q.eq("source", source).eq("seasonId", seasonId),
-    )
-    .unique();
-  const fresh = {
-    projectionRevision: RATING_PROJECTION_REVISION,
-    ready: false,
-    indexedRows: 0,
-    cursor: null,
-    prune: "pending" as const,
-  };
-  if (state) await ctx.db.patch(state._id, fresh);
-  else
-    await ctx.db.insert("playerDayPerformanceCoverage", {
-      source,
-      seasonId,
-      ...fresh,
-    });
-  await scheduleAfter(ctx, 0, internal.playerDayPerformanceIndex.batch, {
-    source,
-    seasonId,
-    expectedCursor: null,
-  });
-}
 
 /** Operator-only index build. Never invoked by a leaderboard read. */
 export const prepare = mutation({

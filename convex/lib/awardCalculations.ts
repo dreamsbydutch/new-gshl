@@ -1,39 +1,15 @@
-import { hasOfficialResult } from "../src/lib/utils/domain/matchup-outcome";
-import { playerAwardGrade } from "../src/lib/utils/domain/award-rankings";
-
-type Row = Record<string, unknown>;
-
-export type TeamAwardOutput = {
-  seasonId: string;
-  ownerId: string;
-  nomineeIds: string[];
-  award: string;
-};
-
-export type PlayerAwardOutput = {
-  seasonId: string;
-  playerId: string;
-  nomineeIds: string[];
-  award:
-    | "crosby"
-    | "lidstrom"
-    | "brodeur"
-    | "gretzky"
-    | "ovechkin"
-    | "firstAS"
-    | "secondAS"
-    | "connSmythe";
-};
-
-type Candidate = {
-  teamId: string;
-  value: number;
-  overallRk: number | null;
-  conferenceRk: number | null;
-  rank?: number | null;
-};
-
-type Podium = { winnerId: string; nomineeIds: string[] };
+import { hasOfficialResult } from "../../src/lib/utils/domain/matchup-outcome";
+import { playerAwardGrade } from "../../src/lib/utils/domain/award-rankings";
+import type {
+  TeamAwardOutput,
+  PlayerAwardOutput,
+  Candidate,
+  Podium,
+  AllStarPlayer,
+  PlayerTrophyKey,
+  PlayerTrophyCandidate,
+} from "./types/awardCalculations";
+import type { Row } from "./types/rows";
 
 const text = (value: unknown) =>
   typeof value === "string" || typeof value === "number"
@@ -300,26 +276,6 @@ export function calculateTeamAwards(input: {
     ];
   });
 }
-
-type AllStarPlayer = {
-  playerId: string;
-  positions: Set<string>;
-  rating: number;
-};
-
-type PlayerTrophyKey =
-  | "crosby"
-  | "lidstrom"
-  | "brodeur"
-  | "gretzky"
-  | "ovechkin"
-  | "connSmythe";
-
-type PlayerTrophyCandidate = {
-  playerId: string;
-  value: number;
-  rating: number | null;
-};
 
 function positionList(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(positionList);
