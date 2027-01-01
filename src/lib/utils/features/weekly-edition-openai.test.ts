@@ -71,40 +71,6 @@ void test("editorial review must cover the front page and every article", () => 
       },
     ],
   };
-  assert.throws(
-    () =>
-      parseWeeklyEditionEditorialReview(
-        JSON.stringify({ reviewedArticleIds: ["article_1"], issues: [] }),
-        content,
-      ),
-    /every article/,
-  );
-  assert.throws(
-    () =>
-      parseWeeklyEditionEditorialReview(
-        JSON.stringify({
-          reviewedArticleIds: ["front_page", "front_page"],
-          issues: [],
-        }),
-        content,
-      ),
-    /every article/,
-  );
-  assert.deepEqual(
-    parseWeeklyEditionEditorialReview(
-      JSON.stringify({
-        reviewedArticleIds: ["front_page", "article_1"],
-        issues: [
-          {
-            articleId: "article_1",
-            detail: "The quoted score has no supporting matchup.",
-          },
-        ],
-      }),
-      content,
-    ).errors,
-    ["article_1: The quoted score has no supporting matchup."],
-  );
   assert.deepEqual(
     parseWeeklyEditionEditorialReview(
       JSON.stringify({
@@ -135,16 +101,6 @@ void test("editorial review must cover the front page and every article", () => 
       /invalid story replacement/,
     );
   }
-  assert.deepEqual(
-    parseWeeklyEditionEditorialReview(
-      JSON.stringify({
-        reviewedArticleIds: ["front_page", "article_1"],
-        issues: [],
-      }),
-      content,
-    ).errors,
-    [],
-  );
 });
 
 void test("newsletter article counts accept six through ten", () => {

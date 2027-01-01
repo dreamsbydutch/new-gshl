@@ -6,23 +6,16 @@ import { useAdminTradeEvaluator } from "@gshl-hooks/features/useAdminTradeEvalua
 import type { AdminAssetFilterScope } from "@gshl-lib/types/trades";
 import { AdminPanelSkeleton } from "@gshl-skeletons";
 import { Button, Input, Select } from "@gshl-ui";
-import {
-  EVEN_TRADE_MARGIN,
-  type EvaluatedTrade,
-  type EvaluatedTradeSide,
-  type TradeVerdict,
-} from "@gshl-utils/features/trade-evaluation";
+import { EVEN_TRADE_MARGIN } from "@gshl-utils/features/trade-evaluation";
 import type { TradeAsset } from "@gshl-utils/features/trade-values";
+import type {
+  VerdictBannerProps,
+  AssetBreakdownListProps,
+  CustomAssetPickerProps,
+  RecordedTradeCardProps,
+} from "@gshl-lib/types/admin-props";
 
-function VerdictBanner({
-  verdict,
-  sideA,
-  sideB,
-}: {
-  verdict: TradeVerdict;
-  sideA: EvaluatedTradeSide;
-  sideB: EvaluatedTradeSide;
-}) {
+function VerdictBanner({ verdict, sideA, sideB }: VerdictBannerProps) {
   const tone =
     verdict.status === "winner"
       ? "border-emerald-200 bg-emerald-50/70 text-emerald-950"
@@ -37,7 +30,9 @@ function VerdictBanner({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-semibold">{verdict.summary}</p>
-        {verdict.status === "winner" && verdict.winnerName && verdict.loserName ? (
+        {verdict.status === "winner" &&
+        verdict.winnerName &&
+        verdict.loserName ? (
           <div className="flex flex-wrap gap-2 text-xs font-semibold tabular-nums">
             <span className="rounded bg-emerald-600 px-2 py-0.5 text-white">
               Winner: {verdict.winnerName} (+{verdict.margin} pts)
@@ -55,7 +50,7 @@ function VerdictBanner({
 
       {verdict.status === "winner" || verdict.status === "even" ? (
         <div className="space-y-1">
-          <div className="flex justify-between text-xs text-slate-600 tabular-nums">
+          <div className="flex justify-between text-xs tabular-nums text-slate-600">
             <span>
               {sideA.teamName}: {sideA.totalPoints} pts ({verdict.shareA}%)
             </span>
@@ -98,12 +93,7 @@ function AssetBreakdownList({
   contractedAssetIds,
   sideLabel,
   onRemove,
-}: {
-  assets: TradeAsset[];
-  contractedAssetIds: Set<string>;
-  sideLabel: string;
-  onRemove?: (assetId: string) => void;
-}) {
+}: AssetBreakdownListProps) {
   if (!assets.length) {
     return (
       <p className="py-2 text-xs text-slate-500">No assets on this side.</p>
@@ -203,7 +193,7 @@ function AssetBreakdownList({
             {onRemove ? (
               <button
                 type="button"
-                className="shrink-0 text-xs underline text-slate-600 hover:text-slate-900"
+                className="shrink-0 text-xs text-slate-600 underline hover:text-slate-900"
                 aria-label={`Remove ${asset.label} from ${sideLabel}`}
                 onClick={() => onRemove(asset.id)}
               >
@@ -230,20 +220,7 @@ function CustomAssetPicker({
   onScopeChange,
   onQueryChange,
   onAdd,
-}: {
-  assets: TradeAsset[];
-  draftYears: string[];
-  contractedAssetIds: Set<string>;
-  franchiseByAsset: Map<string, string>;
-  franchiseNameById: Map<string, string>;
-  sideLabel: string;
-  scope: AdminAssetFilterScope;
-  query: string;
-  hasFranchise: boolean;
-  onScopeChange: (scope: AdminAssetFilterScope) => void;
-  onQueryChange: (query: string) => void;
-  onAdd: (assetId: string) => void;
-}) {
+}: CustomAssetPickerProps) {
   const menu = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
   const players = assets
@@ -358,11 +335,7 @@ function RecordedTradeCard({
   trade,
   contractedAssetIds,
   onLoad,
-}: {
-  trade: EvaluatedTrade;
-  contractedAssetIds: Set<string>;
-  onLoad: (trade: EvaluatedTrade) => void;
-}) {
+}: RecordedTradeCardProps) {
   return (
     <article className="space-y-3 rounded-lg border border-slate-200 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -407,9 +380,7 @@ function RecordedTradeCard({
                   {side.teamName} received
                 </h5>
                 <span className="text-sm font-semibold tabular-nums">
-                  {side.hasUnpriced
-                    ? "Unpriced"
-                    : `${side.totalPoints} pts`}
+                  {side.hasUnpriced ? "Unpriced" : `${side.totalPoints} pts`}
                 </span>
               </div>
               <AssetBreakdownList
@@ -564,9 +535,7 @@ export function AdminTradeEvaluator() {
                       vm.setFranchise(sideIndex, event.target.value)
                     }
                   >
-                    <option value="">
-                      Choose franchise (optional label)
-                    </option>
+                    <option value="">Choose franchise (optional label)</option>
                     {vm.franchises
                       .filter((f) => f.id !== otherFranchiseId)
                       .map((f) => (

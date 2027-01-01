@@ -64,36 +64,6 @@ export function PowerRankingsHomeCardSkeleton() {
   );
 }
 
-export function UfaHomeCardSkeleton() {
-  return (
-    <section className="mx-auto w-full max-w-5xl space-y-3 overflow-hidden border-y border-slate-300 py-3 sm:py-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 space-y-2">
-          <Skeleton className="h-3 w-32" />
-          <Skeleton className="h-7 w-72 max-w-full" />
-          <Skeleton className="h-3 w-96 max-w-[90%]" />
-        </div>
-        <Skeleton className="h-11 w-28 shrink-0 rounded-md sm:w-36" />
-      </div>
-      <div className="divide-y divide-slate-200 border-y border-slate-200">
-        {Array.from({ length: 5 }).map((_, index) => (
-          <div
-            key={index}
-            className="grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-1.5 py-2"
-          >
-            <Skeleton className="h-4 w-4 rounded-sm" />
-            <div className="min-w-0 space-y-1.5">
-              <Skeleton className="h-4 w-36 max-w-[70%]" />
-              <Skeleton className="h-3 w-20" />
-            </div>
-            <Skeleton className="h-4 w-16" />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export function NHLScheduleHomeCardSkeleton() {
   return (
     <section

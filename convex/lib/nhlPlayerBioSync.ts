@@ -51,7 +51,8 @@ function normalizeBirthDate(value: unknown): string | null {
   const trimmed = value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null;
   const ms = Date.parse(`${trimmed}T00:00:00.000Z`);
-  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === trimmed
+  return Number.isFinite(ms) &&
+    new Date(ms).toISOString().slice(0, 10) === trimmed
     ? trimmed
     : null;
 }
@@ -239,10 +240,19 @@ export function needsLandingBioFallback(
   const teams = Array.isArray(player.nhlTeam) ? player.nhlTeam : [];
   if (teams.length === 0) return true;
   if (latestStatTeam && !teams.includes(latestStatTeam)) return true;
-  if (player.jerseyNum === null || player.jerseyNum === undefined || player.jerseyNum === "") {
+  if (
+    player.jerseyNum === null ||
+    player.jerseyNum === undefined ||
+    player.jerseyNum === ""
+  ) {
     return true;
   }
-  if (!player.height || !player.weight || !player.handedness || !player.country) {
+  if (
+    !player.height ||
+    !player.weight ||
+    !player.handedness ||
+    !player.country
+  ) {
     return true;
   }
   return false;

@@ -17,6 +17,7 @@ import { coerceDate, toNumber } from "../core";
 
 export const CAP_CEILING = 25000000;
 // April (0-indexed)
+
 // Re-export types for backward compatibility
 export type {
   ContractTableProps,
@@ -197,4 +198,14 @@ function isContractActiveForDisplayYear(
   if (startYear !== null && year <= startYear) return false;
   if (endYear === null) return true;
   return endYear + 1 > year;
+}
+
+export function getContractValueClassName(contractValue: number | null) {
+  return contractValue === null
+    ? "text-muted-foreground"
+    : contractValue > 0
+      ? "text-emerald-700"
+      : contractValue < 0
+        ? "text-rose-700"
+        : "";
 }

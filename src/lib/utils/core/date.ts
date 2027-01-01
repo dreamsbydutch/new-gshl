@@ -388,3 +388,30 @@ export function formatRelativeTime(
   if (hours < 24) return `${hours}h ago`;
   return `${Math.floor(hours / 24)}d ago`;
 }
+
+const SHORT_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+/** Formats a calendar date as "Jan 5", or an em-dash when it is missing. */
+export function formatShortDate(date: DateInput): string {
+  const parsed = safeParseDate(date);
+  return parsed ? SHORT_DATE_FORMAT.format(parsed) : "—";
+}
+
+/** Formats an instant in the reader's locale, or an em-dash when it is missing. */
+export function formatDateTime(value: DateInput): string {
+  const parsed = coerceDate({ value, mode: "instant" });
+  return parsed ? parsed.toLocaleString() : "—";
+}
+
+/** Formats a span of calendar dates as "Jan 5 – 11". */
+export function formatShortDateRange(start: DateInput, end: DateInput): string {
+  const from = safeParseDate(start);
+  const to = safeParseDate(end);
+  return from && to && from <= to
+    ? SHORT_DATE_FORMAT.formatRange(from, to)
+    : formatShortDate(to ?? from);
+}

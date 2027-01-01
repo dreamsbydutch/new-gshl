@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { canTrack } from "@gshl-utils/features/web-traffic";
+import type { TrafficBeaconProps } from "@gshl-lib/types/performance-props";
 
-export function TrafficBeacon({ token }: { token: string }) {
+export function TrafficBeacon({ token }: TrafficBeaconProps) {
   useEffect(() => {
     if (
       !canTrack(window.location.hostname, token) ||

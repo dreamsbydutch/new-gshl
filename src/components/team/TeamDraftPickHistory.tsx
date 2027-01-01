@@ -20,22 +20,16 @@ import { DraftPickListSkeleton } from "@gshl-skeletons";
 import type { TeamDraftPickHistoryProps } from "@gshl-types";
 import { TableViewport } from "@gshl-ui";
 import { findCurrentSeason } from "@gshl-utils/domain/season";
-import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
+import type {
+  CalderFinishProps,
+  RosterDaysProps,
+} from "@gshl-lib/types/team-props";
+import {
+  formatDraftPoints,
+  formatRosterStatus,
+} from "@gshl-utils/features/draft-history";
 
-const formatRating = (value: number | null | undefined) =>
-  formatPlayerProfileStat(value, 1);
-const rosterStatus = (label: string, date: string | null) =>
-  label === "Roster history incomplete"
-    ? "-"
-    : `${label}${date && label !== "Full season" ? ` · ${date}` : ""}`;
-
-function CalderFinish({
-  winner,
-  rank,
-}: {
-  winner: boolean;
-  rank: number | null;
-}) {
+function CalderFinish({ winner, rank }: CalderFinishProps) {
   const [failed, setFailed] = useState(false);
   if (winner) {
     const trophy = AWARD_CATALOG_BY_KEY.get(AwardsList.CALDER)?.imageUrl;
@@ -75,13 +69,7 @@ function CalderFinish({
   return draftFinish(rank);
 }
 
-function RosterDays({
-  days,
-  percent,
-}: {
-  days: number | null;
-  percent: number | null;
-}) {
+function RosterDays({ days, percent }: RosterDaysProps) {
   return (
     <>
       {days == null ? "-" : `${days} ${days === 1 ? "day" : "days"}`}
@@ -206,10 +194,10 @@ export function TeamDraftPickHistory({
                   <div>
                     <dt>Capital rating</dt>
                     <dd className="font-semibold">
-                      {formatRating(summary.capitalRating)} / 100
+                      {formatDraftPoints(summary.capitalRating)} / 100
                     </dd>
                     <dd>
-                      {formatRating(summary.capital)} full-season expected
+                      {formatDraftPoints(summary.capital)} full-season expected
                       impact
                     </dd>
                   </div>
@@ -218,7 +206,7 @@ export function TeamDraftPickHistory({
                     <dd className="font-semibold">
                       {summary.day == null
                         ? "Unavailable"
-                        : formatRating(summary.day)}
+                        : formatDraftPoints(summary.day)}
                     </dd>
                   </div>
                   {!provisional && (
@@ -229,7 +217,7 @@ export function TeamDraftPickHistory({
                           {highlights.steal
                             ? highlights.steal.name +
                               " (" +
-                              formatRating(highlights.steal.steal) +
+                              formatDraftPoints(highlights.steal.steal) +
                               ")"
                             : "None"}
                         </dd>
@@ -240,7 +228,7 @@ export function TeamDraftPickHistory({
                           {highlights.bust
                             ? highlights.bust.name +
                               " (" +
-                              formatRating(highlights.bust.bust) +
+                              formatDraftPoints(highlights.bust.bust) +
                               ")"
                             : "None"}
                         </dd>
@@ -274,7 +262,7 @@ export function TeamDraftPickHistory({
                 <div key={label}>
                   <dt className="text-slate-500">{label}</dt>
                   <dd className="font-semibold tabular-nums">
-                    {value == null ? "Unavailable" : formatRating(value)}
+                    {value == null ? "Unavailable" : formatDraftPoints(value)}
                   </dd>
                 </div>
               ))}
@@ -397,33 +385,38 @@ export function TeamDraftPickHistory({
                     </td>
 
                     <td className="px-2 py-1.5 text-left text-slate-600">
-                      {rosterStatus(pick.outcome.label, pick.outcome.date)}
+                      {formatRosterStatus(
+                        pick.outcome.label,
+                        pick.outcome.date,
+                      )}
                     </td>
                     <td
                       data-stat-group="rating"
                       className="px-2 py-1.5 font-semibold"
                     >
-                      {formatRating(pick.performanceRating)}
+                      {formatDraftPoints(pick.performanceRating)}
                     </td>
                     <td
                       data-stat-group="rating"
                       className="px-2 py-1.5 font-semibold"
                     >
-                      {formatRating(pick.surplusValue)}
+                      {formatDraftPoints(pick.surplusValue)}
                     </td>
                     <td
                       data-stat-group="rating"
                       className="px-2 py-1.5 font-semibold"
                     >
-                      {formatRating(pick.individualRating ?? pick.pickRating)}
+                      {formatDraftPoints(
+                        pick.individualRating ?? pick.pickRating,
+                      )}
                       {pick.draftDayRating != null && (
                         <div className="text-xs font-normal text-slate-500">
-                          Draft day {formatRating(pick.draftDayRating)}
+                          Draft day {formatDraftPoints(pick.draftDayRating)}
                         </div>
                       )}
                       {!calder && pick.individualRating != null && (
                         <div className="text-xs font-normal text-slate-500">
-                          Calder {formatRating(pick.pickRating)}
+                          Calder {formatDraftPoints(pick.pickRating)}
                         </div>
                       )}
                     </td>
@@ -442,10 +435,10 @@ export function TeamDraftPickHistory({
                           )}
                         </td>
                         <td className="px-2">
-                          {formatRating(insight?.aboveSlot)}
+                          {formatDraftPoints(insight?.aboveSlot)}
                           {insight && (
                             <div className="text-xs text-slate-500">
-                              Expected {formatRating(insight.expected)}
+                              Expected {formatDraftPoints(insight.expected)}
                             </div>
                           )}
                         </td>
@@ -453,11 +446,11 @@ export function TeamDraftPickHistory({
                           <td className="px-2">
                             {outcome?.steal ? (
                               <span className="text-teal-800">
-                                Steal {formatRating(outcome.steal)}
+                                Steal {formatDraftPoints(outcome.steal)}
                               </span>
                             ) : outcome?.bust ? (
                               <span className="text-rose-800">
-                                Bust {formatRating(outcome.bust)}
+                                Bust {formatDraftPoints(outcome.bust)}
                               </span>
                             ) : (
                               "-"
@@ -465,7 +458,7 @@ export function TeamDraftPickHistory({
                           </td>
                         )}
                         <td className="px-2">
-                          {formatRating(insight?.forecastDelta)}
+                          {formatDraftPoints(insight?.forecastDelta)}
                         </td>
                       </>
                     )}
@@ -525,7 +518,8 @@ export function TeamDraftPickHistory({
                 <>
                   {" "}
                   &middot; {data.signingSummary.score > 0 ? "+" : ""}
-                  {formatRating(data.signingSummary.score)} points on average
+                  {formatDraftPoints(data.signingSummary.score)} points on
+                  average
                 </>
               )}
             </summary>
@@ -575,12 +569,12 @@ export function TeamDraftPickHistory({
                           : formatCompactMoney(row.salary)}
                       </td>
                       <td className="px-2">
-                        {formatRating(row.expectedRating)}
+                        {formatDraftPoints(row.expectedRating)}
                       </td>
-                      <td className="px-2">{formatRating(row.rating)}</td>
+                      <td className="px-2">{formatDraftPoints(row.rating)}</td>
                       <td className="px-2 font-semibold">
                         {row.value != null && row.value > 0 ? "+" : ""}
-                        {formatRating(row.value)}
+                        {formatDraftPoints(row.value)}
                       </td>
                     </tr>
                   ))}
@@ -659,7 +653,7 @@ export function TeamDraftPickHistory({
                       {entry.name}
                       {entry.capitalRating != null && (
                         <span className="block text-[10px] font-normal text-slate-500">
-                          Capital {formatRating(entry.capitalRating)}
+                          Capital {formatDraftPoints(entry.capitalRating)}
                         </span>
                       )}
                       {!entry.complete && (
@@ -684,9 +678,9 @@ export function TeamDraftPickHistory({
                           title={
                             report.scale
                               ? "All-time league range: " +
-                                formatRating(report.scale.min) +
+                                formatDraftPoints(report.scale.min) +
                                 " to " +
-                                formatRating(report.scale.max)
+                                formatDraftPoints(report.scale.max)
                               : undefined
                           }
                         >
@@ -697,7 +691,7 @@ export function TeamDraftPickHistory({
                         </span>
                       )}
                       <span className="w-11 shrink-0">
-                        {formatRating(entry.calderRating)}
+                        {formatDraftPoints(entry.calderRating)}
                       </span>
                     </div>
                   </td>

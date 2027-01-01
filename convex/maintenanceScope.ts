@@ -42,7 +42,11 @@ export const historicalSeasonRows = query({
   args: {
     serverSecret: v.string(),
     seasonId: v.id("seasons"),
-    table: v.union(v.literal("playerSplitStatLines"), v.literal("playerTotalStatLines"), v.literal("playerNhlStatLines")),
+    table: v.union(
+      v.literal("playerSplitStatLines"),
+      v.literal("playerTotalStatLines"),
+      v.literal("playerNhlStatLines"),
+    ),
     knownDigest: v.optional(v.string()),
   },
   handler: async (
@@ -52,21 +56,77 @@ export const historicalSeasonRows = query({
     requireServerSecret(serverSecret);
     const season = await ctx.db.get(seasonId);
     if (!season) throw Error("Historical season missing");
-    const rows = await ctx.db.query(table)
+    const rows = await ctx.db
+      .query(table)
       .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))
       .take(4001);
     if (rows.length > 4000) return { oversized: true as const };
-    const projected = table === "playerNhlStatLines"
-      ? rows.map((row) => {
-          const { _id, playerId, age, posGroup, nhlPos, nhlTeam, GP, G, A, P, PM, PIM, SO, PPP, SOG, HIT, BLK, TOI, GA, SA, SV, W, seasonRating, overallRating, salary } = row as Doc<"playerNhlStatLines">;
-          return { _id, playerId, seasonId, age, posGroup, nhlPos, nhlTeam, GP, G, A, P, PM, PIM, SO, PPP, SOG, HIT, BLK, TOI, GA, SA, SV, W, seasonRating, overallRating, salary };
-        })
-      : rows.map((row) => ({ ...row, id: row._id }));
+    const projected =
+      table === "playerNhlStatLines"
+        ? rows.map((row) => {
+            const {
+              _id,
+              playerId,
+              age,
+              posGroup,
+              nhlPos,
+              nhlTeam,
+              GP,
+              G,
+              A,
+              P,
+              PM,
+              PIM,
+              SO,
+              PPP,
+              SOG,
+              HIT,
+              BLK,
+              TOI,
+              GA,
+              SA,
+              SV,
+              W,
+              seasonRating,
+              overallRating,
+              salary,
+            } = row as Doc<"playerNhlStatLines">;
+            return {
+              _id,
+              playerId,
+              seasonId,
+              age,
+              posGroup,
+              nhlPos,
+              nhlTeam,
+              GP,
+              G,
+              A,
+              P,
+              PM,
+              PIM,
+              SO,
+              PPP,
+              SOG,
+              HIT,
+              BLK,
+              TOI,
+              GA,
+              SA,
+              SV,
+              W,
+              seasonRating,
+              overallRating,
+              salary,
+            };
+          })
+        : rows.map((row) => ({ ...row, id: row._id }));
     const payload = JSON.stringify(convexToJson(projected));
     const bytes = new TextEncoder().encode(payload);
     // Large scopes use the existing paginated reader.
     if (bytes.byteLength > 900_000) return { oversized: true as const };
-    const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+    const digest = Array.from(
+      new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
       (byte) => byte.toString(16).padStart(2, "0"),
     ).join("");
     return {
@@ -675,7 +735,8 @@ export const lineupDays = query({
   handler: async (ctx, args) => {
     requireServerSecret(args.serverSecret);
     const { seasonId, weekId, start, end } = args;
-    const teamId = args.teamId ?? (args.teamIds?.length === 1 ? args.teamIds[0] : undefined);
+    const teamId =
+      args.teamId ?? (args.teamIds?.length === 1 ? args.teamIds[0] : undefined);
     const base = ctx.db.query("playerDayStatLines");
     const scoped = weekId
       ? base.withIndex("by_seasonId_weekId_gshlTeamId", (q) => {

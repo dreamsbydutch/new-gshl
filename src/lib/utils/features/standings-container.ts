@@ -1,5 +1,3 @@
-import { displayPositions } from "../domain/player-positions";
-import { leagueDay } from "../core/league-day";
 /**
  * Standings Container Utility Functions
  *
@@ -15,14 +13,10 @@ import { formatWeekLabel } from "../domain/week-label";
 import type {
   GSHLTeam,
   Matchup,
-  Player,
-  PlayerTotalStatLine,
-  StandingsCategoryRank,
   StandingsGroup,
   StandingsTeamCardViewModel,
   StandingsTeamGameContext,
   StandingsTeamRow,
-  StandingsTopPlayer,
   Season,
   TeamSeasonStatLine,
   Week,
@@ -69,51 +63,6 @@ export function getStandingsViewDataRequirements(
     includeWeeks: isPower,
   };
 }
-
-export const OVERALL_SEED_FIELDS = [
-  "OneSeed",
-  "TwoSeed",
-  "ThreeSeed",
-  "FourSeed",
-  "FiveSeed",
-  "SixSeed",
-  "SevenSeed",
-  "EightSeed",
-  "NineSeed",
-  "TenSeed",
-  "ElevenSeed",
-  "TwelveSeed",
-  "ThirteenSeed",
-  "FourteenSeed",
-  "FifteenSeed",
-  "SixteenSeed",
-] as const;
-
-export const CONFERENCE_SEED_FIELDS = [
-  "OneConf",
-  "TwoConf",
-  "ThreeConf",
-  "FourConf",
-  "FiveConf",
-  "SixConf",
-  "SevenConf",
-  "EightConf",
-] as const;
-
-export const WILDCARD_FIELDS = [
-  "PlayoffsPer",
-  "LoserPer",
-  "SFPer",
-  "FinalPer",
-  "CupPer",
-] as const;
-
-export const LOSERS_TOURNEY_FIELDS = [
-  "1stPickPer",
-  "3rdPickPer",
-  "4thPickPer",
-  "8thPickPer",
-] as const;
 
 type StandingsDisplayValue = string | number | boolean | null | undefined;
 type StandingsTeamWithStats = GSHLTeam & { seasonStats?: TeamSeasonStatLine };
@@ -194,21 +143,6 @@ function withStandingsContext(
       };
     }),
   }));
-}
-
-/**
- * Returns numeric stat.
- *
- * @param row - The row to use.
- * @param key - The key to use for the operation.
- * @returns The requested numeric stat.
- */
-function getNumericStat(
-  row: TeamSeasonStatLine,
-  key: keyof TeamSeasonStatLine,
-): number | null {
-  const value = row[key];
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 /**
@@ -343,108 +277,6 @@ export const filterTeamsByConference = (
 };
 
 /**
- * Returns ordinal suffix.
- *
- * @param num - The num to use.
- * @returns The requested ordinal suffix.
- */
-const getOrdinalSuffix = (num: number): string => {
-  if (num === 1) return "st";
-  if (num === 2) return "nd";
-  if (num === 3) return "rd";
-  return "th";
-};
-
-/**
- * Calculates percentage.
- *
- * @param probability - The probability to use.
- * @returns The calculated percentage.
- */
-export const calculatePercentage = (probability: number): string => {
-  return Math.round(probability * 1000) / 10 + "%";
-};
-
-/**
- * Formats seed position for display.
- *
- * @param index - The index to use.
- * @param suffix - The suffix to use.
- * @returns The formatted seed position.
- */
-export const formatSeedPosition = (index: number, suffix: string): string => {
-  const position = index + 1;
-  return position + getOrdinalSuffix(position) + " " + suffix;
-};
-
-/**
- * Formats ordinal for display.
- *
- * @param value - The source value to process.
- * @returns The formatted ordinal.
- */
-const formatOrdinal = (value: number): string => {
-  const mod100 = value % 100;
-  if (mod100 >= 11 && mod100 <= 13) return `${value}th`;
-
-  switch (value % 10) {
-    case 1:
-      return `${value}st`;
-    case 2:
-      return `${value}nd`;
-    case 3:
-      return `${value}rd`;
-    default:
-      return `${value}th`;
-  }
-};
-
-/**
- * Formats standings rank for display.
- *
- * @param rank - The rank to use.
- * @returns The formatted standings rank.
- */
-export const formatStandingsRank = (
-  rank: string | number | null | undefined,
-): string => {
-  const num = Number(rank);
-  return Number.isFinite(num) && num > 0 ? `(${formatOrdinal(num)})` : "";
-};
-
-/**
- * Creates a comparison result for numeric.
- *
- * @param left - The left to use.
- * @param right - The right to use.
- * @returns The comparison callback result.
- */
-const compareNumeric = (
-  left: number | null | undefined,
-  right: number | null | undefined,
-): number => {
-  const leftValue = left ?? -Infinity;
-  const rightValue = right ?? -Infinity;
-  return rightValue - leftValue;
-};
-
-/**
- * Creates a comparison result for numeric asc.
- *
- * @param left - The left to use.
- * @param right - The right to use.
- * @returns The comparison callback result.
- */
-const compareNumericAsc = (
-  left: number | null | undefined,
-  right: number | null | undefined,
-): number => {
-  const leftValue = left ?? Infinity;
-  const rightValue = right ?? Infinity;
-  return leftValue - rightValue;
-};
-
-/**
  * Formats standings detail stat for display.
  *
  * @param value - The source value to process.
@@ -463,198 +295,6 @@ export const formatStandingsDetailStat = (
   if (typeof value === "boolean") return value ? "Yes" : "No";
   return fallback;
 };
-
-/**
- * Formats standings gaa for display.
- *
- * @param value - The source value to process.
- * @returns The formatted standings gaa.
- */
-export const formatStandingsGaa = (
-  value: string | number | null | undefined,
-): string => {
-  const num = Number(value);
-  return Number.isFinite(num) ? num.toFixed(2) : "-";
-};
-
-/**
- * Formats standings svp for display.
- *
- * @param value - The source value to process.
- * @returns The formatted standings svp.
- */
-export const formatStandingsSvp = (
-  value: string | number | null | undefined,
-): string => {
-  const num = Number(value);
-  return Number.isFinite(num) ? num.toFixed(3).slice(1) : "-";
-};
-
-/**
- * Builds standings categories.
- *
- * @param teamId - The team id to use.
- * @param seasonStats - The season stats to use.
- * @param allTeamsStats - The all teams stats to use.
- * @returns The assembled standings categories.
- */
-export function buildStandingsCategories(
-  teamId: string,
-  seasonStats: TeamSeasonStatLine | undefined,
-  allTeamsStats?: TeamSeasonStatLine[],
-): StandingsCategoryRank[] {
-  const categories: StandingsCategoryRank[] = [];
-
-  /**
-   * Add.
-   *
-   * @param label - The label to use.
-   * @param value - The source value to process.
-   * @param rank - The rank to use.
-   */
-  const add = (
-    label: string,
-    value: number | null | undefined,
-    rank: number | null,
-  ) => {
-    categories.push({ label, value, rank });
-  };
-
-  if (!seasonStats) {
-    return categories;
-  }
-
-  if (Array.isArray(allTeamsStats) && allTeamsStats.length > 0) {
-    /**
-     * Rank map desc.
-     *
-     * @param key - The key to use for the operation.
-     */
-    const rankMapDesc = (key: keyof TeamSeasonStatLine) => {
-      const sorted = [...allTeamsStats].sort((left, right) =>
-        compareNumeric(getNumericStat(left, key), getNumericStat(right, key)),
-      );
-      const map = new Map<string, number>();
-      sorted.forEach((row, index) => map.set(row.gshlTeamId, index + 1));
-      return map;
-    };
-
-    /**
-     * Rank map asc.
-     *
-     * @param key - The key to use for the operation.
-     */
-    const rankMapAsc = (key: keyof TeamSeasonStatLine) => {
-      const sorted = [...allTeamsStats].sort((left, right) =>
-        compareNumericAsc(
-          getNumericStat(left, key),
-          getNumericStat(right, key),
-        ),
-      );
-      const map = new Map<string, number>();
-      sorted.forEach((row, index) => map.set(row.gshlTeamId, index + 1));
-      return map;
-    };
-
-    const rankG = rankMapDesc("G");
-    const rankA = rankMapDesc("A");
-    const rankP = rankMapDesc("P");
-    const rankPPP = rankMapDesc("PPP");
-    const rankSOG = rankMapDesc("SOG");
-    const rankHIT = rankMapDesc("HIT");
-    const rankBLK = rankMapDesc("BLK");
-    const rankW = rankMapDesc("W");
-    const rankGAA = rankMapAsc("GAA");
-    const rankSVP = rankMapDesc("SVP");
-
-    add("G", seasonStats.G, rankG.get(teamId) ?? null);
-    add("A", seasonStats.A, rankA.get(teamId) ?? null);
-    add("P", seasonStats.P, rankP.get(teamId) ?? null);
-    add("PPP", seasonStats.PPP, rankPPP.get(teamId) ?? null);
-    add("SOG", seasonStats.SOG, rankSOG.get(teamId) ?? null);
-    add("HIT", seasonStats.HIT, rankHIT.get(teamId) ?? null);
-    add("BLK", seasonStats.BLK, rankBLK.get(teamId) ?? null);
-    add("W", seasonStats.W, rankW.get(teamId) ?? null);
-    add("GAA", seasonStats.GAA, rankGAA.get(teamId) ?? null);
-    add("SV%", seasonStats.SVP, rankSVP.get(teamId) ?? null);
-    return categories;
-  }
-
-  add("G", seasonStats.G ?? null, null);
-  add("A", seasonStats.A ?? null, null);
-  add("P", seasonStats.P ?? null, null);
-  add("PPP", seasonStats.PPP ?? null, null);
-  add("SOG", seasonStats.SOG ?? null, null);
-  add("HIT", seasonStats.HIT ?? null, null);
-  add("BLK", seasonStats.BLK ?? null, null);
-  add("W", seasonStats.W ?? null, null);
-  add("GAA", seasonStats.GAA ?? null, null);
-  add("SV%", seasonStats.SVP ?? null, null);
-
-  return categories;
-}
-
-/**
- * Builds standings opponent lookup.
- *
- * @param allTeams - The all teams to use.
- * @returns The assembled standings opponent lookup.
- */
-export function buildStandingsOpponentLookup(
-  allTeams: Array<{ id: string; name: string; logoUrl: string }> | undefined,
-): Map<string, { name: string; logoUrl: string }> {
-  const byId = new Map<string, { name: string; logoUrl: string }>();
-
-  if (!Array.isArray(allTeams)) {
-    return byId;
-  }
-
-  allTeams.forEach((team) =>
-    byId.set(team.id, { name: team.name, logoUrl: team.logoUrl }),
-  );
-
-  return byId;
-}
-
-/**
- * Returns standings matchup window.
- *
- * @param teamId - The team id to use.
- * @param matchups - The matchups to use.
- * @param weeks - The weeks to use.
- */
-export function getStandingsMatchupWindow(
-  teamId: string,
-  matchups: Matchup[],
-  weeks: Week[],
-) {
-  const weekNumById = new Map<string, number>();
-  weeks.forEach((week) => weekNumById.set(week.id, week.weekNum));
-
-  const teamMatchups = matchups
-    .filter(
-      (matchup) =>
-        matchup.homeTeamId === teamId || matchup.awayTeamId === teamId,
-    )
-    .map((matchup) => ({
-      matchup,
-      weekNum: weekNumById.get(matchup.weekId) ?? null,
-    }))
-    .filter((entry) => entry.weekNum !== null)
-    .sort((left, right) => (left.weekNum ?? 0) - (right.weekNum ?? 0));
-
-  const today = leagueDay();
-  const activeWeekId = weeks.find(
-    (week) => week.startDate <= today && week.endDate >= today,
-  )?.id;
-  const firstUpcomingIndex = teamMatchups.findIndex(
-    (entry) => entry.matchup.weekId === activeWeekId,
-  );
-  const pivotIndex =
-    firstUpcomingIndex === -1 ? teamMatchups.length : firstUpcomingIndex;
-
-  return teamMatchups.slice(Math.max(0, pivotIndex - 4), pivotIndex + 2);
-}
 
 function formatMatchupContext(
   teamId: string,
@@ -703,25 +343,6 @@ function formatMatchupContext(
 }
 
 export { normalizeStandingsGameContext };
-
-export function restoreStandingsGameVenues(
-  games: StandingsTeamGameContext[],
-  matchups: Matchup[],
-  teamId: string,
-): StandingsTeamGameContext[] {
-  const matchupById = keyBy(matchups, (matchup) => matchup.id);
-  return games.map((game) => {
-    if (game.venueLabel) return game;
-    const matchup = matchupById.get(game.id);
-    const venueLabel =
-      matchup?.homeTeamId === teamId
-        ? "v"
-        : matchup?.awayTeamId === teamId
-          ? "@"
-          : undefined;
-    return { ...game, venueLabel };
-  });
-}
 
 export function buildStandingsTeamGames(
   teamId: string,
@@ -814,78 +435,75 @@ export function buildStandingsTeamGames(
   };
 }
 
-function buildStandingsTopPlayers(
+export function getStandingsDisplayRank(
   team: StandingsTeamRow,
-  players: Player[],
-  playerTotals: PlayerTotalStatLine[],
-): StandingsTopPlayer[] {
-  const playerById = keyBy(players, (player) => player.id);
-  const teamIds = new Set([String(team.id), String(team.franchiseId)]);
+  standingsType: string,
+  groupTitle: string,
+  fallbackRank: number,
+): number | string {
+  if (
+    standingsType === "conference" ||
+    (standingsType === "playoff" && groupTitle !== "Wildcard")
+  ) {
+    return fallbackRank;
+  }
 
-  return playerTotals
-    .filter((total) =>
-      total.gshlTeamIds.some((teamId) => teamIds.has(String(teamId))),
-    )
-    .sort((left, right) => {
-      const ratingDifference =
-        Number(right.Rating ?? 0) - Number(left.Rating ?? 0);
-      return ratingDifference !== 0
-        ? ratingDifference
-        : Number(right.P ?? 0) - Number(left.P ?? 0);
-    })
-    .slice(0, 3)
-    .map((total) => {
-      const player = playerById.get(total.playerId);
-      const isGoalie = String(total.posGroup) === "G";
-      return {
-        id: total.playerId,
-        name: player?.fullName ?? "Unknown player",
-        position: player?.nhlPos?.length
-          ? displayPositions(player).join("/")
-          : total.nhlPos.join("/") || String(total.posGroup),
-        ratingLabel: Number.isFinite(Number(total.Rating))
-          ? `${Number(total.Rating).toFixed(1)} RTG`
-          : "—",
-        statLabel: isGoalie ? `${total.W || 0} W` : `${total.P || 0} PTS`,
-      };
-    });
+  const stats = team.seasonStats;
+  if (!stats) return fallbackRank;
+
+  const rank =
+    standingsType === "playoff" && groupTitle === "Wildcard"
+      ? stats.wildcardRk
+      : stats.overallRk;
+  const numericRank = Number(rank);
+  return Number.isFinite(numericRank) && numericRank > 0
+    ? numericRank
+    : fallbackRank;
 }
 
-export function buildStandingsTeamCardViewModel(
+export function getStandingValue(
+  key: "wins" | "losses" | "ties" | "points",
   team: StandingsTeamRow,
-  matchups: Matchup[],
-  weeks: Week[],
-  allTeams: GSHLTeam[],
-  allTeamStats: TeamSeasonStatLine[],
-  players: Player[],
-  playerTotals: PlayerTotalStatLine[],
-): StandingsTeamCardViewModel {
-  const games = buildStandingsTeamGames(team.id, matchups, weeks, allTeams);
-  const ownerName =
-    [
-      team.ownerNickname,
-      [team.ownerFirstName, team.ownerLastName].filter(Boolean).join(" "),
-    ].find((value) => value?.trim()) ?? "Owner unavailable";
-  const powerRank = Number(team.seasonStats?.powerRk);
-  const categoryRanks = buildStandingsCategories(
-    team.id,
-    team.seasonStats,
-    allTeamStats,
-  )
-    .filter((category) => category.value != null && category.rank != null)
-    .sort(
-      (left, right) =>
-        (left.rank ?? Number.MAX_SAFE_INTEGER) -
-        (right.rank ?? Number.MAX_SAFE_INTEGER),
-    )
-    .slice(0, 6);
+  season: Season,
+): string | number {
+  const stats = team.seasonStats;
+  if (!stats) return "-";
 
-  return {
-    ...games,
-    categoryRanks,
-    conferenceLabel: team.confName ?? team.confAbbr ?? "Independent",
-    ownerName,
-    powerRank: Number.isFinite(powerRank) && powerRank > 0 ? powerRank : null,
-    topPlayers: buildStandingsTopPlayers(team, players, playerTotals),
-  };
+  if (key === "wins") return formatStandingsDetailStat(stats.teamW);
+  if (key === "losses") return formatStandingsDetailStat(stats.teamL);
+  if (key === "ties") return formatStandingsDetailStat(stats.teamT);
+
+  return formatStandingsDetailStat(calculateStandingsPoints(stats, season));
+}
+
+export function getStandingRecord(
+  team: StandingsTeamRow,
+  season: Season,
+): string {
+  const wins = getStandingValue("wins", team, season);
+  const losses = getStandingValue("losses", team, season);
+
+  if (wins === "-" || losses === "-") return "–";
+
+  const ties = season.usesLegacyTies
+    ? `–${getStandingValue("ties", team, season)}`
+    : "";
+  return `${wins}–${losses}${ties}`;
+}
+
+export function getStandingsGroupDescription(
+  standingsType: string,
+  groupTitle: string,
+) {
+  if (standingsType === "playoff") {
+    if (groupTitle === "Wildcard") return "Top two qualify for the playoffs";
+    return "Top three playoff seeds";
+  }
+
+  if (standingsType === "conference") return "Conference standings";
+  return "League standings";
+}
+
+export function isTopEight(rank: number | null | undefined): rank is number {
+  return rank != null && Number.isInteger(rank) && rank >= 1 && rank <= 8;
 }

@@ -4,20 +4,10 @@ import { useState } from "react";
 import { Button } from "@gshl-ui";
 import { useAuthUserAdmin, useUpdateAuthUserAccess } from "@gshl-hooks";
 import { UserManagementSkeleton } from "@gshl-skeletons";
-import type {
-  AppRole,
-  AuthOwnerOption,
-  AuthUser,
-  UserStatus,
-} from "@gshl-types";
+import type { AppRole, UserStatus } from "@gshl-types";
+import type { UserAccessRowProps } from "@gshl-lib/types/auth-props";
 
-function UserAccessRow({
-  user,
-  owners,
-}: {
-  user: AuthUser;
-  owners: AuthOwnerOption[];
-}) {
+function UserAccessRow({ user, owners }: UserAccessRowProps) {
   const [role, setRole] = useState<AppRole>(user.role);
   const [status, setStatus] = useState<UserStatus>(user.status);
   const [ownerId, setOwnerId] = useState(user.ownerId ?? "");

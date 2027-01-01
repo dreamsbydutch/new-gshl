@@ -1,5 +1,9 @@
 type IdLike = string | number | boolean;
-type JsonIdValue = IdLike | null | JsonIdValue[] | { [key: string]: JsonIdValue };
+type JsonIdValue =
+  | IdLike
+  | null
+  | JsonIdValue[]
+  | { [key: string]: JsonIdValue };
 
 /**
  * Normalizes id list.
@@ -36,4 +40,17 @@ export function normalizeIdList(value: unknown): string[] {
     .split(",")
     .map((token) => token.trim())
     .filter(Boolean);
+}
+
+export function normalizeTeamIds(teamIds: string[]) {
+  return [...new Set(teamIds)].sort().join(",");
+}
+
+export function parseTeamIds(teamIdsKey: string) {
+  return teamIdsKey ? teamIdsKey.split(",") : [];
+}
+
+/** Checks the shape of a stored id so a mistyped link can skip the lookup. */
+export function isStoredId(value: string | null | undefined): value is string {
+  return /^[a-z0-9]{31,37}$/.test(value ?? "");
 }

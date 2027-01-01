@@ -1,4 +1,3 @@
-
 import type { Row } from "./dataRows";
 
 export type UpsertArgs = {

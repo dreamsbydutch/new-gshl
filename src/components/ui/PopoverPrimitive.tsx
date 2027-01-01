@@ -12,6 +12,7 @@ import { cn } from "@gshl-utils";
 
 const Popover = PopoverPrimitive.Root;
 const PopoverTrigger = PopoverPrimitive.Trigger;
+
 /**
  * Popover content component with animation and styling
  */

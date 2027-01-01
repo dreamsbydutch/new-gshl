@@ -14,7 +14,7 @@ import {
   usePlayerTransactions,
 } from "@gshl-hooks/main/usePlayerHistory";
 import { seasonPlayerTransactions } from "@gshl-utils/features/player-gshl-history";
-import type { Season } from "@gshl-types";
+import type { PlayerTransactionListProps } from "@gshl-lib/types/player-props";
 
 const transactionStyles = {
   add: { icon: Plus, color: "text-green-600", stroke: 5 },
@@ -32,11 +32,7 @@ export function PlayerTransactionList({
   playerId,
   seasons,
   initialSeasonId,
-}: {
-  playerId: string;
-  seasons: readonly Pick<Season, "id" | "name" | "nhlOnly" | "isActive">[];
-  initialSeasonId?: string;
-}) {
+}: PlayerTransactionListProps) {
   const leagueSeasons = seasons.filter((season) => !season.nhlOnly);
   const [selection, setSelection] = useState<string>();
   const season =

@@ -83,3 +83,9 @@ export function formatNHLLeaderStat(stat: NHLLeaderStat, value: number | null) {
   if (stat === "SVP") return value.toFixed(3);
   return String(value);
 }
+
+export function formatNhlStatLabel(stat: NHLLeaderStat): string {
+  if (stat === "SVP") return "SV%";
+  if (stat === "TOI") return "TOI/G";
+  return stat;
+}

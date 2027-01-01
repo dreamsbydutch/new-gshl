@@ -596,7 +596,13 @@ function iihfRelegation(
     relegatedCount = year >= 2003 && year <= 2011 ? 2 : 1;
   } else if (competition === "u18") {
     relegatedCount =
-      year === 2001 ? 0 : year === 2002 ? 3 : year >= 2003 && year <= 2011 ? 2 : 1;
+      year === 2001
+        ? 0
+        : year === 2002
+          ? 3
+          : year >= 2003 && year <= 2011
+            ? 2
+            : 1;
   } else {
     relegatedCount =
       year === 1991 || year === 1999
@@ -607,7 +613,9 @@ function iihfRelegation(
   }
   return {
     winners: ranked.slice(0, ranked.length - relegatedCount),
-    relegated: relegatedCount ? ranked.slice(ranked.length - relegatedCount) : [],
+    relegated: relegatedCount
+      ? ranked.slice(ranked.length - relegatedCount)
+      : [],
   };
 }
 
@@ -855,10 +863,8 @@ function buildPools(
     (a, b) => (a.sourceRow ?? 0) - (b.sourceRow ?? 0),
   );
   const comps = groupComponents(sorted).sort((a, b) => {
-    const firstA =
-      sorted.find((g) => a.includes(g.teamA.team))?.sourceRow ?? 0;
-    const firstB =
-      sorted.find((g) => b.includes(g.teamA.team))?.sourceRow ?? 0;
+    const firstA = sorted.find((g) => a.includes(g.teamA.team))?.sourceRow ?? 0;
+    const firstB = sorted.find((g) => b.includes(g.teamA.team))?.sourceRow ?? 0;
     return firstA - firstB;
   });
   return comps.map((comp, i) => {
@@ -994,4 +1000,20 @@ export function competitionGames(
       });
     })
     .sort((a, b) => b.year - a.year || (b.sourceRow ?? 0) - (a.sourceRow ?? 0));
+}
+
+export const tournamentDateFormat = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "America/Toronto",
+});
+
+export const tournamentTimeFormat = new Intl.DateTimeFormat("en-US", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "America/Toronto",
+});
+
+export function teamLabel(team: string) {
+  return team === "USA" ? "United States" : team;
 }

@@ -6,9 +6,8 @@ import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { formatMoney } from "@gshl-utils/core/format";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { Banknote } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
-import type { PlayerProfileStatLine } from "@gshl-lib/types/player-profile";
+import { useState } from "react";
+
 import { usePlayerProfile } from "@gshl-hooks/features/usePlayerProfile";
 import { gshlPerformanceRating } from "@gshl-utils/domain/gshl-performance-rating";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
@@ -24,6 +23,11 @@ import { RatingLegend } from "../team/roster/RatingLegend";
 import { GameLogBoundary, PlayerGameLog } from "./PlayerGameLog";
 import { PlayerProfileHeader } from "./PlayerProfileHeader";
 import { PlayerInternationalHistory } from "./PlayerInternationalHistory";
+import type {
+  PlayerMoneyCardProps,
+  StatsTableProps,
+  PlayerProfileContentProps,
+} from "@gshl-lib/types/player-props";
 
 const PlayerHockeyRatings = dynamic(
   () => import("./PlayerHockeyRatings").then((m) => m.PlayerHockeyRatings),
@@ -35,12 +39,7 @@ function PlayerMoneyCard({
   salary,
   team,
   details,
-}: {
-  title: string;
-  salary: string;
-  team?: { name?: string | null; logoUrl?: string | null };
-  details: [string, string | null | undefined][];
-}) {
+}: PlayerMoneyCardProps) {
   const visible = details.filter(
     ([, value]) => value && value !== "-" && value !== "\u2014",
   );
@@ -113,17 +112,7 @@ const goalieColumns = [
   "SO",
 ] as const;
 
-function StatsTable({
-  rows,
-  goalie,
-  period,
-  caption,
-}: {
-  rows: { key: string; label: ReactNode; stats: PlayerProfileStatLine }[];
-  goalie: boolean;
-  period: "playerDayStatLines" | "playerWeekStatLines" | "playerTotalStatLines";
-  caption: string;
-}) {
+function StatsTable({ rows, goalie, period, caption }: StatsTableProps) {
   const columns = groupStats(
     [...(goalie ? goalieColumns : skaterColumns)],
     (key) => key,
@@ -193,10 +182,7 @@ function StatsTable({
 export function PlayerProfileContent({
   playerId,
   context,
-}: {
-  playerId: string;
-  context: PlayerProfileContext;
-}) {
+}: PlayerProfileContentProps) {
   const [tab, setTab] = useState(context.weekId ? "performance" : "overview");
   const [showRanks, setShowRanks] = useState(false);
   const profile = usePlayerProfile(playerId, context, tab, showRanks);
@@ -392,7 +378,13 @@ export function PlayerProfileContent({
                         </thead>
                         <tbody>
                           {profile.rows.map(
-                            ({ label, played, rating, ratingLabel, metrics }) => {
+                            ({
+                              label,
+                              played,
+                              rating,
+                              ratingLabel,
+                              metrics,
+                            }) => {
                               const tier = playerRatingTier(
                                 showRanks ? rating?.rank : undefined,
                                 nhlSnapshot.position === "TEAM"

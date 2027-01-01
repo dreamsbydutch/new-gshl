@@ -1,4 +1,3 @@
-
 import { normalizeTimestampFields } from "./timestamps";
 import { pickDefinedFields } from "./publicProjection";
 

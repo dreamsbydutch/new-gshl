@@ -1,4 +1,3 @@
-
 import type { MutationCtx } from "../_generated/server";
 import type { Doc } from "../_generated/dataModel";
 import type { WeeklyEditionIssueType } from "../../src/lib/types";

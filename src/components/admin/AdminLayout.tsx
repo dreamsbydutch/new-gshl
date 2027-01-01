@@ -8,6 +8,7 @@ import {
 } from "@gshl-nav";
 import { AdminPanelSkeleton } from "@gshl-skeletons";
 import type { AdminNavigationView, ToggleItem } from "@gshl-types";
+import type { AdminLayoutProps } from "@gshl-lib/types/admin-props";
 
 const ADMIN_TABS: ReadonlyArray<{
   key: AdminNavigationView;
@@ -26,7 +27,7 @@ const ADMIN_TABS: ReadonlyArray<{
   { key: "tv", label: "TV Displays" },
 ];
 
-export function AdminLayout({ children }: { children: React.ReactNode }) {
+export function AdminLayout({ children }: AdminLayoutProps) {
   const navigation = useAdminContextNavigation();
   const toolbarKeys: ToggleItem<AdminNavigationView>[] = ADMIN_TABS.map(
     ({ key, label }) => ({

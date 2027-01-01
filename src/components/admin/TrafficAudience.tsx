@@ -1,7 +1,11 @@
 "use client";
 import { useState } from "react";
-import type { TrafficList, TrafficReport } from "@gshl-types";
+
 import { TrafficBreakdown } from "./TrafficBreakdown";
+import type {
+  DistributionProps,
+  TrafficAudienceProps,
+} from "@gshl-lib/types/admin-props";
 
 const dimensions = {
   deviceType: "Devices",
@@ -17,15 +21,7 @@ const colors = [
   "stroke-sky-300",
   "stroke-slate-200",
 ];
-function Distribution({
-  rows,
-  title,
-  total,
-}: {
-  rows: TrafficList | undefined;
-  title: string;
-  total: number;
-}) {
+function Distribution({ rows, title, total }: DistributionProps) {
   const [index, setIndex] = useState(0);
   if (!rows?.length || !rows[0]?.count)
     return <TrafficBreakdown rows={rows} title={title} total={total} />;
@@ -105,13 +101,7 @@ function Distribution({
     </div>
   );
 }
-export function TrafficAudience({
-  groups,
-  total,
-}: {
-  groups: Extract<TrafficReport, { status: "ready" }>["breakdowns"];
-  total: number;
-}) {
+export function TrafficAudience({ groups, total }: TrafficAudienceProps) {
   const [key, setKey] = useState<keyof typeof dimensions>("deviceType");
   return (
     <section className="min-w-0 space-y-4">

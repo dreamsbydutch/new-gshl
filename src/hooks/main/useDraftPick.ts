@@ -4,12 +4,9 @@ import { usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import type { DraftPick, UseDraftPicksOptions } from "@gshl-types";
+import type { UseDraftPickPagesOptions } from "@gshl-lib/types/hook-main-options";
 
-export function useDraftPickPages(options: {
-  seasonId?: string | null;
-  enabled?: boolean;
-  limit?: number;
-}) {
+export function useDraftPickPages(options: UseDraftPickPagesOptions) {
   const { seasonId, enabled = true, limit = 50 } = options;
   const query = usePaginatedQuery(
     api.frontend.draftPicksPage,

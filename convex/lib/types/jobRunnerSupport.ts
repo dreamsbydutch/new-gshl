@@ -1,5 +1,3 @@
-
-
 export type Progress = {
   processed: number;
   inserted: number;

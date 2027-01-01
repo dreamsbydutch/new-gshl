@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+
 import { useDraftRosterBoard } from "@gshl-hooks";
 import { useDraftBoardFit } from "@gshl-hooks/features/useDraftBoardFit";
 import {
@@ -9,20 +9,19 @@ import {
   getDraftCompositeRanks,
   sortDraftEligiblePlayers,
 } from "@gshl-utils";
-import type { DraftHubEligiblePlayerView } from "@gshl-types";
+
 import { CompactBestAvailableTable } from "./DraftRosterBoard";
+import type {
+  TvFrameProps,
+  AvailablePanelProps,
+} from "@gshl-lib/types/draft-props";
 
 function TvFrame({
   title,
   children,
   season,
   hideHeader = false,
-}: {
-  title: string;
-  children: ReactNode;
-  season?: string;
-  hideHeader?: boolean;
-}) {
+}: TvFrameProps) {
   return (
     <main className="flex h-dvh min-h-[500px] flex-col overflow-hidden bg-slate-200 p-3 text-[length:clamp(16px,1.35vw,52px)] leading-tight text-slate-950">
       {hideHeader ? (
@@ -56,14 +55,7 @@ function AvailablePanel({
   limit,
   fillHeight = false,
   className,
-}: {
-  label: string;
-  players: DraftHubEligiblePlayerView[];
-  draftRanks: ReadonlyMap<string, number>;
-  limit?: number;
-  fillHeight?: boolean;
-  className?: string;
-}) {
+}: AvailablePanelProps) {
   const { panelRef, contentRef } = useDraftBoardFit();
   const capacityPanelRef = useRef<HTMLElement>(null);
   const measuredRow = useRef({ width: 0, height: 0, tallest: 1 });

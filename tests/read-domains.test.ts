@@ -236,6 +236,7 @@ void test("draft query adapters expose loading and data without invented errors"
   }
 });
 import { useUfaCatalog } from "../src/hooks/main/useUfa";
+
 import { useLeagueActivity } from "../src/hooks/main/useLeagueActivity";
 
 void test("week-only bundle never requests every historical team", (t) => {

@@ -1,11 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type {
-  PlayerStatColumn,
-  PlayerStatColumnKey,
-  PlayerStatRow,
-} from "@gshl-types";
+import type { PlayerStatRow } from "@gshl-types";
 import type { NHLSchedule } from "@gshl-lib/types/nhl";
 import {
   buildPlayerStatColumns,
@@ -335,10 +331,6 @@ function player(
     posGroup,
     ...values,
   };
-}
-
-function columns(...keys: PlayerStatColumnKey[]): PlayerStatColumn[] {
-  return keys.map((key) => ({ key, label: String(key) }));
 }
 
 void test("weekly status columns include zeroes and retain values for skaters and goalies", () => {

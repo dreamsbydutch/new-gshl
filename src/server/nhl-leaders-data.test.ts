@@ -75,6 +75,7 @@ void test("season reports paginate, merge by player ID, and reselect leaders fro
   assert.equal(data.skaters[0]?.stats.BLK, 102);
   assert.equal(data.skaters[0]?.stats.TOI, 12001);
   assert.equal(data.skaters[0]?.team, "TOR,EDM");
+  assert.equal(data.skaters[0]?.id, 1, "sorting preserves query input order");
 });
 
 void test("missing physical stats fail rather than showing incorrect zeros", async () => {

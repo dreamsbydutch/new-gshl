@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@gshl-utils/core/date";
 import { Button, ErrorBoundary, Input, Select } from "@gshl-ui";
 import { useAccountsManagement } from "@gshl-hooks/features/useAccountsManagement";
 import { accountMoney } from "@gshl-lib/utils/features/accounts";
@@ -283,8 +284,7 @@ function AccountsPanel() {
                             {new Date(entry.effectiveAt)
                               .toISOString()
                               .slice(0, 10)}{" "}
-                            · Recorded{" "}
-                            {new Date(entry.createdAt).toLocaleString()}
+                            · Recorded {formatDateTime(entry.createdAt)}
                           </p>
                           {entry.reference && (
                             <p className="break-words text-xs">
@@ -293,8 +293,8 @@ function AccountsPanel() {
                           )}
                           {entry.voidedAt != null ? (
                             <p className="break-words text-sm">
-                              Voided {new Date(entry.voidedAt).toLocaleString()}
-                              : {entry.voidReason}
+                              Voided {formatDateTime(entry.voidedAt)}:{" "}
+                              {entry.voidReason}
                             </p>
                           ) : (
                             entry.kind !== "opening" && (

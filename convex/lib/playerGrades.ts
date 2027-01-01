@@ -1,4 +1,11 @@
-import { gshlPerformanceRating, hasPeriodGrade, isGshlRatingPeriod, isMarketImpactVersion, isPlayerDayGradeVersion, requireRatingVersions } from "../../src/lib/utils/domain/gshl-performance-rating";
+import {
+  gshlPerformanceRating,
+  hasPeriodGrade,
+  isGshlRatingPeriod,
+  isMarketImpactVersion,
+  isPlayerDayGradeVersion,
+  requireRatingVersions,
+} from "../../src/lib/utils/domain/gshl-performance-rating";
 import { performanceNumber } from "../../src/lib/utils/features/performances";
 import type { SeasonFor } from "./types/playerGrades";
 import type { Row } from "./types/rows";

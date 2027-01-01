@@ -1,4 +1,3 @@
-
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import { scheduleAfter } from "./lib/scheduling";
 /* eslint-disable @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/prefer-optional-chain */
@@ -594,7 +593,8 @@ export const processGenerationJob = internalMutation({
     for (const season of allSeasons) {
       const weeks = await loadSeasonWeeks(season._id);
       const finalWeek = [...weeks].sort(
-        (left, right) => finiteNumber(right.weekNum) - finiteNumber(left.weekNum),
+        (left, right) =>
+          finiteNumber(right.weekNum) - finiteNumber(left.weekNum),
       )[0];
       if (!finalWeek) continue;
       const analysisSeason = nextChronologicalSeason(allSeasons, season);
@@ -696,7 +696,8 @@ export const completeWeeklyRefresh = mutation({
       teams.some(
         (team) =>
           power.filter(
-            (row) => row.gshlTeamId === team._id && finiteNumber(row.powerRk) > 0,
+            (row) =>
+              row.gshlTeamId === team._id && finiteNumber(row.powerRk) > 0,
           ).length !== 1 ||
           power.filter((row) => row.gshlTeamId === team._id).length !== 1 ||
           standings.filter(
@@ -823,7 +824,8 @@ export const scanDueMilestones = internalMutation({
         .withIndex("by_seasonId", (q) => q.eq("seasonId", season._id))
         .collect();
       const finalWeek = [...weeks].sort(
-        (left, right) => finiteNumber(right.weekNum) - finiteNumber(left.weekNum),
+        (left, right) =>
+          finiteNumber(right.weekNum) - finiteNumber(left.weekNum),
       )[0];
       if (!finalWeek) continue;
       const analysisSeason = nextChronologicalSeason(seasons, season);

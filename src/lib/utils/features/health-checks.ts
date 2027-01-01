@@ -424,7 +424,7 @@ export function percent(share: number | null, digits = 1) {
   );
 }
 
-const plural = (count: number, one: string, many = one + "s") =>
+export const plural = (count: number, one: string, many = one + "s") =>
   `${count.toLocaleString("en-CA")} ${count === 1 ? one : many}`;
 
 /** Data problems found by one check. Keys are stable while a problem lasts. */

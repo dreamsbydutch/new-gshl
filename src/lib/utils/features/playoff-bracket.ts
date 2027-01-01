@@ -1,3 +1,4 @@
+import { cn } from "../core/format";
 import type {
   BracketMatchup,
   Matchup,
@@ -691,4 +692,30 @@ export function buildPlayoffBracketPreview(
         : column,
     ),
   };
+}
+
+export function getRoundRowSpan(matchupCount: number) {
+  if (matchupCount === 1) return "row-span-4 self-center";
+  if (matchupCount === 2) return "row-span-2 self-center";
+  return "row-span-1 self-center";
+}
+
+export function getConnectorLineClasses(
+  hasNextRound: boolean,
+  pairIndex: number,
+  matchupCount: number,
+) {
+  if (!hasNextRound || matchupCount < 2) return null;
+
+  const positionClass =
+    matchupCount === 2
+      ? "top-[25%] h-[50%]"
+      : pairIndex === 0
+        ? "top-[12.5%] h-[25%]"
+        : "top-[62.5%] h-[25%]";
+  return cn(
+    "pointer-events-none absolute w-px bg-slate-300",
+    positionClass,
+    "-right-1 lg:-right-3",
+  );
 }

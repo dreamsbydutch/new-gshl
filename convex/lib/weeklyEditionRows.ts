@@ -1,4 +1,3 @@
-
 import { toUtcTimestamp } from "./timestamps";
 import type {
   EditionRow,

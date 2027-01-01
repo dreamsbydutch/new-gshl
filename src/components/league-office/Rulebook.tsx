@@ -7,15 +7,21 @@ import {
   getRulebookSearchText,
   RULEBOOK_LAST_UPDATED,
   rulebookSections,
-  type RulebookBlock,
   type RulebookCalloutType,
-  type RulebookRule,
-  type RulebookSection,
 } from "../../content/rulebook";
 import {
   DraftOrderStructureBracket,
   PlayoffStructureBracket,
 } from "./RulebookBrackets";
+import type {
+  HighlightProps,
+  RulebookTableProps,
+  RulebookCalloutProps,
+  BlockProps,
+  RuleProps,
+  SectionProps,
+} from "@gshl-lib/types/league-office-props";
+import { escapeRegExp } from "@gshl-utils/core/format";
 
 const calloutLabels: Record<RulebookCalloutType, string> = {
   official: "Official source",
@@ -26,11 +32,7 @@ const calloutLabels: Record<RulebookCalloutType, string> = {
   info: "Note",
 };
 
-function escapeRegExp(value: string) {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function Highlight({ text, query }: { text: string; query: string }) {
+function Highlight({ text, query }: HighlightProps) {
   const tokens = query.trim().split(/\s+/).filter(Boolean);
   if (tokens.length === 0) return text;
 
@@ -54,13 +56,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
   );
 }
 
-function RulebookTable({
-  block,
-  query,
-}: {
-  block: Extract<RulebookBlock, { type: "table" }>;
-  query: string;
-}) {
+function RulebookTable({ block, query }: RulebookTableProps) {
   return (
     <div className="overflow-x-auto rounded-md border">
       <table className="w-full min-w-[28rem] border-collapse text-left text-sm">
@@ -103,13 +99,7 @@ function RulebookTable({
   );
 }
 
-function RulebookCallout({
-  block,
-  query,
-}: {
-  block: Extract<RulebookBlock, { type: "callout" }>;
-  query: string;
-}) {
+function RulebookCallout({ block, query }: RulebookCalloutProps) {
   return (
     <aside className="border-l-2 border-foreground/25 py-0.5 pl-3">
       <div className="space-y-1.5">
@@ -127,7 +117,7 @@ function RulebookCallout({
   );
 }
 
-function Block({ block, query }: { block: RulebookBlock; query: string }) {
+function Block({ block, query }: BlockProps) {
   if (block.type === "paragraph") {
     return (
       <p className="leading-6 text-foreground/80">
@@ -167,7 +157,7 @@ function Block({ block, query }: { block: RulebookBlock; query: string }) {
   return <RulebookCallout block={block} query={query} />;
 }
 
-function Rule({ rule, query }: { rule: RulebookRule; query: string }) {
+function Rule({ rule, query }: RuleProps) {
   return (
     <article
       id={rule.id}
@@ -191,19 +181,7 @@ function Rule({ rule, query }: { rule: RulebookRule; query: string }) {
   );
 }
 
-function Section({
-  section,
-  rules,
-  expanded,
-  query,
-  onToggle,
-}: {
-  section: RulebookSection;
-  rules: RulebookRule[];
-  expanded: boolean;
-  query: string;
-  onToggle: () => void;
-}) {
+function Section({ section, rules, expanded, query, onToggle }: SectionProps) {
   return (
     <section
       id={section.id}

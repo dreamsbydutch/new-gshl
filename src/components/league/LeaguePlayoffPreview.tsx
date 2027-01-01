@@ -2,12 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import type { BracketMatchup, Season } from "@gshl-types";
+
 import { useLeaguePlayoffPreview } from "@gshl-hooks/features/useLeaguePlayoffPreview";
 import { cn } from "@gshl-utils";
 import { SectionHeading } from "@gshl-components/ui/SectionHeading";
+import type {
+  PreviewMatchupProps,
+  LeaguePlayoffPreviewProps,
+} from "@gshl-lib/types/league-props";
 
-function PreviewMatchup({ matchup }: { matchup: BracketMatchup }) {
+function PreviewMatchup({ matchup }: PreviewMatchupProps) {
   const status =
     matchup.source === "played"
       ? "Final"
@@ -83,7 +87,7 @@ function PreviewMatchup({ matchup }: { matchup: BracketMatchup }) {
   );
 }
 
-export function LeaguePlayoffPreview({ season }: { season: Season }) {
+export function LeaguePlayoffPreview({ season }: LeaguePlayoffPreviewProps) {
   const { bracket, isLoading, hasStandings } = useLeaguePlayoffPreview(season);
   return (
     <section className="gshl-section" aria-labelledby="league-playoff-heading">

@@ -67,8 +67,9 @@ import type {
 import type { WeeklyEditionSourcePower } from "@gshl-types";
 import { isRecord } from "../core/data";
 import { normalizeDateOnlyValue } from "../core/date";
-import { byUfaInterest, section } from "./weekly-edition-editorial-policy";
-import { ContractStatus, ContractType } from "../domain/constants";
+import { byUfaInterest } from "./weekly-edition-editorial-policy";
+import { isPlayingContract } from "../domain/contracts";
+import { ContractStatus } from "../domain/constants";
 import {
   buildWeeklyEditionArticleSlots,
   DEFAULT_WEEKLY_EDITION_ARTICLE_COUNT,
@@ -90,6 +91,7 @@ import {
   referencedTeams,
   sameWeeklyEditionAuthor,
   scoreline,
+  section,
 } from "./weekly-edition-editorial-policy";
 
 export const WEEKLY_EDITION_SECTION_KINDS = [
@@ -352,28 +354,7 @@ const optionalNumber = (value: unknown) => {
 };
 
 const INVERSE_CATEGORIES = new Set(["GAA"]);
-const NON_PLAYING_CONTRACT_STATUSES = new Set<string>([
-  String(ContractStatus.BUYOUT),
-  String(ContractStatus.RETIRED),
-  String(ContractStatus.INJURED),
-]);
-
-export function isWeeklyEditionPlayingContract(
-  contract: WeeklyEditionContractCoverageSource,
-) {
-  if (NON_PLAYING_CONTRACT_STATUSES.has(String(contract.expiryStatus))) {
-    return false;
-  }
-  const types = Array.isArray(contract.contractType)
-    ? contract.contractType.map(String)
-    : [String(contract.contractType)];
-  return types.some(
-    (type) =>
-      type === String(ContractType.STANDARD) ||
-      type === String(ContractType.EXTENSION),
-  );
-}
-
+export { isPlayingContract as isWeeklyEditionPlayingContract };
 export function weeklyEditionContractAffectsSeason(
   contract: WeeklyEditionContractCoverageSource,
   season: WeeklyEditionContractSeasonSource,

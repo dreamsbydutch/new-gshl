@@ -2,12 +2,10 @@
 import { groupStats, statGroup } from "@gshl-utils/features/stat-sections";
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
-import type {
-  PlayerHistorySplit,
-  PlayerHistoryTeam,
-} from "@gshl-lib/types/player-history";
+
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
+import type { PlayerSeasonHistoryProps } from "@gshl-lib/types/player-props";
 
 export function PlayerSeasonHistory({
   league,
@@ -19,31 +17,18 @@ export function PlayerSeasonHistory({
   totals,
   truncated,
   inProgressSeasonId,
-}: {
-  league: "GSHL" | "NHL";
-  goalie: boolean;
-  rows: readonly {
-    season: { id: string; name: string };
-    stats: PlayerHistorySplit["stats"];
-    teams: readonly Pick<PlayerHistorySplit, "teamId" | "id" | "stats">[];
-  }[];
-  teamsById: ReadonlyMap<string, Pick<PlayerHistoryTeam, "name" | "logoUrl">>;
-  phase: string;
-  setPhase: (value: string) => void;
-  totals?: PlayerHistorySplit["stats"];
-  truncated?: boolean;
-  inProgressSeasonId?: string;
-}) {
+}: PlayerSeasonHistoryProps) {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
-  const columns = groupStats([
-    ...(league === "GSHL" ? ["days", "GP", "GS"] : ["GP"]),
-    ...(goalie
-      ? ["W", "GA", "GAA", "SV", "SA", "SVP", "SO"]
-      : ["G", "A", "P", "PPP", "SOG", "HIT", "BLK", "PM", "PIM"]),
-    ...(league === "GSHL"
-      ? ["Rating"]
-      : phase === "RS" ? ["Rating"] : []),
-  ], (key) => key);
+  const columns = groupStats(
+    [
+      ...(league === "GSHL" ? ["days", "GP", "GS"] : ["GP"]),
+      ...(goalie
+        ? ["W", "GA", "GAA", "SV", "SA", "SVP", "SO"]
+        : ["G", "A", "P", "PPP", "SOG", "HIT", "BLK", "PM", "PIM"]),
+      ...(league === "GSHL" ? ["Rating"] : phase === "RS" ? ["Rating"] : []),
+    ],
+    (key) => key,
+  );
   const labels: Record<string, string> = {
     Rating: league === "NHL" ? "Season Grade" : "GSHL Grade",
     days: "Roster days",
@@ -52,14 +37,14 @@ export function PlayerSeasonHistory({
   };
   const statCells = (stats: (typeof rows)[number]["stats"]) =>
     columns.map((key) => (
-      <td data-stat-group={statGroup(key)} key={key} className="px-2 py-1.5 tabular-nums">
+      <td
+        data-stat-group={statGroup(key)}
+        key={key}
+        className="px-2 py-1.5 tabular-nums"
+      >
         {formatPlayerProfileStat(
           stats[key],
-          key === "SVP"
-            ? 3
-            : key === "GAA"
-              ? 2
-              : key === "Rating" ? 1 : 0,
+          key === "SVP" ? 3 : key === "GAA" ? 2 : key === "Rating" ? 1 : 0,
         ).replace("—", "-")}
       </td>
     ));
@@ -97,7 +82,12 @@ export function PlayerSeasonHistory({
                 Season / team
               </th>
               {columns.map((key) => (
-                <th data-stat-group={statGroup(key)} scope="col" className="px-2 py-1.5" key={key}>
+                <th
+                  data-stat-group={statGroup(key)}
+                  scope="col"
+                  className="px-2 py-1.5"
+                  key={key}
+                >
                   {labels[key] ?? key}
                 </th>
               ))}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
+import type { HealthTableProps } from "@gshl-lib/types/admin-props";
 
 /** Numeric columns align right. The first column names the row. */
 export function HealthTable({
@@ -10,14 +11,7 @@ export function HealthTable({
   rows,
   empty,
   limit = 10,
-}: {
-  title: string;
-  note?: ReactNode;
-  head: string[];
-  rows: { key: string; cells: ReactNode[] }[];
-  empty: string;
-  limit?: number;
-}) {
+}: HealthTableProps) {
   const [open, setOpen] = useState(false);
   return (
     <section className="min-w-0">

@@ -19,11 +19,7 @@ import {
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { PlayerTradeBlockBadge } from "@gshl-components/player/PlayerTradeBlockBadge";
-import type {
-  TradeProposalAssetDetail,
-  TradeProposalItem,
-} from "@gshl-lib/types/trades";
-import type { NHLTeam } from "@gshl-types";
+
 import { Button } from "@gshl-ui";
 import {
   cn,
@@ -36,6 +32,11 @@ import { summarizeTradeScope } from "@gshl-utils/features/trade-block";
 import { contractOutlook } from "@gshl-utils/features/contract-outlook";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
 import { formatContractTermLabel } from "@gshl-utils/features/trade-block";
+import type {
+  TradeProposalAssetListProps,
+  TradeScopeStripProps,
+  TradeProposalsTrayProps,
+} from "@gshl-lib/types/team-props";
 
 export function TradeProposalAssetList({
   heading,
@@ -45,15 +46,7 @@ export function TradeProposalAssetList({
   nhlTeams,
   tone,
   compact = false,
-}: {
-  heading: string;
-  teamLogoUrl?: string | null;
-  salaryTotal: number;
-  assets: readonly TradeProposalAssetDetail[];
-  nhlTeams: NHLTeam[];
-  tone: "receive" | "send";
-  compact?: boolean;
-}) {
+}: TradeProposalAssetListProps) {
   return (
     <div
       className={cn(
@@ -208,13 +201,7 @@ export function TradeScopeStrip({
   receiveSalary,
   sendSalary,
   compact = false,
-}: {
-  receiveAssets: readonly TradeProposalAssetDetail[];
-  sendAssets: readonly TradeProposalAssetDetail[];
-  receiveSalary: number;
-  sendSalary: number;
-  compact?: boolean;
-}) {
+}: TradeScopeStripProps) {
   const scope = summarizeTradeScope(
     receiveAssets,
     sendAssets,
@@ -276,18 +263,7 @@ export function TradeProposalsTray({
   onDecline,
   onCancel,
   onCounter,
-}: {
-  compact?: boolean;
-  incoming: readonly TradeProposalItem[];
-  outgoing: readonly TradeProposalItem[];
-  recent: readonly TradeProposalItem[];
-  nhlTeams?: NHLTeam[];
-  busyProposalId: string | null;
-  onAccept: (proposal: TradeProposalItem) => Promise<void>;
-  onDecline: (proposal: TradeProposalItem) => Promise<void>;
-  onCancel: (proposal: TradeProposalItem) => Promise<void>;
-  onCounter?: (proposal: TradeProposalItem) => void;
-}) {
+}: TradeProposalsTrayProps) {
   const [confirmAcceptId, setConfirmAcceptId] = useState<string | null>(null);
   const [showIncoming, setShowIncoming] = useState(compact);
   const [showOutgoing, setShowOutgoing] = useState(compact);

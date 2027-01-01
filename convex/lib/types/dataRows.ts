@@ -1,5 +1,3 @@
-
-
 import type { Row } from "./rows";
 
 export type { Row };

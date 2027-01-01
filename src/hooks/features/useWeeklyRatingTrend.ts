@@ -5,18 +5,14 @@ import {
   periodRanksSchema,
   seasonRatingWeeks,
 } from "@gshl-utils/features/nhl-period-ranks";
+import type { UseWeeklyRatingTrendOptions } from "@gshl-lib/types/hook-feature-options";
 
 export function useWeeklyRatingTrend({
   periodUrl,
   through,
   trendStartDate,
   trendEndDate,
-}: {
-  periodUrl: string;
-  through: string;
-  trendStartDate: string;
-  trendEndDate: string;
-}) {
+}: UseWeeklyRatingTrendOptions) {
   const weeks = useMemo(
     () => seasonRatingWeeks(trendStartDate, trendEndDate, through),
     [trendStartDate, trendEndDate, through],

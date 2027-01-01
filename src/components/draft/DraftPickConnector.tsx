@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
+import type { DraftPickConnectorProps } from "@gshl-lib/types/draft-props";
 
-export function DraftPickConnector({ recent }: { recent: boolean }) {
+export function DraftPickConnector({ recent }: DraftPickConnectorProps) {
   const Icon = recent ? ChevronDown : ChevronUp;
 
   return (

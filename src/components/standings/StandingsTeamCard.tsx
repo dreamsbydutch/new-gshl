@@ -17,6 +17,7 @@ import {
   groupMatchupCategories,
   resolveMatchupCategories,
 } from "@gshl-utils/features/matchup-details";
+import { isTopEight } from "@gshl-utils/features/standings-container";
 
 const RESULT_TONE_CLASS = {
   win: "text-emerald-700",
@@ -24,10 +25,6 @@ const RESULT_TONE_CLASS = {
   tie: "text-amber-700",
   upcoming: "text-slate-600",
 } as const;
-
-function isTopEight(rank: number | null | undefined): rank is number {
-  return rank != null && Number.isInteger(rank) && rank >= 1 && rank <= 8;
-}
 
 function StandingsGameList({ games, title }: StandingsGameListProps) {
   return (

@@ -1,4 +1,3 @@
-
 import type { Row } from "./types/dataRows";
 import {
   normalizeTimestampFields,

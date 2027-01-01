@@ -3,9 +3,7 @@
 import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { useState } from "react";
 import Image from "next/image";
-import type { Player } from "@gshl-types";
-import type { NhlPlayerProfile } from "@gshl-lib/types/nhl-player-profile";
-import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
+
 import {
   formatPlayerHeight,
   playerAge,
@@ -15,16 +13,13 @@ import {
 } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
 import { PlayerInjuryBadge } from "./PlayerInjuryBadge";
+import type { PlayerProfileHeaderProps } from "@gshl-lib/types/player-props";
 
 export function PlayerProfileHeader({
   player,
   nhl,
   context,
-}: {
-  player: Player;
-  nhl?: NhlPlayerProfile;
-  context: PlayerProfileContext;
-}) {
+}: PlayerProfileHeaderProps) {
   const photo = playerHeadshotUrl(player.nhlApiId);
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const initials = `${player.firstName?.[0] ?? ""}${player.lastName?.[0] ?? ""}`;

@@ -9,16 +9,14 @@ import { useDraftBoardFit } from "@gshl-hooks/features/useDraftBoardFit";
 import { useDraftPickFlowMotion } from "@gshl-hooks/features/useDraftPickFlowMotion";
 import { abbreviatePlayerName, cn } from "@gshl-utils";
 import { formatDraftTvClock } from "@gshl-utils/features/draft-tv-clock";
-import type { DraftHubPickView } from "@gshl-types";
-import { DraftPickConnector } from "./DraftPickConnector";
 
-function PickLogo({
-  pick,
-  large = false,
-}: {
-  pick: DraftHubPickView;
-  large?: boolean;
-}) {
+import { DraftPickConnector } from "./DraftPickConnector";
+import type {
+  PickLogoProps,
+  DraftPickRailProps,
+} from "@gshl-lib/types/draft-props";
+
+function PickLogo({ pick, large = false }: PickLogoProps) {
   return pick.team?.logoUrl ? (
     <Image
       src={pick.team.logoUrl}
@@ -48,12 +46,7 @@ export function DraftPickRail({
   recent,
   compact = false,
   fillHeight = false,
-}: {
-  picks: DraftHubPickView[];
-  recent: boolean;
-  compact?: boolean;
-  fillHeight?: boolean;
-}) {
+}: DraftPickRailProps) {
   const { panelRef, contentRef } = useDraftBoardFit();
   const capacityPanelRef = useRef<HTMLElement>(null);
   const measuredRow = useRef({ width: 0, height: 0, tallest: 1, gap: 0 });

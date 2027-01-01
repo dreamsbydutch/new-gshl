@@ -28,42 +28,18 @@ import { Button } from "@gshl-ui";
 import { DraftHubBoardSkeleton } from "@gshl-skeletons";
 import { useDraftHubBoard } from "@gshl-hooks";
 import { cn } from "@gshl-utils";
-import type {
-  DraftHubMockProjection,
-  DraftHubNextPickNotice,
-  DraftHubPickView,
-} from "@gshl-types";
 import { DraftPlayerTable } from "./DraftPlayerTable";
 import { DraftPickConnector } from "./DraftPickConnector";
+import type {
+  NextUserPickNoticeProps,
+  DraftTeamLogoProps,
+  DraftFlowPickProps,
+  DraftPickFlowProps,
+  DraftStatusHeroProps,
+} from "@gshl-lib/types/draft-props";
+import { formatDraftTvClock } from "@gshl-utils/features/draft-tv-clock";
 
-function formatClock(totalSeconds: number): string {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes.toString().padStart(2, "0")}:${seconds
-    .toString()
-    .padStart(2, "0")}`;
-}
-
-function formatDraftStartCountdown(totalSeconds: number): string {
-  const days = Math.floor(totalSeconds / 86_400);
-  const hours = Math.floor((totalSeconds % 86_400) / 3_600);
-  const minutes = Math.floor((totalSeconds % 3_600) / 60);
-  const seconds = totalSeconds % 60;
-
-  if (days > 0) {
-    return `${days}d ${hours.toString().padStart(2, "0")}:${minutes
-      .toString()
-      .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-  }
-  if (hours > 0) {
-    return `${hours.toString().padStart(2, "0")}:${minutes
-      .toString()
-      .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-  }
-  return formatClock(totalSeconds);
-}
-
-function NextUserPickNotice({ notice }: { notice: DraftHubNextPickNotice }) {
+function NextUserPickNotice({ notice }: NextUserPickNoticeProps) {
   const pickLabel = `Round ${notice.pick.pick.round}, Pick ${notice.pick.pick.pick}`;
   const estimatedTime = new Intl.DateTimeFormat("en-CA", {
     hour: "numeric",
@@ -95,13 +71,7 @@ function NextUserPickNotice({ notice }: { notice: DraftHubNextPickNotice }) {
   );
 }
 
-function TeamLogo({
-  pick,
-  size = 40,
-}: {
-  pick: DraftHubPickView;
-  size?: number;
-}) {
+function TeamLogo({ pick, size = 40 }: DraftTeamLogoProps) {
   if (!pick.team?.logoUrl) {
     return (
       <div
@@ -130,13 +100,7 @@ function DraftFlowPick({
   mockProjection,
   isUndoing = false,
   onUndo,
-}: {
-  pick: DraftHubPickView;
-  isRecent: boolean;
-  mockProjection?: DraftHubMockProjection;
-  isUndoing?: boolean;
-  onUndo?: () => void;
-}) {
+}: DraftFlowPickProps) {
   const playerPosition = pick.player?.nhlPos.length
     ? displayPositions(pick.player).join("/")
     : undefined;
@@ -211,14 +175,7 @@ function DraftPickFlow({
   canUndoLastPick,
   isUndoing,
   onUndoLastPick,
-}: {
-  recentPicks: DraftHubPickView[];
-  upcomingPicks: DraftHubPickView[];
-  mockProjectionByPickId: Record<string, DraftHubMockProjection>;
-  canUndoLastPick: boolean;
-  isUndoing: boolean;
-  onUndoLastPick: () => void;
-}) {
+}: DraftPickFlowProps) {
   return (
     <section className="mx-auto w-full max-w-4xl">
       <div className="grid grid-cols-2 gap-1 sm:gap-2">
@@ -291,21 +248,7 @@ function DraftStatusHero({
   draftStartRemainingSeconds,
   draftStartAt,
   mockProjection,
-}: {
-  activePick: DraftHubPickView | null;
-  status:
-    | "unavailable"
-    | "upcoming"
-    | "on_clock"
-    | "commissioner_required"
-    | "complete";
-  completedCount: number;
-  remainingCount: number;
-  remainingSeconds: number;
-  draftStartRemainingSeconds: number;
-  draftStartAt: number;
-  mockProjection?: DraftHubMockProjection;
-}) {
+}: DraftStatusHeroProps) {
   if (status === "complete") {
     return (
       <section className="border-y border-emerald-300 py-5 text-center">
@@ -399,11 +342,7 @@ function DraftStatusHero({
                   : `${displayedSeconds} seconds remaining`
             }
           >
-            {expired
-              ? "00:00"
-              : upcoming
-                ? formatDraftStartCountdown(displayedSeconds)
-                : formatClock(displayedSeconds)}
+            {formatDraftTvClock(displayedSeconds)}
           </div>
         </div>
         <div className="text-left md:text-right">

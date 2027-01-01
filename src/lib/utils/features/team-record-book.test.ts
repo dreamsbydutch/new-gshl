@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type {
-  FranchiseCareerRow,
   NHLTeam,
   PlayerSplitStatLine,
   RecordBookAwardRow,
@@ -19,6 +18,8 @@ import {
   recordBookAwardPlayerIds,
   getRecordBookVisibleAwards,
   getRecordBookAwardSeasonType,
+  RECORD_BOOK_GOALIE_COLUMNS,
+  RECORD_BOOK_SKATER_COLUMNS,
 } from "./team-record-book";
 
 void test("award totals only cover unique winners in the owner's seasons", () => {
@@ -360,40 +361,10 @@ void test("assigns the Conn Smythe to playoff record-book rows", () => {
   );
 });
 
-function careerRow(
-  playerId: string,
-  posGroup: string,
-  nhlPos: string[],
-  stats: { P?: number; G?: number; A?: number; W?: number; SVP?: number } = {},
-): FranchiseCareerRow {
-  return {
-    playerId,
-    seasonType: SeasonType.REGULAR_SEASON,
-    posGroup,
-    nhlPos,
-    nhlTeams: [],
-    days: 0,
-    GP: 40,
-    GS: 0,
-    G: stats.G ?? 0,
-    A: stats.A ?? 0,
-    P: stats.P ?? 0,
-    PM: 0,
-    PIM: 0,
-    PPP: 0,
-    SOG: 0,
-    HIT: 0,
-    BLK: 0,
-    W: stats.W ?? 0,
-    GA: 0,
-    SV: 0,
-    SA: 0,
-    SO: 0,
-    TOI: 0,
-    GAA: null,
-    SVP: stats.SVP ?? null,
-  };
-}
+void test("selects useful mobile summaries without dropping table columns", () => {
+  assert.equal(RECORD_BOOK_SKATER_COLUMNS.length, 11);
+  assert.equal(RECORD_BOOK_GOALIE_COLUMNS.length, 11);
+});
 
 void test("record-book awards follow season type and player group", () => {
   assert.deepEqual(

@@ -1,4 +1,3 @@
-
 import type { Doc } from "../../_generated/dataModel";
 import { type PUBLIC_TIMESTAMP_FIELDS } from "../weeklyEditionRows";
 

@@ -7,17 +7,13 @@ import {
   getNHLMatchupStatColumns,
   formatNHLMatchupStat,
 } from "@gshl-utils/features/nhl-matchup";
-import type { NHLMatchupPlayerRow } from "@gshl-lib/types/nhl";
+import type { NHLMatchupPlayerTableProps } from "@gshl-lib/types/matchup-props";
 
 export function NHLMatchupPlayerTable({
   players,
   goalies = false,
   seasonCategories = [],
-}: {
-  players: NHLMatchupPlayerRow[];
-  goalies?: boolean;
-  seasonCategories?: readonly string[];
-}) {
+}: NHLMatchupPlayerTableProps) {
   const columns = groupStats(
     getNHLMatchupStatColumns(seasonCategories, goalies),
     (c) => c.label,

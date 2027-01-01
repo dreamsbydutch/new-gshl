@@ -1,7 +1,8 @@
 import { cn } from "@gshl-utils";
 import { Skeleton } from "../ui/SkeletonPrimitive";
+import type { TeamsToggleSkeletonProps } from "@gshl-lib/types/skeletons-props";
 
-export function TeamsToggleSkeleton({ className }: { className?: string }) {
+export function TeamsToggleSkeleton({ className }: TeamsToggleSkeletonProps) {
   return (
     <div
       className={cn(

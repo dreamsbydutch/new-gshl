@@ -13,6 +13,7 @@ import {
   getNHLLeaderStat,
 } from "@gshl-utils/features/nhl-leaders";
 import { groupStats, statGroup } from "@gshl-utils/features/stat-sections";
+import { formatNhlStatLabel } from "@gshl-utils/features/nhl-leaders";
 
 const MAX_LEADERS = 100;
 const PAGE_SIZE = 50;
@@ -38,12 +39,6 @@ const NHL_GOALIE_COLUMNS: readonly NHLLeaderStat[] = [
   "SA",
   "SVP",
 ];
-
-function formatNhlStatLabel(stat: NHLLeaderStat): string {
-  if (stat === "SVP") return "SV%";
-  if (stat === "TOI") return "TOI/G";
-  return stat;
-}
 
 export function NHLLeaders() {
   const { data, isLoading, error, retry, selectedSeason, maxTeamGamesPlayed } =
@@ -90,7 +85,14 @@ export function NHLLeaders() {
         );
       })
       .slice(0, MAX_LEADERS);
-  }, [activeStat, data?.goalies, data?.skaters, direction, group, maxTeamGamesPlayed]);
+  }, [
+    activeStat,
+    data?.goalies,
+    data?.skaters,
+    direction,
+    group,
+    maxTeamGamesPlayed,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(top100.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages - 1);
@@ -146,7 +148,7 @@ export function NHLLeaders() {
                 className={cn(
                   "min-h-7 rounded-md px-3 py-0.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
                   active
-                    ? "bg-slate-900 text-white shadow-xs"
+                    ? "shadow-xs bg-slate-900 text-white"
                     : "text-slate-600 hover:text-slate-950",
                 )}
               >
@@ -174,7 +176,7 @@ export function NHLLeaders() {
           const next = event.currentTarget.scrollLeft > 8;
           setScrolledX((prev) => (prev === next ? prev : next));
         }}
-        className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+        className="shadow-xs overflow-x-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
       >
         <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm">
           <caption className="sr-only">
@@ -286,7 +288,10 @@ export function NHLLeaders() {
                           : "text-slate-600",
                       )}
                     >
-                      {formatNHLLeaderStat(stat, getNHLLeaderStat(player, stat))}
+                      {formatNHLLeaderStat(
+                        stat,
+                        getNHLLeaderStat(player, stat),
+                      )}
                     </td>
                   ))}
                 </tr>

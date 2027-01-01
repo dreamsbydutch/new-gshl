@@ -23,6 +23,20 @@ export const QUICK_SEARCH_DESTINATIONS: readonly QuickSearchDestination[] = [
     keywords: ["schedule", "week", "scores", "games"],
   },
   {
+    id: "league",
+    label: "League Overview",
+    href: "/league",
+    group: "Navigate",
+    keywords: ["now", "this week", "playoff picture", "power rankings"],
+  },
+  {
+    id: "activity",
+    label: "League Activity",
+    href: "/activity",
+    group: "Navigate",
+    keywords: ["adds", "drops", "trades", "signings", "transactions", "moves"],
+  },
+  {
     id: "standings",
     label: "Standings",
     href: "/standings?view=overall",
@@ -63,6 +77,20 @@ export const QUICK_SEARCH_DESTINATIONS: readonly QuickSearchDestination[] = [
     href: "/records",
     group: "Navigate",
     keywords: ["history", "all-time", "milestones"],
+  },
+  {
+    id: "owner-ladder",
+    label: "Owner Ladder",
+    href: "/leagueoffice?view=ownerRankings",
+    group: "Navigate",
+    keywords: ["gm rankings", "history", "elo"],
+  },
+  {
+    id: "conference-battle",
+    label: "Conference Battle",
+    href: "/leagueoffice?view=confBattle",
+    group: "Navigate",
+    keywords: ["sunview", "hickory hotel", "conference contest"],
   },
   {
     id: "free-agency",
@@ -107,11 +135,7 @@ function scoreTextMatch(candidate: string, query: string): number {
   if (!normalized) return 0;
   if (normalized === query) return 4;
   if (normalized.startsWith(query)) return 3;
-  if (
-    normalized
-      .split(/[\s-]+/)
-      .some((part) => part.startsWith(query))
-  ) {
+  if (normalized.split(/[\s-]+/).some((part) => part.startsWith(query))) {
     return 2;
   }
   if (normalized.includes(query)) return 1;

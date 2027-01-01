@@ -1,12 +1,10 @@
 import Image from "next/image";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
-import type {
-  NHLStandings,
-  NHLPlayoffSeries as Series,
-} from "@gshl-lib/types/nhl";
+import type { NHLPlayoffSeries as Series } from "@gshl-lib/types/nhl";
 import { NHL_DIVISION_ORDER } from "@gshl-utils/features/nhl";
+import type { NHLPlayoffResultsProps } from "@gshl-lib/types/standings-props";
 
-export function NHLPlayoffResults({ data }: { data: NHLStandings }) {
+export function NHLPlayoffResults({ data }: NHLPlayoffResultsProps) {
   const series = data.playoffBracket?.series ?? [];
   const played = series.filter(
     (item) => item.topSeedTeam && item.bottomSeedTeam,

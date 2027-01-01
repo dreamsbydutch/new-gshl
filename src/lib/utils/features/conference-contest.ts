@@ -1,3 +1,4 @@
+import { formatRecord } from "../core/format";
 import { hasFinalScores } from "../domain/matchup-rating";
 import type {
   ConferenceContestAwardSummary,
@@ -907,4 +908,20 @@ export function mergeConferenceViews(
     };
   });
   return { overall, seasons: [...recent.seasons, ...history.seasons] };
+}
+
+export const cleanConferenceName = (name: string) => name.replace(" Hotel", "");
+
+export const getConferenceTone = (
+  conference: ConferenceContestConferenceInfo,
+) => {
+  const value = `${conference.name} ${conference.abbr ?? ""}`.toLowerCase();
+  return value.includes("sunview") || value.includes("sv")
+    ? { line: "#3b82f6", text: "text-sunview-800" }
+    : { line: "#ef4444", text: "text-hotel-800" };
+};
+
+/** Formats a head-to-head record, treating a missing one as 0-0. */
+export function formatConferenceRecord(record?: ConferenceContestRecord) {
+  return formatRecord(record?.wins ?? 0, record?.losses ?? 0);
 }

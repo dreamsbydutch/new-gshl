@@ -1,11 +1,10 @@
 import { Suspense } from "react";
 import { LeagueHubHeader } from "@gshl-components/league-office/LeagueHubHeader";
 
-export default function RecordsLayout({
+/** Every public league page shares one header, so moving between them keeps it in place. */
+export default function LeagueRouteLayout({
   children,
-}: {
-  children: React.ReactNode;
-}) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <div className="font-varela">
       <Suspense fallback={null}>

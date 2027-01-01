@@ -2,23 +2,19 @@ import { displayPositions } from "@gshl-utils/domain/player-positions";
 import React from "react";
 import { MatchupRankBadge } from "./MatchupRankBadge";
 import Image from "next/image";
-import type {
-  MatchupDetailsTeam,
-  MatchupPlayerWeekRow,
-  PlayerStatRow,
-} from "@gshl-types";
+
 import { formatMatchupPlayerName } from "@gshl-utils/features/matchup-details";
 import { playerWeekPerformanceRating } from "@gshl-utils/domain/player-week-rating";
+import type {
+  GameTeamLogoProps,
+  MatchupGameImpactProps,
+} from "@gshl-lib/types/matchup-props";
 
 export function GameTeamLogo({
   team,
   size = 24,
   showRank = true,
-}: {
-  team: MatchupDetailsTeam | null;
-  size?: 20 | 24;
-  showRank?: boolean;
-}) {
+}: GameTeamLogoProps) {
   const logo = team?.logoUrl ? (
     <Image
       src={team.logoUrl}
@@ -46,12 +42,7 @@ export function MatchupGameImpact({
   players,
   roster,
   standouts = [],
-}: {
-  team: MatchupDetailsTeam | null;
-  players: PlayerStatRow[];
-  roster: MatchupPlayerWeekRow[];
-  standouts?: { id: string; currentRk?: number | null }[];
-}) {
+}: MatchupGameImpactProps) {
   const stars = new Set(standouts.map((player) => player.id));
   const weeklyPlayers = roster.filter((player) =>
     players.some((participant) => participant.id === player.id),

@@ -1,7 +1,8 @@
 import { cn } from "@gshl-utils";
 import { Skeleton } from "../ui/SkeletonPrimitive";
+import type { WeeksToggleSkeletonProps } from "@gshl-lib/types/skeletons-props";
 
-export function WeeksToggleSkeleton({ className }: { className?: string }) {
+export function WeeksToggleSkeleton({ className }: WeeksToggleSkeletonProps) {
   return (
     <div
       className={cn(

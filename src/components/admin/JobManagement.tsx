@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@gshl-utils/core/date";
 import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { useMemo, useState } from "react";
 import { useJobAdmin, useSeasons, useTeams, useWeeks } from "@gshl-hooks";
@@ -11,10 +12,6 @@ const activeStatuses = new Set([
   "waiting_external",
   "cancelling",
 ]);
-
-function formatTime(value?: number) {
-  return value ? new Date(value).toLocaleString() : "—";
-}
 
 export function JobManagement() {
   const { catalog, runs, start, cancel, retry } = useJobAdmin();
@@ -312,7 +309,7 @@ export function JobManagement() {
                     ) : null}
                   </td>
                   <td className="px-3 py-3 text-xs">
-                    {formatTime(run.startedAt ?? run.createdAt)}
+                    {formatDateTime(run.startedAt ?? run.createdAt)}
                   </td>
                   <td className="px-3 py-3">
                     {activeStatuses.has(run.status) ? (

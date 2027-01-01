@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   NHLScheduleHomeCardSkeleton,
   NHLStandingsHomeCardSkeleton,
   PowerRankingsHomeCardSkeleton,
 } from "@gshl-components/skeletons/HomeSkeleton";
-import { ActivityTeamGroup } from "./ActivityTeamGroup";
+import { HomeActivityCard } from "./HomeActivityCard";
+import { SectionBoundary } from "@gshl-components/ui/SectionBoundary";
 import Link from "next/link";
 import { Bell, ChevronRight } from "lucide-react";
 import { useHomeDashboard } from "@gshl-hooks/features/useHomeDashboard";
@@ -25,15 +26,10 @@ import { FreeAgencyNotice } from "./FreeAgencyNotice";
 import { LineupShameCard } from "./LineupShameCard";
 import { OwnerBriefing } from "./OwnerBriefing";
 import { OpenMarketTradeOffers } from "@gshl-components/team/OpenMarketTradeOffers";
+import type { DeferredCardProps } from "@gshl-lib/types/home-props";
 
 /** Keep a measured slot in the masonry grid until the card is near the viewport. */
-function DeferredCard({
-  children,
-  fallback,
-}: {
-  children: ReactNode;
-  fallback: ReactNode;
-}) {
+function DeferredCard({ children, fallback, label }: DeferredCardProps) {
   const slot = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -53,7 +49,15 @@ function DeferredCard({
     observer.observe(slot.current);
     return () => observer.disconnect();
   }, []);
-  return <div ref={slot}>{ready ? children : fallback}</div>;
+  return (
+    <div ref={slot}>
+      {ready ? (
+        <SectionBoundary label={label}>{children}</SectionBoundary>
+      ) : (
+        fallback
+      )}
+    </div>
+  );
 }
 
 export function HomeContent() {
@@ -74,10 +78,12 @@ export function HomeContent() {
         {view.seasonLoading ? (
           <HomeScoreboardSkeleton />
         ) : view.season ? (
-          <HomeScoreboard
-            seasonId={view.season.id}
-            ownerTeamId={view.ownerTeamId}
-          />
+          <SectionBoundary label="Matchups">
+            <HomeScoreboard
+              seasonId={view.season.id}
+              ownerTeamId={view.ownerTeamId}
+            />
+          </SectionBoundary>
         ) : (
           <p className="py-4 text-sm text-slate-500">
             The league schedule will appear when a season is available.
@@ -93,7 +99,9 @@ export function HomeContent() {
             action="All news"
           />
           <div className="w-full">
-            <WeeklyEditionHomeCard />
+            <SectionBoundary label="League news">
+              <WeeklyEditionHomeCard />
+            </SectionBoundary>
           </div>
         </section>
         {view.season ? (
@@ -129,55 +137,45 @@ export function HomeContent() {
         {!view.ownerLoading &&
         !view.matchup &&
         view.draftSeason?.draftStartAt ? (
-          <DraftHubCard season={view.draftSeason} />
+          <SectionBoundary label="Draft">
+            <DraftHubCard season={view.draftSeason} />
+          </SectionBoundary>
         ) : null}
         {view.isUfaOpen ? <FreeAgencyNotice /> : null}
 
         {view.season ? (
-          <DeferredCard fallback={<PowerRankingsHomeCardSkeleton />}>
+          <DeferredCard
+            label="Power rankings"
+            fallback={<PowerRankingsHomeCardSkeleton />}
+          >
             <PowerRankingsHomeCard seasonId={view.season.id} />
           </DeferredCard>
         ) : null}
-        <section
-          aria-labelledby="rundown-updates-heading"
-          className="gshl-section"
-        >
-          <SectionHeading
-            id="rundown-updates-heading"
-            title="Today's league activity"
-            href="/activity"
-            action="View all"
-          />
+        <SectionBoundary label="Trade offers">
           <OpenMarketTradeOffers variant="compact" />
-          {view.activityLoading ? (
-            <p role="status" className="py-5 text-sm text-slate-500">
-              Loading updates…
-            </p>
-          ) : view.activity.length ? (
-            <ul className="w-full divide-y divide-slate-100">
-              {view.activity.map((group) => (
-                <li key={group.id}>
-                  <ActivityTeamGroup
-                    group={group}
-                    href={view.teamHref(group.teamId)}
-                    ownId={view.ownerTeamId}
-                    opponentId={view.matchup?.opponent?.id}
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="py-5 text-sm text-slate-500">
-              No league activity today.
-            </p>
-          )}
-        </section>
+        </SectionBoundary>
+        <SectionBoundary label="League activity">
+          <HomeActivityCard
+            seasonId={view.season?.id}
+            seasonLoading={view.seasonLoading}
+            ownerTeamId={view.ownerTeamId}
+            opponentId={view.matchup?.opponent?.id}
+            contenderIds={view.contenderIds}
+            teamHref={view.teamHref}
+          />
+        </SectionBoundary>
         <HockeyQuickLinksCard />
-        <DeferredCard fallback={<NHLScheduleHomeCardSkeleton />}>
+        <DeferredCard
+          label="NHL scores"
+          fallback={<NHLScheduleHomeCardSkeleton />}
+        >
           <NHLScheduleHomeCard />
         </DeferredCard>
         {view.season ? (
-          <DeferredCard fallback={<NHLStandingsHomeCardSkeleton />}>
+          <DeferredCard
+            label="NHL standings"
+            fallback={<NHLStandingsHomeCardSkeleton />}
+          >
             <NHLStandingsHomeCard
               seasonId={view.season.id}
               seasonYear={view.season.year}
@@ -186,6 +184,7 @@ export function HomeContent() {
         ) : null}
         {view.season ? (
           <DeferredCard
+            label="Bench of shame"
             fallback={<div aria-hidden="true" className="min-h-48" />}
           >
             <LineupShameCard seasonId={view.season.id} />

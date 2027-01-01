@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@gshl-utils/core/date";
 import { formatWeekLabel } from "@gshl-utils/domain/week-label";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -802,7 +803,7 @@ export function Newsroom() {
                           {revision.generationMode.replaceAll("_", " ")}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {new Date(revision.createdAt).toLocaleString()}
+                          {formatDateTime(revision.createdAt)}
                         </p>
                       </div>
                       <Button

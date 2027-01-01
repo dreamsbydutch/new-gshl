@@ -140,6 +140,7 @@ type SelectWeekForReferenceDateOptions<TWeek extends WeekDateRange> = {
    */
   fallback?: "first" | "none";
 };
+
 /**
  * Selects the week most relevant to a reference date.
  *

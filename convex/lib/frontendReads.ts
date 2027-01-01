@@ -100,8 +100,7 @@ export async function rows<T extends TableNames>(
   },
 ): Promise<PublicModel<T>[]> {
   const serialize = (row: CompatibilityRow) => {
-    const result =
-      table === "players" ? publicPlayer(row) : publicRow(row);
+    const result = table === "players" ? publicPlayer(row) : publicRow(row);
     if (table === "contracts") {
       result.tradeSigningDate = tradeSigningDay(
         toUtcTimestamp(row.signingDate ?? row.startDate),

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { TableViewport } from "@gshl-ui";
@@ -14,14 +14,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { PowerRankingsViewModel } from "@gshl-types";
-import { usePowerRankingJourney } from "@gshl-hooks/features/usePowerRankingJourney";
 
-export function PowerRankingsJourney({
-  rankings,
-}: {
-  rankings: PowerRankingsViewModel;
-}) {
+import { usePowerRankingJourney } from "@gshl-hooks/features/usePowerRankingJourney";
+import type { PowerRankingsJourneyProps } from "@gshl-lib/types/standings-props";
+
+export function PowerRankingsJourney({ rankings }: PowerRankingsJourneyProps) {
   const { focused, chartData, lastWeek, orderedEntries, selectTeam } =
     usePowerRankingJourney(rankings);
   const chartRef = useRef<HTMLDivElement>(null);

@@ -4,12 +4,13 @@ import { useRef } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import type { UseLeagueActivityWindow } from "@gshl-lib/types/hook-main-options";
 
 export function useLeagueActivity(
   seasonId?: string,
   take = 12,
   completeTeamDays = false,
-  window?: { end: string; days: 1 | 7 },
+  window?: UseLeagueActivityWindow,
 ) {
   const data = useQuery(
     api.frontend.activity,

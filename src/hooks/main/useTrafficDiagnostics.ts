@@ -15,6 +15,7 @@ import {
   requestTiming,
 } from "@gshl-utils/features/request-timings";
 import type { VitalName, PageStay, RequestSample } from "@gshl-types";
+import type { MetricOptions } from "@gshl-lib/types/hook-main-options";
 
 let errors = 0;
 const seen = new WeakSet<Error>();
@@ -78,7 +79,7 @@ function sendRequests() {
   if (body) send(body);
 }
 
-function metric({ name, value }: { name: string; value: number }) {
+function metric({ name, value }: MetricOptions) {
   if (process.env.NODE_ENV === "development") {
     console.info("[Web Vital]", {
       name,

@@ -22,6 +22,7 @@ import type {
   TeamHistoryTeamSummary,
   TeamHistoryWeekSummary,
 } from "./team-history";
+
 import type { TeamScheduleRow, TeamScheduleTeamSummary } from "./team-schedule";
 
 export interface UseContractDataOptions {

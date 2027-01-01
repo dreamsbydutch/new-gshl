@@ -1,10 +1,10 @@
 import { Skeleton } from "@gshl-ui";
 
-export default function PlayersLoading() {
+export default function StatsLoading() {
   return (
     <main
       className="gshl-page"
-      aria-label="Loading player research"
+      aria-label="Loading player stats"
       aria-busy="true"
     >
       <Skeleton className="my-2 h-5 w-36" />

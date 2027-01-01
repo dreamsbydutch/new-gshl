@@ -5,12 +5,7 @@ import {
 } from "./publicProjection";
 import { publicRow } from "./frontendReads";
 import type { loadUfaLeague } from "./ufaCatalog";
-import type {
-  Franchise,
-  GSHLTeam,
-  NHLTeam,
-  Season,
-} from "../../src/lib/types";
+import type { Franchise, GSHLTeam, NHLTeam, Season } from "../../src/lib/types";
 
 const UFA_SEASON_FIELDS = [
   "id",

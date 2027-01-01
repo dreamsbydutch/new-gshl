@@ -356,6 +356,7 @@ export interface PlayerDayStatLine extends CategoryImpactRatingFields {
   createdAt: Date;
   updatedAt: Date;
 }
+
 export interface PlayerWeekStatLine extends CategoryImpactRatingFields {
   id: string;
   seasonId: string;

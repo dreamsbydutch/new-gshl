@@ -6,7 +6,6 @@ import type { GSHLTeam, Matchup, Week } from "@gshl-types";
 import {
   buildStandingsTeamGames,
   normalizeStandingsGameContext,
-  restoreStandingsGameVenues,
   getStandingsViewDataRequirements,
   standingsMatchupSummary,
 } from "./standings-container";
@@ -115,16 +114,6 @@ void test("buildStandingsTeamGames returns the three latest finals and available
   ];
 
   const result = buildStandingsTeamGames("team-a", matchups, weeks, teams);
-
-  const olderResults = result.previousGames.map(
-    ({ venueLabel: _venue, ...game }) => game,
-  );
-  assert.deepEqual(
-    restoreStandingsGameVenues(olderResults, matchups, "team-a").map(
-      (game) => game.venueLabel,
-    ),
-    ["v", "@", "v"],
-  );
 
   assert.deepEqual(
     result.previousGames.map((game) => game.venueLabel),

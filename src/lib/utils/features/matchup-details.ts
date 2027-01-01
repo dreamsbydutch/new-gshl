@@ -790,3 +790,15 @@ export function buildCategoryResults(
     };
   });
 }
+
+export function playerTableValue(
+  player: PlayerStatRow,
+  key: PlayerStatColumn["key"],
+) {
+  const value = renderPlayerStatCell(player, key);
+  return value === "-" ? "" : value;
+}
+
+export function periodControlClass(selected: boolean) {
+  return `min-h-10 rounded-md border border-slate-300 px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${selected ? "bg-slate-900 text-white" : "bg-white text-slate-700"}`;
+}

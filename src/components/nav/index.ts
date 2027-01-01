@@ -21,5 +21,7 @@ export {
   PageContextSubRow,
 } from "./PageContextNavigation";
 
+export { HubNavigation } from "./HubNavigation";
+
 // Toggle Components
 export { HorizontalToggle } from "./Toggle";

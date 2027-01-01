@@ -1,4 +1,3 @@
-import type { HealthDashboard, HealthDay } from "@gshl-types";
 import {
   accuracy,
   percent,
@@ -7,26 +6,29 @@ import {
 import { timeAgo } from "@gshl-utils/features/health-dashboard";
 import { HealthStateIcon } from "./HealthStateIcon";
 import { HealthTable } from "./HealthTable";
+import type {
+  DayStatusProps,
+  HealthDataProps,
+} from "@gshl-lib/types/admin-props";
+import { formatHealthCount } from "@gshl-utils/features/health-dashboard";
 
-const show = (value: number | null) => value ?? "Blank";
-
-function dayStatus(day: HealthDay) {
+function DayStatus({ day }: DayStatusProps) {
   if (day.differing)
     return day.closed ? (
-      "Week finalized"
+      <>Week finalized</>
     ) : (
       <HealthStateIcon state="warning" label="Differs" />
     );
-  if (day.live || day.inPlay.players) return "In progress";
-  if (!day.games) return "No games";
+  if (day.live || day.inPlay.players) return <>In progress</>;
+  if (!day.games) return <>No games</>;
   return day.checked ? (
     <HealthStateIcon state="ok" label="Matches" />
   ) : (
-    "Not started"
+    <>Not started</>
   );
 }
 
-export function HealthData({ data }: { data: HealthDashboard }) {
+export function HealthData({ data }: HealthDataProps) {
   const { days, resolved, check } = data.overview;
   const { report } = check;
   const team = (id: string) =>
@@ -52,7 +54,7 @@ export function HealthData({ data }: { data: HealthDashboard }) {
             day.players,
             day.checked.toLocaleString("en-CA"),
             percent(accuracy([day]).share, 2),
-            dayStatus(day),
+            <DayStatus key="status" day={day} />,
           ],
         }))}
         limit={7}
@@ -78,12 +80,12 @@ export function HealthData({ data }: { data: HealthDashboard }) {
                 ? row.stored
                   ? "Yes"
                   : "Missing"
-                : show(row.stored),
+                : formatHealthCount(row.stored),
               row.stat === "Stat line"
                 ? row.official
                   ? "Played"
                   : "Did not play"
-                : show(row.official),
+                : formatHealthCount(row.official),
             ],
           }))}
           empty=""
@@ -99,7 +101,7 @@ export function HealthData({ data }: { data: HealthDashboard }) {
               team(row.teamId),
               shortDate(row.date),
               row.stat,
-              show(row.stored),
+              formatHealthCount(row.stored),
               row.expected,
             ],
           }))}

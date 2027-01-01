@@ -13,16 +13,15 @@ import {
 import { isActiveTeamManager } from "@gshl-utils/domain/auth";
 import type { TradeProposalItem } from "@gshl-types";
 import { TradeProposalsTray } from "./TradeProposalsTray";
+import type { OpenMarketTradeOffersProps } from "@gshl-lib/types/team-props";
 
 export function OpenMarketTradeOffers({
   variant = "full",
   onCounter,
-}: {
-  variant?: "full" | "compact";
-  onCounter?: (proposal: TradeProposalItem) => void;
-}) {
+}: OpenMarketTradeOffersProps) {
   const { session } = useAuthSession();
-  const enabled = !marketPolicy.usesYahoo() && isActiveTeamManager(session?.user);
+  const enabled =
+    !marketPolicy.usesYahoo() && isActiveTeamManager(session?.user);
   const proposalsQuery = useTradeProposals(enabled);
   const incoming = proposalsQuery.data?.incoming ?? [];
   const outgoing = proposalsQuery.data?.outgoing ?? [];

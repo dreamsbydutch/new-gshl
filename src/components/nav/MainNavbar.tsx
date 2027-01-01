@@ -27,6 +27,8 @@ export function MainNavbar({ className, search = "" }: NavbarProps) {
   const owner = useOwnerTeam();
   const { pathname } = useAppPathname();
   const routeContext = getAppShellRouteContext(pathname, search);
+  // Name the tab from the session so it does not change while the team loads.
+  const hasOwnTeam = Boolean(owner.team ?? (owner.ownerId && owner.isLoading));
 
   const navItems: LinkNavItemType[] = [
     {
@@ -37,10 +39,12 @@ export function MainNavbar({ className, search = "" }: NavbarProps) {
     },
     {
       id: "lockerroom",
-      label: owner.team ? "My Team" : "Teams",
+      label: hasOwnTeam ? "My Team" : "Teams",
       href: owner.team
         ? `/lockerroom?view=roster&owner=${owner.ownerId}&season=${owner.team.seasonId}`
-        : "/teams",
+        : hasOwnTeam
+          ? "/lockerroom?view=roster"
+          : "/teams",
       icon: <Shirt className="h-5 w-5" aria-hidden="true" />,
     },
     {
@@ -52,68 +56,68 @@ export function MainNavbar({ className, search = "" }: NavbarProps) {
     {
       id: "league",
       label: "League",
-      href: "/rulebook",
+      href: "/league",
       icon: <Landmark className="h-5 w-5" aria-hidden="true" />,
     },
   ];
 
   return (
     <NavContainer ariaLabel="Primary">
-        <div
-          className={cn(
-            className,
-            "mx-auto flex h-[var(--app-primary-nav-height)] w-full max-w-7xl items-stretch px-[max(0.25rem,env(safe-area-inset-left))] pr-[max(0.25rem,env(safe-area-inset-right))] lg:items-center lg:gap-2 lg:px-3 xl:gap-4 xl:px-5",
-          )}
+      <div
+        className={cn(
+          className,
+          "mx-auto flex h-[var(--app-primary-nav-height)] w-full max-w-7xl items-stretch px-[max(0.25rem,env(safe-area-inset-left))] pr-[max(0.25rem,env(safe-area-inset-right))] lg:items-center lg:gap-2 lg:px-3 xl:gap-4 xl:px-5",
+        )}
+      >
+        <Link
+          href="/"
+          className="hidden min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-base font-black tracking-[0.08em] text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 lg:flex"
+          aria-label="GSHL home"
         >
-          <Link
-            href="/"
-            className="hidden min-h-11 shrink-0 items-center gap-2 rounded-lg px-2 text-base font-black tracking-[0.08em] text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 lg:flex"
-            aria-label="GSHL home"
-          >
-            <Image
-              src="/favicon.ico"
-              alt=""
-              aria-hidden="true"
-              width={32}
-              height={32}
-              className="h-8 w-8 rounded-full object-contain"
-              priority
+          <Image
+            src="/favicon.ico"
+            alt=""
+            aria-hidden="true"
+            width={32}
+            height={32}
+            className="h-8 w-8 rounded-full object-contain"
+            priority
+          />
+          <span className="hidden xl:inline">GSHL</span>
+        </Link>
+        <div className="flex min-w-0 flex-1 items-stretch justify-around lg:hidden">
+          {navItems.map((item) => (
+            <LinkNavItem
+              key={item.id}
+              {...item}
+              isActive={routeContext.activeNavId === item.id}
+              className="h-full min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-1 py-1 text-[11px]"
             />
-            <span className="hidden xl:inline">GSHL</span>
-          </Link>
-          <div className="flex min-w-0 flex-1 items-stretch justify-around lg:hidden">
-            {navItems.map((item) => (
-              <LinkNavItem
-                key={item.id}
-                {...item}
-                isActive={routeContext.activeNavId === item.id}
-                className="h-full min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-1 py-1 text-[11px]"
-              />
-            ))}
-            <AuthNavControl compact />
-          </div>
-          <div className="hidden min-w-0 flex-1 items-stretch justify-center gap-1 lg:flex">
-            {navItems.map((item) => (
-              <LinkNavItem
-                key={item.id}
-                {...item}
-                isActive={routeContext.activeNavId === item.id}
-                className="h-11 flex-none flex-row gap-1.5 px-2 py-2 text-sm xl:gap-2 xl:px-3"
-              />
-            ))}
-          </div>
-          <div className="hidden shrink-0 items-center gap-2 lg:flex">
-            {routeContext.backHref && !hasInlineBackControl(pathname) ? (
-              <Link href={routeContext.backHref} className="gshl-text-action">
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                {routeContext.backLabel}
-              </Link>
-            ) : null}
-            <DesktopQuickSearchTrigger />
-          </div>
-          <div className="hidden shrink-0 lg:block">
-            <AuthNavControl />
-          </div>
+          ))}
+          <AuthNavControl compact />
+        </div>
+        <div className="hidden min-w-0 flex-1 items-stretch justify-center gap-1 lg:flex">
+          {navItems.map((item) => (
+            <LinkNavItem
+              key={item.id}
+              {...item}
+              isActive={routeContext.activeNavId === item.id}
+              className="h-11 flex-none flex-row gap-1.5 px-2 py-2 text-sm xl:gap-2 xl:px-3"
+            />
+          ))}
+        </div>
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
+          {routeContext.backHref && !hasInlineBackControl(pathname) ? (
+            <Link href={routeContext.backHref} className="gshl-text-action">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {routeContext.backLabel}
+            </Link>
+          ) : null}
+          <DesktopQuickSearchTrigger />
+        </div>
+        <div className="hidden shrink-0 lg:block">
+          <AuthNavControl />
+        </div>
       </div>
     </NavContainer>
   );

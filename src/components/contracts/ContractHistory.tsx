@@ -3,10 +3,9 @@
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { cn, formatMoney, showDate } from "@gshl-utils";
 import { TableViewport } from "@gshl-ui";
-import type {
-  FranchiseContractHistoryProps,
-  FranchiseContractHistoryRowType,
-} from "@gshl-types";
+import type { FranchiseContractHistoryProps } from "@gshl-types";
+import type { ContractHistoryRowProps } from "@gshl-lib/types/contracts-props";
+import { getContractValueClassName } from "@gshl-utils/features/contract-table";
 
 const EmptyState = () => (
   <div className="py-4 text-center text-sm text-muted-foreground">
@@ -14,23 +13,7 @@ const EmptyState = () => (
   </div>
 );
 
-function getContractValueClassName(contractValue: number | null) {
-  return contractValue === null
-    ? "text-muted-foreground"
-    : contractValue > 0
-      ? "text-emerald-700"
-      : contractValue < 0
-        ? "text-rose-700"
-        : "";
-}
-
-const ContractHistoryRow = ({
-  row,
-  rowBg,
-}: {
-  row: FranchiseContractHistoryRowType;
-  rowBg: string;
-}) => {
+const ContractHistoryRow = ({ row, rowBg }: ContractHistoryRowProps) => {
   const contractValueClassName = getContractValueClassName(row.contractValue);
 
   return (

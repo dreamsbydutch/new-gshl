@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@gshl-utils/core/date";
 import Link from "next/link";
 import { useState } from "react";
 import { useNotificationCenter } from "@gshl-hooks/features/useNotificationCenter";
@@ -119,7 +120,7 @@ export function NotificationCenter() {
                     dateTime={new Date(item.createdAt).toISOString()}
                     className="mt-2 block text-xs text-muted-foreground"
                   >
-                    {new Date(item.createdAt).toLocaleString()}
+                    {formatDateTime(item.createdAt)}
                   </time>
                 </li>
               ))}

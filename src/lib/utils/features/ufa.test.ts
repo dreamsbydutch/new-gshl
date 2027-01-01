@@ -25,6 +25,9 @@ const affordableTerms = ({
   ...options
 }: Parameters<typeof ufaTermSelector>[0] & { salary: number }) =>
   ufaTermSelector(options)(salary);
+type UfaOffer = Parameters<
+  typeof buildUfaCatalogCandidates
+>[0]["offers"][number];
 
 const capSeasons = Array.from(
   { length: 4 },
@@ -486,4 +489,40 @@ void test("UFA weights stay finite and sum to one for large pools and extreme ra
       Math.abs(odds.reduce((sum, o) => sum + o.probability, 0) - 1) < 1e-10,
     );
   }
+});
+
+void test("UFA affordability includes committed cap and pending offer reservations", () => {
+  const affordableTerms = (offers: UfaOffer[]) =>
+    buildUfaCatalogCandidates({
+      players: [
+        {
+          id: "target",
+          fullName: "target",
+          isActive: true,
+          overallRk: 10,
+          overallRating: 80,
+          salary: 3_200_000,
+        },
+      ],
+      ownerId: "owner-1",
+      signingSeason: capSeasons[0]!,
+      seasons: capSeasons,
+      contracts: [committedContract],
+      groups: [{ id: "group-1", seasonId: "season-2026" }],
+      offers,
+    })[0]?.affordableTerms;
+
+  assert.deepEqual(affordableTerms([]), [1, 2, 3]);
+  assert.deepEqual(
+    affordableTerms([
+      {
+        groupId: "group-1",
+        contractLength: 1,
+        salary: 2_000_000,
+        status: "pending",
+        isMine: true,
+      },
+    ]),
+    [],
+  );
 });

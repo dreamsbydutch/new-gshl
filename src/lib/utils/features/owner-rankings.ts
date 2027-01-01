@@ -1,3 +1,4 @@
+import { formatRecord } from "../core/format";
 import type { OwnerCheckpointState } from "../../types/owner-rankings";
 import { hasFinalScores } from "../domain/matchup-rating";
 import type {
@@ -761,4 +762,17 @@ export function compactOwnerRankings(
       brophyAwards: ranking.brophyAwards,
     })),
   };
+}
+
+export const formatLadderRating = (value: number) =>
+  Math.round(value).toLocaleString("en-CA");
+
+export const signedLadderPointsFormat = new Intl.NumberFormat("en-CA", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  signDisplay: "exceptZero",
+});
+
+export function formatOwnerRecord(record: OwnerRankingRecord) {
+  return formatRecord(record.wins, record.losses, record.ties);
 }

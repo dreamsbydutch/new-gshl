@@ -3,17 +3,12 @@
 
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useMemo, useState } from "react";
-import type { ReactNode } from "react";
+
 import {
   ALL_STAR_MEDAL_EMOJIS,
   AWARD_GROUP_ORDER,
 } from "@gshl-lib/config/awards";
-import type {
-  AwardRaceCard,
-  AllStarTeamCard,
-  AllStarWinner,
-  SeasonAwardsProps,
-} from "@gshl-types";
+import type { AllStarWinner, SeasonAwardsProps } from "@gshl-types";
 import { buildAwardRaces } from "@gshl-utils/features/award-races";
 import {
   buildAllStarTeamCards,
@@ -21,6 +16,16 @@ import {
   buildSeasonAwardCards,
   isSeasonAwardsInProgress,
 } from "@gshl-utils";
+import type {
+  AwardIconProps,
+  WinnerLogoProps,
+  AwardListProps,
+  AwardRaceRowProps,
+  AllStarPlayerTileProps,
+  AllStarLineupCardProps,
+  AwardListRowProps,
+  AwardSectionProps,
+} from "@gshl-lib/types/league-props";
 
 function AwardIcon({
   imageUrl,
@@ -28,13 +33,7 @@ function AwardIcon({
   fallbackLabel = "AWD",
   fallbackIcon,
   featured = false,
-}: {
-  imageUrl: string | null;
-  alt: string;
-  fallbackLabel?: string;
-  fallbackIcon?: string;
-  featured?: boolean;
-}) {
+}: AwardIconProps) {
   const [errored, setErrored] = useState(false);
 
   if (!imageUrl || errored) {
@@ -81,13 +80,7 @@ function AwardIcon({
   );
 }
 
-function WinnerLogo({
-  logoUrl,
-  fallbackLabel,
-}: {
-  logoUrl: string | null;
-  fallbackLabel: string;
-}) {
+function WinnerLogo({ logoUrl, fallbackLabel }: WinnerLogoProps) {
   const [errored, setErrored] = useState(false);
 
   if (!logoUrl || errored) {
@@ -110,13 +103,7 @@ function WinnerLogo({
   );
 }
 
-function AwardList({
-  children,
-  valueLabel,
-}: {
-  children: ReactNode;
-  valueLabel?: string;
-}) {
+function AwardList({ children, valueLabel }: AwardListProps) {
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       {valueLabel ? (
@@ -130,7 +117,7 @@ function AwardList({
   );
 }
 
-function AwardRaceRow({ card }: { card: AwardRaceCard }) {
+function AwardRaceRow({ card }: AwardRaceRowProps) {
   const List = card.ranked ? "ol" : "ul";
   return (
     <section className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm">
@@ -178,13 +165,7 @@ function AwardRaceRow({ card }: { card: AwardRaceCard }) {
   );
 }
 
-function AllStarPlayerTile({
-  player,
-  position,
-}: {
-  player: AllStarWinner | undefined;
-  position: string;
-}) {
+function AllStarPlayerTile({ player, position }: AllStarPlayerTileProps) {
   if (!player) {
     return (
       <div className="col-span-2 px-1 py-2 text-center">
@@ -216,7 +197,7 @@ function AllStarPlayerTile({
   );
 }
 
-function AllStarLineupCard({ card }: { card: AllStarTeamCard }) {
+function AllStarLineupCard({ card }: AllStarLineupCardProps) {
   const winnerAt = (position: AllStarWinner["lineupPosition"]) =>
     card.winners.find((winner) => winner.lineupPosition === position);
   const defensemen = card.winners.filter(
@@ -267,17 +248,7 @@ function AwardListRow({
   winnerLogoUrl,
   winnerFallbackLabel = "GSHL",
   nominees,
-}: {
-  awardLabel: string;
-  awardImageUrl: string | null;
-  awardFallbackLabel?: string;
-  awardFallbackIcon?: string;
-  winnerName: ReactNode;
-  winnerDetail: string | null;
-  winnerLogoUrl: string | null;
-  winnerFallbackLabel?: string;
-  nominees?: ReactNode;
-}) {
+}: AwardListRowProps) {
   return (
     <li className="px-4 py-3 sm:px-5">
       <div className="grid grid-cols-[5rem_minmax(0,1fr)] gap-3">
@@ -327,12 +298,7 @@ function AwardSection({
   title,
   children,
   valueLabel,
-}: {
-  eyebrow: string;
-  title: string;
-  children: ReactNode;
-  valueLabel?: string;
-}) {
+}: AwardSectionProps) {
   return (
     <section>
       <div className="mb-3">

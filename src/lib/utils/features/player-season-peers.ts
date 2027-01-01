@@ -1,4 +1,4 @@
-﻿import {
+import {
   peerNumber as numericStat,
   peerRank,
   type PeerField,
@@ -10,6 +10,7 @@ import type {
   PlayerNHLStatLine,
   Season,
 } from "@gshl-types";
+
 import { playerSeasonColumns } from "./player-game-log";
 
 export function nhlSeasonPeerSnapshot(

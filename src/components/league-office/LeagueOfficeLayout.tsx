@@ -1,25 +1,28 @@
 "use client";
 
-import { useLeagueOfficeContextNavigation } from "@gshl-hooks";
+import {
+  useAppPathname,
+  useAppSearchParams,
+  useLeagueOfficeContextNavigation,
+} from "@gshl-hooks";
 import { LeagueOfficeSkeleton } from "@gshl-skeletons";
+import { getAppShellRouteContext } from "@gshl-utils";
 import { LeagueHubHeader } from "./LeagueHubHeader";
+import type { LeagueOfficeLayoutProps } from "@gshl-lib/types/league-office-props";
 
-export function LeagueOfficeLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function LeagueOfficeLayout({ children }: LeagueOfficeLayoutProps) {
   const navigation = useLeagueOfficeContextNavigation();
-  const leagueView =
-    navigation.selectedView === "ownerRankings" ||
-    navigation.selectedView === "confBattle";
+  const { pathname } = useAppPathname();
+  const { search } = useAppSearchParams();
+  const { title } = getAppShellRouteContext(pathname, search);
 
   return (
     <div className="font-varela">
       <LeagueHubHeader showMockDraft={navigation.showMockDraft} />
-      <main
-        aria-label={leagueView ? "League comparisons" : "Player acquisition"}
-      >
+      <main aria-labelledby="league-office-page-heading">
+        <h1 id="league-office-page-heading" className="sr-only">
+          {title}
+        </h1>
         {navigation.isReady ? children : <LeagueOfficeSkeleton />}
       </main>
     </div>

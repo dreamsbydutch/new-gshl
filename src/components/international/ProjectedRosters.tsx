@@ -1,13 +1,14 @@
 "use client";
-import { TeamFlag, teamLabel } from "./TeamFlag";
+import { TeamFlag } from "./TeamFlag";
+import { teamLabel } from "@gshl-utils/features/international";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useInternationalRosters } from "@gshl-hooks/features/useInternationalRosters";
-import type { Candidate } from "@gshl-utils/features/international-rosters";
 import {
   formatHockeyRating,
   formatTeamHockeyRating,
 } from "@gshl-utils/domain/hockey-ratings";
 import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
+import type { PlayerProps } from "@gshl-lib/types/international-props";
 
 const cardSides = [
   ["offense", "OFF"],
@@ -16,11 +17,7 @@ const cardSides = [
   ["penaltyKill", "PK"],
 ] as const;
 
-function Player({
-  player: p,
-}: {
-  player?: Candidate & { adjusted?: boolean };
-}) {
+function Player({ player: p }: PlayerProps) {
   if (!p)
     return (
       <div className="grid min-h-16 place-items-center rounded-lg border border-dashed border-slate-300 text-xs text-slate-500">

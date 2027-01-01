@@ -8,15 +8,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { buildPowerRankingJourney } from "@gshl-utils/features/power-rankings";
+import type { StandingsPowerMiniChartProps } from "@gshl-lib/types/standings-props";
 
 export function StandingsPowerMiniChart({
   journey,
   teamId,
-}: {
-  journey: ReturnType<typeof buildPowerRankingJourney>;
-  teamId: string;
-}) {
+}: StandingsPowerMiniChartProps) {
   const { chartData, orderedEntries, focused } = journey;
   const lastWeek = chartData.reduce(
     (latest, point) => ("weekId" in point ? point.weekNum : latest),

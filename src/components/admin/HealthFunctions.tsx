@@ -1,19 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import type { HealthDashboard, UsageRow } from "@gshl-types";
+import type { UsageRow } from "@gshl-types";
 import {
   formatMs,
   timeAgo,
   USAGE_RANGE_LABELS,
 } from "@gshl-utils/features/health-dashboard";
-import {
-  latencyBound,
-  USAGE_SOURCE_LABELS,
-} from "@gshl-utils/features/health-usage";
+import { USAGE_SOURCE_LABELS } from "@gshl-utils/features/health-usage";
 import { HealthStateIcon } from "./HealthStateIcon";
 import { HealthTable } from "./HealthTable";
 import { HealthToggle } from "./HealthToggle";
+import type { HealthFunctionsProps } from "@gshl-lib/types/admin-props";
+import { formatLatencyBound } from "@gshl-utils/features/health-dashboard";
 
 const orders = {
   errors: (row: UsageRow) => row.errors,
@@ -26,16 +25,8 @@ const cronStates = {
   failing: ["critical", "Failed"],
   unknown: ["unknown", "Not seen yet"],
 } as const;
-const bound = (row: UsageRow) => {
-  const value = latencyBound(row);
-  return value === null
-    ? "-"
-    : value === Infinity
-      ? "Over 5 s"
-      : `Under ${formatMs(value)}`;
-};
 
-export function HealthFunctions({ data }: { data: HealthDashboard }) {
+export function HealthFunctions({ data }: HealthFunctionsProps) {
   const [order, setOrder] = useState<keyof typeof orders>("errors");
   const { worker, collector, jobs } = data.overview;
   const rows = [...(data.usage?.rows ?? [])]
@@ -130,7 +121,7 @@ export function HealthFunctions({ data }: { data: HealthDashboard }) {
                 row.calls.toLocaleString("en-CA"),
                 row.errors,
                 formatMs(row.ms / row.calls),
-                bound(row),
+                formatLatencyBound(row),
               ],
             }))}
             empty={
