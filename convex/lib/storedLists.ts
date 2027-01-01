@@ -138,11 +138,3 @@ export async function syncStoredLists(
   if (table === "contracts" || table === "seasons")
     await queueFreeAgentRefresh(ctx);
 }
-
-/** Return to the live tables until the next rebuild. */
-export async function dropStoredLists(db: DatabaseWriter) {
-  for (const key of ["playerDirectory", "freeAgents"] as const) {
-    const list = await storedList(db, key);
-    if (list) await db.delete(list._id);
-  }
-}

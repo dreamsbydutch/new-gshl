@@ -7,11 +7,6 @@ function validEpochMilliseconds(value: number): number | null {
     : null;
 }
 
-export const DATE_KEY_TABLE_FIELDS = {
-  playerDayStatLines: ["date"],
-  teamDayStatLines: ["date"],
-} as const;
-
 export const UTC_TIMESTAMP_TABLE_FIELDS = {
   ownerLedgerEntries: ["effectiveAt", "createdAt", "voidedAt"],
   notificationPreferences: ["updatedAt"],

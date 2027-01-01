@@ -236,10 +236,6 @@ const asset = v.union(
   v.object({ pickId: v.id("draftPicks"), note: v.optional(v.string()) }),
 );
 
-export const save = mutation({
-  args: { playerId: v.id("players"), note: v.optional(v.string()) },
-  handler: async (ctx, args) => (await publish(ctx, [args]))[0]!,
-});
 export const saveBatch = mutation({
   args: { items: v.array(asset) },
   handler: async (ctx, args) => publish(ctx, args.items),

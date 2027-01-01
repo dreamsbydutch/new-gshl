@@ -52,27 +52,6 @@ const factorSnapshotsValidator = v.array(
   }),
 );
 
-export const pendingOfferCount = query({
-  args: {},
-  handler: async (ctx) => {
-    const ownerId = (await optionalActiveUser(ctx))?.ownerId;
-    if (!ownerId) return 0;
-    const offers = await ctx.db
-      .query("ufaOffers")
-      .withIndex("by_owner_status", (q) =>
-        q.eq("ownerId", ownerId).eq("status", "pending"),
-      )
-      .collect();
-    const groups = await Promise.all(
-      offers.map((offer) => ctx.db.get(offer.groupId)),
-    );
-    return groups.filter(
-      (group) =>
-        group && ["open", "failed", "resolving"].includes(group.status),
-    ).length;
-  },
-});
-
 export const publicState = query({
   args: {},
   handler: async (ctx) => {
@@ -559,12 +538,4 @@ export const refreshOdds = internalMutation({
 export const reconcileDueGroups = internalMutation({
   args: {},
   handler: queueDueGroups,
-});
-
-export const reconcile = mutation({
-  args: { serverSecret: v.string() },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    return queueDueGroups(ctx);
-  },
 });

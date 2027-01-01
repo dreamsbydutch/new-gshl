@@ -50,8 +50,6 @@ deployment have diverged: use `gshl-convex-deploy`.
 These need explicit authorization for the exact target plus a verified
 independent backup. `.local-data/` and OneDrive sync are not backups.
 
-- The Convex mutations `data:clearTables` and `data:splitLegacyAwards` write
-  immediately, with no dry run.
 - `--delete-source`, `--replace-existing-archive` and `--replace-conflicts`
   destroy or overwrite stored rows.
 - `stats:aggregate-season --apply` deletes stale derived rows unless

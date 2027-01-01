@@ -240,7 +240,6 @@ export const draftContracts = query({
 });
 export const draftPicks = list("draftPicks");
 export const matchups = list("matchups");
-export const events = list("events");
 export const awards = list("awards");
 export const playerAwards = list("playerAwards");
 export const teamAwards = list("teamAwards");
@@ -279,12 +278,10 @@ export const playerGameRatings = query({
 });
 
 export const playerDayStats = list("playerDayStatLines");
-export const playerDayHighlights = list("playerDayHighlights");
 export const playerWeekStats = list("playerWeekStatLines");
 export const playerSplitStats = list("playerSplitStatLines");
 export const playerTotalStats = list("playerTotalStatLines");
 export const playerNhlStats = list("playerNhlStatLines");
-export const teamDayStats = list("teamDayStatLines");
 export const teamWeekStats = list("teamWeekStatLines");
 export const teamSeasonStats = list("teamSeasonStatLines");
 

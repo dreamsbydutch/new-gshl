@@ -1,8 +1,7 @@
 import { requireServerSecret } from "./lib/auth";
 import { mutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import { applyAuthUserAccess, publicAuthUser } from "./lib/authUserOwnerLink";
-import { appRoleValidator, userStatusValidator } from "./lib/validators";
+import { publicAuthUser } from "./lib/authUserOwnerLink";
 
 export const upsertGoogleUser = mutation({
   args: {
@@ -75,27 +74,5 @@ export const byGoogleSubject = query({
       )
       .unique();
     return user ? publicAuthUser(user) : null;
-  },
-});
-
-export const list = query({
-  args: { serverSecret: v.string() },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    return (await ctx.db.query("authUsers").collect()).map(publicAuthUser);
-  },
-});
-
-export const updateAccess = mutation({
-  args: {
-    serverSecret: v.string(),
-    id: v.id("authUsers"),
-    role: appRoleValidator,
-    status: userStatusValidator,
-    ownerId: v.optional(v.id("owners")),
-  },
-  handler: async (ctx, { serverSecret, ...access }) => {
-    requireServerSecret(serverSecret);
-    return publicAuthUser(await applyAuthUserAccess(ctx, access));
   },
 });

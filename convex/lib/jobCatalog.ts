@@ -1,5 +1,3 @@
-import { v } from "convex/values";
-
 export const JOB_STATUSES = [
   "queued",
   "running",
@@ -9,16 +7,6 @@ export const JOB_STATUSES = [
   "cancelling",
   "cancelled",
 ] as const;
-
-export const jobStatusValidator = v.union(
-  v.literal("queued"),
-  v.literal("running"),
-  v.literal("waiting_external"),
-  v.literal("succeeded"),
-  v.literal("failed"),
-  v.literal("cancelling"),
-  v.literal("cancelled"),
-);
 
 export const JOB_NAMES = [
   "season-stat-aggregation",

@@ -1,4 +1,4 @@
-import type { Link, Revision } from "./types/nhlSeasonLink";
+import type { Link } from "./types/nhlSeasonLink";
 
 /** Only the versioned source owns the score. Retain explicit nulls for unavailable results. */
 export function seasonLink(link: Link, sourceHash: string): Link {
@@ -12,23 +12,4 @@ export function seasonLink(link: Link, sourceHash: string): Link {
     result.sourceHash = sourceHash;
   }
   return result;
-}
-
-export function matchesSeasonRevision(link: Link, source: Revision) {
-  if (
-    link.sourceFetchedAt !== undefined &&
-    link.sourceFetchedAt !== source.sourceFetchedAt
-  )
-    return false;
-  if (link.sourceHash !== undefined)
-    return (
-      !!link.sourceHash &&
-      link.sourceHash === source.sourceHash &&
-      link.sourceFetchedAt !== undefined &&
-      link.seasonValue === undefined &&
-      link.rank === undefined
-    );
-  return (
-    link.seasonValue !== undefined && link.seasonValue === source.seasonValue
-  );
 }

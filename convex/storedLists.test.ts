@@ -7,7 +7,6 @@ import {
 import type { PlayerDirectoryEntry, UfaCatalog } from "../src/lib/types";
 import { updateById, upsertByCompositeKey } from "./data";
 import { playerDirectory, ufaCatalog, ufaHomeCatalog } from "./frontend";
-import { deleteAllRows } from "./lib/dataWrites";
 import { queueFreeAgentRefresh, syncPlayers } from "./lib/storedLists";
 import { refresh, refreshFreeAgents } from "./storedLists";
 
@@ -265,6 +264,4 @@ void test("operator writes keep the lists current or drop them", async (t) => {
     assert.equal(keys.includes("freeAgents"), false);
     assert.equal((await catalog(f)).players.length, 2);
   });
-  await deleteAllRows(f.ctx, "players");
-  assert.deepEqual(await directory(f), []);
 });

@@ -9,7 +9,6 @@ import {
   indexedTransactions,
   publishTransactions,
 } from "./playerHistory";
-import { pendingOfferCount } from "./ufa";
 import {
   activity,
   lineupShame,
@@ -73,32 +72,6 @@ void test("transaction lookup preserves all trade assets, isolates seasons, and 
   assert.equal(check.changes, 0);
   f.put("yahooTransactions", "late", { ...row, date: "2026-10-01" });
   assert.equal(await read("a"), null);
-});
-
-void test("pending count is private, ignores resolved groups and excludes nonpending offers", async () => {
-  const f = mutationFixture();
-  f.put("authUsers", "me", { ownerId: "mine", status: "active" });
-  for (const status of ["open", "resolving", "failed", "closed"]) {
-    f.put("ufaOfferGroups", status, { status });
-    for (const ownerId of ["mine", "other"])
-      f.put("ufaOffers", status + ownerId, {
-        ownerId,
-        status: "pending",
-        groupId: status,
-      });
-  }
-  f.put("ufaOffers", "resolved", {
-    ownerId: "mine",
-    status: "won",
-    groupId: "open",
-  });
-  const count = () => invokeMutation(pendingOfferCount, f.ctx, {});
-  f.signIn(null);
-  assert.equal(await count(), 0);
-  f.signIn("me");
-  assert.equal(await count(), 3);
-  f.get("me")!.status = "inactive";
-  assert.equal(await count(), 0);
 });
 
 void test("daily projections retain adds, drops, names, and stay valid across scoring-only edits", async () => {

@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/no-unnecessary-type-assertion */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unnecessary-type-assertion */
 import { invalidateDay as invalidateActivityDay } from "./activityDays";
 import type { Id } from "../_generated/dataModel";
 import { powerWrites } from "./powerSnapshots";
@@ -29,7 +29,7 @@ import {
   translateAwardDeleteMissing,
   translateAwardKeyColumns,
 } from "./awardRows";
-import { dropStoredLists, syncStoredLists } from "./storedLists";
+import { syncStoredLists } from "./storedLists";
 
 // New transactions are detected by the newest-ID guard. In-place asset
 // corrections must also invalidate the lookup for newly associated players.
@@ -47,25 +47,6 @@ export async function invalidateDerivedReads(
     .withIndex("by_season_bucket", (q) => q.eq("seasonId", seasonId))
     .take(16);
   await Promise.all(buckets.map((bucket) => db.delete(bucket._id)));
-}
-
-export async function deleteAllRows(
-  ctx: { db: any },
-  table: string,
-): Promise<number> {
-  const rows = await ctx.db.query(table as never).collect();
-  const power = powerWrites(ctx.db, table);
-  for (const row of rows) {
-    await power.prepare(row);
-    await invalidateDerivedReads(ctx.db, table, row);
-    await syncPlayerDayPerformanceIndex(ctx.db, table, row._id, null);
-    await invalidatePerformanceSnapshot(ctx.db, table, row.seasonId);
-    await ctx.db.delete(row._id);
-  }
-  await power.flush();
-  if (["players", "contracts", "seasons"].includes(table))
-    await dropStoredLists(ctx.db);
-  return rows.length;
 }
 
 export async function applyUpsertByCompositeKey(

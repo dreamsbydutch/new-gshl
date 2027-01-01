@@ -13,7 +13,6 @@ import {
 import {
   ownerRankingSeason,
   powerRankingsPreview,
-  teamWeekStats,
   activity,
   playerGameRatings,
   rebuildRankings,
@@ -394,13 +393,6 @@ void test("published power reads a compact snapshot without touching replay data
     "teamSeasonStatLines",
   ])
     assert.equal(reads[table], undefined);
-  const result = await invokeMutation(teamWeekStats, ctx, {
-    where: { seasonId },
-  });
-  assert.doesNotMatch(
-    JSON.stringify(result),
-    /overallGrades|powerObservationId/,
-  );
 });
 void test("cached preseason uses league dates and keeps category evidence off the wire", async () => {
   const f = mutationFixture();

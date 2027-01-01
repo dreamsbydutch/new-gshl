@@ -2,7 +2,6 @@
 import { withFrozenDraft } from "./lib/draftForecast";
 import { powerWrites } from "./lib/powerSnapshots";
 import type { Id } from "./_generated/dataModel";
-import { normalizeIdList } from "../src/lib/utils/core/ids";
 import { checkMatchupPreview } from "./lib/matchupRating";
 import { requireServerSecret } from "./lib/auth";
 import { listQueryArgs } from "./lib/validators";
@@ -16,7 +15,6 @@ import {
   readCandidateRows,
   readCompatibilityRows,
 } from "./lib/compatibilityRead";
-import { rebuildTeamLineup as rebuildLineup } from "./lib/teamLineup";
 import { pickDefinedFields } from "./lib/publicProjection";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
 import { withPlayerGrade } from "./lib/playerGrades";
@@ -25,7 +23,6 @@ import { requireRatingVersions } from "../src/lib/utils/domain/rating-versions";
 import {
   applyAwardsUpsertByCompositeKey,
   applyUpsertByCompositeKey,
-  deleteAllRows,
   invalidateDerivedReads,
 } from "./lib/dataWrites";
 import type { ConvexRow, Row } from "./lib/types/dataRows";
@@ -37,17 +34,11 @@ import {
   resolvePageIndex,
 } from "./lib/dataRows";
 import {
-  AWARDS_TABLE,
-  PLAYER_AWARDS_TABLE,
-  TEAM_AWARDS_TABLE,
   isAwardsTable,
   isTeamAwardsTable,
-  normalizeId,
   publicAwardRow,
   publicTeamAwardRow,
   readAwardRows,
-  resolveAwardNomineeIds,
-  resolveTeamAwardOwnerId,
   safeGet,
   teamAwardCandidateWhere,
   toAwardStorageDoc,
@@ -94,7 +85,11 @@ export const list = queryGeneric({
       );
       return finishCompatibilityRead(args.table, normalized, normalizedArgs);
     }
-    const records = await readCompatibilityRows(ctx, args.table, normalizedArgs);
+    const records = await readCompatibilityRows(
+      ctx,
+      args.table,
+      normalizedArgs,
+    );
     if (
       args.table === "draftPicks" &&
       args.draftCutoff != null &&
@@ -108,11 +103,10 @@ export const list = queryGeneric({
         records.map((row) => ({ ...publicRow(row), playerId: row.playerId })),
       );
     }
-    return records.map(
-      (row) =>
-        args.fields
-          ? pickDefinedFields(publicRow(row), ["id", ...args.fields])
-          : publicRow(row),
+    return records.map((row) =>
+      args.fields
+        ? pickDefinedFields(publicRow(row), ["id", ...args.fields])
+        : publicRow(row),
     );
   },
 });
@@ -159,96 +153,6 @@ export const listPage = queryGeneric({
   },
 });
 
-export const byId = queryGeneric({
-  args: {
-    serverSecret: v.string(),
-    table: v.string(),
-    id: v.string(),
-  },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    if (isAwardsTable(args.table)) {
-      const direct = await safeGet(ctx, args.id);
-      if (direct && "playerId" in direct) {
-        return publicAwardRow(direct as ConvexRow, "player");
-      }
-      if (direct && ("ownerId" in direct || "teamId" in direct)) {
-        return publicTeamAwardRow(ctx, direct as ConvexRow);
-      }
-
-      for (const [table, kind] of [
-        [PLAYER_AWARDS_TABLE, "player"],
-        [TEAM_AWARDS_TABLE, "team"],
-      ] as const) {
-        const row = await ctx.db
-          .query(table as never)
-          .withIndex("by_legacyId" as never, (q) =>
-            q.eq("legacyId" as never, args.id),
-          )
-          .first();
-        if (row)
-          return kind === "team"
-            ? publicTeamAwardRow(ctx, row as never)
-            : publicAwardRow(row as never, kind);
-      }
-    }
-
-    if (isTeamAwardsTable(args.table)) {
-      const direct = await safeGet(ctx, args.id);
-      if (direct) return publicTeamAwardRow(ctx, direct as ConvexRow);
-      const legacy = await ctx.db
-        .query(TEAM_AWARDS_TABLE as never)
-        .withIndex("by_legacyId" as never, (q) =>
-          q.eq("legacyId" as never, args.id),
-        )
-        .first();
-      return legacy ? publicTeamAwardRow(ctx, legacy as never) : null;
-    }
-
-    const byId = await safeGet(ctx, args.id);
-    if (byId) return publicRow(byId as never);
-
-    const byLegacyId = await ctx.db
-      .query(args.table as never)
-      .withIndex("by_legacyId" as never, (q) =>
-        q.eq("legacyId" as never, args.id),
-      )
-      .first();
-    return byLegacyId ? publicRow(byLegacyId as never) : null;
-  },
-});
-
-export const count = queryGeneric({
-  args: {
-    serverSecret: v.string(),
-    table: v.string(),
-    where: v.optional(v.record(v.string(), v.any())),
-  },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    const where = normalizeWhere(args.table, args.where);
-    if (isAwardsTable(args.table)) {
-      const rows = await readAwardRows(ctx, { where });
-      return rows.length;
-    }
-
-    if (isTeamAwardsTable(args.table)) {
-      const rows = await readCandidateRows(ctx, args.table, {});
-      const normalized = await Promise.all(
-        rows.map((row) => publicTeamAwardRow(ctx, row)),
-      );
-      return normalized.filter((row) => matchesWhere(args.table, row, where))
-        .length;
-    }
-
-    const rows = await readCandidateRows(ctx, args.table, {
-      where,
-    });
-    return rows.filter((row) => matchesWhere(args.table, row as never, where))
-      .length;
-  },
-});
-
 export const snapshot = queryGeneric({
   args: {
     serverSecret: v.string(),
@@ -273,28 +177,6 @@ export const snapshot = queryGeneric({
       output[table] = rows.map((row) => publicRow(row as never));
     }
     return output;
-  },
-});
-
-export const clearTables = mutationGeneric({
-  args: {
-    serverSecret: v.string(),
-    tables: v.array(v.string()),
-  },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    const deleted: Record<string, number> = {};
-    for (const table of args.tables) {
-      if (isAwardsTable(table)) {
-        deleted[table] =
-          (await deleteAllRows(ctx, PLAYER_AWARDS_TABLE)) +
-          (await deleteAllRows(ctx, TEAM_AWARDS_TABLE)) +
-          (await deleteAllRows(ctx, AWARDS_TABLE));
-        continue;
-      }
-      deleted[table] = await deleteAllRows(ctx, table);
-    }
-    return { deleted };
   },
 });
 
@@ -444,15 +326,20 @@ export const updateById = mutationGeneric({
 export const updatePlayerDays = mutationGeneric({
   args: {
     serverSecret: v.string(),
-    rows: v.array(v.object({
-      id: v.id("playerDayStatLines"),
-      expected: v.record(v.string(), v.any()),
-      data: v.record(v.string(), v.any()),
-    })),
+    rows: v.array(
+      v.object({
+        id: v.id("playerDayStatLines"),
+        expected: v.record(v.string(), v.any()),
+        data: v.record(v.string(), v.any()),
+      }),
+    ),
   },
   handler: async (ctx, { serverSecret, rows }) => {
     requireServerSecret(serverSecret);
-    if (rows.length > 25 || new Set(rows.map(({ id }) => id)).size !== rows.length)
+    if (
+      rows.length > 25 ||
+      new Set(rows.map(({ id }) => id)).size !== rows.length
+    )
       throw Error("Require at most 25 distinct player-day rows");
     const table = "playerDayStatLines";
     const weeks = new Map<string, boolean>();
@@ -461,10 +348,12 @@ export const updatePlayerDays = mutationGeneric({
       const row = await ctx.db.get(entry.id);
       const expected = normalizeDoc(table, entry.expected);
       if (
-        !row || !expected.weekId ||
+        !row ||
+        !expected.weekId ||
         row.updatedAt !== expected.updatedAt ||
-        Object.entries(expected).some(([key, value]) =>
-          value !== undefined && !equals(row[key], value))
+        Object.entries(expected).some(
+          ([key, value]) => value !== undefined && !equals(row[key], value),
+        )
       )
         throw Error("Player day changed during refresh");
       const weekId = row.weekId as Id<"weeks">;
@@ -472,7 +361,8 @@ export const updatePlayerDays = mutationGeneric({
         const week = await ctx.db.get(weekId);
         weeks.set(weekId, !!week && !week.weeklyRefreshCompletedAt);
       }
-      if (!weeks.get(weekId)) throw Error("Player day week is finalized or missing");
+      if (!weeks.get(weekId))
+        throw Error("Player day week is finalized or missing");
       const patch = normalizeDoc(table, entry.data);
       if (patch.legacyId === undefined) delete patch.legacyId;
       const graded = await withPlayerGrade(table, row, patch, seasonFor);
@@ -482,31 +372,6 @@ export const updatePlayerDays = mutationGeneric({
       await syncPlayerDayPerformanceIndex(ctx.db, table, entry.id, next);
     }
     return { updated: rows.length };
-  },
-});
-
-/** Rebuild one season team's best lineup from owned active players. */
-export const rebuildTeamLineup = mutationGeneric({
-  args: {
-    serverSecret: v.string(),
-    ownerId: v.id("owners"),
-    teamId: v.id("teams"),
-  },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    const team = await ctx.db.get(args.teamId);
-    if (!team) throw new Error("Team not found");
-    const franchise = await ctx.db.get(team.franchiseId);
-    if (franchise?.ownerId !== args.ownerId) {
-      throw new Error("Team does not belong to the requested owner");
-    }
-    const assignments = await rebuildLineup(ctx as never, {
-      policy: "signing",
-      ownerId: args.ownerId,
-      teamId: args.teamId,
-      updatedAt: Date.now(),
-    });
-    return { assignments };
   },
 });
 
@@ -554,133 +419,5 @@ export const upsertByCompositeKey = mutationGeneric({
     }
 
     return applyUpsertByCompositeKey(ctx, args);
-  },
-});
-
-export const migrateTeamAwardsToOwners = mutationGeneric({
-  args: { serverSecret: v.string(), apply: v.optional(v.boolean()) },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    const rows = (await ctx.db
-      .query(TEAM_AWARDS_TABLE as never)
-      .collect()) as ConvexRow[];
-    const resolved: Array<{
-      row: ConvexRow;
-      ownerId: string;
-      nomineeIds: string[] | null;
-    }> = [];
-    const missing: Array<{ id: string; award: unknown; field: string }> = [];
-
-    for (const row of rows) {
-      const ownerId = await resolveTeamAwardOwnerId(
-        ctx,
-        row.seasonId,
-        row.ownerId ?? row.teamId,
-      );
-      const nomineeIds = await resolveAwardNomineeIds(
-        ctx,
-        "team",
-        row.seasonId,
-        row.nomineeIds,
-      );
-      if (!ownerId) {
-        missing.push({ id: row._id, award: row.award, field: "ownerId" });
-        continue;
-      }
-      if (nomineeIds === null && normalizeIdList(row.nomineeIds).length > 0) {
-        missing.push({ id: row._id, award: row.award, field: "nomineeIds" });
-        continue;
-      }
-      resolved.push({ row, ownerId, nomineeIds });
-    }
-
-    if (missing.length > 0) {
-      throw new Error(
-        `Team award owner migration could not resolve references: ${JSON.stringify(missing)}`,
-      );
-    }
-
-    let updated = 0;
-    let unchanged = 0;
-    for (const entry of resolved) {
-      const nextNominees = entry.nomineeIds ?? [];
-      const changed =
-        !equals(entry.row.ownerId, entry.ownerId) ||
-        !equals(entry.row.nomineeIds, nextNominees) ||
-        entry.row.teamId !== undefined;
-      if (!changed) {
-        unchanged += 1;
-        continue;
-      }
-      if (args.apply !== true) {
-        updated += 1;
-        continue;
-      }
-      await ctx.db.patch(
-        entry.row._id as never,
-        {
-          ownerId: entry.ownerId,
-          nomineeIds: nextNominees,
-          teamId: undefined,
-          updatedAt: Date.now(),
-        } as never,
-      );
-      updated += 1;
-    }
-    return {
-      apply: args.apply === true,
-      total: rows.length,
-      updated: args.apply === true ? updated : 0,
-      wouldUpdate: args.apply === true ? 0 : updated,
-      unchanged,
-    };
-  },
-});
-
-export const splitLegacyAwards = mutationGeneric({
-  args: { serverSecret: v.string() },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    await deleteAllRows(ctx, PLAYER_AWARDS_TABLE);
-    await deleteAllRows(ctx, TEAM_AWARDS_TABLE);
-
-    const legacyAwards = (await ctx.db
-      .query(AWARDS_TABLE as never)
-      .collect()) as ConvexRow[];
-    const missing: Array<{
-      legacyId: string | null;
-      award: unknown;
-      winnerId: unknown;
-      field: string;
-    }> = [];
-    let playerAwards = 0;
-    let teamAwards = 0;
-
-    for (const row of legacyAwards) {
-      const mapped = await toAwardStorageDoc(ctx, publicRow(row));
-      if ("missing" in mapped) {
-        missing.push({
-          legacyId: normalizeId(row.legacyId),
-          award: row.award,
-          winnerId: row.winnerId,
-          field: mapped.missing,
-        });
-        continue;
-      }
-
-      await ctx.db.insert(mapped.table as never, mapped.doc as never);
-      if (mapped.kind === "player") {
-        playerAwards += 1;
-      } else {
-        teamAwards += 1;
-      }
-    }
-
-    return {
-      sourceAwards: legacyAwards.length,
-      playerAwards,
-      teamAwards,
-      missing,
-    };
   },
 });

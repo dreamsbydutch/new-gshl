@@ -1,12 +1,10 @@
 import { v } from "convex/values";
 import {
-  action,
   internalAction,
   internalMutation,
   internalQuery,
 } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireServerSecret } from "./lib/auth";
 import { utcTimestampToDateKey } from "./lib/timestamps";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
 import {
@@ -162,20 +160,4 @@ export const syncDaily = internalAction({
   args: {},
   handler: async (ctx): Promise<NhlBioSyncSummary> =>
     executeNhlBioSync(ctx, { apply: true }),
-});
-
-/** Operator-callable NHL bio sync (defaults to read-only dry run unless apply: true). */
-export const runSync = action({
-  args: {
-    serverSecret: v.string(),
-    apply: v.optional(v.boolean()),
-    maxFallbackLookups: v.optional(v.number()),
-  },
-  handler: async (ctx, args): Promise<NhlBioSyncSummary> => {
-    requireServerSecret(args.serverSecret);
-    return executeNhlBioSync(ctx, {
-      apply: args.apply === true,
-      maxFallbackLookups: args.maxFallbackLookups,
-    });
-  },
 });

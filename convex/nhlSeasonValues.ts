@@ -1,17 +1,8 @@
-import {
-  NHL_HOCKEY_OVERALL_VERSION as reviewedHockeyModel,
-  NHL_HOCKEY_OVERALL_VERSION,
-  NHL_SEASON_VALUE_VERSION,
-  NHL_SEASON_VALUE_V1,
-} from "../src/lib/utils/domain/rating-versions";
+import { NHL_HOCKEY_OVERALL_VERSION as reviewedHockeyModel } from "../src/lib/utils/domain/rating-versions";
 import { seasonLink } from "./lib/nhlSeasonLink";
 import { v, type Infer } from "convex/values";
 import { invalidatePerformanceSnapshot } from "./lib/performanceSnapshots";
 import { internalMutation } from "./_generated/server";
-import {
-  nhlSeasonValueMetadata,
-  nhlSeasonValueResult,
-} from "./lib/nhlSeasonValueFields";
 import type { nhlStatLineHockeyRating } from "./lib/nhlSeasonValueFields";
 import type { Doc, Id } from "./_generated/dataModel";
 import {
@@ -26,133 +17,6 @@ import {
 } from "./lib/nhlSeasonValidation";
 import { syncPlayers } from "./lib/storedLists";
 
-/** Internal-only: invoked by the authenticated deployment operator, never browsers. */
-export const importBatch = internalMutation({
-  args: {
-    seasonId: v.id("seasons"),
-    ...nhlSeasonValueMetadata,
-    results: v.array(nhlSeasonValueResult),
-    apply: v.optional(v.boolean()),
-  },
-  handler: async (ctx, args) => {
-    if (args.results.length > 250)
-      throw new Error("Import batches are limited to 250 players");
-    if (
-      ![
-        NHL_SEASON_VALUE_V1,
-        NHL_SEASON_VALUE_VERSION,
-        NHL_HOCKEY_OVERALL_VERSION,
-      ].includes(args.modelVersion)
-    )
-      throw new Error("Unsupported NHL rating version");
-    if (
-      args.modelVersion === NHL_HOCKEY_OVERALL_VERSION &&
-      (args.gameType !== 2 || args.profile !== "core")
-    )
-      throw new Error(
-        "Reviewed hockey overall supports regular-season core data only",
-      );
-    if (
-      !/^[a-f0-9]{64}$/.test(args.sourceHash) ||
-      !Number.isFinite(args.sourceFetchedAt) ||
-      args.sourceFetchedAt <= 0
-    )
-      throw new Error("Invalid source provenance");
-    const season = await ctx.db.get(args.seasonId);
-    if (
-      !season ||
-      args.nhlSeason !== Number(`${Number(season.year) - 1}${season.year}`)
-    )
-      throw new Error("NHL and database seasons differ");
-    const identities = new Set<number>();
-    let inserted = 0,
-      updated = 0,
-      unchanged = 0,
-      linked = 0;
-    const unlinked: number[] = [];
-    for (const result of args.results) {
-      validateSeasonValue(result, args.modelVersion);
-      if (identities.has(result.nhlPlayerId))
-        throw new Error("Duplicate player in batch");
-      identities.add(result.nhlPlayerId);
-      const players = await ctx.db
-        .query("players")
-        .withIndex("by_nhlApiId", (q) =>
-          q.eq("nhlApiId", String(result.nhlPlayerId)),
-        )
-        .take(2);
-      if (players.length > 1)
-        throw new Error(`Ambiguous NHL identity ${result.nhlPlayerId}`);
-      const playerId = players[0]?._id;
-      if (playerId) linked++;
-      else unlinked.push(result.nhlPlayerId);
-      const existing = await ctx.db
-        .query("nhlSeasonValues")
-        .withIndex("by_identity", (q) =>
-          q
-            .eq("seasonId", args.seasonId)
-            .eq("gameType", args.gameType)
-            .eq("profile", args.profile)
-            .eq("modelVersion", args.modelVersion)
-            .eq("nhlPlayerId", result.nhlPlayerId),
-        )
-        .unique();
-      const document = {
-        seasonId: args.seasonId,
-        playerId,
-        nhlSeason: args.nhlSeason,
-        gameType: args.gameType,
-        profile: args.profile,
-        modelVersion: args.modelVersion,
-        sourceFetchedAt: args.sourceFetchedAt,
-        sourceHash: args.sourceHash,
-        ...result,
-      };
-      const equalResult =
-        existing &&
-        Object.entries(result).every(
-          ([key, value]) =>
-            JSON.stringify(existing[key as keyof typeof result]) ===
-            JSON.stringify(value),
-        );
-      if (
-        equalResult &&
-        existing.playerId === playerId &&
-        existing.sourceHash === args.sourceHash &&
-        existing.sourceFetchedAt === args.sourceFetchedAt
-      ) {
-        unchanged++;
-        continue;
-      }
-      if (existing?.gameValue?.finalization)
-        throw new Error(
-          "Finalized NHL season values are locked against routine imports",
-        );
-      // Updating another snapshot/version requires a separately reviewed workflow.
-      if (existing && existing.sourceHash !== args.sourceHash)
-        throw new Error(
-          "A different source snapshot already exists for this identity",
-        );
-      if (existing) {
-        updated++;
-        if (args.apply)
-          await ctx.db.patch(existing._id, {
-            ...document,
-            updatedAt: Date.now(),
-          });
-      } else {
-        inserted++;
-        if (args.apply)
-          await ctx.db.insert("nhlSeasonValues", {
-            ...document,
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
-          });
-      }
-    }
-    return { inserted, updated, unchanged, linked, unlinked };
-  },
-});
 const repairBioFields = [
   "firstName",
   "lastName",
