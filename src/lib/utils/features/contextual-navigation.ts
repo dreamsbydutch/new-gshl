@@ -72,8 +72,6 @@ export const MEMBER_LEAGUE_OFFICE_NAVIGATION_VIEWS = [
 
 export const ADMIN_NAVIGATION_VIEWS = [
   "health",
-  "nhlRosters",
-  "nhlContracts",
   "accounts",
   "scheduleBuilder",
   "draftPicks",

@@ -20,13 +20,8 @@ export interface HockeyRatingRow {
     positionRank: number | null;
   } | null;
   season: HockeyRatingPlace | null;
-  /** The published Overall, joined from the league's own players. */
-  overall?: HockeyRatingPlace | null;
   games: number;
-  minutesPerGame: number | null;
 }
-
-export type HockeyOrdering = "talent" | "season" | "overall";
 
 export interface HockeyRatings {
   /** The year the season ends. */

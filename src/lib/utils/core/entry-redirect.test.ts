@@ -12,11 +12,11 @@ void test("signed-out visitors go to sign-in and return to the same page", () =>
     go("/leagueoffice?view=history&season=s"),
     "/signin?callbackUrl=%2Fleagueoffice%3Fview%3Dhistory%26season%3Ds",
   );
-  for (const path of ["/admin", "/nhl", "/draft/my-team", "/records"])
+  for (const path of ["/admin", "/draft/my-team", "/records"])
     assert.match(go(path) ?? "", /^\/signin\?/);
   assert.equal(go("/nhl/matchup/2026020001"), null);
   assert.equal(go("/signin"), null);
-  assert.match(go("/nhl", ["authjs.callback-url"]) ?? "", /^\/signin\?/);
+  assert.match(go("/records", ["authjs.callback-url"]) ?? "", /^\/signin\?/);
 });
 
 void test("a session cookie lets the page check the account", () => {
