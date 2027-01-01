@@ -1481,8 +1481,6 @@ export default defineSchema({
           v.literal("live-native"),
         ),
       ),
-      // Retired. Older rows still hold it, and nothing reads or writes it.
-      hockeyRating: v.optional(v.any()),
       nhlStatsSourceFetchedAt: optionalNullableNumber,
       nhlStatsSourceSha256: optionalNullableString,
       overallRating: optionalNullableNumber,

@@ -143,7 +143,6 @@ import type * as lib_types_ratingMaintenance from "../lib/types/ratingMaintenanc
 import type * as lib_types_rosterTenures from "../lib/types/rosterTenures.js";
 import type * as lib_types_rows from "../lib/types/rows.js";
 import type * as lib_types_scheduleProjection from "../lib/types/scheduleProjection.js";
-import type * as lib_types_schema from "../lib/types/schema.js";
 import type * as lib_types_standingsProjection from "../lib/types/standingsProjection.js";
 import type * as lib_types_storedLists from "../lib/types/storedLists.js";
 import type * as lib_types_teamHistoryProjection from "../lib/types/teamHistoryProjection.js";
@@ -359,7 +358,6 @@ declare const fullApi: ApiFromModules<{
   "lib/types/rosterTenures": typeof lib_types_rosterTenures;
   "lib/types/rows": typeof lib_types_rows;
   "lib/types/scheduleProjection": typeof lib_types_scheduleProjection;
-  "lib/types/schema": typeof lib_types_schema;
   "lib/types/standingsProjection": typeof lib_types_standingsProjection;
   "lib/types/storedLists": typeof lib_types_storedLists;
   "lib/types/teamHistoryProjection": typeof lib_types_teamHistoryProjection;
