@@ -60,7 +60,6 @@ Yahoo supplies team membership, eligibility and daily slot; NHL supplies stats.
   --summary                       Print counts and conflicts instead of all roster-day payloads.
   --daily-pipeline                Run NHL sync, current rosters, optimizer, buyouts and six season rollups.
                                   Current Toronto date only; includes --sync-nhl.
-  --python-bin PATH               Python executable for --sync-nhl (default python).
   --browser-fallback true|false    Use the existing Yahoo browser transport.
   --browser-headless true|false    Browser mode (default true for this command).
   --browser-path PATH             Browser executable.
@@ -95,7 +94,6 @@ async function main() {
       target: { type: "string" },
       "league-id": { type: "string" },
       "season-id": { type: "string" },
-      "python-bin": { type: "string" },
       date: { type: "string" },
       "browser-fallback": { type: "string" },
       "browser-headless": { type: "string" },
@@ -231,7 +229,6 @@ async function main() {
           season: season as DatabaseRecord & { id: string },
           today,
           apply: !!values.apply,
-          pythonBin: values["python-bin"] ?? "python",
           aggregateMode,
           maxWeeks: correctionWeekLimit,
         }),
@@ -278,10 +275,6 @@ async function main() {
         "--team-ids",
         teams.map((team) => team.id).join(","),
         ...(values.apply ? ["--apply"] : []),
-        "--ssl-verify",
-        "true",
-        "--python-bin",
-        values["python-bin"] ?? "python",
       ]),
     );
     console.log(JSON.stringify(result, null, 2));

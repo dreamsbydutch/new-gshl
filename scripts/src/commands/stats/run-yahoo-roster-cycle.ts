@@ -24,7 +24,6 @@ const HELP = `Run one scheduled Yahoo cycle (dry run by default).
   --start-date DATE      First scoring day (YYYY-MM-DD).
   --end-date DATE        Last scoring day (YYYY-MM-DD).
   --nhl-end-date DATE    Last NHL season day; nightly NHL refresh can outlast GSHL playoffs.
-  --python-bin PATH      Python with scripts/python/requirements.txt installed.
   --superseded-backup-dir PATH  Recovery backup outside workspace/OneDrive for superseded-day deletion.
   --state-dir PATH       Local checkpoint/log directory (default .local-data/yahoo-sync).
   --skip-weekly-rollover  Refresh stats without publishing weekly editions/standings/power.
@@ -57,7 +56,6 @@ async function main() {
       "start-date": { type: "string" },
       "end-date": { type: "string" },
       "nhl-end-date": { type: "string" },
-      "python-bin": { type: "string" },
       "superseded-backup-dir": { type: "string" },
       "state-dir": { type: "string" },
       "skip-weekly-rollover": { type: "boolean" },
@@ -317,8 +315,6 @@ async function main() {
           "--date",
           date,
           "--summary",
-          "--python-bin",
-          values["python-bin"] ?? "python",
           ...flags,
           ...(values["superseded-backup-dir"]
             ? ["--superseded-backup-dir", values["superseded-backup-dir"]]
@@ -374,8 +370,6 @@ async function main() {
             (checkpoint.lockedRosterDates ?? []).join(","),
             "--morning-recheck-on",
             checkpoint.morningRecheckOn ?? "pending",
-            "--python-bin",
-            values["python-bin"] ?? "python",
             ...(values.apply ? ["--apply"] : []),
           ],
           {

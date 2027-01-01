@@ -5,7 +5,8 @@ param(
   [Parameter(Mandatory=$true)][string]$StartDate,
   [Parameter(Mandatory=$true)][string]$EndDate,
   [Parameter(Mandatory=$true)][string]$NhlEndDate,
-  [Parameter(Mandatory=$true)][string]$PythonBin,
+  # Unused: tasks installed before the TypeScript NHL import still pass it.
+  [string]$PythonBin,
   [string]$NodeBin,
   [string]$StateDir,
   [string]$ReferenceConfig,
@@ -36,7 +37,7 @@ try {
   $runner = Join-Path $workspace 'scripts/src/commands/stats/run-yahoo-roster-cycle.ts'
   [string[]]$applyArguments = @()
   if (!$Preview) { $applyArguments = @('--apply') }
-  & $nodeExecutable --use-system-ca --dns-result-order=ipv4first --import tsx $runner --deployment $Deployment --league-id $LeagueId --season-id $SeasonId --start-date $StartDate --end-date $EndDate --nhl-end-date $NhlEndDate --python-bin $PythonBin --state-dir $StateDir --superseded-backup-dir $SupersededBackupDir @applyArguments
+  & $nodeExecutable --use-system-ca --dns-result-order=ipv4first --import tsx $runner --deployment $Deployment --league-id $LeagueId --season-id $SeasonId --start-date $StartDate --end-date $EndDate --nhl-end-date $NhlEndDate --state-dir $StateDir --superseded-backup-dir $SupersededBackupDir @applyArguments
   $cycleExitCode = $LASTEXITCODE
   Add-Content -LiteralPath $bootstrapLog -Value "$(Get-Date -Format o) Cycle finished (exit $cycleExitCode)."
   exit $cycleExitCode

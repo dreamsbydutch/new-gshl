@@ -94,6 +94,7 @@ test("a completed early game waits for the full slate before publishing missed g
     opp: "MTL",
     score: "2-1",
     gameState: "OFF",
+    gameScheduleState: "OK",
   };
   const absent = { ...boxscore, GP: "" };
   const live = buildUpdatedPlayerDayRow(
@@ -139,6 +140,7 @@ test("scheduled and live games cannot become missed games before completion", ()
       opp: "MTL",
       score: gameState === "LIVE" ? "1-0" : "",
       gameState,
+      gameScheduleState: "OK",
     };
     const result = buildUpdatedPlayerDayRow(
       day,

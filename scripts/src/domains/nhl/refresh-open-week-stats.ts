@@ -16,7 +16,6 @@ export async function refreshOpenWeekStats(input: {
   season: DatabaseRecord & { id: string };
   today: string;
   apply: boolean;
-  pythonBin: string;
   weekIds?: string[];
   aggregateMode?: "frequent" | "overnight";
   maxWeeks?: number;
@@ -44,10 +43,6 @@ export async function refreshOpenWeekStats(input: {
         range.endDate,
         "--team-ids",
         teams.map((t) => t.id).join(","),
-        "--python-bin",
-        input.pythonBin,
-        "--ssl-verify",
-        "true",
         ...(input.apply ? ["--apply"] : []),
       ]),
     );

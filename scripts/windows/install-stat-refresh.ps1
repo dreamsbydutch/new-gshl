@@ -13,18 +13,16 @@ param(
   [Parameter(Mandatory=$true)][ValidatePattern('^\d{4}-\d{2}-\d{2}$')][string]$StartDate,
   [Parameter(Mandatory=$true)][ValidatePattern('^\d{4}-\d{2}-\d{2}$')][string]$EndDate,
   [Parameter(Mandatory=$true)][ValidatePattern('^\d{4}-\d{2}-\d{2}$')][string]$NhlEndDate,
-  [Parameter(Mandatory=$true)][string]$PythonBin,
   [switch]$Apply
 )
 $ErrorActionPreference = 'Stop'
 $workspace = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $runner = Join-Path $PSScriptRoot 'run-stat-refresh.ps1'
 $taskName = "GSHL-Stats-$Deployment-$SeasonId"
-$resolvedPython = (Get-Item -LiteralPath $PythonBin -ErrorAction Stop).FullName
 if ([datetime]::ParseExact($StartDate,'yyyy-MM-dd',$null) -gt [datetime]::ParseExact($EndDate,'yyyy-MM-dd',$null)) { throw 'Scoring dates are reversed.' }
 if ([datetime]::ParseExact($EndDate,'yyyy-MM-dd',$null) -gt [datetime]::ParseExact($NhlEndDate,'yyyy-MM-dd',$null)) { throw 'NHL season ends before GSHL scoring.' }
-foreach ($text in @($runner,$resolvedPython)) { if ($text.Contains('"')) { throw 'Invalid quoted path.' } }
-$arguments = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$runner`" -Deployment $Deployment -LeagueId $LeagueId -SeasonId $SeasonId -StartDate $StartDate -EndDate $EndDate -NhlEndDate $NhlEndDate -PythonBin `"$resolvedPython`""
+if ($runner.Contains('"')) { throw 'Invalid quoted path.' }
+$arguments = "-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$runner`" -Deployment $Deployment -LeagueId $LeagueId -SeasonId $SeasonId -StartDate $StartDate -EndDate $EndDate -NhlEndDate $NhlEndDate"
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 $review = [ordered]@{taskName=$taskName;deployment=$Deployment;leagueId=$LeagueId;seasonId=$SeasonId;startDate=$StartDate;endDate=$EndDate;nhlEndDate=$NhlEndDate;triggerMinutes=5;user=$identity;requiresSignedInUser=$true;workingDirectory=$workspace;arguments=$arguments;applied=$false}
 if (!$Apply) { $review | ConvertTo-Json; return }

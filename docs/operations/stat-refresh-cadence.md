@@ -55,8 +55,8 @@ model records, salaries or fantasy rights. See [NHL nightly details](nhl-nightly
 ## Transport and validation
 
 The direct Node TSX loader retains `--use-system-ca`; the TSX CLI subprocess
-dropped that flag in the tested Windows runtime. Python uses a verified SSL
-context with OS roots. Neither path disables certificate checks for the task.
+dropped that flag in the tested Windows runtime. NHL reads run in the same process. Neither path
+disables certificate checks for the task.
 Focused tests cover timing, midnight/DST, final-slate gates, partial scope,
 acquisition boundaries, roster participation, official-stat reconciliation,
 identity intake, protected fields and deployment allowlists.
@@ -134,7 +134,7 @@ rewrites reference paths for the destination checkout and defaults to local file
 preparation plus a task preview. Only its explicit `-Apply` installs a task.
 
 The destination needs its own Convex login and Yahoo importer browser session,
-plus Node/Python dependencies. Run a read-only daytime preview before installing
+plus Node dependencies. Run a read-only daytime preview before installing
 and inspect the first scheduled status afterward. Keep the original task disabled
 and use only one production scheduler. The user confirms that jobs already run
 on the destination computer; its current scheduler health has not been verified
