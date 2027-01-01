@@ -1,4 +1,4 @@
-import type { Diagnostics } from "./web-traffic";
+import type { TrafficDashboard } from "./web-traffic";
 
 export type HealthSeverity = "critical" | "warning";
 export type HealthArea =
@@ -226,31 +226,23 @@ export type CronHealth = {
   error?: string;
 };
 
-/** Browser-measured transfers for one group of same-origin requests. */
-export type RequestSample = {
-  route: string;
-  count: number;
-  bytes: number;
-  ms: number;
-  slowest: number;
-  failed: number;
-};
-export type RequestReport =
-  | { status: "ready"; rows: RequestSample[]; limited: boolean }
-  | { status: "error" | "unconfigured" };
-/** Browser measurements for the dashboard, read through the admin API. */
-export type SiteHealth = {
-  diagnostics: Diagnostics;
-  requests: RequestReport;
-};
-export type HealthTab = "data" | "rosters" | "functions" | "egress" | "speed";
+export type HealthTab =
+  | "data"
+  | "rosters"
+  | "functions"
+  | "egress"
+  | "speed"
+  | "errors"
+  | "visitors";
 export type HealthState = "ok" | HealthSeverity | "unknown";
 export type HealthTile = {
   key: string;
   label: string;
+  group: "Data" | "App" | "Visitors";
   value: string;
   detail: string;
-  state: HealthState;
+  /** Absent for plain counts, which are neither good nor bad. */
+  state?: HealthState;
   tab: HealthTab;
 };
 export type UsageGroup = "browsers" | "operator" | "background";
@@ -266,7 +258,8 @@ export type HealthDashboard = {
   usage: UsageReport | undefined;
   range: UsageRange;
   setRange: (range: UsageRange) => void;
-  site: SiteHealth | null;
+  /** Website reports for the selected range. Null while they load. */
+  site: TrafficDashboard | null;
   probes: ProbeResult[] | null;
   checking: boolean;
   checkError: string | null;

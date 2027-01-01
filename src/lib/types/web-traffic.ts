@@ -66,9 +66,23 @@ export type Diagnostics =
       limited: boolean;
     }
   | { status: "error" | "unconfigured" };
+/** Browser-measured transfers for one group of same-origin requests. */
+export type RequestSample = {
+  route: string;
+  count: number;
+  bytes: number;
+  ms: number;
+  slowest: number;
+  failed: number;
+};
+export type RequestReport =
+  | { status: "ready"; rows: RequestSample[]; limited: boolean }
+  | { status: "error" | "unconfigured" };
+/** Everything measured about the website in one period. */
 export type TrafficDashboard = {
   traffic: TrafficReport;
   previous?: TrafficBucket[];
   updatedAt?: number;
   diagnostics: Diagnostics;
+  requests: RequestReport;
 };

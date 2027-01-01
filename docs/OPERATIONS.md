@@ -16,7 +16,7 @@ Set these variables in the GSHL Vercel project for Production only, then redeplo
 
 The Next.js site currently sets no CSP. If adding an upstream policy, [allow the manual beacon](https://developers.cloudflare.com/web-analytics/faq/) at `https://static.cloudflareinsights.com/beacon.min.js` in script-src and `https://cloudflareinsights.com` in connect-src. The separate Convex HTTP policy does not serve app pages.
 
-Check for one beacon script on production and none on preview. Navigate between pages and verify RUM requests. Compare **Admin > Web traffic** (`/admin?view=traffic`) with the same hostname and UTC dates in Cloudflare. The 24h view covers a rolling day with partial hours at the edges. The 7d and 30d views include today. Visits are not unique visitors.
+Check for one beacon script on production and none on preview. Navigate between pages and verify RUM requests. Compare **Admin > Dashboard > Visitors** (`/admin?view=health`) with the same hostname and UTC dates in Cloudflare. The 24h view covers a rolling day with partial hours at the edges. The 7d and 30d views include today. Visits are not unique visitors.
 
 ### Reviewing traffic
 
@@ -45,10 +45,12 @@ Verify `gshl_measurement` in PostHog after loading the production site and `$exc
 
 Publish Next.js before retiring the old Convex traffic functions and cron. Removing the schema definition does not purge existing documents. Review legacy data separately before any deletion. Do not deploy a backend that drops the live trade block features missing from main.
 
-## App health
+## Admin dashboard
 
-Commissioners open **Admin > App health** to see data problems, stale feeds,
-cron jobs, Convex use and site speed. `convex/health.ts` owns the stored part.
+Commissioners open **Admin > Dashboard** to see data problems, stale feeds, cron
+jobs, Convex use, site speed, browser errors and visitors. The status tiles cover
+the last 24 hours; the reports below them follow the selected period.
+`convex/health.ts` owns the stored part and `/api/admin/traffic` reads the rest.
 Its crons run only where `GSHL_AUTOMATION_ENABLED` is `true`.
 
 - **Data checks** run five times a day, when the page opens after 20 minutes, and

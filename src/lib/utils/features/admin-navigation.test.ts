@@ -19,7 +19,6 @@ void test("admin navigation accepts every dedicated admin view", () => {
     "nhlContracts",
     "nhlRosters",
     "users",
-    "traffic",
     "jobs",
     "newsroom",
     "images",
@@ -27,4 +26,8 @@ void test("admin navigation accepts every dedicated admin view", () => {
   ] as const) {
     assert.equal(resolveAdminView(view), view);
   }
+});
+
+void test("old web traffic links open the dashboard", () => {
+  assert.equal(resolveAdminView("traffic"), "health");
 });

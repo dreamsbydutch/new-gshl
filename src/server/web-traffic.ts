@@ -1,6 +1,6 @@
 import "server-only";
 import { env } from "@gshl-env";
-import { diagnostics } from "./posthog";
+import { diagnostics, requestReport } from "./posthog";
 import type {
   TrafficDashboard,
   TrafficRange,
@@ -74,14 +74,16 @@ export async function loadTraffic(
 ): Promise<TrafficDashboard> {
   const now = new Date();
   const period = trafficPeriod(now, range);
-  const [traffic, collection, prior] = await Promise.all([
+  const [traffic, collection, requests, prior] = await Promise.all([
     cloudflare(period, range),
     diagnostics(period.start, period.end, period.dates),
+    requestReport(period.start, period.end),
     cloudflare(previousPeriod(now, range), range, true),
   ]);
   return {
     traffic,
     diagnostics: collection,
+    requests,
     updatedAt: period.end,
     previous: prior.status === "ready" ? prior.days : undefined,
   };

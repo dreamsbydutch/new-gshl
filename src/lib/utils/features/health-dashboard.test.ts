@@ -3,7 +3,7 @@ import test from "node:test";
 import type {
   HealthDay,
   HealthOverview,
-  SiteHealth,
+  TrafficDashboard,
   UsageReport,
 } from "@gshl-types";
 import {
@@ -11,8 +11,10 @@ import {
   healthIssues,
   healthTiles,
   healthVerdict,
+  measurementNotice,
   monthlyPace,
   timeAgo,
+  trafficNotice,
   usageChart,
   usageReason,
 } from "./health-dashboard";
@@ -69,19 +71,33 @@ const overview = (over: Partial<HealthOverview> = {}): HealthOverview => ({
   jobs: { failed: [], waitingTaskSince: null, marketDeadline: null },
   ...over,
 });
-const site = (failed = 0): SiteHealth => ({
+const site = (failed = 0, errors = 0): TrafficDashboard => ({
+  traffic: {
+    status: "ready",
+    days: [{ date: "2026-12-31T19:00:00Z", views: 90, visits: 36 }],
+    breakdowns: {},
+  },
+  previous: [{ date: "2026-12-30T19:00:00Z", views: 80, visits: 30 }],
   diagnostics: {
     status: "ready",
     screens: [],
     viewports: [],
     vitals: [{ name: "LCP", p50: 900, p75: 1800, p95: 3000, count: 40 }],
     segments: [],
-    pages: [],
+    pages: [
+      { label: "/standings", seconds: 3000, views: 9 },
+      { label: "/schedule", seconds: 90, views: 4 },
+    ],
     transitions: [],
     loads: 40,
     dates: [],
     activity: [],
-    issues: [],
+    issues: Array.from({ length: errors }, (_, at) => ({
+      page: "/draft",
+      category: "TypeError",
+      frames: [],
+      at,
+    })),
     limited: false,
   },
   requests: {
@@ -109,7 +125,7 @@ const site = (failed = 0): SiteHealth => ({
 });
 const view = (
   state = overview(),
-  browser: SiteHealth | null = site(),
+  browser: TrafficDashboard | null = site(),
   probes: Parameters<typeof healthIssues>[0]["probes"] = null,
 ) => {
   const crons = cronHealth(state.collector, [], now);
@@ -145,6 +161,50 @@ void test("missing monitoring reads as no data, never as healthy", () => {
 void test("API speed leaves out page files", () => {
   assert.deepEqual(tile("api"), ["120 ms", "ok"]);
   assert.deepEqual(tile("api", overview(), site(20)), ["120 ms", "warning"]);
+});
+
+void test("visitor tiles report counts without judging them", () => {
+  assert.deepEqual(tile("visits"), ["36", undefined]);
+  assert.deepEqual(tile("views"), ["90", undefined]);
+  assert.deepEqual(tile("time"), ["51m 30s", undefined]);
+  const visits = view().tiles.find((row) => row.key === "visits");
+  assert.equal(visits?.detail, "Up 20% from the day before");
+  // A missing report is not the same as a day without visitors.
+  for (const key of ["visits", "views", "time", "errors"])
+    assert.deepEqual(tile(key, overview(), null), ["-", "unknown"], key);
+  const detail = (browser: TrafficDashboard | null) =>
+    view(overview(), browser).tiles.find((row) => row.key === "speed")?.detail;
+  assert.equal(detail(null), "Loading...");
+  assert.equal(
+    detail({ ...site(), diagnostics: { status: "error" } }),
+    "No browser measurements",
+  );
+});
+
+void test("browser errors become a problem only when they are common", () => {
+  assert.deepEqual(tile("errors", overview(), site(0, 4)), ["4", "ok"]);
+  assert.deepEqual(tile("errors", overview(), site(0, 5)), ["5", "warning"]);
+  const { issues } = view(overview(), site(0, 5));
+  assert.equal(issues[0]?.detail, "5 errors in 40 page loads, most on /draft.");
+  const busy = site(0, 5);
+  if (busy.diagnostics.status === "ready") busy.diagnostics.loads = 400;
+  assert.deepEqual(tile("errors", overview(), busy), ["5", "ok"]);
+});
+
+void test("each website source explains its own gap", () => {
+  assert.equal(trafficNotice(site()), null);
+  assert.equal(measurementNotice(site()), null);
+  const denied: TrafficDashboard = {
+    ...site(),
+    traffic: { status: "error", reason: "access" },
+  };
+  assert.match(trafficNotice(denied) ?? "", /Cloudflare denied access/);
+  assert.equal(measurementNotice(denied), null);
+  const unread: TrafficDashboard = {
+    ...site(),
+    diagnostics: { status: "error" },
+  };
+  assert.match(measurementNotice(unread) ?? "", /PostHog could not be read/);
 });
 
 void test("problems sort by severity and drive the verdict", () => {

@@ -16,6 +16,7 @@ import {
   usageChart,
   USAGE_GROUP_KEYS,
   USAGE_GROUPS,
+  USAGE_RANGE_LABELS,
   usageReason,
 } from "@gshl-utils/features/health-dashboard";
 import {
@@ -234,8 +235,8 @@ export function HealthEgress({ data }: { data: HealthDashboard }) {
           />
         )}
         <HealthTable
-          title="Website transfers, last 24 hours"
-          note="Measured in visitors' browsers, so it leaves out blocked trackers and tabs that never closed. Images from other sites are not ours and are not counted."
+          title={`Website transfers, ${USAGE_RANGE_LABELS[data.range]}`}
+          note={`Measured in visitors' browsers, so it leaves out blocked trackers and tabs that never closed. Images from other sites are not ours and are not counted.${transfers?.status === "ready" && transfers.limited ? " Only the latest 5,000 reports are included, so the real totals are higher." : ""}`}
           head={["Route", "Total", "Requests", "Per request"]}
           rows={(transfers?.status === "ready" ? transfers.rows : []).map(
             (row) => ({
@@ -253,7 +254,9 @@ export function HealthEgress({ data }: { data: HealthDashboard }) {
               ? "PostHog is not set up here."
               : transfers?.status === "error"
                 ? "PostHog could not be read. Check now to retry."
-                : "No visits recorded yet."
+                : transfers
+                  ? "No visits recorded yet."
+                  : "Loading..."
           }
         />
       </div>

@@ -16,7 +16,7 @@ void test("groups requests without keeping IDs, queries or other sites", () => {
     ["/api/nhl/player/8478402/news", "/api/nhl/player/[id]/news"],
     ["/api/nhl/game/2026020001/roster", "/api/nhl/game/[id]/roster"],
     ["/api/auth/callback/google?code=private", "/api/auth"],
-    ["/api/admin/health?range=24h", "/api/admin"],
+    ["/api/admin/traffic?range=24h", "/api/admin"],
     ["/api/unknown/thing", null],
     ["/_next/static/chunks/1-a.js", "App code and styles"],
     ["/_next/image?url=x", "Optimized images"],

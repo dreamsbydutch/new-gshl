@@ -14,15 +14,22 @@ import {
   vitalRating,
   rankedCounts,
 } from "@gshl-utils/features/traffic-diagnostics";
+import { HealthStateIcon } from "./HealthStateIcon";
+import { TrafficBar } from "./TrafficBar";
 import { TrafficBreakdown } from "./TrafficBreakdown";
 const labels = {
-  Load: "Page load",
-  TTFB: "Time to first byte",
-  FCP: "First contentful paint",
-  LCP: "Largest contentful paint",
-  CLS: "Cumulative layout shift",
-  INP: "Interaction to next paint",
+  Load: "Whole page loaded",
+  TTFB: "Server's first byte (TTFB)",
+  FCP: "First content visible (FCP)",
+  LCP: "Main content visible (LCP)",
+  CLS: "Layout shift score (CLS)",
+  INP: "Response to a tap or click (INP)",
 };
+const ratings = {
+  Good: "ok",
+  "Needs improvement": "warning",
+  Poor: "critical",
+} as const;
 const widths = {
   Small: "Under 640 px",
   Medium: "640 to 1,023 px",
@@ -160,47 +167,45 @@ export function TrafficPerformance({
         </section>
       )}
       <div className="grid gap-x-8 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
-        {vitals.map(({ name, p50, p75, p95, count }) => (
-          <section className="border-t pt-3" key={name}>
-            <div className="flex items-center justify-between gap-2">
-              <h4 className="font-medium">
-                {labels[name]}
-                {vitalRating(name, p75) && (
-                  <span className="mt-1 block text-xs text-muted-foreground">
-                    P75 · {vitalRating(name, p75)}
-                  </span>
-                )}
-              </h4>
-              <span className="text-xs text-muted-foreground">
-                {count} {count === 1 ? "sample" : "samples"}
-              </span>
-            </div>
-            <div className="mt-3 grid grid-cols-3 gap-2">
-              {[p50, p75, p95].map((n, i) => (
-                <div key={i} className="min-w-0">
-                  <div className="text-xs text-muted-foreground">
-                    {["Median", "P75", "P95"][i]}
+        {vitals.map(({ name, p50, p75, p95, count }) => {
+          const rating = vitalRating(name, p75);
+          return (
+            <section className="border-t pt-3" key={name}>
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="font-medium">
+                  {labels[name]}
+                  {rating && (
+                    <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                      <HealthStateIcon state={ratings[rating]} label={rating} />
+                    </span>
+                  )}
+                </h4>
+                <span className="text-xs text-muted-foreground">
+                  {count} {count === 1 ? "sample" : "samples"}
+                </span>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {[p50, p75, p95].map((n, i) => (
+                  <div key={i} className="min-w-0">
+                    <div className="text-xs text-muted-foreground">
+                      {["Median", "P75", "P95"][i]}
+                    </div>
+                    <strong className="my-1 block text-base">
+                      {value(name, n)}
+                    </strong>
+                    <TrafficBar max={p95 || 1} value={n} />
                   </div>
-                  <strong className="my-1 block text-base">
-                    {value(name, n)}
-                  </strong>
-                  <progress
-                    aria-hidden="true"
-                    max={p95 || 1}
-                    value={n}
-                    className="block h-1 w-full accent-slate-600"
-                  />
-                </div>
-              ))}
-            </div>
-          </section>
-        ))}
+                ))}
+              </div>
+            </section>
+          );
+        })}
       </div>
       <p className="text-xs leading-relaxed text-muted-foreground">
-        P75 and P95 show the values that 75% and 95% of samples stayed at or
-        below. Lower is better. Bars compare values within each metric. Layout
-        shift has no unit. Page filters use the original document load,
-        including later interactions in that document.
+        Ratings use P75. P75 and P95 show the values that 75% and 95% of samples
+        stayed at or below. Lower is better. Bars compare values within each
+        metric. Layout shift has no unit. Page filters use the original document
+        load, including later interactions in that document.
       </p>
     </section>
   );
@@ -371,8 +376,8 @@ export function TrafficErrors({
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        Browser reports only. Search Convex logs by request ID for server
-        details.
+        These come from browsers on the live site. Failed Convex functions are
+        under Functions. Search Convex logs by request ID for server details.
       </p>
     </section>
   );

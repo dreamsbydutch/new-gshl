@@ -1,21 +1,29 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { ProbeResult, SiteHealth } from "@gshl-types";
+import type { ProbeResult, TrafficDashboard, TrafficRange } from "@gshl-types";
 import { nhlSeasonStartYear } from "@gshl-utils/core/league-day";
 
-const unavailable: SiteHealth = {
+const unavailable: TrafficDashboard = {
+  traffic: { status: "error" },
   diagnostics: { status: "error" },
   requests: { status: "error" },
 };
+const limit = (signal: AbortSignal) =>
+  AbortSignal.any([signal, AbortSignal.timeout(20_000)]);
 
-async function readSite(signal: AbortSignal): Promise<SiteHealth> {
+async function readSite(
+  range: TrafficRange,
+  signal: AbortSignal,
+): Promise<TrafficDashboard> {
   try {
-    const response = await fetch("/api/admin/health?range=24h", {
+    const response = await fetch("/api/admin/traffic?range=" + range, {
       cache: "no-store",
       signal,
     });
-    return response.ok ? ((await response.json()) as SiteHealth) : unavailable;
+    return response.ok
+      ? ((await response.json()) as TrafficDashboard)
+      : unavailable;
   } catch {
     return unavailable;
   }
@@ -48,18 +56,25 @@ async function probe(
   }
 }
 
-/** Visitor measurements, plus one live request to each main API. */
-export function useSiteHealth() {
-  const [site, setSite] = useState<SiteHealth | null>(null);
+/**
+ * Website reports for the last day and for the selected range, plus one live
+ * request to each main API.
+ */
+export function useSiteHealth(range: TrafficRange) {
+  const [recent, setRecent] = useState<TrafficDashboard | null>(null);
+  const [longer, setLonger] = useState<{
+    range: TrafficRange;
+    report: TrafficDashboard;
+  } | null>(null);
   const [probes, setProbes] = useState<ProbeResult[] | null>(null);
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     const year = nhlSeasonStartYear();
-    const timed = AbortSignal.any([signal, AbortSignal.timeout(20_000)]);
-    void readSite(timed).then((value) => {
-      if (!signal.aborted) setSite(value);
+    const timed = limit(signal);
+    void readSite("24h", timed).then((value) => {
+      if (!signal.aborted) setRecent(value);
     });
     void Promise.all([
       probe(
@@ -74,6 +89,17 @@ export function useSiteHealth() {
     });
     return () => controller.abort();
   }, [revision]);
+  useEffect(() => {
+    if (range === "24h") return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    void readSite(range, limit(signal)).then((report) => {
+      if (!signal.aborted) setLonger({ range, report });
+    });
+    return () => controller.abort();
+  }, [range, revision]);
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
-  return { site, probes, refresh };
+  const site =
+    range === "24h" ? recent : longer?.range === range ? longer.report : null;
+  return { recent, site, probes, refresh };
 }

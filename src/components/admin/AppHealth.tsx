@@ -5,7 +5,11 @@ import { RefreshCw } from "lucide-react";
 import { useHealthDashboard } from "@gshl-hooks/features/useHealthDashboard";
 import { AdminPanelSkeleton } from "@gshl-skeletons";
 import type { HealthTab } from "@gshl-types";
-import { healthVerdict, timeAgo } from "@gshl-utils/features/health-dashboard";
+import {
+  healthVerdict,
+  measurementNotice,
+  timeAgo,
+} from "@gshl-utils/features/health-dashboard";
 import { HealthData } from "./HealthData";
 import { HealthEgress } from "./HealthEgress";
 import { HealthFunctions } from "./HealthFunctions";
@@ -14,6 +18,8 @@ import { HealthSpeed } from "./HealthSpeed";
 import { HealthStateIcon } from "./HealthStateIcon";
 import { HealthProblems, HealthTiles } from "./HealthSummary";
 import { HealthToggle } from "./HealthToggle";
+import { HealthVisitors } from "./HealthVisitors";
+import { TrafficErrors } from "./TrafficDiagnostics";
 
 const tabs = [
   ["data", "Data"],
@@ -21,9 +27,19 @@ const tabs = [
   ["functions", "Functions"],
   ["egress", "Data use"],
   ["speed", "Speed"],
+  ["errors", "Errors"],
+  ["visitors", "Visitors"],
 ] as const satisfies readonly (readonly [HealthTab, string])[];
 /** Reports that cover the selected period. The rest state their own. */
-const ranged: HealthTab[] = ["functions", "egress", "speed"];
+const ranged: HealthTab[] = [
+  "functions",
+  "egress",
+  "speed",
+  "errors",
+  "visitors",
+];
+/** Reports measured in visitors' browsers. */
+const measured: HealthTab[] = ["speed", "errors", "visitors"];
 
 export function AppHealth() {
   const data = useHealthDashboard();
@@ -32,6 +48,9 @@ export function AppHealth() {
   if (!data) return <AdminPanelSkeleton />;
   const { check } = data.overview;
   const verdict = healthVerdict(data.issues, data.tiles);
+  const { site } = data;
+  const errors = site?.diagnostics.status === "ready" ? site.diagnostics : null;
+  const notice = measured.includes(tab) && site && measurementNotice(site);
   const empty = data.tiles.filter((tile) => tile.state === "unknown").length;
   const open = (next: HealthTab) => {
     setTab(next);
@@ -58,7 +77,8 @@ export function AppHealth() {
                 ? `Data checked ${timeAgo(check.at, data.now).toLowerCase()}`
                 : "Data not checked yet"}
             {empty > 0 &&
-              `. ${empty} of ${data.tiles.length} areas have no data yet.`}
+              site &&
+              `. ${empty} of ${data.tiles.length} areas ${empty === 1 ? "has" : "have"} no data yet.`}
           </p>
         </div>
         <button
@@ -100,10 +120,10 @@ export function AppHealth() {
               </button>
             ))}
           </div>
-          {ranged.includes(tab) && data.overview.collector?.configured && (
+          {ranged.includes(tab) && (
             <div className="pb-2">
               <HealthToggle
-                label="Convex reporting period"
+                label="Reporting period"
                 value={data.range}
                 onChange={data.setRange}
                 options={[
@@ -115,11 +135,26 @@ export function AppHealth() {
             </div>
           )}
         </div>
+        {notice && <p className="text-xs text-muted-foreground">{notice}</p>}
+        {measured.includes(tab) && !site && (
+          <p
+            role="status"
+            className="flex h-44 items-center justify-center bg-slate-50 text-xs text-muted-foreground"
+          >
+            Loading visitor reports...
+          </p>
+        )}
         {tab === "data" && <HealthData data={data} />}
         {tab === "rosters" && <HealthRosters data={data} />}
         {tab === "functions" && <HealthFunctions data={data} />}
         {tab === "egress" && <HealthEgress data={data} />}
         {tab === "speed" && <HealthSpeed data={data} />}
+        {tab === "errors" && errors && (
+          <TrafficErrors key={data.range} data={errors} />
+        )}
+        {tab === "visitors" && site && (
+          <HealthVisitors site={site} hourly={data.range === "24h"} />
+        )}
       </div>
     </section>
   );

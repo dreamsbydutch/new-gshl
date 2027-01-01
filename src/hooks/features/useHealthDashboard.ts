@@ -19,7 +19,7 @@ export function useHealthDashboard(): HealthDashboard | null {
   const [range, setRange] = useState<UsageRange>("24h");
   const [now, setNow] = useState(() => Date.now());
   const { overview, usage, recent, runCheck } = useAppHealth(range);
-  const { site, probes, refresh } = useSiteHealth();
+  const { recent: today, site, probes, refresh } = useSiteHealth(range);
   const opened = useRef(false);
   const start = runCheck.mutate;
 
@@ -47,7 +47,7 @@ export function useHealthDashboard(): HealthDashboard | null {
     overview,
     usage: recent,
     crons,
-    site,
+    site: today,
     probes,
     now,
   });
@@ -56,7 +56,14 @@ export function useHealthDashboard(): HealthDashboard | null {
     overview,
     issues,
     crons,
-    tiles: healthTiles({ overview, usage: recent, crons, site, issues, now }),
+    tiles: healthTiles({
+      overview,
+      usage: recent,
+      crons,
+      site: today,
+      issues,
+      now,
+    }),
     usage,
     range,
     setRange,

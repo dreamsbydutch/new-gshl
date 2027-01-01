@@ -7,7 +7,8 @@ import type {
   HealthTile,
   ProbeResult,
   RequestReport,
-  SiteHealth,
+  TrafficDashboard,
+  TrafficIssue,
   UsageChartPoint,
   UsageGroup,
   UsageMeasure,
@@ -18,7 +19,8 @@ import type {
 import { accuracy, percent, rosterState, shortDate } from "./health-checks";
 import { formatBytes, functionIssues, pipelineIssues } from "./health-usage";
 import { isApiRoute } from "./request-timings";
-import { vitalRating } from "./traffic-diagnostics";
+import { rankedCounts, vitalRating } from "./traffic-diagnostics";
+import { relativeChange, trafficTotals } from "./web-traffic";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -62,6 +64,13 @@ export function formatMs(ms: number | null) {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms)} ms`;
 }
 
+export function formatDuration(seconds: number) {
+  if (seconds >= 3600) return `${(seconds / 3600).toFixed(1)} hr`;
+  return seconds >= 60
+    ? `${Math.floor(seconds / 60)}m ${seconds % 60}s`
+    : `${seconds}s`;
+}
+
 const totals = (requests: RequestReport | undefined) => {
   const rows =
     requests?.status === "ready"
@@ -74,14 +83,49 @@ const totals = (requests: RequestReport | undefined) => {
     ms: count ? rows.reduce((sum, row) => sum + row.ms, 0) / count : null,
   };
 };
-const slowestPaint = (site: SiteHealth | null) =>
-  site?.diagnostics.status === "ready"
-    ? site.diagnostics.vitals.find((vital) => vital.name === "LCP")
-    : undefined;
+const measured = (site: TrafficDashboard | null) =>
+  site?.diagnostics.status === "ready" ? site.diagnostics : undefined;
+const slowestPaint = (site: TrafficDashboard | null) =>
+  measured(site)?.vitals.find((vital) => vital.name === "LCP");
+const plural = (count: number, name: string) =>
+  `${count.toLocaleString("en-CA")} ${name}${count === 1 ? "" : "s"}`;
+
+/** Why browser measurements are missing or partial, or null when complete. */
+export function measurementNotice(site: TrafficDashboard) {
+  const { diagnostics } = site;
+  if (diagnostics.status === "unconfigured")
+    return "PostHog is not set up here, so visitors' browsers are not measured.";
+  if (diagnostics.status === "error")
+    return "PostHog could not be read. Check now to retry. If it keeps failing, check the project and its Query Read permission.";
+  return diagnostics.status === "ready" && diagnostics.limited
+    ? "Showing up to the latest 2,000 measurement reports and 500 errors."
+    : null;
+}
+
+/** Why Cloudflare's visit counts are missing, or null when they loaded. */
+export function trafficNotice({ traffic }: TrafficDashboard) {
+  if (traffic.status === "ready") return null;
+  if (traffic.status === "unconfigured")
+    return "Cloudflare Web Analytics is not set up here, so visits are not counted.";
+  switch (traffic.reason) {
+    case "access":
+      return "Cloudflare denied access. Check the production API token and account permissions.";
+    case "rate":
+      return "Cloudflare rate limit reached. Try again in a few minutes.";
+    case "query":
+      return "Cloudflare did not return a valid report. Check the account and selected dates.";
+    default:
+      return "Cloudflare could not be read. Check now to retry.";
+  }
+}
+
+export const BROWSER_ERRORS = "browser-errors";
+const errorPage = (issues: readonly TrafficIssue[]) =>
+  rankedCounts(issues.map((issue) => [issue.page, 1]))[0]?.label ?? "-";
 
 /** Website problems seen from this browser and from visitors' browsers. */
 export function siteIssues(
-  site: SiteHealth | null,
+  site: TrafficDashboard | null,
   probes: readonly ProbeResult[] | null,
 ): HealthIssue[] {
   const issues: HealthIssue[] = [];
@@ -106,6 +150,16 @@ export function siteIssues(
           title: `${row.route} is failing for visitors`,
           detail: `${row.failed} of ${row.count} requests failed.`,
         });
+  const browser = measured(site);
+  const errors = browser?.issues.length ?? 0;
+  if (browser && errors >= 5 && errors / Math.max(1, browser.loads) >= 0.05)
+    issues.push({
+      key: BROWSER_ERRORS,
+      area: "website",
+      severity: "warning",
+      title: "Visitors are hitting browser errors",
+      detail: `${errors} errors in ${plural(browser.loads, "page load")}, most on ${errorPage(browser.issues)}.`,
+    });
   const paint = slowestPaint(site);
   if (paint && paint.count >= 20 && paint.p75 > 4000)
     issues.push({
@@ -123,7 +177,8 @@ export function healthIssues(input: {
   overview: HealthOverview;
   usage: UsageReport | undefined;
   crons: readonly CronHealth[];
-  site: SiteHealth | null;
+  /** The last 24 hours, whatever range the reports below use. */
+  site: TrafficDashboard | null;
   probes: readonly ProbeResult[] | null;
   now: number;
 }): HealthIncident[] {
@@ -173,7 +228,7 @@ export function healthTiles(input: {
   overview: HealthOverview;
   usage: UsageReport | undefined;
   crons: readonly CronHealth[];
-  site: SiteHealth | null;
+  site: TrafficDashboard | null;
   issues: readonly HealthIssue[];
   now: number;
 }): HealthTile[] {
@@ -219,9 +274,20 @@ export function healthTiles(input: {
   const pace = io ? monthlyPace(io.month, now) : null;
   const api = totals(site?.requests);
   const paint = slowestPaint(site);
+  const browser = measured(site);
+  const unmeasured = site ? "No browser measurements" : "Loading...";
+  const uncounted = site ? "No Cloudflare report" : "Loading...";
+  const seconds = browser?.pages.reduce((sum, page) => sum + page.seconds, 0);
+  const traffic =
+    site?.traffic.status === "ready" ? trafficTotals(site.traffic.days) : null;
+  const change = relativeChange(
+    traffic?.visits ?? null,
+    site?.previous ? trafficTotals(site.previous).visits : null,
+  );
   return [
     {
       key: "accuracy",
+      group: "Data",
       label: "Today's stats against the NHL",
       value:
         share !== null
@@ -241,6 +307,7 @@ export function healthTiles(input: {
     },
     {
       key: "fresh",
+      group: "Data",
       label: "Last stat saved",
       value: timeAgo(overview.lastStatWriteAt, now),
       detail: today?.live
@@ -256,6 +323,7 @@ export function healthTiles(input: {
     },
     {
       key: "rosters",
+      group: "Data",
       label: "Team rosters",
       value: expected
         ? `${states.filter((state) => state === "ok").length} of ${expected}`
@@ -268,6 +336,7 @@ export function healthTiles(input: {
     },
     {
       key: "worker",
+      group: "Data",
       label: "Stat worker",
       value: !worker
         ? "Not reporting"
@@ -286,6 +355,7 @@ export function healthTiles(input: {
     },
     {
       key: "functions",
+      group: "App",
       label: "Cron jobs on time",
       value: seen.length ? `${onTime} of ${seen.length}` : "-",
       detail: seen.length
@@ -302,23 +372,27 @@ export function healthTiles(input: {
     },
     {
       key: "convex",
+      group: "App",
       label: "Convex data this month",
       value: io ? formatBytes(io.month * 1e9) : "-",
       detail: pace
         ? `On pace for ${formatBytes(pace * 1e9)}`
         : dayIo
-          ? `${formatBytes(dayIo)} in this period`
+          ? `${formatBytes(dayIo)} in the last 24 hours`
           : "Needs a metrics key",
       state: io || dayIo ? "ok" : "unknown",
       tab: "egress",
     },
     {
       key: "api",
+      group: "App",
       label: "Site API, last 24 hours",
       value: formatMs(api.ms),
       detail: api.count
         ? `${api.failed.toLocaleString("en-CA")} of ${api.count.toLocaleString("en-CA")} failed`
-        : "No visitor requests recorded",
+        : browser
+          ? "No visitor requests recorded"
+          : unmeasured,
       state: worst(
         (issue) => /^(probe|requests):/.test(issue.key),
         api.count > 0,
@@ -327,11 +401,14 @@ export function healthTiles(input: {
     },
     {
       key: "speed",
+      group: "App",
       label: "Page load (P75)",
       value: formatMs(paint?.p75 ?? null),
       detail: paint
         ? `${vitalRating("LCP", paint.p75)}, ${paint.count.toLocaleString("en-CA")} visits`
-        : "No visits recorded",
+        : browser
+          ? "No visits recorded"
+          : unmeasured,
       state: !paint
         ? "unknown"
         : paint.p75 > 4000
@@ -340,6 +417,56 @@ export function healthTiles(input: {
             ? "warning"
             : "ok",
       tab: "speed",
+    },
+    {
+      key: "visits",
+      group: "Visitors",
+      label: "Visits",
+      value: traffic ? traffic.visits.toLocaleString("en-CA") : "-",
+      detail: !traffic
+        ? uncounted
+        : change === null
+          ? "No earlier day to compare"
+          : change
+            ? `${change > 0 ? "Up" : "Down"} ${Math.abs(change)}% from the day before`
+            : "Same as the day before",
+      state: traffic ? undefined : "unknown",
+      tab: "visitors",
+    },
+    {
+      key: "views",
+      group: "Visitors",
+      label: "Page views",
+      value: traffic ? traffic.views.toLocaleString("en-CA") : "-",
+      detail: !traffic
+        ? uncounted
+        : traffic.depth === null
+          ? "No visits yet"
+          : `${traffic.depth.toFixed(1)} per visit`,
+      state: traffic ? undefined : "unknown",
+      tab: "visitors",
+    },
+    {
+      key: "time",
+      group: "Visitors",
+      label: "Time on the site",
+      value: seconds === undefined ? "-" : formatDuration(seconds),
+      detail: browser?.pages[0]
+        ? `Most on ${browser.pages[0].label}`
+        : browser
+          ? "No finished visits yet"
+          : unmeasured,
+      state: browser ? undefined : "unknown",
+      tab: "visitors",
+    },
+    {
+      key: "errors",
+      group: "Visitors",
+      label: "Browser errors",
+      value: browser ? browser.issues.length.toLocaleString("en-CA") : "-",
+      detail: browser ? `In ${plural(browser.loads, "page load")}` : unmeasured,
+      state: worst((issue) => issue.key === BROWSER_ERRORS, Boolean(browser)),
+      tab: "errors",
     },
   ];
 }

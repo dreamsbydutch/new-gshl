@@ -80,7 +80,6 @@ export const ADMIN_NAVIGATION_VIEWS = [
   "contracts",
   "trades",
   "users",
-  "traffic",
   "jobs",
   "newsroom",
   "images",

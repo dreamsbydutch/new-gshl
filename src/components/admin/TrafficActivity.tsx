@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { Diagnostics } from "@gshl-types";
+import { TrafficBar } from "./TrafficBar";
 import { TrafficBreakdown } from "./TrafficBreakdown";
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const tones = [
@@ -99,9 +100,8 @@ export function TrafficActivity({
               {cells[chosen]!.map((count, i) => (
                 <div key={i}>
                   {clock(start + i)} <strong>{count}</strong>
-                  <progress
-                    className="mt-1 block h-1.5 w-full accent-slate-700"
-                    aria-label={clock(start + i) + " loads"}
+                  <TrafficBar
+                    label={clock(start + i) + " loads"}
                     value={count}
                     max={Math.max(1, ...cells[chosen]!)}
                   />
@@ -179,12 +179,7 @@ export function TrafficPaths({
                 {sort === "Spans" ? "" : "s"}
               </span>
             </span>
-            <progress
-              aria-hidden="true"
-              className="mt-1 block h-1 w-full accent-slate-600"
-              max={score(ranked[0]!) || 1}
-              value={score(p)}
-            />
+            <TrafficBar max={score(ranked[0]!) || 1} value={score(p)} />
           </button>
         ))}
       </div>
