@@ -5,9 +5,9 @@ export interface NhlRosterTalentPlayer {
   nhlPlayerId: number | null;
   playerName: string;
   position: string;
-  gar: number | null;
+  /** Hockey Talent now, or Hockey Season for a finished year. */
+  rating: number | null;
   status: "qualified" | "research" | "unavailable";
-  ratePer60?: number | null;
   minutesPerTeamGame?: number;
   membership?: "nhl-roster" | "organization";
   deploymentReasons?: readonly string[];
@@ -25,8 +25,7 @@ export interface NhlRosterTalentTeam {
 
 export interface NhlConditionalRosterTalentTeam
   extends Omit<NhlRosterTalentTeam, "roster"> {
-  roster: readonly (Omit<NhlRosterTalentPlayer, "gar" | "ratePer60"> & {
-    ratePer60: number | null;
+  roster: readonly (NhlRosterTalentPlayer & {
     projectedMinutesPerAppearance?: number | null;
     /** Relative goalie role when available, independent of ability or absence. */
     projectedGoalieRoleWeight?: number | null;

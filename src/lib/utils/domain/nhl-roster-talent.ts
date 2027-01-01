@@ -5,12 +5,13 @@ import type {
 } from "../../types/nhl-roster-talent";
 
 export const NHL_ROSTER_TALENT_DEPTH = { F: 14, D: 8, G: 2 } as const;
+/** Player-minutes of regulation ice each position fills in a game. */
+export const NHL_ICE_MINUTES = { F: 180, D: 120, G: 60 } as const;
 const positions: readonly NhlRosterTalentPosition[] = ["F", "D", "G"];
 
-/** Workload-based GAR values: delivered season totals or projected annual values.
- * Projected annual GAR already includes usage and participation risk.
- * Select depth within position; sum signed values without a second TOI weight.
- * Unmodeled players are listed separately, never treated as replacement zeros.
+/** Picks each club's lineup by player rating and rates the club by their average.
+ * Players count equally within a position, and positions count by their ice time.
+ * Unrated players are listed separately and never counted as zero.
  */
 export function rankNhlRosterTalent(teams: readonly NhlRosterTalentTeam[]) {
   const teamIds = new Set<string>();
@@ -33,13 +34,13 @@ export function rankNhlRosterTalent(teams: readonly NhlRosterTalentTeam[]) {
         nhlIds.add(player.nhlPlayerId);
       }
       if (
-        player.gar !== null &&
-        (!Number.isFinite(player.gar) || player.nhlPlayerId === null)
+        player.rating !== null &&
+        (!Number.isFinite(player.rating) || player.nhlPlayerId === null)
       )
-        throw Error("NHL roster GAR requires a finite value and identity");
+        throw Error("NHL roster rating requires a finite value and identity");
       if (
         !["qualified", "research", "unavailable"].includes(player.status) ||
-        (player.gar === null) !== (player.status === "unavailable")
+        (player.rating === null) !== (player.status === "unavailable")
       )
         throw Error("NHL roster status disagrees with its value");
     }
@@ -50,7 +51,7 @@ export function rankNhlRosterTalent(teams: readonly NhlRosterTalentTeam[]) {
       .filter(
         (p) =>
           positions.some((position) => position === p.position) &&
-          (p.gar !== null || nhlFirst),
+          (p.rating !== null || nhlFirst),
       )
       .sort(
         (a, b) =>
@@ -66,32 +67,37 @@ export function rankNhlRosterTalent(teams: readonly NhlRosterTalentTeam[]) {
               ? Number(b.membership === "nhl-roster") -
                 Number(a.membership === "nhl-roster")
               : 0) ||
-            (b.gar ?? -Infinity) - (a.gar ?? -Infinity) ||
+            (b.rating ?? -Infinity) - (a.rating ?? -Infinity) ||
             (a.nhlPlayerId ?? Infinity) - (b.nhlPlayerId ?? Infinity) ||
             a.id.localeCompare(b.id),
         )
         .slice(0, NHL_ROSTER_TALENT_DEPTH[position]);
-      const total = roster.reduce((sum, p) => sum + (p.gar ?? 0), 0);
-      if (!Number.isFinite(total)) throw Error("Nonfinite NHL roster total");
+      const rated = roster.flatMap((p) => p.rating ?? []);
       return {
         position,
         roster,
-        total,
+        rating: rated.length
+          ? rated.reduce((sum, value) => sum + value, 0) / rated.length
+          : null,
         required: NHL_ROSTER_TALENT_DEPTH[position],
-        ratedPlayers: roster.filter((p) => p.gar !== null).length,
+        ratedPlayers: rated.length,
       };
     });
     const selected: NhlRosterTalentPlayer[] = groups.flatMap((g) => g.roster);
     const selectedIds = new Set(selected.map((p) => p.id));
     const slotsComplete = groups.every((g) => g.roster.length === g.required);
-    const complete = slotsComplete && selected.every((p) => p.gar !== null);
-    const knownSubtotal = groups.reduce((sum, g) => sum + g.total, 0);
-    if (!Number.isFinite(knownSubtotal))
-      throw Error("Nonfinite NHL team total");
+    const complete = slotsComplete && selected.every((p) => p.rating !== null);
+    const ratedGroups = groups.flatMap(({ position, rating }) =>
+      rating === null ? [] : [{ rating, minutes: NHL_ICE_MINUTES[position] }],
+    );
+    const knownRating = ratedGroups.length
+      ? ratedGroups.reduce((sum, g) => sum + g.rating * g.minutes, 0) /
+        ratedGroups.reduce((sum, g) => sum + g.minutes, 0)
+      : null;
     const unmodeled = team.roster
       .filter((p) =>
         nhlFirst
-          ? selectedIds.has(p.id) && p.gar === null
+          ? selectedIds.has(p.id) && p.rating === null
           : !available.includes(p),
       )
       .sort((a, b) => a.id.localeCompare(b.id));
@@ -110,29 +116,29 @@ export function rankNhlRosterTalent(teams: readonly NhlRosterTalentTeam[]) {
       outsideDepth: available.filter((p) => !selectedIds.has(p.id)),
       complete,
       slotsComplete,
-      knownSubtotal,
-      modeledGar: selected.some((p) => p.gar !== null) ? knownSubtotal : null,
+      /** Average of the rated players, even when some slots are missing. */
+      knownRating,
       provisional:
         !complete ||
         unmodeled.length > 0 ||
         researchPlayers.length > 0 ||
         (team.unallocated?.length ?? 0) > 0 ||
         team.populationComplete === false,
-      gar: complete ? knownSubtotal : null,
+      rating: complete ? knownRating : null,
     };
   });
   result.sort(
     (a, b) =>
       Number(b.complete) - Number(a.complete) ||
-      (a.complete && b.complete ? b.gar! - a.gar! : 0) ||
+      (a.complete && b.complete ? b.rating! - a.rating! : 0) ||
       a.name.localeCompare(b.name) ||
       a.id.localeCompare(b.id),
   );
   let previous: number | null = null;
   let rank = 0;
   return result.map((team, i) => {
-    if (team.complete && team.gar !== previous) rank = i + 1;
-    previous = team.gar;
+    if (team.complete && team.rating !== previous) rank = i + 1;
+    previous = team.rating;
     return { ...team, rank: team.complete ? rank : null };
   });
 }

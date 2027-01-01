@@ -3,8 +3,10 @@ import { TeamFlag, teamLabel } from "./TeamFlag";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useInternationalRosters } from "@gshl-hooks/features/useInternationalRosters";
 import type { Candidate } from "@gshl-utils/features/international-rosters";
-import { formatHockeyRating } from "@gshl-utils/domain/hockey-ratings";
-import { formatGoalsValue } from "@gshl-utils/domain/hockey-value";
+import {
+  formatHockeyRating,
+  formatTeamHockeyRating,
+} from "@gshl-utils/domain/hockey-ratings";
 import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 
 function Player({
@@ -59,7 +61,7 @@ function Player({
           title={RATING_NAMES.hockeyTalent.description}
         >
           <span className="sr-only">{RATING_NAMES.hockeyTalent.label} </span>
-          {formatHockeyRating(p.talent)}
+          {formatHockeyRating(p.rating)}
         </span>
       </span>
     </PlayerProfileTrigger>
@@ -67,11 +69,10 @@ function Player({
 }
 const columns = [
   ["count", "Players"],
-  ["forward", "F goals"],
-  ["defence", "D goals"],
-  ["goalie", "G goals"],
-  ["total", "Total goals"],
-  ["average", "Goals / player"],
+  ["forward", "Forwards"],
+  ["defence", "Defence"],
+  ["goalie", "Goalies"],
+  ["total", "Team"],
   ["veterans", "Veterans"],
 ] as const;
 
@@ -177,7 +178,7 @@ function RosterOverview({
                       ? row.count + "/23"
                       : key === "veterans"
                         ? row.veterans
-                        : formatGoalsValue(row[key])}
+                        : formatTeamHockeyRating(row[key])}
                   </td>
                 ))}
               </tr>
@@ -196,11 +197,11 @@ function RosterOverview({
         </table>
       </div>
       <p className="p-3 text-xs text-slate-600">
-        Totals include extra skaters and all three goalies. Open spots add
-        nothing. Veterans have played at least one Best-on-Best tournament.
-        Select an A or B team to see its lineup. Canada, USA, Sweden, Finland
-        and Russia also show C and D teams here when they have at least 10
-        players each.
+        Ratings are the average Hockey Talent of all 23 spots, or of each
+        position&apos;s spots. Open spots count as zero. Veterans have played at
+        least one Best-on-Best tournament. Select an A or B team to see its
+        lineup. Canada, USA, Sweden, Finland and Russia also show C and D teams
+        here when they have at least 10 players each.
       </p>
     </div>
   );
@@ -251,7 +252,6 @@ function RosterPlayers({
                 "Roster",
                 "Combined",
                 RATING_NAMES.hockeyTalent.label,
-                RATING_NAMES.goalsAdded.label,
               ].map((h) => (
                 <th scope="col" key={h}>
                   {h}
@@ -295,10 +295,7 @@ function RosterPlayers({
                   )}
                 </td>
                 <td className="font-semibold tabular-nums">
-                  {formatHockeyRating(p.talent)}
-                </td>
-                <td className="tabular-nums">
-                  {formatGoalsValue(p.rating)}
+                  {formatHockeyRating(p.rating)}
                 </td>
               </tr>
             ))}
@@ -387,12 +384,10 @@ export function ProjectedRosters() {
             </summary>
             <p className="mt-1 text-sm text-slate-600">
               Each roster takes the next 13 forwards, 7 defenders and 3 goalies
-              by Goals Added alone: goals above a fringe NHL player over 82
-              games, from Hockey Talent and expected ice time. Tournament
-              experience and age do not affect selection. With enough centres,
-              the lineup favours strong centres on each line and moves surplus
-              centres to wing to keep top forwards in the top six. Shooting hand
-              guides wing assignments.
+              by Hockey Talent alone. Tournament experience and age do not
+              affect selection. With enough centres, the lineup favours strong
+              centres on each line and moves surplus centres to wing to keep top
+              forwards in the top six. Shooting hand guides wing assignments.
             </p>
             <p className="mt-2 text-xs text-slate-600">
               Teams use international appearances and hockey nationality
@@ -449,7 +444,7 @@ export function ProjectedRosters() {
                   <TeamFlag team={country} /> {r.name}
                 </h3>
                 <span className="text-xs font-semibold">
-                  {formatGoalsValue(r.totals.total)} goals
+                  {formatTeamHockeyRating(r.totals.total)} team talent
                 </span>
                 <span className="text-xs font-semibold">
                   {r.count} / 23 players

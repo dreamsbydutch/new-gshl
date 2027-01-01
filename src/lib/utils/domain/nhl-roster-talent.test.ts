@@ -10,15 +10,15 @@ function roster(offset = 0): NhlRosterTalentPlayer[] {
   return [
     ...Array.from({ length: 15 }, (_, i) => ({
       position: "F",
-      gar: 15 - i,
+      rating: 15 - i,
     })),
     ...Array.from({ length: 9 }, (_, i) => ({
       position: "D",
-      gar: 9 - i,
+      rating: 9 - i,
     })),
     ...Array.from({ length: 3 }, (_, i) => ({
       position: "G",
-      gar: 3 - i,
+      rating: 3 - i,
     })),
   ].map((p, i) => ({
     ...p,
@@ -32,19 +32,19 @@ function team(id = "a", players = roster()): NhlRosterTalentTeam {
   return { id, name: id, abbr: id.toUpperCase(), roster: players };
 }
 
-void test("selects 14F/8D/2G independently and sums signed projected annual GAR exactly once", () => {
+void test("selects 14F/8D/2G independently and averages each position's ratings", () => {
   const input = team();
   const before = structuredClone(input);
   const result = rankNhlRosterTalent([input])[0]!;
   assert.deepEqual(
-    result.groups.map((g) => [g.position, g.roster.length, g.total]),
+    result.groups.map((g) => [g.position, g.roster.length, g.rating]),
     [
-      ["F", 14, 119],
-      ["D", 8, 44],
-      ["G", 2, 5],
+      ["F", 14, 8.5],
+      ["D", 8, 5.5],
+      ["G", 2, 2.5],
     ],
   );
-  assert.equal(result.gar, 168);
+  assert.equal(result.rating, (8.5 * 180 + 5.5 * 120 + 2.5 * 60) / 360);
   assert.equal(result.selected.length, 24);
   assert.equal(result.outsideDepth.length, 3);
   assert.equal(result.rank, 1);
@@ -54,40 +54,39 @@ void test("selects 14F/8D/2G independently and sums signed projected annual GAR 
 void test("negative depth players cannot be dropped to inflate team strength", () => {
   const players = roster().map((p) => ({
     ...p,
-    gar: p.position === "F" ? -1 : p.position === "D" ? -2 : -3,
+    rating: p.position === "F" ? -1 : p.position === "D" ? -2 : -3,
   }));
   const result = rankNhlRosterTalent([team("negative", players)])[0]!;
-  assert.equal(result.gar, -36);
+  assert.equal(result.rating, -(180 + 240 + 180) / 360);
   assert.equal(result.selected.length, 24);
 });
 
-void test("unknown players remain unknown; incomplete groups expose provisional subtotals", () => {
-  const players = roster().filter((p) => p.position !== "G" || p.gar === 3);
+void test("unknown players remain unknown; incomplete groups expose provisional ratings", () => {
+  const players = roster().filter((p) => p.position !== "G" || p.rating === 3);
   players.push({
     id: "unknown",
     nhlPlayerId: 99,
     playerName: "Unrated goalie",
     position: "G",
-    gar: null,
+    rating: null,
     status: "unavailable",
   });
   const result = rankNhlRosterTalent([team("missing", players)])[0]!;
-  assert.equal(result.gar, null);
+  assert.equal(result.rating, null);
   assert.equal(result.rank, null);
-  assert.equal(result.modeledGar, 166);
   assert.equal(result.provisional, true);
-  assert.equal(result.knownSubtotal, 166);
+  assert.equal(result.knownRating, (8.5 * 180 + 5.5 * 120 + 3 * 60) / 360);
   assert.equal(result.unmodeled[0]?.id, "unknown");
 });
 
 void test("all-unknown rosters have no score; unknown prospects do not become replacement zeros", () => {
   const players = roster().map((p) => ({
     ...p,
-    gar: null,
+    rating: null,
     status: "unavailable" as const,
   }));
   const result = rankNhlRosterTalent([team("unknown", players)])[0]!;
-  assert.equal(result.gar, null);
+  assert.equal(result.rating, null);
   assert.equal(result.selected.length, 0);
   assert.equal(result.unmodeled.length, 27);
   const known = rankNhlRosterTalent([
@@ -96,7 +95,7 @@ void test("all-unknown rosters have no score; unknown prospects do not become re
       { ...players[0]!, id: "prospect", nhlPlayerId: 88 },
     ]),
   ])[0]!;
-  assert.equal(known.gar, 168);
+  assert.equal(known.rating, (8.5 * 180 + 5.5 * 120 + 2.5 * 60) / 360);
   assert.equal(known.unmodeled.length, 1);
   assert.equal(known.provisional, true);
 });
@@ -106,10 +105,10 @@ void test("partial teams retain subtotals without outranking complete teams thro
   const partial = team(
     "partial",
     roster(100)
-      .filter((p) => p.position !== "G" || p.gar === 3)
+      .filter((p) => p.position !== "G" || p.rating === 3)
       .map((p) => ({
         ...p,
-        gar: p.position === "G" ? 1000 : p.gar,
+        rating: p.position === "G" ? 1000 : p.rating,
         status: "research" as const,
       })),
   );
@@ -117,8 +116,11 @@ void test("partial teams retain subtotals without outranking complete teams thro
   assert.equal(ranked[0]?.id, "full");
   assert.equal(ranked[0]?.rank, 1);
   assert.equal(ranked[0]?.provisional, false);
-  assert.equal(ranked[1]?.gar, null);
-  assert.equal(ranked[1]?.modeledGar, 1163);
+  assert.equal(ranked[1]?.rating, null);
+  assert.equal(
+    ranked[1]?.knownRating,
+    (8.5 * 180 + 5.5 * 120 + 1000 * 60) / 360,
+  );
   assert.equal(ranked[1]?.provisional, true);
   assert.equal(ranked[1]?.researchPlayers.length, 23);
   assert.equal(ranked[1]?.rank, null);
@@ -129,7 +131,7 @@ void test("selection and competition ranks are deterministic across roster/team 
   const b = team("b", roster(100));
   const c = team(
     "c",
-    roster(200).map((p) => ({ ...p, gar: -1 })),
+    roster(200).map((p) => ({ ...p, rating: -1 })),
   );
   const first = rankNhlRosterTalent([c, b, a]);
   const second = rankNhlRosterTalent(
@@ -155,7 +157,7 @@ void test("unknown NHL identities retain deterministic selected and outside-dept
       nhlPlayerId: null,
       playerName: `Unknown ${i}`,
       position: "F",
-      gar: null,
+      rating: null,
       status: "unavailable" as const,
       membership: "organization" as const,
     })),
@@ -187,7 +189,8 @@ void test("rejects duplicate canonical players across teams and nonfinite or ide
   );
   for (const value of [NaN, Infinity, -Infinity])
     assert.throws(
-      () => rankNhlRosterTalent([team("a", [{ ...roster()[0]!, gar: value }])]),
+      () =>
+        rankNhlRosterTalent([team("a", [{ ...roster()[0]!, rating: value }])]),
       /finite/,
     );
   assert.throws(

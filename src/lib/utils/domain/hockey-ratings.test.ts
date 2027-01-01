@@ -78,8 +78,6 @@ void test("a damaged file is refused", () => {
   assert.equal(change({}), true);
   assert.equal(change({ version: "hockey-ratings-v2" }), false);
   assert.equal(change({ players: [] }), false);
-  assert.equal(change({ rates: [1, 0.5, 0.4, 0.1, -0.2] }), true);
-  assert.equal(change({ rates: [1] }), false);
   assert.equal(change({ through: "soon" }), false);
   assert.equal(
     change({ players: [[1, "Ann Able", "C", "TOR", 110, 90, 40, 21.5]] }),

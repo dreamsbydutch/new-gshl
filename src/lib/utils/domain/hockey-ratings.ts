@@ -24,7 +24,7 @@ const position = z.enum(["F", "D", "G"]);
 const rating = z.number().finite();
 const games = z.number().int().nonnegative();
 const minutes = z.number().nonnegative();
-const feedFields = z.object({
+const feed = z.object({
   version: z.literal("hockey-ratings-v1"),
   season: z.number().int(),
   through: z.string().regex(/^\d{4}-\d\d-\d\d$/),
@@ -42,13 +42,7 @@ const feedFields = z.object({
       ]),
     )
     .min(1),
-  /** In the order of the players. Files from before 2027 have none. */
-  rates: z.array(rating).optional(),
 });
-const feed = feedFields.refine(
-  (data) => !data.rates || data.rates.length === data.players.length,
-  "Every player needs a rate",
-);
 /** Finished seasons. Each lists its players from the best rating down. */
 const finished = z.object({
   version: z.literal("hockey-season-ratings-v1"),
@@ -110,7 +104,7 @@ export const hockeyRatingsSchema = feed.transform((data): HockeyRatings => {
     through: data.through,
     counts: count(active.map((row) => ({ position: row[2] }))),
     rows: data.players.map(
-      ([nhlPlayerId, name, pos, teams, now, year, played, perGame], i) => ({
+      ([nhlPlayerId, name, pos, teams, now, year, played, perGame]) => ({
         nhlPlayerId,
         name,
         position: pos,
@@ -124,7 +118,6 @@ export const hockeyRatingsSchema = feed.transform((data): HockeyRatings => {
           year === null ? null : { rating: year, ...season.get(nhlPlayerId)! },
         games: played,
         minutesPerGame: perGame,
-        goalsPer60: data.rates?.[i] ?? null,
       }),
     ),
   };
@@ -139,19 +132,16 @@ export function parseSeasonRatings(input: unknown): HockeySeasons {
         const seen = { F: 0, D: 0, G: 0 };
         return [
           Number(year),
-          rows.map(
-            ([nhlPlayerId, pos, teams, value, played, perGame, goals], i) => ({
-              nhlPlayerId,
-              name: data.names[nhlPlayerId] ?? "Unknown player",
-              position: pos,
-              teams: clubs(teams),
-              talent: null,
-              season: { rating: value, rank: i + 1, positionRank: ++seen[pos] },
-              games: played,
-              minutesPerGame: perGame,
-              goals,
-            }),
-          ),
+          rows.map(([nhlPlayerId, pos, teams, value, played, perGame], i) => ({
+            nhlPlayerId,
+            name: data.names[nhlPlayerId] ?? "Unknown player",
+            position: pos,
+            teams: clubs(teams),
+            talent: null,
+            season: { rating: value, rank: i + 1, positionRank: ++seen[pos] },
+            games: played,
+            minutesPerGame: perGame,
+          })),
         ];
       })
       .sort(([a], [b]) => b - a),
@@ -229,6 +219,11 @@ export function filterHockeyRatings(
     .sort(
       (a, b) => b[by]!.rating - a[by]!.rating || a.name.localeCompare(b.name),
     );
+}
+
+/** Team averages sit close together, so they keep one decimal. */
+export function formatTeamHockeyRating(value: number | null | undefined) {
+  return value == null ? "—" : value.toFixed(1);
 }
 
 /** Whole numbers: the usual error is several points, so decimals mislead. */

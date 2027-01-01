@@ -14,7 +14,7 @@ function roster() {
         nhlPlayerId: role * 100 + i + 1,
         playerName: `${position}${i}`,
         position,
-        ratePer60: 1,
+        rating: 1,
         status: "qualified" as const,
       }),
     ),
@@ -28,7 +28,7 @@ void test("NHL roster players keep slots and ice shares before higher-rated orga
   }));
   const unknown = {
     ...players[0]!,
-    ratePer60: null,
+    rating: null,
     status: "unavailable" as const,
   };
   const depth = {
@@ -36,7 +36,7 @@ void test("NHL roster players keep slots and ice shares before higher-rated orga
     id: "depth",
     nhlPlayerId: 999,
     membership: "organization" as const,
-    ratePer60: 10,
+    rating: 10,
   };
   const team = rankConditionalNhlRosterTalent([
     {
@@ -51,16 +51,15 @@ void test("NHL roster players keep slots and ice shares before higher-rated orga
   assert.ok(!team.complete);
   assert.equal(team.rank, null);
   assert.equal(team.selected.length, 24);
-  assert.ok(team.selected.some((p) => p.id === unknown.id && p.gar === null));
+  assert.ok(
+    team.selected.some((p) => p.id === unknown.id && p.rating === null),
+  );
   assert.ok(team.outsideDepth.some((p) => p.id === depth.id));
   assert.equal(team.unmodeled[0]!.id, unknown.id);
   const missing = team.selected.find((p) => p.id === unknown.id)!;
   assert.ok(missing.minutesPerTeamGame > 0);
-  assert.ok(
-    Math.abs(
-      team.modeledGar! - (492 - (missing.minutesPerTeamGame * 82) / 60),
-    ) < 1e-10,
-  );
+  // The average covers only rated players.
+  assert.ok(Math.abs(team.knownRating! - 1) < 1e-10);
   const promoted = rankConditionalNhlRosterTalent([
     {
       id: "t",
@@ -80,15 +79,15 @@ void test("NHL roster players keep slots and ice shares before higher-rated orga
       selectionPolicy: "nhl-first",
       roster: players.map((p) => ({
         ...p,
-        ratePer60: null,
+        rating: null,
         status: "unavailable",
       })),
     },
   ])[0]!;
   assert.equal(unknownTeam.selected.length, 24);
   assert.ok(unknownTeam.slotsComplete);
-  assert.equal(unknownTeam.modeledGar, null);
-  assert.equal(unknownTeam.gar, null);
+  assert.equal(unknownTeam.knownRating, null);
+  assert.equal(unknownTeam.rating, null);
 });
 void test("incomplete lineups cannot rank above complete negative lineups or break competition ties", () => {
   const team = (id: string, offset: number, partial = false) => ({
@@ -101,7 +100,7 @@ void test("incomplete lineups cannot rank above complete negative lineups or bre
         ...p,
         id: `${id}-${p.id}`,
         nhlPlayerId: p.nhlPlayerId + offset,
-        ratePer60: partial ? 100 : -1,
+        rating: partial ? 100 : -1,
       })),
   });
   const input = [
@@ -120,7 +119,7 @@ void test("incomplete lineups cannot rank above complete negative lineups or bre
       ["Z partial", null],
     ],
   );
-  assert.ok(result[2]!.knownSubtotal > result[0]!.knownSubtotal);
+  assert.ok(result[2]!.knownRating! > result[0]!.knownRating!);
   assert.deepEqual(
     rankConditionalNhlRosterTalent([...input].reverse()),
     result,
@@ -131,15 +130,15 @@ void test("conditional team talent respects one shared regulation ice budget and
   const copy = structuredClone(input);
   const team = rankConditionalNhlRosterTalent(input)[0]!;
   assert.ok(team.complete);
-  assert.ok(Math.abs(team.modeledGar! - 492) < 1e-10); // 360 minutes * 82 / 60.
-  assert.ok(Math.abs(team.groups[2]!.total - 82) < 1e-10);
+  assert.ok(Math.abs(team.knownRating! - 1) < 1e-10);
+  assert.ok(Math.abs(team.groups[2]!.rating! - 1) < 1e-10);
   assert.deepEqual(
     team.groups[2]!.roster.map((p) => p.minutesPerTeamGame),
     [39, 21],
   );
   assert.deepEqual(input, copy);
 });
-void test("a missing slot stays missing without reallocating its ice time or dropping negative GAR", () => {
+void test("a missing slot stays missing without reallocating its ice time or counting as zero", () => {
   const players = roster();
   const full = rankConditionalNhlRosterTalent([
     { id: "full", name: "Full", abbr: "F", roster: players },
@@ -153,16 +152,17 @@ void test("a missing slot stays missing without reallocating its ice time or dro
     },
   ])[0]!;
   assert.ok(!partial.complete);
-  assert.ok(partial.modeledGar! < full.modeledGar!);
+  assert.ok(Math.abs(partial.knownRating! - full.knownRating!) < 1e-10);
+  assert.equal(partial.groups[1]!.roster.length, 7);
   const negative = rankConditionalNhlRosterTalent([
     {
       id: "negative",
       name: "Negative",
       abbr: "N",
-      roster: players.map((p) => ({ ...p, ratePer60: -1 })),
+      roster: players.map((p) => ({ ...p, rating: -1 })),
     },
   ])[0]!;
-  assert.ok(Math.abs(negative.modeledGar! + 492) < 1e-10);
+  assert.ok(Math.abs(negative.knownRating! + 1) < 1e-10);
 });
 
 function projectedRoster() {
@@ -217,8 +217,7 @@ void test("projected allocation preserves selection, reserve budgets and360minut
       );
     const first = byUsage[0]!,
       second = byUsage[1]!;
-    assert.equal(first.ratePer60, second.ratePer60);
-    assert.notEqual(first.gar, second.gar);
+    assert.equal(first.rating, second.rating);
     assert.ok(
       Math.abs(
         first.minutesPerTeamGame / second.minutesPerTeamGame -
@@ -227,7 +226,7 @@ void test("projected allocation preserves selection, reserve budgets and360minut
       ) < 1e-10,
     );
   }
-  assert.ok(Math.abs(team.knownSubtotal - 492) < 1e-10);
+  assert.ok(Math.abs(team.knownRating! - 1) < 1e-10);
   assert.deepEqual(
     team.groups[2]!.roster.map((p) => p.minutesPerTeamGame),
     [30, 30],
@@ -244,7 +243,7 @@ void test("projected allocation preserves selection, reserve budgets and360minut
 void test("goalie deployment follows role evidence independently of ability rank", () => {
   const players = projectedRoster().map((p) => ({
     ...p,
-    ratePer60: p.id === "G0" ? 2 : 1,
+    rating: p.id === "G0" ? 2 : 1,
     projectedGoalieRoleWeight: p.id === "G0" ? 0.4 : p.id === "G1" ? 0.6 : null,
   }));
   const input = [{ id: "t", name: "T", abbr: "T", roster: players }];
@@ -277,7 +276,7 @@ void test("goalie deployment follows role evidence independently of ability rank
 void test("projected primary roles use minutes rather than rate while preserving NHL membership priority", () => {
   const players = projectedRoster().map((p) => ({
     ...p,
-    ratePer60: p.id === "F0" ? 10 : 1,
+    rating: p.id === "F0" ? 10 : 1,
     projectedMinutesPerAppearance:
       p.id === "F0" ? 1 : p.projectedMinutesPerAppearance,
   }));
@@ -294,7 +293,7 @@ void test("projected primary roles use minutes rather than rate while preserving
     roster: players.map((p) => (p.id === depth.id ? depth : p)),
   };
   const team = rankConditionalNhlRosterTalent([input], "projected")[0]!;
-  assert.equal(team.groups[0]!.roster[0]!.id, "F0"); // Display remains GAR order.
+  assert.equal(team.groups[0]!.roster[0]!.id, "F0"); // Display remains rating order.
   const reserveShare =
     (180 * 2) / NHL_TALENT_LINEUP_USAGE.F.weights.reduce((n, w) => n + w, 0);
   assert.ok(
@@ -332,9 +331,9 @@ void test("unknown primary usage holds its own share and slot while known forwar
   assert.equal(projected.usageComplete, false);
   assert.equal(projected.complete, false);
   assert.equal(projected.provisional, true);
-  assert.equal(projected.gar, null);
+  assert.equal(projected.rating, null);
   assert.equal(projected.rank, null);
-  assert.ok(Math.abs(projected.modeledGar! - standard.modeledGar!) < 1e-10);
+  assert.ok(Math.abs(projected.knownRating! - standard.knownRating!) < 1e-10);
   const held = projected.selected.find((p) => p.id === "F0")!;
   assert.equal(
     held.minutesPerTeamGame,
@@ -379,7 +378,7 @@ void test("missing defense usage preserves forward projections and explicit grou
   assert.equal(partial.allocationBasis, "partial-projected");
   assert.equal(partial.usageComplete, false);
   assert.equal(partial.complete, false);
-  assert.equal(partial.gar, null);
+  assert.equal(partial.rating, null);
   assert.equal(partial.rank, null);
   assert.deepEqual(
     partial.groups.map((g) => [g.allocationBasis, g.usageComplete]),
@@ -440,7 +439,7 @@ void test("missing defense usage preserves forward projections and explicit grou
         selectionPolicy: "nhl-first",
         roster: projectedRoster().map((p) =>
           p.id === "F0"
-            ? { ...p, ratePer60: null, status: "unavailable" as const }
+            ? { ...p, rating: null, status: "unavailable" as const }
             : p,
         ),
       },
@@ -449,15 +448,15 @@ void test("missing defense usage preserves forward projections and explicit grou
   )[0]!;
   assert.equal(unknownRating.usageComplete, true);
   assert.equal(unknownRating.allocationBasis, "projected");
-  assert.equal(unknownRating.selected.find((p) => p.id === "F0")!.gar, null);
-  assert.equal(unknownRating.gar, null);
+  assert.equal(unknownRating.selected.find((p) => p.id === "F0")!.rating, null);
+  assert.equal(unknownRating.rating, null);
   assert.equal(unknownRating.rank, null);
 });
 
 void test("projected allocation keeps signed values and validates supplied usage including goalies", () => {
   const players = projectedRoster().map((p) => ({
     ...p,
-    ratePer60: -1,
+    rating: -1,
     projectedMinutesPerAppearance:
       p.position === "G" ? null : p.projectedMinutesPerAppearance,
   }));
@@ -468,7 +467,7 @@ void test("projected allocation keeps signed values and validates supplied usage
   assert.equal(negative.allocationBasis, "projected");
   assert.ok(negative.complete);
   assert.equal(negative.rank, 1);
-  assert.ok(Math.abs(negative.gar! + 492) < 1e-10);
+  assert.ok(Math.abs(negative.rating! + 1) < 1e-10);
   for (const value of [0, -1, NaN, Infinity, 65.01])
     for (const playerId of ["F0", "G0"]) {
       const roster = projectedRoster().map((p) => ({
@@ -527,7 +526,7 @@ void test("unknown reserve holds its exact standard share without discarding kno
   assert.equal(forward.allocationBasis, "partial-projected");
   assert.equal(forward.usageComplete, false);
   assert.equal(partial.rank, null);
-  assert.equal(partial.gar, null);
+  assert.equal(partial.rating, null);
   assert.deepEqual(input, original);
   for (const player of forward.roster) {
     assert.equal(
@@ -556,7 +555,7 @@ void test("absent virtual slots retain standard shares unallocated, including pr
     };
     const partial = rankConditionalNhlRosterTalent([input], "projected")[0]!;
     assert.equal(partial.usageComplete, false);
-    assert.equal(partial.gar, null);
+    assert.equal(partial.rating, null);
     assert.equal(partial.rank, null);
     for (const group of partial.groups) {
       const policy = NHL_TALENT_LINEUP_USAGE[group.position];

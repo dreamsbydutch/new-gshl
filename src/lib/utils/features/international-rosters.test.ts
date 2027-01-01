@@ -9,7 +9,7 @@ import {
   type Candidate,
 } from "./international-rosters";
 
-/** Goals in one step of these fixtures. */
+/** Rating points in one step of these fixtures. */
 const RATING_UNIT = 6;
 
 void test("overview levels can be selected individually, combined and cleared", () => {
@@ -48,9 +48,9 @@ void test("C and D use the next positional groups and stay out of lineups and pl
       assert.equal(row.count, 23);
       assert.equal(row.hasLineup, false);
       const i = tier === "C" ? 2 : 3;
-      assert.equal(row.forward, 13 * (100 - 13 * i - 6));
-      assert.equal(row.defence, 7 * (100 - 7 * i - 3));
-      assert.equal(row.goalie, 3 * (100 - 3 * i - 1));
+      assert.equal(row.forward, 100 - 13 * i - 6);
+      assert.equal(row.defence, 100 - 7 * i - 3);
+      assert.equal(row.goalie, 100 - 3 * i - 1);
     }
   }
   for (const rosters of teams.values())
@@ -176,7 +176,7 @@ void test("combined A and B lineups match the player table and overview", () => 
   }
 });
 
-void test("team totals count all 23 raw ratings once, with no experience bonus", () => {
+void test("team ratings average all 23 spots, with no experience bonus", () => {
   const candidates = nationalPool("Canada").map((p, i) => ({
     ...p,
     rating: RATING_UNIT,
@@ -187,17 +187,21 @@ void test("team totals count all 23 raw ratings once, with no experience bonus",
   );
   const a = overview.find((row) => row.name === "A")!;
   for (const [key, expected] of [
-    ["forward", 13],
-    ["defence", 7],
-    ["goalie", 3],
-    ["total", 23],
-    ["average", 1],
+    ["forward", 1],
+    ["defence", 1],
+    ["goalie", 1],
+    ["total", 1],
   ] as const)
     assert.ok(Math.abs(a[key] / RATING_UNIT - expected) < 1e-9);
   assert.equal(a.veterans, 1);
+  // Open spots count as zero.
+  const short = internationalProjections(
+    new Map([["Canada", candidates.slice(0, 1)]]),
+  ).overview[0]!;
+  assert.equal(short.total, RATING_UNIT / 23);
 });
 
-void test("even a tiny WAR lead beats veteran status at every positional cutoff", () => {
+void test("even a tiny talent lead beats veteran status at every positional cutoff", () => {
   for (const [position, size] of [
     ["F", 13],
     ["D", 7],
@@ -414,8 +418,8 @@ void test("three leading centres stay in the top six when another centre can ste
   );
 });
 
-void test("Europe's highest WAR centre anchors line one despite wing eligibility", () => {
-  const war = [
+void test("Europe's highest-rated centre anchors line one despite wing eligibility", () => {
+  const talent = [
     3.75, 2.36, 2.34, 2.31, 1.71, 1.61, 1.55, 1.42, 1.35, 1.32, 1.29, 1.12,
     1.02,
   ];
@@ -437,7 +441,7 @@ void test("Europe's highest WAR centre anchors line one despite wing eligibility
   const forwards = pool("F", 13).map((p, i) => ({
     ...p,
     hand: "L",
-    rating: war[i]! * RATING_UNIT,
+    rating: talent[i]! * RATING_UNIT,
     positions: slots[i]!.split("/"),
   }));
   const [team] = projectRosters(forwards);

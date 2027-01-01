@@ -42,10 +42,8 @@ export interface Candidate {
   position: string;
   positions: string[];
   hand?: string | null;
-  /** Goals Added. Selects the rosters and adds up to team totals. */
+  /** Hockey Talent. Picks the rosters, sets the lines and rates the teams. */
   rating: number;
-  /** Hockey Talent, shown for each player. */
-  talent?: number | null;
 }
 
 const countries: Record<string, string> = {
@@ -172,15 +170,15 @@ function assign(
   }));
 }
 
-// Compare complete lines in WAR order. Moving up a line is worth more
+// Compare complete lines in talent order. Moving up a line is worth more
 // than playing centre, but within a line favour the strongest centre.
-// Costs use rank so the tradeoffs are independent of the team's WAR scale.
+// Costs use rank so the tradeoffs are independent of the team's talent scale.
 function forwardCost(p: Candidate, slot: string, rank: number, line: number) {
   const strength = 12 - rank;
   if (slot === "C" && !centre(p)) return Infinity;
   const depth = line * strength;
   const buriedStar = rank < 4 && line >= 2 ? 40 : 0;
-  // Prefer natural centres over dual-eligible wingers at similar WAR.
+  // Prefer natural centres over dual-eligible wingers at similar talent.
   // A centre can switch wings more readily than a specialist winger.
   let fit: number;
   if (slot === "C") fit = (pureCentre(p) ? 0 : 1.5) - 0.55 * strength;
@@ -192,7 +190,7 @@ function forwardCost(p: Candidate, slot: string, rank: number, line: number) {
 function forwardLines(players: Candidate[]) {
   const eligible = players.filter(centre);
   if (players.length === 12 && eligible.length > 4) {
-    // A clear WAR leader should anchor the first line even with wing eligibility.
+    // A clear talent leader should anchor the first line even with wing eligibility.
     const spread = players[0]!.rating - players[11]!.rating;
     const lead = eligible[0]!.rating - eligible[1]!.rating;
     const anchor = spread ? (12 * lead) / spread : 0;
@@ -255,6 +253,7 @@ function extraSkater(player?: Candidate) {
   return { ...player, slot };
 }
 
+const rosterSize = { F: 13, D: 7, G: 3 } as const;
 export const rosterLevels = ["A", "B", "C", "D"] as const;
 const depthCountries = new Set([
   "Canada",
@@ -275,19 +274,18 @@ export function toggleRosterLevel(selected: readonly string[], level: string) {
 function selectRosters(pool: readonly Candidate[], includeDepth: boolean) {
   const sorted = selectionOrder(pool);
   // Lock in each roster before considering centre eligibility or wing fit.
-  const take = (pos: string, size: number, tier: number) =>
+  const take = (pos: keyof typeof rosterSize, tier: number) =>
     sorted
       .filter((p) => p.position === pos)
-      .slice(size * tier, size * (tier + 1));
+      .slice(rosterSize[pos] * tier, rosterSize[pos] * (tier + 1));
   return rosterLevels.slice(0, includeDepth ? 4 : 2).map((name, tier) => {
-    const f = take("F", 13, tier),
-      d = take("D", 7, tier),
-      g = take("G", 3, tier);
+    const f = take("F", tier),
+      d = take("D", tier),
+      g = take("G", tier);
     const members = [...f, ...d, ...g];
-    // Ratings are stored in goals. Convert only after summing, at display time.
-    const sum = (players: Candidate[]) =>
-      players.reduce((total, p) => total + p.rating, 0);
-    const total = sum(members);
+    // Average over every spot, so a short roster cannot beat a full one.
+    const average = (players: Candidate[], spots: number) =>
+      players.reduce((total, p) => total + p.rating, 0) / spots;
     return {
       name,
       f,
@@ -296,11 +294,10 @@ function selectRosters(pool: readonly Candidate[], includeDepth: boolean) {
       members,
       count: members.length,
       totals: {
-        forward: sum(f),
-        defence: sum(d),
-        goalie: sum(g),
-        total,
-        average: members.length ? total / members.length : 0,
+        forward: average(f, rosterSize.F),
+        defence: average(d, rosterSize.D),
+        goalie: average(g, rosterSize.G),
+        total: average(members, 23),
         veterans: members.filter((p) => p.nhlPlayerId && best[p.nhlPlayerId])
           .length,
       },

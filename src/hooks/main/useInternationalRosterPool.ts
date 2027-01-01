@@ -15,7 +15,6 @@ const schema = z.object({
       provisional: z.boolean(),
       hand: z.string().nullish(),
       rating: z.number(),
-      talent: z.number().nullable(),
     }),
   ),
 });

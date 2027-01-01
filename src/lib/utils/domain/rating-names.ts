@@ -27,11 +27,6 @@ export const RATING_NAMES = {
     label: "Hockey Season",
     description: "How good one NHL season was. No fantasy scoring.",
   },
-  goalsAdded: {
-    label: "Goals Added",
-    description:
-      "Goals above a fringe NHL player at the same position over 82 games. Used to add up a lineup.",
-  },
   teamGrade: {
     label: "Team Grade",
     description: "How well a GSHL team performed that day, week or season.",

@@ -4,7 +4,7 @@ import test from "node:test";
 import goalieUsageJson from "../../data/nhl-goalie-usage.json";
 import usageJson from "../../data/nhl-lineup-usage.json";
 import finishedSeasons from "../../data/nhl-season-ratings.json";
-import type { HockeyRate } from "../../types/hockey-value";
+import type { PlayerTalent } from "../../types/hockey-value";
 import type { HockeyRatingRow } from "../../types/hockey-ratings";
 import type { NhlOrganizationPlayer } from "../../types/nhl-organizations";
 import { parseSeasonRatings } from "./hockey-ratings";
@@ -12,7 +12,6 @@ import {
   buildHockeyLineups,
   buildHockeySeasonTeams,
   contractHockeyRatings,
-  formatGoalsValue,
   NO_GAMES_SEASON_RATING,
 } from "./hockey-value";
 import { parseNhlGoalieUsageArtifact } from "./nhl-goalie-usage";
@@ -34,9 +33,9 @@ const organizations = (players = roster) => ({
   updatedAt: 0,
   teams: [{ abbr: "TOR", name: "Toronto", roster: players }],
 });
-const rates = (goalsPer60: number) =>
-  new Map<number, HockeyRate>(
-    roster.map((p) => [p.nhlPlayerId, { position: p.position, goalsPer60 }]),
+const rates = (rating: number) =>
+  new Map<number, PlayerTalent>(
+    roster.map((p) => [p.nhlPlayerId, { position: p.position, rating }]),
   );
 const lineup = (
   found = rates(0.5),
@@ -52,25 +51,49 @@ const lineup = (
     mode,
   )[0]!;
 
-void test("a team adds up its players' rates over one ice-time budget", () => {
-  const team = lineup();
-  // 360 player-minutes a game at half a goal an hour, over 82 games.
-  assert.ok(Math.abs(team.gar! - (0.5 * 360 * 82) / 60) < 1e-9);
-  assert.equal(team.rank, 1);
+void test("a team's rating is its players' talent averaged over ice time", () => {
+  const even = lineup(rates(70));
+  assert.ok(Math.abs(even.rating! - 70) < 1e-9);
+  assert.equal(even.rank, 1);
+  // Forwards fill 180 of 360 minutes.
+  const found = rates(40);
+  for (const [id, player] of found)
+    if (player.position === "F") found.set(id, { ...player, rating: 80 });
+  assert.ok(Math.abs(lineup(found).rating! - 60) < 1e-9);
+});
+
+void test("talent picks the lineup when a club has too many players", () => {
+  const extra = { ...roster[0]!, nhlPlayerId: 199, playerName: "Extra" };
+  const found = rates(50);
+  found.set(199, { position: "F", rating: 51 });
+  found.set(105, { position: "F", rating: 49 });
+  const [team] = buildHockeyLineups(
+    organizations([...roster, extra]),
+    found,
+    usage,
+    goalieUsage,
+    2027,
+    "standard",
+  );
+  assert.equal(team!.groups[0]!.roster[0]!.playerName, "Extra");
+  assert.deepEqual(
+    team!.outsideDepth.map((p) => p.playerName),
+    ["F5"],
+  );
 });
 
 void test("an unrated player leaves the team without a total", () => {
   const found = rates(0.5);
   found.delete(100);
   const team = lineup(found);
-  assert.equal(team.gar, null);
+  assert.equal(team.rating, null);
   assert.deepEqual(
     team.unmodeled.map((p) => p.playerName),
     ["F0"],
   );
   // A goalie's rate never describes a skater.
-  found.set(100, { position: "G", goalsPer60: 0.5 });
-  assert.equal(lineup(found).gar, null);
+  found.set(100, { position: "G", rating: 50 });
+  assert.equal(lineup(found).rating, null);
 });
 
 void test("rosters and ice time must match the rated season", () => {
@@ -103,21 +126,21 @@ void test("past teams count one-club players and only list the rest", () => {
     2025,
   );
   const toronto = teams.find((t) => t.id === "t1")!;
-  assert.equal(toronto.knownSubtotal, 20);
+  assert.equal(toronto.knownRating, 90);
   assert.deepEqual(
     toronto.unallocated.map((p) => p.playerName),
     ["Bo Baker"],
   );
-  assert.equal(teams.find((t) => t.abbr === "MIN")!.knownSubtotal, 0);
+  assert.equal(teams.find((t) => t.abbr === "MIN")!.knownRating, null);
   assert.deepEqual(buildHockeySeasonTeams([], seasons, 2014), []);
 });
 
-void test("every finished season has 30 to 32 clubs with goals values", () => {
+void test("every finished season has 30 to 32 clubs with ratings", () => {
   const seasons = parseSeasonRatings(finishedSeasons);
   for (const [year, rows] of seasons) {
     const count = buildHockeySeasonTeams([], seasons, year - 1).length;
     assert.equal(count, year < 2018 ? 30 : year < 2022 ? 31 : 32);
-    assert.ok(rows.every((r) => Number.isFinite(r.goals)));
+    assert.ok(rows.every((r) => Number.isFinite(r.season?.rating)));
   }
 });
 
@@ -158,10 +181,4 @@ void test("a contract with seasons before the ratings has no average", () => {
   const old = contract(2023, 2025);
   assert.deepEqual([old.average, old.covered, old.completed], [null, 2, 3]);
   assert.equal(contract(2025, 2026, 0).average, null);
-});
-
-void test("goals value shows its sign and never a negative zero", () => {
-  assert.equal(formatGoalsValue(12.34), "+12.3");
-  assert.equal(formatGoalsValue(-0.04), "0.0");
-  assert.equal(formatGoalsValue(null), "—");
 });
