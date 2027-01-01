@@ -788,6 +788,16 @@ export const applyMarketBatch = mutationGeneric({
   },
 });
 
+function validOverall(rating?: number | null, rank?: number | null) {
+  if (rating == null || rank == null) return rating === rank;
+  return (
+    Number.isFinite(rating) &&
+    rating >= 0 &&
+    rating <= 100 &&
+    Number.isSafeInteger(rank) &&
+    rank >= 1
+  );
+}
 const keeperGrade = v.union(v.number(), v.null());
 const keeperChange = v.object({
   player: v.record(v.string(), v.any()),
@@ -796,6 +806,9 @@ const keeperChange = v.object({
     overallRating: keeperGrade,
     overallRk: keeperGrade,
     salary: v.number(),
+    // Overall. A nightly job installed before it existed omits the pair.
+    currentRating: v.optional(keeperGrade),
+    currentRk: v.optional(keeperGrade),
   }),
 });
 
@@ -821,7 +834,8 @@ export const publishKeeperBatch = mutation({
     let changedNhl = false;
     let changes = 0;
     for (const { player, line, next } of args.rows) {
-      const { overallRating, overallRk, salary } = next;
+      const { overallRating, overallRk, salary, currentRating, currentRk } =
+        next;
       if (
         !Number.isSafeInteger(salary) ||
         salary < 1e6 ||
@@ -834,7 +848,8 @@ export const publishKeeperBatch = mutation({
             overallRating > 100 ||
             overallRk === null ||
             !Number.isSafeInteger(overallRk) ||
-            overallRk < 1)
+            overallRk < 1) ||
+        !validOverall(currentRating, currentRk)
       )
         throw Error("Invalid keeper grade");
       if (typeof player._id !== "string" || !Object.hasOwn(player, "isActive"))
@@ -863,7 +878,14 @@ export const publishKeeperBatch = mutation({
           "salary",
           "overallRating",
           ...(row._id === id
-            ? ["overallRk", "birthday", "nhlPos"]
+            ? [
+                "overallRk",
+                "birthday",
+                "nhlPos",
+                ...(currentRating === undefined
+                  ? []
+                  : ["currentRating", "currentRk"]),
+              ]
             : [
                 "seasonRating",
                 "nhlTeam",

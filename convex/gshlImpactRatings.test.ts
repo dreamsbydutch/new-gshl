@@ -773,6 +773,29 @@ void test("keeper publication pairs profile and current line and preserves contr
       wouldUpdate: 0,
       updated: 0,
     });
+    // Overall arrives beside the price and changes neither it nor its rank.
+    const overall = (currentRating: number | null, currentRk: number | null) =>
+      run({
+        apply: true,
+        rows: [
+          {
+            player: f.get("p"),
+            line: f.get("n"),
+            next: { ...row.next, currentRating, currentRk },
+          },
+        ],
+      });
+    await assert.rejects(overall(81, null), /Invalid keeper grade/);
+    await assert.rejects(overall(101, 4), /Invalid keeper grade/);
+    assert.equal(
+      ((await overall(81, 4)) as { updated: number }).updated,
+      1,
+    );
+    assert.equal(f.get("p")?.currentRating, 81);
+    assert.equal(f.get("p")?.currentRk, 4);
+    assert.equal(f.get("p")?.overallRk, 15);
+    assert.equal(f.get("p")?.salary, 9500000);
+    assert.equal(f.get("n")?.currentRating, undefined);
   }));
 
 void test("team weeks publish the performance pair independently of entering power", async () =>

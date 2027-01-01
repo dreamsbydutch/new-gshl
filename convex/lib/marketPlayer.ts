@@ -12,6 +12,9 @@ export function projectMarketPlayer(player: Doc<"players">) {
       ? { defenseSides: player.defenseSides }
       : {}),
     nhlTeam: player.nhlTeam ?? [],
+    currentRating: toNullableNumber(player.currentRating),
+    currentRank: toNullableNumber(player.currentRk),
+    // Web versions before Overall had its own rating still read this pair.
     overallRating: toNullableNumber(player.overallRating),
     overallRank: toNullableNumber(player.overallRk),
     seasonRating: toNullableNumber(player.seasonRating),
