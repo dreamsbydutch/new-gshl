@@ -107,7 +107,7 @@ export const tick = internalAction({
     } finally {
       const next = nextJuniorCheck(Date.now(), finished, true);
       if (next !== null)
-        await ctx.scheduler.runAt(next, internal.worldJuniors.tick, {
+        await scheduleAt(ctx, next, internal.worldJuniors.tick, {
           finished,
         });
     }

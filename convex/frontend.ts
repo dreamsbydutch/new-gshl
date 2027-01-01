@@ -1759,11 +1759,7 @@ export const rebuildRankings = mutation({
   ): Promise<Id<"_scheduled_functions"> | undefined> => {
     if (!hasValidServerSecret(serverSecret)) await requireCommissioner(ctx);
     if (!seasonId)
-      return ctx.scheduler.runAfter(
-        0,
-        internal.frontend.publishOwnerRankings,
-        {},
-      );
+      return scheduleAfter(ctx, 0, internal.frontend.publishOwnerRankings, {});
     const season = await ctx.db.get(seasonId);
     if (!season) throw new Error("Season not found");
     if (
@@ -1791,7 +1787,7 @@ export const rebuildRankings = mutation({
       });
       for (const offset of [0, 1]) {
         const date = addDays(lastNightDate(new Date()), -offset);
-        await ctx.scheduler.runAfter(0, internal.frontend.publishActivityDay, {
+        await scheduleAfter(ctx, 0, internal.frontend.publishActivityDay, {
           seasonId,
           date,
           preview: false,
@@ -1803,7 +1799,7 @@ export const rebuildRankings = mutation({
       (s) => !s.nhlOnly && Number(s.year) === Number(season.year) + 1,
     );
     if (next && (await rankingSnapshot(ctx, "roster:" + next._id))) {
-      await ctx.scheduler.runAfter(0, internal.frontend.refreshFallbackGrades, {
+      await scheduleAfter(ctx, 0, internal.frontend.refreshFallbackGrades, {
         seasonId: next._id,
       });
     }

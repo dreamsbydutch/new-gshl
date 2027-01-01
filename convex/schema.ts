@@ -1791,22 +1791,6 @@ export default defineSchema({
     createdAt: v.number(),
   }).index("by_runId_createdAt", ["runId", "createdAt"]),
 
-  jobSchedules: defineTable({
-    name: v.string(),
-    jobName: v.string(),
-    args: v.any(),
-    apply: v.boolean(),
-    enabled: v.boolean(),
-    intervalMinutes: v.number(),
-    nextRunAt: v.number(),
-    lastRunAt: v.optional(v.number()),
-    lastRunId: v.optional(id("jobRuns")),
-    createdAt: v.number(),
-    updatedAt: v.number(),
-  })
-    .index("by_enabled_nextRunAt", ["enabled", "nextRunAt"])
-    .index("by_name", ["name"]),
-
   externalTasks: defineTable({
     runId: id("jobRuns"),
     kind: v.string(),

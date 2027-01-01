@@ -53,15 +53,14 @@ const CALLERS: Record<string, UsageSource> = {
 
 /** Must match convex/crons.ts. The cron registration test compares them. */
 export const WATCHED_CRONS = [
-  { fn: "notificationScanner:scan", label: "Notifications", every: 1 },
+  { fn: "notificationScanner:scan", label: "Notifications", every: 5 },
   { fn: "health:collect", label: "Function monitoring", every: 10 },
   { fn: "playerNews:sync", label: "RotoWire player news", every: 10 },
-  { fn: "jobRunner:tickSchedules", label: "Scheduled jobs", every: 15 },
-  { fn: "ufa:reconcileDueGroups", label: "Free agent offers", every: 15 },
+  { fn: "ufa:reconcileDueGroups", label: "Free agent offers", every: 60 },
   {
     fn: "weeklyEditions:scanDueMilestones",
     label: "GSHL Weekly editions",
-    every: 15,
+    every: 60,
   },
   { fn: "health:check", label: "Data checks", every: 8 * 60 },
   { fn: "standings:refreshPower", label: "Preseason power", every: 24 * 60 },
@@ -315,6 +314,7 @@ export function usageReport(
 function frequency(minutes: number) {
   if (minutes === 1) return "Every minute";
   if (minutes < 60) return `Every ${minutes} minutes`;
+  if (minutes === 60) return "Hourly";
   return minutes < 1440 ? "Several times a day" : "Daily";
 }
 

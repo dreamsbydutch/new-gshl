@@ -180,7 +180,7 @@ retains data and skips crons; queued scheduled jobs can run if it is resumed.
 Code-defined crons are opt-in: set `GSHL_AUTOMATION_ENABLED=true` **in the
 production Convex environment before deploying**. Leave it unset on dev and
 preview deployments. Without it, deploying registers no cron jobs (including
-notifications, managed schedules, UFA resolution, previews, and Weekly editions).
+notifications, UFA resolution, previews, and Weekly editions).
 This gate controls cron registration, not manually invoked functions or work
 already queued with the scheduler. Editing local code does not stop deployed
 jobs; pause the unused deployment to stop its execution immediately.
@@ -208,7 +208,7 @@ source data. Use manual regeneration for corrections to an existing issue.
 The repository does not encode production Vercel project settings, domains,
 promotion, or rollback. Confirm targets and hosted environment values in their
 own services. Deploying Convex activates code-defined crons, so review
-`convex/crons.ts` and any apply-enabled managed schedule first.
+`convex/crons.ts` first.
 
 ## Data operations
 
@@ -291,12 +291,9 @@ late completion or external handoff cannot revive a terminal run.
 
 Managed jobs store runs, events, artifacts, child runs, scope locks, and
 external browser tasks. Several processors are still parity/scaffolding paths,
-not proven replacements for their local commands. Keep production schedules
-disabled until completed, historical, and active-season comparisons plus
-repeated idempotent applies succeed.
+not proven replacements for their local commands. They start only on request;
+there is no recurring schedule.
 
-The scheduler checks due rows every 15 minutes. Intervals below 15 minutes do
-not run more frequently, and a blocked run still advances its next-run time.
 The active-season pipeline runs NHL sync, aggregation, player/team ratings,
 power, standings, awards, and weekly-edition generation as child jobs. Inspect
 children and artifacts instead of relying only on the parent summary.
@@ -320,8 +317,9 @@ persistent browser profile. This workflow needs PuckPedia's search interface;
 a verification challenge or incomplete directory fails the job rather than
 reporting a successful refresh. It does not enable recurring schedules.
 
-Separate code-defined crons reconcile due UFA groups every 15 minutes and scan
-weekly-edition milestones every 15 minutes. Weekly editions wait for the operator's noon Toronto finalization marker; provisional rollover begins at 03:00 and remains correctable until that final handoff.
+UFA offer groups resolve on their own deadline timers, and finalizing a week
+queues its edition. Hourly crons recover missed UFA deadlines and failed writing,
+and publish dated milestone editions. Weekly editions wait for the operator's noon Toronto finalization marker; provisional rollover begins at 03:00 and remains correctable until that final handoff.
 
 Commissioner contract creation and UFA finalization share
 [`convex/lib/contractSigningTransaction.ts`](../convex/lib/contractSigningTransaction.ts)

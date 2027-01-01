@@ -533,7 +533,8 @@ export const processAwardsBackfill = internalMutationGeneric({
       });
     }
     if (run.apply && teamAwardsChanged) {
-      await ctx.scheduler.runAfter(
+      await scheduleAfter(
+        ctx,
         0,
         actionRef("frontend:publishOwnerRankings"),
         {},
@@ -840,34 +841,6 @@ export const run = internalActionGeneric({
         ...args,
         status: "failed",
         error: errorMessage(error),
-      });
-    }
-  },
-});
-
-export const tickSchedules = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const now = Date.now();
-    const due = await ctx.db
-      .query("jobSchedules")
-      .withIndex("by_enabled_nextRunAt", (q) => q.eq("enabled", true))
-      .filter((q) => q.lte(q.field("nextRunAt"), now))
-      .take(20);
-    for (const schedule of due) {
-      const jobName = canonicalJobName(schedule.jobName);
-      const jobArgs = asRecord(schedule.args);
-      const run = await queueJob(ctx, {
-        jobName,
-        args: jobArgs,
-        apply: schedule.apply,
-        mode: "scheduled",
-        requestedBy: "schedule:" + schedule.name,
-      });
-      await ctx.db.patch(schedule._id, {
-        ...(run ? { lastRunAt: now, lastRunId: run._id } : {}),
-        nextRunAt: now + schedule.intervalMinutes * 60_000,
-        updatedAt: now,
       });
     }
   },

@@ -96,7 +96,6 @@ export const UTC_TIMESTAMP_TABLE_FIELDS = {
   tradeProposals: ["createdAt", "updatedAt", "expiresAt"],
   jobRuns: ["createdAt", "startedAt", "heartbeatAt", "finishedAt"],
   jobEvents: ["createdAt"],
-  jobSchedules: ["nextRunAt", "lastRunAt", "createdAt", "updatedAt"],
   externalTasks: ["leaseExpiresAt", "heartbeatAt", "createdAt", "updatedAt"],
   jobArtifacts: ["createdAt"],
 } as const satisfies Record<string, readonly string[]>;

@@ -34,7 +34,7 @@ for (const [enabled, scheduling] of [
       { name: string; schedule: Record<string, number | string> }
     >;
     const shouldRegister = enabled === "true" && scheduling !== "false";
-    assert.equal(Object.keys(jobs).length, shouldRegister ? 12 : 0);
+    assert.equal(Object.keys(jobs).length, shouldRegister ? 11 : 0);
     if (shouldRegister) {
       // The admin health page watches every registered cron at its interval.
       assert.deepEqual(
@@ -45,7 +45,7 @@ for (const [enabled, scheduling] of [
         if (schedule.type === "interval")
           assert.equal(
             WATCHED_CRONS.find((cron) => cron.fn === name)?.every,
-            schedule.minutes,
+            schedule.minutes ?? Number(schedule.hours) * 60,
           );
       assert.ok(jobs["publish due GSHL Weekly editions"]);
       assert.ok(jobs["deliver due notifications"]);
@@ -55,15 +55,16 @@ for (const [enabled, scheduling] of [
         minutes: 10,
         type: "interval",
       });
+      assert.deepEqual(jobs["deliver due notifications"]?.schedule, {
+        minutes: 5,
+        type: "interval",
+      });
+      // Exact timers do this work. Hourly runs only recover missed ones.
       for (const name of [
-        "dispatch due job schedules",
         "resolve due UFA offer groups",
-      ]) {
-        assert.deepEqual(jobs[name]?.schedule, {
-          minutes: 15,
-          type: "interval",
-        });
-      }
+        "publish due GSHL Weekly editions",
+      ])
+        assert.deepEqual(jobs[name]?.schedule, { hours: 1, type: "interval" });
     }
   });
 }
