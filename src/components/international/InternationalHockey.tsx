@@ -169,18 +169,20 @@ function ArchiveTables({
           >
             {title}
           </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Select a column heading to collapse or expand it.
-            {collapsed.size > 0 && (
-              <button
-                type="button"
-                className="ml-2 font-semibold text-sky-800 underline"
-                onClick={() => setCollapsed(new Set())}
-              >
-                Expand all
-              </button>
-            )}
-          </p>
+          {grid && (
+            <p className="mt-1 text-xs text-slate-500">
+              Select a column heading to collapse or expand it.
+              {collapsed.size > 0 && (
+                <button
+                  type="button"
+                  className="ml-2 font-semibold text-sky-800 underline"
+                  onClick={() => setCollapsed(new Set())}
+                >
+                  Expand all
+                </button>
+              )}
+            </p>
+          )}
           <p className="mt-1 text-xs text-slate-600">
             {grid ? (
               <>
@@ -353,12 +355,10 @@ function ArchiveTables({
                             className={
                               label === "Year"
                                 ? "sticky left-0 z-10 border-b border-r border-slate-200 bg-slate-50 px-3 py-2 font-semibold"
-                                : "border-b border-l border-slate-200 bg-slate-50 p-0 font-semibold"
+                                : "border-b border-l border-slate-200 bg-slate-50 px-3 py-2 font-semibold"
                             }
                           >
-                            {label === "Year"
-                              ? label
-                              : sectionButton(label, label)}
+                            {label}
                           </th>
                         ),
                       )}
@@ -383,57 +383,45 @@ function ArchiveTables({
                             {row.year}
                           </button>
                         </th>
-                        {collapsed.has("Tournament") ? (
-                          foldedCell("Tournament")
-                        ) : (
-                          <td className="border-l border-slate-100 px-3 py-1.5 text-left text-slate-700">
-                            {row.title}
+                        <td className="border-l border-slate-100 px-3 py-1.5 text-left text-slate-700">
+                          {row.title}
+                        </td>
+                        <td className="border-l border-slate-100 px-2 py-1.5 text-slate-600">
+                          {row.count}
+                        </td>
+                        {row.cells.map((teams, i) => (
+                          <td
+                            key={finishes[i]}
+                            className={
+                              "border-l border-slate-100 px-2 py-1.5 " +
+                              (i === 0
+                                ? "bg-amber-50/70 font-semibold text-amber-950"
+                                : finishes[i] === "Relegated"
+                                  ? "bg-rose-50/60"
+                                  : "")
+                            }
+                          >
+                            <div className="mx-auto flex w-max max-w-64 flex-wrap justify-center gap-1">
+                              {teams.length ? (
+                                teams.map((t) => (
+                                  <span
+                                    key={t.team}
+                                    className={
+                                      t.team === focus
+                                        ? "rounded-full bg-rose-100 px-1.5 py-0.5 font-bold text-rose-900"
+                                        : "px-1"
+                                    }
+                                  >
+                                    <TeamFlag team={t.team} compact />
+                                    {t.label.slice(t.team.length)}
+                                  </span>
+                                ))
+                              ) : (
+                                <span className="text-slate-300">–</span>
+                              )}
+                            </div>
                           </td>
-                        )}
-                        {collapsed.has("Teams") ? (
-                          foldedCell("Teams")
-                        ) : (
-                          <td className="border-l border-slate-100 px-2 py-1.5 text-slate-600">
-                            {row.count}
-                          </td>
-                        )}
-                        {row.cells.map((teams, i) =>
-                          collapsed.has(finishes[i]!) ? (
-                            foldedCell(finishes[i]!)
-                          ) : (
-                            <td
-                              key={finishes[i]}
-                              className={
-                                "border-l border-slate-100 px-2 py-1.5 " +
-                                (i === 0
-                                  ? "bg-amber-50/70 font-semibold text-amber-950"
-                                  : finishes[i] === "Relegated"
-                                    ? "bg-rose-50/60"
-                                    : "")
-                              }
-                            >
-                              <div className="mx-auto flex w-max max-w-64 flex-wrap justify-center gap-1">
-                                {teams.length
-                                  ? teams.map((t) => (
-                                      <span
-                                        key={t.team}
-                                        className={
-                                          t.team === focus
-                                            ? "rounded-full bg-rose-100 px-1.5 py-0.5 font-bold text-rose-900"
-                                            : "px-1"
-                                        }
-                                      >
-                                        <TeamFlag team={t.team} compact />
-                                        {t.label.slice(t.team.length)}
-                                      </span>
-                                    ))
-                                  : (
-                                      <span className="text-slate-300">–</span>
-                                    )}
-                              </div>
-                            </td>
-                          ),
-                        )}
+                        ))}
                       </tr>
                     ))}
                   </tbody>
