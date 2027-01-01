@@ -19,7 +19,7 @@ def ratings(shift=0., count=40):
     ids = pd.RangeIndex(1, count+1, name="id")
     x = 100.-np.arange(count)+shift
     rank = pd.Series(x, ids).rank(ascending=False)
-    now = pd.DataFrame(dict(name=[f"Player {i}" for i in ids], pos="F", rating=x, overall_rank=rank, rank=rank, minutes=20., goals_per_hour=x/100, last_day="2026-12-30"), ids)
+    now = pd.DataFrame(dict(name=[f"Player {i}" for i in ids], pos="F", rating=x, overall_rank=rank, rank=rank, minutes=20., last_day="2026-12-30"), ids)
     return now, now.assign(games=30)
 
 
@@ -222,8 +222,7 @@ class App(unittest.TestCase):
         self.assertEqual(data["players"], [[1, "Player 1", "F", "VAN/MIN", 100, 100, 30, 20],
                                            [2, "Player 2", "F", "", 99, None, 0, None],        # out all season
                                            [4, "Player 4", "F", "TOR", 97, 97, 30, 20]])       # 3 has retired
-        self.assertEqual(data["rates"], [1, .99, .97])
-        now.loc[1, "goals_per_hour"] = np.nan
+        now.loc[1, "rating"] = np.nan
         with self.assertRaises(ValueError):
             nightly.for_app(now, year.loc[[1, 4]], club, report())
 

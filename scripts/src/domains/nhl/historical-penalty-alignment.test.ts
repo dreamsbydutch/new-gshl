@@ -12,7 +12,6 @@ import {
   buildGameValueData,
   extractShotTrainingRows,
 } from "./game-value-input";
-import { valuePenaltyEvents } from "../../runtime/nhl-game-season-value";
 const base = {
   period: 3,
   second: 827,
@@ -205,7 +204,6 @@ test("model-equivalent duplicate minors preserve every native field and disclose
     return {
       pbp,
       data,
-      penalties: valuePenaltyEvents(data, {}),
       ordinaryFeatures: extractShotTrainingRows(pbp),
     };
   };
@@ -286,7 +284,6 @@ test("model-equivalent duplicate minors preserve every native field and disclose
         plays: [...pbp.plays].sort((a, b) => a.sortOrder - b.sortOrder),
       },
       data,
-      penalties: valuePenaltyEvents(data, {}),
       ordinaryFeatures: extractShotTrainingRows(pbp),
     });
   };

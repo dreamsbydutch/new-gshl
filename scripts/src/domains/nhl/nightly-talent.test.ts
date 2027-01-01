@@ -5,7 +5,6 @@ import {
   reusableGameReport,
   assertTeamGames,
 } from "./nightly-talent";
-import { countObservedSkaterOnGoalAttempts } from "./official-on-goal-coverage";
 
 void test("all clubs must agree before updating keepers", () => {
   const counts = new Map(
@@ -16,23 +15,6 @@ void test("all clubs must agree before updating keepers", () => {
   assert.throws(() => assertTeamGames(counts, { ...games, "1": 38 }));
   counts.delete("1");
   assert.throws(() => assertTeamGames(counts, Object.fromEntries(counts)));
-});
-
-void test("credited non-shot goal exception is specific to game and event", () => {
-  const game = {
-    id: 2026020015,
-    rosterSpots: [{ playerId: 1, positionCode: "C" }],
-    plays: [312, 313].map((eventId) => ({
-      eventId,
-      typeDescKey: "goal",
-      details: { scoringPlayerId: 1 },
-    })),
-  };
-  assert.equal(countObservedSkaterOnGoalAttempts(game), 1);
-  assert.equal(
-    countObservedSkaterOnGoalAttempts({ ...game, id: 2026020016 }),
-    2,
-  );
 });
 
 void test("stale first-night reports never age into verified game data", () => {

@@ -1,13 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import finishedSeasons from "../../data/nhl-season-ratings.json";
-import {
-  formatHockeyRating,
-  hockeyRatingsSchema,
-  parseSeasonRatings,
-  playerSeasonRatings,
-} from "./hockey-ratings";
+import { formatHockeyRating, hockeyRatingsSchema } from "./hockey-ratings";
 
 const feed = {
   version: "hockey-ratings-v1",
@@ -33,12 +27,10 @@ void test("places count only players who have appeared this season", () => {
     rank: null,
     positionRank: null,
   });
-  assert.equal(row(2).season, null);
   // Equal ratings share a place and the next one is skipped.
   assert.deepEqual(row(3).talent, { rating: 80, rank: 2, positionRank: 1 });
   assert.deepEqual(row(4).talent, { rating: 80, rank: 2, positionRank: 2 });
-  assert.equal(row(5).talent!.rank, 4);
-  assert.deepEqual(row(3).season, { rating: 95, rank: 1, positionRank: 1 });
+  assert.equal(row(5).talent.rank, 4);
   assert.deepEqual(row(3).teams, ["VAN", "MIN"]);
 });
 
@@ -53,45 +45,6 @@ void test("a damaged file is refused", () => {
     change({ players: [[1, "Ann Able", "C", "TOR", 110, 90, 40, 21.5]] }),
     false,
   );
-});
-
-void test("finished seasons make one history, newest first", () => {
-  const past = parseSeasonRatings({
-    version: "hockey-season-ratings-v1",
-    names: { 3: "Cy Cole", 9: "Flo Fox" },
-    seasons: {
-      2025: [[3, "D", "VAN", 70.5, 82, 24, 12.5]],
-      2026: [
-        [9, "F", "TOR", 99, 82, 20, 25],
-        [3, "D", "VAN", 88, 80, 25.1, 18],
-      ],
-    },
-  });
-  assert.deepEqual([...past.keys()], [2026, 2025]);
-  assert.deepEqual(playerSeasonRatings(3, past), [
-    { season: 2026, games: 80, rating: 88, rank: 2, positionRank: 1 },
-    { season: 2025, games: 82, rating: 70.5, rank: 1, positionRank: 1 },
-  ]);
-  assert.deepEqual(playerSeasonRatings(2, past), []);
-});
-
-void test("the finished seasons in the app are complete and in order", () => {
-  const past = parseSeasonRatings(finishedSeasons);
-  assert.deepEqual(
-    [...past.keys()],
-    [2026, 2025, 2024, 2023, 2022, 2021, 2020, 2019, 2018, 2017],
-  );
-  for (const rows of past.values()) {
-    assert.ok(rows.length > 900);
-    assert.equal(new Set(rows.map((r) => r.nhlPlayerId)).size, rows.length);
-    assert.ok(
-      rows.every(
-        (r, i) => !i || rows[i - 1]!.season!.rating >= r.season!.rating,
-      ),
-    );
-    assert.ok(rows.every((r) => r.name !== "Unknown player" && r.teams.length));
-  }
-  assert.equal(past.get(2026)![0]!.name, "Connor McDavid");
 });
 
 void test("ratings read as whole numbers", () => {

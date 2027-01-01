@@ -3,16 +3,9 @@ import test from "node:test";
 import {
   buildGameValueData,
   extractShotTrainingRows,
+  goalWithoutShot,
   penaltyShotEventIds,
 } from "./game-value-input";
-import {
-  reconcileGameLedger,
-  parseProviderAppearances,
-  parseOfficialStatAppearances,
-  reconcileSeasonExposure,
-} from "./game-reconciliation";
-import { unzipCsv } from "../../integrations/nhl/game-value-source";
-import { valuePenaltyEvents } from "../../runtime/nhl-game-season-value";
 
 import { gameFixture, penaltyShotFixture } from "./game-value-fixtures";
 
@@ -304,114 +297,6 @@ test("penalty context preserves missing manpower and removes an extra attacker",
   assert.equal(g.penalties[1]!.homeBefore, 5);
 });
 
-test("ordinary penalties with unknown teams or contradictory actor teams stay unpriced", () => {
-  const rates = { "5v5:GG": 3, "4v5:GG": 1, "5v4:GG": 7 };
-  for (const change of [
-    { eventOwnerTeamId: 999 },
-    { committedByPlayerId: 11 },
-    { drawnByPlayerId: 1 },
-  ]) {
-    const f = gameFixture();
-    f.sources.pbp.plays = f.sources.pbp.plays.filter(
-      (p) => p.typeDescKey !== "penalty" || p.eventId === 4,
-    );
-    const penalty = f.sources.pbp.plays.find((p) => p.eventId === 4)!;
-    Object.assign(penalty.details, change);
-    const g = buildGameValueData(f.sources, f.shots);
-    assert.equal(g.penalties.length, 1);
-    assert.equal(g.penalties[0]!.homeBefore, null);
-    assert.equal(g.penalties[0]!.awayBefore, null);
-    assert.ok(
-      g.issues.some((issue) => issue.startsWith("penalty identity 4:")),
-    );
-    assert.deepEqual(valuePenaltyEvents(g, rates).entries, []);
-    assert.deepEqual(valuePenaltyEvents(g, rates).unpriced, [4]);
-    // Penalty identity does not invalidate independently verified lineup/shot components.
-    assert.equal(g.eligible, true);
-    assert.equal(g.shots.length, 2);
-  }
-});
-
-test("bench penalties never blame a server repeated in the committed-player field", () => {
-  const f = gameFixture();
-  f.sources.pbp.plays = f.sources.pbp.plays.filter(
-    (p) => p.typeDescKey !== "penalty" || p.eventId === 4,
-  );
-  const penalty = f.sources.pbp.plays.find((p) => p.eventId === 4)!;
-  penalty.details.typeCode = "BEN";
-  penalty.details.committedByPlayerId = 2;
-  penalty.details.servedByPlayerId = 2;
-  const g = buildGameValueData(f.sources, f.shots);
-  assert.equal(g.penalties[0]!.committed, null);
-  assert.equal(g.penalties[0]!.drawn, 11);
-  const value = valuePenaltyEvents(g, {
-    "5v5:GG": 3,
-    "4v5:GG": 1,
-    "5v4:GG": 7,
-  });
-  assert.deepEqual(value.unpriced, []);
-  assert.equal(value.entries.length, 1);
-  assert.equal(value.entries[0]!.playerId, 11);
-  assert.ok(value.entries[0]!.value > 0);
-  assert.equal(g.issues.length, 0);
-});
-
-test("an invalid later assessment cannot inherit valid same-whistle context after partial offsets", () => {
-  const f = gameFixture();
-  const invalid = f.sources.pbp.plays.find((p) => p.eventId === 5)!;
-  invalid.details.duration = 4;
-  invalid.details.typeCode = "DBL";
-  invalid.details.committedByPlayerId = 2; // Home player contradicts away-team assessment.
-  const g = buildGameValueData(f.sources, f.shots);
-  assert.equal(g.penalties[0]!.homeBefore, null);
-  assert.equal(g.penalties[1]!.homeBefore, null);
-  const valued = valuePenaltyEvents(g, {
-    "5v5:GG": 3,
-    "4v5:GG": 1,
-    "5v4:GG": 7,
-  });
-  assert.deepEqual(valued.entries, []);
-  assert.deepEqual(valued.unpriced, [5]);
-});
-
-test("an invalid postgame penalty does not poison an earlier live penalty at the same overtime clock", () => {
-  const f = gameFixture();
-  const live = f.sources.pbp.plays.find((p) => p.eventId === 4)!;
-  const winner = f.sources.pbp.plays.find((p) => p.eventId === 6)!;
-  const postgame = f.sources.pbp.plays.find((p) => p.eventId === 5)!;
-  for (const p of [live, winner, postgame]) {
-    p.periodDescriptor = { number: 4, periodType: "OT" };
-    p.timeInPeriod = "00:30";
-  }
-  postgame.sortOrder = 7;
-  postgame.details.eventOwnerTeamId = 999;
-  const baseline = structuredClone(f);
-  baseline.sources.pbp.plays = baseline.sources.pbp.plays.filter(
-    (p) => p.eventId !== 5,
-  );
-  const rates = { "5v5:GG": 3, "4v5:GG": 1, "5v4:GG": 7 };
-  const expected = valuePenaltyEvents(
-    buildGameValueData(baseline.sources, baseline.shots),
-    rates,
-  );
-  assert.equal(expected.entries.length, 2);
-  assert.deepEqual(expected.unpriced, []);
-  const actual = buildGameValueData(f.sources, f.shots);
-  assert.equal(
-    actual.penalties.find((p) => p.eventId === 4)!.remainingSeconds,
-    270,
-  );
-  assert.equal(actual.penalties.find((p) => p.eventId === 4)!.homeBefore, 5);
-  assert.equal(
-    actual.penalties.find((p) => p.eventId === 5)!.remainingSeconds,
-    0,
-  );
-  assert.ok(
-    actual.issues.some((issue) => issue.startsWith("penalty identity 5:")),
-  );
-  assert.deepEqual(valuePenaltyEvents(actual, rates), expected);
-});
-
 test("penalties after the final horn have no future exposure, while a tied game can continue", () => {
   const f = gameFixture();
   const p = f.sources.pbp.plays.find((p) => p.eventId === 4)!;
@@ -536,73 +421,6 @@ test("local xG has explicit provenance and requires valid probabilities for offi
     /Invalid event/,
   );
 });
-test("game ledger separates missing, extra and TOI conflicts and refuses duplicate identities", () => {
-  const ledger = reconcileGameLedger(
-    [
-      { gameId: 1, seconds: 1200 },
-      { gameId: 2, seconds: 1000 },
-    ],
-    [
-      { gameId: 1, seconds: 900, rows: [] },
-      { gameId: 3, seconds: 1000, rows: [] },
-    ],
-  );
-  assert.deepEqual(ledger.missing, [2]);
-  assert.deepEqual(ledger.extra, [3]);
-  assert.equal(ledger.toiConflicts.length, 1);
-  const csv =
-    "playerId,season,gameId,situation,icetime\n1,2024,2024020001,all,1200\n1,2024,2024020001,all,1200";
-  assert.throws(() => parseProviderAppearances(csv, 1, 20242025), /Duplicate/);
-  assert.throws(
-    () => unzipCsv(Buffer.from("not a zip"), "shots.csv"),
-    /Invalid ZIP/,
-  );
-});
-
-test("official statistics can confirm zero-time appearances without treating omitted TOI as zero", () => {
-  const raw = {
-    total: 2,
-    data: [
-      { playerId: 1, gameId: 2024020001, gamesPlayed: 1, timeOnIce: 0 },
-      { playerId: 1, gameId: 2024020002, gamesPlayed: 0 },
-    ],
-  };
-  const parsed = parseOfficialStatAppearances(raw, 1, 20242025, true);
-  assert.deepEqual(parsed.appearances, [{ gameId: 2024020001, seconds: 0 }]);
-  assert.deepEqual(parsed.nonAppearanceGameIds, [2024020002]);
-  assert.throws(
-    () =>
-      parseOfficialStatAppearances(
-        {
-          total: 1,
-          data: [{ playerId: 1, gameId: 2024020001, gamesPlayed: 1 }],
-        },
-        1,
-        20242025,
-        true,
-      ),
-    /Missing official/,
-  );
-});
-
-test("season reconciliation catches stale totals and unexpected NHL identities", () => {
-  const games = [
-    { players: [{ id: 1, seconds: 1200 }] },
-    { players: [{ id: 1, seconds: 900 }] },
-  ];
-  assert.equal(
-    reconcileSeasonExposure(games, [{ playerId: 1, games: 2, minutes: 35 }])
-      .matches,
-    true,
-  );
-  assert.equal(
-    reconcileSeasonExposure(games, [{ playerId: 1, games: 1, minutes: 20 }])
-      .matches,
-    false,
-  );
-  assert.deepEqual(reconcileSeasonExposure(games, []).extraPlayerIds, [1]);
-});
-
 test("reviewed unavailable event periods keep exposure and penalties but supply no shot or process value", async () => {
   const {
     proveReviewedEventSourceAvailability,
@@ -670,4 +488,15 @@ test("reviewed unavailable event periods keep exposure and penalties but supply 
   assert.equal(after.shots.length, 0);
   assert.equal(after.usableProcessSeconds, 0);
   assert.equal(after.eligible, false);
+});
+
+test("credited non-shot goal exception is specific to game and event", () => {
+  const found = [
+    [2026020015, 312],
+    [2026020015, 313],
+    [2026020016, 312],
+    [2026020016, 313],
+  ].map(([game, event]) => goalWithoutShot(game!, event!));
+  assert.equal(found.filter(Boolean).length, 1);
+  assert.ok(found[0] || found[1]);
 });

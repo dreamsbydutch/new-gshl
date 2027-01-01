@@ -6,8 +6,9 @@ export function talentRatings(
   data: HockeyRatings | undefined,
 ): ReadonlyMap<number, PlayerTalent> {
   return new Map(
-    (data?.rows ?? []).flatMap(({ nhlPlayerId, position, talent }) =>
-      talent ? [[nhlPlayerId, { position, rating: talent.rating }]] : [],
-    ),
+    (data?.rows ?? []).map(({ nhlPlayerId, position, talent }) => [
+      nhlPlayerId,
+      { position, rating: talent.rating },
+    ]),
   );
 }

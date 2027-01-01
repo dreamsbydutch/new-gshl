@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import type { HockeyDataCache } from "./game-value-source";
-import type { SeasonPlayerReference } from "../../runtime/nhl-game-season-value";
 import {
   parseOfficialOnGoalClassification,
   reviewedOnGoalClassificationGroups,
   REVIEWED_ON_GOAL_CLASSIFICATION_GAMES,
   type OfficialOnGoalClassificationProof,
   type OnGoalOfficialGameRow,
+  type ReviewedOnGoalClassificationGroup,
 } from "../../domains/nhl/official-on-goal-classification";
 
 const hash = (bytes: Uint8Array | string) =>
@@ -158,7 +158,10 @@ export async function loadReviewedOnGoalClassifications(
 }
 
 export async function withReviewedOnGoalClassifications<
-  T extends SeasonPlayerReference,
+  T extends {
+    playerId: number;
+    reviewedOnGoalClassifications?: readonly ReviewedOnGoalClassificationGroup[];
+  },
 >(cache: HockeyDataCache, season: number, reference: readonly T[]) {
   const groups = await loadReviewedOnGoalClassifications(cache, season);
   const ids = new Set(reference.map((p) => p.playerId));

@@ -48,18 +48,9 @@ To publish after reviewing a held result, run the job by hand with `--accept`.
 
 ## In the app
 
-Every player's NHL tab shows both ratings with past seasons. The app reads two files:
-
-- This season comes from `nhl-hockey-ratings.json` on the public `ratings-data` branch, which is a copy of app.json. Its `rates` list is no longer read by the app. The browser checks for a newer one every hour. The job puts it there only when run with `--share dreamsbydutch/new-gshl`, using the signed-in GitHub command line. Without that option nothing leaves this computer and the app keeps showing the last shared ratings.
-- Finished seasons come from `src/lib/data/nhl-season-ratings.json`, which ships with the app. They change only when the season rating itself changes.
+The app shows only Hockey Talent, on every player's NHL tab and on Best-on-Best rosters. It comes from `nhl-hockey-ratings.json` on the public `ratings-data` branch, which is a copy of app.json. The season rating is in the same file, but the app ignores it. The browser checks for a newer one every hour. The job puts it there only when run with `--share dreamsbydutch/new-gshl`, using the signed-in GitHub command line. Without that option nothing leaves this computer and the app keeps showing the last shared ratings.
 
 Sharing reads the file back, and refuses to replace newer ratings with older ones. If it fails, the ratings on this computer are still updated, the reason goes to log.txt and the next hourly try shares without rebuilding.
-
-To rebuild the finished seasons after changing the season rating, from the repository root:
-
-```powershell
-python scripts\python\nhl_rating\hockey_nightly.py history --source .local-data\nhl-rating --out src\lib\data\nhl-season-ratings.json
-```
 
 ## By hand
 
@@ -84,4 +75,4 @@ Install also needs the finished seasons' files in `.local-data/nhl-rating/hockey
 
 The hourly repeat is part of the schedule on purpose. Windows' own restart setting does not rerun a script that ends with an error.
 
-Next season needs a new setup: 2026–27 joins the finished seasons, the season number in hockey_games.py moves on, the finished seasons in the app are rebuilt with 2027 added (the season list in hockey-ratings.test.ts checks it), and the ratings are reviewed.
+Next season needs a new setup: 2026–27 joins the finished seasons, the season number in hockey_games.py moves on, and the ratings are reviewed.

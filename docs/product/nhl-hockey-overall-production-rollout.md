@@ -1,5 +1,7 @@
 # Reviewed NHL hockey overall production rollout
 
+> Retired January 1, 2027. See the [policy](nhl-hockey-overall-production-policy.md).
+
 Updated: 2026-10-19. **All 14 nonfuture seasons are verified published.**
 The rollout is additive under `nhl-hockey-overall-reviewed-v1` in
 `nhlSeasonValues`. The two future seasons remain pending without fabricated data.
@@ -8,9 +10,9 @@ The independent artifact backup is complete and verified outside OneDrive.
 
 The calculation follows the [sealed production policy](nhl-hockey-overall-production-policy.md):
 GB whole-game crossfit shot values, fixed impact ridge lambda 4, and annual
-same-position replacement references. The [rating description](nhl-overall-rating.md)
+same-position replacement references. The rating description
 explains the contribution score and separate ability estimate. The
-[retrospective confirmation protocol](nhl-2025-retrospective-confirmation-protocol.md)
+retrospective confirmation protocol
 records the scientific confirmation and prior-exposure caveat. The experimental
 goalie reference blend is not the production method.
 
