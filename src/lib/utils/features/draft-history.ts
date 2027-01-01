@@ -1,3 +1,4 @@
+import { formatPlayerProfileStat } from "./player-profile";
 import { gradeExpectations, surplusValue } from "../domain/performance-value";
 import { GSHL_PERFORMANCE_RATING_VERSION } from "../domain/gshl-performance-rating";
 import { draftOutcomeScore } from "../domain/draft-merit";
@@ -259,4 +260,13 @@ export function buildDraftHistoryPicks(input: {
         Number(a.signing) - Number(b.signing) ||
         (a.pick ?? Infinity) - (b.pick ?? Infinity),
     );
+}
+
+export const formatRosterStatus = (label: string, date: string | null) =>
+  label === "Roster history incomplete"
+    ? "-"
+    : `${label}${date && label !== "Full season" ? ` · ${date}` : ""}`;
+
+export function formatDraftPoints(value: number | null | undefined) {
+  return formatPlayerProfileStat(value, 1);
 }

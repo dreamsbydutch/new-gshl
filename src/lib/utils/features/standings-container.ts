@@ -897,3 +897,76 @@ export function buildStandingsTeamCardViewModel(
     topPlayers: buildStandingsTopPlayers(team, players, playerTotals),
   };
 }
+
+export function getStandingsDisplayRank(
+  team: StandingsTeamRow,
+  standingsType: string,
+  groupTitle: string,
+  fallbackRank: number,
+): number | string {
+  if (
+    standingsType === "conference" ||
+    (standingsType === "playoff" && groupTitle !== "Wildcard")
+  ) {
+    return fallbackRank;
+  }
+
+  const stats = team.seasonStats;
+  if (!stats) return fallbackRank;
+
+  const rank =
+    standingsType === "playoff" && groupTitle === "Wildcard"
+      ? stats.wildcardRk
+      : stats.overallRk;
+  const numericRank = Number(rank);
+  return Number.isFinite(numericRank) && numericRank > 0
+    ? numericRank
+    : fallbackRank;
+}
+
+export function getStandingValue(
+  key: "wins" | "losses" | "ties" | "points",
+  team: StandingsTeamRow,
+  season: Season,
+): string | number {
+  const stats = team.seasonStats;
+  if (!stats) return "-";
+
+  if (key === "wins") return formatStandingsDetailStat(stats.teamW);
+  if (key === "losses") return formatStandingsDetailStat(stats.teamL);
+  if (key === "ties") return formatStandingsDetailStat(stats.teamT);
+
+  return formatStandingsDetailStat(calculateStandingsPoints(stats, season));
+}
+
+export function getStandingRecord(
+  team: StandingsTeamRow,
+  season: Season,
+): string {
+  const wins = getStandingValue("wins", team, season);
+  const losses = getStandingValue("losses", team, season);
+
+  if (wins === "-" || losses === "-") return "–";
+
+  const ties = season.usesLegacyTies
+    ? `–${getStandingValue("ties", team, season)}`
+    : "";
+  return `${wins}–${losses}${ties}`;
+}
+
+export function getStandingsGroupDescription(
+  standingsType: string,
+  groupTitle: string,
+) {
+  if (standingsType === "playoff") {
+    if (groupTitle === "Wildcard") return "Top two qualify for the playoffs";
+    return "Top three playoff seeds";
+  }
+
+  if (standingsType === "conference") return "Conference standings";
+  return "League standings";
+}
+
+export function isTopEight(rank: number | null | undefined): rank is number {
+  return rank != null && Number.isInteger(rank) && rank >= 1 && rank <= 8;
+}

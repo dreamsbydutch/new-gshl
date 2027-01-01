@@ -1,10 +1,9 @@
 import { Skeleton } from "../ui/SkeletonPrimitive";
+import type { DraftPickListSkeletonProps } from "@gshl-lib/types/skeletons-props";
 
 export function DraftPickListSkeleton({
   showHeader = true,
-}: {
-  showHeader?: boolean;
-}) {
+}: DraftPickListSkeletonProps) {
   return (
     <section>
       {showHeader ? (

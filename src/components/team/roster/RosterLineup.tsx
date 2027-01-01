@@ -1,7 +1,7 @@
 "use client";
 
-import type { Contract, NHLTeam, Player } from "@gshl-types";
 import { RosterPlayerCard } from "./RosterPlayerCard";
+import type { TeamRosterLineupProps } from "@gshl-lib/types/team-props";
 
 export function RosterLineup({
   teamLineup,
@@ -10,14 +10,7 @@ export function RosterLineup({
   showSalaries,
   nhlTeamByAbbr,
   seasonId,
-}: {
-  teamLineup: Array<Array<Array<Player | null>>>;
-  contractedPlayerIds: ReadonlySet<string>;
-  contractByPlayerId: Map<string, Contract>;
-  showSalaries: boolean;
-  nhlTeamByAbbr: Map<string, NHLTeam>;
-  seasonId?: string;
-}) {
+}: TeamRosterLineupProps) {
   return (
     <div className="mx-auto flex max-w-md flex-col rounded-xl border bg-gray-50">
       {teamLineup.map((lineupSection, sectionIndex) => (

@@ -2,12 +2,13 @@
 
 import { Button } from "@gshl-ui";
 import { usePlayerHockeyTalent } from "../../hooks/features/usePlayerHockeyTalent";
-import type {
-  HockeyPosition,
-  HockeySides,
-} from "../../lib/types/hockey-ratings";
+import type { HockeyPosition } from "../../lib/types/hockey-ratings";
 import { formatHockeyRating } from "../../lib/utils/domain/hockey-ratings";
 import { RATING_NAMES } from "../../lib/utils/domain/rating-names";
+import type {
+  HockeySidesProps,
+  PlayerHockeyRatingsProps,
+} from "@gshl-lib/types/player-props";
 
 const people: Record<HockeyPosition, string> = {
   F: "forwards",
@@ -17,7 +18,7 @@ const people: Record<HockeyPosition, string> = {
 
 const sides = ["offense", "defense", "powerPlay", "penaltyKill"] as const;
 
-function Sides({ ratings }: { ratings: HockeySides }) {
+function Sides({ ratings }: HockeySidesProps) {
   return (
     <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {sides.map((side) => (
@@ -43,7 +44,7 @@ function Sides({ ratings }: { ratings: HockeySides }) {
   );
 }
 
-export function PlayerHockeyRatings({ nhlPlayerId }: { nhlPlayerId: number }) {
+export function PlayerHockeyRatings({ nhlPlayerId }: PlayerHockeyRatingsProps) {
   const { row, counts, ...view } = usePlayerHockeyTalent(nhlPlayerId);
   return (
     <section aria-label="Hockey Talent" className="space-y-2">

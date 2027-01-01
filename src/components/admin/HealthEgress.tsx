@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { HealthDashboard, UsageMeasure } from "@gshl-types";
+import type { UsageMeasure } from "@gshl-types";
 import {
   monthlyPace,
   usageChart,
@@ -25,6 +25,8 @@ import {
 } from "@gshl-utils/features/health-usage";
 import { HealthTable } from "./HealthTable";
 import { HealthToggle } from "./HealthToggle";
+import type { HealthEgressProps } from "@gshl-lib/types/admin-props";
+import { formatUsageAmount } from "@gshl-utils/features/health-dashboard";
 
 const measures = {
   ioBytes: "Database reads and writes",
@@ -38,12 +40,6 @@ const billed: Record<string, string> = {
   actionComputeConvexGbHours: "Action compute",
   actionComputeNodeJsGbHours: "Node action compute",
 };
-const amount = (value: number, unit: string) =>
-  unit === "GB"
-    ? formatBytes(value * 1e9)
-    : value.toLocaleString("en-CA", {
-        maximumFractionDigits: value < 100 ? 2 : 0,
-      });
 const day = new Intl.DateTimeFormat("en-CA", {
   month: "short",
   day: "numeric",
@@ -54,7 +50,7 @@ const hour = new Intl.DateTimeFormat("en-CA", {
   hour: "numeric",
 });
 
-export function HealthEgress({ data }: { data: HealthDashboard }) {
+export function HealthEgress({ data }: HealthEgressProps) {
   const [measure, setMeasure] = useState<UsageMeasure>("ioBytes");
   const { collector } = data.overview;
   const { usage, site, now } = data;
@@ -225,9 +221,9 @@ export function HealthEgress({ data }: { data: HealthDashboard }) {
                   key: metric.key,
                   cells: [
                     billed[metric.key],
-                    amount(metric.day, metric.unit),
-                    amount(metric.month, metric.unit),
-                    pace === null ? "-" : amount(pace, metric.unit),
+                    formatUsageAmount(metric.day, metric.unit),
+                    formatUsageAmount(metric.month, metric.unit),
+                    pace === null ? "-" : formatUsageAmount(pace, metric.unit),
                   ],
                 };
               })}

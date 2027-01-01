@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { checkRouteBehavior } from "./check-frontend-route-behavior.mjs";
+import { checkComponentContents } from "./check-component-contents.mjs";
 import { checkFeatureHookOwnership } from "./check-feature-hook-ownership.mjs";
 
 const root = process.cwd();
@@ -99,6 +100,7 @@ for (const file of await walk(path.join(srcRoot, "components"))) {
         `Component declares a type or interface: ${relative(file)}`,
       );
     }
+    failures.push(...checkComponentContents(relative(file), source));
   }
 
   const providerException = new Set([

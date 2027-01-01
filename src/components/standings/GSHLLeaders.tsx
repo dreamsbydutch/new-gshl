@@ -10,10 +10,7 @@ import { useStandingsData } from "@gshl-hooks";
 import { useStats } from "@gshl-hooks/main/useStats";
 import { StandingsSkeleton } from "@gshl-skeletons";
 import { Skeleton } from "@gshl-ui";
-import type {
-  GSHLLeadersProps,
-  GSHLLeaderStatKey,
-} from "@gshl-types";
+import type { GSHLLeadersProps, GSHLLeaderStatKey } from "@gshl-types";
 import type { StatsFilters } from "@gshl-lib/types/stats-browser";
 import { abbreviatePlayerName, cn, formatGSHLLeaderValue } from "@gshl-utils";
 import { groupStats, statGroup } from "@gshl-utils/features/stat-sections";
@@ -21,6 +18,10 @@ import {
   STATS_PAGE_SIZE,
   statsColumns,
 } from "@gshl-utils/features/stats-browser";
+import {
+  formatStatLabel,
+  formatPlayerStatValue,
+} from "@gshl-utils/features/gshl-leaders";
 
 const MAX_LEADERS = 100;
 const MAX_LEADER_PAGES = Math.ceil(MAX_LEADERS / STATS_PAGE_SIZE);
@@ -65,24 +66,6 @@ const GSHL_GOALIE_DISPLAY_COLUMNS = [
   "SO",
   "Rating",
 ] as const;
-
-function formatStatLabel(stat: string): string {
-  if (stat === "PM") return "+/−";
-  if (stat === "SVP") return "SV%";
-  if (stat === "Rating") return "Grade";
-  return stat;
-}
-
-function formatPlayerStatValue(
-  value: number | null | undefined,
-  stat: string,
-): string {
-  if (value == null || !Number.isFinite(value)) return "—";
-  if (stat === "SVP") return value.toFixed(3).replace(/^0/, "");
-  if (stat === "GAA") return value.toFixed(2);
-  if (stat === "Rating") return value.toFixed(1);
-  return Math.round(value).toLocaleString("en-US");
-}
 
 function GSHLPlayerLeadersTable() {
   const {
@@ -194,7 +177,7 @@ function GSHLPlayerLeadersTable() {
                 className={cn(
                   "min-h-7 rounded-md px-2.5 py-0.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1 motion-reduce:transition-none",
                   active
-                    ? "bg-slate-900 text-white shadow-xs"
+                    ? "shadow-xs bg-slate-900 text-white"
                     : "text-slate-600 hover:text-slate-950",
                 )}
               >
@@ -239,7 +222,7 @@ function GSHLPlayerLeadersTable() {
               const next = event.currentTarget.scrollLeft > 8;
               setScrolledX((prev) => (prev === next ? prev : next));
             }}
-            className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+            className="shadow-xs overflow-x-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
           >
             <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm">
               <caption className="sr-only">
@@ -482,7 +465,9 @@ function GSHLTeamLeadersTable() {
   const sortedRows = useMemo(() => {
     const teamById = new Map(teams.map((team) => [String(team.id), team]));
     return stats
-      .filter((row) => (row.GP ?? 0) > 0 && teamById.has(String(row.gshlTeamId)))
+      .filter(
+        (row) => (row.GP ?? 0) > 0 && teamById.has(String(row.gshlTeamId)),
+      )
       .map((row) => ({
         row,
         team: teamById.get(String(row.gshlTeamId))!,
@@ -529,7 +514,7 @@ function GSHLTeamLeadersTable() {
           const next = event.currentTarget.scrollLeft > 8;
           setScrolledX((prev) => (prev === next ? prev : next));
         }}
-        className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+        className="shadow-xs overflow-x-auto rounded-xl border border-slate-200 bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
       >
         <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm">
           <caption className="sr-only">

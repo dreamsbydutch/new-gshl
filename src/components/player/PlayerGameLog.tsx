@@ -1,14 +1,18 @@
 "use client";
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
-import { type ReactNode } from "react";
+
 import { ErrorBoundary } from "@gshl-ui";
 import { usePlayerGameRatings } from "@gshl-hooks/main/usePlayerStats";
 import { usePlayerGameLog } from "@gshl-hooks/main/usePlayerGameLog";
 import { formatPlayerProfileStat } from "@gshl-utils/features/player-profile";
 import { PlayerTeamLogo } from "./PlayerTeamLogo";
-import type { Season } from "@gshl-types";
+
 import { playerGameLogColumns } from "@gshl-utils/features/player-game-log";
-export function GameLogBoundary({ children }: { children: ReactNode }) {
+import type {
+  GameLogBoundaryProps,
+  PlayerGameLogProps,
+} from "@gshl-lib/types/player-props";
+export function GameLogBoundary({ children }: GameLogBoundaryProps) {
   return (
     <ErrorBoundary
       fallback={(_error, reset) => (
@@ -30,12 +34,7 @@ export function PlayerGameLog({
   playerId,
   goalie,
   seasons,
-}: {
-  playerId: string;
-  nhlApiId?: string | null;
-  goalie: boolean;
-  seasons: readonly Pick<Season, "id" | "year" | "categories">[];
-}) {
+}: PlayerGameLogProps) {
   const query = usePlayerGameLog(nhlApiId);
   const year = (query.data?.seasonId ?? 0) % 10000;
   const { ratings, error: ratingsError } = usePlayerGameRatings(

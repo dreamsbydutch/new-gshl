@@ -1,4 +1,8 @@
 import { Skeleton } from "../ui/SkeletonPrimitive";
+import type {
+  StandingsGroupSkeletonProps,
+  BracketColumnSkeletonProps,
+} from "@gshl-lib/types/skeletons-props";
 
 function StandingsRowSkeleton() {
   return (
@@ -15,7 +19,7 @@ function StandingsRowSkeleton() {
   );
 }
 
-function StandingsGroupSkeleton({ rows = 8 }: { rows?: number }) {
+function StandingsGroupSkeleton({ rows = 8 }: StandingsGroupSkeletonProps) {
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center gap-2.5 border-b border-slate-200 px-3 py-3 sm:gap-4 sm:px-5 sm:py-4">
@@ -104,7 +108,7 @@ function BracketMatchupSkeleton() {
   );
 }
 
-function BracketColumnSkeleton({ cards }: { cards: number }) {
+function BracketColumnSkeleton({ cards }: BracketColumnSkeletonProps) {
   return (
     <section className="min-w-0">
       <div className="grid h-full grid-rows-4">

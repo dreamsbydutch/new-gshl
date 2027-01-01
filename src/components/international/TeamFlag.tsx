@@ -1,18 +1,9 @@
 import Image from "next/image";
 import { Globe2 } from "lucide-react";
 import { playerCountryFlag } from "@gshl-utils/features/player-profile";
+import type { TeamFlagProps } from "@gshl-lib/types/international-props";
 
-export function teamLabel(team: string) {
-  return team === "USA" ? "United States" : team;
-}
-
-export function TeamFlag({
-  team,
-  compact = false,
-}: {
-  team: string;
-  compact?: boolean;
-}) {
+export function TeamFlag({ team, compact = false }: TeamFlagProps) {
   const flag = playerCountryFlag(team);
   if (!flag) {
     if (team !== "Europe" && team !== "North America") return <>{team}</>;

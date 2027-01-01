@@ -5,11 +5,7 @@ import { useMemo, useState } from "react";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import { useAuthSession } from "@gshl-hooks";
 import { AWARD_GROUP_ORDER } from "@gshl-lib/config/awards";
-import type {
-  TrophyCaseAwardSection,
-  TrophyCaseCard,
-  TrophyCaseProps,
-} from "@gshl-types";
+import type { TrophyCaseProps } from "@gshl-types";
 import {
   AwardsList,
   buildLockerRoomNavigationHref,
@@ -22,8 +18,17 @@ import {
   buildWhatsAppShareMessage,
   canShareOwnerContent,
 } from "@gshl-utils/features/whatsapp-share";
+import type {
+  TrophySectionDividerProps,
+  TrophyImageProps,
+  FranchiseLogoProps,
+  FeaturedCupImageProps,
+  FeaturedCupShowcaseProps,
+  TrophyWinProps,
+  TrophyAwardRowProps,
+} from "@gshl-lib/types/team-props";
 
-function TrophySectionDivider({ label }: { label: string }) {
+function TrophySectionDivider({ label }: TrophySectionDividerProps) {
   return (
     <div className="mb-3 mt-5 flex items-center gap-3">
       <div className="h-0 w-full border-t border-slate-200" />
@@ -35,7 +40,7 @@ function TrophySectionDivider({ label }: { label: string }) {
   );
 }
 
-function TrophyImage({ imageUrl, alt }: { imageUrl: string; alt: string }) {
+function TrophyImage({ imageUrl, alt }: TrophyImageProps) {
   const [errored, setErrored] = useState(false);
   if (!imageUrl || errored) {
     return (
@@ -60,15 +65,7 @@ function TrophyImage({ imageUrl, alt }: { imageUrl: string; alt: string }) {
   );
 }
 
-function FranchiseLogo({
-  logoUrl,
-  teamName,
-  className,
-}: {
-  logoUrl: string | null;
-  teamName: string | null;
-  className?: string;
-}) {
+function FranchiseLogo({ logoUrl, teamName, className }: FranchiseLogoProps) {
   const [errored, setErrored] = useState(false);
   if (!logoUrl || errored) {
     return (
@@ -93,13 +90,7 @@ function FranchiseLogo({
   );
 }
 
-function FeaturedCupImage({
-  imageUrl,
-  alt,
-}: {
-  imageUrl: string;
-  alt: string;
-}) {
+function FeaturedCupImage({ imageUrl, alt }: FeaturedCupImageProps) {
   const [errored, setErrored] = useState(false);
   if (!imageUrl || errored) {
     return (
@@ -120,14 +111,7 @@ function FeaturedCupImage({
   );
 }
 
-export function FeaturedCupShowcase({
-  cards,
-}: {
-  cards: readonly (Pick<
-    TrophyCaseCard,
-    "id" | "seasonYear" | "franchiseName" | "franchiseLogoUrl"
-  > & { catalog: Pick<TrophyCaseCard["catalog"], "imageUrl"> })[];
-}) {
+export function FeaturedCupShowcase({ cards }: FeaturedCupShowcaseProps) {
   const layout = buildTrophyCupShowcaseLayout(cards.length);
 
   return (
@@ -182,16 +166,7 @@ export function FeaturedCupShowcase({
   );
 }
 
-export function TrophyWin({
-  card,
-  symbol,
-}: {
-  card: Pick<
-    TrophyCaseCard,
-    "seasonYear" | "franchiseName" | "franchiseLogoUrl"
-  > & { catalog: Pick<TrophyCaseCard["catalog"], "fullName" | "imageUrl"> };
-  symbol?: string;
-}) {
+export function TrophyWin({ card, symbol }: TrophyWinProps) {
   return (
     <article
       className="flex min-w-0 flex-col items-center px-1 py-2 text-center"
@@ -226,7 +201,7 @@ export function TrophyWin({
   );
 }
 
-function TrophyAwardRow({ section }: { section: TrophyCaseAwardSection }) {
+function TrophyAwardRow({ section }: TrophyAwardRowProps) {
   return (
     <section>
       <div className="flex flex-wrap items-start justify-between gap-2 px-3 sm:px-4">

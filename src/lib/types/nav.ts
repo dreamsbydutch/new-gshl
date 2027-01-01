@@ -7,7 +7,7 @@
  * @author GSHL Development Team
  */
 
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import type { SeasonSummary } from "./season";
 
 export type ScheduleNavigationView = "week" | "team" | "nhl";
@@ -358,12 +358,6 @@ export interface GlobalSeasonSelectFallbackProps {
   placement: "mobile" | "desktop";
 }
 
-export interface MainNavbarMoreMenuProps {
-  isActive: boolean;
-  pathname: string;
-  placement: "mobile" | "desktop";
-}
-
 export interface AuthNavControlProps {
   compact?: boolean;
 }
@@ -487,4 +481,58 @@ export interface DropdownToggleProps<T> extends BaseToggleProps<T> {
   placeholder?: string;
   maxHeight?: string;
   dropdownPosition?: "above" | "below" | "auto";
+}
+
+export type AppShellNavId = "home" | "season" | "league" | "lockerroom";
+
+export interface AppShellRouteContext {
+  title: string;
+  activeNavId: AppShellNavId | null;
+  backHref?: string;
+  backLabel?: string;
+}
+
+export type LeagueHubSection =
+  | "overview"
+  | "news"
+  | "freeAgency"
+  | "draft"
+  | "history"
+  | "rulebook";
+
+export interface LeagueHubTab {
+  key: string;
+  label: string;
+  href: string;
+}
+
+/** A hub tab is a link when it has an address and a button when it selects a view. */
+export interface HubTab {
+  key: string;
+  label: string;
+  href?: string;
+  icon?: ComponentType<SVGProps<SVGSVGElement>>;
+  /** Shown as a count beside the label when above zero. */
+  badge?: number;
+  badgeLabel?: string;
+}
+
+export interface HubTabItemProps {
+  tab: HubTab;
+  active: boolean;
+  level: "primary" | "secondary";
+  onSelect?: (key: string) => void;
+}
+
+export interface HubNavigationProps {
+  ariaLabel: string;
+  sections: readonly HubTab[];
+  activeSection: string;
+  onSelectSection?: (key: string) => void;
+  subTabs?: readonly HubTab[] | null;
+  activeSubTab?: string | null;
+  subTabsLabel?: string;
+  onSelectSubTab?: (key: string) => void;
+  /** Page-wide control such as the season picker. */
+  control?: ReactNode;
 }

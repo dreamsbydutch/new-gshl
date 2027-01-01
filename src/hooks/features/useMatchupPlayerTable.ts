@@ -1,13 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type {
-  MatchupDetailsMatchup,
-  MatchupDetailsWeek,
-  MatchupPlayerDayRow,
-  MatchupPlayerWeekRow,
-  PlayerStatRow,
-} from "@gshl-types";
+import type { PlayerStatRow } from "@gshl-types";
 import { useNHLHomeSchedule } from "./useNHLHomeSchedule";
 import {
   isMatchupInPlay,
@@ -22,16 +16,9 @@ import {
 } from "@gshl-utils/features/matchup-activity";
 
 import { matchupRosterForDate } from "@gshl-utils/features/matchup-roster";
+import type { UseMatchupPlayerTableInput } from "@gshl-lib/types/hook-feature-options";
 
-export function useMatchupPlayerTable(input: {
-  matchup: MatchupDetailsMatchup;
-  week: MatchupDetailsWeek | null;
-  players: MatchupPlayerWeekRow[];
-  playerDays: MatchupPlayerDayRow[];
-  opponentDays?: MatchupPlayerDayRow[];
-  categories?: readonly string[];
-  currentRoster?: PlayerStatRow[];
-}) {
+export function useMatchupPlayerTable(input: UseMatchupPlayerTableInput) {
   const schedule = useNHLHomeSchedule();
   const isActive = isMatchupInPlay(
     input.matchup,

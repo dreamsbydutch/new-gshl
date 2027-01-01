@@ -1,7 +1,7 @@
-﻿import { FeaturedCupShowcase, TrophyWin } from "../team/TrophyCase";
+import { FeaturedCupShowcase, TrophyWin } from "../team/TrophyCase";
 import { AwardsList } from "@gshl-utils/domain/constants";
-import type { GSHLTeam, Season } from "@gshl-types";
-import type { PlayerHistorySplit } from "@gshl-lib/types/player-history";
+import type { GSHLTeam } from "@gshl-types";
+
 import {
   ALL_STAR_AWARD_LABELS,
   ALL_STAR_MEDAL_EMOJIS,
@@ -14,16 +14,13 @@ import {
 } from "@gshl-lib/config/awards";
 import { usePlayerAwardHistory } from "@gshl-hooks/main/usePlayerAwardHistory";
 import { playerTeamTrophies } from "@gshl-utils/features/player-team-trophies";
+import type { PlayerAwardHistoryProps } from "@gshl-lib/types/player-props";
 
 export function PlayerAwardHistory({
   playerId,
   seasons,
   splits,
-}: {
-  playerId: string;
-  seasons: readonly Pick<Season, "id" | "name" | "year">[];
-  splits: readonly PlayerHistorySplit[];
-}) {
+}: PlayerAwardHistoryProps) {
   const history = usePlayerAwardHistory(playerId, [
     ...new Set(splits.map((row) => row.seasonId)),
   ]);

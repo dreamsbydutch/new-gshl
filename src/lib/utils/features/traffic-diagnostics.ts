@@ -334,3 +334,32 @@ export function errorTimeline(dates: string[], issues: TrafficIssue[]) {
   }
   return Array.from(buckets, ([date, items]) => ({ date, items }));
 }
+
+export function formatHourOfDay(hour: number) {
+  return String(hour).padStart(2, "0") + ":00";
+}
+
+export function formatVitalValue(name: VitalName, n: number) {
+  return name === "CLS"
+    ? n.toFixed(3)
+    : n >= 1000
+      ? (n / 1000).toFixed(2) + " s"
+      : Math.round(n) + " ms";
+}
+
+export const trafficNumberFormat = new Intl.NumberFormat("en-CA", {
+  maximumFractionDigits: 2,
+});
+
+const trafficDateFormat = new Intl.DateTimeFormat("en-CA", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+export function formatTrafficPeriod(date: string) {
+  return (
+    trafficDateFormat.format(new Date(date)) +
+    (date.includes("T") ? " " + date.slice(11, 16) : "")
+  );
+}

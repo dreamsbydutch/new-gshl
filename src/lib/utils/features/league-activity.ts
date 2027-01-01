@@ -1,3 +1,4 @@
+import { formatMoney } from "../core/format";
 import type {
   Contract,
   ContractStatus as ContractStatusType,
@@ -408,4 +409,15 @@ export function buildLeagueActivity({
     perTypeLimit,
     completeTeamDays,
   );
+}
+
+export function formatActivityDetail(event: LeagueActivityEvent): string {
+  const terms = [
+    event.contractLength
+      ? `${event.contractLength} ${event.contractLength === 1 ? "year" : "years"}`
+      : null,
+    event.contractSalary ? formatMoney(event.contractSalary, true) : null,
+    event.signingStatus,
+  ].filter(Boolean);
+  return [event.teamName, terms.join(" / ")].filter(Boolean).join(" · ");
 }

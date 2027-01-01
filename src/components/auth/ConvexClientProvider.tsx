@@ -4,12 +4,9 @@ import { reportBrowserError } from "@gshl-hooks/main/useTrafficDiagnostics";
 import { useMemo } from "react";
 import { ConvexProviderWithAuth, ConvexReactClient } from "convex/react";
 import { useConvexAuth } from "@gshl-hooks";
+import type { ConvexClientProviderProps } from "@gshl-lib/types/auth-props";
 
-export function ConvexClientProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function ConvexClientProvider({ children }: ConvexClientProviderProps) {
   const client = useMemo(() => {
     const url = process.env.NEXT_PUBLIC_CONVEX_URL;
     if (!url) throw new Error("NEXT_PUBLIC_CONVEX_URL is required");

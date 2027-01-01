@@ -211,3 +211,13 @@ function isContractActiveForDisplayYear(
   if (endYear === null) return true;
   return endYear + 1 > year;
 }
+
+export function getContractValueClassName(contractValue: number | null) {
+  return contractValue === null
+    ? "text-muted-foreground"
+    : contractValue > 0
+      ? "text-emerald-700"
+      : contractValue < 0
+        ? "text-rose-700"
+        : "";
+}

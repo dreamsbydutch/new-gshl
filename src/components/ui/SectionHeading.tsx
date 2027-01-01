@@ -1,27 +1,20 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import type { SectionHeadingProps } from "@gshl-lib/types/ui-props";
 
 export function SectionHeading({
   id,
   title,
   href,
   action,
-}: {
-  id: string;
-  title: string;
-  href?: string;
-  action?: string;
-}) {
+}: SectionHeadingProps) {
   return (
     <header className="flex min-h-9 items-center justify-between gap-2 border-b border-slate-200">
       <h2 id={id} className="min-w-0 truncate text-sm font-bold text-slate-950">
         {title}
       </h2>
       {href && action ? (
-        <Link
-          href={href}
-          className="gshl-text-action px-1"
-        >
+        <Link href={href} className="gshl-text-action px-1">
           <span>{action}</span>
           <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         </Link>

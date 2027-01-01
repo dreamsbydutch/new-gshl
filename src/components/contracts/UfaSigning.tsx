@@ -4,13 +4,7 @@ import { statGroup } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import { useAuthSession, useUfaOverview } from "@gshl-hooks";
@@ -26,19 +20,26 @@ import {
 } from "@gshl-utils";
 import { buildUfaOffersWhatsAppShareMessage } from "@gshl-utils/features/whatsapp-messages";
 import { canShareOwnerContent } from "@gshl-utils/features/whatsapp-share";
-import type {
-  MarketPositionSlot,
-  UfaFreeAgentView,
-  UfaOfferGroupView,
-} from "@gshl-types";
+
 import {
   formatUfaStatLabel,
   ufaMarketStats,
 } from "@gshl-utils/features/ufa-market";
 import { UfaMarket } from "./UfaMarket";
 import { UfaOfferForm } from "./UfaOfferForm";
+import type {
+  GshlTeamLogoProps,
+  OfferClockProps,
+  CountdownProps,
+  PlayerRowsProps,
+  PlayerTableProps,
+  ActiveOffersProps,
+  HomeActiveOffersProps,
+  HomeFreeAgentsProps,
+  UfaLeagueOfficeProps,
+} from "@gshl-lib/types/contracts-props";
 
-function GshlTeamLogo({ src, alt }: { src: string | null; alt: string }) {
+function GshlTeamLogo({ src, alt }: GshlTeamLogoProps) {
   return src ? (
     <Image
       src={src}
@@ -54,7 +55,7 @@ function GshlTeamLogo({ src, alt }: { src: string | null; alt: string }) {
 
 const OfferTime = createContext(0);
 
-function OfferClock({ children }: { children: ReactNode }) {
+function OfferClock({ children }: OfferClockProps) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
@@ -63,7 +64,7 @@ function OfferClock({ children }: { children: ReactNode }) {
   return <OfferTime.Provider value={now}>{children}</OfferTime.Provider>;
 }
 
-function Countdown({ deadlineAt }: { deadlineAt: number }) {
+function Countdown({ deadlineAt }: CountdownProps) {
   const now = useContext(OfferTime);
   const seconds = Math.max(0, Math.floor((deadlineAt - now) / 1_000));
   const days = Math.floor(seconds / 86_400);
@@ -86,15 +87,7 @@ function Countdown({ deadlineAt }: { deadlineAt: number }) {
   );
 }
 
-function PlayerRows({
-  players,
-  showStats,
-  showOffers,
-}: {
-  players: UfaFreeAgentView[];
-  showStats: boolean;
-  showOffers: boolean;
-}) {
+function PlayerRows({ players, showStats, showOffers }: PlayerRowsProps) {
   const mobileCellPadding = showStats ? "px-1 py-1" : "px-0.5 py-0.5";
   return (
     <tbody>
@@ -175,11 +168,7 @@ function PlayerTable({
   players,
   showStats = false,
   showOffers = true,
-}: {
-  players: UfaFreeAgentView[];
-  showStats?: boolean;
-  showOffers?: boolean;
-}) {
+}: PlayerTableProps) {
   const hasGoalies = players.some((player) => player.positionGroup === "G");
   const hasSkaters = players.some((player) => player.positionGroup !== "G");
   const mixed = showStats && hasGoalies && hasSkaters;
@@ -273,13 +262,7 @@ function PlayerTable({
   );
 }
 
-function ActiveOffers({
-  groups,
-  canShare,
-}: {
-  groups: UfaOfferGroupView[];
-  canShare: boolean;
-}) {
+function ActiveOffers({ groups, canShare }: ActiveOffersProps) {
   return (
     <section
       className="w-full min-w-0 max-w-full space-y-2 overflow-hidden sm:space-y-3"
@@ -431,7 +414,7 @@ function ActiveOffers({
   );
 }
 
-function HomeActiveOffers({ groups }: { groups: UfaOfferGroupView[] }) {
+function HomeActiveOffers({ groups }: HomeActiveOffersProps) {
   if (groups.length === 0) return null;
 
   return (
@@ -511,7 +494,7 @@ function HomeActiveOffers({ groups }: { groups: UfaOfferGroupView[] }) {
   );
 }
 
-function HomeFreeAgents({ players }: { players: UfaFreeAgentView[] }) {
+function HomeFreeAgents({ players }: HomeFreeAgentsProps) {
   return (
     <ul
       aria-label="Top unrestricted free agents"
@@ -635,10 +618,7 @@ export function UfaHomeCard() {
 export function UfaLeagueOffice({
   preview = false,
   selectedPositions,
-}: {
-  preview?: boolean;
-  selectedPositions?: readonly MarketPositionSlot[];
-}) {
+}: UfaLeagueOfficeProps) {
   const { session } = useAuthSession();
   const query = useUfaOverview();
   if (query.isLoading) return <FreeAgencySkeleton />;

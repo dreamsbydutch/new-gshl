@@ -2,7 +2,7 @@
 
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import type { MatchupRecords } from "@gshl-lib/types/performance-records";
+
 import { PerformanceRecordBadge } from "./PerformanceRecordBadge";
 import { NHLLogoList } from "@gshl-components/player/NHLLogoList";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
@@ -18,13 +18,8 @@ import { nhlGameStatus } from "@gshl-utils/features/nhl";
 import { TableViewport } from "@gshl-ui";
 import type {
   MatchupDetailsNhlTeam,
-  MatchupDetailsMatchup,
-  MatchupDetailsWeek,
-  MatchupDetailsTeam,
   PlayerStatRow,
   PlayerStatColumn,
-  MatchupPlayerDayRow,
-  MatchupPlayerWeekRow,
 } from "@gshl-types";
 import {
   hasMatchupPlayerContribution,
@@ -35,7 +30,6 @@ import {
   findNhlTeamByAbbreviation,
   formatMatchupPlayerName,
   getPlayerNhlAbbreviations,
-  renderPlayerStatCell,
 } from "@gshl-utils";
 import { MatchupRankBadge } from "./MatchupRankBadge";
 import { ChevronDown } from "lucide-react";
@@ -43,15 +37,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 import { groupMatchupPlayers } from "@gshl-utils/features/matchup-roster";
-
-function playerTableValue(player: PlayerStatRow, key: PlayerStatColumn["key"]) {
-  const value = renderPlayerStatCell(player, key);
-  return value === "-" ? "" : value;
-}
-
-function periodControlClass(selected: boolean) {
-  return `min-h-10 rounded-md border border-slate-300 px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${selected ? "bg-slate-900 text-white" : "bg-white text-slate-700"}`;
-}
+import type { PlayerStatsTableProps } from "@gshl-lib/types/matchup-props";
+import {
+  playerTableValue,
+  periodControlClass,
+} from "@gshl-utils/features/matchup-details";
 
 export function PlayerStatsTable({
   matchup,
@@ -65,19 +55,7 @@ export function PlayerStatsTable({
   headline,
   seasonCategories,
   currentRoster,
-}: {
-  matchup: MatchupDetailsMatchup;
-  week: MatchupDetailsWeek | null;
-  team: MatchupDetailsTeam | null;
-  nhlTeams: MatchupDetailsNhlTeam[];
-  players: MatchupPlayerWeekRow[];
-  opponentDays?: MatchupPlayerDayRow[];
-  playerDays?: MatchupPlayerDayRow[];
-  records?: MatchupRecords | null;
-  headline?: string;
-  seasonCategories?: readonly string[];
-  currentRoster?: PlayerStatRow[];
-}) {
+}: PlayerStatsTableProps) {
   const table = useMatchupPlayerTable({
     matchup,
     week,

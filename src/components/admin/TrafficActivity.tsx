@@ -3,6 +3,11 @@ import { useState } from "react";
 import type { Diagnostics } from "@gshl-types";
 import { TrafficBar } from "./TrafficBar";
 import { TrafficBreakdown } from "./TrafficBreakdown";
+import type {
+  TrafficActivityProps,
+  TrafficPathsProps,
+} from "@gshl-lib/types/admin-props";
+import { formatHourOfDay } from "@gshl-utils/features/traffic-diagnostics";
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const tones = [
   "bg-slate-50",
@@ -11,14 +16,7 @@ const tones = [
   "bg-slate-600 text-white",
   "bg-slate-900 text-white",
 ];
-function clock(hour: number) {
-  return String(hour).padStart(2, "0") + ":00";
-}
-export function TrafficActivity({
-  data,
-}: {
-  data: Extract<Diagnostics, { status: "ready" }>;
-}) {
+export function TrafficActivity({ data }: TrafficActivityProps) {
   const [width, setWidth] = useState("");
   const [pick, setPick] = useState<number>();
   if (!data.activity.length) return null;
@@ -56,7 +54,7 @@ export function TrafficActivity({
           <div className="grid grid-cols-7 items-center gap-1 text-center text-xs">
             <span>UTC</span>
             {[0, 4, 8, 12, 16, 20].map((h) => (
-              <span key={h}>{clock(h).slice(0, 2)}</span>
+              <span key={h}>{formatHourOfDay(h).slice(0, 2)}</span>
             ))}
             {days.map((day, d) => (
               <div key={day} className="contents">
@@ -69,9 +67,9 @@ export function TrafficActivity({
                       aria-label={
                         day +
                         " " +
-                        clock(h * 4) +
+                        formatHourOfDay(h * 4) +
                         " to " +
-                        clock(h * 4 + 4) +
+                        formatHourOfDay(h * 4 + 4) +
                         " UTC, " +
                         count +
                         " loads"
@@ -93,15 +91,15 @@ export function TrafficActivity({
           <div aria-live="polite" className="space-y-2 text-xs">
             <p className="font-medium">
               {chosen === counts.indexOf(max) ? "Peak · " : ""}
-              {days[Math.floor(chosen / 6)]} {clock(start)}–{clock(start + 4)}{" "}
-              UTC · {counts[chosen]} loads
+              {days[Math.floor(chosen / 6)]} {formatHourOfDay(start)}–
+              {formatHourOfDay(start + 4)} UTC · {counts[chosen]} loads
             </p>
             <div className="grid grid-cols-4 gap-2">
               {cells[chosen]!.map((count, i) => (
                 <div key={i}>
-                  {clock(start + i)} <strong>{count}</strong>
+                  {formatHourOfDay(start + i)} <strong>{count}</strong>
                   <TrafficBar
-                    label={clock(start + i) + " loads"}
+                    label={formatHourOfDay(start + i) + " loads"}
                     value={count}
                     max={Math.max(1, ...cells[chosen]!)}
                   />
@@ -120,11 +118,7 @@ export function TrafficActivity({
     </section>
   );
 }
-export function TrafficPaths({
-  data,
-}: {
-  data: Extract<Diagnostics, { status: "ready" }>;
-}) {
+export function TrafficPaths({ data }: TrafficPathsProps) {
   const [page, setPage] = useState("");
   const [sort, setSort] = useState("Total time");
   const routes = data.transitions.map(({ label, count }) => {

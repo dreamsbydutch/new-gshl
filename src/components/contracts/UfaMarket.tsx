@@ -7,10 +7,8 @@ import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type {
   MarketPositionSlot,
-  UfaFreeAgentView,
   UfaMarketColumn,
   UfaMarketSort,
-  UfaOverviewData,
 } from "@gshl-types";
 import { cn, formatNumber, formatMoney, formatUfaStat } from "@gshl-utils";
 import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
@@ -23,6 +21,7 @@ import {
 } from "@gshl-utils/features/ufa-market";
 import { toggleWaiverPosition } from "@gshl-utils/features/waivers";
 import { UfaOfferForm } from "./UfaOfferForm";
+import type { UfaMarketProps } from "@gshl-lib/types/contracts-props";
 
 export function UfaMarket({
   preview,
@@ -30,13 +29,7 @@ export function UfaMarket({
   players: candidates,
   owner,
   selectedPositions,
-}: {
-  players: UfaFreeAgentView[];
-  statSeasons: UfaOverviewData["statSeasons"];
-  owner: boolean;
-  preview: boolean;
-  selectedPositions?: readonly MarketPositionSlot[];
-}) {
+}: UfaMarketProps) {
   const {
     rows: players,
     seasonId,

@@ -9,17 +9,7 @@ import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useNHLTeams, useToast } from "@gshl-hooks";
 import { useWaiverPool } from "@gshl-hooks/features/useWaiverPool";
-import type {
-  GSHLTeam,
-  MarketPositionSlot,
-  NHLTeam,
-  TradeRatingLookup,
-  WaiverPlayer,
-  WaiverScheduleDay,
-  WaiverSortKey,
-  WaiverSortProps,
-  WaiverStat,
-} from "@gshl-types";
+import type { WaiverPlayer, WaiverSortKey, WaiverSortProps } from "@gshl-types";
 import { Button, Skeleton } from "@gshl-ui";
 import { cn, formatNumber, getPlayerNhlAbbreviation } from "@gshl-utils";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
@@ -27,17 +17,17 @@ import { openMarketTable as t } from "@gshl-utils/features/open-market-table";
 import {
   categoryPeriods,
   formatCategoryStat,
-  type indexCategories,
 } from "@gshl-utils/features/roster-categories";
 import { waiverStats } from "@gshl-utils/features/waivers";
+import type {
+  WaiverTableProps,
+  WaiverWireProps,
+} from "@gshl-lib/types/team-props";
 
 export function WaiverWire({
   currentTeam,
   selectedPositions,
-}: {
-  currentTeam: Pick<GSHLTeam, "ownerId" | "name" | "seasonId">;
-  selectedPositions?: readonly MarketPositionSlot[];
-}) {
+}: WaiverWireProps) {
   const { data: nhlTeams } = useNHLTeams();
   const { toast } = useToast();
   const vm = useWaiverPool(currentTeam.seasonId, selectedPositions);
@@ -260,21 +250,7 @@ export function WaiverWireTable({
   addingPlayerId = null,
   busy = false,
   onAdd,
-}: {
-  columns: readonly WaiverStat[];
-  players: readonly WaiverPlayer[];
-  nhlTeams: NHLTeam[];
-  lookup?: ReturnType<typeof indexCategories>;
-  seasonRatings?: TradeRatingLookup;
-  scheduleDays?: readonly WaiverScheduleDay[];
-  remainingByTeam?: ReadonlyMap<string, number>;
-  periodLabel?: string;
-  canAdd?: boolean;
-  viewerTeamName?: string | null;
-  addingPlayerId?: string | null;
-  busy?: boolean;
-  onAdd?: (player: WaiverPlayer) => void;
-} & WaiverSortProps) {
+}: WaiverTableProps) {
   const nhlTeamByAbbr = useMemo(
     () =>
       new Map(
@@ -317,7 +293,11 @@ export function WaiverWireTable({
               label="Player"
               className="min-w-[124px] border-l-0 bg-slate-100 sm:sticky sm:left-0 sm:z-10 sm:min-w-[170px]"
             />
-            <SortHeader {...sorting} column="overall" label={RATING_NAMES.overall.label} />
+            <SortHeader
+              {...sorting}
+              column="overall"
+              label={RATING_NAMES.overall.label}
+            />
             <SortHeader {...sorting} column="season" label="Period Grade" />
             {columns.map((column) => (
               <SortHeader

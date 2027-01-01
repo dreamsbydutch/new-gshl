@@ -6,7 +6,7 @@ import { CircleDollarSign } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerInjuryBadge } from "@gshl-components/player/PlayerInjuryBadge";
 import { PlayerTradeBlockBadge } from "@gshl-components/player/PlayerTradeBlockBadge";
-import type { Contract, NHLTeam, Player } from "@gshl-types";
+
 import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 import {
   cn,
@@ -18,6 +18,7 @@ import {
   getRosterRatingClass,
   toNumber,
 } from "@gshl-utils";
+import type { RosterPlayerCardProps } from "@gshl-lib/types/team-props";
 
 export function RosterPlayerCard({
   player,
@@ -27,15 +28,7 @@ export function RosterPlayerCard({
   nhlTeamByAbbr,
   className,
   seasonId,
-}: {
-  player: Player;
-  contract?: Contract;
-  isUnderContract: boolean;
-  showSalaries: boolean;
-  nhlTeamByAbbr: Map<string, NHLTeam>;
-  className?: string;
-  seasonId?: string;
-}) {
+}: RosterPlayerCardProps) {
   const playerNhlAbbr = getPlayerNhlAbbreviation(player);
   const playerNhlTeam = playerNhlAbbr
     ? nhlTeamByAbbr.get(playerNhlAbbr)

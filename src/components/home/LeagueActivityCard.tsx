@@ -4,13 +4,12 @@ import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigg
 import { useState } from "react";
 import Image from "next/image";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { SectionHeading } from "@gshl-components/ui/SectionHeading";
 import { WhatsAppShareButton } from "@gshl-components/ui/WhatsAppShareButton";
 import { useAuthSession, useLeagueActivity } from "@gshl-hooks";
 import { LeagueActivityRowsSkeleton } from "@gshl-skeletons";
-import type { LeagueActivityEvent, LeagueActivityType } from "@gshl-types";
-import type { LeagueTradeSummary } from "@gshl-lib/types/trades";
+import type { LeagueActivityType } from "@gshl-types";
 import {
-  formatMoney,
   HOME_LEAGUE_ACTIVITY_QUERY_LIMIT,
   HOME_LEAGUE_ACTIVITY_PREVIEW_LIMIT,
   selectHomeLeagueActivity,
@@ -20,6 +19,12 @@ import {
   buildWhatsAppShareMessage,
   canShareOwnerContent,
 } from "@gshl-utils/features/whatsapp-share";
+import type {
+  TradeActivityRowProps,
+  ActivityRowProps,
+  LeagueActivityCardProps,
+} from "@gshl-lib/types/home-props";
+import { formatActivityDetail } from "@gshl-utils/features/league-activity";
 
 const groups = [
   { type: "add", label: "Adds" },
@@ -28,18 +33,7 @@ const groups = [
   { type: "signing", label: "Signings" },
 ] as const;
 
-function activityDetail(event: LeagueActivityEvent): string {
-  const terms = [
-    event.contractLength
-      ? `${event.contractLength} ${event.contractLength === 1 ? "year" : "years"}`
-      : null,
-    event.contractSalary ? formatMoney(event.contractSalary, true) : null,
-    event.signingStatus,
-  ].filter(Boolean);
-  return [event.teamName, terms.join(" / ")].filter(Boolean).join(" · ");
-}
-
-function TradeActivityRow({ trade }: { trade: LeagueTradeSummary }) {
+function TradeActivityRow({ trade }: TradeActivityRowProps) {
   return (
     <li className="space-y-2 py-3">
       <time
@@ -98,13 +92,7 @@ function TradeActivityRow({ trade }: { trade: LeagueTradeSummary }) {
   );
 }
 
-export function ActivityRow({
-  event,
-  canShare,
-}: {
-  event: LeagueActivityEvent;
-  canShare: boolean;
-}) {
+export function ActivityRow({ event, canShare }: ActivityRowProps) {
   if (event.trade) return <TradeActivityRow trade={event.trade} />;
   return (
     <li
@@ -136,7 +124,7 @@ export function ActivityRow({
         </p>
         {event.type === "signing" || event.type === "trade" ? (
           <p className="line-clamp-2 text-xs leading-4 text-slate-500">
-            {activityDetail(event)}
+            {formatActivityDetail(event)}
           </p>
         ) : null}
       </div>
@@ -163,7 +151,7 @@ export function ActivityRow({
           message={buildWhatsAppShareMessage({
             title: "GSHL Signing",
             summary: `${event.playerName} signed by ${event.teamName}`,
-            lines: [activityDetail(event)],
+            lines: [formatActivityDetail(event)],
           })}
           path="/"
           label="Share"
@@ -175,7 +163,10 @@ export function ActivityRow({
   );
 }
 
-export function LeagueActivityCard({ seasonId }: { seasonId?: string }) {
+export function LeagueActivityCard({
+  seasonId,
+  seasonLoading = false,
+}: LeagueActivityCardProps) {
   const [expanded, setExpanded] = useState<LeagueActivityType[]>([]);
   const { session } = useAuthSession();
   const {
@@ -190,12 +181,13 @@ export function LeagueActivityCard({ seasonId }: { seasonId?: string }) {
   );
   return (
     <section aria-labelledby="league-activity-heading" className="gshl-section">
-      <header className="flex min-h-9 items-center border-b border-slate-200">
-        <h2 id="league-activity-heading" className="gshl-section-title">
-          Recent league activity
-        </h2>
-      </header>
-      {isLoading ? (
+      <SectionHeading
+        id="league-activity-heading"
+        title="Recent league activity"
+        href="/activity"
+        action="View all"
+      />
+      {seasonLoading || isLoading ? (
         <LeagueActivityRowsSkeleton />
       ) : error ? (
         <p className="py-3 text-sm text-slate-500">

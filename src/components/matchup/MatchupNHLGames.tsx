@@ -5,7 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { useMatchupNHLGames } from "@gshl-hooks/features/useMatchupNHLGames";
 import { useInjuryReport } from "@gshl-hooks/main/useInjuryReport";
-import type { MatchupDetailsPayload } from "@gshl-types";
+
 import {
   countScheduledStarters,
   formatMatchupPlayerName,
@@ -15,14 +15,12 @@ import {
 import { nhlGameStatus } from "@gshl-utils/features/nhl";
 import { GameTeamLogo } from "./MatchupGameImpact";
 import { MatchupPlayersToWatch } from "./MatchupPlayersToWatch";
+import type { MatchupNHLGamesProps } from "@gshl-lib/types/matchup-props";
 
 export function MatchupNHLGames({
   details,
   showActivePreview = true,
-}: {
-  details: MatchupDetailsPayload;
-  showActivePreview?: boolean;
-}) {
+}: MatchupNHLGamesProps) {
   const schedule = useMatchupNHLGames(details);
   const injuryReport = useInjuryReport();
   const injuries = injuryReport.data?.injuries ?? [];

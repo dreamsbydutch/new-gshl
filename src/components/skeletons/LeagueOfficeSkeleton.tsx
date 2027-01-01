@@ -1,12 +1,7 @@
 import { Skeleton } from "../ui/SkeletonPrimitive";
+import type { TableRowsSkeletonProps } from "@gshl-lib/types/skeletons-props";
 
-function TableRowsSkeleton({
-  columns,
-  rows = 8,
-}: {
-  columns: number;
-  rows?: number;
-}) {
+function TableRowsSkeleton({ columns, rows = 8 }: TableRowsSkeletonProps) {
   return (
     <div className="overflow-x-auto">
       <div className="min-w-[48rem]">

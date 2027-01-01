@@ -3,8 +3,12 @@ import { useState } from "react";
 import Image from "next/image";
 import { ArrowUpRight, Newspaper } from "lucide-react";
 import { usePlayerNews } from "@gshl-hooks/main/usePlayerNews";
+import type {
+  NewsPhotoProps,
+  PlayerRecentNewsProps,
+} from "@gshl-lib/types/player-props";
 
-function NewsPhoto({ src }: { src?: string }) {
+function NewsPhoto({ src }: NewsPhotoProps) {
   const [failed, setFailed] = useState(false);
   return (
     <div className="relative aspect-video overflow-hidden bg-gradient-to-br from-cyan-900 to-slate-950">
@@ -27,7 +31,7 @@ function NewsPhoto({ src }: { src?: string }) {
   );
 }
 
-export function PlayerRecentNews({ nhlApiId }: { nhlApiId?: string | null }) {
+export function PlayerRecentNews({ nhlApiId }: PlayerRecentNewsProps) {
   const query = usePlayerNews(nhlApiId);
   const items = query.data?.items ?? [];
   return (

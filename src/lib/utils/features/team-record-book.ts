@@ -928,3 +928,29 @@ export function formatRecordBookStat(
   if (value == null) return "-";
   return formatNumber(value, column.precision ?? 0);
 }
+
+export function getSeasonTypeLabel(seasonType: SeasonTypeValue): string {
+  if (seasonType === SeasonType.PLAYOFFS) return "Playoffs";
+  if (seasonType === SeasonType.LOSERS_TOURNAMENT) return "Losers";
+  return "Regular";
+}
+
+export function getDefaultPlayerSortKey(
+  group: RecordBookGroup,
+): RecordBookSortKey {
+  return group === "goalie" ? "W" : "P";
+}
+
+export function getDefaultRecordBookSort(
+  group: RecordBookGroup,
+): RecordBookSortState {
+  return { key: getDefaultPlayerSortKey(group), direction: "desc" };
+}
+
+export function getNewRecordBookSortDirection(
+  key: RecordBookSortKey,
+): "asc" | "desc" {
+  return key === "playerName" || key === "positions" || key === "GAA"
+    ? "asc"
+    : "desc";
+}

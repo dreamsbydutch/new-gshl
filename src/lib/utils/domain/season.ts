@@ -441,8 +441,9 @@ export function findSeasonById(
   seasons: Season[] | undefined,
   seasonId: string | number | null | undefined,
 ): Season | undefined {
-  if (!seasons?.length || seasonId == null) return undefined;
-  const target = String(seasonId);
+  const target = String(seasonId ?? "");
+  // An empty id would otherwise match every season without a legacy id.
+  if (!seasons?.length || !target) return undefined;
   return seasons.find(
     (season) =>
       (isFantasySeason(season) && String(season.id) === target) ||

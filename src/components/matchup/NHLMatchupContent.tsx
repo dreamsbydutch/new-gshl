@@ -8,8 +8,9 @@ import { formatNHLUpdatedAt, nhlGameStatus } from "@gshl-utils/features/nhl";
 import { NHLMatchupPlayerTable } from "./NHLMatchupPlayerTable";
 import { NHLGameEvents } from "./NHLGameEvents";
 import { NHLThreeStars } from "./NHLThreeStars";
+import type { NHLMatchupContentProps } from "@gshl-lib/types/matchup-props";
 
-export function NHLMatchupContent({ gameId }: { gameId: string }) {
+export function NHLMatchupContent({ gameId }: NHLMatchupContentProps) {
   const {
     game,
     events,

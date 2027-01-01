@@ -93,3 +93,20 @@ export function groupStats<T>(
   flush();
   return result;
 }
+
+export function formatStatColumnLabel(stat: string): string {
+  if (stat === "PM") return "+/−";
+  if (stat === "SVP") return "SV%";
+  return stat === "Rating" ? "GSHL Grade / 100" : stat;
+}
+
+export function formatStatColumnValue(
+  value: number | null | undefined,
+  stat: string,
+): string {
+  if (value == null) return "—";
+  return value.toLocaleString("en-CA", {
+    maximumFractionDigits: stat === "SVP" ? 3 : 2,
+    minimumFractionDigits: stat === "SVP" ? 3 : stat === "GAA" ? 2 : 0,
+  });
+}

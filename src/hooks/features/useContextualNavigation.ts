@@ -16,12 +16,10 @@ import { useLockerRoomTeamOptions } from "./useLockerRoomTeamOptions";
 import { useNavStore } from "@gshl-cache";
 import type {
   AdminNavigationView,
-  GSHLTeam,
   LeagueOfficeNavigationView,
   LockerRoomNavigationView,
   ScheduleNavigationView,
   StandingsNavigationView,
-  Week,
 } from "@gshl-types";
 import {
   ADMIN_NAVIGATION_VIEWS,
@@ -48,7 +46,6 @@ import {
   SCHEDULE_NAVIGATION_VIEWS,
   STANDINGS_NAVIGATION_VIEWS,
   toPersistedNavigationId,
-  selectWeekForReferenceDate,
 } from "@gshl-utils";
 import {
   useAppPathname,
@@ -60,42 +57,12 @@ import {
   useTeams,
   useWeeks,
 } from "../main";
-
-function resolveId(
-  explicitValue: string | null,
-  persistedValue: string | null | undefined,
-  validValues: readonly string[],
-  fallbackValue: string | null,
-): string | null {
-  if (!fallbackValue) return null;
-  return resolveContextualSelection({
-    explicitValue,
-    persistedValue,
-    validValues,
-    fallbackValue,
-  }).value;
-}
-
-function uniqueOwnerIds(teams: readonly GSHLTeam[]): string[] {
-  return [
-    ...new Set(
-      teams
-        .map((team) => team.ownerId)
-        .filter((ownerId): ownerId is string => Boolean(ownerId))
-        .map(String),
-    ),
-  ];
-}
-
-function defaultWeekId(weeks: readonly Week[]): string | null {
-  return (
-    selectWeekForReferenceDate({
-      weeks,
-      referenceDate: new Date(),
-      fallback: "first",
-    })?.id ?? null
-  );
-}
+import type { UseDraftTeamsContextNavigationOptions } from "@gshl-lib/types/hook-feature-options";
+import {
+  resolveContextualId,
+  uniqueOwnerIds,
+  defaultWeekId,
+} from "@gshl-utils/features/contextual-navigation";
 
 function useContextualRouter() {
   const { pathname } = useAppPathname();
@@ -167,7 +134,7 @@ function useResolvedSeasonId(explicitSeasonId: string | null) {
   ]);
 
   const effectiveSeasonId = usesSharedSeason
-    ? resolveId(
+    ? resolveContextualId(
         explicitSeasonId,
         persistedSeasonId,
         validSeasonIds,
@@ -303,7 +270,7 @@ export function useScheduleContextNavigation() {
   );
   const effectiveWeekId =
     view !== "team"
-      ? resolveId(
+      ? resolveContextualId(
           query.week,
           persistedWeekId,
           validWeekIds,
@@ -319,7 +286,12 @@ export function useScheduleContextNavigation() {
     null;
   const effectiveOwnerId =
     view === "team"
-      ? resolveId(query.owner, persistedOwnerId, validOwnerIds, ownerFallback)
+      ? resolveContextualId(
+          query.owner,
+          persistedOwnerId,
+          validOwnerIds,
+          ownerFallback,
+        )
       : null;
   const storedSeasonId = toPersistedNavigationId(effectiveSeasonId);
   const storedWeekId = toPersistedNavigationId(effectiveWeekId);
@@ -802,11 +774,7 @@ export function useDraftTeamsContextNavigation({
   excludedOwnerId,
   isLoading,
   teams,
-}: {
-  excludedOwnerId?: string | null;
-  isLoading: boolean;
-  teams: readonly GSHLTeam[];
-}) {
+}: UseDraftTeamsContextNavigationOptions) {
   const navigation = useContextualRouter();
   const { hasHydrated } = useNavigationHydration();
   const query = useMemo(
@@ -826,7 +794,7 @@ export function useDraftTeamsContextNavigation({
     () => uniqueOwnerIds(selectableTeams),
     [selectableTeams],
   );
-  const ownerId = resolveId(
+  const ownerId = resolveContextualId(
     query.owner,
     persistedOwnerId,
     validOwnerIds,

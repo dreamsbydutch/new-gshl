@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@gshl-ui";
 import { NHLLogo } from "@gshl-components/player/NHLLogo";
-import type { NHLTeam, TradeAsset, TradeRatingLookup } from "@gshl-types";
+import type { TradeAsset } from "@gshl-types";
 import {
   cn,
   findNhlTeamByAbbreviation,
@@ -23,6 +23,7 @@ import {
   tradeAssetId,
   tradePositionIndex,
 } from "@gshl-utils/features/trade-block";
+import type { TradeAssetDialogProps } from "@gshl-lib/types/team-props";
 
 export function TradeAssetDialog({
   candidates,
@@ -31,18 +32,7 @@ export function TradeAssetDialog({
   pending,
   onClose,
   onSave,
-}: {
-  candidates: TradeAsset[];
-  nhlTeams?: NHLTeam[];
-  ratingLookup?: TradeRatingLookup;
-  pending: boolean;
-  onClose: () => void;
-  onSave: (
-    items: Array<
-      ({ playerId: string } | { pickId: string }) & { note: string }
-    >,
-  ) => Promise<void>;
-}) {
+}: TradeAssetDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<"players" | "picks">("players");
   const [sort, setSort] = useState<keyof typeof playerSortOptions>("overall");

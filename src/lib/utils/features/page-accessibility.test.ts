@@ -64,7 +64,7 @@ void test("nested route loading UI does not introduce a second main landmark", (
 });
 
 void test("the standalone Rulebook owns the landmark while shared content stays nestable", () => {
-  const route = readSource("src/app/rulebook/page.tsx");
+  const route = readSource("src/app/(league)/rulebook/page.tsx");
   const content = readSource("src/components/league-office/Rulebook.tsx");
 
   assert.match(route, /aria-labelledby="rulebook-page-heading"/);
@@ -164,7 +164,10 @@ void test("My Team draft picks use their own season control", () => {
   const layout = readSource("src/components/locker-room/LockerRoomLayout.tsx");
 
   assert.match(layout, /"Draft views"/);
-  assert.match(content, /<TeamDraftPickHistory\s+view=\{selectedLockerRoomType\}/);
+  assert.match(
+    content,
+    /<TeamDraftPickHistory\s+view=\{selectedLockerRoomType\}/,
+  );
   assert.doesNotMatch(content, /useDraftPicks/);
   assert.match(history, /view === "draft"[\s\S]*<DraftCareer[\s\S]*!season\)/);
   assert.match(history, /aria-label="Draft season"/);
@@ -178,7 +181,10 @@ void test("My Team exposes a labelled team menu with logos in the header", () =>
   const layout = readSource("src/components/locker-room/LockerRoomLayout.tsx");
 
   assert.doesNotMatch(navbar, /TeamHeadingSelect|HeaderTeamSelect/);
-  assert.match(readSource("src/components/team/LockerRoomHeader.tsx"), /<TeamHeadingSelect/);
+  assert.match(
+    readSource("src/components/team/LockerRoomHeader.tsx"),
+    /<TeamHeadingSelect/,
+  );
   assert.match(selector, /grid-cols-2/);
   assert.match(selector, /team.confName/);
   assert.match(selector, /<DropdownMenuRadioGroup\s+aria-label="View team"/);

@@ -1,10 +1,13 @@
 import { Skeleton } from "../ui/SkeletonPrimitive";
+import type {
+  DraftPickEntrySkeletonProps,
+  DraftPlayerTableSkeletonProps,
+  MockDraftSkeletonProps,
+} from "@gshl-lib/types/skeletons-props";
 
 function DraftPickEntrySkeleton({
   emphasis = "none",
-}: {
-  emphasis?: "high" | "medium" | "none";
-}) {
+}: DraftPickEntrySkeletonProps) {
   return (
     <div
       className={`mx-auto flex w-5/6 items-center justify-center gap-2 px-2 ${
@@ -22,7 +25,9 @@ function DraftPickEntrySkeleton({
   );
 }
 
-function DraftPlayerTableSkeleton({ compact = false }: { compact?: boolean }) {
+function DraftPlayerTableSkeleton({
+  compact = false,
+}: DraftPlayerTableSkeletonProps) {
   return (
     <div className={compact ? "mt-6" : "mt-8"}>
       <Skeleton className="mb-2 h-6 w-36" />
@@ -109,7 +114,7 @@ function MockDraftPickSkeleton() {
 
 export function MockDraftSkeleton({
   compact = false,
-}: { compact?: boolean } = {}) {
+}: MockDraftSkeletonProps = {}) {
   return (
     <div className={compact ? "mt-0" : "mt-8"}>
       <Skeleton className="mx-auto h-7 w-48" />

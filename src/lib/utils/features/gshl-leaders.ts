@@ -51,7 +51,9 @@ const TEAM_CATEGORIES: readonly {
   { stat: "Rating", label: "Team Grade" },
 ];
 
-function parseNumeric(value: string | number | null | undefined): number | null {
+function parseNumeric(
+  value: string | number | null | undefined,
+): number | null {
   if (value === null || value === undefined || value === "") return null;
   const parsed = typeof value === "number" ? value : Number(value);
   return Number.isFinite(parsed) ? parsed : null;
@@ -71,7 +73,10 @@ function isAscendingStat(stat: GSHLLeaderStatKey): boolean {
   return stat === "GAA";
 }
 
-function resolvePlayerNhlTeam(row: PlayerTotalStatLine, player?: Player): string {
+function resolvePlayerNhlTeam(
+  row: PlayerTotalStatLine,
+  player?: Player,
+): string {
   const fromRow = Array.isArray(row.nhlTeam)
     ? row.nhlTeam[row.nhlTeam.length - 1]
     : row.nhlTeam;
@@ -86,8 +91,12 @@ export function buildGSHLPlayerLeaderBoards(
 ): GSHLLeaderCategoryBoard<GSHLPlayerLeaderEntry>[] {
   const regularSeasonRows = totals.filter((row) => row.seasonType === "RS");
   const sourceRows = regularSeasonRows.length ? regularSeasonRows : totals;
-  const activeRows = sourceRows.filter((row) => (parseNumeric(row.GP) ?? 0) > 0);
-  const playerById = new Map(players.map((player) => [String(player.id), player]));
+  const activeRows = sourceRows.filter(
+    (row) => (parseNumeric(row.GP) ?? 0) > 0,
+  );
+  const playerById = new Map(
+    players.map((player) => [String(player.id), player]),
+  );
   const teamById = new Map(teams.map((team) => [String(team.id), team]));
 
   const skaters = activeRows.filter((row) => row.posGroup !== "G");
@@ -117,7 +126,9 @@ export function buildGSHLPlayerLeaderBoards(
         if ((stat === "GAA" || stat === "SVP") && rawValue <= 0) return null;
         const player = playerById.get(String(row.playerId));
         const gshlTeamId = row.gshlTeamIds[row.gshlTeamIds.length - 1];
-        const gshlTeam = gshlTeamId ? teamById.get(String(gshlTeamId)) : undefined;
+        const gshlTeam = gshlTeamId
+          ? teamById.get(String(gshlTeamId))
+          : undefined;
         return {
           playerId: String(row.playerId),
           name: player?.fullName ?? `Player ${row.playerId}`,
@@ -198,4 +209,22 @@ export function buildGSHLTeamLeaderBoards(
 
     return { stat, label, group: "team" as const, entries };
   });
+}
+
+export function formatStatLabel(stat: string): string {
+  if (stat === "PM") return "+/−";
+  if (stat === "SVP") return "SV%";
+  if (stat === "Rating") return "Grade";
+  return stat;
+}
+
+export function formatPlayerStatValue(
+  value: number | null | undefined,
+  stat: string,
+): string {
+  if (value == null || !Number.isFinite(value)) return "—";
+  if (stat === "SVP") return value.toFixed(3).replace(/^0/, "");
+  if (stat === "GAA") return value.toFixed(2);
+  if (stat === "Rating") return value.toFixed(1);
+  return Math.round(value).toLocaleString("en-US");
 }

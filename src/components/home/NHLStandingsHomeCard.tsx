@@ -8,14 +8,12 @@ import {
   formatNHLUpdatedAt,
   getNHLPlayoffTeams,
 } from "@gshl-utils/features/nhl";
+import type { NHLStandingsHomeCardProps } from "@gshl-lib/types/home-props";
 
 export function NHLStandingsHomeCard({
   seasonId,
   seasonYear,
-}: {
-  seasonId: string;
-  seasonYear: string | number;
-}) {
+}: NHLStandingsHomeCardProps) {
   const { data, divisions, isLoading, error, retry } =
     useNHLHomeStandings(seasonYear);
   if (isLoading) return <NHLStandingsHomeCardSkeleton />;

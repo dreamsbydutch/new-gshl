@@ -24,6 +24,7 @@ import {
   selectAffordableUfas,
 } from "@gshl-utils";
 import { resolveUfaSigningSeason } from "@gshl-utils/features/ufa-deadline";
+import type { UseSubmitUfaOfferOptions } from "@gshl-lib/types/hook-feature-options";
 
 export function useUfaOverview(
   mode: UfaOverviewMode = "full",
@@ -218,10 +219,7 @@ export function useUfaOverview(
   };
 }
 
-export function useSubmitUfaOffer(options?: {
-  onSuccess?: () => void;
-  onError?: (message: string) => void;
-}) {
+export function useSubmitUfaOffer(options?: UseSubmitUfaOfferOptions) {
   const mutation = useUfaOfferMutation();
   return {
     ...mutation,

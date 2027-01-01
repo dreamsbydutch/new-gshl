@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import type { TrafficList } from "@gshl-types";
+import type { TrafficBreakdownProps } from "@gshl-lib/types/admin-props";
 
 const format = new Intl.NumberFormat("en-CA");
 export function TrafficBreakdown({
@@ -8,12 +8,7 @@ export function TrafficBreakdown({
   rows,
   unit = "Views",
   total,
-}: {
-  title: string;
-  rows: TrafficList | undefined;
-  unit?: string;
-  total?: number;
-}) {
+}: TrafficBreakdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const size = total ?? rows?.reduce((sum, row) => sum + row.count, 0) ?? 0;

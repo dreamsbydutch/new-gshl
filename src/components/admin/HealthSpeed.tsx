@@ -1,4 +1,3 @@
-import type { HealthDashboard } from "@gshl-types";
 import {
   formatMs,
   USAGE_RANGE_LABELS,
@@ -8,8 +7,9 @@ import { isApiRoute } from "@gshl-utils/features/request-timings";
 import { HealthStateIcon } from "./HealthStateIcon";
 import { HealthTable } from "./HealthTable";
 import { TrafficPerformance } from "./TrafficDiagnostics";
+import type { HealthSpeedProps } from "@gshl-lib/types/admin-props";
 
-export function HealthSpeed({ data }: { data: HealthDashboard }) {
+export function HealthSpeed({ data }: HealthSpeedProps) {
   const { site, probes, usage } = data;
   const diagnostics = site?.diagnostics;
   const requests =

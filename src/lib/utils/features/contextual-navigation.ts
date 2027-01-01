@@ -1,3 +1,6 @@
+import type { GSHLTeam } from "@gshl-types";
+import type { Week } from "@gshl-types";
+import { selectWeekForReferenceDate } from "../domain/schedule";
 import { normalizeDateOnlyValue } from "../core/date";
 import { selectSeasonScope } from "../domain/season-scope";
 import type {
@@ -467,4 +470,40 @@ export function resolveMarketAccess(
   return marketOwner
     ? { view, ownerId: marketOwner }
     : { view: "roster" as const, ownerId: selectedOwner };
+}
+
+export function resolveContextualId(
+  explicitValue: string | null,
+  persistedValue: string | null | undefined,
+  validValues: readonly string[],
+  fallbackValue: string | null,
+): string | null {
+  if (!fallbackValue) return null;
+  return resolveContextualSelection({
+    explicitValue,
+    persistedValue,
+    validValues,
+    fallbackValue,
+  }).value;
+}
+
+export function uniqueOwnerIds(teams: readonly GSHLTeam[]): string[] {
+  return [
+    ...new Set(
+      teams
+        .map((team) => team.ownerId)
+        .filter((ownerId): ownerId is string => Boolean(ownerId))
+        .map(String),
+    ),
+  ];
+}
+
+export function defaultWeekId(weeks: readonly Week[]): string | null {
+  return (
+    selectWeekForReferenceDate({
+      weeks,
+      referenceDate: new Date(),
+      fallback: "first",
+    })?.id ?? null
+  );
 }

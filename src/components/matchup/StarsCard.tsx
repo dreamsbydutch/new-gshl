@@ -1,13 +1,17 @@
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
+
 import Image from "next/image";
 import { StarIcon } from "lucide-react";
-import type { StarPlayer } from "@gshl-types";
+
 import {
   formatMatchupPlayerName,
   formatMatchupPlayerPositions,
   formatStatValue,
 } from "@gshl-utils";
+import type {
+  StarPodiumCardProps,
+  StarsCardProps,
+} from "@gshl-lib/types/matchup-props";
 
 const STAR_RANK_CONFIG = {
   1: {
@@ -30,15 +34,7 @@ const STAR_RANK_CONFIG = {
   },
 } as const;
 
-function StarPodiumCard({
-  star,
-  period,
-  profileContext,
-}: {
-  star: StarPlayer;
-  period: "Day" | "Week";
-  profileContext?: PlayerProfileContext;
-}) {
+function StarPodiumCard({ star, period, profileContext }: StarPodiumCardProps) {
   const config = STAR_RANK_CONFIG[star.starRank];
   const isGoalie = star.posGroup === "G";
 
@@ -142,12 +138,7 @@ export function StarsCard({
   title = "Three Stars",
   period = "Week",
   profileContext,
-}: {
-  stars: StarPlayer[];
-  title?: string;
-  period?: "Day" | "Week";
-  profileContext?: PlayerProfileContext;
-}) {
+}: StarsCardProps) {
   const rankedStars = [...stars].sort((a, b) => a.starRank - b.starRank);
 
   return (

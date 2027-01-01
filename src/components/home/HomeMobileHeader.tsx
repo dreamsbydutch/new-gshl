@@ -7,15 +7,12 @@ import { useAuthSession } from "@gshl-hooks";
 import { dispatchOpenQuickSearch } from "@gshl-hooks/features/useGlobalQuickSearch";
 import { NotificationBell } from "@gshl-components/notifications/NotificationBell";
 import { Skeleton } from "@gshl-ui";
-import type { Season } from "@gshl-types";
+import type { HomeMobileHeaderProps } from "@gshl-lib/types/home-props";
 
 export function HomeMobileHeader({
   season,
   seasonLoading,
-}: {
-  season: Season | null | undefined;
-  seasonLoading: boolean;
-}) {
+}: HomeMobileHeaderProps) {
   const { session } = useAuthSession();
 
   return (

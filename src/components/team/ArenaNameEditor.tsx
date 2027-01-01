@@ -1,11 +1,12 @@
-﻿"use client";
+"use client";
 
 import { Pencil } from "lucide-react";
 import { useState } from "react";
-import type { GSHLTeam } from "@gshl-types";
-import { useSetArenaName } from "../../hooks/main/useTeam";
 
-export function ArenaNameEditor({ team }: { team: GSHLTeam }) {
+import { useSetArenaName } from "../../hooks/main/useTeam";
+import type { ArenaNameEditorProps } from "@gshl-lib/types/team-props";
+
+export function ArenaNameEditor({ team }: ArenaNameEditorProps) {
   const save = useSetArenaName(team.franchiseId);
   const [draft, setDraft] = useState<string | null>(null);
   const [pending, setPending] = useState(false);

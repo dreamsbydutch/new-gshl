@@ -1,12 +1,16 @@
 "use client";
 import { TeamFlag } from "./TeamFlag";
 import { phaseName } from "@gshl-utils/features/international";
-import type {
-  EditionLayout,
-  EditionPool,
-  PoolStandingRow,
-} from "@gshl-utils/features/international";
+
 import type { InternationalGame } from "@gshl-lib/types/international";
+import type {
+  SideProps,
+  GameLogTableProps,
+  InternationalStandingsTableProps,
+  PoolSectionProps,
+  BracketBoxProps,
+  EditionViewProps,
+} from "@gshl-lib/types/international-props";
 
 const modernTable =
   "w-full border-collapse text-center text-xs tabular-nums sm:text-sm";
@@ -16,13 +20,7 @@ const tdClass = "border-b border-slate-100 px-2 py-1.5";
 const sectionHeading =
   "mb-3 flex items-baseline justify-between border-b border-slate-200 pb-1.5 text-lg font-bold tracking-tight text-slate-900";
 
-function Side({
-  side,
-  onSelect,
-}: {
-  side: InternationalGame["teamA"];
-  onSelect?: (team: string) => void;
-}) {
+function Side({ side, onSelect }: SideProps) {
   const cls =
     side.result === "W" ? "font-semibold text-slate-950" : "text-slate-600";
   if (!onSelect) {
@@ -48,12 +46,7 @@ function GameLogTable({
   title,
   showPhase = false,
   selectTeam,
-}: {
-  games: InternationalGame[];
-  title: string;
-  showPhase?: boolean;
-  selectTeam?: (team: string) => void;
-}) {
+}: GameLogTableProps) {
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200">
       <table className={modernTable}>
@@ -73,7 +66,9 @@ function GameLogTable({
               className="transition-colors even:bg-slate-50/50 hover:bg-sky-50/40"
             >
               {showPhase && (
-                <td className={`${tdClass} whitespace-nowrap text-xs text-slate-500`}>
+                <td
+                  className={`${tdClass} whitespace-nowrap text-xs text-slate-500`}
+                >
                   {phaseName(g.phase)}
                 </td>
               )}
@@ -111,12 +106,7 @@ function StandingsTable({
   hasTies,
   caption,
   selectTeam,
-}: {
-  rows: PoolStandingRow[];
-  hasTies: boolean;
-  caption: string;
-  selectTeam?: (team: string) => void;
-}) {
+}: InternationalStandingsTableProps) {
   const headers = hasTies
     ? ["#", "Team", "GP", "W", "OTW", "T", "OTL", "L", "GF", "GA", "GD", "Pts"]
     : ["#", "Team", "GP", "W", "OTW", "OTL", "L", "GF", "GA", "GD", "Pts"];
@@ -178,7 +168,9 @@ function StandingsTable({
                 {r.diff > 0 ? "+" : ""}
                 {r.diff}
               </td>
-              <td className={`${tdClass} bg-slate-50/80 font-bold text-slate-950`}>
+              <td
+                className={`${tdClass} bg-slate-50/80 font-bold text-slate-950`}
+              >
                 {r.points}
               </td>
             </tr>
@@ -189,13 +181,7 @@ function StandingsTable({
   );
 }
 
-function PoolSection({
-  pool,
-  selectTeam,
-}: {
-  pool: EditionPool;
-  selectTeam?: (team: string) => void;
-}) {
+function PoolSection({ pool, selectTeam }: PoolSectionProps) {
   const id = pool.name.replace(/\s+/g, "-");
   return (
     <section id={id} className="min-w-0">
@@ -230,12 +216,7 @@ function BracketBox({
   label,
   accent = "slate",
   selectTeam,
-}: {
-  game: InternationalGame;
-  label: string;
-  accent?: "slate" | "gold" | "bronze";
-  selectTeam?: (team: string) => void;
-}) {
+}: BracketBoxProps) {
   const headCls =
     accent === "gold"
       ? "bg-amber-50 text-amber-950 border-amber-200"
@@ -243,13 +224,13 @@ function BracketBox({
         ? "bg-orange-50 text-orange-950 border-orange-200"
         : "bg-slate-50 text-slate-700 border-slate-200";
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white text-sm shadow-xs">
+    <div className="shadow-xs overflow-hidden rounded-lg border border-slate-200 bg-white text-sm">
       <div
         className={`flex items-center justify-between border-b px-2.5 py-1 text-xs font-semibold ${headCls}`}
       >
         <span>{label}</span>
         {game.ot && (
-          <span className="rounded bg-white/80 px-1.5 py-0.2 text-[10px] font-bold text-sky-800">
+          <span className="py-0.2 rounded bg-white/80 px-1.5 text-[10px] font-bold text-sky-800">
             {game.ot}
           </span>
         )}
@@ -277,15 +258,7 @@ function BracketBox({
   );
 }
 
-export function EditionView({
-  title,
-  layout,
-  selectTeam,
-}: {
-  title: string;
-  layout: EditionLayout;
-  selectTeam: (team: string) => void;
-}) {
+export function EditionView({ title, layout, selectTeam }: EditionViewProps) {
   const navItems = [
     ...layout.prelim.map((p) => p.name),
     ...layout.groups.map((p) => p.name),

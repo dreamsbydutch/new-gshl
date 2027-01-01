@@ -1,10 +1,9 @@
 import { Skeleton } from "../ui/SkeletonPrimitive";
+import type { ScheduleColumnHeaderSkeletonProps } from "@gshl-lib/types/skeletons-props";
 
 function ScheduleColumnHeaderSkeleton({
   variant,
-}: {
-  variant: "team" | "week";
-}) {
+}: ScheduleColumnHeaderSkeletonProps) {
   return variant === "team" ? (
     <div className="mx-auto mb-2 grid grid-cols-9 gap-2 px-2">
       <Skeleton className="h-3 w-8 justify-self-center" />

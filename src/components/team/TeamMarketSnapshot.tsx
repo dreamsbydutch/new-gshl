@@ -4,14 +4,11 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { PlayerTradeBlockBadge } from "@gshl-components/player/PlayerTradeBlockBadge";
-import type {
-  MarketPositionGroup,
-  MarketPositionSlot,
-  TeamMarketSnapshotData,
-} from "@gshl-lib/types/market-snapshot";
+import type { MarketPositionGroup } from "@gshl-lib/types/market-snapshot";
 import { Skeleton } from "@gshl-ui";
 import { cn, formatCompactMoney, formatMoney, formatNumber } from "@gshl-utils";
 import { playerRatingTier } from "@gshl-utils/features/player-rating-tiers";
+import type { TeamMarketSnapshotProps } from "@gshl-lib/types/team-props";
 
 const POSITION_STATUS_STYLES: Record<
   MarketPositionGroup["status"],
@@ -50,14 +47,7 @@ export function TeamMarketSnapshot({
   selectedPositions,
   onTogglePosition,
   onClearPositions,
-}: {
-  snapshot: TeamMarketSnapshotData | null;
-  isLoading?: boolean;
-  teamName?: string | null;
-  selectedPositions?: readonly MarketPositionSlot[];
-  onTogglePosition?: (slot: MarketPositionSlot) => void;
-  onClearPositions?: () => void;
-}) {
+}: TeamMarketSnapshotProps) {
   const [expanded, setExpanded] = useState(false);
 
   if (isLoading) {

@@ -75,3 +75,4 @@ export {
 } from "./ToastPrimitive";
 
 export { Toaster } from "./ToasterPrimitive";
+export { SectionBoundary } from "./SectionBoundary";

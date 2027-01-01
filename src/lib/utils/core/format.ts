@@ -196,3 +196,13 @@ export function formatCompactMoney(amount: number): string {
 export function extractSurname(name: string): string {
   return name.trim().replace(/^\S+\s+/, "");
 }
+
+export function formatRating(value: number | null | undefined) {
+  if (value == null) return "\u2014";
+  const rating = Number(value);
+  return Number.isFinite(rating) ? rating.toFixed(1) : "—";
+}
+
+export function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}

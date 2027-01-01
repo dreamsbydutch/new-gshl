@@ -1,19 +1,17 @@
-﻿"use client";
+"use client";
 import { useJuniorTournament } from "@gshl-hooks/features/useJuniorTournament";
 import { TeamFlag } from "./TeamFlag";
 
-import type { Tournament, Game } from "@gshl-utils/features/junior-tournament";
-
-const date = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "America/Toronto",
-});
-const time = new Intl.DateTimeFormat("en-US", {
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "America/Toronto",
-});
+import type {
+  InternationalSideProps,
+  LogProps,
+  StandingsProps,
+  RoundProps,
+} from "@gshl-lib/types/international-props";
+import {
+  tournamentDateFormat,
+  tournamentTimeFormat,
+} from "@gshl-utils/features/international";
 const modernTable =
   "w-full border-collapse text-center text-xs tabular-nums sm:text-sm";
 const thClass =
@@ -22,7 +20,7 @@ const tdClass = "border-b border-slate-100 px-2 py-1.5";
 const sectionHeading =
   "mb-3 flex items-baseline justify-between border-b border-slate-200 pb-1.5 text-lg font-bold tracking-tight text-slate-900";
 
-function Side({ game, index }: { game: Game; index: number }) {
+function Side({ game, index }: InternationalSideProps) {
   const team = index ? game.away : game.home;
   return team ? (
     <span
@@ -39,7 +37,7 @@ function Side({ game, index }: { game: Game; index: number }) {
   );
 }
 
-function Log({ games, title }: { games: Game[]; title: string }) {
+function Log({ games, title }: LogProps) {
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200">
       <table className={modernTable}>
@@ -62,8 +60,11 @@ function Log({ games, title }: { games: Game[]; title: string }) {
                   : "transition-colors even:bg-slate-50/50 hover:bg-sky-50/40"
               }
             >
-              <td className={`${tdClass} whitespace-nowrap text-xs text-slate-500`}>
-                {date.format(g.start)} · {time.format(g.start)}
+              <td
+                className={`${tdClass} whitespace-nowrap text-xs text-slate-500`}
+              >
+                {tournamentDateFormat.format(g.start)} ·{" "}
+                {tournamentTimeFormat.format(g.start)}
               </td>
               <td className={`${tdClass} whitespace-nowrap text-right`}>
                 <Side game={g} index={0} />
@@ -95,7 +96,7 @@ function Log({ games, title }: { games: Game[]; title: string }) {
   );
 }
 
-function Standings({ pool }: { pool: Tournament["pools"][number] }) {
+function Standings({ pool }: StandingsProps) {
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200">
       <table className={modernTable}>
@@ -178,10 +179,15 @@ function Standings({ pool }: { pool: Tournament["pools"][number] }) {
                   {r.diff > 0 ? "+" : ""}
                   {r.diff}
                 </td>
-                <td className={`${tdClass} bg-slate-50/80 font-bold text-slate-950`}>
+                <td
+                  className={`${tdClass} bg-slate-50/80 font-bold text-slate-950`}
+                >
                   {r.points}
                 </td>
-                <td className={`${tdClass} whitespace-nowrap`} title={`Max ${r.maxPoints} pts`}>
+                <td
+                  className={`${tdClass} whitespace-nowrap`}
+                  title={`Max ${r.maxPoints} pts`}
+                >
                   <span
                     className={`inline-block rounded-full px-2 py-0.5 text-[11px] ${outlookBadge}`}
                   >
@@ -197,15 +203,7 @@ function Standings({ pool }: { pool: Tournament["pools"][number] }) {
   );
 }
 
-function Round({
-  game,
-  label,
-  accent = "slate",
-}: {
-  game: Game;
-  label: string;
-  accent?: "slate" | "gold" | "bronze";
-}) {
+function Round({ game, label, accent = "slate" }: RoundProps) {
   const headCls =
     accent === "gold"
       ? "bg-amber-50 text-amber-950 border-amber-200"
@@ -213,12 +211,13 @@ function Round({
         ? "bg-orange-50 text-orange-950 border-orange-200"
         : "bg-slate-50 text-slate-700 border-slate-200";
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white text-sm shadow-xs">
+    <div className="shadow-xs overflow-hidden rounded-lg border border-slate-200 bg-white text-sm">
       <div
         className={`flex items-center justify-between border-b px-2.5 py-1 text-xs font-semibold ${headCls}`}
       >
         <span>
-          {label} · {date.format(game.start)}, {time.format(game.start)}
+          {label} · {tournamentDateFormat.format(game.start)},{" "}
+          {tournamentTimeFormat.format(game.start)}
         </span>
         {game.result?.ot && (
           <span className="rounded bg-white/80 px-1.5 text-[10px] font-bold text-sky-800">
@@ -237,7 +236,9 @@ function Round({
             }`}
           >
             <Side game={game} index={i} />
-            <b className={`tabular-nums ${won ? "text-slate-950" : "text-slate-500"}`}>
+            <b
+              className={`tabular-nums ${won ? "text-slate-950" : "text-slate-500"}`}
+            >
               {game.scores?.[i]}
             </b>
           </div>
@@ -277,7 +278,7 @@ export function JuniorTournament() {
             role="status"
           >
             {finished} / 29 final
-            {at ? " · Updated " + time.format(at) : ""}
+            {at ? " · Updated " + tournamentTimeFormat.format(at) : ""}
           </span>
         </div>
         {failed && (
@@ -412,9 +413,7 @@ export function JuniorTournament() {
                   <Round
                     key={game.row}
                     game={game}
-                    accent={
-                      i === 2 ? (j ? "bronze" : "gold") : "slate"
-                    }
+                    accent={i === 2 ? (j ? "bronze" : "gold") : "slate"}
                     label={
                       i === 2
                         ? j

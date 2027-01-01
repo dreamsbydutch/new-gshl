@@ -11,6 +11,11 @@ import { DraftClassesSkeleton } from "@gshl-skeletons";
 import type { DraftClassCertainty, DraftClassPosition } from "@gshl-types";
 import { Button, Input, Select, TableViewport } from "@gshl-ui";
 import { cn, findNhlTeamByAbbreviation, formatMoney } from "@gshl-utils";
+import type {
+  SummaryStatProps,
+  StatusBadgeProps,
+} from "@gshl-lib/types/league-office-props";
+import { formatRating } from "@gshl-utils/core/format";
 
 const CLASS_OFFSETS = [0, 1, 2, 3] as const;
 
@@ -296,7 +301,7 @@ export function DraftClasses() {
   );
 }
 
-function SummaryStat({ label, value }: { label: string; value: string }) {
+function SummaryStat({ label, value }: SummaryStatProps) {
   return (
     <div className="flex items-baseline justify-between gap-2 sm:block">
       <dt className="text-xs text-slate-500">{label}</dt>
@@ -307,7 +312,7 @@ function SummaryStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function StatusBadge({ guaranteed }: { guaranteed: boolean }) {
+function StatusBadge({ guaranteed }: StatusBadgeProps) {
   return (
     <span
       className={cn(
@@ -320,10 +325,4 @@ function StatusBadge({ guaranteed }: { guaranteed: boolean }) {
       {guaranteed ? "Draft required" : "Projected"}
     </span>
   );
-}
-
-function formatRating(value: number | null | undefined) {
-  if (value == null) return "\u2014";
-  const rating = Number(value);
-  return Number.isFinite(rating) ? rating.toFixed(1) : "—";
 }

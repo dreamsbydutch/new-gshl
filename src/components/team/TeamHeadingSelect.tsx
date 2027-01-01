@@ -13,6 +13,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@gshl-ui";
+import type { TeamHeadingSelectProps } from "@gshl-lib/types/team-props";
 
 const OWNER_HISTORY_VIEWS = new Set([
   "seasons",
@@ -21,7 +22,7 @@ const OWNER_HISTORY_VIEWS = new Set([
   "recordbook",
 ]);
 
-export function TeamHeadingSelect({ name }: { name: string }) {
+export function TeamHeadingSelect({ name }: TeamHeadingSelectProps) {
   const navigation = useLockerRoomContextNavigation(false);
   return (
     <DropdownMenu>

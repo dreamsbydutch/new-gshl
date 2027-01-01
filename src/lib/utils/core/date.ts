@@ -165,7 +165,9 @@ function resolveDateValue(
   if (typeof input === "number") {
     if (!Number.isFinite(input) || input <= 1) return null;
     const date = convertInputDate(input);
-    return Number.isFinite(date.getTime()) ? formatResolvedDateOutput(date, output) : null;
+    return Number.isFinite(date.getTime())
+      ? formatResolvedDateOutput(date, output)
+      : null;
   }
 
   if (typeof input !== "string") {
@@ -443,7 +445,10 @@ export function addDaysToIsoDate(isoDate: string, days: number): string | null {
 }
 
 /** Formats an epoch-ms timestamp as a compact relative time label (e.g. "5m ago"). */
-export function formatRelativeTime(timestamp: number, now = Date.now()): string {
+export function formatRelativeTime(
+  timestamp: number,
+  now = Date.now(),
+): string {
   if (!Number.isFinite(timestamp)) return "";
   const minutes = Math.max(0, Math.floor((now - timestamp) / 60_000));
   if (minutes < 1) return "just now";
@@ -451,4 +456,31 @@ export function formatRelativeTime(timestamp: number, now = Date.now()): string 
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
   return `${Math.floor(hours / 24)}d ago`;
+}
+
+const SHORT_DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+/** Formats a calendar date as "Jan 5", or an em-dash when it is missing. */
+export function formatShortDate(date: DateInput): string {
+  const parsed = safeParseDate(date);
+  return parsed ? SHORT_DATE_FORMAT.format(parsed) : "—";
+}
+
+/** Formats an instant in the reader's locale, or an em-dash when it is missing. */
+export function formatDateTime(value: DateInput): string {
+  const parsed = coerceDate({ value, mode: "instant" });
+  return parsed ? parsed.toLocaleString() : "—";
+}
+
+/** Formats a span of calendar dates as "Jan 5 – 11". */
+export function formatShortDateRange(start: DateInput, end: DateInput): string {
+  const from = safeParseDate(start);
+  const to = safeParseDate(end);
+  return from && to && from <= to
+    ? SHORT_DATE_FORMAT.formatRange(from, to)
+    : formatShortDate(to ?? from);
 }

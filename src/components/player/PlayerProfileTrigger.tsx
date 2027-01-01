@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ErrorBoundary } from "@gshl-ui";
-import type { PlayerProfileContext } from "@gshl-lib/types/player-profile";
+
 import { usePlayerIdByNhlId } from "@gshl-hooks/main/usePlayerIdByNhlId";
 import dynamic from "next/dynamic";
 import { CompactPlayerName } from "./CompactPlayerName";
+import type {
+  NhlProfileContentProps,
+  PlayerProfileTriggerProps,
+} from "@gshl-lib/types/player-props";
 
 const PlayerProfileContent = dynamic(
   () =>
@@ -28,13 +32,7 @@ const PROFILE_ERROR_FALLBACK = (
   </p>
 );
 
-function NhlProfileContent({
-  nhlId,
-  context,
-}: {
-  nhlId: number;
-  context: PlayerProfileContext;
-}) {
+function NhlProfileContent({ nhlId, context }: NhlProfileContentProps) {
   const playerId = usePlayerIdByNhlId(nhlId);
   if (!playerId)
     return (
@@ -54,14 +52,7 @@ export function PlayerProfileTrigger({
   context = {},
   children,
   className,
-}: {
-  playerId?: string | null;
-  nhlId?: number | null;
-  name: string;
-  context?: PlayerProfileContext;
-  children?: ReactNode;
-  className?: string;
-}) {
+}: PlayerProfileTriggerProps) {
   const [visited, setVisited] = useState(false);
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);

@@ -1,15 +1,10 @@
 "use client";
 
-import { Children, isValidElement, type ReactNode } from "react";
+import { Children, isValidElement } from "react";
 import { useMasonryLayout } from "@gshl-hooks/features/useMasonryLayout";
+import type { MasonryGridProps } from "@gshl-lib/types/ui-props";
 
-export function MasonryGrid({
-  children,
-  className = "",
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
+export function MasonryGrid({ children, className = "" }: MasonryGridProps) {
   const ref = useMasonryLayout();
   return (
     <div ref={ref} className={`gshl-masonry ${className}`}>

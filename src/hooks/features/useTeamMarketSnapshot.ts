@@ -1,23 +1,19 @@
 "use client";
 
 import { useMemo } from "react";
-import type { Season } from "@gshl-types";
+
 import { selectOwnerContracts } from "@gshl-utils";
 import { buildTeamMarketSnapshot } from "@gshl-utils/features/team-market-snapshot";
 import { useContracts } from "../main/useContract";
 import { usePlayers } from "../main/usePlayer";
+import type { UseTeamMarketSnapshotOptions } from "@gshl-lib/types/hook-feature-options";
 
 export function useTeamMarketSnapshot({
   ownerId,
   seasons,
   baseSeason,
   enabled = true,
-}: {
-  ownerId?: string | null;
-  seasons: readonly Season[];
-  baseSeason?: Season | null;
-  enabled?: boolean;
-}) {
+}: UseTeamMarketSnapshotOptions) {
   const canQuery = enabled && Boolean(ownerId);
   const playersQuery = usePlayers({
     ownerId: ownerId ?? undefined,
@@ -46,7 +42,6 @@ export function useTeamMarketSnapshot({
 
   return {
     snapshot,
-    isLoading:
-      canQuery && (playersQuery.isLoading || contractsQuery.isLoading),
+    isLoading: canQuery && (playersQuery.isLoading || contractsQuery.isLoading),
   };
 }

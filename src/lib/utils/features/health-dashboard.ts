@@ -1,3 +1,5 @@
+import { latencyBound } from "./health-usage";
+import type { UsageRow } from "@gshl-types";
 import type {
   CronHealth,
   HealthIncident,
@@ -517,3 +519,21 @@ export function usageReason(usage: UsageReport, measure: UsageMeasure) {
     `${top.calls.toLocaleString("en-CA")} ${top.calls === 1 ? "call" : "calls"} at about ${formatBytes(each)} each. ${cause}`
   ).trim();
 }
+
+export const formatHealthCount = (value: number | null) => value ?? "Blank";
+
+export const formatUsageAmount = (value: number, unit: string) =>
+  unit === "GB"
+    ? formatBytes(value * 1e9)
+    : value.toLocaleString("en-CA", {
+        maximumFractionDigits: value < 100 ? 2 : 0,
+      });
+
+export const formatLatencyBound = (row: UsageRow) => {
+  const value = latencyBound(row);
+  return value === null
+    ? "-"
+    : value === Infinity
+      ? "Over 5 s"
+      : `Under ${formatMs(value)}`;
+};

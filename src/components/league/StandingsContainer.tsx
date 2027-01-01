@@ -5,17 +5,17 @@ import Image from "next/image";
 import { ChevronDown } from "lucide-react";
 import { StandingsTeamCard } from "@gshl-components/standings/StandingsTeamCard";
 import type {
-  Season,
   StandingsGroupTableProps,
   StandingsTableProps,
-  StandingsTeamRow,
 } from "@gshl-types";
-import {
-  calculateStandingsPoints,
-  cn,
-  formatStandingsDetailStat,
-} from "@gshl-utils";
+import { cn } from "@gshl-utils";
 import { standingsMatchupSummary } from "@gshl-utils/features/standings-container";
+import {
+  getStandingsDisplayRank,
+  getStandingValue,
+  getStandingRecord,
+  getStandingsGroupDescription,
+} from "@gshl-utils/features/standings-container";
 
 const METRIC_VISIBILITY = {
   pointsPercentage: "hidden [@container(min-width:30rem)]:table-cell",
@@ -42,69 +42,6 @@ const STANDINGS_PURPOSES = {
 
 const GSHL_LEAGUE_LOGO_URL = "/favicon.ico";
 
-function getRank(
-  team: StandingsTeamRow,
-  standingsType: string,
-  groupTitle: string,
-  fallbackRank: number,
-): number | string {
-  if (
-    standingsType === "conference" ||
-    (standingsType === "playoff" && groupTitle !== "Wildcard")
-  ) {
-    return fallbackRank;
-  }
-
-  const stats = team.seasonStats;
-  if (!stats) return fallbackRank;
-
-  const rank =
-    standingsType === "playoff" && groupTitle === "Wildcard"
-      ? stats.wildcardRk
-      : stats.overallRk;
-  const numericRank = Number(rank);
-  return Number.isFinite(numericRank) && numericRank > 0
-    ? numericRank
-    : fallbackRank;
-}
-
-function getStandingValue(
-  key: "wins" | "losses" | "ties" | "points",
-  team: StandingsTeamRow,
-  season: Season,
-): string | number {
-  const stats = team.seasonStats;
-  if (!stats) return "-";
-
-  if (key === "wins") return formatStandingsDetailStat(stats.teamW);
-  if (key === "losses") return formatStandingsDetailStat(stats.teamL);
-  if (key === "ties") return formatStandingsDetailStat(stats.teamT);
-
-  return formatStandingsDetailStat(calculateStandingsPoints(stats, season));
-}
-
-function getStandingRecord(team: StandingsTeamRow, season: Season): string {
-  const wins = getStandingValue("wins", team, season);
-  const losses = getStandingValue("losses", team, season);
-
-  if (wins === "-" || losses === "-") return "–";
-
-  const ties = season.usesLegacyTies
-    ? `–${getStandingValue("ties", team, season)}`
-    : "";
-  return `${wins}–${losses}${ties}`;
-}
-
-function getGroupDescription(standingsType: string, groupTitle: string) {
-  if (standingsType === "playoff") {
-    if (groupTitle === "Wildcard") return "Top two qualify for the playoffs";
-    return "Top three playoff seeds";
-  }
-
-  if (standingsType === "conference") return "Conference standings";
-  return "League standings";
-}
-
 function StandingsGroupTable({
   group,
   season,
@@ -124,7 +61,7 @@ function StandingsGroupTable({
   const logoUrl = isConferenceGroup
     ? (group.teams.find((team) => team.confLogoUrl)?.confLogoUrl ?? null)
     : GSHL_LEAGUE_LOGO_URL;
-  const purpose = getGroupDescription(standingsType, group.title);
+  const purpose = getStandingsGroupDescription(standingsType, group.title);
   const showConference = standingsType === "overall";
 
   return (
@@ -234,7 +171,12 @@ function StandingsGroupTable({
                           Below the playoff cutoff.{" "}
                         </span>
                       )}
-                      {getRank(team, standingsType, group.title, index + 1)}
+                      {getStandingsDisplayRank(
+                        team,
+                        standingsType,
+                        group.title,
+                        index + 1,
+                      )}
                     </td>
                     <th className="min-w-0 px-1 py-0.5 text-left font-normal [@container(min-width:30rem)]:px-2">
                       <button

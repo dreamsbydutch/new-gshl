@@ -4,24 +4,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { buildPlayoffBracketPreview } from "@gshl-utils/features/playoff-bracket";
 import { cn } from "@gshl-utils";
+import type { PlayoffBracketProps } from "@gshl-types";
 import type {
-  BracketMatchup,
-  PlayoffBracketColumn,
-  PlayoffBracketProps,
-  SeededTeam,
-} from "@gshl-types";
+  TeamSlotProps,
+  MatchupCardProps,
+  BracketColumnProps,
+} from "@gshl-lib/types/league-props";
+import {
+  getRoundRowSpan,
+  getConnectorLineClasses,
+} from "@gshl-utils/features/playoff-bracket";
 
-function TeamSlot({
-  label,
-  score,
-  team,
-  winner,
-}: {
-  label: string;
-  score: number | null;
-  team: SeededTeam | null;
-  winner: boolean;
-}) {
+function TeamSlot({ label, score, team, winner }: TeamSlotProps) {
   return (
     <div
       className={cn(
@@ -83,45 +77,13 @@ function TeamSlot({
   );
 }
 
-function getRoundRowSpan(matchupCount: number) {
-  if (matchupCount === 1) return "row-span-4 self-center";
-  if (matchupCount === 2) return "row-span-2 self-center";
-  return "row-span-1 self-center";
-}
-
-function getConnectorLineClasses(
-  hasNextRound: boolean,
-  pairIndex: number,
-  matchupCount: number,
-) {
-  if (!hasNextRound || matchupCount < 2) return null;
-
-  const positionClass =
-    matchupCount === 2
-      ? "top-[25%] h-[50%]"
-      : pairIndex === 0
-        ? "top-[12.5%] h-[25%]"
-        : "top-[62.5%] h-[25%]";
-  return cn(
-    "pointer-events-none absolute w-px bg-slate-300",
-    positionClass,
-    "-right-1 lg:-right-3",
-  );
-}
-
 function MatchupCard({
   matchup,
   connectsLeft,
   connectsRight,
   rowSpanClass,
   conferenceLogoPlacement,
-}: {
-  matchup: BracketMatchup;
-  connectsLeft: boolean;
-  connectsRight: boolean;
-  rowSpanClass: string;
-  conferenceLogoPlacement?: "above" | "below";
-}) {
+}: MatchupCardProps) {
   const statusLabel =
     matchup.source === "played"
       ? "Final"
@@ -199,15 +161,7 @@ function MatchupCard({
   );
 }
 
-function BracketColumn({
-  column,
-  index,
-  columnCount,
-}: {
-  column: PlayoffBracketColumn;
-  index: number;
-  columnCount: number;
-}) {
+function BracketColumn({ column, index, columnCount }: BracketColumnProps) {
   const hasNextRound = index < columnCount - 1;
   const matchupCount = column.matchups.length;
   const rowSpanClass = getRoundRowSpan(matchupCount);
@@ -263,7 +217,12 @@ export function PlayoffBracket({
     );
   }
 
-  const bracket = buildPlayoffBracketPreview(teams, stats, matchups ?? [], season);
+  const bracket = buildPlayoffBracketPreview(
+    teams,
+    stats,
+    matchups ?? [],
+    season,
+  );
   return (
     <section className="py-2" aria-label={`${season.name} playoffs`}>
       <div className="mx-auto max-w-md px-1.5 lg:max-w-5xl lg:px-4">

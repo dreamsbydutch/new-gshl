@@ -11,16 +11,13 @@ import {
 } from "@gshl-utils/features/roster-categories";
 
 import type { TradeAsset } from "@gshl-lib/types/trades";
+import type { UseTradeBlockPlayerIdsOptions } from "@gshl-lib/types/hook-feature-options";
 
 export function useTradeBlockPlayerIds({
   rosterOwnerId,
   showMarket,
   includePicks,
-}: {
-  rosterOwnerId?: string | null;
-  showMarket: boolean;
-  includePicks: boolean;
-}) {
+}: UseTradeBlockPlayerIdsOptions) {
   // Reuse the board subscription on trade tabs. Other views only need badges.
   const shareBoard = showMarket && includePicks;
   const { data: ids } = useListedPlayerIds(

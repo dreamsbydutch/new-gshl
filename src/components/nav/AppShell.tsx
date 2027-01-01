@@ -5,9 +5,12 @@ import { useAppPathname } from "@gshl-hooks";
 import { AppNavbar, MobileBackBar } from "./AppNavbar";
 import { GlobalQuickSearch } from "./GlobalQuickSearch";
 import { NavDefaults } from "./NavDefaults";
+import { NavbarFallback } from "./NavbarFallback";
 import { HistoricalSeasonBanner } from "./SeasonNavigation";
+import { ErrorBoundary } from "@gshl-ui";
+import type { AppShellProps } from "@gshl-lib/types/nav-props";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({ children }: AppShellProps) {
   const { pathname } = useAppPathname();
   const isStandaloneDraftRosterBoard =
     pathname === "/draft-roster-board" ||
@@ -27,10 +30,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         Skip to content
       </a>
       <Suspense fallback={null}>
-        <AppNavbar />
+        <ErrorBoundary fallback={<NavbarFallback />}>
+          <AppNavbar />
+        </ErrorBoundary>
       </Suspense>
       <Suspense fallback={null}>
-        <GlobalQuickSearch />
+        <ErrorBoundary fallback={null}>
+          <GlobalQuickSearch />
+        </ErrorBoundary>
       </Suspense>
       <div
         id="app-content"
@@ -41,7 +48,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <MobileBackBar />
         </Suspense>
         <Suspense fallback={null}>
-          <HistoricalSeasonBanner />
+          <ErrorBoundary fallback={null}>
+            <HistoricalSeasonBanner />
+          </ErrorBoundary>
         </Suspense>
         {children}
       </div>
