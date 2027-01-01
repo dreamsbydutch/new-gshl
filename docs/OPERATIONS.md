@@ -45,27 +45,51 @@ Verify `gshl_measurement` in PostHog after loading the production site and `$exc
 
 Publish Next.js before retiring the old Convex traffic functions and cron. Removing the schema definition does not purge existing documents. Review legacy data separately before any deletion. Do not deploy a backend that drops the live trade block features missing from main.
 
-## Live stat checks
+## Stat worker
 
-`convex/liveStats.ts` rehearses the operator PC's live stat refresh inside
-Convex. It runs the same operator code through `scripts/src/hosted/`, but counts
-each write instead of sending it, so it cannot change stats.
+`convex/statWorker.ts` refreshes stats inside Convex: NHL stats, Yahoo lineups,
+nightly season totals, NHL season stats, open-week corrections and the weekly
+rollover. It runs the operator package's own code through
+`scripts/src/hosted/`. `scripts/src/domains/yahoo/stat-cycle.ts` decides what
+runs and when, for both Convex and `run-yahoo-roster-cycle.ts`.
 
-It is off until configured with a canonical season ID:
+A cycle runs every five minutes during games, when a game starts, and otherwise
+hourly. Each finished stage saves its progress, so a stopped cycle repeats only
+its current stage. Failures retry after 5, 10, then 20 minutes. A cron restarts
+a broken chain every 15 minutes.
+
+| Mode       | Effect                                                    |
+| ---------- | --------------------------------------------------------- |
+| `off`      | Nothing runs.                                             |
+| `practice` | Every due stage runs, but writes are counted and dropped. |
+| `live`     | Stats are written.                                        |
+
+Only one writer may run. Disable the operator PC's scheduled task, and let its
+last cycle finish, before choosing `live`. Going live needs that task's
+checkpoint file without `scopeKey`, because a practice checkpoint claims work
+that was never written.
 
 ```bash
-npx convex run liveStatState:configure '{"seasonId":"ID","enabled":true}'
-npx convex run liveStatState:report
+npx convex run statWorkerState:report
+npx convex run statWorkerState:setMode '{"mode":"off"}'
+npx convex run statWorkerState:configure '{"mode":"live","seasonId":"ID","leagueId":"ID","startDate":"DATE","endDate":"DATE","nhlEndDate":"DATE","checkpoint":{}}'
+npx convex run statWorker:rehearse '{"stage":"season totals","date":"DATE","season":{},"checkpoint":{}}'
 ```
 
-Checks run about every 15 minutes during games, hourly after a date finishes
-until its stats match, and otherwise wait for the next game. In the report, an
-empty `changes` list for a finished date means both refreshes agree. During games
-some changes are expected, because the two refreshes run at different times.
-Watch `memoryMb`: a Node action has 512 MB by default.
+`rehearse` runs one stage by hand, in any mode, and writes nothing. Its `season`
+takes the same season fields as `configure`.
 
-Deploying bundles the operator package, so run `npm ci --prefix scripts` first.
-After changing `player-day-impact.js` or `period-impact.js`, run
+To return to the PC, set the mode to `off`, copy `state.checkpoint` from the
+report into the PC's checkpoint file beside its `scopeKey`, then enable the
+scheduled task.
+
+Player days removed after a Yahoo lineup change are saved to Convex file storage
+first and read back. `statWorkerBackups` lists the files.
+
+Node actions have 2 GB of memory (`convex.json`), which needs Convex CLI 1.52 or
+newer. Deploying bundles the operator package, so run
+`npm ci --prefix scripts` first. After changing `player-day-impact.js`,
+`period-impact.js` or `PowerRankingsAlgo.js`, run
 `npm --prefix scripts run hosted:sources`.
 
 ## Admin dashboard
@@ -84,9 +108,8 @@ Its crons run only where `GSHL_AUTOMATION_ENABLED` is `true`.
   into hourly totals by function and caller. Convex keeps about 1,000
   executions, so a busy period can lose some; the page says how much. Billed
   totals come from Convex and are complete.
-- **Stat worker reports** come from `run-yahoo-roster-cycle.ts` with `--apply`.
-  The scheduled task runs its own checkout, so it reports only after that
-  checkout has this change.
+- **Stat worker reports** come from the stat worker in `live` mode, or from
+  `run-yahoo-roster-cycle.ts --apply` when the operator PC runs it.
 - **API speed and website transfers** come from visitors' browsers through
   PostHog as `gshl_requests` events with route names only.
 

@@ -4,7 +4,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
-  nextNightlyRetry,
+  runStatCycle,
+  type StatCycleStage,
+} from "../../domains/yahoo/stat-cycle";
+import {
   planYahooSyncCycle,
   shiftYahooDate,
   type YahooSyncCheckpoint,
@@ -293,8 +296,7 @@ async function main() {
     if (!secret || /[\r\n]/.test(secret))
       throw new Error("Production server credential is unavailable.");
     await report("running");
-    const run = (date: string, flags: string[]) => {
-      log(`Starting ${date}: ${flags.join(" ")}`);
+    const spawnCommand = (command: string, args: string[]) => {
       const child = spawnSync(
         process.execPath,
         [
@@ -302,29 +304,16 @@ async function main() {
           "--dns-result-order=ipv4first",
           "--import",
           "tsx",
-          path.join(
-            root,
-            "scripts/src/commands/stats/sync-yahoo-daily-rosters.ts",
-          ),
-          "--target",
-          "production",
+          path.join(root, "scripts/src/commands/stats", command),
           "--season-id",
           seasonId,
-          "--league-id",
-          leagueId,
-          "--date",
-          date,
-          "--summary",
-          ...flags,
-          ...(values["superseded-backup-dir"]
-            ? ["--superseded-backup-dir", values["superseded-backup-dir"]]
-            : []),
+          ...args,
           ...(values.apply ? ["--apply"] : []),
         ],
         {
           cwd: path.join(root, "scripts"),
           encoding: "utf8",
-          timeout: 60 * 60 * 1000,
+          timeout: 60 * 60_000,
           maxBuffer: 8 * 1024 * 1024,
           windowsHide: true,
           env: {
@@ -339,256 +328,80 @@ async function main() {
       if (child.stderr) log(child.stderr);
       if (child.status !== 0)
         throw new Error(
-          `Yahoo stage ${date} failed (${child.error?.message ?? child.status ?? "unknown"}); checkpoint was not advanced for this stage.`,
+          `${command} failed (${child.error?.message ?? child.status ?? "unknown"}); its checkpoint was not advanced.`,
         );
-      return true;
     };
-    const failures: string[] = [];
-    if (
-      plan.weeklyWindow &&
-      !plan.liveGames &&
-      !values["skip-weekly-rollover"]
-    ) {
-      // Weekly source reconciliation is self-contained; daily Yahoo work must not starve it.
-      try {
-        const weekly = spawnSync(
-          process.execPath,
-          [
-            "--use-system-ca",
-            "--dns-result-order=ipv4first",
-            "--import",
-            "tsx",
-            path.join(
-              root,
-              "scripts/src/commands/stats/run-weekly-rollover.ts",
-            ),
-            "--season-id",
-            seasonId,
-            "--reconciled-through",
-            shiftYahooDate(plan.today, -1),
-            "--locked-roster-dates",
-            (checkpoint.lockedRosterDates ?? []).join(","),
-            "--morning-recheck-on",
-            checkpoint.morningRecheckOn ?? "pending",
-            ...(values.apply ? ["--apply"] : []),
-          ],
-          {
-            cwd: path.join(root, "scripts"),
-            encoding: "utf8",
-            windowsHide: true,
-            timeout: 60 * 60_000,
-            maxBuffer: 8 * 1024 * 1024,
-            env: {
-              ...process.env,
-              GSHL_CONVEX_TARGET: "production",
-              CONVEX_PROD_URL: `https://${deployment}.convex.cloud`,
-              CONVEX_SERVER_SECRET: secret,
-            },
-          },
-        );
-        if (weekly.stdout) log(weekly.stdout);
-        if (weekly.stderr) log(weekly.stderr);
-        if (weekly.status !== 0)
-          throw new Error("Weekly rollover failed; it will retry next cycle.");
-      } catch (error) {
-        failures.push(
-          error instanceof Error ? error.message : "Weekly rollover failed.",
-        );
-      }
-    }
-
-    if (plan.scrapeYahoo) {
-      try {
-        run(plan.today, [
+    const sync = (date: string, flags: string[]) =>
+      spawnCommand("sync-yahoo-daily-rosters.ts", [
+        "--target",
+        "production",
+        "--league-id",
+        leagueId,
+        "--date",
+        date,
+        "--summary",
+        ...flags,
+        ...(values["superseded-backup-dir"]
+          ? ["--superseded-backup-dir", values["superseded-backup-dir"]]
+          : []),
+      ]);
+    const commands: Record<StatCycleStage, (date: string) => void> = {
+      "weekly rollover": (today) =>
+        spawnCommand("run-weekly-rollover.ts", [
+          "--reconciled-through",
+          shiftYahooDate(today, -1),
+          "--locked-roster-dates",
+          (checkpoint.lockedRosterDates ?? []).join(","),
+          "--morning-recheck-on",
+          checkpoint.morningRecheckOn ?? "pending",
+        ]),
+      "current rosters": (date) =>
+        sync(date, [
           "--current-rosters",
           "--aggregate",
           "--aggregate-mode",
           "frequent",
-        ]);
-        if (values.apply) {
-          checkpoint.lastYahooSyncAt = now.getTime();
-          if (plan.allGamesStarted)
-            checkpoint.lockedRosterDates = [
-              ...new Set([...(checkpoint.lockedRosterDates ?? []), plan.today]),
-            ];
-          save();
-        }
-      } catch (error) {
-        failures.push(
-          error instanceof Error
-            ? error.message
-            : "Current roster stage failed.",
-        );
-      }
-    }
-    // A Yahoo login/roster failure does not block NHL updates from stored lineups.
-    const refreshedDates = new Set<string>();
-    if (plan.refreshNhl) {
-      try {
-        for (const date of plan.refreshDates) {
-          run(date, ["--nhl-only", "--aggregate-mode", "frequent"]);
-          refreshedDates.add(date);
-        }
-        if (values.apply) {
-          checkpoint.lastNhlSyncAt = now.getTime();
-          save();
-        }
-      } catch (error) {
-        failures.push(
-          error instanceof Error ? error.message : "NHL refresh failed.",
-        );
-      }
-    }
-    if (plan.nightlyDate) {
-      try {
-        // Recheck immediately before starting; a stale plan never authorizes finalization.
-        if (
-          !allScoringGamesFinished(await fetchDailyGameStatus(plan.nightlyDate))
-        )
-          throw new Error(
-            "Nightly refresh deferred: the scoring slate is not final.",
-          );
-        const gameDay = plan.nightlyDate < endDate ? plan.nightlyDate : endDate;
-        if (
-          !checkpoint.nightlyGameDayThrough ||
-          checkpoint.nightlyGameDayThrough < gameDay
-        ) {
-          if (!refreshedDates.has(gameDay))
-            run(gameDay, ["--nhl-only", "--aggregate-mode", "frequent"]);
-          run(gameDay, ["--season-periods-only"]);
-          if (values.apply) {
-            checkpoint.nightlyGameDayThrough = gameDay;
-            save();
-          }
-        }
-        const nightly = spawnSync(
-          process.execPath,
-          [
-            "--use-system-ca",
-            "--dns-result-order=ipv4first",
-            "--import",
-            "tsx",
-            path.join(
-              root,
-              "scripts/src/commands/stats/refresh-nightly-nhl-stats.ts",
-            ),
-            "--target",
-            "production",
-            "--season-id",
-            seasonId,
-            "--date",
-            plan.nightlyDate,
-            ...(values.apply ? ["--apply"] : []),
-          ],
-          {
-            cwd: path.join(root, "scripts"),
-            encoding: "utf8",
-            windowsHide: true,
-            timeout: 60 * 60_000,
-            maxBuffer: 8 * 1024 * 1024,
-            env: {
-              ...process.env,
-              GSHL_CONVEX_TARGET: "production",
-              CONVEX_PROD_URL: `https://${deployment}.convex.cloud`,
-              CONVEX_SERVER_SECRET: secret,
-            },
-          },
-        );
-        if (nightly.stdout) log(nightly.stdout);
-        if (nightly.stderr) log(nightly.stderr);
-        if (nightly.status !== 0 && values.apply) {
-          const retry = nextNightlyRetry(
-            checkpoint,
-            plan.nightlyDate,
-            Date.now(),
-          );
-          checkpoint.nightlyRetry = retry;
-          save();
-          log(
-            (retry.failures === 3 ? "ALERT: " : "") +
-              "Nightly season report failures: " +
-              retry.failures +
-              ". Retry after " +
-              new Date(retry.retryAt).toISOString(),
-          );
-        }
-        if (nightly.status !== 0)
-          throw new Error(
-            "Nightly NHL season refresh did not finish; completion was not advanced.",
-          );
-        if (values.apply) {
-          delete checkpoint.nightlyRetry;
-          checkpoint.nightlyCompletedThrough = plan.nightlyDate;
-          save();
-        }
-      } catch (error) {
-        failures.push(
-          error instanceof Error ? error.message : "Nightly refresh failed.",
-        );
-      }
-    }
-    const completed = new Set<string>();
-    for (const date of plan.historyDates) {
-      try {
-        if (!allScoringGamesFinished(await fetchDailyGameStatus(date)))
-          throw new Error(
-            `NHL games for ${date} are not final; morning reconciliation will retry.`,
-          );
-        const finished = run(
+        ]),
+      "NHL stats": (date) =>
+        sync(date, ["--nhl-only", "--aggregate-mode", "frequent"]),
+      "season totals": (date) => sync(date, ["--season-periods-only"]),
+      "NHL season stats": (date) =>
+        spawnCommand("refresh-nightly-nhl-stats.ts", [
+          "--target",
+          "production",
+          "--date",
           date,
-          checkpoint.lockedRosterDates?.includes(date)
-            ? ["--nhl-only"]
-            : ["--sync-nhl", "--aggregate"],
-        );
-        if (!finished) break;
-        completed.add(date);
-        if (values.apply) {
-          checkpoint.lockedRosterDates = [
-            ...new Set([...(checkpoint.lockedRosterDates ?? []), date]),
-          ];
-          checkpoint.reconciledThrough = [
-            checkpoint.reconciledThrough ?? startDate,
-            date,
-          ]
-            .sort()
-            .at(-1)!;
-          save();
-        }
-      } catch (error) {
-        failures.push(
-          error instanceof Error ? error.message : "Historical stage failed.",
-        );
-        break; // Never advance the checkpoint past a failed historical date.
-      }
-    }
-    if (
-      values.apply &&
-      plan.morning &&
-      plan.recent.length &&
-      plan.recent.every((date) => completed.has(date))
-    ) {
-      checkpoint.morningRecheckOn = plan.today;
-      save();
-    }
+        ]),
+      "past lineups": (date) => sync(date, ["--sync-nhl", "--aggregate"]),
+      "open weeks": (date) =>
+        sync(date, ["--refresh-open-weeks", "--correction-week-limit", "2"]),
+    };
+    const { failures } = await runStatCycle(
+      {
+        now: now.getTime(),
+        startDate,
+        endDate,
+        plan,
+        checkpoint,
+        weeklyRollover: !values["skip-weekly-rollover"],
+      },
+      {
+        run: async (stage, date) => {
+          log(`Starting ${stage} for ${date}`);
+          commands[stage](date);
+        },
+        gamesFinished: async (date) =>
+          allScoringGamesFinished(await fetchDailyGameStatus(date)),
+        save: values.apply
+          ? (next) => {
+              checkpoint = next;
+              save();
+            }
+          : undefined,
+        log,
+      },
+    );
     if (failures.length) throw new Error(failures.join("\n"));
-    // Correct every prior day of an open matchup, not only a two-day lookback.
-    // Finalized weeks are excluded by the persisted weekly handoff marker.
-    if (
-      !plan.overnight &&
-      !plan.liveGames &&
-      (plan.refreshNhl || plan.historyDates.length)
-    ) {
-      if (
-        !run(plan.active ? plan.today : endDate, [
-          "--refresh-open-weeks",
-          "--correction-week-limit",
-          "2",
-        ])
-      )
-        throw new Error(
-          "Full-matchup correction refresh deferred; rollover must wait.",
-        );
-    }
     fs.writeFileSync(
       statusPath,
       JSON.stringify(

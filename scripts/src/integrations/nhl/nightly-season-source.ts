@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { setTimeout as delay } from "node:timers/promises";
+import { readNhlJson } from "./nhl-web-json";
 import { parseNhlReportPage } from "./season-rating-source";
 import {
   nightlyNhlReadiness,
@@ -29,22 +30,10 @@ export async function fetchNightlyNhlSnapshot(
   const wait = options.wait ?? delay;
   const read = async (url: string) => {
     let body: unknown;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        if (options.readJson) body = await options.readJson(url);
-        else {
-          const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
-          if (!r.ok) throw Error(`NHL HTTP ${r.status}`);
-          body = await r.json();
-        }
-        break;
-      } catch {
-        if (attempt === 2)
-          throw Error(
-            `Public NHL source unavailable: ${new URL(url).pathname}`,
-          );
-        await wait(1000 * 2 ** attempt);
-      }
+    try {
+      body = await (options.readJson ?? readNhlJson)(url);
+    } catch {
+      throw Error(`Public NHL source unavailable: ${new URL(url).pathname}`);
     }
     evidence.push({
       url,
@@ -52,7 +41,8 @@ export async function fetchNightlyNhlSnapshot(
       sha256: createHash("sha256").update(JSON.stringify(body)).digest("hex"),
       body,
     });
-    await wait(100);
+    // The NHL limits bursts, and a full snapshot is dozens of pages.
+    await wait(250);
     return body;
   };
   const schedule = async () => {

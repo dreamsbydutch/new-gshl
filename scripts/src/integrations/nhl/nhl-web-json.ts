@@ -3,12 +3,17 @@ import type { NhlJsonReader } from "../../../../src/lib/utils/domain/nhl-daily-s
 const ATTEMPTS = 4;
 const MAX_WAIT_MS = 30_000;
 
-/** Reads the public NHL web API, retrying only failures that can pass. */
-export const readNhlWebJson: NhlJsonReader = async (resource) => {
+/** Reads the public NHL web API. */
+export const readNhlWebJson: NhlJsonReader = (resource) =>
+  readNhlJson(`https://api-web.nhle.com/v1/${resource}`);
+
+/** Reads public NHL data, retrying only failures that can pass. */
+export async function readNhlJson(url: string): Promise<unknown> {
+  const resource = new URL(url).pathname.replace(/^\/v1\//, "");
   for (let attempt = 1; ; attempt++) {
     let waitMs = 2 ** attempt * 1000;
     try {
-      const response = await fetch(`https://api-web.nhle.com/v1/${resource}`, {
+      const response = await fetch(url, {
         signal: AbortSignal.timeout(30_000),
       });
       if (response.ok) return (await response.json()) as unknown;
@@ -27,7 +32,7 @@ export const readNhlWebJson: NhlJsonReader = async (resource) => {
       setTimeout(resolve, Math.min(waitMs, MAX_WAIT_MS)),
     );
   }
-};
+}
 
 const isHttpFailure = (error: unknown) =>
   error instanceof Error && error.message.startsWith("NHL request ");

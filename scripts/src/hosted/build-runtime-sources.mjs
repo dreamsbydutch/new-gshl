@@ -1,7 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const FILES = ["player-day-impact.js", "period-impact.js"];
+const FILES = [
+  "player-day-impact.js",
+  "period-impact.js",
+  "../PowerRankingsAlgo.js",
+];
 
 /** Line endings differ between checkouts; the embedded copy uses LF. */
 export function runtimeSources() {

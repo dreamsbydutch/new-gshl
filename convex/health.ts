@@ -53,6 +53,7 @@ import {
 import { requireCommissioner, requireServerSecret } from "./lib/auth";
 import { scheduleAfter } from "./lib/scheduling";
 import { utcTimestampToDateKey } from "./lib/timestamps";
+import { recordWorkerReport } from "./lib/workerReport";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -764,18 +765,9 @@ export const reportWorker = mutation({
     liveGames: v.boolean(),
     error: v.optional(v.string()),
   },
-  handler: async (ctx, { serverSecret, error, ...report }) => {
+  handler: async (ctx, { serverSecret, ...report }) => {
     requireServerSecret(serverSecret);
-    const now = Date.now();
-    const prior = await ctx.db.query("healthWorker").first();
-    const state = {
-      ...report,
-      at: now,
-      okAt: report.status === "success" ? now : prior?.okAt,
-      error: error === undefined ? undefined : errorSummary(error),
-    };
-    if (prior) await ctx.db.replace(prior._id, state);
-    else await ctx.db.insert("healthWorker", state);
+    await recordWorkerReport(ctx.db, report);
     return null;
   },
 });

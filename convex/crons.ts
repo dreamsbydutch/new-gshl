@@ -133,15 +133,15 @@ if (
   );
 }
 
-// Live checks schedule each other. This only restarts a broken chain.
+// Stat cycles schedule each other. This only restarts a broken chain.
 if (
   process.env.GSHL_AUTOMATION_ENABLED === "true" &&
   scheduledFunctionsEnabled()
 )
   crons.interval(
-    "recover live stat checks",
-    { hours: 1 },
-    internal.liveStatState.tick,
+    "recover the stat worker",
+    { minutes: 15 },
+    internal.statWorkerState.tick,
     {},
   );
 

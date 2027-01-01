@@ -66,9 +66,8 @@ export function HealthFunctions({ data }: { data: HealthDashboard }) {
           </dl>
         ) : (
           <p className="py-3 text-xs leading-relaxed text-muted-foreground">
-            The program on the operator PC that loads Yahoo rosters and NHL
-            stats has not reported yet. It starts reporting once its copy is
-            updated.
+            The worker that loads Yahoo rosters and NHL stats has not reported
+            yet.
           </p>
         )}
         {worker?.error && (

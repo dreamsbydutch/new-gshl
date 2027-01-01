@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { makeFunctionReference } from "convex/server";
 import { runtimeSources } from "./build-runtime-sources.mjs";
-import { countingCaller } from "./live-stats";
+import { countingCaller } from "./stat-worker";
 import embedded from "./runtime-sources.json";
 
 void test("hosted scoring scripts match the ranking runtime", () => {
@@ -13,8 +13,12 @@ void test("hosted scoring scripts match the ranking runtime", () => {
   );
 });
 
-void test("a comparison counts writes without sending them", async () => {
-  const counting = countingCaller({ query: async () => "read" });
+void test("practice counts writes without sending them", async () => {
+  const sent: unknown[] = [];
+  const counting = countingCaller({
+    query: async () => "read",
+    mutation: async (_: unknown, args: unknown) => void sent.push(args),
+  });
   const { query, mutation } = counting.caller;
   assert.equal(
     await query(makeFunctionReference<"query">("data:list")),
@@ -25,6 +29,8 @@ void test("a comparison counts writes without sending them", async () => {
   );
   for (const rows of [[{}, {}], [{}]])
     await mutation(upsert, { table: "teamDayStatLines", rows });
+  await mutation(upsert, { rows: [], apply: false });
+  assert.deepEqual(sent, [{ rows: [], apply: false }]);
   assert.deepEqual(counting.changes(), [
     {
       write: "maintenanceScope:upsertAggregateRows teamDayStatLines",
