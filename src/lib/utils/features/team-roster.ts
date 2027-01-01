@@ -1,8 +1,3 @@
-import {
-  rosterGrades,
-  type NhlOverall,
-  type RosterGrade,
-} from "./roster-grades";
 import { playerRatingTier } from "./player-rating-tiers";
 import type { Contract, GSHLTeam, Player } from "@gshl-types";
 import { ContractStatus, RosterPosition } from "../domain/constants";
@@ -99,37 +94,12 @@ export function normalizeRosterPlayer(player: Player): Player {
       : String(player.nhlTeam ?? ""),
     seasonRk: toNullableNumber(player.seasonRk),
     seasonRating: toNullableNumber(player.seasonRating),
+    currentRk: toNullableNumber(player.currentRk),
+    currentRating: toNullableNumber(player.currentRating),
     overallRk: toNullableNumber(player.overallRk),
     overallRating: toNullableNumber(player.overallRating),
     salary: toNullableNumber(player.salary),
   };
-}
-
-/**
- * Attach published NHL overalls and their league-wide competition ranks.
- */
-export function withNhlOveralls(
-  players: Player[] | undefined,
-  current: readonly NhlOverall[],
-  previous: readonly NhlOverall[],
-): Player[] | undefined {
-  if (!players) return undefined;
-  return withRosterGrades(players, rosterGrades(current, previous));
-}
-
-export function withRosterGrades(
-  players: Player[] | undefined,
-  published: readonly RosterGrade[],
-) {
-  const grades = new Map(published.map((row) => [row.playerId, row]));
-  return players?.map((player) => {
-    const grade = grades.get(player.id);
-    return {
-      ...player,
-      overallRating: grade?.overallRating ?? null,
-      overallRk: grade?.overallRk ?? null,
-    };
-  });
 }
 
 export function buildCurrentRoster(
@@ -147,7 +117,7 @@ export function buildCurrentRoster(
     )
     .map((player) => normalizeRosterPlayer(player))
     .sort((a, b) => {
-      const overallDelta = (b.overallRating ?? 0) - (a.overallRating ?? 0);
+      const overallDelta = (b.currentRating ?? 0) - (a.currentRating ?? 0);
       if (overallDelta !== 0) {
         return overallDelta;
       }

@@ -13,7 +13,7 @@ export interface OwnerCommandCenterRosterPlayer {
   posGroup: string;
   nhlTeam: string | string[];
   lineupPos?: string | null;
-  overallRating?: number | string | null;
+  currentRating?: number | string | null;
 }
 
 export interface OwnerCommandCenterContract {

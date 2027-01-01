@@ -192,7 +192,7 @@ export function PowerRankingsHomeCard({
                 <span
                   aria-label={
                     entry.rating === null
-                      ? "Rating unavailable"
+                      ? "Power Rating unavailable"
                       : `Rating ${entry.rating.toFixed(1)}`
                   }
                   className="text-right text-sm font-semibold tabular-nums text-slate-500"

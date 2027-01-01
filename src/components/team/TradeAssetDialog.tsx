@@ -157,7 +157,7 @@ export function TradeAssetDialog({
                 </select>
               </label>
               <span className="text-right text-[11px]">
-                Badges show season ratings
+                Badges show Season Grades
               </span>
             </div>
           )}
@@ -279,7 +279,7 @@ export function TradeAssetDialog({
                           title={tier?.range}
                         >
                           <span className="sr-only">
-                            NHL season rating {tier?.range}{" "}
+                            Season Grade {tier?.range}{" "}
                           </span>
                           {rating ? formatNumber(rating.value, 2) : "--"}
                         </span>

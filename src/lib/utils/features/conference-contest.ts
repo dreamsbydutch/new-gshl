@@ -608,7 +608,7 @@ export function conferenceRatingRows(seasons: readonly RatingSummary[]) {
     const rating = Math.round(weightedRating(seasons, left, weights) * 10) / 10;
     return [
       {
-        label: index === 0 ? "Current rating" : "All-time rating",
+        label: index === 0 ? "Current GM Rating" : "All-time GM Rating",
         left: rating,
         right: Math.round((100 - rating) * 10) / 10,
       },

@@ -113,7 +113,6 @@ export interface UseTeamRosterDataOptions {
 }
 
 export interface UseTeamRosterDataResult {
-  rankingsAsOf: number | null;
   currentRoster: Player[];
   teamLineup: Array<Array<Array<Player | null>>>;
   benchPlayers: Player[];

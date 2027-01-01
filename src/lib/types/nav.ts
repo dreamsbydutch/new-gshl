@@ -432,7 +432,7 @@ export interface QuickSearchPlayerResult {
   nhlTeam?: string | null;
   nhlPos?: string[];
   gshlTeamName?: string | null;
-  overallRk?: number | null;
+  currentRk?: number | null;
 }
 
 export interface QuickSearchResults {

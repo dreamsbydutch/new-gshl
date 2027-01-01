@@ -798,21 +798,7 @@ seasons; contract evaluations average all years of fully observed two/three-year
 terms. Totals use 82-game equivalents. See `docs/RANKING.md` for validation
 boundaries and exclusions. This is research, not a production salary command.
 
-#### `ratings:fit-contract-talent`
-
-Fits the separate cap-independent holistic NHL contract forecast from a verified
-offline official-cohort snapshot. The cutoff is an NHL season **ending** year.
-It writes a new fitted artifact, chronological validation rows and a receipt;
-it has no network access or production writes and never replaces the shipped
-reference automatically. Use command help for its required input/output options.
-See [contract talent method and coverage](../docs/product/nhl-contract-talent.md).
-
-`src/commands/ratings/fit-nhl-conditional-talent.ts` fits the separate GAR/60
-playing-talent reference from the same verified complete-cohort input shape.
-It writes a new artifact and chronological validation rows, preserves unknown
-outcomes, and never publishes or replaces a shipped reference. Its help output
-owns the current input, ending-year cutoff, and output flags. This rate model
-does not refit or overwrite annual expected-contribution forecasts.
+#### Lineup usage forecast
 
 `src/commands/ratings/fit-nhl-lineup-usage.ts` fits next-season skater minutes per
 appearance from verified complete NHL cohorts, including positive-exposure
@@ -821,15 +807,6 @@ games played or return probability. It writes a new artifact and chronological
 validation rows offline. Run its help for input, ending-year cutoff and output
 flags; it never publishes or replaces the shipped reference. Team comparisons
 normalize these role estimates to a shared minute budget separately from GAR/60.
-
-`src/commands/ratings/fit-nhl-average-talent.ts` fits the separate, explicitly
-above-average playing-value model from verified complete NHL season cohorts.
-It removes each season's exposure-weighted positional GAR baseline before
-chronological fitting, preserving offensive and defensive contribution. A
-league-wide usage cohort supplies standard role workloads for comparison; these
-are not individual availability or deployment predictions. Run its help for
-input, ending-year cutoff and new output-directory flags. This offline command
-does not publish, replace recorded GAR or promote its artifact automatically.
 
 #### Compare salary-rating upgrades with the current talent formula
 
@@ -1905,7 +1882,7 @@ outside version control. The plan contains the original publication fields.
 Preflight replays the reviewed model, checks source drift and validates
 each batch without writing. Apply repeats preflight, updates active profiles
 and anyone with a current NHL line, and verifies the resulting fields.
-Each transaction pairs profile overall, rank and base salary with the
+Each transaction pairs the profile's Overall, Contract Value, both ranks and base salary with the
 current NHL line's overall and base salary where present. Signed contracts,
 season grades and prior lines stay untouched. After interruption, repeat
 preflight with the same plan and resume only if it passes. Verify again
@@ -1914,19 +1891,21 @@ season rating backfills leave the price snapshot alone.
 
 ### Nightly 2026-27 ratings
 
-Run from the repository root with Node, Python and the same dependencies
-as the reviewed hockey rebuild. The operator account needs authenticated
-Convex and GitHub CLIs. Use a private local state directory outside Git.
+Run from the repository root with Node. The operator account needs an
+authenticated Convex CLI. Use a private local state directory outside Git.
 
 ```powershell
 $env:NODE_OPTIONS = '--use-system-ca'
 node --import tsx scripts/src/commands/ratings/nightly-ratings.ts --state "$env:LOCALAPPDATA/GSHL-nightly/state"
 ```
 
-Preview checks the 32 club schedules, forward positions, keeper preflight and current published
-hockey cutoff. Add `--apply` for the nightly job. Schedule at 05:00 Toronto
+Preview checks the 32 club schedules, forward positions and keeper preflight. Add `--apply` for the nightly job. Schedule at 05:00 Toronto
 after the native stats import. Ignore overlapping runs and retry failures
 four times at 45-minute intervals. Check `status.log` in the state directory.
+Windows' restart setting does not rerun a script that exits with an error, so
+the task's trigger repeats every 45 minutes until 08:00. Its command saves the
+date in `last-success.txt` after a run exits cleanly, and later starts that day
+stop there. Delete that file to let the task run again on the same day.
 The job stops at July 2027 pending the next preseason calibration.
 
 The daily position stage uses completed regular-season games through yesterday
@@ -1943,108 +1922,10 @@ When all 32 stored club counts are valid, none is ahead and at least one is
 behind, apply runs the official NHL season refresh once and rebuilds the keeper
 preview. A remaining mismatch blocks keeper changes. Preview never applies a refresh.
 
-Hockey runs independently when the completed game date advances and rechecks
-the final slate after two calendar days. Only game reports fetched on or after
-the third UTC calendar day following the game qualify for reuse. Older early
-copies stay in the original archive. The settled cache takes precedence.
-The job rebuilds the reviewed model and replays the source audit. Ranked
-observations and IDs of players who no longer qualify go to nhl-current-talent.json
-on ratings-data via a file SHA check. No automatic changes go to main.
-If source reconciliation fails, review the official reports before adding
-any further exceptions. Never bypass the audit or publish a partial run.
+### Nightly hockey talent and season ratings
 
-### WAR 2.0 offline replay
-
-Use the verified local NHL research archive and an empty work directory.
-The extraction and fitting steps need Python 3.12 with NumPy, pandas and
-scikit-learn. Run from the repository root. These commands only read local
-history and write research files. The work directory holds player-level data.
-
-```powershell
-$root = '.local-data/nhl-rating'
-$work = Join-Path $env:LOCALAPPDATA ('GSHL-war2-' + [guid]::NewGuid())
-New-Item -ItemType Directory $work | Out-Null
-$py = 'scripts/python/nhl_rating'
-node --import tsx scripts/src/commands/ratings/war2-origins.ts "$root/nhl-adaptation-20261023/dataset.json" $work
-python "$py/war2_events.py" $root $work (2019..2026)
-python "$py/war2_pairs.py" $root $work (2019..2026)
-python "$py/war2_research.py" $root $work "$work/results"
-python "$py/test_war2_research.py"
-```
-
-The [research report](../docs/product/war2/README.md) explains the columns,
-historical proxy populations and limits on interpreting each result.
-
-For the [goalie calibration replay](../docs/product/war2/goalies/README.md)
-reuse the same prepared origins and game features. Run
-`python "$py/war2_goalie.py" $root $work "$work/goalies"` with a new output
-directory. Run `python -m unittest discover -s $py -p "test_war2*.py"`
-for both synthetic suites. All runs are offline.
-
-For the [depth goalie replay](../docs/product/war2/goalies/depth/README.md)
-run `python "$py/war2_depth.py" $root $work "$work/depth"` after preparing
-the WAR inputs. The additional source is the archived goalie-workload-20261024
-dataset of starts, game rosters and minutes. The same offline test suite
-covers the depth study.
-
-The goalie replay also exports the full 2026-27 hybrid to
-`$work/goalies/nhl-war2.json` in goals per 60. To reproduce the frozen WAR 2.0 comparison baseline,
-copy it to `src/lib/data/nhl-war2.json` and verify it against the reviewed skater and goalie CSVs. Nightly observations stay separate.
-
-For the [defenseman calibration replay](../docs/product/war2/defense/README.md),
-reuse the prepared origins and features. Run
-`python "$py/war2_defense.py" $root $work "$work/defense"` with a new output
-directory. The replay checks the bundled defense forecasts before reporting.
-
-For the [defenseman feature replay](../docs/product/war2/defense/features/README.md),
-run `python "$py/war2_defense_features.py" $root $work "$work/defense-features"`
-with the same prepared inputs and a fresh output directory.
-
-For the [defensive measurement replay](../docs/product/war2/defense/metrics/README.md)
-use the same local archives, prepared features and Python environment including
-SciPy. The first command creates new season files and refuses to overwrite them.
-
-```powershell
-python "$py/war2_defense_events.py" $root $work (2019..2026)
-python "$py/war2_defense_metrics.py" $root $work "$work/defense-metrics"
-```
-
-For [WAR 2.1 research](../docs/product/war21/README.md) use the same prepared
-origins, event, pair and defensive measurement files. Run
-`python "$py/war21.py" $root $work "$work/war21"` with a new destination.
-This reads the bundled WAR 2.0 forecasts for parity and writes only local reports.
-
-The WAR 2.1 replay exports the selected forward_split_blend at full precision
-to `$work/war21/nhl-war21.json`. Refresh `src/lib/data/nhl-war21.json` from it
-and run the NHL WAR parity tests. Keep the WAR 2.0 file as the replay input.
-
-For the [WAR 2.2 recorded-value study](../docs/product/war22/README.md)
-run from repository root with the same Python environment and verified
-local archive. The workload source manifest and component provenance must
-resolve to the original local game and annual files. Use new directories.
-
-```powershell
-$root = '.local-data/nhl-rating'
-$work = Join-Path $env:LOCALAPPDATA ('GSHL-war22-' + [guid]::NewGuid())
-New-Item -ItemType Directory $work | Out-Null
-$py = 'scripts/python/nhl_rating'
-python "$py/war22_games.py" $root "$work/games"
-python "$py/war22.py" $root "$work/games" "$work/reports"
-python -m unittest discover -s $py -p 'test_war2*.py'
-```
-
-The generated calibration includes the following season's position weights
-and reserve rate. The nightly exporter supplies the current goalie saving
-rate and player identities alongside the unadjusted measurements.
-
-The extractor skips existing season files on restart. Use a fresh directory
-if inputs change. Neither step reads live services or publishes ratings.
-
-For the [recorded WAR strength grid](../docs/product/war22/blends/README.md)
-reuse the verified game extracts above and run
-`python "$py/war22_blends.py" $root "$work/games" "$work/blends"` with a
-fresh destination. The report checks the prior 0%, 50% and 100% results.
-
-The recorded-value study exports `$work/reports/nhl-war22.json` at full
-precision. The checked-in copy in `src/lib/data/nhl-war22.json` serves the
-historical views. Verify changes with the recorded WAR replay parity test.
+A separate job at 06:15 rebuilds the independent hockey talent and season
+ratings from public NHL reports and writes local files. It uses no Convex
+access, and reaches GitHub only when `--share` names the repository whose
+`ratings-data` branch the app reads. Setup, results, checks and manual runs are in
+[nightly hockey ratings](../docs/operations/hockey-nightly.md).

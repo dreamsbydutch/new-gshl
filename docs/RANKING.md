@@ -3,6 +3,7 @@
 This is the behavior contract for GSHL ratings and weekly power. Implementation
 details that can be discovered directly from code are intentionally omitted.
 
+See [the four player ratings](product/player-ratings.md) for definitions, consumers and replay results.
 For the published fantasy and keeper models, see the
 [ratings handoff](RATINGS-HANDOFF.md) for entry points, decisions and a worked comparison.
 
@@ -443,10 +444,9 @@ for results, coverage and limitations.
 
 ## Independent NHL Season Value
 
-Cap-independent contract averages and the separately validated remaining-term
-forecast are described in [holistic NHL contract talent](product/nhl-contract-talent.md).
-They retain signed replacement-based goal units and never reuse fantasy salary
-curves or normalize by a player's own games played.
+The app no longer shows this value. Owners see the two hockey ratings in
+[player ratings](product/player-ratings.md). These stored values remain until
+their fields are retired in a separate production change.
 
 NHL season stat lines expose two separate lenses. `playerNhlStatLines.seasonRating`
 is the GSHL category-based season score. The multi-season fantasy
@@ -454,12 +454,7 @@ is the GSHL category-based season score. The multi-season fantasy
 
 Ranked `hockeyRating` links identify the reviewed `nhlSeasonValues` row by
 source ID, hash and timestamp. Legacy links still validate their copied goal
-value. The source owns the goal input and model rank. The talent season query
-returns fantasy grades and signed `winsAboveReplacement` together after
-validating the link, identity and workload. A failed link withholds hockey
-value without removing fantasy grades. The current season uses the nightly
-cohort for its goalie baseline. Player rankings use unrounded
-[recorded WAR](product/nhl-war.md) and recompute ranks across positions.
+value. The source owns the goal input and model rank.
 
 The dual-rating reconciliation command verifies the category engine and binds
 every existing stat line to a hockey source or an explicit unavailable status.
@@ -2271,8 +2266,41 @@ Forward scarcity compares the next 14 eligible options at C, LW and RW
 after the top 126 forwards, capped at ±3%. A paired lineup simulation
 measures additional starts over the best single position, including utility.
 The bonus caps are 5% for center and wing, 3% for both wings and 7% for all
+## Player Overall
+
+`scripts/src/runtime/player-overall.ts` answers what a player gives a GSHL team
+right now. It is the rating the app shows as a player's overall, stored in
+`players.currentRating` with its league-wide rank in `currentRk`. It never
+enters a salary, a draft projection or trade points.
+
+It estimates present per-game rates and values a healthy NHL season at those
+rates with the same market, replacement level, positional scarcity, flexibility
+and 0–100 curve as the keeper model below. Nothing is forecast: age, later
+seasons and expected workload do not enter. The gap between Overall and
+Contract Value is what the keeper forecast expects to change.
+
+- **Rates.** A skater's game counts 1, 0.35, 0.14 and 0.06 for this season and
+  the three before it, plus eight games at a newcomer's usual rates. Goalies use
+  1, 0.5, 0.275 and 0.15 with 800 league-average shots and 20 average games.
+  [How they were fitted](RATINGS-VALIDATION.md#player-overall-rates).
+- **Goalie starts.** Value depends on the share of club games started, blended
+  with 15 games at last season's share. The 55% goalie share applies.
+- **Not playing.** A skater with a game this season is assumed healthy,
+  and injuries are shown separately. A player without a game this season fades
+  as the season goes on, as on the keeper board. Starts below 60% of club games
+  and that faded time count as a newcomer's forward line, so an idle player
+  never passes one who helps.
+- **Small samples.** Three hot games stay close to a newcomer's line. Nobody
+  without an NHL game in five seasons is rated.
+
+Publication travels with the keeper batch below. The optional pair leaves
+older nightly copies valid, and they leave Overall unchanged.
+
 three. Future seasons retain 75% and 55% of the bonus. A position can become
 more or less scarce with each new pool.
+Owners see this rating as **Contract Value**. The stored fields are still
+`overallRating` and `overallRk`.
+
 
 Players share ranks at equal published grades. The relaunch salary curve
 prices those ranks in $50,000 increments from $1M to $10M. Profiles without

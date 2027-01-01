@@ -1,5 +1,6 @@
 "use client";
 
+import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
@@ -203,8 +204,8 @@ export function TradeBlock({
             onChange={(event) => setSeasonSort(event.target.value === "season")}
             className="h-10 bg-transparent"
           >
-            <option value="overall">Overall rating</option>
-            <option value="season">Season rating</option>
+            <option value="overall">{RATING_NAMES.overall.label}</option>
+            <option value="season">{RATING_NAMES.seasonGrade.label}</option>
           </select>
         </label>
         {hasPicks && (
@@ -228,7 +229,7 @@ export function TradeBlock({
       )}
       {seasonSort && ratingsLoading && rows.some((row) => "playerId" in row) ? (
         <p role="status" className="text-xs text-slate-500">
-          Loading season ratings…
+          Loading Season Grades…
         </p>
       ) : rows.length ? (
         <TradeListingRows
@@ -317,7 +318,7 @@ export function TradeListingRows({
       return {
         row,
         metric,
-        sortRating: seasonSort ? seasonValue : row.overallRating,
+        sortRating: seasonSort ? seasonValue : row.currentRating,
       };
     });
     mapped.sort((a, b) => {
@@ -334,7 +335,7 @@ export function TradeListingRows({
     <div className={t.wrapper}>
       <table className="w-full min-w-[740px] border-collapse text-left text-xs">
         <caption className="sr-only">
-          Trade block listings with player talent, season performance, active
+          Trade block listings with Overall, Season Grade, active
           contracts, and notes
         </caption>
         <thead className={t.thead}>
@@ -343,10 +344,10 @@ export function TradeListingRows({
               Player / Pick
             </th>
             <th scope="col" className={`w-[86px] text-center ${t.th}`}>
-              Talent
+              Overall
             </th>
             <th scope="col" className={`min-w-[255px] ${t.th}`}>
-              Performance{" "}
+              Season Grade{" "}
               <span className="font-normal normal-case text-slate-500">
                 · NHL season
               </span>
@@ -369,7 +370,7 @@ export function TradeListingRows({
             const pick = isTradePick(row) ? row : null;
             const goalie = player?.posGroup === "G";
             const talentTier = player
-              ? playerRatingTier(player.overallRank, "overall")
+              ? playerRatingTier(player.currentRank, "overall")
               : undefined;
             const seasonScore = metric?.value;
             const seasonTier = metric
@@ -443,18 +444,18 @@ export function TradeListingRows({
                       <span
                         title={
                           talentTier?.range
-                            ? `Overall talent · ${talentTier.range}`
-                            : "Overall rating"
+                            ? `Overall · ${talentTier.range}`
+                            : RATING_NAMES.overall.description
                         }
                         className={`${t.ratingBadge} ${talentTier?.class ?? "bg-slate-100 text-slate-800"}`}
                       >
-                        {player.overallRating != null
-                          ? formatNumber(player.overallRating, 2)
+                        {player.currentRating != null
+                          ? formatNumber(player.currentRating, 2)
                           : "--"}
                       </span>
-                      {player.overallRank != null && (
+                      {player.currentRank != null && (
                         <span className={t.rankLabel}>
-                          #{player.overallRank}
+                          #{player.currentRank}
                         </span>
                       )}
                     </div>
@@ -470,7 +471,7 @@ export function TradeListingRows({
                   {player ? (
                     <div className="flex items-center gap-2 sm:gap-2.5">
                       <span
-                        title="Season rating"
+                        title={RATING_NAMES.seasonGrade.description}
                         className={`${t.perfBlock} ${seasonTier ? `${seasonTier.accent} ${seasonTier.subtle}` : "border-slate-300 bg-slate-50"}`}
                       >
                         <span className="text-[11px] font-bold text-slate-900 sm:text-xs">

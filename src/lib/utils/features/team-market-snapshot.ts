@@ -76,7 +76,8 @@ function resolvePositionStatus(
   averageStarterRating: number | null,
 ): MarketPositionGroup["status"] {
   if (playerCount < targetStarters) return "hole";
-  if (averageStarterRating != null && averageStarterRating < 58) return "hole";
+  // An Overall near 53 ranks about 160th, the edge of a starting lineup.
+  if (averageStarterRating != null && averageStarterRating < 53) return "hole";
   if (
     playerCount === targetStarters ||
     (averageStarterRating != null && averageStarterRating < 68)
@@ -188,8 +189,8 @@ export function buildTeamMarketSnapshot({
     const entry: MarketPositionPlayer = {
       id: String(player.id),
       fullName: player.fullName,
-      overallRating: toNullableNumber(player.overallRating),
-      overallRank: toNullableNumber(player.overallRk),
+      currentRating: toNullableNumber(player.currentRating),
+      currentRank: toNullableNumber(player.currentRk),
       isUnderContract: Boolean(contract),
       expiryStatus: contract?.expiryStatus ?? null,
     };
@@ -202,13 +203,13 @@ export function buildTeamMarketSnapshot({
     ({ slot, filterGroup, label, targetStarters }) => {
       const list = [...(bySlot.get(slot) ?? [])].sort(
         (left, right) =>
-          (right.overallRating ?? -Infinity) -
-            (left.overallRating ?? -Infinity) ||
+          (right.currentRating ?? -Infinity) -
+            (left.currentRating ?? -Infinity) ||
           left.fullName.localeCompare(right.fullName),
       );
       const grades = list
         .slice(0, targetStarters)
-        .flatMap((p) => p.overallRating ?? []);
+        .flatMap((p) => p.currentRating ?? []);
       const average = meanNullable(grades);
       const averageStarterRating =
         average === null ? null : Math.round(average * 10) / 10;

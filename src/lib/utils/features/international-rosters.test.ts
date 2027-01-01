@@ -8,7 +8,9 @@ import {
   toggleRosterLevel,
   type Candidate,
 } from "./international-rosters";
-import { NHL_GOALS_PER_WIN } from "../domain/nhl-war-units";
+
+/** Goals in one step of these fixtures. */
+const RATING_UNIT = 6;
 
 void test("overview levels can be selected individually, combined and cleared", () => {
   const c = toggleRosterLevel([], "C");
@@ -177,7 +179,7 @@ void test("combined A and B lineups match the player table and overview", () => 
 void test("team totals count all 23 raw ratings once, with no experience bonus", () => {
   const candidates = nationalPool("Canada").map((p, i) => ({
     ...p,
-    rating: NHL_GOALS_PER_WIN,
+    rating: RATING_UNIT,
     nhlPlayerId: i === 0 ? 8478402 : undefined,
   }));
   const { overview } = internationalProjections(
@@ -191,7 +193,7 @@ void test("team totals count all 23 raw ratings once, with no experience bonus",
     ["total", 23],
     ["average", 1],
   ] as const)
-    assert.ok(Math.abs(a[key] / NHL_GOALS_PER_WIN - expected) < 1e-9);
+    assert.ok(Math.abs(a[key] / RATING_UNIT - expected) < 1e-9);
   assert.equal(a.veterans, 1);
 });
 
@@ -204,8 +206,8 @@ void test("even a tiny WAR lead beats veteran status at every positional cutoff"
     const candidates = pool(position, size + 1);
     const lastIn = candidates[size - 1]!;
     const veteran = candidates[size]!;
-    lastIn.rating = 1.001 * NHL_GOALS_PER_WIN;
-    veteran.rating = NHL_GOALS_PER_WIN;
+    lastIn.rating = 1.001 * RATING_UNIT;
+    veteran.rating = RATING_UNIT;
     veteran.nhlPlayerId = 8478402;
     veteran.playerName = "Alphabetically first";
     const [a, b] = projectRosters(candidates.reverse());
@@ -435,7 +437,7 @@ void test("Europe's highest WAR centre anchors line one despite wing eligibility
   const forwards = pool("F", 13).map((p, i) => ({
     ...p,
     hand: "L",
-    rating: war[i]! * NHL_GOALS_PER_WIN,
+    rating: war[i]! * RATING_UNIT,
     positions: slots[i]!.split("/"),
   }));
   const [team] = projectRosters(forwards);

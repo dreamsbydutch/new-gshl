@@ -317,13 +317,13 @@ export function TeamDraftPickHistory({
                   Roster status
                 </th>
                 <th scope="col" data-stat-group="rating" className="px-2 py-2">
-                  Performance
+                  Production
                 </th>
                 <th scope="col" data-stat-group="rating" className="px-2 py-2">
                   Surplus
                 </th>
                 <th scope="col" data-stat-group="rating" className="px-2 py-2">
-                  Pick rating
+                  Pick Grade
                 </th>
                 {summary &&
                   !pending &&

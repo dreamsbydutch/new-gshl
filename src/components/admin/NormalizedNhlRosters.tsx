@@ -22,7 +22,7 @@ function RosterContent() {
   return (
     <section className="mx-auto max-w-7xl space-y-5">
       <div>
-        <h2 className="text-2xl font-bold">NHL team talent and cap hits</h2>
+        <h2 className="text-2xl font-bold">NHL team strength and cap hits</h2>
         <p className="mt-2 text-sm text-muted-foreground">
           {view.mode === "historical"
             ? "Historical season teams"
@@ -49,7 +49,7 @@ function RosterContent() {
       </div>
       <div
         role="group"
-        aria-label="NHL team talent view"
+        aria-label="NHL team strength view"
         className="flex flex-wrap gap-2"
       >
         <Button
@@ -77,35 +77,22 @@ function RosterContent() {
       {view.mode === "current" && (
         <div
           role="group"
-          aria-label="Projected team rating basis"
+          aria-label="Ice time basis"
           className="flex flex-wrap gap-2"
         >
           <Button
-            variant={
-              view.projectionBasis === "conditional" ? "default" : "outline"
-            }
-            aria-pressed={view.projectionBasis === "conditional"}
-            onClick={() => view.setProjectionBasis("conditional")}
+            variant={view.usageBasis === "projected" ? "default" : "outline"}
+            aria-pressed={view.usageBasis === "projected"}
+            onClick={() => view.setUsageBasis("projected")}
           >
-            Projected WAR
+            Projected ice time
           </Button>
           <Button
-            variant={
-              view.projectionBasis === "standard" ? "default" : "outline"
-            }
-            aria-pressed={view.projectionBasis === "standard"}
-            onClick={() => view.setProjectionBasis("standard")}
+            variant={view.usageBasis === "standard" ? "default" : "outline"}
+            aria-pressed={view.usageBasis === "standard"}
+            onClick={() => view.setUsageBasis("standard")}
           >
-            Standard usage comparison
-          </Button>
-          <Button
-            variant={
-              view.projectionBasis === "expected" ? "default" : "outline"
-            }
-            aria-pressed={view.projectionBasis === "expected"}
-            onClick={() => view.setProjectionBasis("expected")}
-          >
-            Expected season output (uncalibrated wins)
+            Standard ice time
           </Button>
         </div>
       )}
@@ -176,15 +163,28 @@ function RosterContent() {
               </Button>
             </div>
           ) : null}
-          {view.mode === "current" && view.talentNeedsRefresh ? (
+          {view.ratingsFailed ? (
+            <div role="alert" className="rounded-lg border p-3">
+              <p>Hockey ratings could not load.</p>
+              <Button
+                variant="outline"
+                className="mt-2"
+                onClick={view.retryRatings}
+              >
+                Retry hockey ratings
+              </Button>
+            </div>
+          ) : view.talentUnavailable ? (
             <p role="status" className="text-sm text-muted-foreground">
-              Projected team strength needs a forecast for the current season.
+              {view.mode === "historical"
+                ? `Team value starts in ${view.firstRatedYear}–${String(view.firstRatedYear + 1).slice(-2)}, the first season with hockey ratings.`
+                : "Team value is waiting for this season's hockey ratings."}
             </p>
           ) : view.mode !== "future" && view.talentTeams.length ? (
             <NhlRosterTalentRankings
               teams={view.talentTeams}
-              basis={view.talentBasis}
-              usageBasis={view.lineupUsageBasis}
+              basis={view.mode === "historical" ? "historical" : "current"}
+              usageBasis={view.usageBasis}
             />
           ) : null}
           {view.teams.map((team) => (

@@ -343,3 +343,31 @@ rank correlation over the whole player pool, 0.633 against 0.631. Against NHL va
 expected wins remains the better forecast, as it should. Regressing goalie
 wins in the target did not help. GSHL value reflects who was rostered, and
 seven seasons is a small sample.
+
+## Player Overall rates
+
+The weights were fitted to what players did next. At eight dates, two in each
+season ending 2024 through 2027, official NHL totals to that date and the three
+earlier seasons predicted per-game rates over the following four weeks (22 days
+for the last window). Players with at least four games in the window count:
+3,408 forward and 1,756 defense windows. Error is squared, in units of each
+category's spread between players, summed over the seven GSHL categories.
+
+| Weights | Forwards | Defense |
+| --- | ---: | ---: |
+| This season only, eight games of prior | 5.31 | 5.53 |
+| Earlier seasons at 0.3 then ×0.55 | 4.51 | 4.94 |
+| Best without recent form (0.4 / 0.3, then ×0.4) | 4.50 | 4.93 |
+| Best with the last 28 days counted extra | 4.49 | 4.94 |
+
+Using earlier seasons removed 11% to 15% of the error. Extra weight on the last
+four weeks changed it by less than half a percent, so Overall has no hot-streak
+term. The published skater weights use 0.35 then ×0.4 for both positions.
+
+For goalies, 689 windows preferred earlier seasons at about half weight for save
+percentage. Save percentage stays hard to predict. Recent starts improved the
+start-share error from 0.189 to 0.183. They are left out because the source holds
+season totals only.
+
+The windows overlap the seasons used for fitting, so treat small differences
+between weights as noise.

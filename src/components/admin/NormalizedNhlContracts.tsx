@@ -1,7 +1,6 @@
 "use client";
 
-import { formatSignedScore } from "../../lib/utils/core/format";
-import { formatNhlWar as war } from "../../lib/utils/domain/nhl-war";
+import { formatHockeyRating as rating } from "../../lib/utils/domain/hockey-ratings";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { Fragment } from "react";
 import { useNormalizedNhlContracts } from "../../hooks/features/useNormalizedNhlContracts";
@@ -38,15 +37,21 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
     <section className="mx-auto max-w-7xl space-y-3">
       <div>
         <h2 className="text-lg font-semibold">Contracts</h2>
-        {view.talentError ? (
-          <p role="alert" className="mt-2 text-sm text-red-600">
-            Holistic talent could not load: {view.talentError}
-          </p>
+        {view.ratingsFailed ? (
+          <div role="alert" className="mt-2 text-sm text-red-600">
+            <p>Hockey ratings could not load.</p>
+            <Button
+              className="mt-2"
+              variant="outline"
+              onClick={view.retryRatings}
+            >
+              Try again
+            </Button>
+          </div>
         ) : null}
-        {view.talentLoading ? (
+        {view.ratingsLoading ? (
           <p role="status" className="mt-2 text-sm">
-            Loading holistic season histories… {view.talentLoadedSeasons}/
-            {view.talentTotalSeasons}
+            Loading hockey ratings…
           </p>
         ) : null}
       </div>
@@ -131,17 +136,15 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                   const value = event.target.value;
                   if (
                     value === "salary" ||
-                    value === "actual" ||
-                    value === "forecast"
+                    value === "season" ||
+                    value === "talent"
                   )
                     view.setSortBy(value);
                 }}
               >
                 <option value="salary">Normalized NHL salary</option>
-                <option value="actual">Recorded contribution</option>
-                <option value="forecast">
-                  Expected remaining contribution
-                </option>
+                <option value="season">Average Hockey Season</option>
+                <option value="talent">Hockey Talent now</option>
               </select>
             </label>
             <label className="text-sm">
@@ -168,9 +171,9 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                 NHL contracts ranked by{" "}
                 {view.sortBy === "salary"
                   ? "normalized salary"
-                  : view.sortBy === "actual"
-                    ? "recorded contribution"
-                    : "expected remaining contribution"}
+                  : view.sortBy === "season"
+                    ? "average Hockey Season"
+                    : "Hockey Talent now"}
                 , highest first
               </caption>
               <thead className="bg-gray-100 text-left">
@@ -213,27 +216,27 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                     data-stat-group="rating"
                     scope="col"
                     aria-sort={
-                      view.sortBy === "actual" ? "descending" : undefined
+                      view.sortBy === "season" ? "descending" : undefined
                     }
                     className="px-1.5 py-1.5 text-right"
                   >
-                    Recorded WAR {view.sortBy === "actual" ? "↓" : ""}
+                    Hockey Season {view.sortBy === "season" ? "↓" : ""}
                     <br />
-                    <span className="font-normal">WAR/82 per year</span>
+                    <span className="font-normal">
+                      Average per completed year
+                    </span>
                   </th>
                   <th
                     data-stat-group="rating"
                     scope="col"
                     aria-sort={
-                      view.sortBy === "forecast" ? "descending" : undefined
+                      view.sortBy === "talent" ? "descending" : undefined
                     }
                     className="px-1.5 py-1.5 text-right"
                   >
-                    Forecast GAR {view.sortBy === "forecast" ? "↓" : ""}
+                    Hockey Talent {view.sortBy === "talent" ? "↓" : ""}
                     <br />
-                    <span className="font-normal">
-                      Remaining years · GAR/82
-                    </span>
+                    <span className="font-normal">Now, if still signed</span>
                   </th>
                   <th scope="col" className="px-1.5 py-1.5 text-right">
                     Avg. cap share
@@ -282,13 +285,13 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                         data-stat-group="rating"
                         className="px-1.5 py-1.5 text-right font-semibold tabular-nums"
                       >
-                        {war(row.actualTalent)}
+                        {rating(row.season)}
                       </td>
                       <td
                         data-stat-group="rating"
                         className="px-1.5 py-1.5 text-right font-semibold tabular-nums"
                       >
-                        {formatSignedScore(row.forecastTalent)}
+                        {rating(row.talent)}
                       </td>
                       <td className="px-1.5 py-1.5 text-right tabular-nums">
                         {percent(row.averageCapShare)}
@@ -326,60 +329,14 @@ function ContractRankings({ readOnly }: { readOnly: boolean }) {
                               .toISOString()
                               .slice(0, 10)}
                           </p>
-                          {row.talent ? (
-                            <div className="mb-5 space-y-3">
-                              <h3 className="font-semibold">
-                                Holistic hockey contribution
-                              </h3>
-                              <p className="text-sm text-muted-foreground">
-                                {row.talent.actual
-                                  ? `${row.talent.actual.coveredYearCount}/${row.talent.actual.expectedYearCount} completed years covered. `
-                                  : ""}
-                                {row.talent.forecast.status === "qualified"
-                                  ? `${row.talent.forecast.years.length} remaining seasons`
-                                  : row.talent.forecast.status === "estimated"
-                                    ? `${row.talent.forecast.years.length} seasons; includes extrapolation`
-                                    : row.talent.forecast.status === "expired"
-                                      ? "Contract ended"
-                                      : row.talent.forecast.status === "stale"
-                                        ? "Forecast needs refresh"
-                                        : "Insufficient validation or history"}
-                              </p>
-                              {row.talent.error ? (
-                                <p
-                                  role="alert"
-                                  className="text-sm text-red-600"
-                                >
-                                  {row.talent.error}
-                                </p>
-                              ) : null}
-                              {row.talent.actual ? (
-                                <>
-                                  <p className="text-sm">
-                                    Recorded WAR uses WAR 2.2 for skaters and
-                                    quality of play for goalies, 2008-09 through
-                                    2026-27. Completed-year delivered wins above
-                                    replacement:{" "}
-                                    {war(
-                                      row.talent.actual
-                                        .completedDeliveredGoalsAboveReplacement,
-                                    )}
-                                    . Current-season observed contribution:{" "}
-                                    {war(
-                                      row.talent.actual.currentSeason
-                                        ?.goalsAboveReplacement,
-                                    )}
-                                    . Future years do not enter the delivered
-                                    average.
-                                  </p>
-                                </>
-                              ) : null}
-                              {row.talent.forecast.reasons.length ? (
-                                <p className="text-sm text-muted-foreground">
-                                  {row.talent.forecast.reasons.join(". ")}
-                                </p>
-                              ) : null}
-                            </div>
+                          {row.hockey?.completed ? (
+                            <p className="mb-5 text-sm text-muted-foreground">
+                              {row.hockey.covered} of {row.hockey.completed}{" "}
+                              completed seasons rated.
+                              {row.hockey.covered < row.hockey.completed
+                                ? " Ratings start in 2016–17, and the average needs every completed season."
+                                : " A season without an NHL game counts as no value."}
+                            </p>
                           ) : null}
                           <ContractSeasonTable row={row} />
                           <p className="mt-3 text-sm">
@@ -453,69 +410,27 @@ function ContractSeasonTable({
 }: {
   row: ReturnType<typeof useNormalizedNhlContracts>["rows"][number];
 }) {
-  const actualYears = new Map(
-    row.talent?.actual?.years.map((year) => [year.seasonStartYear, year]),
+  const ratings = new Map(
+    row.hockey?.seasons.map((year) => [year.seasonStartYear, year]),
   );
-  const forecastYears = new Map(
-    row.talent?.forecast.years.map((year) => [
-      year.seasonStartYear,
-      year.prediction,
-    ]),
-  );
-  const hasActual = [...actualYears.values()].some(
-    (year) =>
-      year.seasonStartYear < (row.talent?.forecast.originYear ?? 0) ||
-      year.goalsAboveReplacement !== null,
-  );
-  const hasForecast = forecastYears.size > 0;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-sm tabular-nums">
         <caption className="sr-only">
-          Season salary and holistic contribution for {row.playerName}
+          Season salary and Hockey Season for {row.playerName}
         </caption>
         <thead>
           <tr className="text-left">
             <th scope="col" className="whitespace-nowrap p-2">
               Season
             </th>
-            {hasForecast ? (
-              <th scope="col" className="p-2">
-                Age
-              </th>
-            ) : null}
-            {hasActual ? (
-              <>
-                <th
-                  data-stat-group="rating"
-                  scope="col"
-                  className="whitespace-nowrap p-2"
-                >
-                  Observed WAR
-                </th>
-                <th
-                  data-stat-group="rating"
-                  scope="col"
-                  className="whitespace-nowrap p-2"
-                >
-                  Observed WAR/82
-                </th>
-              </>
-            ) : null}
-            {hasForecast ? (
-              <>
-                <th
-                  data-stat-group="rating"
-                  scope="col"
-                  className="whitespace-nowrap p-2"
-                >
-                  Forecast GAR/82
-                </th>
-                <th data-stat-group="rating" scope="col" className="p-2">
-                  Historical 80% residual range
-                </th>
-              </>
-            ) : null}
+            <th
+              data-stat-group="rating"
+              scope="col"
+              className="whitespace-nowrap p-2"
+            >
+              Hockey Season
+            </th>
             <th scope="col" className="whitespace-nowrap p-2">
               Cap hit / AAV
             </th>
@@ -532,8 +447,7 @@ function ContractSeasonTable({
         </thead>
         <tbody>
           {row.breakdown.map((year) => {
-            const actual = actualYears.get(year.seasonStartYear);
-            const prediction = forecastYears.get(year.seasonStartYear);
+            const hockey = ratings.get(year.seasonStartYear);
             return (
               <tr key={year.seasonStartYear} className="border-t">
                 <th
@@ -542,34 +456,13 @@ function ContractSeasonTable({
                 >
                   {season(year.seasonStartYear)}
                 </th>
-                {hasForecast ? (
-                  <td className="p-2">{prediction?.targetAge ?? war(null)}</td>
-                ) : null}
-                {hasActual ? (
-                  <>
-                    <td data-stat-group="rating" className="p-2">
-                      {war(actual?.goalsAboveReplacement)}
-                    </td>
-                    <td data-stat-group="rating" className="p-2">
-                      {war(actual?.gar82)}
-                    </td>
-                  </>
-                ) : null}
-                {hasForecast ? (
-                  <>
-                    <td data-stat-group="rating" className="p-2">
-                      {formatSignedScore(prediction?.valuePer82)}
-                    </td>
-                    <td
-                      data-stat-group="rating"
-                      className="whitespace-nowrap p-2"
-                    >
-                      {prediction?.interval
-                        ? `${war(prediction.interval.low)} to ${war(prediction.interval.high)}`
-                        : war(null)}
-                    </td>
-                  </>
-                ) : null}
+                <td data-stat-group="rating" className="whitespace-nowrap p-2">
+                  {rating(hockey?.rating)}
+                  {hockey?.state === "no-games" ? " (no NHL games)" : ""}
+                  {hockey?.state === "in-progress" && hockey.rating !== null
+                    ? " so far"
+                    : ""}
+                </td>
                 <td className="whitespace-nowrap p-2">
                   {dollars(year.capHit)}
                 </td>

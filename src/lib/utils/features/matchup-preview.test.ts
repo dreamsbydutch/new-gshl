@@ -25,16 +25,16 @@ void test("watch list takes the top three overall regardless of position without
       id: "f2",
       fullName: "Forward Two",
       posGroup: "F" as const,
-      overallRk: 12,
+      currentRk: 12,
     },
-    { id: "g", fullName: "Goalie", posGroup: "G" as const, overallRk: 35 },
-    { id: "f1", fullName: "Forward One", posGroup: "F" as const, overallRk: 3 },
-    { id: "d", fullName: "Defender", posGroup: "D" as const, overallRk: 20 },
+    { id: "g", fullName: "Goalie", posGroup: "G" as const, currentRk: 35 },
+    { id: "f1", fullName: "Forward One", posGroup: "F" as const, currentRk: 3 },
+    { id: "d", fullName: "Defender", posGroup: "D" as const, currentRk: 20 },
     {
       id: "unknown",
       fullName: "Unknown",
       posGroup: "D" as const,
-      overallRk: 0,
+      currentRk: 0,
     },
   ];
   const before = structuredClone(players);
@@ -44,10 +44,10 @@ void test("watch list takes the top three overall regardless of position without
   );
   assert.deepEqual(players, before);
   assert.deepEqual(selectPlayersToWatch([]), []);
-  for (const overallRk of [null, undefined, NaN, Infinity, -1])
+  for (const currentRk of [null, undefined, NaN, Infinity, -1])
     assert.ok(
       selectPlayersToWatch([
-        { id: "missing", fullName: "Missing", posGroup: "G", overallRk },
+        { id: "missing", fullName: "Missing", posGroup: "G", currentRk },
       ]).length === 0,
     );
 });

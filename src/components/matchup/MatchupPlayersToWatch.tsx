@@ -54,7 +54,7 @@ function TeamPlayers({ teamId }: { teamId: string }) {
                 </div>
               </div>
               <span className="shrink-0 text-right tabular-nums text-slate-700">
-                <span className="block font-semibold">#{player.overallRk}</span>
+                <span className="block font-semibold">#{player.currentRk}</span>
                 <span className="block text-[10px]">Overall</span>
               </span>
             </li>
@@ -147,7 +147,7 @@ export function MatchupPlayersToWatch({
             ? conversation
               ? "Both beat writers debate the matchup and make a prediction."
               : "Pregame analysis and predictions from each team's beat writer."
-            : "Top three players on each current roster, by overall rank."}
+            : "Top three players on each current roster, by Overall rank."}
         </p>
       </div>
       {!previewOnly || !conversation ? (

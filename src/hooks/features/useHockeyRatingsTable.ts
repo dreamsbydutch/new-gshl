@@ -2,28 +2,37 @@
 
 import { useMemo, useState } from "react";
 
+import type { HockeyOrdering } from "../../lib/types/hockey-ratings";
 import {
   filterHockeyRatings,
   FINISHED_HOCKEY_SEASONS,
+  withFantasyRatings,
 } from "../../lib/utils/domain/hockey-ratings";
 import {
   useFinishedHockeySeasons,
   useHockeyRatings,
 } from "../main/useHockeyRatings";
+import { useNhlTalentPlayers } from "../main/useNhlTalentPlayers";
 
 const PAGE_SIZE = 50;
 
 export function useHockeyRatingsTable() {
   const current = useHockeyRatings();
+  const fantasy = useNhlTalentPlayers();
   const [year, setYear] = useState<number | null>(null);
-  const [ordering, setOrdering] = useState<"talent" | "season">("talent");
+  const [ordering, setOrdering] = useState<HockeyOrdering>("talent");
   const [position, setPosition] = useState("all");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const isCurrent = year === null || year === current.data?.season;
   const finished = useFinishedHockeySeasons(!isCurrent);
   const by = isCurrent ? ordering : "season";
-  const source = isCurrent ? current.data?.rows : finished.data?.get(year);
+  const currentRows = useMemo(
+    () =>
+      current.data && withFantasyRatings(current.data.rows, fantasy.players),
+    [current.data, fantasy.players],
+  );
+  const source = isCurrent ? currentRows : finished.data?.get(year);
   const rows = useMemo(
     () => filterHockeyRatings(source ?? [], { by, position, search }),
     [source, by, position, search],
@@ -60,7 +69,12 @@ export function useHockeyRatingsTable() {
     changePosition: from(setPosition),
     changeSearch: from(setSearch),
     failed,
-    isLoading: !failed && !source && (isCurrent ? current : finished).isLoading,
+    fantasyLoading: fantasy.isLoading,
+    // Ranks would shift while the remaining fantasy ratings arrive.
+    isLoading:
+      !failed &&
+      ((!source && (isCurrent ? current : finished).isLoading) ||
+        ((by === "overall" || by === "contractValue") && fantasy.isLoading)),
     retry: isCurrent ? current.retry : finished.retry,
   };
 }

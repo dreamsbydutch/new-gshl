@@ -17,8 +17,8 @@ export interface MarketCapSeasonProjection {
 export interface MarketPositionPlayer {
   id: string;
   fullName: string;
-  overallRating: number | null;
-  overallRank: number | null;
+  currentRating: number | null;
+  currentRank: number | null;
   isUnderContract: boolean;
   expiryStatus: string | null;
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type {
+  HockeyOrdering,
   HockeyPosition,
   HockeyRatingRow,
   HockeyRatings,
@@ -23,7 +24,7 @@ const position = z.enum(["F", "D", "G"]);
 const rating = z.number().finite();
 const games = z.number().int().nonnegative();
 const minutes = z.number().nonnegative();
-const feed = z.object({
+const feedFields = z.object({
   version: z.literal("hockey-ratings-v1"),
   season: z.number().int(),
   through: z.string().regex(/^\d{4}-\d\d-\d\d$/),
@@ -41,13 +42,21 @@ const feed = z.object({
       ]),
     )
     .min(1),
+  /** In the order of the players. Files from before 2027 have none. */
+  rates: z.array(rating).optional(),
 });
+const feed = feedFields.refine(
+  (data) => !data.rates || data.rates.length === data.players.length,
+  "Every player needs a rate",
+);
 /** Finished seasons. Each lists its players from the best rating down. */
 const finished = z.object({
   version: z.literal("hockey-season-ratings-v1"),
   names: z.record(z.string()),
   seasons: z.record(
-    z.array(z.tuple([id, position, z.string(), rating, games, minutes])),
+    z.array(
+      z.tuple([id, position, z.string(), rating, games, minutes, rating]),
+    ),
   ),
 });
 export type HockeySeasonFile = z.input<typeof finished>;
@@ -101,7 +110,7 @@ export const hockeyRatingsSchema = feed.transform((data): HockeyRatings => {
     through: data.through,
     counts: count(active.map((row) => ({ position: row[2] }))),
     rows: data.players.map(
-      ([nhlPlayerId, name, pos, teams, now, year, played, perGame]) => ({
+      ([nhlPlayerId, name, pos, teams, now, year, played, perGame], i) => ({
         nhlPlayerId,
         name,
         position: pos,
@@ -115,6 +124,7 @@ export const hockeyRatingsSchema = feed.transform((data): HockeyRatings => {
           year === null ? null : { rating: year, ...season.get(nhlPlayerId)! },
         games: played,
         minutesPerGame: perGame,
+        goalsPer60: data.rates?.[i] ?? null,
       }),
     ),
   };
@@ -129,16 +139,19 @@ export function parseSeasonRatings(input: unknown): HockeySeasons {
         const seen = { F: 0, D: 0, G: 0 };
         return [
           Number(year),
-          rows.map(([nhlPlayerId, pos, teams, value, played, perGame], i) => ({
-            nhlPlayerId,
-            name: data.names[nhlPlayerId] ?? "Unknown player",
-            position: pos,
-            teams: clubs(teams),
-            talent: null,
-            season: { rating: value, rank: i + 1, positionRank: ++seen[pos] },
-            games: played,
-            minutesPerGame: perGame,
-          })),
+          rows.map(
+            ([nhlPlayerId, pos, teams, value, played, perGame, goals], i) => ({
+              nhlPlayerId,
+              name: data.names[nhlPlayerId] ?? "Unknown player",
+              position: pos,
+              teams: clubs(teams),
+              talent: null,
+              season: { rating: value, rank: i + 1, positionRank: ++seen[pos] },
+              games: played,
+              minutesPerGame: perGame,
+              goals,
+            }),
+          ),
         ];
       })
       .sort(([a], [b]) => b - a),
@@ -156,13 +169,59 @@ export function playerSeasonRatings(
   });
 }
 
+type FantasyRatings = {
+  nhlPlayerId: number | null;
+  overall?: unknown;
+  contractValue?: unknown;
+};
+
+function publishedPlaces(
+  rows: readonly HockeyRatingRow[],
+  players: readonly FantasyRatings[],
+  key: "overall" | "contractValue",
+) {
+  const values = new Map<number, number>();
+  for (const player of players) {
+    const { nhlPlayerId, [key]: published } = player;
+    if (nhlPlayerId === null || published == null) continue;
+    if (typeof published === "string" && !published.trim()) continue;
+    const value = Number(published);
+    if (Number.isFinite(value)) values.set(nhlPlayerId, value);
+  }
+  const found = places(
+    rows.flatMap(({ nhlPlayerId: id, position }) => {
+      const rating = values.get(id);
+      return rating === undefined ? [] : [{ id, position, rating }];
+    }),
+  );
+  return (id: number) => {
+    const place = found.get(id);
+    return place ? { rating: values.get(id)!, ...place } : null;
+  };
+}
+
+/** Adds published Overall and Contract Value by NHL player ID. Unpublished
+ * ones stay empty. */
+export function withFantasyRatings(
+  rows: readonly HockeyRatingRow[],
+  players: readonly FantasyRatings[],
+): HockeyRatingRow[] {
+  const overall = publishedPlaces(rows, players, "overall");
+  const contractValue = publishedPlaces(rows, players, "contractValue");
+  return rows.map((row) => ({
+    ...row,
+    overall: overall(row.nhlPlayerId),
+    contractValue: contractValue(row.nhlPlayerId),
+  }));
+}
+
 export function filterHockeyRatings(
   rows: readonly HockeyRatingRow[],
   {
     by,
     position: pos,
     search,
-  }: { by: "talent" | "season"; position: string; search: string },
+  }: { by: HockeyOrdering; position: string; search: string },
 ) {
   const wanted = search.trim().toLowerCase();
   return rows

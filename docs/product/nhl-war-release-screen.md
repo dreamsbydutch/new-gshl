@@ -1,5 +1,7 @@
 # NHL WAR release decision
 
+> Retired January 1, 2027. The app now uses [hockey talent](hockey-v35.md) and the [hockey season rating](hockey-season.md). This page is kept as a research record; the code and data files it names were removed from the repository.
+
 Keep recorded WAR 2.2 and the current goalie quality score. Keep the selective WAR 2.3 projection update when its signals are complete. No new offensive multiplier. The strongest research candidates are a more conservative finishing estimate for projections and stronger defensive regularization outside special teams.
 
 ## Recorded contribution

@@ -1,7 +1,8 @@
 "use client";
 
+import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
-import { Button } from "@gshl-ui";
+import { Button, ErrorBoundary } from "@gshl-ui";
 import { formatNhlSeasonSpan } from "@gshl-utils";
 import { statGroup } from "@gshl-utils/features/stat-sections";
 import { useHockeyRatingsTable } from "../../hooks/features/useHockeyRatingsTable";
@@ -9,13 +10,43 @@ import { formatHockeyRating as rating } from "../../lib/utils/domain/hockey-rati
 
 const seasonName = (year: number) => formatNhlSeasonSpan(year - 1);
 
+const fantasyColumns = ["overall", "contractValue"] as const;
+const orderings = {
+  talent: RATING_NAMES.hockeyTalent.label,
+  season: RATING_NAMES.hockeySeason.label,
+  overall: RATING_NAMES.overall.label,
+  contractValue: RATING_NAMES.contractValue.label,
+} as const;
+
 export function NhlHockeyRatings() {
+  return (
+    <ErrorBoundary
+      fallback={(_error, reset) => (
+        <div role="alert" className="rounded-xl border p-6">
+          <p>
+            Player ratings could not load. Check your connection and try again.
+          </p>
+          <Button className="mt-3" onClick={reset}>
+            Try again
+          </Button>
+        </div>
+      )}
+    >
+      <HockeyRatingsTable />
+    </ErrorBoundary>
+  );
+}
+
+function HockeyRatingsTable() {
   const view = useHockeyRatingsTable();
   const columns = [
     ["Rank"],
     ["Player"],
-    ...(view.isCurrent ? [["Talent", "rating"]] : []),
-    ["Season rating", "rating"],
+    ...(view.isCurrent ? [[orderings.talent, "rating"]] : []),
+    [orderings.season, "rating"],
+    ...(view.isCurrent
+      ? fantasyColumns.map((key) => [orderings[key], "rating"])
+      : []),
     ["Pos"],
     ["Team"],
     ["GP", statGroup("GP")],
@@ -24,13 +55,15 @@ export function NhlHockeyRatings() {
   return (
     <section className="mx-auto max-w-7xl space-y-5">
       <div>
-        <h2 className="text-2xl font-bold">NHL hockey ratings</h2>
+        <h2 className="text-2xl font-bold">NHL player ratings</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          Talent is how good a player is now. It uses every game since 2016–17,
-          and each game counts a little less every day. Season rating is how
-          good one season was, so missed games earn nothing. On both, 100 is the
-          usual best player in the league, 50 is an average regular, and nothing
-          is capped. Neither uses fantasy scoring.
+          Hockey Talent is how good a player is now. It uses every game since
+          2016–17, and each game counts a little less every day. Hockey Season
+          is how good one season was, so missed games earn nothing. On both, 100
+          is the usual best player in the league, 50 is an average regular, and
+          nothing is capped. Neither uses fantasy scoring. Overall and Contract
+          Value do: Overall is what a player gives a GSHL team right now, and
+          Contract Value is the three-season forecast behind base salaries.
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
@@ -57,12 +90,15 @@ export function NhlHockeyRatings() {
               value={view.by}
               onChange={(event) =>
                 view.changeOrdering(
-                  event.target.value === "season" ? "season" : "talent",
+                  event.target.value as keyof typeof orderings,
                 )
               }
             >
-              <option value="talent">Talent</option>
-              <option value="season">Season rating</option>
+              {Object.entries(orderings).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </select>
           </label>
         )}
@@ -99,7 +135,7 @@ export function NhlHockeyRatings() {
         </div>
       ) : view.isLoading ? (
         <p role="status" className="rounded-xl border p-6">
-          Loading hockey ratings…
+          Loading player ratings…
         </p>
       ) : (
         <>
@@ -114,7 +150,7 @@ export function NhlHockeyRatings() {
             <table className="w-full whitespace-nowrap text-sm">
               <caption className="sr-only">
                 {view.season ? seasonName(view.season) : "NHL"} players ranked
-                by {view.by === "talent" ? "talent" : "season rating"}
+                by {orderings[view.by]}
               </caption>
               <thead className="bg-muted">
                 <tr>
@@ -159,6 +195,18 @@ export function NhlHockeyRatings() {
                     >
                       {rating(row.season?.rating)}
                     </td>
+                    {view.isCurrent &&
+                      fantasyColumns.map((key) => (
+                        <td
+                          key={key}
+                          data-stat-group="rating"
+                          className={`px-2 py-3 tabular-nums sm:px-4 ${view.by === key ? "font-semibold" : ""}`}
+                        >
+                          {view.fantasyLoading
+                            ? "…"
+                            : (row[key]?.rating.toFixed(2) ?? "—")}
+                        </td>
+                      ))}
                     <td className="px-2 py-3 sm:px-4">{row.position}</td>
                     <td className="px-2 py-3 sm:px-4">
                       {row.teams.join(" / ") || "—"}
@@ -213,8 +261,8 @@ export function NhlHockeyRatings() {
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Ranks cover all positions before filtering. Ratings usually land
-            within 5 to 10 points, so small gaps mean little.
+            Ranks cover all positions before filtering. Hockey ratings usually
+            land within 5 to 10 points, so small gaps mean little.
           </p>
         </>
       )}

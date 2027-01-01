@@ -80,7 +80,7 @@ void test("builds one detailed summary for pending contract offers", () => {
           salary: 7_500_000,
           nextContractExpiryStatus: "UFA",
           seasonRating: 0,
-          overallRating: 0,
+          currentRating: 0,
           stats: null,
           affordableTerms: [1, 2, 3],
           existingOffer: null,

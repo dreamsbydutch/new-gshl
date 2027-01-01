@@ -29,7 +29,7 @@ const SAMPLE_PLAYERS = [
     nhlTeam: "OTT",
     nhlPos: ["C"],
     ownerId: "o-1",
-    overallRk: 25,
+    currentRk: 25,
   },
   {
     id: "p-2",
@@ -37,7 +37,7 @@ const SAMPLE_PLAYERS = [
     nhlTeam: "EDM",
     nhlPos: ["C"],
     ownerId: "o-2",
-    overallRk: 1,
+    currentRk: 1,
   },
   {
     id: "p-3",
@@ -45,7 +45,7 @@ const SAMPLE_PLAYERS = [
     nhlTeam: "CHI",
     nhlPos: ["C"],
     ownerId: null,
-    overallRk: 40,
+    currentRk: 40,
   },
 ] as unknown as Player[];
 
@@ -71,7 +71,7 @@ void test("matches diacritics-insensitively and attaches GSHL team name", () => 
   assert.equal(results.players[0]?.gshlTeamName, "Toronto Sapphires");
 });
 
-void test("orders player ties by overallRk so top-ranked players surface first", () => {
+void test("orders player ties by currentRk so top-ranked players surface first", () => {
   const results = rankQuickSearchMatches("connor", {
     players: SAMPLE_PLAYERS,
     teams: SAMPLE_TEAMS,

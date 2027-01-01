@@ -314,8 +314,8 @@ void test("applies exact 85% current-form retention and equal all-time weighting
     (40 + 20 * 0.85) / (0.5 + 0.85),
   );
   assert.deepEqual(conferenceRatingRows([future, partial, prior]), [
-    { label: "Current rating", left: 42.2, right: 57.8 },
-    { label: "All-time rating", left: 40, right: 60 },
+    { label: "Current GM Rating", left: 42.2, right: 57.8 },
+    { label: "All-time GM Rating", left: 40, right: 60 },
   ]);
   const result = aggregateConferenceRatings([
     makeRatingSeason(2026, 80),

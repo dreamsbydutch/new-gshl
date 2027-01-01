@@ -1,4 +1,3 @@
-import { War23Events, frozenPredictor } from "../../domains/nhl/war23-events";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -357,12 +356,6 @@ else {
   const glmGames: GameValueData[] = [],
     gbGames: GameValueData[] = [],
     allRows: ShotTrainingRow[] = [];
-  const sidecar = process.env.GSHL_WAR23_OUTPUT;
-  const events =
-    sidecar && context.season === 20262027 && schedule.length >= 672
-      ? new War23Events()
-      : undefined;
-  const predict = events ? frozenPredictor() : undefined;
   for (const scheduled of schedule) {
     const pbp = await fetchGamePlayByPlay(cache, scheduled.id);
     observedSkaterOnGoalAttempts += countObservedSkaterOnGoalAttempts(pbp);
@@ -423,15 +416,6 @@ else {
         );
       target.push(game);
     }
-    if (events && predict) {
-      const frozen = buildGameValueData(
-        loaded.sources,
-        [],
-        new Map(rows.map((r) => [r.eventId, predict(r)])),
-        context.penaltyShotModel.probability,
-      );
-      events.add(frozen, gbGames.at(-1)!, pbp.plays);
-    }
     if (glmGames.length % 300 === 0)
       console.log(
         `Verified retrospective source games ${glmGames.length}/${schedule.length}`,
@@ -444,21 +428,6 @@ else {
     throw new Error(
       "Reconstructed event rows differ from audited crossfit rows",
     );
-  if (events && sidecar) {
-    const games = schedule.length,
-      cut = games >= 1008 ? 75 : 50;
-    const players: Record<number, { pos: string; value: number }> = {};
-    for (const p of reference) {
-      if (p.position !== "F" && p.position !== "G") continue;
-      const value = events.process(p.playerId, p.position, cut);
-      if (value !== undefined) players[p.playerId] = { pos: p.position, value };
-    }
-    await writeFile(
-      sidecar,
-      JSON.stringify({ games, through: schedule.at(-1)!.gameDate, players }),
-      { flag: "wx" },
-    );
-  }
   const reconciliation = reconcileSeasonExposure(glmGames, reference);
   const officialGoalCoverage = {
     glm: summarizeOfficialGoalCoverage(glmGames, reference),

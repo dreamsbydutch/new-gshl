@@ -4,6 +4,7 @@ const sections = {
   rating: [
     "Rating",
     "seasonRating",
+    "Game Grade",
     "overallRating",
     "Power",
     "performanceRating",

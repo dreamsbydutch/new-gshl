@@ -18,7 +18,7 @@ const forward: UfaFreeAgentView = {
   salary: 100,
   nextContractExpiryStatus: "RFA",
   seasonRating: 0,
-  overallRating: 80,
+  currentRating: 80,
   stats: { GP: "10", G: "0" },
   affordableTerms: [1],
   existingOffer: null,

@@ -130,7 +130,7 @@ export function enrichEditionWithInjuries(
           : [
               {
                 key: "player_rating",
-                label: "Current player rating (not injury-adjusted)",
+                label: "Overall (not injury-adjusted)",
                 value: rating,
               },
             ],

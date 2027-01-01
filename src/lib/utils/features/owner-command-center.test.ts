@@ -84,7 +84,7 @@ const data: OwnerCommandCenterData = {
       posGroup: "F",
       nhlTeam: ["TOR"],
       lineupPos: "C",
-      overallRating: 80,
+      currentRating: 80,
     },
     {
       id: "player-2",
@@ -93,7 +93,7 @@ const data: OwnerCommandCenterData = {
       posGroup: "D",
       nhlTeam: ["MTL"],
       lineupPos: "D",
-      overallRating: 75,
+      currentRating: 75,
     },
     {
       id: "player-3",
@@ -102,7 +102,7 @@ const data: OwnerCommandCenterData = {
       posGroup: "G",
       nhlTeam: ["OTT"],
       lineupPos: "G",
-      overallRating: 70,
+      currentRating: 70,
     },
   ],
   contracts: [

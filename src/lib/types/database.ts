@@ -209,8 +209,13 @@ export interface Player {
   dailyFaceoffRk?: number | null;
   nhlRk?: number | null;
   seasonRk?: number | null;
+  /** Season Grade. */
   seasonRating?: number | null;
+  currentRk?: number | null;
+  /** Overall: fantasy worth right now. */
+  currentRating?: number | null;
   overallRk?: number | null;
+  /** Contract Value, not Overall: the forecast behind base salaries. */
   overallRating?: number | null;
   salary?: number | null;
   age?: number | null;

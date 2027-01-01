@@ -50,7 +50,7 @@ export function MatchupGameImpact({
   team: MatchupDetailsTeam | null;
   players: PlayerStatRow[];
   roster: MatchupPlayerWeekRow[];
-  standouts?: { id: string; overallRk?: number | null }[];
+  standouts?: { id: string; currentRk?: number | null }[];
 }) {
   const stars = new Set(standouts.map((player) => player.id));
   const weeklyPlayers = roster.filter((player) =>
@@ -102,7 +102,7 @@ export function MatchupGameImpact({
                   {stars.has(player.id) ? (
                     <span
                       className="text-amber-600"
-                      title="Top three on this roster by published overall rank"
+                      title="Top three on this roster by Overall rank"
                       aria-label="Roster standout"
                     >
                       ★{" "}
@@ -129,14 +129,14 @@ export function MatchupGameImpact({
           <div className="mt-2 text-[10px] text-slate-500">
             {average != null ? (
               <>
-                Avg rating{" "}
+                Average GSHL Grade{" "}
                 <strong className="text-slate-700">{average.toFixed(1)}</strong>
                 {rated.length < players.length
                   ? ` (${rated.length}/${players.length} rated)`
                   : ""}
               </>
             ) : (
-              "Rating unavailable"
+              "Grade unavailable"
             )}
             {pace.length
               ? " · Weekly pace / game (known stats)"
@@ -145,7 +145,7 @@ export function MatchupGameImpact({
           {average != null ? (
             <div
               className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100"
-              aria-label={`Average weekly performance rating ${average.toFixed(1)} out of 100`}
+              aria-label={`Average weekly GSHL Grade ${average.toFixed(1)} out of 100`}
             >
               <div
                 className="h-full rounded-full bg-blue-500"

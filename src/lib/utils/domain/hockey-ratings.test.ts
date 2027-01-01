@@ -9,6 +9,7 @@ import {
   hockeyRatingsSchema,
   parseSeasonRatings,
   playerSeasonRatings,
+  withFantasyRatings,
 } from "./hockey-ratings";
 
 const feed = {
@@ -44,12 +45,41 @@ void test("places count only players who have appeared this season", () => {
   assert.deepEqual(row(3).teams, ["VAN", "MIN"]);
 });
 
+void test("Overall and Contract Value join by NHL ID and rank only published grades", () => {
+  const rows = withFantasyRatings(data.rows, [
+    { nhlPlayerId: 1, overall: 70 },
+    { nhlPlayerId: 2, overall: "88.5" },
+    { nhlPlayerId: 3, overall: 0 },
+    { nhlPlayerId: 4, overall: null },
+    { nhlPlayerId: 5, overall: " " },
+    { nhlPlayerId: null, overall: 99 },
+    { nhlPlayerId: 6, overall: 95 },
+  ]);
+  const listed = filterHockeyRatings(rows, {
+    by: "overall",
+    position: "all",
+    search: "",
+  });
+  assert.deepEqual(
+    listed.map((r) => [r.nhlPlayerId, r.overall?.rating, r.overall?.rank]),
+    [
+      [2, 88.5, 1],
+      [1, 70, 2],
+      [3, 0, 3],
+    ],
+  );
+  assert.equal(rows[3]!.overall, null);
+  assert.equal(data.rows[0]!.overall, undefined);
+});
+
 void test("a damaged file is refused", () => {
   const change = (patch: object) =>
     hockeyRatingsSchema.safeParse({ ...feed, ...patch }).success;
   assert.equal(change({}), true);
   assert.equal(change({ version: "hockey-ratings-v2" }), false);
   assert.equal(change({ players: [] }), false);
+  assert.equal(change({ rates: [1, 0.5, 0.4, 0.1, -0.2] }), true);
+  assert.equal(change({ rates: [1] }), false);
   assert.equal(change({ through: "soon" }), false);
   assert.equal(
     change({ players: [[1, "Ann Able", "C", "TOR", 110, 90, 40, 21.5]] }),
@@ -77,10 +107,10 @@ void test("finished seasons make one history, newest first", () => {
     version: "hockey-season-ratings-v1",
     names: { 3: "Cy Cole", 9: "Flo Fox" },
     seasons: {
-      2025: [[3, "D", "VAN", 70.5, 82, 24]],
+      2025: [[3, "D", "VAN", 70.5, 82, 24, 12.5]],
       2026: [
-        [9, "F", "TOR", 99, 82, 20],
-        [3, "D", "VAN", 88, 80, 25.1],
+        [9, "F", "TOR", 99, 82, 20, 25],
+        [3, "D", "VAN", 88, 80, 25.1, 18],
       ],
     },
   });

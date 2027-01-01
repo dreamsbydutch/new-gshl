@@ -175,7 +175,7 @@ function RawStatsTable({
           {rows.map((row) => (
             <tr
               data-stat-group={
-                row.label.endsWith("rating")
+                row.label.endsWith("GM Rating")
                   ? "rating"
                   : row.label.startsWith("Head-to-head")
                     ? "record"
@@ -248,7 +248,7 @@ function RatingTrend({
 
   return (
     <section
-      aria-label="Conference rating trend"
+      aria-label="Conference trend"
       className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5"
     >
       <div>
@@ -263,7 +263,7 @@ function RatingTrend({
           onChange={(event) => setMetric(event.target.value)}
           className="min-h-10 rounded-md border border-slate-300 bg-white px-3 text-slate-900"
         >
-          <option value="rating">Season rating</option>
+          <option value="rating">GM Rating</option>
           <option value="wins">Head-to-head wins</option>
           <option value="cups">Cumulative GSHL Cups</option>
         </select>
@@ -658,7 +658,7 @@ export function ConferenceContest() {
       {ratings.length > 0 && (
         <div className="space-y-1">
           <RawStatsTable
-            title="Conference ratings"
+            title="Conference GM Ratings"
             left={left}
             right={right}
             rows={ratings}

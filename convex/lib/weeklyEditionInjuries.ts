@@ -59,7 +59,7 @@ export async function prepareEditionInjuryContext(
                   .take(62)
               : [];
             const played = days.find((day) => Number(day.GP) > 0);
-            const rating = Number(player.overallRating);
+            const rating = Number(player.currentRating);
             return {
               playerId: String(player._id),
               name: player.fullName,
@@ -67,7 +67,7 @@ export async function prepareEditionInjuryContext(
               teamId: owner.teamId,
               teamName: owner.teamName,
               rating:
-                player.overallRating != null && Number.isFinite(rating)
+                player.currentRating != null && Number.isFinite(rating)
                   ? rating
                   : null,
               latestPlayedDate: played?.date ?? null,

@@ -1,5 +1,7 @@
 # NHL wins above replacement
 
+> Retired January 1, 2027. The app now uses [hockey talent](hockey-v35.md) and the [hockey season rating](hockey-season.md). This page is kept as a research record; the code and data files it names were removed from the repository.
+
 The [release screen](nhl-war-release-screen.md) compares finishing, goalie
 reliability, replacement depth and defensive penalties on recent seasons.
 

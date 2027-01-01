@@ -137,7 +137,7 @@ export function PowerRankings({ season, rankings, stats }: PowerRankingsProps) {
                       scope="col"
                       className="border-b border-slate-200 px-2.5 py-2 text-right"
                     >
-                      Rating
+                      Power Rating
                     </th>
                     <th scope="col" className="border-b px-2">
                       Conf.

@@ -42,12 +42,22 @@ export function PlayerSeasonHistory({
       : ["G", "A", "P", "PPP", "SOG", "HIT", "BLK", "PM", "PIM"]),
     "Rating",
   ], (key) => key);
+  const labels: Record<string, string> = {
+    Rating: league === "NHL" ? "Season Grade" : "GSHL Grade",
+    days: "Roster days",
+    PM: "+/\u2212",
+    SVP: "SV%",
+  };
   const statCells = (stats: (typeof rows)[number]["stats"]) =>
     columns.map((key) => (
       <td data-stat-group={statGroup(key)} key={key} className="px-2 py-1.5 tabular-nums">
         {formatPlayerProfileStat(
           stats[key],
-          key === "SVP" ? 3 : key === "GAA" ? 2 : key === "Rating" ? 1 : 0,
+          key === "SVP"
+            ? 3
+            : key === "GAA"
+              ? 2
+              : key === "Rating" ? 1 : 0,
         ).replace("—", "-")}
       </td>
     ));
@@ -86,13 +96,7 @@ export function PlayerSeasonHistory({
               </th>
               {columns.map((key) => (
                 <th data-stat-group={statGroup(key)} scope="col" className="px-2 py-1.5" key={key}>
-                  {key === "days"
-                    ? "Roster days"
-                    : key === "PM"
-                      ? "+/−"
-                      : key === "SVP"
-                        ? "SV%"
-                        : key}
+                  {labels[key] ?? key}
                 </th>
               ))}
             </tr>

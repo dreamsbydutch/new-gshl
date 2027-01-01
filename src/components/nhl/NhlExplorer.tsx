@@ -24,13 +24,13 @@ const Contracts = dynamic(
   { loading },
 );
 const Players = dynamic(
-  () => import("./NhlPlayerWarRankings").then((m) => m.NhlPlayerWarRankings),
+  () => import("./NhlHockeyRatings").then((m) => m.NhlHockeyRatings),
   { loading },
 );
 const views = [
   {
     id: "teams",
-    label: "Team talent",
+    label: "Team strength",
     icon: Users,
   },
   {

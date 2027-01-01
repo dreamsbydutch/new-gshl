@@ -1,4 +1,4 @@
-import { formatNhlWar as war } from "../../lib/utils/domain/nhl-war";
+import { formatGoalsValue as goals } from "../../lib/utils/domain/hockey-value";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type { NhlRosterTalentPlayer } from "@gshl-lib/types/nhl-roster-talent";
 import { Fragment } from "react";
@@ -38,49 +38,27 @@ export function NhlRosterTalentRankings({
   usageBasis = "standard",
 }: {
   teams: ReturnType<typeof useNormalizedNhlRosters>["talentTeams"];
-  basis: "projected" | "historical" | "conditional";
+  basis: "historical" | "current";
   usageBasis?: "projected" | "standard";
 }) {
   return (
     <section className="space-y-3" aria-labelledby="nhl-team-talent-heading">
       <h3 id="nhl-team-talent-heading" className="text-lg font-semibold">
-        {basis === "historical"
-          ? "Historical NHL season contribution"
-          : basis === "conditional"
-            ? usageBasis === "projected"
-              ? "Projected NHL team WAR"
-              : "Projected WAR at standard lineup usage"
-            : "Expected NHL season contribution"}
+        {basis === "historical" ? "Team value that season" : "Team value now"}
       </h3>
       <p className="text-sm text-muted-foreground">
+        Goals above a team of fringe NHL players over 82 games.{" "}
         {basis === "historical"
-          ? "Top recorded season WAR from up to 14 forwards, 8 defensemen and 2 goalies. Uses actual season contribution, without forecasts or an 82-game extrapolation. Traded players await verified club allocations."
-          : basis === "conditional"
-            ? usageBasis === "projected"
-              ? "Fills 14 forward, 8 defense and 2 goalie slots, with NHL roster players first. Estimated deployment shares a team ice budget, including reserve rotation. Goalie roles use starts when dressed and the selected tandem's relative workload. This compares talent when available; it does not predict injuries or season participation."
-              : "Fills 14 forward, 8 defense and 2 goalie slots with NHL roster players first. Standard depth slots share 180 forward, 120 defense and 60 goalie minutes per game, including reserve rotation and a 65/35 goalie split. This is a common usage scenario, not a coaching forecast."
-            : "Fills 14 forward, 8 defense and 2 goalie slots: official NHL roster players first, then the highest-rated listed organizational depth. Expected WAR includes workload and participation risk; it does not predict standings."}
+          ? "Adds up each player's Goals Added that season for up to 14 forwards, 8 defensemen and 2 goalies. Shorter seasons are scaled to 82 games. Players with several clubs are listed but not counted."
+          : usageBasis === "projected"
+            ? "Fills 14 forward, 8 defense and 2 goalie slots, NHL roster players first. Each player's Hockey Talent is counted over the ice time they are likely to get, out of one budget per team. It assumes everyone is healthy."
+            : "Fills 14 forward, 8 defense and 2 goalie slots, NHL roster players first. Every team gets the same ice time by slot, with goalies split 65/35. It compares rosters and does not forecast coaching."}
       </p>
       <div className="overflow-x-auto rounded-lg border">
-        {basis === "conditional" ? (
-          <p className="mb-3 text-xs text-muted-foreground">
-            Projected WAR 2.2 gives the position adjustment 80% weight for
-            skaters and 50% for goalies before allocating minutes. Goalie
-            projections use a three-season reserve reference. Negative
-            contributions count in team totals.
-          </p>
-        ) : (
-          <p className="mb-3 text-xs text-muted-foreground">
-            {basis === "historical"
-              ? "Recorded WAR uses WAR 2.2 for skaters and quality of play for goalies, 2008-09 through 2026-27."
-              : "This view retains its original season-specific replacement reference."}
-          </p>
-        )}
         <table className="w-full min-w-[650px] text-sm tabular-nums">
           <caption className="sr-only">
-            Complete NHL team ratings ordered by{" "}
-            {basis === "historical" ? "recorded season" : "projected"} WAR,
-            followed by incomplete teams alphabetically
+            Complete NHL teams ordered by Goals Added, followed by incomplete
+            teams alphabetically
           </caption>
           <thead className="bg-gray-100 text-left">
             <tr>
@@ -119,11 +97,7 @@ export function NhlRosterTalentRankings({
                   teams.some((team) => !team.complete) ? "other" : "descending"
                 }
               >
-                {basis === "historical"
-                  ? "Recorded WAR"
-                  : basis === "conditional"
-                    ? "Projected WAR"
-                    : "Expected season WAR"}
+                Goals Added
               </th>
               <th scope="col" className="p-3 text-right">
                 Roster F / D / G
@@ -150,14 +124,14 @@ export function NhlRosterTalentRankings({
                       key={group.position}
                       className="p-3 text-right"
                     >
-                      {war(group.ratedPlayers ? group.total : null)}
+                      {goals(group.ratedPlayers ? group.total : null)}
                     </td>
                   ))}
                   <td
                     data-stat-group="record"
                     className="p-3 text-right font-semibold"
                   >
-                    {war(team.modeledGar)}
+                    {goals(team.modeledGar)}
                   </td>
                   <td className="whitespace-nowrap p-3 text-right">
                     {team.groups
@@ -196,7 +170,7 @@ export function NhlRosterTalentRankings({
                                 : group.position === "D"
                                   ? "Defensemen"
                                   : "Goalies"}
-                              {basis === "conditional" &&
+                              {basis === "current" &&
                               usageBasis === "projected" &&
                               "allocationBasis" in group &&
                               (group.allocationBasis === "standard-fallback" ||
@@ -207,19 +181,17 @@ export function NhlRosterTalentRankings({
                                 </span>
                               ) : null}
                             </h4>
-                            {basis === "conditional" ? (
+                            {basis === "current" ? (
                               <div className="mb-2 grid grid-cols-[minmax(0,1fr)_3.5rem_5.5rem] gap-2 text-xs text-muted-foreground">
                                 <span>Player</span>
                                 <span className="text-right">Min/game</span>
-                                <span className="text-right">
-                                  Projected WAR
-                                </span>
+                                <span className="text-right">Goals Added</span>
                               </div>
                             ) : null}
                             <ol className="space-y-1">
                               {[...group.roster]
                                 .sort((a, b) =>
-                                  basis === "conditional"
+                                  basis === "current"
                                     ? (b.gar ?? -Infinity) -
                                         (a.gar ?? -Infinity) ||
                                       a.id.localeCompare(b.id)
@@ -229,7 +201,7 @@ export function NhlRosterTalentRankings({
                                   <li
                                     key={player.id}
                                     className={
-                                      basis === "conditional"
+                                      basis === "current"
                                         ? "grid grid-cols-[minmax(0,1fr)_3.5rem_5.5rem] gap-2"
                                         : "flex justify-between gap-3"
                                     }
@@ -245,7 +217,7 @@ export function NhlRosterTalentRankings({
                                         </span>
                                       ) : null}
                                     </span>
-                                    {basis === "conditional" ? (
+                                    {basis === "current" ? (
                                       <span
                                         className="text-right"
                                         title={
@@ -273,13 +245,13 @@ export function NhlRosterTalentRankings({
                                     <span
                                       className="text-right"
                                       title={
-                                        basis === "conditional" &&
+                                        basis === "current" &&
                                         player.ratePer60 != null
-                                          ? `${war(player.ratePer60, 4)} WAR/60 × ${player.minutesPerTeamGame?.toFixed(1)} minutes per team game × 82 games / 60`
+                                          ? `${player.ratePer60.toFixed(2)} goals per 60 × ${player.minutesPerTeamGame?.toFixed(1)} minutes per team game × 82 games / 60`
                                           : undefined
                                       }
                                     >
-                                      {war(player.gar)}
+                                      {goals(player.gar)}
                                     </span>
                                   </li>
                                 ))}
@@ -287,19 +259,14 @@ export function NhlRosterTalentRankings({
                           </div>
                         ))}
                       </div>
-                      {basis === "conditional" ? (
+                      {basis === "current" ? (
                         <p className="mt-3 text-xs text-muted-foreground">
-                          Projected WAR is total contribution over an 82-game
-                          healthy-team scenario.{" "}
                           {usageBasis === "projected"
-                            ? "Skater minutes reflect estimated roles, normalized to the team budget, using the same player totals as the projected player leaderboard."
-                            : "Minutes follow standard depth-slot weights; this comparison differs from the player leaderboard's estimated deployment."}{" "}
-                          {usageBasis === "projected"
-                            ? "Goalie workloads reflect starts when dressed, shared across the selected tandem. Normal backup duty is a role observation, not poor play."
-                            : "Goalies use the standard 65/35 comparison policy."}
+                            ? "Skater minutes follow estimated roles and goalie minutes follow starts when dressed, scaled to the team's ice time."
+                            : "Minutes follow standard lineup slots."}
                         </p>
                       ) : null}
-                      {basis === "conditional" &&
+                      {basis === "current" &&
                       "allocationBasis" in team &&
                       (team.allocationBasis === "standard-fallback" ||
                         team.allocationBasis === "partial-projected") ? (
@@ -311,7 +278,7 @@ export function NhlRosterTalentRankings({
                       ) : null}
                       {!team.complete ? (
                         <p className="mt-3">
-                          Known contribution: {war(team.knownSubtotal)} WAR.
+                          Known contribution: {goals(team.knownSubtotal)} goals.
                           Missing position slots are not filled with zero.
                         </p>
                       ) : null}
@@ -324,7 +291,7 @@ export function NhlRosterTalentRankings({
                       {team.unmodeled.length ? (
                         <p className="mt-3 text-muted-foreground">
                           {basis === "historical"
-                            ? "No supported season WAR: "
+                            ? "No Hockey Season rating: "
                             : "Unrated selected players: "}
                           <TalentPlayerList players={team.unmodeled} />.{" "}
                           {basis === "historical"
@@ -336,7 +303,7 @@ export function NhlRosterTalentRankings({
                         <p className="mt-3 text-muted-foreground">
                           Club contribution not yet allocated:{" "}
                           <TalentPlayerList players={team.unallocated} />. Their
-                          full-season WAR is not copied to multiple teams.
+                          season value is not copied to several teams.
                         </p>
                       ) : null}
                     </details>
@@ -350,8 +317,8 @@ export function NhlRosterTalentRankings({
       <p className="text-sm text-muted-foreground">
         Rankings compare available{" "}
         {basis === "historical"
-          ? "season contributions on recorded rosters"
-          : "projections on official NHL roster and organization directory listings"}
+          ? "each season's players by club"
+          : "official NHL rosters and organization listings"}
         . Only teams with all 14 forward, 8 defense and 2 goalie ratings receive
         a rank. Partial rosters show a subtotal and follow the ranked teams in
         alphabetical order. Lower-confidence estimates remain included and make

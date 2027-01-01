@@ -43,7 +43,7 @@ export function selectUfaMarket(
   const key = sort.key;
   function value(player: UfaFreeAgentView) {
     if (key === "salary") return player.salary;
-    if (key === "overall") return player.overallRating || NaN;
+    if (key === "overall") return player.currentRating || NaN;
     if (key === "player") return 0;
     return Number(formatUfaStat(player.stats, key));
   }
@@ -57,7 +57,7 @@ export function selectUfaMarket(
     return (
       missing ||
       (sort.ascending ? delta : -delta) ||
-      b.overallRating - a.overallRating ||
+      b.currentRating - a.currentRating ||
       a.fullName.localeCompare(b.fullName)
     );
   });

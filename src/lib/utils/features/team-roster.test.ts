@@ -7,7 +7,6 @@ import { buildAvailableTeamRoster } from "./available-team-roster";
 import { ResignableStatus, RosterPosition } from "../domain/constants";
 import {
   buildCurrentRoster,
-  withNhlOveralls,
   buildTeamLineup,
   getBenchPlayers,
 } from "./team-roster";
@@ -57,16 +56,16 @@ function player(id: string, overrides: Partial<Player> = {}): Player {
 void test("buildCurrentRoster uses the player's ownerId for team membership", () => {
   const roster = buildCurrentRoster(
     [
-      player("owned-low", { overallRating: 20 }),
+      player("owned-low", { currentRating: 20 }),
       player("other-owner", {
         ownerId: "owner-2",
-        overallRating: 100,
+        currentRating: 100,
       }),
       player("free-agent", {
         ownerId: null,
-        overallRating: 90,
+        currentRating: 90,
       }),
-      player("owned-high", { overallRating: 80 }),
+      player("owned-high", { currentRating: 80 }),
     ],
     currentTeam,
   );
@@ -93,19 +92,19 @@ void test("buildTeamLineup slots owned players using lineupPos", () => {
         nhlPos: [RosterPosition.D],
         posGroup: "D",
         lineupPos: RosterPosition.D,
-        overallRating: 80,
+        currentRating: 80,
       }),
       player("defender-two", {
         nhlPos: [RosterPosition.D],
         posGroup: "D",
         lineupPos: RosterPosition.D,
-        overallRating: 70,
+        currentRating: 70,
       }),
       player("defender-three", {
         nhlPos: [RosterPosition.D],
         posGroup: "D",
         lineupPos: RosterPosition.D,
-        overallRating: 60,
+        currentRating: 60,
       }),
       player("utility", {
         nhlPos: [RosterPosition.D],
@@ -165,7 +164,7 @@ function reportFor(id: string, designation = "IR"): InjuryReport {
 void test("IR players are separated and a bench player fills the recalculated lineup", () => {
   const roster = buildCurrentRoster(
     [100, 90, 80, 70, 60].map((rating, index) =>
-      player(`center-${index}`, { overallRating: rating }),
+      player(`center-${index}`, { currentRating: rating }),
     ),
     currentTeam,
   );
@@ -198,7 +197,7 @@ void test("IR players are separated and a bench player fills the recalculated li
 void test("IR+ statuses remain eligible even with a saved IR+ lineup position", () => {
   const roster = [
     player("available", {
-      overallRating: 95,
+      currentRating: 95,
       lineupPos: RosterPosition.IRplus,
     }),
   ];
@@ -224,7 +223,7 @@ void test("LTIR uses the same reserve group as its deep-red IR badge", () => {
 
 void test("a returning player is eligible again and unavailable feeds preserve saved IR", () => {
   const roster = [
-    player("returning", { overallRating: 100, lineupPos: RosterPosition.IR }),
+    player("returning", { currentRating: 100, lineupPos: RosterPosition.IR }),
   ];
   assert.equal(buildAvailableTeamRoster(roster, null).irPlayers.length, 1);
   const result = buildAvailableTeamRoster(roster, {
@@ -243,36 +242,27 @@ void test("an IR goalie leaves an empty goalie slot when no replacement is eligi
     player("goalie", {
       nhlPos: [RosterPosition.G],
       posGroup: "G",
-      overallRating: 100,
+      currentRating: 100,
     }),
-    player("skater", { overallRating: 90 }),
+    player("skater", { currentRating: 90 }),
   ];
   const result = buildAvailableTeamRoster(roster, reportFor("goalie"));
   assert.equal(result.teamLineup[2]?.[0]?.[2], null);
   assert.equal(result.irPlayers[0]?.id, "goalie");
 });
 
-void test("roster badges rank published NHL overalls across teams, preserve zero and clear stale grades", () => {
-  const roster = withNhlOveralls(
-    [player("a"), player("b"), player("c", { overallRating: 99 }), player("d")],
+void test("rosters order by Overall, never by Contract Value", () => {
+  const team = { ...currentTeam, ownerId: "owner" };
+  const roster = buildCurrentRoster(
     [
-      { playerId: "outside", overallRating: 94 },
-      { playerId: "a", overallRating: "80" },
-      { playerId: "d", overallRating: 0 },
-    ],
-    [
-      { playerId: "a", overallRating: 90 },
-      { playerId: "b", overallRating: 80 },
-      { playerId: "outside-prior", overallRating: 85 },
-    ],
-  )!;
+      player("prospect", { currentRating: 48, overallRating: 90 }),
+      player("veteran", { currentRating: 72, overallRating: 55 }),
+      player("unrated", { currentRating: null, overallRating: 60 }),
+    ].map((p) => ({ ...p, ownerId: "owner" })),
+    team,
+  );
   assert.deepEqual(
-    roster.map((p) => [p.overallRating, p.overallRk]),
-    [
-      [80, 3],
-      [80, 3],
-      [null, null],
-      [0, 5],
-    ],
+    roster.map((p) => p.id),
+    ["veteran", "prospect", "unrated"],
   );
 });

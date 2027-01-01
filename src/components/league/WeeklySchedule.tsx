@@ -407,7 +407,7 @@ function WeeklyLeadersTable({
               </th>
             ))}
             <th data-stat-group="rating" scope="col" className="px-1">
-              Rating
+              GSHL Grade
             </th>
           </tr>
         </thead>

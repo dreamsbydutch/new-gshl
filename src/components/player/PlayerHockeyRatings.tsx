@@ -20,14 +20,14 @@ export function PlayerHockeyRatings({ nhlPlayerId }: { nhlPlayerId: number }) {
       : null;
   const now = [
     {
-      label: "Talent",
+      label: "Hockey Talent",
       value: row?.talent,
       note: place(row?.talent) ?? "Unranked until the first game this season",
     },
     {
       label: view.season
-        ? `${formatNhlSeasonSpan(view.season - 1)} season`
-        : "This season",
+        ? `Hockey Season ${formatNhlSeasonSpan(view.season - 1)}`
+        : "Hockey Season",
       value: row?.season,
       note: place(row?.season) ?? "No games yet",
     },
@@ -58,7 +58,7 @@ export function PlayerHockeyRatings({ nhlPlayerId }: { nhlPlayerId: number }) {
             <div className="overflow-x-auto rounded-xl border">
               <table className="w-full whitespace-nowrap text-center text-xs">
                 <caption className="sr-only">
-                  Season ratings in finished seasons
+                  Hockey Season ratings in finished seasons
                 </caption>
                 <thead className="bg-slate-50">
                   <tr>
@@ -75,7 +75,7 @@ export function PlayerHockeyRatings({ nhlPlayerId }: { nhlPlayerId: number }) {
                 <tbody className="tabular-nums">
                   <tr className="border-t font-semibold">
                     <th scope="row" className="px-2 py-1.5 text-left">
-                      Rating
+                      Hockey Season
                     </th>
                     {seasons.map((s) => (
                       <td key={s.season} className="px-2 py-1.5">

@@ -216,7 +216,7 @@ export function usePlayerProfile(
       played: useLog ? totals.GP > 0 : fallback ? true : report?.played,
       rating:
         days === "season" ? storedSnapshot?.rating : report?.metrics.Rating,
-      ratingLabel: days === "season" ? "Season grade" : "Cohort percentile",
+      ratingLabel: days === "season" ? "Season Grade" : "Position percentile",
       metrics: fields.map((field) => {
         const metric = fallback
           ? field === "GP"

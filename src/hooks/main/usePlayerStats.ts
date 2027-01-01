@@ -190,15 +190,6 @@ export function usePlayerNhlStatsByPlayers(
   };
 }
 
-export function useRosterRankings(seasonId?: string, playerIds?: string[]) {
-  return useQuery(
-    api.frontend.rosterRankings,
-    seasonId && playerIds?.length !== 0
-      ? { seasonId: seasonId as Id<"seasons">, playerIds }
-      : "skip",
-  );
-}
-
 export function usePeerRanks(seasonId?: string, position?: string) {
   const enabled = Boolean(seasonId && position);
   const fields = useQuery(

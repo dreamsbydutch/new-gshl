@@ -1,5 +1,6 @@
 "use client";
 
+import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { useState } from "react";
 import Link from "next/link";
@@ -93,7 +94,7 @@ export function TradeProposalAssetList({
         {assets.map((asset) => {
           if (asset.kind === "player") {
             const nhlTeam = findNhlTeamByAbbreviation(nhlTeams, asset.nhlTeam);
-            const tier = playerRatingTier(asset.overallRank, "overall");
+            const tier = playerRatingTier(asset.currentRank, "overall");
             const outlook = asset.isUnderContract
               ? contractOutlook(asset.yearsRemaining, asset.expiryStatus)
               : undefined;
@@ -151,21 +152,21 @@ export function TradeProposalAssetList({
                   </div>
                 </div>
 
-                {asset.overallRating != null && (
+                {asset.currentRating != null && (
                   <div className="flex shrink-0 flex-col items-end tabular-nums">
                     <span
-                      title="Overall talent rating"
+                      title={RATING_NAMES.overall.description}
                       className={cn(
                         "rounded px-1.5 py-0.5 font-semibold",
                         compact ? "text-[10px]" : "text-[11px]",
                         tier?.class ?? "bg-slate-100 text-slate-800",
                       )}
                     >
-                      {formatNumber(asset.overallRating, 1)}
+                      {formatNumber(asset.currentRating, 1)}
                     </span>
-                    {!compact && asset.overallRank != null && (
+                    {!compact && asset.currentRank != null && (
                       <span className="text-[9px] text-slate-500">
-                        #{asset.overallRank}
+                        #{asset.currentRank}
                       </span>
                     )}
                   </div>
@@ -233,7 +234,7 @@ export function TradeScopeStrip({
       </span>
       {scope.receiveAvg != null && scope.sendAvg != null && (
         <span className="text-slate-600">
-          Avg Talent:{" "}
+          Average Overall:{" "}
           <strong className="text-emerald-800">
             {formatNumber(scope.receiveAvg, 1)}
           </strong>{" "}

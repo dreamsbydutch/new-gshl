@@ -3,7 +3,7 @@ import { TeamFlag, teamLabel } from "./TeamFlag";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import { useInternationalRosters } from "@gshl-hooks/features/useInternationalRosters";
 import type { Candidate } from "@gshl-utils/features/international-rosters";
-import { formatNhlWar } from "@gshl-utils/domain/nhl-war";
+import { formatGoalsValue } from "@gshl-utils/domain/hockey-value";
 
 function Player({
   player: p,
@@ -53,7 +53,7 @@ function Player({
             : p.positions.join("/") || p.position}
         </span>
         <span className="font-bold tabular-nums text-sky-800">
-          {formatNhlWar(p.rating, 2)}
+          {formatGoalsValue(p.rating)}
         </span>
       </span>
     </PlayerProfileTrigger>
@@ -61,11 +61,11 @@ function Player({
 }
 const columns = [
   ["count", "Players"],
-  ["forward", "F WAR"],
-  ["defence", "D WAR"],
-  ["goalie", "G WAR"],
-  ["total", "Total WAR"],
-  ["average", "WAR / player"],
+  ["forward", "F goals"],
+  ["defence", "D goals"],
+  ["goalie", "G goals"],
+  ["total", "Total goals"],
+  ["average", "Goals / player"],
   ["veterans", "Veterans"],
 ] as const;
 
@@ -101,7 +101,7 @@ function RosterOverview({
       <div className="overflow-x-auto rounded-xl">
         <table className="w-full whitespace-nowrap text-right text-xs tabular-nums sm:text-sm [&_td]:px-3 [&_td]:py-2">
           <caption className="sr-only">
-            Projected team talent by position
+            Projected team strength by position
           </caption>
           <thead className="bg-slate-900 text-white">
             <tr>
@@ -171,7 +171,7 @@ function RosterOverview({
                       ? row.count + "/23"
                       : key === "veterans"
                         ? row.veterans
-                        : formatNhlWar(row[key], 2)}
+                        : formatGoalsValue(row[key])}
                   </td>
                 ))}
               </tr>
@@ -190,11 +190,11 @@ function RosterOverview({
         </table>
       </div>
       <p className="p-3 text-xs text-slate-600">
-        Totals include extra skaters and all three goalies. Open spots
-        contribute no WAR. Veterans have played at least one Best-on-Best
-        tournament. Select an A or B team to see its lineup. Canada, USA,
-        Sweden, Finland and Russia also show C and D teams here when they have
-        at least 10 players each.
+        Totals include extra skaters and all three goalies. Open spots add
+        nothing. Veterans have played at least one Best-on-Best tournament.
+        Select an A or B team to see its lineup. Canada, USA, Sweden, Finland
+        and Russia also show C and D teams here when they have at least 10
+        players each.
       </p>
     </div>
   );
@@ -238,13 +238,18 @@ function RosterPlayers({
           </caption>
           <thead className="bg-slate-100">
             <tr>
-              {["Player", "Pos", "Country", "Roster", "Combined", "WAR"].map(
-                (h) => (
-                  <th scope="col" key={h}>
-                    {h}
-                  </th>
-                ),
-              )}
+              {[
+                "Player",
+                "Pos",
+                "Country",
+                "Roster",
+                "Combined",
+                "Goals Added",
+              ].map((h) => (
+                <th scope="col" key={h}>
+                  {h}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -283,7 +288,7 @@ function RosterPlayers({
                   )}
                 </td>
                 <td className="font-semibold tabular-nums">
-                  {formatNhlWar(p.rating, 2)}
+                  {formatGoalsValue(p.rating)}
                 </td>
               </tr>
             ))}
@@ -327,10 +332,12 @@ export function ProjectedRosters() {
       </div>
     );
   if (isLoading)
-    return <p role="status">Loading active NHL players and talent ratings…</p>;
+    return <p role="status">Loading active NHL players and hockey ratings…</p>;
   if (stale)
     return (
-      <p role="alert">Projected NHL WAR is unavailable for this season.</p>
+      <p role="alert">
+        Projected rosters are waiting for this season&apos;s hockey ratings.
+      </p>
     );
   if (!country)
     return <p>No rated NHL players with country data are available.</p>;
@@ -369,10 +376,12 @@ export function ProjectedRosters() {
             </summary>
             <p className="mt-1 text-sm text-slate-600">
               Each roster takes the next 13 forwards, 7 defenders and 3 goalies
-              by projected NHL WAR alone. Tournament experience and age do not
-              affect selection. With enough centres, the lineup favours strong
-              centres on each line and moves surplus centres to wing to keep top
-              forwards in the top six. Shooting hand guides wing assignments.
+              by Goals Added alone: goals above a fringe NHL player over 82
+              games, from Hockey Talent and expected ice time. Tournament
+              experience and age do not affect selection. With enough centres,
+              the lineup favours strong centres on each line and moves surplus
+              centres to wing to keep top forwards in the top six. Shooting hand
+              guides wing assignments.
             </p>
             <p className="mt-2 text-xs text-slate-600">
               Teams use international appearances and hockey nationality
@@ -429,7 +438,7 @@ export function ProjectedRosters() {
                   <TeamFlag team={country} /> {r.name}
                 </h3>
                 <span className="text-xs font-semibold">
-                  {formatNhlWar(r.totals.total, 2)} WAR
+                  {formatGoalsValue(r.totals.total)} goals
                 </span>
                 <span className="text-xs font-semibold">
                   {r.count} / 23 players

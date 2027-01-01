@@ -1,5 +1,6 @@
 "use client";
 
+import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { marketPolicy } from "@gshl-lib/config/market";
 import { useEffect, useMemo, useState } from "react";
@@ -411,7 +412,7 @@ function PlayerPickRow({
   ratingLookup?: TradeRatingLookup;
 }) {
   const nhlTeam = findNhlTeamByAbbreviation(nhlTeams, player.nhlTeam);
-  const tier = playerRatingTier(player.overallRank, "overall");
+  const tier = playerRatingTier(player.currentRank, "overall");
   const seasonRatingEntry = ratingLookup?.(
     player.playerId,
     player.nhlApiId,
@@ -483,20 +484,20 @@ function PlayerPickRow({
       </div>
 
       <div className="flex shrink-0 items-center gap-1.5 tabular-nums">
-        {player.overallRating != null && (
+        {player.currentRating != null && (
           <span
-            title="Overall talent rating"
+            title={RATING_NAMES.overall.description}
             className={cn(
               "rounded border border-slate-200/80 px-1.5 py-0.5 text-[11px] font-semibold text-slate-800",
               tier?.subtle ?? "bg-slate-50",
             )}
           >
-            {formatNumber(player.overallRating, 1)}
+            {formatNumber(player.currentRating, 1)}
           </span>
         )}
         {seasonRating != null && (
           <span
-            title="Season performance rating"
+            title={RATING_NAMES.seasonGrade.description}
             className={cn(
               "hidden rounded px-1.5 py-0.5 text-[11px] font-semibold sm:inline-block",
               seasonTier?.class ?? "bg-slate-100 text-slate-700",
@@ -590,16 +591,16 @@ function TradePackagePanel({
   onRemove: (id: string) => void;
 }) {
   const selectedPlayers = assets.filter(isTradePlayer);
-  const talentValues = selectedPlayers
-    .map((p) => p.overallRating)
+  const overallValues = selectedPlayers
+    .map((p) => p.currentRating)
     .filter((v): v is number => v != null && Number.isFinite(v));
   const seasonValues = selectedPlayers
     .map(
       (p) => ratingLookup?.(p.playerId, p.nhlApiId, p.fullName)?.value ?? null,
     )
     .filter((v): v is number => v != null && Number.isFinite(v));
-  const avgTalent = talentValues.length
-    ? talentValues.reduce((sum, v) => sum + v, 0) / talentValues.length
+  const avgOverall = overallValues.length
+    ? overallValues.reduce((sum, v) => sum + v, 0) / overallValues.length
     : null;
   const avgSeason = seasonValues.length
     ? seasonValues.reduce((sum, v) => sum + v, 0) / seasonValues.length
@@ -639,8 +640,8 @@ function TradePackagePanel({
           {selectedPlayers.length > 0 && (
             <div className="grid grid-cols-[minmax(0,1fr)_56px_56px_28px] items-center gap-1.5 border-b border-slate-200 bg-slate-100/80 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
               <span>Asset</span>
-              <span className="text-center">Talent</span>
-              <span className="text-center">Season</span>
+              <span className="text-center">Overall</span>
+              <span className="text-center">Season Grade</span>
               <span className="sr-only">Remove</span>
             </div>
           )}
@@ -652,7 +653,7 @@ function TradePackagePanel({
                   nhlTeams,
                   asset.nhlTeam,
                 );
-                const tier = playerRatingTier(asset.overallRank, "overall");
+                const tier = playerRatingTier(asset.currentRank, "overall");
                 const seasonRatingEntry = ratingLookup?.(
                   asset.playerId,
                   asset.nhlApiId,
@@ -721,26 +722,26 @@ function TradePackagePanel({
 
                     <div className="flex flex-col items-center tabular-nums">
                       <span
-                        title="Overall talent rating"
+                        title={RATING_NAMES.overall.description}
                         className={cn(
                           "rounded px-1.5 py-0.5 text-xs font-semibold text-slate-900",
                           tier?.class ?? "bg-slate-100 text-slate-800",
                         )}
                       >
-                        {asset.overallRating != null
-                          ? formatNumber(asset.overallRating, 1)
+                        {asset.currentRating != null
+                          ? formatNumber(asset.currentRating, 1)
                           : "–"}
                       </span>
-                      {asset.overallRank != null && (
+                      {asset.currentRank != null && (
                         <span className="text-[10px] text-slate-500">
-                          #{asset.overallRank}
+                          #{asset.currentRank}
                         </span>
                       )}
                     </div>
 
                     <div className="flex justify-center tabular-nums">
                       <span
-                        title="Season performance rating"
+                        title={RATING_NAMES.seasonGrade.description}
                         className={cn(
                           "rounded px-1.5 py-0.5 text-xs font-semibold",
                           seasonTier?.class ?? "bg-slate-100 text-slate-500",
@@ -796,11 +797,11 @@ function TradePackagePanel({
               );
             })}
           </ul>
-          {(avgTalent != null || avgSeason != null) && (
+          {(avgOverall != null || avgSeason != null) && (
             <div className="grid grid-cols-[minmax(0,1fr)_56px_56px_28px] items-center gap-1.5 border-t border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-semibold tabular-nums text-slate-700">
               <span>Player avg ({selectedPlayers.length})</span>
               <span className="text-center">
-                {avgTalent != null ? formatNumber(avgTalent, 1) : "–"}
+                {avgOverall != null ? formatNumber(avgOverall, 1) : "–"}
               </span>
               <span className="text-center">
                 {avgSeason != null ? formatNumber(avgSeason, 1) : "–"}

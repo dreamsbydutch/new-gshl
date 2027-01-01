@@ -6,7 +6,7 @@ import {
   fitNhlLineupUsage,
   parseNhlLineupUsageArtifact,
 } from "../../../../src/lib/utils/domain/nhl-lineup-usage";
-import type { NhlTalentForecastDataset } from "../../../../src/lib/types/nhl-contract-talent-forecast";
+import type { NhlSeasonCohorts } from "../../../../src/lib/types/nhl-season-cohort";
 
 const { values } = parseArgs({
   options: {
@@ -28,7 +28,7 @@ else {
   const bytes = await readFile(resolve(values.input)),
     sourceSha256 = createHash("sha256").update(bytes).digest("hex");
   const fitted = fitNhlLineupUsage(
-    JSON.parse(bytes.toString()) as NhlTalentForecastDataset,
+    JSON.parse(bytes.toString()) as NhlSeasonCohorts,
     Number(values["cutoff-year"]),
     sourceSha256,
   );
