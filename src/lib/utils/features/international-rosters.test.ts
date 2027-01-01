@@ -469,3 +469,94 @@ void test("the 13th forward can cover 4C to free a star for the top six", () => 
   );
   for (const id of ["F0", "F1", "F3"]) assert.ok(topSix.includes(id));
 });
+
+void test("roster requires four PK forwards dressed while overall rating still governs callups", () => {
+  const players = pool("F", 18).map((p, i) => ({
+    ...p,
+    rating: 90 - i * 2,
+    positions: i % 3 === 0 ? ["C"] : i % 3 === 1 ? ["LW"] : ["RW"],
+    sides: {
+      offense: 70,
+      defense: 60,
+      powerPlay: null,
+      penaltyKill: null as number | null,
+    },
+  }));
+  // Only two PK forwards in the top 13 (F0, F1).
+  players[0]!.sides.penaltyKill = 75;
+  players[1]!.sides.penaltyKill = 72;
+  // Two strong overall PK forwards just outside the top 13 (F13, F14).
+  players[13]!.sides.penaltyKill = 70;
+  players[14]!.sides.penaltyKill = 74;
+  // One low-overall player with elite PK (F17: rating 56, PK 99) must NOT beat F13/F14.
+  players[17]!.sides.penaltyKill = 99;
+
+  const [a, b] = projectRosters(players);
+  assert.equal(a!.pkForwards, 4);
+  const dressedA = a!.forwards.flatMap((c) => c.players.map((p) => p.id));
+  assert.ok(dressedA.includes("F13"));
+  assert.ok(dressedA.includes("F14"));
+  assert.ok(!a!.members.some((p) => p.id === "F17"));
+  // Displaced non-PK forwards (F11, F12) move cleanly to Roster B.
+  assert.ok(b!.members.some((p) => p.id === "F11"));
+  assert.ok(b!.members.some((p) => p.id === "F12"));
+});
+
+void test("bottom-six shutdown line follows the defensive centre and pairs best defensive wingers", () => {
+  const players = pool("F", 13).map((p, i) => ({
+    ...p,
+    rating: 95 - i * 2,
+    positions: i % 3 === 0 ? ["C"] : i % 3 === 1 ? ["LW"] : ["RW"],
+    sides: {
+      offense: 75,
+      defense: 50,
+      powerPlay: null as number | null,
+      penaltyKill: null as number | null,
+    },
+  }));
+  // 4 centres: F0 (1C), F3 (2C), F6 (3C - offensive), F9 (4C - shutdown PK).
+  players[6]!.sides = { offense: 88, defense: 42, powerPlay: 82, penaltyKill: null };
+  players[9]!.sides = { offense: 52, defense: 92, powerPlay: null, penaltyKill: 90 };
+  // Bottom-six wingers: F7 (LW, offensive), F8 (RW, defensive PK), F10 (LW, defensive PK), F11 (RW, offensive).
+  players[7]!.sides = { offense: 84, defense: 45, powerPlay: 75, penaltyKill: null };
+  players[8]!.sides = { offense: 55, defense: 89, powerPlay: null, penaltyKill: 86 };
+  players[10]!.sides = { offense: 54, defense: 91, powerPlay: null, penaltyKill: 88 };
+  players[11]!.sides = { offense: 82, defense: 44, powerPlay: 74, penaltyKill: null };
+  // Ensure 4 PK forwards exist in top 12.
+  players[0]!.sides.penaltyKill = 70;
+
+  const [a] = projectRosters(players);
+  assert.equal(a!.shutdownLine, 3);
+  assert.equal(a!.forwards[0]!.players[3]!.id, "F10");
+  assert.equal(a!.forwards[1]!.players[3]!.id, "F9");
+  assert.equal(a!.forwards[2]!.players[3]!.id, "F8");
+  assert.equal(a!.forwards[0]!.players[2]!.id, "F7");
+  assert.equal(a!.forwards[2]!.players[2]!.id, "F11");
+});
+
+void test("close-overall defensive/offensive wingers swap between Line 2 and shutdown line without burying stars", () => {
+  const players = pool("F", 13).map((p, i) => ({
+    ...p,
+    rating: 95 - i * 3,
+    positions: i % 3 === 0 ? ["C"] : i % 3 === 1 ? ["LW"] : ["RW"],
+    sides: {
+      offense: 70,
+      defense: 60,
+      powerPlay: null as number | null,
+      penaltyKill: i < 4 ? 75 : null,
+    },
+  }));
+  // Make Line 3 centre (F6) the shutdown centre.
+  players[6]!.sides = { offense: 50, defense: 92, powerPlay: null, penaltyKill: 88 };
+  players[9]!.sides = { offense: 75, defense: 50, powerPlay: null, penaltyKill: null };
+  // F4 (Line 2 LW, rating 82) is defensive specialist; F7 (Line 3 LW, rating 80 — within 3 pts) is offensive sniper.
+  players[4]!.rating = 82;
+  players[4]!.sides = { offense: 52, defense: 94, powerPlay: null, penaltyKill: 85 };
+  players[7]!.rating = 80;
+  players[7]!.sides = { offense: 92, defense: 45, powerPlay: 88, penaltyKill: null };
+
+  const [a] = projectRosters(players);
+  assert.equal(a!.shutdownLine, 2);
+  assert.equal(a!.forwards[0]!.players[1]!.id, "F7");
+  assert.equal(a!.forwards[0]!.players[2]!.id, "F4");
+});

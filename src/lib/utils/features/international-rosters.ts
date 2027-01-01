@@ -273,17 +273,218 @@ export function toggleRosterLevel(selected: readonly string[], level: string) {
   return selected.filter((value) => value !== level);
 }
 
+const requiredPkForwards = 4;
+
+function hasPk(p: Candidate) {
+  return p.sides?.penaltyKill != null;
+}
+
+function pkCallupScore(p: Candidate) {
+  const pk = p.sides?.penaltyKill ?? 50;
+  return p.rating + 0.15 * (pk - 50);
+}
+
+function defScore(p: Candidate) {
+  const def = p.sides?.defense ?? 50;
+  const pk = p.sides?.penaltyKill;
+  return def + (pk != null ? 0.35 * (pk - 50) : 0);
+}
+
+function offScore(p: Candidate) {
+  const off = p.sides?.offense ?? 50;
+  const pp = p.sides?.powerPlay;
+  return off + (pp != null ? 0.25 * (pp - 50) : 0);
+}
+
+function defBias(p: Candidate) {
+  return defScore(p) - 0.5 * offScore(p);
+}
+
+function wingFitPenalty(p: Candidate, slot: "LW" | "RW") {
+  if (p.nhlPlayerId === marnerId && slot !== "RW") return 10000;
+  if (fits(p, slot)) return 0;
+  return pureCentre(p) ? 10 : 40;
+}
+
+function optimizeBottomSix(
+  lines: { slot: string; players: (Candidate & { adjusted?: boolean })[] }[],
+): {
+  lines: { slot: string; players: (Candidate & { adjusted?: boolean })[] }[];
+  shutdownLine?: 2 | 3;
+} {
+  const lw = lines[0]!.players;
+  const c = lines[1]!.players;
+  const rw = lines[2]!.players;
+  if (lw.length < 4 || c.length < 4 || rw.length < 4) return { lines };
+  const all = [...lw, ...c, ...rw];
+  if (!all.some((p) => p.sides != null)) return { lines };
+
+  const nextLw = [...lw];
+  const nextRw = [...rw];
+
+  // Pick Line 3 or Line 4 as the shutdown line based on which bottom-six centre
+  // has the stronger defensive profile.
+  const c3 = c[2]!;
+  const c4 = c[3]!;
+  const shutdownLine: 2 | 3 = defBias(c3) >= defBias(c4) ? 2 : 3;
+  const otherBottom: 2 | 3 = shutdownLine === 2 ? 3 : 2;
+
+  const tag = (p: Candidate, slot: "LW" | "RW") => ({
+    ...p,
+    adjusted: !fits(p, slot),
+  });
+
+  // If a Line 2 winger is defensively skewed and a bottom-six winger on the same
+  // side has a nearly identical overall rating (within 3 pts) with much stronger
+  // offense, swap them before optimizing the bottom six so the defensive winger
+  // can anchor the shutdown line.
+  for (const [col, slot] of [
+    [nextLw, "LW"],
+    [nextRw, "RW"],
+  ] as const) {
+    const topW = col[1]!;
+    let bestSwapIdx: 2 | 3 | null = null;
+    let bestGain = 10;
+    for (const idx of [2, 3] as const) {
+      const botW = col[idx]!;
+      if (Math.abs(topW.rating - botW.rating) > 3) continue;
+      if (
+        wingFitPenalty(botW, slot) + wingFitPenalty(topW, slot) >
+        wingFitPenalty(topW, slot) + wingFitPenalty(botW, slot)
+      )
+        continue;
+      const gain =
+        offScore(botW) + defScore(topW) - (offScore(topW) + defScore(botW));
+      if (gain > bestGain) {
+        bestGain = gain;
+        bestSwapIdx = idx;
+      }
+    }
+    if (bestSwapIdx !== null) {
+      const botW = col[bestSwapIdx]!;
+      col[1] = tag(botW, slot);
+      col[bestSwapIdx] = tag(topW, slot);
+    }
+  }
+
+  // Optimize the 4 bottom-six wingers across (shutdownLW, shutdownRW, otherLW, otherRW)
+  // to maximize defensive cohesion on the shutdown line while respecting wing fit.
+  const bottomWingers = [
+    nextLw[2]!,
+    nextRw[2]!,
+    nextLw[3]!,
+    nextRw[3]!,
+  ];
+  const perms: [number, number, number, number][] = [
+    [0, 1, 2, 3],
+    [0, 1, 3, 2],
+    [0, 2, 1, 3],
+    [0, 2, 3, 1],
+    [0, 3, 1, 2],
+    [0, 3, 2, 1],
+    [1, 0, 2, 3],
+    [1, 0, 3, 2],
+    [1, 2, 0, 3],
+    [1, 2, 3, 0],
+    [1, 3, 0, 2],
+    [1, 3, 2, 0],
+    [2, 0, 1, 3],
+    [2, 0, 3, 1],
+    [2, 1, 0, 3],
+    [2, 1, 3, 0],
+    [2, 3, 0, 1],
+    [2, 3, 1, 0],
+    [3, 0, 1, 2],
+    [3, 0, 2, 1],
+    [3, 1, 0, 2],
+    [3, 1, 2, 0],
+    [3, 2, 0, 1],
+    [3, 2, 1, 0],
+  ];
+  let bestPerm = perms[0]!;
+  let bestScore = -Infinity;
+  for (const perm of perms) {
+    const sLw = bottomWingers[perm[0]]!;
+    const sRw = bottomWingers[perm[1]]!;
+    const oLw = bottomWingers[perm[2]]!;
+    const oRw = bottomWingers[perm[3]]!;
+    const fitCost =
+      wingFitPenalty(sLw, "LW") +
+      wingFitPenalty(sRw, "RW") +
+      wingFitPenalty(oLw, "LW") +
+      wingFitPenalty(oRw, "RW");
+    const line3RatingBonus =
+      shutdownLine === 2
+        ? 0.2 * (sLw.rating + sRw.rating)
+        : 0.2 * (oLw.rating + oRw.rating);
+    const score =
+      defScore(sLw) +
+      defScore(sRw) +
+      0.35 * (offScore(oLw) + offScore(oRw)) +
+      line3RatingBonus -
+      fitCost;
+    if (score > bestScore) {
+      bestScore = score;
+      bestPerm = perm;
+    }
+  }
+  nextLw[shutdownLine] = tag(bottomWingers[bestPerm[0]]!, "LW");
+  nextRw[shutdownLine] = tag(bottomWingers[bestPerm[1]]!, "RW");
+  nextLw[otherBottom] = tag(bottomWingers[bestPerm[2]]!, "LW");
+  nextRw[otherBottom] = tag(bottomWingers[bestPerm[3]]!, "RW");
+
+  return {
+    lines: [
+      { slot: "LW", players: nextLw },
+      { slot: "C", players: c },
+      { slot: "RW", players: nextRw },
+    ],
+    shutdownLine,
+  };
+}
+
+function pickForwards(remaining: Candidate[], count: number) {
+  const top = remaining.slice(0, count);
+  if (top.length < count) return top;
+  const pkInTop = top.filter(hasPk).length;
+  if (pkInTop >= requiredPkForwards) return top;
+  const outsidePk = remaining
+    .slice(count)
+    .filter(hasPk)
+    .sort(
+      (a, b) =>
+        pkCallupScore(b) - pkCallupScore(a) ||
+        b.rating - a.rating ||
+        a.playerName.localeCompare(b.playerName),
+    );
+  const need = Math.min(requiredPkForwards - pkInTop, outsidePk.length);
+  if (!need) return top;
+  const replacements = outsidePk.slice(0, need);
+  const dropped = new Set(
+    [...top]
+      .reverse()
+      .filter((p) => !hasPk(p))
+      .slice(0, need)
+      .map((p) => p.id),
+  );
+  return selectionOrder([
+    ...top.filter((p) => !dropped.has(p.id)),
+    ...replacements,
+  ]);
+}
+
 function selectRosters(pool: readonly Candidate[], includeDepth: boolean) {
   const sorted = selectionOrder(pool);
-  // Lock in each roster before considering centre eligibility or wing fit.
-  const take = (pos: keyof typeof rosterSize, tier: number) =>
-    sorted
-      .filter((p) => p.position === pos)
-      .slice(rosterSize[pos] * tier, rosterSize[pos] * (tier + 1));
+  const remainingF = sorted.filter((p) => p.position === "F");
+  const allD = sorted.filter((p) => p.position === "D");
+  const allG = sorted.filter((p) => p.position === "G");
+  const pickedF = new Set<string>();
   return rosterLevels.slice(0, includeDepth ? 4 : 2).map((name, tier) => {
-    const f = take("F", tier),
-      d = take("D", tier),
-      g = take("G", tier);
+    const availF = remainingF.filter((p) => !pickedF.has(p.id));
+    const f = pickForwards(availF, rosterSize.F);
+    for (const p of f) pickedF.add(p.id);
+    const d = allD.slice(rosterSize.D * tier, rosterSize.D * (tier + 1));
+    const g = allG.slice(rosterSize.G * tier, rosterSize.G * (tier + 1));
     const members = [...f, ...d, ...g];
     // Average over every spot, so a short roster cannot beat a full one.
     const average = (players: Candidate[], spots: number) =>
@@ -314,20 +515,31 @@ function lineup({
   ...roster
 }: ReturnType<typeof selectRosters>[number]) {
   // A fifth centre can free a top-six forward to play wing even when
-  // that depth centre ranks 13th. Otherwise dress the strongest 12.
+  // that depth centre ranks 13th. Otherwise dress the strongest 12 while
+  // keeping at least four penalty killers dressed when available.
   const centres = f.filter(centre);
   const needDepthCentre =
     centres.length === 5 &&
     (f.slice(0, 4).filter(centre).length >= 3 ||
       f.slice(0, 6).filter(centre).length >= 4);
   const spareCentre = centres.length > 4 && !needDepthCentre;
+  const pkCount = f.filter(hasPk).length;
+  const sparePk = pkCount > requiredPkForwards;
   const extraForward =
     f.length === 13
-      ? [...f].reverse().find((p) => spareCentre || !centre(p))
+      ? ([...f]
+          .reverse()
+          .find((p) => (spareCentre || !centre(p)) && (sparePk || !hasPk(p))) ??
+        [...f].reverse().find((p) => spareCentre || !centre(p)))
       : undefined;
+  const { lines: forwards, shutdownLine } = optimizeBottomSix(
+    forwardLines(f.filter((p) => p !== extraForward)),
+  );
   return {
     ...roster,
-    forwards: forwardLines(f.filter((p) => p !== extraForward)),
+    forwards,
+    shutdownLine,
+    pkForwards: f.filter((p) => p !== extraForward && hasPk(p)).length,
     defence: assign(d.slice(0, 6), ["LD", "RD"], 3),
     extraForward: extraSkater(extraForward),
     extraDefender: extraSkater(d[6]),

@@ -1,4 +1,5 @@
 "use client";
+import { Fragment } from "react";
 import { TeamFlag } from "./TeamFlag";
 import { teamLabel } from "@gshl-utils/features/international";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
@@ -410,10 +411,13 @@ export function ProjectedRosters() {
             </summary>
             <p className="mt-1 text-sm text-slate-600">
               Each roster takes the next 13 forwards, 7 defenders and 3 goalies
-              by Hockey Talent alone. Tournament experience and age do not
-              affect selection. With enough centres, the lineup favours strong
-              centres on each line and moves surplus centres to wing to keep top
-              forwards in the top six. Shooting hand guides wing assignments.
+              by Hockey Talent, ensuring at least four forwards with Penalty Kill
+              ratings when available (still led by overall rating). Tournament
+              experience and age do not affect selection. With enough centres,
+              the lineup favours strong centres on each line, moves surplus
+              centres to wing to keep top forwards in the top six, and pairs one
+              bottom-six line (Line 3 or Line 4, based on centre profile) as a
+              defensive shutdown unit. Shooting hand guides wing assignments.
             </p>
             <p className="mt-2 text-xs text-slate-600">
               Teams use international appearances and hockey nationality
@@ -519,14 +523,24 @@ export function ProjectedRosters() {
                             {label}
                           </div>
                         ))}
-                        {Array.from({ length: depth }, (_, i) =>
-                          labels.map((label, j) => (
-                            <Player
-                              key={label + i}
-                              player={cols[j]?.players[i]}
-                            />
-                          )),
-                        )}
+                        {Array.from({ length: depth }, (_, i) => (
+                          <Fragment key={title + i}>
+                            {title === "Forwards" && r.shutdownLine === i && (
+                              <div className="col-span-3 mt-1 flex items-center justify-between rounded bg-slate-200/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700">
+                                <span>Line {i + 1} · Shutdown</span>
+                                {r.pkForwards > 0 && (
+                                  <span>{r.pkForwards} PK forwards dressed</span>
+                                )}
+                              </div>
+                            )}
+                            {labels.map((label, j) => (
+                              <Player
+                                key={label + i}
+                                player={cols[j]?.players[i]}
+                              />
+                            ))}
+                          </Fragment>
+                        ))}
                         {openSlot && (
                           <div
                             style={{
