@@ -1,3 +1,4 @@
+import { matchupChanges } from "../power/team-power";
 import { TEAM_WEEK_POWER_FIELDS } from "../../../../src/lib/utils/domain/team-power";
 import { leagueDay } from "../../../../src/lib/utils/core/league-day";
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
@@ -490,7 +491,7 @@ export function parseSeasonCategories(rawValue: unknown): string[] {
   return [];
 }
 
-function getGoalieStartMinimumForSeason(
+export function getGoalieStartMinimumForSeason(
   seasonRow: DatabaseRecord | undefined,
 ): number {
   const seasonId = toTrimmedString(
@@ -499,6 +500,20 @@ function getGoalieStartMinimumForSeason(
   return SINGLE_GOALIE_START_SEASON_IDS.has(seasonId)
     ? 1
     : DEFAULT_GOALIE_START_MINIMUM;
+}
+
+export function isAggregationWeekComplete(
+  week: DatabaseRecord,
+  now = new Date(),
+) {
+  const end = normalizeDateKey(week.endDate);
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Toronto",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+  return week.isComplete === true || Boolean(end && end < today);
 }
 
 function buildSeasonAggregationFieldConfig(
@@ -1534,8 +1549,7 @@ function aggregateTeamStats(
   const eligibleWeekRows = weekRows.filter((week) => {
     const startDate = normalizeDateKey(week.startDate);
     const endDate = normalizeDateKey(week.endDate);
-    const complete =
-      week.isComplete === true || Boolean(endDate && endDate < today);
+    const complete = isAggregationWeekComplete(week, now);
     if (complete) completedWeekIds.add(toTrimmedString(week.id));
     const active =
       !complete &&
@@ -2356,19 +2370,6 @@ function mergePowerResultIntoAggregates(
   }
 }
 
-async function writePowerMatchupUpdates(
-  _seasonId: string,
-  rows: DatabaseRecord[],
-): Promise<void> {
-  if (!rows.length) return;
-  await dataStore.upsertByCompositeKey("Matchup", ["id"], rows, {
-    merge: true,
-    idColumn: "id",
-    createdAtColumn: "createdAt",
-    updatedAtColumn: "updatedAt",
-  });
-}
-
 export async function runSeasonStatsAggregation(
   options: SeasonAggregationOptions,
 ): Promise<SeasonAggregationSummary> {
@@ -2485,9 +2486,12 @@ export async function runSeasonStatsAggregation(
         throw error;
       }
     }
-    await writePowerMatchupUpdates(
-      options.seasonId,
-      powerResult.matchupUpdates ?? [],
+    await dataStore.publishTeamRatingRows(
+      "Matchup",
+      matchupChanges(
+        powerResult.source!.matchups,
+        powerResult.matchupUpdates ?? [],
+      ),
     );
     standings = await rebuildSeasonStandingsForSeasonId(options.seasonId, true);
     log(

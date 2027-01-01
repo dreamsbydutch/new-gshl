@@ -1,3 +1,4 @@
+import { hasOfficialResult } from "../src/lib/utils/domain/matchup-outcome";
 import { playerAwardGrade } from "../src/lib/utils/domain/award-rankings";
 
 type Row = Record<string, unknown>;
@@ -144,10 +145,11 @@ function cupPodium(matchups: Row[], weeks: Row[]): Podium | null {
     .filter((matchup) => token(matchup.gameType) === "f")
     .filter(
       (matchup) =>
-        truthy(matchup.homeWin) ||
-        truthy(matchup.awayWin) ||
-        (number(matchup.homeScore) !== null &&
-          number(matchup.awayScore) !== null),
+        hasOfficialResult(matchup) &&
+        (truthy(matchup.homeWin) ||
+          truthy(matchup.awayWin) ||
+          (number(matchup.homeScore) !== null &&
+            number(matchup.awayScore) !== null)),
     )
     .sort(
       (a, b) =>

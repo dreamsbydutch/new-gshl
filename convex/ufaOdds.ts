@@ -1,3 +1,5 @@
+import type { OwnerRankingBrowserEntry } from "../src/lib/types";
+import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
 import { readMarketRows } from "./lib/marketPlayer";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { DatabaseReader } from "./_generated/server";
@@ -37,21 +39,6 @@ async function collectMatchupsBySeason(
   return pages.flat();
 }
 
-async function collectTeamAwardsBySeason(
-  db: DatabaseReader,
-  seasons: Doc<"seasons">[],
-): Promise<Doc<"teamAwards">[]> {
-  const pages = await Promise.all(
-    seasons.map((season) =>
-      db
-        .query("teamAwards")
-        .withIndex("by_seasonId", (q) => q.eq("seasonId", season._id))
-        .collect(),
-    ),
-  );
-  return pages.flat();
-}
-
 export interface UfaOddsData {
   contracts: Doc<"contracts">[];
   franchises: Doc<"franchises">[];
@@ -59,7 +46,7 @@ export interface UfaOddsData {
   orderedSeasons: Doc<"seasons">[];
   playerById: Map<string, Doc<"players">>;
   players: Doc<"players">[];
-  teamAwards: Doc<"teamAwards">[];
+  ladderByOwner: Map<string, number>;
   teams: Doc<"teams">[];
   loadSigningWindow: (signingSeasonId: Id<"seasons">) => Promise<{
     nhlStats: Doc<"playerNhlStatLines">[];
@@ -79,7 +66,7 @@ export async function loadUfaOddsData(
   offers: readonly Doc<"ufaOffers">[],
 ): Promise<UfaOddsData> {
   const seasons = await db.query("seasons").collect();
-  const orderedSeasons = [...seasons].sort(
+  const orderedSeasons = selectSeasonScope(seasons).sort(
     (left, right) => num(left.year) - num(right.year),
   );
   const seasonIndexById = new Map(
@@ -93,7 +80,18 @@ export async function loadUfaOddsData(
     }
   }
 
-  const [contractPages, teams, franchises, matchups, teamAwards, players] =
+  const signingIndexes = new Set(
+    groups
+      .map((g) => seasonIndexById.get(g.seasonId))
+      .filter((i): i is number => i !== undefined),
+  );
+  const prior = orderedSeasons.filter(
+    (_, i) => signingIndexes.has(i + 1) || (i === 0 && signingIndexes.has(0)),
+  );
+  const windows = orderedSeasons.filter((_, i) =>
+    [...signingIndexes].some((j) => i >= j - 1 && i <= j + 3),
+  );
+  const [contractPages, teams, franchises, matchups, snapshot, players] =
     await Promise.all([
       Promise.all(
         [...pendingOwners.values()].map((ownerId) =>
@@ -103,10 +101,13 @@ export async function loadUfaOddsData(
             .collect(),
         ),
       ),
-      collectTeamsBySeason(db, orderedSeasons),
+      collectTeamsBySeason(db, windows),
       db.query("franchises").collect(),
-      collectMatchupsBySeason(db, orderedSeasons),
-      collectTeamAwardsBySeason(db, orderedSeasons),
+      collectMatchupsBySeason(db, prior),
+      db
+        .query("rankingSnapshots")
+        .withIndex("by_key", (q) => q.eq("key", "owners"))
+        .unique(),
       // Percentiles must use the same league population for one group or many.
       readMarketRows(db.query("players"), "UFA rating population"),
     ]);
@@ -189,7 +190,14 @@ export async function loadUfaOddsData(
     orderedSeasons,
     playerById,
     players,
-    teamAwards,
+    ladderByOwner: new Map(
+      snapshot && !Array.isArray(snapshot.payload)
+        ? (snapshot.payload.rankings as OwnerRankingBrowserEntry[]).map((r) => [
+            r.owner.id,
+            r.gmLadderRating,
+          ])
+        : [],
+    ),
     teams,
   };
 }

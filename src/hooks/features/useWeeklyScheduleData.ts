@@ -10,7 +10,7 @@ import { useLeagueToday } from "./useLeagueToday";
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import {
   weeklyPlayerLeaders,
-  sortWeeklyGames,
+  needsMatchupRanks,
   weeklySchedulePeriod,
   goalieMinimumApplies,
   teamsBelowGoalieMinimum,
@@ -65,7 +65,9 @@ export function useWeeklyScheduleData(
   });
   const { data, isLoading, error } = scheduleQuery;
   const { data: powerRankings } = usePowerRankingsPreview(
-    selectedSeasonId ?? undefined,
+    needsMatchupRanks(data.matchups)
+      ? (selectedSeasonId ?? undefined)
+      : undefined,
     16,
     selectedWeekId ?? undefined,
   );
@@ -101,17 +103,6 @@ export function useWeeklyScheduleData(
     powerRankings?.entries.map((entry) => [entry.team.id, entry]),
   );
   const stats = new Map(teamStats.map((row) => [row.gshlTeamId, row]));
-  const ratings = new Map(
-    seasonTeams.map((team) => {
-      const raw = started
-        ? stats.get(team.id)?.Rating
-        : power.get(team.id)?.rating;
-      return [
-        team.id,
-        raw == null || !Number.isFinite(Number(raw)) ? null : Number(raw),
-      ] as const;
-    }),
-  );
   const usage = (weeks.length ? seasonTeams : []).map((team) => ({
     team,
     adds: started
@@ -134,10 +125,10 @@ export function useWeeklyScheduleData(
   return {
     selectedSeasonId,
     selectedWeekId,
-    matchups: sortWeeklyGames(data.matchups, ratings).map((matchup) => ({
+    matchups: data.matchups.map((matchup) => ({
       ...matchup,
-      awayRank: power.get(matchup.awayTeamId)?.rank ?? null,
-      homeRank: power.get(matchup.homeTeamId)?.rank ?? null,
+      awayRank: matchup.awayRank ?? power.get(matchup.awayTeamId)?.rank ?? null,
+      homeRank: matchup.homeRank ?? power.get(matchup.homeTeamId)?.rank ?? null,
     })),
     teams: data.teams,
     usage,

@@ -724,6 +724,7 @@ export async function fetchPlayerDayWeeks<T extends AnyRow>(
 export async function fetchWeekScopedModel<T extends AnyRow>(
   model: Extract<
     ModelName,
+    | "Matchup"
     | "PlayerDayStatLine"
     | "PlayerWeekStatLine"
     | "TeamDayStatLine"
@@ -908,7 +909,7 @@ export type AggregateModelName = Extract<
 >;
 
 export async function fetchCachedCareerRows(
-  model: "PlayerSplitStatLine" | "PlayerTotalStatLine",
+  model: "PlayerSplitStatLine" | "PlayerTotalStatLine" | "PlayerNHLStatLine",
   seasonId: string,
 ): Promise<DatabaseRecord[]> {
   const table = getConvexTableName(model);
@@ -928,8 +929,9 @@ export async function fetchCachedCareerRows(
         }),
       ),
   );
-  return rows
-    ? rows.map(hydrateRow<DatabaseRecord>)
+  if (rows) return rows.map(hydrateRow<DatabaseRecord>);
+  return model === "PlayerNHLStatLine"
+    ? fetchSeasonModel<DatabaseRecord>(model,seasonId)
     : fetchAggregateRows<DatabaseRecord>(model, seasonId);
 }
 
@@ -1068,6 +1070,7 @@ export async function removeSupersededYahooDays(args: {
 
 export type MaintenancePatchModelName = Extract<
   ModelName,
+  | "PlayerDayStatLine"
   | "PlayerSplitStatLine"
   | "Player"
   | "Matchup"
@@ -1123,6 +1126,37 @@ export async function updateRowsById(
     updated += result.updated;
   }
   return updated;
+}
+
+/** Corrected history needs a full ladder rebuild to replace the checkpoint. */
+export async function refreshOwnerLadder() {
+  await getClient().mutation(
+    makeFunctionReference<"mutation">("frontend:rebuildRankings"),
+    serverArgs({}),
+  );
+}
+
+export async function publishTeamRatingRows(
+  model: Extract<MaintenancePatchModelName, "TeamDayStatLine" | "TeamWeekStatLine" | "TeamSeasonStatLine" | "Matchup">,
+  rows: readonly { id: string; expected: AnyRow; next: AnyRow }[],
+  afterWeekId?: string,
+): Promise<number> {
+  const publish = makeFunctionReference<"mutation", Record<string, unknown>, { changed: number }>("gshlImpactRatings:publishTeamBatch");
+  let changed = 0;
+  for (let offset = 0; offset < rows.length; offset += 75) {
+    const batch = rows.slice(offset, offset + 75).map(({ id, expected, next }) => {
+      const source = { ...expected };
+      delete source.id;
+      for (const [field, value] of Object.entries(source))
+        if (value instanceof Date) source[field] = value.getTime();
+      return { id, expected: compactRecord(source), next: compactRecord(next) };
+    });
+    const result = await getClient().mutation(publish, serverArgs({
+      table: getConvexTableName(model), apply: true, rows: batch, ...(afterWeekId ? {afterWeekId} : {}),
+    }));
+    changed += result.changed;
+  }
+  return changed;
 }
 
 export async function fetchSnapshot<M extends readonly ModelName[]>(

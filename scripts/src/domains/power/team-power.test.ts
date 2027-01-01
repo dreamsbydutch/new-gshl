@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ratePowerUpdates } from "./team-power";
+import {
+  ratePowerUpdates,
+  matchupChanges,
+  matchupPerformance,
+} from "./team-power";
 import { projectAdaptivePower } from "../../../../src/lib/utils/domain/early-power";
 import { matchupMerit, projectTeamPower } from "../ranking/team-rating-study";
 import { refreshStandingsCredit } from "../ranking/team-publication";
@@ -378,4 +382,29 @@ void test("every season publishes adaptive grades after opening week", () => {
       [50, 50, 50, 50, ...expected.map((row) => row.grade)],
     );
   }
+});
+
+void test("rated rows produce minimal patches and reruns are empty", () => {
+  const patch = replayWeek(true, 0.9, 6, "2030-01-02", 0).matchupUpdates![1]!;
+  const game = { ...patch, performanceRating: null };
+  assert.deepEqual(matchupChanges([game], [patch]), [
+    { id: patch.id, expected: game, next: { performanceRating: 67 } },
+  ]);
+  assert.deepEqual(matchupChanges([patch], [patch]), []);
+  const completed = {
+    homeTeamId: "a",
+    awayTeamId: "b",
+    homeScore: 1,
+    awayScore: 0,
+    isComplete: true,
+  };
+  assert.equal(
+    matchupPerformance(
+      completed,
+      ["G"],
+      { GS: 0, performanceRating: null },
+      { performanceRating: 75 },
+    ),
+    null,
+  );
 });

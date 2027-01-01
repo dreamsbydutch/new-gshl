@@ -9,6 +9,7 @@ import {
 } from "../../../../src/lib/utils/domain/draft-merit";
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
 import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
+import { teamRatingFormat } from "../../../../src/lib/utils/domain/rating-versions";
 import { impactDate, impactId } from "./uniform-impact";
 import { frozenTeamWeekScorer, teamSeasonGrade } from "./team-period-grades";
 import {
@@ -150,6 +151,7 @@ export function adjustedAcquisitionImpact(
 }
 
 export type TeamInputs = {
+  goalieMinimum?: number;
   year: number;
   cats: string[];
   weeks: Row[];
@@ -198,8 +200,7 @@ export function rateTeamPeriods(input: TeamInputs) {
     decisions,
   } = input;
   const cats = [...new Set(input.cats.map(seasonCategoryKey))];
-  const format =
-    year >= 2025 ? 2025 : year >= 2021 ? 2021 : year >= 2017 ? 2017 : year;
+  const format = teamRatingFormat(year);
   const score = frozenTeamWeekScorer();
   const calendar = new Map(weeks.map((w) => [impactId(w), w]));
   const starts = new Map<string, number>(),
@@ -224,18 +225,30 @@ export function rateTeamPeriods(input: TeamInputs) {
     );
   }
   for (const r of teamWeeks) {
-    if (number(r, "GS") > 0) continue;
+    if (
+      number(r, "GS") > 0 &&
+      calendar.get(String(r.weekId))?.isComplete !== false
+    )
+      continue;
     r.performanceRating = null;
     r.performanceImpact = null;
+    const key = team(r) + "|" + r.weekId;
+    if (bad.has(key)) r.BS = String(bad.get(key));
   }
   const history = teamWeeks
-    .filter((r) => number(r, "GS") > 0)
+    .filter(
+      (r) =>
+        number(r, "GS") > 0 &&
+        calendar.get(String(r.weekId))?.isComplete !== false,
+    )
     .map((r) => {
       const weekId = String(r.weekId),
         key = team(r) + "|" + weekId,
         w = calendar.get(weekId)!;
       const rs = w.weekType === "RS",
-        q = (starts.get(key) ?? 0) >= (year === 2015 ? 1 : 2),
+        q =
+          (starts.get(key) ?? 0) >=
+          (input.goalieMinimum ?? (year === 2015 ? 1 : 2)),
         games = exposure.get(weekId)!;
       const stats = Object.fromEntries(
         [...cats, "GA", "SA", "SV", "TOI"].map((k) => [k, number(r, k)]),
@@ -353,7 +366,7 @@ export function rateTeamPeriods(input: TeamInputs) {
           : k === "SVP"
             ? svp
             : (rs
-                ? k === "W"
+                ? k === "W" || k === "SO"
                   ? count(k)
                   : sum(group.map((t) => t.stats[k]!))
                 : k === "P"

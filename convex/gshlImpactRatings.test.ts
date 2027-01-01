@@ -1,3 +1,4 @@
+import { updateById, upsertByCompositeKey } from "./data";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { marketVersion } from "../src/lib/utils/domain/rating-versions";
@@ -1064,4 +1065,66 @@ void test("NHL batches preserve the published grades and advance the revision on
     assert.equal(result.statsRevision, 1);
     assert.ok(f.get("published"));
     assert.equal(f.get("other")?.seasonRating, 83);
+  }));
+
+void test("only an opening-day rollover can refresh a published preview before handoff", async (t) =>
+  authenticated(async () => {
+    t.mock.method(Date, "now", () => Date.parse("2030-01-07T08:00:00Z"));
+    const f = fixture("matchups");
+    const prior = { seasonId: "season", weekNum: 1 };
+    f.put("weeks", "previous", prior);
+    f.put("weeks", "week", {
+      seasonId: "season",
+      weekNum: 2,
+      startDate: Date.parse("2030-01-07T00:00:00Z"),
+    });
+    const expected = { ...f.expected, previewRating: 40, isComplete: false };
+    f.put("matchups", "line", expected);
+    const args = { serverSecret: secret, table: "matchups" };
+    await assert.rejects(
+      invokeMutation(upsertByCompositeKey, f.ctx, {
+        ...args,
+        keyColumns: ["id"],
+        rows: [{ id: "line", previewRating: 55 }],
+      }),
+      /canonical matchup/,
+    );
+    await assert.rejects(
+      invokeMutation(updateById, f.ctx, {
+        ...args,
+        id: "line",
+        data: { previewRating: 55 },
+      }),
+      /frozen/,
+    );
+    const publish = (next: Record<string, unknown>) =>
+      invokeMutation(publishTeamBatch, f.ctx, {
+        ...args,
+        apply: true,
+        afterWeekId: "previous",
+        rows: [{ id: "line", expected, next }],
+      });
+    await assert.rejects(
+      publish({ performanceRating: 50 }),
+      /Incomplete matchup/,
+    );
+    await assert.rejects(publish({ homeRank: 0 }), /Invalid matchup rank/);
+    await assert.rejects(
+      publish({ previewRating: -1 }),
+      /Invalid matchup grade/,
+    );
+    assert.deepEqual(await publish({ previewRating: 55 }), {
+      changed: 1,
+      already: 0,
+    });
+    assert.deepEqual(await publish({ previewRating: 55 }), {
+      changed: 0,
+      already: 1,
+    });
+    f.put("weeks", "previous", {
+      ...prior,
+      weeklyRefreshCompletedAt: Date.now(),
+    });
+    expected.previewRating = 55;
+    await assert.rejects(publish({ previewRating: 65 }), /frozen/);
   }));

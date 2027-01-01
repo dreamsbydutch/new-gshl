@@ -35,7 +35,11 @@ export function scopePowerRolloverUpdates(
       const game = games.get(String(row.id))!;
       const week = String(game.weekId);
       if (future.has(week)) return [row];
-      if (week !== afterWeekId || typeof row.performanceRating !== "number")
+      if (
+        week !== afterWeekId ||
+        (typeof row.performanceRating !== "number" &&
+          !(row.performanceRating === null && game.performanceRating != null))
+      )
         return [];
       // Preserve the original entering preview, including legacy numeric strings and zero.
       const previewRating =

@@ -13,7 +13,15 @@ void test("home scoreboard settles when the clock starts and week arrays are reb
       query: FunctionReference<"query">,
       args: { weekIds: string[] },
     ) => ({
-      localQueryResult: () => [],
+      localQueryResult: () =>
+        getFunctionName(query) === "schedule:scoreboard"
+          ? args.weekIds.map((weekId) => ({
+              weekId,
+              matchups: [
+                { homeRank: 1, awayRank: weekId === "next" ? null : 2 },
+              ],
+            }))
+          : [],
       onUpdate: () => {
         calls.push(getFunctionName(query) + ":" + args.weekIds.join(","));
         return () => undefined;
@@ -46,11 +54,10 @@ void test("home scoreboard settles when the clock starts and week arrays are reb
     act(() => root.update(render("2026-12-19")));
     act(() => root.update(render("2026-12-19")));
     assert.deepEqual(calls.slice().sort(), [
-      "frontend:scoreboardPower:previous,current",
       "schedule:scoreboard:previous,current",
     ]);
     act(() => root.update(render("2026-12-20", "next")));
-    assert.ok(calls.includes("frontend:scoreboardPower:previous,next"));
+    assert.ok(calls.includes("frontend:scoreboardPower:next"));
     assert.ok(calls.includes("schedule:scoreboard:previous,next"));
   } finally {
     act(() => root.unmount());

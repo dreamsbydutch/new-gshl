@@ -30,9 +30,11 @@ export function Performances() {
   const columns = groupStats(view.visibleStats, (key) => key);
   const { filters } = view;
   const label = (stat: string) =>
-    (filters.kind === "teamWeek" || filters.kind === "teamSeason") &&
+    (filters.kind === "teamDay" ||
+      filters.kind === "teamWeek" ||
+      filters.kind === "teamSeason") &&
     stat === "Rating"
-      ? "Performance rating"
+      ? "Team Grade"
       : (labels[stat] ?? stat);
   return (
     <section aria-labelledby="performances-heading" className="space-y-2">
@@ -44,6 +46,12 @@ export function Performances() {
           Compare the top 100 performances across selected seasons. Choose a
           statistic or click a column, then run the comparison.
         </p>
+        {filters.kind === "teamSeason" && filters.seasonType !== "RS" && (
+          <p className="text-xs text-slate-500">
+            Playoff totals include consolation games. Playoff Team Grades cover
+            championship rounds.
+          </p>
+        )}
       </div>
       <div className="grid grid-cols-2 gap-2 border-b border-slate-200 bg-white py-2 md:grid-cols-4">
         <label className="space-y-1 text-sm">

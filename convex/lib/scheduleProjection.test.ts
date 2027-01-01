@@ -187,3 +187,16 @@ void test("completion includes recorded wins and ties but not unfinished score s
   ]);
   assert.equal(unfinished?.isComplete, false);
 });
+
+void test("ties use stable game IDs and a real zero beats an unrated game", () => {
+  const base = { homeTeamId: "a", awayTeamId: "b", gameType: "RS" };
+  const rows = projectWeeklyScheduleMatchups([
+    { ...base, _id: "a" },
+    { ...base, _id: "c", previewRating: 0 },
+    { ...base, _id: "b", previewRating: 0 },
+  ]);
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ["b", "c", "a"],
+  );
+});

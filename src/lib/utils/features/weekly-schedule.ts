@@ -2,15 +2,10 @@ import { playerWeekPerformanceRating } from "../domain/player-week-rating";
 import { isVersionedRating } from "../domain/rating-versions";
 import type { PlayerWeekStatLine } from "@gshl-types";
 
-export function sortWeeklyGames<
-  T extends { awayTeamId: string; homeTeamId: string },
->(games: readonly T[], ratings: Map<string, number | null>) {
-  function combined(game: T) {
-    const away = ratings.get(game.awayTeamId);
-    const home = ratings.get(game.homeTeamId);
-    return away == null || home == null ? -Infinity : away + home;
-  }
-  return [...games].sort((a, b) => combined(b) - combined(a));
+export function needsMatchupRanks(
+  games: readonly { homeRank: number | null; awayRank: number | null }[],
+) {
+  return games.some((game) => game.homeRank == null || game.awayRank == null);
 }
 
 export function weeklySchedulePeriod(

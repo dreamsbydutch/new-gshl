@@ -130,3 +130,22 @@ test("two-week catch-up publishes both missing entering snapshots after the olde
   );
   assert.equal(updates.weekUpdates.length, 4);
 });
+
+test("reopening an ended fixture clears its stale realized grade", () => {
+  const game = {
+    id: "m",
+    weekId: "w",
+    previewRating: 40,
+    performanceRating: 80,
+    isComplete: false,
+  };
+  const result = scopePowerRolloverUpdates(
+    "w",
+    [{ id: "w", weekNum: 1 }],
+    [game],
+    { weekUpdates: [], matchupUpdates: [{ id: "m", performanceRating: null }] },
+  );
+  assert.deepEqual(result.matchupUpdates, [
+    { id: "m", previewRating: 40, performanceRating: null },
+  ]);
+});

@@ -1,4 +1,3 @@
-import { gshlPerformanceRating } from "../src/lib/utils/domain/gshl-performance-rating";
 import { leagueDay } from "../src/lib/utils/core/league-day";
 import {
   isFantasySeason,
@@ -586,7 +585,6 @@ function weeklyReader(ctx: QueryCtx, includeRatings = false) {
         ? {
             teamStats: liveStats.map((row) => ({
               gshlTeamId: String(row.gshlTeamId),
-              Rating: gshlPerformanceRating(row, "teamWeekStatLines"),
               ADD: Number(row.ADD) || 0,
             })),
           }

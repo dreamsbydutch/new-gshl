@@ -221,7 +221,7 @@ export async function rankUniformImpactSets(
       await rateTeamSets(
         season,
         sw,
-        scoped.playerDayStatLines?.length ? scoped.playerDayStatLines : days,
+        days,
         scoped,
       );
     // Quantize once at the season publication boundary, exactly as stored PS/PT.

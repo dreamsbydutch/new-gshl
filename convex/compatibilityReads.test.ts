@@ -618,3 +618,18 @@ void test("international archive reads use the competition prefix", () => {
     );
   }
 });
+
+void test("browser matchup lists require an index and omit derived and internal fields", async () => {
+  const f = fixture();
+  f.put("matchups", "m", {
+    seasonId: "s",
+    weekId: "w",
+    previewRating: 0,
+    legacyId: "private",
+  });
+  await assert.rejects(read(frontend.matchups, f.ctx, {}), /Statistics must/);
+  assert.deepEqual(
+    await read(frontend.matchups, f.ctx, { where: { seasonId: "s" } }),
+    [{ id: "m", seasonId: "s", weekId: "w", previewRating: 0 }],
+  );
+});

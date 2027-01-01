@@ -22,7 +22,7 @@ export interface WeeklyScheduleTeamSummary {
 }
 
 export interface WeeklyScheduleSummary {
-  teamStats?: { gshlTeamId: string; Rating: number | null; ADD: number }[];
+  teamStats?: { gshlTeamId: string; ADD: number }[];
   matchups: WeeklyScheduleMatchupSummary[];
   teams: WeeklyScheduleTeamSummary[];
 }

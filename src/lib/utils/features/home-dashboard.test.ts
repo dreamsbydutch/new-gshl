@@ -109,26 +109,20 @@ void test("Home includes every team-day group and every move", () => {
   assert.deepEqual(events, before);
 });
 
-void test("weekly matchup order prioritizes either owner side and then combined rating", () => {
+void test("weekly matchup order prioritizes either owner side and preserves server rating order", () => {
   const games = Object.freeze([
     { homeTeamId: "a", awayTeamId: "b" },
     { homeTeamId: "c", awayTeamId: "d" },
     { homeTeamId: "e", awayTeamId: "f" },
     { homeTeamId: "g", awayTeamId: "h" },
   ]);
-  const entries = [100, null, 30, 50, 55, 45, 60, 20].map((rating, i) => ({
-    team: { id: "abcdefgh".charAt(i) },
-    rating,
-  }));
   const ordered = (teamId?: string) =>
-    orderHomeMatchups(games, entries, teamId).map(
-      ({ matchup }) => matchup.homeTeamId,
-    );
-  assert.deepEqual(ordered(), ["e", "c", "g", "a"]);
-  assert.deepEqual(ordered("b"), ["a", "e", "c", "g"]);
-  assert.deepEqual(ordered("g"), ["g", "e", "c", "a"]);
+    orderHomeMatchups(games, teamId).map(({ matchup }) => matchup.homeTeamId);
+  assert.deepEqual(ordered(), ["a", "c", "e", "g"]);
+  assert.deepEqual(ordered("b"), ["a", "c", "e", "g"]);
+  assert.deepEqual(ordered("g"), ["g", "a", "c", "e"]);
   assert.deepEqual(
-    orderHomeMatchups(games, [], "h").map((entry) => entry.isOwn),
+    orderHomeMatchups(games, "h").map((entry) => entry.isOwn),
     [true, false, false, false],
   );
 });

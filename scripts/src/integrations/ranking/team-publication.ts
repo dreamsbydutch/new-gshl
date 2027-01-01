@@ -5,11 +5,15 @@ import { replayLineupDecisions } from "../../domains/aggregation/replay-lineup-d
 import {
   impactId,
   impactDate,
+  impactRowKey,
+  scoreSeasonImpact,
   type ImpactTable,
 } from "../../domains/ranking/uniform-impact";
 import {
   rateTeamPeriods,
   frozenExposure,
+  awardFields,
+  teamRatingFields,
   type TeamInputs,
 } from "../../domains/ranking/team-publication";
 import type { DatabaseRecord as Row } from "../data/records";
@@ -21,6 +25,11 @@ import {
   sha256,
 } from "../data/sqlite-player-day-archive";
 import { existsSync } from "node:fs";
+import {
+  buildSeasonStatLines,
+  getGoalieStartMinimumForSeason,
+  isAggregationWeekComplete,
+} from "../../domains/aggregation/season-stat-aggregation";
 
 /** A restored week can contain only part of its archived roster. Live corrections win. */
 export function mergeTeamSourceDays(live: Row[], archived: Row[]) {
@@ -126,6 +135,11 @@ export async function rateTeamSets(
   days: Row[],
   sets: Partial<Record<ImpactTable, Row[]>>,
 ) {
+  const now = new Date();
+  weeks = weeks.map((week) => ({
+    ...week,
+    isComplete: isAggregationWeekComplete(week, now),
+  }));
   const id = impactId(season),
     seasons = sets.teamSeasonStatLines ?? [],
     full = !!seasons.length;
@@ -143,7 +157,13 @@ export async function rateTeamSets(
   ] = await Promise.all([
     sets.teamDayStatLines?.length
       ? sets.teamDayStatLines
-      : read("TeamDayStatLine"),
+      : full
+        ? read("TeamDayStatLine")
+        : store.fetchWeekScopedModel<Row>(
+            "TeamDayStatLine",
+            id,
+            weeks.map(impactId),
+          ),
     sets.teamWeekStatLines?.length
       ? sets.teamWeekStatLines
       : full
@@ -166,9 +186,64 @@ export async function rateTeamSets(
     full ? read("TeamSeasonStatLine") : [],
     lineupEvidence(season, weeks, days),
   ]);
+  const completed = weeks.filter((week) => week.isComplete === true);
+  const completedIds = new Set(completed.map(impactId));
   const needed = new Set(
-    teamWeeks.filter((t) => Number(t.GS) > 0).map((t) => String(t.weekId)),
+    teamWeeks
+      .filter((t) => Number(t.GS) > 0 && completedIds.has(String(t.weekId)))
+      .map((t) => String(t.weekId)),
   );
+  const hasLiveStarts =
+    full &&
+    teamWeeks.some(
+      (row) => Number(row.GS) > 0 && !completedIds.has(String(row.weekId)),
+    );
+  let evidenceSeasons = seasons,
+    evidenceSplits = splits,
+    evidenceTotals = totals;
+  if (hasLiveStarts) {
+    const completeDays = days.filter((day) =>
+      completedIds.has(String(day.weekId)),
+    );
+    const teams = [
+      ...new Set(seasons.map((row) => String(row.gshlTeamId))),
+    ].map((teamId) => ({ id: teamId, seasonId: id }));
+    const rebuilt = buildSeasonStatLines(
+      id,
+      completeDays,
+      season,
+      completed,
+      teams,
+      now,
+      days,
+    );
+    evidenceSeasons = rebuilt.teamSeasons;
+    evidenceSplits = rebuilt.playerSplits;
+    evidenceTotals = rebuilt.playerTotals;
+    if (evidenceSplits.length || evidenceTotals.length) {
+      const tables = {
+        playerSplitStatLines: evidenceSplits,
+        playerTotalStatLines: evidenceTotals,
+      };
+      const { scores } = await scoreSeasonImpact({
+        season,
+        weeks: completed,
+        days: rebuilt.playerDays,
+        tables,
+        marketYear: Number(season.year),
+      });
+      for (const [table, rows] of Object.entries(tables) as [
+        keyof typeof tables,
+        Row[],
+      ][]) {
+        for (const row of rows) {
+          const result = scores.get(table)?.get(impactRowKey(table, row));
+          if (!result) throw Error("Missing completed team award contribution");
+          Object.assign(row, result);
+        }
+      }
+    }
+  }
   const known = weeks.flatMap((w) => {
     const exposure = frozenExposure(w);
     return exposure
@@ -207,10 +282,10 @@ export async function rateTeamSets(
     days,
     teamDays,
     teamWeeks,
-    seasons,
+    seasons: evidenceSeasons,
     fixtures,
-    splits,
-    totals,
+    splits: evidenceSplits,
+    totals: evidenceTotals,
     picks,
     draftProgress: draftProgress(
       weeks,
@@ -223,5 +298,18 @@ export async function rateTeamSets(
     decisions,
     exposure,
     projections,
+    goalieMinimum: getGoalieStartMinimumForSeason(season),
   });
+  if (hasLiveStarts)
+    for (const row of seasons) {
+      const rated = evidenceSeasons.find(
+        (item) =>
+          item.gshlTeamId === row.gshlTeamId &&
+          item.seasonType === row.seasonType,
+      );
+      row.performanceRating = null;
+      if (row.seasonType === "RS")
+        for (const field of awardFields) row[field] = null;
+      if (rated) Object.assign(row, teamRatingFields(rated));
+    }
 }

@@ -5,9 +5,10 @@ import {
 } from "../../integrations/data/records";
 import { convexWriter } from "../../integrations/data/writer";
 import {
-  updateRowsById,
   fetchModel,
+  publishTeamRatingRows,
 } from "../../integrations/data/convex-store";
+import { matchupChanges } from "./team-power";
 import { scopePowerRolloverUpdates } from "./rollover-scope";
 import { createPowerReads, runLocalPowerRankingsSeason } from "./power-engine";
 
@@ -23,16 +24,13 @@ export type RebuildPowerOptions = {
 };
 
 async function writeRows(
-  modelName: "TeamWeekStatLine" | "TeamSeasonStatLine" | "Matchup",
+  modelName: "TeamWeekStatLine" | "TeamSeasonStatLine",
   rows: DatabaseRecord[],
   existing: DatabaseRecord[],
 ): Promise<number> {
   if (!rows.length) return 0;
 
-  const keyColumns =
-    modelName === "Matchup"
-      ? ["id"]
-      : getCompositeKeyColumnsForModel(modelName);
+  const keyColumns = getCompositeKeyColumnsForModel(modelName);
   const key = (row: DatabaseRecord) =>
     keyColumns.map((field) => String(row[field])).join("|");
   const byKey = new Map(existing.map((row) => [key(row), row]));
@@ -41,11 +39,6 @@ async function writeRows(
     return !before || hasAggregateRowChanges(before, row);
   });
   if (!rows.length) return 0;
-  if (modelName === "Matchup")
-    return updateRowsById(
-      modelName,
-      rows.map(({ id, ...data }) => ({ id: String(id), data })),
-    );
   await convexWriter.upsertByCompositeKey(modelName, keyColumns, rows, {
     merge: true,
     idColumn: "id",
@@ -93,6 +86,7 @@ export async function rebuildPowerRatings(options: RebuildPowerOptions) {
       dryRun: true,
       returnRows: true,
       logToConsole: options.logToConsole,
+      afterWeekId: options.afterWeekId,
       inputOverrides: replayedTeamWeeks.length
         ? { teamWeeks: replayedTeamWeeks }
         : undefined,
@@ -113,6 +107,10 @@ export async function rebuildPowerRatings(options: RebuildPowerOptions) {
     const seasonUpdates = result.seasonUpdates ?? [];
     const matchupUpdates =
       scoped?.matchupUpdates ?? result.matchupUpdates ?? [];
+    const changes = matchupChanges(
+      await reads.season("Matchup", seasonId),
+      matchupUpdates,
+    );
     replayedTeamWeeks.push(...weekUpdates);
     let writtenWeekRows = 0;
     let writtenSeasonRows = 0;
@@ -128,17 +126,17 @@ export async function rebuildPowerRatings(options: RebuildPowerOptions) {
         seasonUpdates,
         await reads.season("TeamSeasonStatLine", seasonId),
       );
-      writtenMatchupRows = await writeRows(
+      writtenMatchupRows = await publishTeamRatingRows(
         "Matchup",
-        matchupUpdates,
-        await reads.season("Matchup", seasonId),
+        changes,
+        options.afterWeekId,
       );
     }
     summaries.push({
       seasonId,
       updatedWeekRows: result.updatedWeekRows,
       updatedSeasonRows: result.updatedSeasonRows,
-      updatedMatchupRows: result.updatedMatchupRows,
+      updatedMatchupRows: changes.length,
       writtenWeekRows,
       writtenSeasonRows,
       writtenMatchupRows,

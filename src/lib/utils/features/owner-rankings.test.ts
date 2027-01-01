@@ -4,6 +4,8 @@ import test from "node:test";
 import {
   buildOwnerRankings,
   compactOwnerRankings,
+  ownerRatingBreakdown,
+  ownerLadderGames,
   OWNER_LADDER_BASE_RATING,
   OWNER_LADDER_POWER_SAMPLE_WEEKS,
   OWNER_LADDER_REFERENCE_CEILING,
@@ -490,4 +492,42 @@ void test("treats zero and 1000 as reference points rather than hard limits", ()
   assert.ok(struggling);
   assert.ok(dominant.rating > OWNER_LADDER_REFERENCE_CEILING);
   assert.ok(struggling.rating < OWNER_LADDER_REFERENCE_FLOOR);
+});
+
+void test("the compact rating breakdown reconciles with the official score and supports old snapshots", () => {
+  const owners = Array.from({ length: 6 }, (_, i) => owner(String(i), true));
+  const teams = owners.map((o) => team(o.id, "s", o.id));
+  const view = buildOwnerRankings({
+    owners,
+    teams,
+    seasons: [season("s", 2025)],
+    weeks: [week("w", "s", 1)],
+    matchups: [matchup("g", "s", "w", "0", "1", MatchupType.FINAL, 5, 4)],
+    teamAwards: [
+      award("a", "s", "0", AwardsList.GM_OF_THE_YEAR),
+      award("b", "s", "0", AwardsList.HART),
+    ],
+    powerRankingStats: teams.map((t, i) => powerRank("s", "w", t.id, i + 1)),
+  });
+  const entry = compactOwnerRankings(view).rankings[0]!;
+  assert.equal(ownerLadderGames(entry), 1);
+  const parts = ownerRatingBreakdown(entry);
+  assert.equal(parts.achievements.postseason, 66);
+  assert.equal(parts.achievements.awards, 25);
+  assert.equal(parts.power, 2);
+  assert.ok(Math.abs(parts.elo! - 3.24) < 1e-9);
+  assert.ok(
+    Math.abs(
+      parts.base +
+        parts.record.total +
+        parts.achievements.total +
+        parts.power +
+        parts.elo! -
+        entry.gmLadderRating,
+    ) < 1e-9,
+  );
+  const old = ownerRatingBreakdown({ ...entry, powerWeeksRanked: undefined });
+  assert.equal(old.power, null);
+  assert.equal(old.elo, null);
+  assert.ok(Math.abs(old.form - 5.24) < 1e-9);
 });

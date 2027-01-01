@@ -12,3 +12,10 @@ export interface TeamPeriodRatingFields extends CategoryImpactRatingFields {
 export interface TeamWeekRatingFields extends TeamPeriodRatingFields {
   performanceImpact?: number | null;
 }
+
+export interface MatchupRatingFields {
+  previewRating?: number | null;
+  performanceRating?: number | null;
+  /** Derived on read. */
+  rating?: number | null;
+}

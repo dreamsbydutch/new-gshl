@@ -1,6 +1,7 @@
 import type { OwnerCheckpointState } from "../../types/owner-rankings";
 import { hasFinalScores } from "../domain/matchup-rating";
 import type {
+  OwnerRankingBrowserEntry,
   GSHLTeam,
   Matchup,
   MatchupType as MatchupTypeValue,
@@ -29,6 +30,8 @@ export const OWNER_LADDER_BASE_RATING = 250;
  * favorable run or schedule from outweighing years of results.
  */
 const OWNER_LADDER_ELO_WEIGHT = 0.15;
+
+export const OWNER_LADDER_PROVISIONAL_GAMES = 10;
 
 export const OWNER_LADDER_BONUSES = {
   playoffAppearance: 8,
@@ -132,12 +135,54 @@ const bayesianPercentage = (record: MutableRecord, priorGames: number) => {
   );
 };
 
-const performanceAdjustment = (state: OwnerLadderState) =>
-  (bayesianPercentage(state.overall, 20) - 0.5) * 300 +
-  (bayesianPercentage(state.conference, 10) - 0.5) * 80 +
-  (bayesianPercentage(state.playoffs, 6) - 0.5) * 120;
+export function ownerRecordPoints(
+  state: Pick<OwnerLadderState, "overall" | "conference" | "playoffs">,
+) {
+  const regular = (bayesianPercentage(state.overall, 20) - 0.5) * 300;
+  const conference = (bayesianPercentage(state.conference, 10) - 0.5) * 80;
+  const playoffs = (bayesianPercentage(state.playoffs, 6) - 0.5) * 120;
+  return {
+    regular,
+    conference,
+    playoffs,
+    total: regular + conference + playoffs,
+  };
+}
 
-const powerRankingAdjustment = (state: OwnerLadderState) => {
+function achievementPoints(
+  state: Pick<
+    OwnerLadderState,
+    | "playoffAppearances"
+    | "finalsAppearances"
+    | "cups"
+    | "coachAwards"
+    | "gmAwards"
+    | "otherAwards"
+    | "brophyAwards"
+  >,
+) {
+  const b = OWNER_LADDER_BONUSES;
+  const postseason =
+    state.playoffAppearances * b.playoffAppearance +
+    state.finalsAppearances * b.finalsAppearance +
+    state.cups * b.cup;
+  const awards =
+    (state.coachAwards + state.gmAwards) * b.leadershipAward +
+    state.otherAwards * b.otherAward +
+    state.brophyAwards * b.brophy;
+  return { postseason, awards, total: postseason + awards };
+}
+
+const powerRankingAdjustment = (
+  state: Pick<
+    OwnerLadderState,
+    | "powerWeeksRanked"
+    | "weeksAtNumberOne"
+    | "weeksInTopThree"
+    | "weeksInBottomThree"
+    | "weeksInLastPlace"
+  >,
+) => {
   if (!state.powerWeeksRanked) return 0;
 
   const rawAdjustment =
@@ -158,7 +203,43 @@ const ladderRating = (state: OwnerLadderState) =>
   (state.elo - OWNER_LADDER_BASE_RATING) * OWNER_LADDER_ELO_WEIGHT +
   state.achievementBonus +
   powerRankingAdjustment(state) +
-  performanceAdjustment(state);
+  ownerRecordPoints(state).total;
+
+/** The published total is authoritative. Older snapshots can only separate the combined form. */
+export function ownerRatingBreakdown(entry: OwnerRankingBrowserEntry) {
+  const record = ownerRecordPoints({
+    overall: entry.overallRecord,
+    conference: entry.conferenceRecord,
+    playoffs: entry.playoffRecord,
+  });
+  const achievements = achievementPoints(entry);
+  const form =
+    entry.gmLadderRating -
+    OWNER_LADDER_BASE_RATING -
+    record.total -
+    achievements.total;
+  const power =
+    entry.powerWeeksRanked == null
+      ? null
+      : powerRankingAdjustment({
+          ...entry,
+          powerWeeksRanked: entry.powerWeeksRanked,
+        });
+  return {
+    base: OWNER_LADDER_BASE_RATING,
+    record,
+    achievements,
+    form,
+    power,
+    elo: power === null ? null : form - power,
+  };
+}
+
+export function ownerLadderGames(
+  entry: Pick<OwnerRankingBrowserEntry, "overallRecord" | "playoffRecord">,
+) {
+  return entry.overallRecord.games + entry.playoffRecord.games;
+}
 
 const expectedScore = (ratingA: number, ratingB: number) =>
   1 / (1 + 10 ** ((ratingB - ratingA) / 400));
@@ -616,7 +697,7 @@ export function buildOwnerRankings(params: {
       rating: ladderRating(state),
       seedRating: state.seedRating,
       matchupDelta: state.lastDelta,
-      performanceAdjustment: performanceAdjustment(state),
+      performanceAdjustment: ownerRecordPoints(state).total,
       achievementBonus: state.achievementBonus,
       powerRankingAdjustment: powerRankingAdjustment(state),
       powerWeeksRanked: state.powerWeeksRanked,
@@ -666,6 +747,7 @@ export function compactOwnerRankings(
         : null,
       seasonsPlayed: ranking.seasonsPlayed,
       gmLadderRating: ranking.rating,
+      powerWeeksRanked: ranking.powerWeeksRanked,
       weeksAtNumberOne: ranking.weeksAtNumberOne,
       weeksInTopThree: ranking.weeksInTopThree,
       weeksInBottomThree: ranking.weeksInBottomThree,

@@ -455,7 +455,7 @@ export async function scoreSeasonImpact(options: {
           (d) => key(d.gshlTeamId, d.weekId),
         )
       : tw;
-  for (const ds of seasonTeams.values()) {
+  for (const ds of teamPeriods.size ? seasonTeams.values() : []) {
     const d = ds[0]!;
     const w = weeks.get(text(d.weekId));
     if (!w) throw Error("Unknown source week");

@@ -48,7 +48,7 @@ export function isSnapshotTable(table: string): table is SnapshotTable {
 }
 
 /** Bump when the columns or their meaning change. */
-const SNAPSHOT_FORMAT = 2;
+const SNAPSHOT_FORMAT = 3;
 export function snapshotVersion(season: RatingSeason): string {
   return JSON.stringify([
     SNAPSHOT_FORMAT,
@@ -156,7 +156,11 @@ export function snapshotFields(filters: SeasonFilters): string[] {
       ...(stat === "Rating" ? ["performanceImpact"] : []),
       ...(filters.startDate || filters.endDate ? ["date"] : []),
       ...(filters.seasonType
-        ? [kind.endsWith("Week") ? "weekId" : "seasonType"]
+        ? [
+            kind.endsWith("Week") || kind === "teamDay"
+              ? "weekId"
+              : "seasonType",
+          ]
         : []),
     ]),
   ];

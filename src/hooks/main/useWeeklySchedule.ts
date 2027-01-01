@@ -1,6 +1,7 @@
 "use client";
 
 import type { FunctionReturnType } from "convex/server";
+import { needsMatchupRanks } from "@gshl-utils/features/weekly-schedule";
 import { useMemo } from "react";
 import { useQueries, useQuery, type RequestForQueries } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -57,14 +58,17 @@ export function useScoreboard(
   const enabled = Boolean(seasonId && weekKey && referenceDate);
   const schedule = useQuery(api.schedule.scoreboard, enabled ? args : "skip");
   const requests = useMemo((): RequestForQueries => {
-    if (!enabled) return {};
+    const missing = schedule
+      ?.filter((row) => needsMatchupRanks(row.matchups))
+      .map((row) => row.weekId);
+    if (!enabled || !missing?.length) return {};
     return {
       power: {
         query: api.frontend.scoreboardPower,
-        args: { ...args, referenceDate },
+        args: { ...args, weekIds: missing, referenceDate },
       },
     };
-  }, [enabled, args, referenceDate]);
+  }, [enabled, args, referenceDate, schedule]);
   const result: unknown = useQueries(requests).power;
   const power =
     result instanceof Error
@@ -79,5 +83,22 @@ export function useScoreboard(
         schedule?.find((row) => row.weekId === weekId) ?? EMPTY_WEEKLY_SCHEDULE,
       powerRankings: power?.find((row) => row.weekId === weekId)?.power,
     }),
+  };
+}
+
+/** The scroller needs scores and ranks, but never team usage totals. */
+export function useWeekStrip(seasonId: string, weekId: string) {
+  const rows = useQuery(
+    api.schedule.scoreboard,
+    seasonId && weekId
+      ? {
+          seasonId: seasonId as Id<"seasons">,
+          weekIds: [weekId as Id<"weeks">],
+        }
+      : "skip",
+  );
+  return {
+    data: rows?.[0] ?? EMPTY_WEEKLY_SCHEDULE,
+    isLoading: rows === undefined,
   };
 }

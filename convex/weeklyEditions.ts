@@ -304,6 +304,15 @@ const editorialMetrics = (row: Record<string, unknown>) =>
   Object.fromEntries(
     EDITORIAL_STAT_KEYS.map((key) => [key, asNumber(row[key])]),
   );
+function teamEditorialMetrics(
+  row: Record<string, unknown>,
+  period: "teamWeekStatLines" | "teamSeasonStatLines",
+) {
+  const metrics: Record<string, number> = editorialMetrics(row);
+  delete metrics.Rating;
+  const grade = gshlPerformanceRating(row, period);
+  return grade === null ? metrics : { ...metrics, Rating: grade };
+}
 const contractStatuses = new Set<unknown>(Object.values(ContractStatusValues));
 const isContractStatus = (value: unknown): value is ContractStatus =>
   contractStatuses.has(value);
@@ -769,7 +778,7 @@ async function buildSource(
       teamName: team?.name ?? "Unknown team",
       franchiseId: team?.franchiseId,
       franchiseName: team?.franchiseName,
-      metrics: editorialMetrics(row),
+      metrics: teamEditorialMetrics(row, "teamWeekStatLines"),
     };
   });
   const teamWeekHistoricalObservations = allTeamWeeks
@@ -785,7 +794,7 @@ async function buildSource(
         teamName: team?.name ?? "Unknown team",
         franchiseId: team?.franchiseId,
         franchiseName: team?.franchiseName,
-        metrics: editorialMetrics(row),
+        metrics: teamEditorialMetrics(row, "teamWeekStatLines"),
       };
     });
   const teamWeekRecords = buildWeeklyEditionPeriodRecordFacts({
@@ -854,8 +863,8 @@ async function buildSource(
         teamName: team?.name ?? "Unknown team",
         franchiseId: team?.franchiseId,
         franchiseName: team?.franchiseName,
-        metrics: editorialMetrics(row),
-        deltaMetrics: delta ? editorialMetrics(delta) : {},
+        metrics: teamEditorialMetrics(row, "teamSeasonStatLines"),
+        deltaMetrics: delta ? teamEditorialMetrics(delta, "teamWeekStatLines") : {},
       };
     }),
     historical: teamSeasonRows
@@ -873,7 +882,7 @@ async function buildSource(
           teamName: team?.name ?? "Unknown team",
           franchiseId: team?.franchiseId,
           franchiseName: team?.franchiseName,
-          metrics: editorialMetrics(row),
+          metrics: teamEditorialMetrics(row, "teamSeasonStatLines"),
         };
       }),
     metricLabels: EDITORIAL_RECORD_LABELS,

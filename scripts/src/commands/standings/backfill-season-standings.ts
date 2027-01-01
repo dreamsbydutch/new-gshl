@@ -1,3 +1,5 @@
+import { leagueDay } from "../../../../src/lib/utils/core/league-day";
+import { matchupPerformance } from "../../domains/power/team-power";
 /**
  * Usage:
  *   npm run standings:backfill [-- --season-id 11] [--apply]
@@ -25,6 +27,7 @@ import {
   fetchModel,
   fetchSeasonModel,
   updateRowsById,
+  refreshOwnerLadder,
 } from "@gshl-lib/data/convex-store";
 import { MatchupType, SeasonType } from "@gshl-lib/types/enums";
 import type { Matchup } from "@gshl-lib/types/database";
@@ -127,6 +130,7 @@ type MatchupUpdate = Pick<
   | "awayWin"
   | "tie"
   | "isComplete"
+  | "performanceRating"
 >;
 
 type MatchupRankUpdate = Pick<Matchup, "id" | "homeRank" | "awayRank">;
@@ -384,12 +388,6 @@ function formatDateOnly(value: unknown): string {
   return `${year}-${month}-${day}`;
 }
 
-function getTodayDateString(): string {
-  return new Date().toLocaleDateString("en-CA", {
-    timeZone: "America/New_York",
-  });
-}
-
 function isWeekCompleteRecord(week: WeekRecord, today: string): boolean {
   if (toBooleanFlag(week.isComplete)) return true;
   const endDate = formatDateOnly(week.endDate);
@@ -542,7 +540,7 @@ export function resolveMatchupOutcome(
 }
 
 function buildWeekStatusMap(weeks: WeekRecord[]) {
-  const today = getTodayDateString();
+  const today = leagueDay();
   const map = new Map<
     string,
     { weekType: string; isComplete: boolean; isActive: boolean }
@@ -920,7 +918,7 @@ function summarizeWrite(
 }
 
 function resolveCurrentSeasonId(seasons: SeasonRecord[]): string {
-  const today = getTodayDateString();
+  const today = leagueDay();
   const currentSeason = seasons.find((season) => {
     const startDate = formatDateOnly(season.startDate);
     const endDate = formatDateOnly(season.endDate);
@@ -999,6 +997,7 @@ async function parseOptions(args: string[]): Promise<BackfillOptions> {
 export async function rebuildSeasonStandingsForSeasonId(
   requestedSeasonId: string,
   apply: boolean,
+  ladderCorrections?: Set<string>,
 ): Promise<StandingsBackfillSeasonSummary> {
   const seasons = await fetchModel<SeasonRecord>("Season");
   const season = seasons.find((candidate) =>
@@ -1108,6 +1107,10 @@ export async function rebuildSeasonStandingsForSeasonId(
       homeScore: scores.homeScore,
       awayScore: scores.awayScore,
       isComplete: status.isComplete,
+      performanceRating: matchupPerformance(
+        {...matchup,...scores,isComplete:status.isComplete},
+        matchupCategoryRules.map(rule => rule.field),homeWeek,awayWeek),
+
       ...(status.isComplete
         ? (() => {
             const isLegacyTie =
@@ -1413,16 +1416,20 @@ export async function rebuildSeasonStandingsForSeasonId(
     seasonTeamSeasons as DatabaseRecord[],
     standingsUpdates as DatabaseRecord[],
   );
+  // Omit unchanged fields before batching. A new timestamp alone must never trigger a write.
+  const currentRows = new Map([...seasonMatchups, ...seasonTeamSeasons].map(row => [normalizeRecordId(row.id),row]));
   async function applyUpdates(
     model: "Matchup" | "TeamSeasonStatLine",
     rows: DatabaseRecord[],
   ): Promise<{ updated: number; inserted: number; total: number } | undefined> {
     if (!apply || rows.length === 0) return undefined;
-    const patches = rows.map((row) => {
+    const patches = rows.flatMap((row) => {
       const id = normalizeRecordId(row.id);
       if (!id) throw new Error(`[standings:backfill] Missing ${model} row id.`);
       const { id: _id, ...data } = row;
-      return { id, data: { ...data, updatedAt: new Date() } };
+      const current = currentRows.get(id);
+      const changed = Object.entries(data).filter(([k,v]) => v !== undefined && (current?.[k] ?? null) !== v);
+      return changed.length ? [{ id, data: { ...Object.fromEntries(changed), updatedAt: new Date() } }] : [];
     });
     const updated = await updateRowsById(model, patches);
     return { updated, inserted: 0, total: updated };
@@ -1432,6 +1439,30 @@ export async function rebuildSeasonStandingsForSeasonId(
     "Matchup",
     matchupUpdates as DatabaseRecord[],
   );
+  if (
+    appliedMatchupWrite?.updated &&
+    matchupUpdates.some((game) => {
+      const before = currentRows.get(normalizeRecordId(game.id)) as
+        | DatabaseRecord
+        | undefined;
+      return (
+        (game.isComplete || before?.isComplete) &&
+        (
+          [
+            "homeScore",
+            "awayScore",
+            "homeWin",
+            "awayWin",
+            "tie",
+            "isComplete",
+          ] as const
+        ).some((key) => game[key] !== undefined && game[key] !== before?.[key])
+      );
+    })
+  ) {
+    if (ladderCorrections) ladderCorrections.add(seasonId);
+    else await refreshOwnerLadder();
+  }
   const appliedMatchupRankWrite = await applyUpdates(
     "Matchup",
     matchupRankUpdates as DatabaseRecord[],
@@ -1468,6 +1499,7 @@ async function main(): Promise<void> {
     `Starting ${options.apply ? "apply" : "dry-run"} standings rebuild for ${options.seasonIds.length} season(s).`,
   );
 
+  const ladderCorrections = new Set<string>();
   const seasons: StandingsBackfillSeasonSummary[] = [];
   const failures: Array<{ seasonId: string; message: string }> = [];
 
@@ -1477,6 +1509,7 @@ async function main(): Promise<void> {
       const result = await rebuildSeasonStandingsForSeasonId(
         seasonId,
         options.apply,
+        ladderCorrections,
       );
       seasons.push(result);
       log(
@@ -1496,6 +1529,7 @@ async function main(): Promise<void> {
     }
   }
 
+  if (ladderCorrections.size) await refreshOwnerLadder();
   console.log(
     JSON.stringify(
       {

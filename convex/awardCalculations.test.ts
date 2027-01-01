@@ -54,6 +54,16 @@ void test("calculates Convex team awards with owner winners and nominees", () =>
       {
         weekId: "final-week",
         gameType: "F",
+        isComplete: false,
+        homeTeamId: "team-a",
+        awayTeamId: "team-b",
+        homeScore: 0,
+        awayScore: 0,
+      },
+      {
+        weekId: "final-week",
+        gameType: "F",
+        isComplete: true,
         homeTeamId: "team-b",
         awayTeamId: "team-a",
         homeScore: 7,

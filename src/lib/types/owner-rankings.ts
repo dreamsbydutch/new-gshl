@@ -104,7 +104,11 @@ export type OwnerRankingBrowserEntry = Pick<
   | "gmAwards"
   | "otherAwards"
   | "brophyAwards"
-> & { gmLadderRating: number };
+> & {
+  gmLadderRating: number;
+  /** Absent on snapshots published before the rating breakdown. */
+  powerWeeksRanked?: number;
+};
 
 export interface OwnerRankingsBrowserViewModel {
   rankings: OwnerRankingBrowserEntry[];
