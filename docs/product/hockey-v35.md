@@ -1,6 +1,6 @@
 # Hockey talent, version 3.5
 
-Version 3.5 is [version 3.4](hockey-v34.md) with positions lined up to a league-wide mix. The mix is a baseline and not a quota. The scale reads the same way: 100 is the usual best player and 50 an average regular. Ratings here run through December 30, 2026. Production ratings are unchanged. A [nightly job](../operations/hockey-nightly.md) keeps today's ratings current. The [season rating](hockey-season.md) covers single seasons.
+Version 3.5 is [version 3.4](hockey-v34.md) with positions lined up to a league-wide mix. The mix is a baseline and not a quota. The scale reads the same way: 100 is the usual best player and 50 an average regular. Ratings here run through December 30, 2026. [Version 3.6](hockey-v36.md) builds on this one. A [nightly job](../operations/hockey-nightly.md) keeps today's ratings current. The [season rating](hockey-season.md) covers single seasons.
 
 ## The mix
 

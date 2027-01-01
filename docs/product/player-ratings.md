@@ -9,7 +9,7 @@ A **Grade** scores something that already happened. **Overall** is a player's fa
 | Overall (OVR)                 | What a player gives a GSHL team right now. No forecasting                            | `players.currentRating` from `overallBoard`                  | New on January 1, 2027                   |
 | Season Grade                  | The full NHL season in GSHL categories, against the same position                    | `playerNhlStatLines.seasonRating` from `positionalNhlRating` | Fantasy Rating, Season rating            |
 | GSHL Grade                    | Only what counted in a GSHL lineup that day, week or season                          | `Rating` on GSHL player stat lines                           | Rating                                   |
-| Hockey Talent                 | How good a player is at hockey now, uncapped                                         | The nightly hockey feed. See [hockey talent](hockey-v35.md)  | Talent                                   |
+| Hockey Talent                 | How good a player is at hockey now, uncapped                                         | The nightly hockey feed. See [hockey talent](hockey-v36.md)  | Talent                                   |
 | Team Grade                    | How well a GSHL team performed that day, week or season                              | `performanceRating` on team stat lines                       | Performance rating                       |
 | Power Rating                  | How strong a GSHL team looks entering the week, from Recent Form and Roster Strength | Weekly power. See [RANKING](../RANKING.md)                   | Power rating, Form rating, Talent rating |
 | GM Rating                     | An owner's career results                                                            | The owner ladder                                             | Rating                                   |
@@ -20,7 +20,7 @@ A **Grade** scores something that already happened. **Overall** is a player's fa
 Hockey Talent is the only hockey rating. It appears in two places:
 
 - **Best-on-Best projected rosters** pick teams, set lines and rate each player by Hockey Talent. A team's rating is the average over its 23 spots, and open spots count as zero.
-- **Player profiles** show it, with its rank, on the NHL tab.
+- **Player profiles** show it, with its rank, on the NHL tab. Skaters also get the four ratings behind it: Offense, Defense, Power Play and Penalty Kill. A special-teams rating needs a fifth of the club's time in that phase.
 
 WAR, goals above replacement, Goals Added and the Hockey Season rating are gone from the app, along with the commands that calculated WAR-style values. The nightly job still works out a season rating for its own files.
 

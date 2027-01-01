@@ -1,4 +1,4 @@
-"""Nightly update of both hockey ratings: talent, version 3.5, and the season in progress.
+"""Nightly update of both hockey ratings: talent, version 3.6, and the season in progress.
 
 install  build the nightly folder: a fixed copy of the code and of every finished season
 run      download the latest games, rebuild both ratings, check them and publish
@@ -40,11 +40,10 @@ import hockey_v3 as v3
 import hockey_v31 as v31
 import hockey_v32 as v32
 import hockey_v34 as v34
-import hockey_v35 as v35
+import hockey_v36 as v36
 from hockey_games import FIRST, NOW
 from hockey_state import load
 from hockey_v3 import HALF
-from hockey_v31 import rate, score, value
 
 HERE = Path(__file__).resolve().parent
 EXPORT = "commands/ratings/export-hockey-season.mts"
@@ -183,23 +182,8 @@ def build(root, cache, source):
 
 
 def talent(root):
-    """Version 3.5 as of the day after the last game. The same numbers as its `current` step, without older versions."""
-    e = v34.gather(root)
-    t, when = v34.version(e, root)[0], e["when"]
-    m, start = len(when), int(when.index[when.year == NOW][0])
-    f, minutes = t[m], e["minutes"][m]
-    worth = {k: value(t[k], e["minutes"][k], v34.SCALE["balance"], v34.SCALE["fringe"]) for k in (m, start)}
-    bonus = f.ev_share*f.bonus*v34.SCALE["balance"]["five"]*np.where(f.pos == "D", v34.STRETCH, 1)*minutes/60*82
-    rating = {k: score(v35.lined_up(x, f.pos), v35.SCALE) for k, x in {**worth, "plain": worth[m]-bonus}.items()}
-    out = pd.DataFrame(dict(name=[e["names"][i] for i in e["ids"]], pos=f.pos, rating=rating[m]), index=f.index)
-    active = f.last_day >= when["first"][start]
-    out["overall_rank"] = out.rating[active].rank(ascending=False, method="min")
-    out["rank"] = out.rating[active].groupby(f.pos).rank(ascending=False, method="min")
-    # Goals an hour above a fringe player, before positions are lined up, so lineups can be added together.
-    out = out.assign(opening_rating=rating[start], bonus_points=rating[m]-rating["plain"], minutes=minutes,
-                     last_day=f.last_day)[f.hours > 0]
-    out["last_day"] = [date.fromordinal(int(d)).isoformat() for d in out.last_day]
-    return out.rename_axis("id").sort_values("rating", ascending=False)
+    """Version 3.6 as of the day after the last game."""
+    return v36.today(v34.gather(root), root)
 
 
 def season(root):
@@ -233,13 +217,17 @@ def compact(data):
 
 
 def for_app(now, year, club, audit):
-    """What the app shows, as compact rows, best talent first. Anyone out all season keeps a talent rating."""
+    """What the app shows, as compact rows, best talent first. Anyone out all season keeps a talent rating.
+
+    Each row ends with offense, defense, power play and penalty kill, empty where a player is not rated.
+    """
     start = date(NOW-2, 9, 1).isoformat()       # the summer before last season
     t = now[(now.last_day >= start) | now.index.isin(year.index)]
     t = t.join(year[["rating", "games", "minutes"]].add_prefix("season_")).join(club.rename("club")).fillna(dict(club=""))
     players = [[int(x.Index), x.name, x.pos, x.club, round(x.rating, 2), *(
         (round(x.season_rating, 2), int(x.season_games), round(x.season_minutes, 1)) if x.season_games > 0
-        else (None, 0, None))] for x in t.itertuples()]
+        else (None, 0, None)), [round(x, 2) if np.isfinite(x) else None for x in (x.offense, x.defense, x.pp, x.pk)]]
+        for x in t.itertuples()]
     return compact(dict(version="hockey-ratings-v1", season=NOW, through=audit["through"], games=audit["games"],
                         players=players))
 

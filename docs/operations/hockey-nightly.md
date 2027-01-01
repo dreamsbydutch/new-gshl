@@ -1,6 +1,6 @@
 # Nightly hockey ratings
 
-Every morning one job downloads the latest NHL games and rebuilds both hockey ratings: [talent](../product/hockey-v35.md), which says how good each player is now, and the [season rating](../product/hockey-season.md), which says how good the season has been. It runs on this computer and writes only files on it, unless it is told to [share them with the app](#in-the-app). It never touches the production database or the 05:00 [production ratings job](../../scripts/README.md#nightly-2026-27-ratings).
+Every morning one job downloads the latest NHL games and rebuilds both hockey ratings: [talent](../product/hockey-v36.md), which says how good each player is now, and the [season rating](../product/hockey-season.md), which says how good the season has been. It runs on this computer and writes only files on it, unless it is told to [share them with the app](#in-the-app). It never touches the production database or the 05:00 [production ratings job](../../scripts/README.md#nightly-2026-27-ratings).
 
 ## Where things are
 
@@ -26,7 +26,7 @@ The job itself is in the `GSHL-hockey-nightly` folder of the Windows user profil
 5. Rebuild the season from its first game and both ratings from scratch. Nothing is carried over from the night before, so a bad night cannot linger.
 6. Check the result, then replace the files.
 
-A run takes about ten minutes. The first one, on December 31, 2026, used 639 of 641 games. The product pages used 632, because seven games needed official shift reports that had not been downloaded. Most ratings differ by less than a point for that reason, and the largest by about 4.
+A run takes about ten minutes. The first one, on December 31, 2026, used 639 of 641 games. The pages for versions up to 3.5 used 632, because seven games needed official shift reports that had not been downloaded. Most ratings differ by less than a point for that reason, and the largest by about 4.
 
 ## When a run holds
 
@@ -46,9 +46,11 @@ The task tries again every hour until 12:15. After the first success the later t
 
 To publish after reviewing a held result, run the job by hand with `--accept`.
 
+A new formula moves many ratings at once, so the first run after installing one is normally held. Review it, then use `--accept` that one time.
+
 ## In the app
 
-The app shows only Hockey Talent, on every player's NHL tab and on Best-on-Best rosters. It comes from `nhl-hockey-ratings.json` on the public `ratings-data` branch, which is a copy of app.json. The season rating is in the same file, but the app ignores it. The browser checks for a newer one every hour. The job puts it there only when run with `--share dreamsbydutch/new-gshl`, using the signed-in GitHub command line. Without that option nothing leaves this computer and the app keeps showing the last shared ratings.
+The app shows Hockey Talent on Best-on-Best rosters and on every player's NHL tab, where skaters also get offense, defense, power play and penalty kill. Files without those four still work. App versions from before January 1, 2027 refuse files that have them, so release the app first and install the job second. It comes from `nhl-hockey-ratings.json` on the public `ratings-data` branch, which is a copy of app.json. The season rating is in the same file, but the app ignores it. The browser checks for a newer one every hour. The job puts it there only when run with `--share dreamsbydutch/new-gshl`, using the signed-in GitHub command line. Without that option nothing leaves this computer and the app keeps showing the last shared ratings.
 
 Sharing reads the file back, and refuses to replace newer ratings with older ones. If it fails, the ratings on this computer are still updated, the reason goes to log.txt and the next hourly try shares without rebuilding.
 

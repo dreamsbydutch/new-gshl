@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-import type { HockeyPosition, HockeyRatings } from "../../types/hockey-ratings";
+import type {
+  HockeyPosition,
+  HockeyRatings,
+  HockeySides,
+} from "../../types/hockey-ratings";
 
 /** Written by the nightly hockey job. See docs/operations/hockey-nightly.md. */
 export const HOCKEY_RATINGS_URL =
@@ -11,26 +15,36 @@ const id = z.number().int().positive();
 const position = z.enum(["F", "D", "G"]);
 const rating = z.number().finite();
 const games = z.number().int().nonnegative();
-/** The app reads only Talent and games played. The other columns are ignored. */
+const side = rating.nullable();
+/** Offense, defense, power play and penalty kill. */
+const sides = z.tuple([side, side, side, side]);
+/** The app reads Talent, its sides and games played. The other columns are ignored. */
 const feed = z.object({
   version: z.literal("hockey-ratings-v1"),
   season: z.number().int(),
   through: z.string().regex(/^\d{4}-\d\d-\d\d$/),
   players: z
     .array(
-      z.tuple([
-        id,
-        z.string().min(1),
-        position,
-        z.string(),
-        rating,
-        z.unknown(),
-        games,
-        z.unknown(),
-      ]),
+      z
+        .tuple([
+          id,
+          z.string().min(1),
+          position,
+          z.string(),
+          rating,
+          z.unknown(),
+          games,
+          z.unknown(),
+        ])
+        .rest(sides),
     )
     .min(1),
 });
+function named(found: z.infer<typeof sides> | undefined): HockeySides | null {
+  if (!found || found.every((value) => value == null)) return null;
+  const [offense, defense, powerPlay, penaltyKill] = found;
+  return { offense, defense, powerPlay, penaltyKill };
+}
 const clubs = (text: string) => (text ? text.split("/") : []);
 
 /** Places from the best rating down. Equal ratings share a place. */
@@ -72,17 +86,21 @@ export const hockeyRatingsSchema = feed.transform((data): HockeyRatings => {
     season: data.season,
     through: data.through,
     counts: count(active.map((row) => ({ position: row[2] }))),
-    rows: data.players.map(([nhlPlayerId, name, pos, teams, now]) => ({
-      nhlPlayerId,
-      name,
-      position: pos,
-      teams: clubs(teams),
-      talent: {
-        rating: now,
-        rank: talent.get(nhlPlayerId)?.rank ?? null,
-        positionRank: talent.get(nhlPlayerId)?.positionRank ?? null,
-      },
-    })),
+    rows: data.players.map((row) => {
+      const [nhlPlayerId, name, pos, teams, now] = row;
+      return {
+        nhlPlayerId,
+        name,
+        position: pos,
+        teams: clubs(teams),
+        talent: {
+          rating: now,
+          rank: talent.get(nhlPlayerId)?.rank ?? null,
+          positionRank: talent.get(nhlPlayerId)?.positionRank ?? null,
+        },
+        sides: named(row[8]),
+      };
+    }),
   };
 });
 

@@ -189,10 +189,14 @@ def net(t):
     return t.attack+t.defense
 
 
-def combine(own, credited, sure):
+def capped(gain):
+    return LIMIT*np.tanh(gain/LIMIT)            # small bonuses are paid almost in full, big ones level off
+
+
+def combine(own, credited, sure, pay=capped):
     """The own rating plus the bonus. Credit that would lower a player is ignored."""
     gain = (net(credited)-net(own)).clip(lower=0)
-    bonus = LIMIT*np.tanh(sure*gain/LIMIT)      # small bonuses are paid almost in full, big ones level off
+    bonus = pay(sure*gain)
     share = (bonus/gain).where(gain > 0, 0.)
     return own.assign(**{k: own[k]+share*(credited[k]-own[k]) for k in ("attack", "defense")}, bonus=bonus)
 

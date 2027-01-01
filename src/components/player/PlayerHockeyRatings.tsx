@@ -2,14 +2,46 @@
 
 import { Button } from "@gshl-ui";
 import { usePlayerHockeyTalent } from "../../hooks/features/usePlayerHockeyTalent";
-import type { HockeyPosition } from "../../lib/types/hockey-ratings";
+import type {
+  HockeyPosition,
+  HockeySides,
+} from "../../lib/types/hockey-ratings";
 import { formatHockeyRating } from "../../lib/utils/domain/hockey-ratings";
+import { RATING_NAMES } from "../../lib/utils/domain/rating-names";
 
 const people: Record<HockeyPosition, string> = {
   F: "forwards",
   D: "defensemen",
   G: "goalies",
 };
+
+const sides = ["offense", "defense", "powerPlay", "penaltyKill"] as const;
+
+function Sides({ ratings }: { ratings: HockeySides }) {
+  return (
+    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {sides.map((side) => (
+        <div
+          key={side}
+          className="rounded-xl border p-3"
+          title={RATING_NAMES[side].description}
+        >
+          <dt className="text-xs text-slate-500">{RATING_NAMES[side].label}</dt>
+          <dd className="text-xl font-bold tabular-nums">
+            {ratings[side] == null ? (
+              <>
+                <span aria-hidden="true">—</span>
+                <span className="sr-only">Not rated</span>
+              </>
+            ) : (
+              formatHockeyRating(ratings[side])
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 export function PlayerHockeyRatings({ nhlPlayerId }: { nhlPlayerId: number }) {
   const { row, counts, ...view } = usePlayerHockeyTalent(nhlPlayerId);
@@ -28,9 +60,12 @@ export function PlayerHockeyRatings({ nhlPlayerId }: { nhlPlayerId: number }) {
                 : "Unranked until the first game this season"}
             </p>
           </div>
+          {row.sides && <Sides ratings={row.sides} />}
           <p className="text-xs text-slate-500">
             100 is the usual best player in the league and 50 an average
             regular.
+            {row.sides &&
+              " The four smaller ratings compare players at the same position. Power play and penalty kill need a fifth of the team's time there."}
             {view.through && ` Games through ${view.through}.`}
           </p>
         </>
