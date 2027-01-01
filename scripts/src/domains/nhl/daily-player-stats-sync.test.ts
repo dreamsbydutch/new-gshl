@@ -182,6 +182,26 @@ test("NHL position is a fallback when no Yahoo eligibility was stored", () => {
   );
 });
 
+test("stale game context is refused and a player without ice time keeps no counts", () => {
+  const build = (change: object) =>
+    buildUpdatedPlayerDayRow(
+      day,
+      { ...boxscore, ...change },
+      new Set(["G", "A", "P"]),
+      "TOR",
+    );
+  for (const change of [
+    { playerId: "other" },
+    { date: "2026-01-01" },
+    { gameType: "3" },
+    { GP: "2" },
+    { TOI: "-1" },
+  ])
+    assert.throws(() => build(change), /Invalid NHL game context/);
+  const absent = build({ TOI: "0" });
+  assert.deepEqual([absent.GP, absent.G, absent.P], ["", "", ""]);
+});
+
 test("a corrected zero replaces previously credited power-play points", () => {
   const result = buildUpdatedPlayerDayRow(
     { ...day, PPP: "2" },

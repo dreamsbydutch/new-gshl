@@ -18,6 +18,7 @@ export async function backupSupersededYahooDays(input: {
   scope: { target: string; leagueId: string; seasonId: string; date: string };
   rows: Array<Record<string, unknown> & { id: string }>;
   replacementRoster: unknown[];
+  playerWeeks?: boolean;
 }) {
   const root = await realpath(input.workspaceRoot);
   const requested = resolve(input.backupDirectory);
@@ -39,7 +40,10 @@ export async function backupSupersededYahooDays(input: {
   const text = JSON.stringify(
     {
       version: 1,
-      reason: "Superseded by confirmed dated Yahoo league roster",
+      reason: input.playerWeeks
+        ? "Empty player weeks after a confirmed Yahoo roster change"
+        : "Superseded by confirmed dated Yahoo league roster",
+      ...(input.playerWeeks ? { table: "playerWeekStatLines" } : {}),
       capturedAt: new Date().toISOString(),
       ...input.scope,
       rows: input.rows,
@@ -49,7 +53,7 @@ export async function backupSupersededYahooDays(input: {
     2,
   );
   const sha256 = digest(text);
-  const name = `${input.scope.date}-${randomUUID()}.json`;
+  const name = `${input.playerWeeks ? "weeks-" : ""}${input.scope.date}-${randomUUID()}.json`;
   const path = resolve(backup, name);
   await writeFile(path, text, { flag: "wx" });
   if (digest(await readFile(path, "utf8")) !== sha256)

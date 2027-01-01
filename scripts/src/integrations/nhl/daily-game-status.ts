@@ -31,8 +31,9 @@ export async function fetchDailyGameStatus(date: string) {
     throw new Error(
       "NHL schedule does not confirm the requested date's game states.",
     );
+  // The GSHL playoffs end with the NHL regular season.
   return day.games
-    .filter((game) => game.gameType === 2 || game.gameType === 3)
+    .filter((game) => game.gameType === 2)
     .map(({ gameState, gameScheduleState }) => ({
       gameState,
       gameScheduleState,

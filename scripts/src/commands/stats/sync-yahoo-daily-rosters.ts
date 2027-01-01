@@ -3,9 +3,11 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   configureConvexTarget,
+  deleteAggregateRows,
   fetchModel,
   fetchSeasonModel,
   fetchPlayerDayDate,
+  fetchWeekScopedModel,
   updateById,
   updateRowsById,
   upsertAggregateRows,
@@ -29,6 +31,7 @@ import { refreshDailySeasonAggregates } from "../../domains/aggregation/daily-se
 import { shiftYahooDate } from "../../domains/yahoo/sync-cycle";
 import { refreshOpenWeekStats } from "../../domains/nhl/refresh-open-week-stats";
 import { backupSupersededYahooDays } from "../../integrations/yahoo/superseded-roster-backup";
+import { supersededPlayerWeeks } from "../../domains/yahoo/superseded-player-weeks";
 import {
   expectedRosterTeamIds,
   selectRosterScoringCohort,
@@ -45,7 +48,7 @@ Yahoo supplies team membership, eligibility and daily slot; NHL supplies stats.
   --season-id ID                   Canonical or legacy GSHL season ID. Uses its week calendar.
   --date YYYY-MM-DD                Optional date in the current Yahoo season.
   --apply                         Apply only after reviewing a dry run.
-  --superseded-backup-dir PATH        Back up superseded days outside workspace/OneDrive, then delete exact rows.
+  --superseded-backup-dir PATH        Back up superseded days and their empty weeks outside workspace/OneDrive, then delete exact rows.
   --sync-nhl                      After roster apply, refresh NHL stats for this date.
   --nhl-only                      Refresh NHL stats/rollups from stored rosters; never scrape Yahoo.
   --refresh-open-weeks            Recheck prior days of all unfinalized matchups for NHL corrections.
@@ -510,7 +513,48 @@ async function main() {
         "Current roster/contract reconciliation requires review. No changes written.",
       );
   }
+  const backupDirectory = values["superseded-backup-dir"];
+  const displaced = cohort.existing.filter(
+    (row) =>
+      row.seasonId === season.id &&
+      row.weekId === week.id &&
+      normalizeDateOnlyValue(row.date) === date &&
+      (plan.removals.some((drop) => drop.id === row.id) ||
+        plan.updates.some(
+          (move) =>
+            move.id === row.id && move.data.gshlTeamId !== row.gshlTeamId,
+        )),
+  );
+  const readEmptyWeeks = async (preview: boolean) => {
+    const teamIds = [...new Set(displaced.map((row) => row.gshlTeamId))];
+    const [days, weeks] = await Promise.all([
+      fetchWeekScopedModel<DatabaseRecord>(
+        "PlayerDayStatLine",
+        season.id,
+        [week.id],
+        teamIds,
+      ),
+      fetchWeekScopedModel<DatabaseRecord>(
+        "PlayerWeekStatLine",
+        season.id,
+        [week.id],
+        teamIds,
+      ),
+    ]);
+    return supersededPlayerWeeks(
+      displaced,
+      preview
+        ? days.filter((day) => !displaced.some((old) => old.id === day.id))
+        : days,
+      weeks,
+    );
+  };
   if (!values.apply) {
+    if (backupDirectory && displaced.length)
+      console.log(
+        "Projected superseded player weeks",
+        (await readEmptyWeeks(true)).map((row) => row.id),
+      );
     if (values["sync-nhl"] || values["daily-pipeline"])
       console.log(
         "NHL sync deferred until roster apply; new days exist only in this preview.",
@@ -654,6 +698,7 @@ async function main() {
     remaining.creates.length ||
     remaining.identityUpdates.length ||
     remaining.updates.length ||
+    remaining.removals.length ||
     remaining.conflicts.length
   ) {
     throw new Error(
@@ -663,6 +708,38 @@ async function main() {
   console.log(
     `Verified ${remaining.unchanged} roster days; no remaining metadata differences.`,
   );
+  if (backupDirectory && displaced.length) {
+    const rows = await readEmptyWeeks(false);
+    if (rows.length) {
+      const backup = await backupSupersededYahooDays({
+        workspaceRoot: resolve(
+          dirname(fileURLToPath(import.meta.url)),
+          "../../../..",
+        ),
+        backupDirectory,
+        scope: { target: values.target, leagueId, seasonId: season.id, date },
+        rows,
+        playerWeeks: true,
+        replacementRoster: plan.rosterDays,
+      });
+      console.log(
+        JSON.stringify({ stage: "superseded-week-backup", ...backup }),
+      );
+      if (
+        rows.length > 50 ||
+        !isDeepStrictEqual(rows, await readEmptyWeeks(false))
+      )
+        throw new Error(
+          "Superseded weeks changed or exceeded the single-batch limit. Review the backup.",
+        );
+      const result = await deleteAggregateRows(
+        "PlayerWeekStatLine",
+        rows.map((row) => row.id),
+      );
+      if (result.deleted !== rows.length)
+        throw new Error("Superseded week removal count mismatch.");
+    }
+  }
   if (values["sync-nhl"] || values["daily-pipeline"]) {
     await syncNhl();
   }
