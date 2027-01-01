@@ -24,10 +24,6 @@ export interface HockeyRatingRow {
   overall?: HockeyRatingPlace | null;
   games: number;
   minutesPerGame: number | null;
-  /** Today's goals an hour above a fringe player, in the nightly file. */
-  goalsPer60?: number | null;
-  /** Goals above a fringe player over a finished season of 82 games. */
-  goals?: number;
 }
 
 export type HockeyOrdering = "talent" | "season" | "overall";

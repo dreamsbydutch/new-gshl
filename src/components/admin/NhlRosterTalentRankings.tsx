@@ -1,4 +1,8 @@
-import { formatGoalsValue as goals } from "../../lib/utils/domain/hockey-value";
+import {
+  formatHockeyRating,
+  formatTeamHockeyRating,
+} from "../../lib/utils/domain/hockey-ratings";
+import { RATING_NAMES } from "../../lib/utils/domain/rating-names";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
 import type { NhlRosterTalentPlayer } from "@gshl-lib/types/nhl-roster-talent";
 import { Fragment } from "react";
@@ -41,24 +45,28 @@ export function NhlRosterTalentRankings({
   basis: "historical" | "current";
   usageBasis?: "projected" | "standard";
 }) {
+  const { label } =
+    RATING_NAMES[basis === "historical" ? "hockeySeason" : "hockeyTalent"];
   return (
     <section className="space-y-3" aria-labelledby="nhl-team-talent-heading">
       <h3 id="nhl-team-talent-heading" className="text-lg font-semibold">
-        {basis === "historical" ? "Team value that season" : "Team value now"}
+        {basis === "historical"
+          ? "Team ratings that season"
+          : "Team ratings now"}
       </h3>
       <p className="text-sm text-muted-foreground">
-        Goals above a team of fringe NHL players over 82 games.{" "}
+        Each team&apos;s rating is the average {label} of its lineup.{" "}
         {basis === "historical"
-          ? "Adds up each player's Goals Added that season for up to 14 forwards, 8 defensemen and 2 goalies. Shorter seasons are scaled to 82 games. Players with several clubs are listed but not counted."
+          ? "Takes up to 14 forwards, 8 defensemen and 2 goalies, best first. Players count equally within a position, and positions count by their ice time. Players with several clubs are listed but not counted."
           : usageBasis === "projected"
-            ? "Fills 14 forward, 8 defense and 2 goalie slots, NHL roster players first. Each player's Hockey Talent is counted over the ice time they are likely to get, out of one budget per team. It assumes everyone is healthy."
-            : "Fills 14 forward, 8 defense and 2 goalie slots, NHL roster players first. Every team gets the same ice time by slot, with goalies split 65/35. It compares rosters and does not forecast coaching."}
+            ? "Fills 14 forward, 8 defense and 2 goalie slots by Hockey Talent, NHL roster players first. Players count by the ice time they are likely to get, and everyone is assumed healthy."
+            : "Fills 14 forward, 8 defense and 2 goalie slots by Hockey Talent, NHL roster players first. Players count by ice time, and every team gets the same ice time by slot, with goalies split 65/35. It compares rosters and does not forecast coaching."}
       </p>
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full min-w-[650px] text-sm tabular-nums">
           <caption className="sr-only">
-            Complete NHL teams ordered by Goals Added, followed by incomplete
-            teams alphabetically
+            Complete NHL teams ordered by average {label}, followed by
+            incomplete teams alphabetically
           </caption>
           <thead className="bg-gray-100 text-left">
             <tr>
@@ -97,7 +105,7 @@ export function NhlRosterTalentRankings({
                   teams.some((team) => !team.complete) ? "other" : "descending"
                 }
               >
-                Goals Added
+                Team
               </th>
               <th scope="col" className="p-3 text-right">
                 Roster F / D / G
@@ -124,14 +132,14 @@ export function NhlRosterTalentRankings({
                       key={group.position}
                       className="p-3 text-right"
                     >
-                      {goals(group.ratedPlayers ? group.total : null)}
+                      {formatTeamHockeyRating(group.rating)}
                     </td>
                   ))}
                   <td
                     data-stat-group="record"
                     className="p-3 text-right font-semibold"
                   >
-                    {goals(team.modeledGar)}
+                    {formatTeamHockeyRating(team.knownRating)}
                   </td>
                   <td className="whitespace-nowrap p-3 text-right">
                     {team.groups
@@ -185,15 +193,15 @@ export function NhlRosterTalentRankings({
                               <div className="mb-2 grid grid-cols-[minmax(0,1fr)_3.5rem_5.5rem] gap-2 text-xs text-muted-foreground">
                                 <span>Player</span>
                                 <span className="text-right">Min/game</span>
-                                <span className="text-right">Goals Added</span>
+                                <span className="text-right">{label}</span>
                               </div>
                             ) : null}
                             <ol className="space-y-1">
                               {[...group.roster]
                                 .sort((a, b) =>
                                   basis === "current"
-                                    ? (b.gar ?? -Infinity) -
-                                        (a.gar ?? -Infinity) ||
+                                    ? (b.rating ?? -Infinity) -
+                                        (a.rating ?? -Infinity) ||
                                       a.id.localeCompare(b.id)
                                     : 0,
                                 )
@@ -242,16 +250,8 @@ export function NhlRosterTalentRankings({
                                         ) ?? "\u2014"}
                                       </span>
                                     ) : null}
-                                    <span
-                                      className="text-right"
-                                      title={
-                                        basis === "current" &&
-                                        player.ratePer60 != null
-                                          ? `${player.ratePer60.toFixed(2)} goals per 60 × ${player.minutesPerTeamGame?.toFixed(1)} minutes per team game × 82 games / 60`
-                                          : undefined
-                                      }
-                                    >
-                                      {goals(player.gar)}
+                                    <span className="text-right">
+                                      {formatHockeyRating(player.rating)}
                                     </span>
                                   </li>
                                 ))}
@@ -278,13 +278,13 @@ export function NhlRosterTalentRankings({
                       ) : null}
                       {!team.complete ? (
                         <p className="mt-3">
-                          Known contribution: {goals(team.knownSubtotal)} goals.
-                          Missing position slots are not filled with zero.
+                          The rating covers only the rated players. Missing
+                          slots are left out, not counted as zero.
                         </p>
                       ) : null}
                       {team.researchPlayers.length ? (
                         <p className="mt-3 text-muted-foreground">
-                          Lower-confidence ratings (included in total):{" "}
+                          Lower-confidence ratings (included in the rating):{" "}
                           <TalentPlayerList players={team.researchPlayers} />.
                         </p>
                       ) : null}
@@ -295,15 +295,15 @@ export function NhlRosterTalentRankings({
                             : "Unrated selected players: "}
                           <TalentPlayerList players={team.unmodeled} />.{" "}
                           {basis === "historical"
-                            ? "Their contribution remains unknown."
-                            : "Their roster slots are retained. The team total is incomplete."}
+                            ? "They are left out of the team rating."
+                            : "Their roster slots are retained. The team rating is incomplete."}
                         </p>
                       ) : null}
                       {team.unallocated.length ? (
                         <p className="mt-3 text-muted-foreground">
-                          Club contribution not yet allocated:{" "}
-                          <TalentPlayerList players={team.unallocated} />. Their
-                          season value is not copied to several teams.
+                          Played for several clubs:{" "}
+                          <TalentPlayerList players={team.unallocated} />. They
+                          are not counted for any one team.
                         </p>
                       ) : null}
                     </details>
@@ -320,9 +320,9 @@ export function NhlRosterTalentRankings({
           ? "each season's players by club"
           : "official NHL rosters and organization listings"}
         . Only teams with all 14 forward, 8 defense and 2 goalie ratings receive
-        a rank. Partial rosters show a subtotal and follow the ranked teams in
-        alphabetical order. Lower-confidence estimates remain included and make
-        complete-team rankings provisional.
+        a rank. Partial rosters show the rating of their known players and
+        follow the ranked teams in alphabetical order. Lower-confidence
+        estimates remain included and make complete-team rankings provisional.
       </p>
     </section>
   );

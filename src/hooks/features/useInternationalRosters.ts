@@ -15,13 +15,7 @@ export function useInternationalRosters() {
   const [includeEstimates, setIncludeEstimates] = useState(true);
   const [view, setView] = useState("Overview");
   const [sort, setSort] = useState<
-    | "total"
-    | "forward"
-    | "defence"
-    | "goalie"
-    | "average"
-    | "veterans"
-    | "count"
+    "total" | "forward" | "defence" | "goalie" | "veterans" | "count"
   >("total");
   const [ascending, setAscending] = useState(false);
   const [levels, setLevels] = useState<string[]>([]);

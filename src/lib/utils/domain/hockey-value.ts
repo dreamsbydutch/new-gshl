@@ -1,13 +1,12 @@
 import type { HockeyRatings, HockeySeasons } from "../../types/hockey-ratings";
 import type {
   HockeyContractRatings,
-  HockeyRate,
+  PlayerTalent,
 } from "../../types/hockey-value";
 import type { NhlGoalieUsageArtifact } from "../../types/nhl-goalie-usage";
 import type { NhlLineupUsageArtifact } from "../../types/nhl-lineup-usage";
 import type { NhlOrganizations } from "../../types/nhl-organizations";
 import type { NhlRosterTalentPlayer } from "../../types/nhl-roster-talent";
-import { formatSignedScore } from "../core/format";
 import { rankConditionalNhlRosterTalent } from "./nhl-conditional-roster-talent";
 import { predictNhlGoalieUsage } from "./nhl-goalie-usage";
 import { predictNhlLineupUsage } from "./nhl-lineup-usage";
@@ -19,31 +18,26 @@ import { rankNhlRosterTalent } from "./nhl-roster-talent";
  */
 export const NO_GAMES_SEASON_RATING = 50 - (50 * 5.623) / (23.362 - 5.623);
 
-/** Goals above a fringe player. These add up across a lineup; ratings do not. */
-export function formatGoalsValue(goals: number | null | undefined) {
-  return formatSignedScore(goals == null ? null : Number(goals.toFixed(1)), 1);
-}
-
-/** Empty until the nightly file carries goals an hour. */
-export function hockeyRates(
+/** Every rated player's Hockey Talent by NHL player ID. */
+export function talentRatings(
   data: HockeyRatings | undefined,
-): ReadonlyMap<number, HockeyRate> {
+): ReadonlyMap<number, PlayerTalent> {
   return new Map(
-    (data?.rows ?? []).flatMap(({ nhlPlayerId, position, goalsPer60 }) =>
-      goalsPer60 == null ? [] : [[nhlPlayerId, { position, goalsPer60 }]],
+    (data?.rows ?? []).flatMap(({ nhlPlayerId, position, talent }) =>
+      talent ? [[nhlPlayerId, { position, rating: talent.rating }]] : [],
     ),
   );
 }
 
 /**
- * Every club's best available lineup in goals above fringe players over 82
- * games. Talent sets each player's rate. Ice time comes from the usage
+ * Every club's best available lineup by Hockey Talent. A team's rating is its
+ * players' average, weighted by ice time. Ice time comes from the usage
  * forecasts, or from standard lineup slots, and shares one budget per club.
  * It assumes a healthy roster and does not forecast injuries.
  */
 export function buildHockeyLineups(
   organizations: NhlOrganizations,
-  rates: ReadonlyMap<number, HockeyRate>,
+  talents: ReadonlyMap<number, PlayerTalent>,
   usage: NhlLineupUsageArtifact,
   goalieUsage: NhlGoalieUsageArtifact,
   targetYear: number,
@@ -63,11 +57,9 @@ export function buildHockeyLineups(
       selectionPolicy: "nhl-first" as const,
       roster: team.roster.map((player) => {
         const goalie = player.position === "G";
-        const rated = rates.get(player.nhlPlayerId);
-        const ratePer60 =
-          rated && (rated.position === "G") === goalie
-            ? rated.goalsPer60
-            : null;
+        const rated = talents.get(player.nhlPlayerId);
+        const rating =
+          rated && (rated.position === "G") === goalie ? rated.rating : null;
         const skaterRole =
           mode === "projected" && !goalie
             ? predictNhlLineupUsage(usage, player.nhlPlayerId, targetYear)
@@ -84,14 +76,14 @@ export function buildHockeyLineups(
         return {
           ...player,
           id: `nhl:${player.nhlPlayerId}`,
-          ratePer60,
+          rating,
           projectedGoalieRoleWeight: goalieRole?.roleWeight ?? null,
           projectedMinutesPerAppearance: roleMatches
             ? skaterRole.minutesPerAppearance
             : null,
           deploymentReasons: role?.reasons ?? [],
           status:
-            ratePer60 === null
+            rating === null
               ? ("unavailable" as const)
               : roleSupported
                 ? ("qualified" as const)
@@ -105,7 +97,7 @@ export function buildHockeyLineups(
 
 /**
  * A finished season's clubs, from the games each player appeared in. Someone
- * with several clubs is listed at each, and the total is given to none.
+ * with several clubs is listed at each, and the rating is given to none.
  */
 export function buildHockeySeasonTeams(
   teams: readonly { id: string; name: string; abbr: string }[],
@@ -131,8 +123,8 @@ export function buildHockeySeasonTeams(
           ...person,
           nhlPlayerId: row.nhlPlayerId,
           position: row.position,
-          gar: row.goals ?? null,
-          status: row.goals == null ? "unavailable" : "qualified",
+          rating: row.season?.rating ?? null,
+          status: !row.season ? "unavailable" : "qualified",
         });
     }
   }

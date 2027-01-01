@@ -1,19 +1,19 @@
 import type { NhlConditionalRosterTalentTeam } from "../../types/nhl-roster-talent";
-import { rankNhlRosterTalent } from "./nhl-roster-talent";
+import { NHL_ICE_MINUTES, rankNhlRosterTalent } from "./nhl-roster-talent";
 
 /** Explicit comparison policy, not a forecast of a coach's lineup decisions.
  * Reserve slots get a small rotation share. One team has one shared ice budget.
  */
 export const NHL_TALENT_LINEUP_USAGE = {
   F: {
-    minutes: 180,
+    minutes: NHL_ICE_MINUTES.F,
     weights: [20, 20, 20, 17, 17, 17, 14, 14, 14, 9, 9, 9, 2, 2],
   },
-  D: { minutes: 120, weights: [24, 24, 20, 20, 16, 16, 2, 2] },
-  G: { minutes: 60, weights: [0.65, 0.35] },
+  D: { minutes: NHL_ICE_MINUTES.D, weights: [24, 24, 20, 20, 16, 16, 2, 2] },
+  G: { minutes: NHL_ICE_MINUTES.G, weights: [0.65, 0.35] },
 } as const;
 
-/** Input ratePer60 is conditional ability. Output gar is allocated GAR per82 regulation games.
+/** Picks lineups by player rating. Team and position ratings are averages over ice time.
  * Projected roles are normalized budget weights, not literal future player minutes.
  * Unknown roles retain their standard slot shares and prevent a complete team rank.
  */
@@ -48,15 +48,20 @@ export function rankConditionalNhlRosterTalent(
         throw Error("Invalid projected goalie role weight");
       goalieRoleByPlayer.set(player.id, goalieRole);
     }
-  const rated = rankNhlRosterTalent(
-    teams.map((team) => ({
-      ...team,
-      roster: team.roster.map(({ ratePer60, ...player }) => ({
-        ...player,
-        gar: ratePer60,
-      })),
-    })),
-  )
+  /** Average rating over ice time, leaving out unrated players. */
+  const average = (
+    players: readonly { rating: number | null; minutesPerTeamGame: number }[],
+  ) => {
+    let sum = 0,
+      minutes = 0;
+    for (const player of players) {
+      if (player.rating === null) continue;
+      sum += player.rating * player.minutesPerTeamGame;
+      minutes += player.minutesPerTeamGame;
+    }
+    return minutes ? sum / minutes : null;
+  };
+  const rated = rankNhlRosterTalent(teams)
     .map((team) => {
       const missingUsage = team.selected.filter((player) =>
         player.position === "G"
@@ -188,7 +193,6 @@ export function rankConditionalNhlRosterTalent(
           );
         }
         const roster = group.roster.map((player, index) => {
-          const ratePer60 = player.gar;
           // Missing slots keep their own missing share; never redistribute it to known players.
           const minutesPerTeamGame =
             projectedMinutes.get(player.id) ??
@@ -201,7 +205,6 @@ export function rankConditionalNhlRosterTalent(
             throw Error("Invalid NHL regulation-minute allocation");
           return {
             ...player,
-            ratePer60,
             projectedMinutesPerAppearance: usageByPlayer.get(player.id),
             allocationBasis:
               mode === "standard"
@@ -210,10 +213,6 @@ export function rankConditionalNhlRosterTalent(
                   ? ("projected" as const)
                   : ("standard-fallback" as const),
             minutesPerTeamGame,
-            gar:
-              ratePer60 === null
-                ? null
-                : (ratePer60 * minutesPerTeamGame * 82) / 60,
           };
         });
         return {
@@ -222,7 +221,7 @@ export function rankConditionalNhlRosterTalent(
           allocationBasis,
           usageComplete,
           unallocatedMinutesPerTeamGame,
-          total: roster.reduce((s, p) => s + (p.gar ?? 0), 0),
+          rating: average(roster),
         };
       });
       const usageComplete = groups.every((group) => group.usageComplete);
@@ -244,7 +243,7 @@ export function rankConditionalNhlRosterTalent(
               ? "partial-projected"
               : "standard-fallback";
       const selected = groups.flatMap((g) => g.roster);
-      const knownSubtotal = groups.reduce((s, g) => s + g.total, 0);
+      const knownRating = average(selected);
       return {
         ...team,
         groups,
@@ -254,14 +253,11 @@ export function rankConditionalNhlRosterTalent(
         usageIssues,
         complete: team.complete && usageComplete,
         provisional: team.provisional || !usageComplete,
-        knownSubtotal,
-        modeledGar: selected.some((p) => p.gar !== null) ? knownSubtotal : null,
-        gar: team.complete && usageComplete ? knownSubtotal : null,
+        knownRating,
+        rating: team.complete && usageComplete ? knownRating : null,
         researchPlayers: selected.filter((p) => p.status === "research"),
         outsideDepth: team.outsideDepth.map((player) => ({
           ...player,
-          ratePer60: player.gar,
-          gar: 0,
           minutesPerTeamGame: 0,
         })),
       };
@@ -269,15 +265,15 @@ export function rankConditionalNhlRosterTalent(
     .sort(
       (a, b) =>
         Number(b.complete) - Number(a.complete) ||
-        (a.complete && b.complete ? b.gar! - a.gar! : 0) ||
+        (a.complete && b.complete ? b.rating! - a.rating! : 0) ||
         a.name.localeCompare(b.name) ||
         a.id.localeCompare(b.id),
     );
   let previous: number | null = null,
     rank = 0;
   return rated.map((team, index) => {
-    if (team.complete && team.gar !== previous) rank = index + 1;
-    previous = team.gar;
+    if (team.complete && team.rating !== previous) rank = index + 1;
+    previous = team.rating;
     return { ...team, rank: team.complete ? rank : null };
   });
 }

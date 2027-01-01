@@ -7,17 +7,7 @@ import {
   HOCKEY_RATINGS_URL,
   hockeyRatingsSchema,
 } from "../lib/utils/domain/hockey-ratings";
-import {
-  buildHockeyLineups,
-  hockeyRates,
-} from "../lib/utils/domain/hockey-value";
-import { parseNhlGoalieUsageArtifact } from "../lib/utils/domain/nhl-goalie-usage";
-import { parseNhlLineupUsageArtifact } from "../lib/utils/domain/nhl-lineup-usage";
-import usageJson from "../lib/data/nhl-lineup-usage.json";
-import goalieJson from "../lib/data/nhl-goalie-usage.json";
-
-const usage = parseNhlLineupUsageArtifact(usageJson);
-const goalie = parseNhlGoalieUsageArtifact(goalieJson);
+import { talentRatings } from "../lib/utils/domain/hockey-value";
 
 async function loadHockeyRatings() {
   const response = await fetch(HOCKEY_RATINGS_URL, { cache: "no-store" });
@@ -29,16 +19,8 @@ async function loadHockeyRatings() {
 export const getInternationalRosterPool = unstable_cache(
   async (year: number) => {
     const ratings = await loadHockeyRatings();
-    const rates = hockeyRates(ratings);
-    const talent = new Map(
-      ratings.rows.map((row) => [row.nhlPlayerId, row.talent?.rating]),
-    );
-    if (
-      ratings.season !== year + 1 ||
-      !rates.size ||
-      [usage, goalie].some((model) => model.cutoffYear !== year)
-    )
-      return { stale: true, players: [] };
+    const talents = talentRatings(ratings);
+    if (ratings.season !== year + 1) return { stale: true, players: [] };
     const [organizations, players, nationalities] = await Promise.all([
       getNhlOrganizations(year * 10000 + year + 1),
       callConvex<
@@ -81,10 +63,10 @@ export const getInternationalRosterPool = unstable_cache(
     if (nationalities.length > 5000 || byPlayer.size !== nationalities.length)
       throw Error("Invalid hockey nationality directory");
     if (players.length > 3000) throw Error("Active player limit exceeded");
-    // Only players with a place in their club's lineup have ice time to value.
-    const lineups = new Map(
-      buildHockeyLineups(organizations, rates, usage, goalie, year + 1).flatMap(
-        (team) => team.selected.map((p) => [p.nhlPlayerId, p] as const),
+    // Anyone an NHL club holds can be picked, whatever their ice time.
+    const signed = new Map(
+      organizations.teams.flatMap((team) =>
+        team.roster.map((p) => [p.nhlPlayerId, p.position] as const),
       ),
     );
     const seen = new Set<number>();
@@ -92,12 +74,11 @@ export const getInternationalRosterPool = unstable_cache(
       stale: false,
       players: players.flatMap((p) => {
         const nhlPlayerId = Number(p.nhlApiId);
-        const projection = lineups.get(nhlPlayerId);
+        const talent = talents.get(nhlPlayerId);
         const nhlTeam = p.nhlTeam?.filter((t) => t.trim());
         if (
-          projection?.position !== p.posGroup ||
-          projection.gar == null ||
-          !Number.isFinite(projection.gar) ||
+          talent?.position !== p.posGroup ||
+          signed.get(nhlPlayerId) !== p.posGroup ||
           !nhlTeam?.length ||
           seen.has(nhlPlayerId)
         )
@@ -119,13 +100,12 @@ export const getInternationalRosterPool = unstable_cache(
             hand: p.handedness,
             hockeyNationality: nationality?.hockeyNationality,
             provisional: nationality?.event === "dual-primary",
-            rating: projection.gar,
-            talent: talent.get(nhlPlayerId) ?? null,
+            rating: talent.rating,
           },
         ];
       }),
     };
   },
-  ["international-roster-pool-v5"],
+  ["international-roster-pool-v6"],
   { revalidate: 1800 },
 );

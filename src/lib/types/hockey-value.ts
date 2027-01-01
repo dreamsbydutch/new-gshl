@@ -20,8 +20,8 @@ export interface HockeyContractRatings {
   talent: number | null;
 }
 
-export interface HockeyRate {
+export interface PlayerTalent {
   position: HockeyPosition;
-  /** Goals an hour above a fringe player at the same position. */
-  goalsPer60: number;
+  /** Hockey Talent today. */
+  rating: number;
 }

@@ -177,8 +177,8 @@ function RosterContent() {
           ) : view.talentUnavailable ? (
             <p role="status" className="text-sm text-muted-foreground">
               {view.mode === "historical"
-                ? `Team value starts in ${view.firstRatedYear}–${String(view.firstRatedYear + 1).slice(-2)}, the first season with hockey ratings.`
-                : "Team value is waiting for this season's hockey ratings."}
+                ? `Team ratings start in ${view.firstRatedYear}–${String(view.firstRatedYear + 1).slice(-2)}, the first season with hockey ratings.`
+                : "Team ratings are waiting for this season's hockey ratings."}
             </p>
           ) : view.mode !== "future" && view.talentTeams.length ? (
             <NhlRosterTalentRankings

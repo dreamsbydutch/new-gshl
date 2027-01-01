@@ -12,7 +12,7 @@ import { FINISHED_HOCKEY_SEASONS } from "../../lib/utils/domain/hockey-ratings";
 import {
   buildHockeyLineups,
   buildHockeySeasonTeams,
-  hockeyRates,
+  talentRatings,
 } from "../../lib/utils/domain/hockey-value";
 import usageJson from "../../lib/data/nhl-lineup-usage.json";
 import goalieUsageJson from "../../lib/data/nhl-goalie-usage.json";
@@ -72,11 +72,11 @@ export function useNormalizedNhlRosters() {
       mode,
     );
   }, [data.caps, data.teams, data.players, mode, seasonStartYear]);
-  const rates = useMemo(() => hockeyRates(ratings.data), [ratings.data]);
+  const talents = useMemo(() => talentRatings(ratings.data), [ratings.data]);
   // Last season's ratings must not stand in for a new one.
   const ready =
     ratings.data?.season === seasonStartYear + 1 &&
-    rates.size > 0 &&
+    talents.size > 0 &&
     (usageBasis === "standard" ||
       (usage.cutoffYear === seasonStartYear &&
         goalieUsage.cutoffYear === seasonStartYear));
@@ -88,7 +88,7 @@ export function useNormalizedNhlRosters() {
     if (mode === "future" || !organizations.data || !ready) return [];
     return buildHockeyLineups(
       organizations.data,
-      rates,
+      talents,
       usage,
       goalieUsage,
       seasonStartYear + 1,
@@ -105,7 +105,7 @@ export function useNormalizedNhlRosters() {
     organizations.data,
     organizationTeams,
     ready,
-    rates,
+    talents,
     usageBasis,
   ]);
   const term = search.trim().toLowerCase();
