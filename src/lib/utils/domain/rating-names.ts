@@ -1,7 +1,7 @@
 /** The one list of rating names owners see.
  *
  * A Grade scores something that already happened. Overall is a player's fantasy
- * worth today. "Hockey" marks the two ratings that ignore fantasy scoring.
+ * worth today. Hockey Talent is the only rating that ignores fantasy scoring.
  * The salary rating (`overallRating`) only sets prices, so it has no name here
  * and is never shown. */
 export const RATING_NAMES = {
@@ -22,10 +22,6 @@ export const RATING_NAMES = {
   hockeyTalent: {
     label: "Hockey Talent",
     description: "How good the player is at hockey now. No fantasy scoring.",
-  },
-  hockeySeason: {
-    label: "Hockey Season",
-    description: "How good one NHL season was. No fantasy scoring.",
   },
   teamGrade: {
     label: "Team Grade",

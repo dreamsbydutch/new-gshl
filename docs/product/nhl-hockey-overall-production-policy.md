@@ -1,5 +1,7 @@
 # Reviewed NHL hockey overall method
 
+> Retired January 1, 2027. The app does not show these values and the commands that built them were removed. The page explains what is still stored in `nhlSeasonValues`.
+
 Status: **SEALED fixed production method**. This policy fixes the calculation;
 it does not attest that an individual season has complete source evidence.
 
@@ -9,12 +11,6 @@ nested whole-game crossfit GB shot learner and independent-prior impact ridge
 lambda 4. Preserve the GLM comparator as an audit arm; never switch learners
 because one season's comparator looks better. This is retrospective contribution,
 not a prospective forecast or a claim of complete causal hockey talent.
-
-This policy covers the stored goals above replacement. The app then applies
-the WAR 2.2 skater blend and the goalie quality score at display time, so
-leaderboard WAR is not stored value divided by 6.08. See
-[NHL wins above replacement](nhl-war.md) for that layer and the midseason
-WAR 2.3 projection update.
 
 Use the existing deterministic five outer folds (SHA256 of
 `season:gameId:retrospective-v1:14731`, first eight hex digits modulo five).

@@ -2,7 +2,6 @@
 
 install  build the nightly folder: a fixed copy of the code and of every finished season
 run      download the latest games, rebuild both ratings, check them and publish
-history  write the season ratings of every finished season for the app. Needed once a year
 
 The nightly folder is separate from the working tree, so edits there change nothing until the next
 install. Every file in it has a fingerprint that is checked before each run. A run starts from the
@@ -197,7 +196,6 @@ def talent(root):
     out["overall_rank"] = out.rating[active].rank(ascending=False, method="min")
     out["rank"] = out.rating[active].groupby(f.pos).rank(ascending=False, method="min")
     # Goals an hour above a fringe player, before positions are lined up, so lineups can be added together.
-    out["goals_per_hour"] = rate(f, v34.SCALE["balance"])-f.pos.map(v34.SCALE["fringe"])
     out = out.assign(opening_rating=rating[start], bonus_points=rating[m]-rating["plain"], minutes=minutes,
                      last_day=f.last_day)[f.hours > 0]
     out["last_day"] = [date.fromordinal(int(d)).isoformat() for d in out.last_day]
@@ -235,10 +233,7 @@ def compact(data):
 
 
 def for_app(now, year, club, audit):
-    """What the app shows, as compact rows, best talent first. Anyone out all season keeps a talent rating.
-
-    `rates` holds goals an hour above a fringe player, in the same order as the players.
-    """
+    """What the app shows, as compact rows, best talent first. Anyone out all season keeps a talent rating."""
     start = date(NOW-2, 9, 1).isoformat()       # the summer before last season
     t = now[(now.last_day >= start) | now.index.isin(year.index)]
     t = t.join(year[["rating", "games", "minutes"]].add_prefix("season_")).join(club.rename("club")).fillna(dict(club=""))
@@ -246,22 +241,7 @@ def for_app(now, year, club, audit):
         (round(x.season_rating, 2), int(x.season_games), round(x.season_minutes, 1)) if x.season_games > 0
         else (None, 0, None))] for x in t.itertuples()]
     return compact(dict(version="hockey-ratings-v1", season=NOW, through=audit["through"], games=audit["games"],
-                        players=players, rates=[round(float(x), 4) for x in t.goals_per_hour]))
-
-
-def history(root, file):
-    """Finished seasons for the app, from hockey_season's own history. Rows are in order of rating."""
-    t = pd.read_csv(root/"hockey-evidence/season/history.csv")
-    t = t[t.season < NOW].sort_values(["season", "rating"], ascending=[True, False])
-    people = t.drop_duplicates("id", keep="last").set_index("id").name
-    seasons = {}
-    for y, q in t.groupby("season"):
-        club = clubs(root, y)
-        seasons[str(y)] = [[int(i), p, club[i], round(x, 1), int(g), round(m, 1), round(v, 1)] for i, p, x, g, m, v in
-                           q[["id", "pos", "rating", "games", "minutes", "value"]].itertuples(index=False)]
-    names = {str(i): n for i, n in people.items()}
-    file.write_text(compact(dict(version="hockey-season-ratings-v1", names=names, seasons=seasons)), "utf8", newline="\n")
-    print(file, {y: len(q) for y, q in seasons.items()})
+                        players=players))
 
 
 def github(*args, **more):
@@ -433,10 +413,10 @@ if __name__ == "__main__":
     if sys.stdout is None:                      # started without a window
         sys.stdout = sys.stderr = open(os.devnull, "w")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("step", choices=["install", "run", "history"])
+    parser.add_argument("step", choices=["install", "run"])
     parser.add_argument("--home", type=Path, help="The nightly folder")
-    parser.add_argument("--source", type=Path, help="Research data with the finished seasons, for install and history")
-    parser.add_argument("--out", type=Path, help="Where the ratings go, for run. The file to write, for history")
+    parser.add_argument("--source", type=Path, help="Research data with the finished seasons, for install")
+    parser.add_argument("--out", type=Path, help="Where the ratings go, for run")
     parser.add_argument("--share", metavar="OWNER/NAME", help="Also put the app's file on this repository")
     parser.add_argument("--date", default=date.today().isoformat(), help="Use games before this day")
     parser.add_argument("--offline", action="store_true", help="Use downloaded games only")
@@ -444,8 +424,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.step == "install":
         install(args.source, args.home)
-    elif args.step == "history":
-        history(args.source, args.out)
     else:
         args.out.mkdir(parents=True, exist_ok=True)
         with only_one(args.out if args.offline else args.home):
