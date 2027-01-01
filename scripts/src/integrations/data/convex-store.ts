@@ -267,6 +267,27 @@ function serverArgs(args: Record<string, unknown>): Record<string, unknown> {
   return { ...args, serverSecret: env.CONVEX_SERVER_SECRET };
 }
 
+/** Calls a server function by name with the operator credential. */
+export function callServerQuery<T>(
+  name: string,
+  args: Record<string, unknown>,
+): Promise<T> {
+  return getClient().query(
+    makeFunctionReference<"query", Record<string, unknown>, T>(name),
+    serverArgs(args),
+  );
+}
+
+export function callServerMutation<T>(
+  name: string,
+  args: Record<string, unknown>,
+): Promise<T> {
+  return getClient().mutation(
+    makeFunctionReference<"mutation", Record<string, unknown>, T>(name),
+    serverArgs(args),
+  );
+}
+
 export type NhlContractWriteSummary = {
   contractsInserted: number;
   contractsUpdated: number;
@@ -892,7 +913,11 @@ export async function fetchCachedCareerRows(
 ): Promise<DatabaseRecord[]> {
   const table = getConvexTableName(model);
   const rows = await readHistoricalSeason<DatabaseRecord>(
-    [resolveConvexUrl(), table, seasonId],
+    [
+      callerScope.getStore() ? "hosted" : resolveConvexUrl(),
+      table,
+      seasonId,
+    ],
     (knownDigest) =>
       getClient().query(
         makeFunctionReference<"query">("maintenanceScope:historicalSeasonRows"),

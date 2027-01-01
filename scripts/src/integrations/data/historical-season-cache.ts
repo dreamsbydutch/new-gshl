@@ -1,21 +1,18 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { jsonToConvex, type JSONValue } from "convex/values";
+import { localDataPath } from "./local-data";
 
 type ConditionalRows = { digest?: string; payload?: string; oversized?: true };
 const checksum = (value: string) =>
   createHash("sha256").update(value).digest("hex");
-const directory = fileURLToPath(
-  new URL("../../../../.local-data/historical-season-cache/", import.meta.url),
-);
 
 /** Local bytes are usable only when a live conditional read confirms their digest. */
 export async function readHistoricalSeason<T>(
   scope: readonly string[],
   read: (knownDigest?: string) => Promise<ConditionalRows>,
-  cacheDirectory = directory,
+  cacheDirectory = localDataPath("historical-season-cache"),
 ): Promise<T[] | null> {
   const file = join(cacheDirectory, checksum(JSON.stringify(scope)) + ".json");
   let cached: ConditionalRows | undefined;

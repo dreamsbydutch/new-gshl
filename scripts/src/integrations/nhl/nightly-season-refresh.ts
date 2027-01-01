@@ -14,22 +14,13 @@ export type NightlyDbSnapshot = {
   teamStats: (Record<string, unknown> & { _id: string; nhlTeamId: string })[];
 };
 
-/** Only the pinned production operator can authenticate; private errors are suppressed. */
-export async function createNightlyNhlClient() {
-  const deployment = "polished-tern-709";
-  const secret = (
-    await capturedCli([
-      "env",
-      "get",
-      "CONVEX_SERVER_SECRET",
-      "--deployment",
-      deployment,
-    ])
-  ).trim();
-  if (!secret || /[\r\n]/.test(secret))
-    throw Error("Production NHL credential unavailable");
-  // Reuse one connection for the sequential population checks and batches.
-  const client = new ConvexHttpClient(`https://${deployment}.convex.cloud`);
+export type NightlyNhlCalls = {
+  query: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+  mutation: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+};
+
+/** Typed nightly calls over any Convex caller; private errors are suppressed. */
+export function nightlyNhlClient(calls: NightlyNhlCalls) {
   const call = async (
     name:
       | "nightlyNhlStats:snapshot"
@@ -38,26 +29,24 @@ export async function createNightlyNhlClient() {
       | "nightlyNhlStats:refreshBatch",
     args: Record<string, unknown>,
   ): Promise<unknown> => {
-    const input = { ...args, serverSecret: secret };
     try {
-      return name === "nightlyNhlStats:snapshot"
-        ? await client.query(makeFunctionReference<"query">(name), input)
-        : await client.mutation(makeFunctionReference<"mutation">(name), input);
+      return await (name === "nightlyNhlStats:snapshot"
+        ? calls.query(name, args)
+        : calls.mutation(name, args));
     } catch {
       throw Error("Nightly NHL request failed; private diagnostics suppressed");
     }
   };
   return {
-    deployment,
     publishRankings: async (
       seasonId: string,
       expectedStatsRevision?: number,
     ) => {
       try {
-        await client.mutation(
-          makeFunctionReference<"mutation">("frontend:rebuildRankings"),
-          { seasonId, serverSecret: secret, expectedStatsRevision },
-        );
+        await calls.mutation("frontend:rebuildRankings", {
+          seasonId,
+          expectedStatsRevision,
+        });
       } catch {
         throw Error(
           "NHL rankings publication failed. Retry the verified refresh.",
@@ -99,6 +88,39 @@ export async function createNightlyNhlClient() {
           row: Record<string, unknown> & { _id: string };
         }[];
       },
+  };
+}
+
+/** Only the pinned production operator can authenticate. */
+export async function createNightlyNhlClient() {
+  const deployment = "polished-tern-709";
+  const secret = (
+    await capturedCli([
+      "env",
+      "get",
+      "CONVEX_SERVER_SECRET",
+      "--deployment",
+      deployment,
+    ])
+  ).trim();
+  if (!secret || /[\r\n]/.test(secret))
+    throw Error("Production NHL credential unavailable");
+  // Reuse one connection for the sequential population checks and batches.
+  const client = new ConvexHttpClient(`https://${deployment}.convex.cloud`);
+  return {
+    deployment,
+    ...nightlyNhlClient({
+      query: (name, args) =>
+        client.query(makeFunctionReference<"query">(name), {
+          ...args,
+          serverSecret: secret,
+        }),
+      mutation: (name, args) =>
+        client.mutation(makeFunctionReference<"mutation">(name), {
+          ...args,
+          serverSecret: secret,
+        }),
+    }),
   };
 }
 

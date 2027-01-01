@@ -344,7 +344,7 @@ export function healthTiles(input: {
           ? "Running now"
           : timeAgo(worker.at, now),
       detail: !worker
-        ? "Waiting for the operator PC"
+        ? "Waiting for the first report"
         : worker.status === "failed"
           ? `Last success ${timeAgo(worker.okAt, now).toLowerCase()}`
           : worker.status === "running"

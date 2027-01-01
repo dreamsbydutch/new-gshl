@@ -62,7 +62,7 @@ export const WATCHED_CRONS = [
     label: "GSHL Weekly editions",
     every: 60,
   },
-  { fn: "liveStatState:tick", label: "Live stat checks", every: 60 },
+  { fn: "statWorkerState:tick", label: "Stat worker", every: 15 },
   { fn: "health:check", label: "Data checks", every: 8 * 60 },
   { fn: "standings:refreshPower", label: "Preseason power", every: 24 * 60 },
   { fn: "matchupPreviews:scan", label: "Matchup previews", every: 24 * 60 },
@@ -399,7 +399,7 @@ export function pipelineIssues(
         "worker",
         "critical",
         "The stat worker has stopped reporting",
-        `Last heard from it ${span(quiet)} ago. Check that the operator PC is awake, online and signed in.`,
+        `Last heard from it ${span(quiet)} ago. Check the Convex logs for statWorker:cycle.`,
       );
     else if (worker.status === "failed")
       add(
@@ -407,7 +407,7 @@ export function pipelineIssues(
         "worker",
         !worker.okAt || now - worker.okAt > 3 * HOUR ? "critical" : "warning",
         "The last stat refresh failed",
-        worker.error ?? "Check the worker log on the operator PC.",
+        worker.error ?? "Check the Convex logs for statWorker:cycle.",
       );
   }
   if (collector) {

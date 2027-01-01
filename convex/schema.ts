@@ -24,7 +24,11 @@ import {
   usageWindow,
   workerFields,
 } from "./lib/appHealth";
-import { liveStatCheck, liveStatStateFields } from "./lib/liveStats";
+import {
+  statWorkerBackupFields,
+  statWorkerRunFields,
+  statWorkerStateFields,
+} from "./lib/statWorker";
 import {
   notificationCategory,
   notificationSubject,
@@ -557,9 +561,10 @@ export default defineSchema({
       ),
     ],
   ),
-  // Rehearsal of the operator PC's live stat refresh. State is a single row.
-  liveStatState: defineTable(liveStatStateFields),
-  liveStatChecks: defineTable(liveStatCheck),
+  // The hosted stat worker. State is a single row.
+  statWorkerState: defineTable(statWorkerStateFields),
+  statWorkerRuns: defineTable(statWorkerRunFields),
+  statWorkerBackups: defineTable(statWorkerBackupFields),
   // App health. Each of the first three tables holds a single row.
   healthCollector: defineTable(collectorFields),
   healthWorker: defineTable(workerFields),

@@ -1,5 +1,5 @@
 import { load } from "cheerio";
-import { extractYahooLineupSlotFromCell } from "./matchup-utils";
+import { extractYahooLineupSlotFromCell } from "./lineup-slot";
 
 export type YahooRosterPlayer = {
   yahooId: string;

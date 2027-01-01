@@ -1,9 +1,9 @@
 import { withArchivedTeamDays } from "../../integrations/ranking/team-publication";
 import { leagueDay } from "../../../../src/lib/utils/core/league-day";
-import fs from "node:fs/promises";
 import path from "node:path";
 import vm from "node:vm";
 import { createPowerPublisher } from "./team-power";
+import { readRuntimeSource } from "../ranking/runtime-source";
 import { fileURLToPath } from "node:url";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
 import {
@@ -127,7 +127,7 @@ function cloneRows(rows: DatabaseRecord[]): DatabaseRecord[] {
 }
 
 async function readPowerEngineSource(): Promise<string> {
-  engineSourcePromise ??= fs.readFile(POWER_ENGINE_FILE, "utf8");
+  engineSourcePromise ??= readRuntimeSource("../PowerRankingsAlgo.js");
   return engineSourcePromise;
 }
 

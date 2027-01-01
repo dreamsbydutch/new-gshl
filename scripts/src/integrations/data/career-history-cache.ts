@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import { serialize, deserialize } from "node:v8";
+import { localDataPath } from "./local-data";
 import type { DatabaseRecord } from "./records";
 import {
   careerCacheTarget,
@@ -11,9 +11,6 @@ import {
 } from "./convex-store";
 import { loadCareerHistory } from "../../domains/aggregation/career-stat-aggregation";
 
-const directory = fileURLToPath(
-  new URL("../../../../.local-data/career-history/", import.meta.url),
-);
 const digest = (data: Buffer | string) =>
   createHash("sha256").update(data).digest("hex");
 
@@ -23,7 +20,7 @@ export async function cachedCareerHistory(
   seasonIds: string[],
   fetchRows: Parameters<typeof loadCareerHistory>[1] = fetchSeasonModel,
   revisions = careerSourceRevisions,
-  root = join(directory, careerCacheTarget()),
+  root = localDataPath("career-history", careerCacheTarget()),
 ) {
   if (!seasonIds.length)
     return new Map<

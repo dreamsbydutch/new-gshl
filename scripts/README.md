@@ -1691,7 +1691,7 @@ stats and Yahoo roster imports; subsequent NHL corrections are ignored for that
 week. Merely passing Sunday midnight does not freeze a week before the morning
 handoff succeeds.
 Sunday-ending weeks therefore roll over on the first successful Monday run after
-03:00 Toronto provisionally, with final reconciliation, stat freeze and newsletter release on the first successful cycle at or after 12:00. The operator PC must be available; this is not a hosted calculation job.
+03:00 Toronto provisionally, with final reconciliation, stat freeze and newsletter release on the first successful cycle at or after 12:00. The hosted stat worker runs the same stages; see [Stat worker](../docs/OPERATIONS.md#stat-worker).
 
 The backend `weeklyEditions:completeWeeklyRefresh` and the week completion field
 must be deployed before applied rollovers can run. A read-only preflight blocks
@@ -1709,7 +1709,7 @@ The runner gets the server credential from its environment or the signed-in
 Convex CLI for the explicitly named deployment, retains it only in memory, and
 redacts it from child output. Backed-up removals require the deployed
 `yahooRosterReconciliation:removeSupersededDays` mutation.
-The operator PC must remain awake, connected, and logged into the scheduled
+When the scheduled task runs the cycle, the operator PC must remain awake, connected, and logged into the scheduled
 Windows user. Configure the task to skip overlapping runs and start when a
 missed trigger becomes available; a process lock also prevents overlapping cycles.
 Long NHL/catch-up runs can delay the next roster refresh.
