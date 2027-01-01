@@ -6,8 +6,6 @@ import {
   type UseTeamRosterDataResult,
 } from "@gshl-types";
 import { buildCurrentRoster, calculateTotalCapHit } from "@gshl-utils";
-import { withRosterGrades } from "@gshl-utils/features/team-roster";
-import { useRosterRankings } from "../main/usePlayerStats";
 import { useInjuryReport } from "../main/useInjuryReport";
 import { buildAvailableTeamRoster } from "@gshl-utils/features/available-team-roster";
 
@@ -38,26 +36,9 @@ export function useTeamRosterData(
   const { players, contracts, currentTeam } = options;
   const injuryReport = useInjuryReport();
 
-  const seasonId = currentTeam?.seasonId;
-  const rosterIds = useMemo(
-    () =>
-      (players ?? [])
-        .filter(
-          (player) =>
-            currentTeam?.ownerId && player.ownerId === currentTeam.ownerId,
-        )
-        .map((player) => player.id)
-        .sort(),
-    [players, currentTeam?.ownerId],
-  );
-  const rankings = useRosterRankings(seasonId, rosterIds);
   const currentRoster = useMemo(
-    () =>
-      buildCurrentRoster(
-        withRosterGrades(players, rankings?.grades ?? []),
-        currentTeam,
-      ),
-    [players, currentTeam, rankings],
+    () => buildCurrentRoster(players, currentTeam),
+    [players, currentTeam],
   );
 
   const { teamLineup, benchPlayers, irPlayers } = useMemo(
@@ -70,10 +51,7 @@ export function useTeamRosterData(
     [contracts],
   );
 
-  const isLoading =
-    (!!seasonId && rosterIds.length > 0 && rankings === undefined) ||
-    players === undefined ||
-    contracts === undefined;
+  const isLoading = players === undefined || contracts === undefined;
   const injuryUpdatesDelayed =
     Boolean(injuryReport.error) ||
     (injuryReport.data !== null &&
@@ -81,7 +59,6 @@ export function useTeamRosterData(
 
   return {
     currentRoster,
-    rankingsAsOf: rankings?.publishedAt ?? null,
     teamLineup,
     benchPlayers,
     irPlayers,

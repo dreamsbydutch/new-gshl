@@ -21,7 +21,7 @@ export function WeeklyRatingChart(
   return (
     <figure className="mt-3 rounded-xl border p-3">
       <figcaption className="text-sm font-semibold">
-        Weekly NHL rating
+        Weekly NHL grade
       </figcaption>
       <div className="mt-2 h-32">
         <ResponsiveContainer width="100%" height="100%">
@@ -63,7 +63,7 @@ export function WeeklyRatingChart(
             />
             <Line
               dataKey="rating"
-              name="Rating"
+              name="Grade"
               type="linear"
               stroke="#047857"
               strokeWidth={2}

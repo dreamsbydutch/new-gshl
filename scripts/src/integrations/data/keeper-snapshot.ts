@@ -25,7 +25,7 @@ export async function keeperSnapshot(year: number): Promise<KeeperSource> {
   const lines: KeeperSource["lines"] = [];
   for (const active of [true, false]) {
     const rows = (await query(
-      `return (await ctx.db.query("players").withIndex("by_isActive",q=>q.eq("isActive",${active})).take(6000)).map(({_id,isActive,nhlPos,posGroup,birthday,salary,overallRating,overallRk})=>({_id,isActive,nhlPos,posGroup,birthday,salary,overallRating,overallRk}))`,
+      `return (await ctx.db.query("players").withIndex("by_isActive",q=>q.eq("isActive",${active})).take(6000)).map(({_id,isActive,nhlPos,posGroup,birthday,salary,overallRating,overallRk,currentRating,currentRk})=>({_id,isActive,nhlPos,posGroup,birthday,salary,overallRating,overallRk,currentRating,currentRk}))`,
     )) as KeeperSource["players"];
     if (rows.length >= 6000) throw Error("Profile scope truncated");
     players.push(...rows);

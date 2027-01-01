@@ -404,7 +404,7 @@ export const market = query({
       )
       .sort(
         (left, right) =>
-          (right.overallRating ?? -1) - (left.overallRating ?? -1) ||
+          (right.currentRating ?? -1) - (left.currentRating ?? -1) ||
           left.fullName.localeCompare(right.fullName),
       );
 

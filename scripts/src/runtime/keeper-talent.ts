@@ -43,8 +43,12 @@ type Profile = {
   nhlPos?: string[] | null;
   birthday?: string | number | null;
   salary?: number | null;
+  /** Contract Value and its rank, which set the salary. */
   overallRating?: number | null;
   overallRk?: number | null;
+  /** Overall and its rank. See player-overall.ts. */
+  currentRating?: number | null;
+  currentRk?: number | null;
 };
 export type KeeperSource = {
   year: number;
@@ -215,7 +219,7 @@ export function keeperValue(years: number[]) {
   return Math.max(0.9 * years[0], dot(years, keeperHorizonWeights));
 }
 const wings = ["C", "LW", "RW"];
-const mask = (positions: string[]) =>
+export const positionMask = (positions: string[]) =>
   wings.reduce(
     (bits, k, i) => (positions.includes(k) ? bits | (1 << i) : bits),
     0,
@@ -395,7 +399,7 @@ export function keeperBoard(source: KeeperSource) {
       p,
       current,
       pos,
-      bits: pos === "F" ? mask(p.nhlPos ?? []) : 0,
+      bits: pos === "F" ? positionMask(p.nhlPos ?? []) : 0,
       absence,
       f: latest
         ? features(group, clip(age, 18, 45), played || length(latest.year))

@@ -69,7 +69,7 @@ const GSHL_GOALIE_DISPLAY_COLUMNS = [
 function formatStatLabel(stat: string): string {
   if (stat === "PM") return "+/−";
   if (stat === "SVP") return "SV%";
-  if (stat === "Rating") return "Rtg";
+  if (stat === "Rating") return "Grade";
   return stat;
 }
 

@@ -21,20 +21,20 @@ export function isMatchupUpcoming(
   );
 }
 
-type WatchPlayer = Pick<Player, "id" | "fullName" | "posGroup" | "overallRk">;
+type WatchPlayer = Pick<Player, "id" | "fullName" | "posGroup" | "currentRk">;
 
-/** Select from existing published ranks; never substitute unplayed week stats. */
+/** Select by published Overall rank; never substitute unplayed week stats. */
 export function selectPlayersToWatch<T extends WatchPlayer>(
   players: readonly T[],
 ) {
   const ranked = [...players]
     .filter(
       (player) =>
-        Number.isFinite(player.overallRk) && Number(player.overallRk) > 0,
+        Number.isFinite(player.currentRk) && Number(player.currentRk) > 0,
     )
     .sort(
       (a, b) =>
-        Number(a.overallRk) - Number(b.overallRk) ||
+        Number(a.currentRk) - Number(b.currentRk) ||
         a.fullName.localeCompare(b.fullName),
     );
   return [

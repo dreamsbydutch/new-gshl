@@ -2,6 +2,7 @@ import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 import { capturedCli } from "./production-operator-cli";
 import { keeperBoard, type KeeperSource } from "../../runtime/keeper-talent";
+import { overallBoard } from "../../runtime/player-overall";
 
 export function keeperChanges(source: KeeperSource) {
   const profiles = new Map(source.players.map((p) => [p._id, p]));
@@ -10,11 +11,17 @@ export function keeperChanges(source: KeeperSource) {
       .filter((r) => r.year === source.year)
       .map(({ year: _, ...r }) => [r._id, r]),
   );
+  const overall = overallBoard(source);
   return keeperBoard(source).map(
     ({ playerId, lineId, overallRk, overallRating, salary }) => ({
       player: profiles.get(playerId)!,
       line: lineId ? lines.get(lineId)! : null,
-      next: { overallRk, overallRating, salary },
+      next: {
+        overallRk,
+        overallRating,
+        salary,
+        ...overall.get(playerId)!,
+      },
     }),
   );
 }

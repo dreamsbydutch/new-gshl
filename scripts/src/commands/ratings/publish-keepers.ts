@@ -7,6 +7,7 @@ import {
   publishKeepers,
 } from "../../integrations/data/keeper-publication";
 import { keeperVersion, type KeeperSource } from "../../runtime/keeper-talent";
+import { PLAYER_OVERALL_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 import { createNightlyNhlClient } from "../../integrations/nhl/nightly-season-refresh";
 
 const { values: v } = parseArgs({
@@ -25,7 +26,7 @@ const year = Number(v.year);
 const deployment = "polished-tern-709";
 if (v.help) {
   console.log(
-    "Keeper base prices and overall grades only. --deployment polished-tern-709 --year ENDING_YEAR --plan NEW_JSON --mode preview | preflight | apply | verify. Preview reads NHL history and profiles and writes a private local snapshot. Other modes require --sha256 PREVIEW_DIGEST and --backup INDEPENDENT_COPY. Apply runs preflight and verification. No contract edits.",
+    "Player Overall, Contract Value and base salaries. --deployment polished-tern-709 --year ENDING_YEAR --plan NEW_JSON --mode preview | preflight | apply | verify. Preview reads NHL history and profiles and writes a private local snapshot. Other modes require --sha256 PREVIEW_DIGEST and --backup INDEPENDENT_COPY. Apply runs preflight and verification. No contract edits.",
   );
   process.exit(0);
 }
@@ -43,6 +44,7 @@ if (v.mode === "preview") {
   const bytes = JSON.stringify({
     deployment,
     version: keeperVersion,
+    overallVersion: PLAYER_OVERALL_VERSION,
     source: live,
     changes,
   });
@@ -70,6 +72,7 @@ if (v.mode === "preview") {
   if (
     plan.deployment !== deployment ||
     plan.version !== keeperVersion ||
+    plan.overallVersion !== PLAYER_OVERALL_VERSION ||
     source.year !== year ||
     JSON.stringify(keeperChanges(source)) !== JSON.stringify(plan.changes)
   )
@@ -78,7 +81,15 @@ if (v.mode === "preview") {
   // may differ when resuming. CAS checks their exact before/after states.
   const inputs = (s: KeeperSource) =>
     JSON.stringify(s, (key, x) =>
-      ["salary", "overallRating", "overallRk"].includes(key) ? undefined : x,
+      [
+        "salary",
+        "overallRating",
+        "overallRk",
+        "currentRating",
+        "currentRk",
+      ].includes(key)
+        ? undefined
+        : x,
     );
   if (inputs(live) !== inputs(source))
     throw Error("Keeper inputs changed; preview again");

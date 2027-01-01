@@ -2,17 +2,11 @@
 import { nhlSeasonStartYear } from "@gshl-utils/core/league-day";
 import { useEffect, useMemo } from "react";
 
-import { usePaginatedQuery, useQuery } from "convex/react";
+import { usePaginatedQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 
 export function useNhlTalentPlayers() {
   const seasonStartYear = nhlSeasonStartYear();
-  const seasons = useQuery(api.nhlContractAnalytics.rosterSeasons, {});
-  const season = seasons?.find((s) => s.seasonStartYear === seasonStartYear);
-  const currentTalent = useQuery(
-    api.nhlContractAnalytics.talentSeason,
-    season ? { seasonId: season.id } : "skip",
-  );
   const players = usePaginatedQuery(
     api.frontend.talentPlayersPage,
     {},
@@ -37,7 +31,8 @@ export function useNhlTalentPlayers() {
           position: player.posGroup,
           nhlTeam: teams,
           nhlPlayerId: Number.isSafeInteger(id) && id > 0 ? id : null,
-          fantasyValue: player.overallRating,
+          overall: player.currentRating,
+          contractValue: player.overallRating,
         },
       ];
     });
@@ -45,10 +40,6 @@ export function useNhlTalentPlayers() {
   return {
     players: roster,
     seasonStartYear,
-    currentTalent,
-    isLoading:
-      status !== "Exhausted" ||
-      seasons === undefined ||
-      (!!season && currentTalent === undefined),
+    isLoading: status !== "Exhausted",
   };
 }

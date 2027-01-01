@@ -2,6 +2,14 @@ import type { Doc } from "../_generated/dataModel";
 import type { NhlContractInput } from "./nhlContractFields";
 import { toUtcTimestamp } from "./timestamps";
 
+export function nhlContractPlayerId(value: unknown): number | null {
+  const number =
+    typeof value === "number" || typeof value === "string"
+      ? Number(value)
+      : NaN;
+  return Number.isSafeInteger(number) && number > 0 ? number : null;
+}
+
 export function nhlProfileContract(
   player: Pick<
     Doc<"players">,

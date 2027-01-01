@@ -47,7 +47,6 @@ import type * as lib_matchupProjection from "../lib/matchupProjection.js";
 import type * as lib_matchupRating from "../lib/matchupRating.js";
 import type * as lib_nhlContractFields from "../lib/nhlContractFields.js";
 import type * as lib_nhlContractMerge from "../lib/nhlContractMerge.js";
-import type * as lib_nhlContractTalent from "../lib/nhlContractTalent.js";
 import type * as lib_nhlIdentity from "../lib/nhlIdentity.js";
 import type * as lib_nhlPlayerBioSync from "../lib/nhlPlayerBioSync.js";
 import type * as lib_nhlProfileContract from "../lib/nhlProfileContract.js";
@@ -175,7 +174,6 @@ declare const fullApi: ApiFromModules<{
   "lib/matchupRating": typeof lib_matchupRating;
   "lib/nhlContractFields": typeof lib_nhlContractFields;
   "lib/nhlContractMerge": typeof lib_nhlContractMerge;
-  "lib/nhlContractTalent": typeof lib_nhlContractTalent;
   "lib/nhlIdentity": typeof lib_nhlIdentity;
   "lib/nhlPlayerBioSync": typeof lib_nhlPlayerBioSync;
   "lib/nhlProfileContract": typeof lib_nhlProfileContract;

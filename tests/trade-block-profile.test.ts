@@ -1,4 +1,5 @@
 ﻿import assert from "node:assert/strict";
+import { RATING_NAMES } from "../src/lib/utils/domain/rating-names";
 import { test } from "node:test";
 import { createRequire } from "node:module";
 import React from "react";
@@ -99,7 +100,9 @@ void test("Waivers ignores a stored rating when a defenseman has no games this s
     nhlTeam: [],
     nhlPos: ["D"],
     posGroup: "D",
+    currentRating: 50.87,
     overallRating: 50.87,
+    currentRank: 499,
     overallRank: 499,
     seasonRating: 53.46,
     seasonRank: 180,
@@ -140,7 +143,7 @@ void test("Waivers ignores a stored rating when a defenseman has no games this s
       ],
     );
     assert.equal(renderer.root.findAllByProps({ className: "sr-only" }).some((node) => node.children.includes("Add")), false);
-    const badge = rows[1]!.findByProps({ title: "Season performance rating" });
+    const badge = rows[1]!.findByProps({ title: "Season grade" });
     assert.match(String(badge.props.className), /border-slate-300/);
     assert.ok(
       rows[1]!.findAllByType("span").some((n) => n.children.includes("50.87")),
@@ -161,14 +164,14 @@ void test("add picker sorts without losing selected players or changing their ba
     ["C Cole", "F", 60, 1, "UFA"],
     ["D Adams", "F", 70, null, null],
   ].map(
-    ([fullName, posGroup, overallRating, yearsRemaining, expiryStatus]) => ({
+    ([fullName, posGroup, currentRating, yearsRemaining, expiryStatus]) => ({
       isUnderContract: yearsRemaining != null,
       yearsRemaining,
       expiryStatus,
       fullName,
       playerId: fullName,
       posGroup,
-      overallRating,
+      currentRating,
       nhlTeam: [],
       nhlPos: [],
     }),
@@ -246,6 +249,7 @@ void test("a player and pick selected across tabs submit together with independe
     {
       playerId: "skater",
       fullName: "A Player",
+      currentRating: 60,
       overallRating: 60,
       nhlPos: ["C"],
       nhlTeam: ["TOR"],
@@ -254,6 +258,7 @@ void test("a player and pick selected across tabs submit together with independe
     {
       playerId: "star",
       fullName: "B Player",
+      currentRating: 90,
       overallRating: 90,
       nhlPos: ["C"],
       nhlTeam: ["TOR"],
@@ -356,7 +361,9 @@ void test("trade listings link same-name players by player ID beside the listing
     posGroup: "F" as const,
     nhlPos: [],
     nhlTeam: [],
+    currentRating: id === "one" ? 90 : 50,
     overallRating: id === "one" ? 90 : 50,
+    currentRank: id === "one" ? 12 : 120,
     overallRank: id === "one" ? 12 : 120,
     seasonRating: null,
     seasonRank: null,
@@ -462,7 +469,7 @@ void test("trade listings link same-name players by player ID beside the listing
       body.findAll((n) => n.children.includes("Salary unavailable")).length,
       0,
     );
-    const badges = body.findAllByProps({ title: "Season rating" });
+    const badges = body.findAllByProps({ title: RATING_NAMES.seasonGrade.description });
     assert.deepEqual(
       badges.map((badge) => badge.findAllByType("span").at(-1)?.children[0]),
       ["45", "85"],
@@ -505,6 +512,7 @@ void test("trade listings link same-name players by player ID beside the listing
       listingId: "unknown",
       playerId: "unknown",
       seasonRating: 99,
+      currentRating: 99,
       overallRating: 99,
     };
     act(() => {
@@ -524,7 +532,7 @@ void test("trade listings link same-name players by player ID beside the listing
     assert.equal(sorted[3]!.findAllByType("dl").length, 0);
     assert.deepEqual(
       body
-        .findAllByProps({ title: "Season rating" })
+        .findAllByProps({ title: RATING_NAMES.seasonGrade.description })
         .map((badge) => badge.findAllByType("span").at(-1)?.children[0]),
       ["85", "45", "--"],
     );

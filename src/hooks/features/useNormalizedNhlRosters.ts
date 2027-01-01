@@ -1,39 +1,44 @@
 "use client";
-import { recordedWarRow } from "../../lib/utils/domain/nhl-recorded-war";
 import { nhlSeasonStartYear } from "@gshl-utils/core/league-day";
 import { useMemo, useState } from "react";
 import { useNhlRosterAnalytics } from "../main/useNhlRosterAnalytics";
 import { useNhlOrganizations } from "../main/useNhlOrganizations";
-import { buildNormalizedNhlRosters } from "../../lib/utils/domain/normalized-nhl-rosters";
-import { rankNhlRosterTalent } from "../../lib/utils/domain/nhl-roster-talent";
-import { buildHistoricalNhlRosterTalent } from "../../lib/utils/domain/nhl-historical-roster-talent";
 import {
-  parseNhlTalentForecastArtifact,
-  predictNhlContractTalent,
-} from "../../lib/utils/domain/nhl-contract-talent-forecast";
-import forecastJson from "../../lib/data/nhl-contract-talent-forecast.json";
-import conditionalJson from "../../lib/data/nhl-conditional-talent.json";
+  useFinishedHockeySeasons,
+  useHockeyRatings,
+} from "../main/useHockeyRatings";
+import { buildNormalizedNhlRosters } from "../../lib/utils/domain/normalized-nhl-rosters";
+import { FINISHED_HOCKEY_SEASONS } from "../../lib/utils/domain/hockey-ratings";
+import {
+  buildHockeyLineups,
+  buildHockeySeasonTeams,
+  hockeyRates,
+} from "../../lib/utils/domain/hockey-value";
 import usageJson from "../../lib/data/nhl-lineup-usage.json";
 import goalieUsageJson from "../../lib/data/nhl-goalie-usage.json";
 import { parseNhlGoalieUsageArtifact } from "../../lib/utils/domain/nhl-goalie-usage";
 import { parseNhlLineupUsageArtifact } from "../../lib/utils/domain/nhl-lineup-usage";
-import { parseConditionalNhlTalentArtifact } from "../../lib/utils/domain/nhl-conditional-talent";
-import { buildProjectedNhlLineupGar } from "../../lib/utils/domain/nhl-projected-lineup-gar";
-import { supportsNhlWar2 } from "../../lib/utils/domain/nhl-war2";
-const forecast = parseNhlTalentForecastArtifact(forecastJson);
-const conditional = parseConditionalNhlTalentArtifact(conditionalJson);
 const usage = parseNhlLineupUsageArtifact(usageJson);
 const goalieUsage = parseNhlGoalieUsageArtifact(goalieUsageJson);
+const firstRatedYear = Math.min(...FINISHED_HOCKEY_SEASONS) - 1;
 
 export function useNormalizedNhlRosters() {
   const [seasonStartYear, setSeasonStartYear] = useState(() =>
     nhlSeasonStartYear(),
   );
   const [search, setSearch] = useState("");
-  const [projectionBasis, setProjectionBasis] = useState<
-    "conditional" | "standard" | "expected"
-  >("conditional");
+  const [usageBasis, setUsageBasis] = useState<"projected" | "standard">(
+    "standard",
+  );
   const data = useNhlRosterAnalytics(seasonStartYear);
+  const mode =
+    seasonStartYear > data.currentYear
+      ? "future"
+      : seasonStartYear < data.currentYear
+        ? "historical"
+        : "current";
+  const ratings = useHockeyRatings();
+  const finished = useFinishedHockeySeasons(mode === "historical");
   const organizations = useNhlOrganizations(
     seasonStartYear === data.currentYear ? seasonStartYear : null,
   );
@@ -64,112 +69,52 @@ export function useNormalizedNhlRosters() {
       data.players,
       seasonStartYear,
       caps,
-      seasonStartYear > data.currentYear
-        ? "future"
-        : seasonStartYear < data.currentYear
-          ? "historical"
-          : "current",
+      mode,
     );
-  }, [data.caps, data.teams, data.players, data.currentYear, seasonStartYear]);
+  }, [data.caps, data.teams, data.players, mode, seasonStartYear]);
+  const rates = useMemo(() => hockeyRates(ratings.data), [ratings.data]);
+  // Last season's ratings must not stand in for a new one.
+  const ready =
+    ratings.data?.season === seasonStartYear + 1 &&
+    rates.size > 0 &&
+    (usageBasis === "standard" ||
+      (usage.cutoffYear === seasonStartYear &&
+        goalieUsage.cutoffYear === seasonStartYear));
   const talentTeams = useMemo(() => {
-    if (seasonStartYear < data.currentYear)
-      return data.talentPopulation
-        ? buildHistoricalNhlRosterTalent(teams, data.players, {
-            ...data.talentPopulation,
-            observations:
-              data.talentPopulation.observations.map(recordedWarRow),
-          })
+    if (mode === "historical")
+      return finished.data
+        ? buildHockeySeasonTeams(teams, finished.data, seasonStartYear)
         : [];
-    if (
-      seasonStartYear !== data.currentYear ||
-      seasonStartYear !== forecast.cutoffYear
-    )
-      return [];
-    return rankNhlRosterTalent(
-      organizationTeams.map((team) => ({
-        id: team.id,
-        name: team.name,
-        abbr: team.abbr,
-        selectionPolicy: team.selectionPolicy,
-        roster: team.roster.map((player) => {
-          const nhlPlayerId = player.nhlPlayerId;
-          const prediction =
-            nhlPlayerId === null
-              ? null
-              : predictNhlContractTalent(forecast, {
-                  nhlPlayerId,
-                  targetYear: seasonStartYear + 1,
-                });
-          return {
-            id: player.id,
-            nhlPlayerId,
-            playerName: player.playerName,
-            position: player.position,
-            membership: player.membership,
-            gar:
-              prediction?.position === player.position &&
-              prediction.status !== "unavailable"
-                ? prediction.valuePer82
-                : null,
-            status:
-              prediction?.position === player.position &&
-              prediction.valuePer82 !== null
-                ? prediction.status
-                : ("unavailable" as const),
-          };
-        }),
-      })),
-    );
-  }, [
-    teams,
-    organizationTeams,
-    data.players,
-    data.currentYear,
-    data.talentPopulation,
-    seasonStartYear,
-  ]);
-  const conditionalTeams = useMemo(() => {
-    if (
-      seasonStartYear !== data.currentYear ||
-      seasonStartYear !== conditional.cutoffYear ||
-      !organizations.data ||
-      !supportsNhlWar2(conditional) ||
-      (projectionBasis === "conditional" &&
-        (seasonStartYear !== usage.cutoffYear ||
-          seasonStartYear !== goalieUsage.cutoffYear))
-    )
-      return [];
-    return buildProjectedNhlLineupGar(
+    if (mode === "future" || !organizations.data || !ready) return [];
+    return buildHockeyLineups(
       organizations.data,
-      conditional,
+      rates,
       usage,
-      seasonStartYear + 1,
-      projectionBasis === "conditional" ? "projected" : "standard",
       goalieUsage,
-      "war2",
+      seasonStartYear + 1,
+      usageBasis,
     ).map((team) => ({
       ...team,
       id: organizationTeams.find((t) => t.abbr === team.abbr)?.id ?? team.id,
     }));
   }, [
+    mode,
+    finished.data,
+    teams,
+    seasonStartYear,
     organizations.data,
     organizationTeams,
-    data.currentYear,
-    seasonStartYear,
-    projectionBasis,
+    ready,
+    rates,
+    usageBasis,
   ]);
   const term = search.trim().toLowerCase();
-  const matchingTeams = new Set(
-    [...teams, ...organizationTeams]
-      .filter(
-        (team) =>
-          `${team.name} ${team.abbr}`.toLowerCase().includes(term) ||
-          team.roster.some((player) =>
-            player.playerName.toLowerCase().includes(term),
-          ),
-      )
-      .map((team) => team.id),
-  );
+  const matches = (
+    team: { name: string; abbr: string },
+    people: readonly { playerName: string }[],
+  ) =>
+    `${team.name} ${team.abbr}`.toLowerCase().includes(term) ||
+    people.some((player) => player.playerName.toLowerCase().includes(term));
   return {
     currentYear: data.currentYear,
     latestHistoricalYear: data.seasons
@@ -177,12 +122,7 @@ export function useNormalizedNhlRosters() {
       .at(-1)?.seasonStartYear,
     seasonStartYear,
     setSeasonStartYear,
-    mode:
-      seasonStartYear > data.currentYear
-        ? "future"
-        : seasonStartYear < data.currentYear
-          ? "historical"
-          : "current",
+    mode,
     seasons: [
       ...new Set([
         ...(data.seasons ?? [])
@@ -193,42 +133,33 @@ export function useNormalizedNhlRosters() {
     ].sort((a, b) => a - b),
     search,
     setSearch,
-    isLoading: data.isLoading || organizations.isLoading,
+    isLoading:
+      data.isLoading ||
+      (mode === "current" && (organizations.isLoading || ratings.isLoading)) ||
+      (mode === "historical" && finished.isLoading),
     organizationError: organizations.error,
     retryOrganizations: organizations.retry,
     loaded: data.players.length,
-    projectionBasis,
-    setProjectionBasis,
-    talentTeams: (seasonStartYear === data.currentYear &&
-    projectionBasis !== "expected"
-      ? conditionalTeams
-      : talentTeams
-    ).filter((team) => matchingTeams.has(team.id)),
-    talentBasis:
-      seasonStartYear < data.currentYear
-        ? ("historical" as const)
-        : projectionBasis !== "expected"
-          ? ("conditional" as const)
-          : ("projected" as const),
-    lineupUsageBasis:
-      projectionBasis === "conditional"
-        ? ("projected" as const)
-        : ("standard" as const),
-    talentNeedsRefresh:
-      seasonStartYear === data.currentYear &&
-      (projectionBasis === "expected"
-        ? seasonStartYear !== forecast.cutoffYear
-        : seasonStartYear !== conditional.cutoffYear ||
-          !supportsNhlWar2(conditional) ||
-          (projectionBasis === "conditional" &&
-            seasonStartYear !== usage.cutoffYear)),
-    teams: teams.filter(
-      (team) =>
-        `${team.name} ${team.abbr}`.toLowerCase().includes(term) ||
-        team.roster.some((player) =>
-          player.playerName.toLowerCase().includes(term),
-        ),
+    usageBasis,
+    setUsageBasis,
+    talentTeams: talentTeams.filter((team) =>
+      matches(team, [
+        ...team.selected,
+        ...team.outsideDepth,
+        ...team.unallocated,
+      ]),
     ),
+    ratingsFailed:
+      mode === "historical"
+        ? finished.failed
+        : mode === "current" && Boolean(ratings.error) && !ratings.data,
+    retryRatings: mode === "historical" ? finished.retry : ratings.retry,
+    talentUnavailable:
+      mode === "historical"
+        ? seasonStartYear < firstRatedYear
+        : mode === "current" && !ready,
+    firstRatedYear,
+    teams: teams.filter((team) => matches(team, team.roster)),
     teamCount: teams.filter((team) => team.id !== "unassigned").length,
     playerCount: teams.reduce((sum, team) => sum + team.roster.length, 0),
     calculatedPlayers: teams.reduce(

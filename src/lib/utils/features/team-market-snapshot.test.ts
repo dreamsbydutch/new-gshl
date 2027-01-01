@@ -27,8 +27,8 @@ void test("buildTeamMarketSnapshot computes multi-year cap projections and posit
       isActive: true,
       posGroup: "F",
       nhlPos: ["C"],
-      overallRating: 90,
-      overallRk: 5,
+      currentRating: 90,
+      currentRk: 5,
     },
     {
       id: "p2",
@@ -36,8 +36,8 @@ void test("buildTeamMarketSnapshot computes multi-year cap projections and posit
       isActive: true,
       posGroup: "F",
       nhlPos: ["C", "LW"],
-      overallRating: 78,
-      overallRk: 50,
+      currentRating: 78,
+      currentRk: 50,
     },
     {
       id: "p3",
@@ -45,8 +45,8 @@ void test("buildTeamMarketSnapshot computes multi-year cap projections and posit
       isActive: true,
       posGroup: "F",
       nhlPos: ["C"],
-      overallRating: 60,
-      overallRk: 200,
+      currentRating: 60,
+      currentRk: 200,
     },
     {
       id: "p4",
@@ -54,8 +54,8 @@ void test("buildTeamMarketSnapshot computes multi-year cap projections and posit
       isActive: true,
       posGroup: "G",
       nhlPos: ["G"],
-      overallRating: 70,
-      overallRk: 90,
+      currentRating: 70,
+      currentRk: 90,
     },
   ] as unknown as Player[];
 

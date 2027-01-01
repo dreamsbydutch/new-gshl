@@ -47,7 +47,7 @@ void test("participants without weekly data do not invent pace or ratings", () =
     }),
   );
   assert.match(html, /New Player/);
-  assert.match(html, /Rating unavailable/);
+  assert.match(html, /Grade unavailable/);
   assert.match(html, /No weekly stat pace yet/);
   assert.doesNotMatch(html, /NaN|Roster standout/);
 });

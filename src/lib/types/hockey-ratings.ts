@@ -20,9 +20,22 @@ export interface HockeyRatingRow {
     positionRank: number | null;
   } | null;
   season: HockeyRatingPlace | null;
+  /** The published keeper grade, joined from the league's own players. */
+  overall?: HockeyRatingPlace | null;
+  contractValue?: HockeyRatingPlace | null;
   games: number;
   minutesPerGame: number | null;
+  /** Today's goals an hour above a fringe player, in the nightly file. */
+  goalsPer60?: number | null;
+  /** Goals above a fringe player over a finished season of 82 games. */
+  goals?: number;
 }
+
+export type HockeyOrdering = 
+  | "talent"
+  | "season"
+  | "overall"
+  | "contractValue";
 
 export interface HockeyRatings {
   /** The year the season ends. */

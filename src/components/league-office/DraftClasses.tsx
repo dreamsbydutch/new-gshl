@@ -120,7 +120,7 @@ export function DraftClasses() {
           value={String(explorer.summary.guaranteedUfas)}
         />
         <SummaryStat
-          label="Average rating"
+          label="Average Contract Value"
           value={explorer.summary.averageRating?.toFixed(1) ?? "—"}
         />
         <SummaryStat label="Goalies" value={String(explorer.summary.goalies)} />
@@ -175,14 +175,14 @@ export function DraftClasses() {
                     scope="col"
                     className="min-w-20 border-b border-slate-200 px-2 py-2 text-right sm:px-3"
                   >
-                    Overall
+                    Contract Value
                   </th>
                   <th
                     data-stat-group="rating"
                     scope="col"
                     className="min-w-20 border-b border-slate-200 px-2 py-2 text-right sm:px-3"
                   >
-                    Season
+                    Season Grade
                   </th>
                   <th
                     scope="col"
@@ -245,7 +245,7 @@ export function DraftClasses() {
                             <span className="block text-[10px] text-slate-500 sm:text-xs">
                               {displayPositions(row.player).join("/") ||
                                 row.player.posGroup}
-                              {" / "}Rk {row.player.overallRk ?? "—"}
+                              {" / "}Contract Value #{row.player.overallRk ?? "—"}
                             </span>
                           </span>
                         </span>
@@ -323,6 +323,7 @@ function StatusBadge({ guaranteed }: { guaranteed: boolean }) {
 }
 
 function formatRating(value: number | null | undefined) {
+  if (value == null) return "\u2014";
   const rating = Number(value);
   return Number.isFinite(rating) ? rating.toFixed(1) : "—";
 }

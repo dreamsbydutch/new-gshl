@@ -138,7 +138,7 @@ function buildRosterView(data: OwnerCommandCenterData) {
   const players = [...data.roster].sort(
     (left, right) =>
       rosterPositionOrder(left) - rosterPositionOrder(right) ||
-      toNumber(right.overallRating, 0) - toNumber(left.overallRating, 0) ||
+      toNumber(right.currentRating, 0) - toNumber(left.currentRating, 0) ||
       left.fullName.localeCompare(right.fullName),
   );
 

@@ -309,11 +309,11 @@ export function UfaMarket({
                       <span
                         className={cn(
                           t.ratingBadge,
-                          playerRatingTier(player.overallRank)?.subtle,
+                          playerRatingTier(player.currentRank)?.subtle,
                         )}
                       >
-                        {player.overallRating
-                          ? formatNumber(player.overallRating, 2)
+                        {player.currentRating
+                          ? formatNumber(player.currentRating, 2)
                           : "\u2014"}
                       </span>
                     </td>

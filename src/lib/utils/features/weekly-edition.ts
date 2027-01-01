@@ -889,7 +889,7 @@ export function buildWeeklyEditionEditorialCandidates(
     const metrics = [
       {
         key: "Rating",
-        label: "Rating / 100",
+        label: "Grade / 100",
         value: displayRating,
       },
       ...Object.entries(performance.stats)
@@ -1192,7 +1192,7 @@ function buildMilestoneEditorialCandidates(
         scope: "season" as const,
         importance: candidateImportance(78 - Math.min(finalRank * 2, 20)),
         headlineHint: `${team.teamName} finishes No. ${finalRank} in the power rankings`,
-        summary: `${team.teamName} finished No. ${finalRank} in the final power rankings${talentRating === undefined ? "" : ` with a ${talentRating.toFixed(1)} roster-talent rating`}.`,
+        summary: `${team.teamName} finished No. ${finalRank} in the final power rankings${talentRating === undefined ? "" : ` with a ${talentRating.toFixed(1)} Roster Strength`}.`,
         teamId: team.teamId,
         teamName: team.teamName,
         metrics: [
@@ -1230,7 +1230,7 @@ function buildMilestoneEditorialCandidates(
       input.issueType === "resigning_outlook" ||
       input.issueType === "offseason_market";
     const draftDetail = `${team.draftPickCount} draft pick${team.draftPickCount === 1 ? "" : "s"}, including ${team.firstRoundPickCount} in the first round`;
-    const rosterDetail = `${team.rosterSize} players and a ${team.rosterTalent.toFixed(1)} roster-talent rating`;
+    const rosterDetail = `${team.rosterSize} players and a ${team.rosterTalent.toFixed(1)} Roster Strength`;
     const capDetail = `${weeklyEditionMoney(team.capSpace)} in cap space with ${team.expiringCount} expiring contract${team.expiringCount === 1 ? "" : "s"}`;
     const rosterHighlights =
       input.issueType === "preseason"
@@ -1292,7 +1292,7 @@ function buildMilestoneEditorialCandidates(
           : []),
         {
           key: "rosterTalent",
-          label: "Roster talent",
+          label: "Roster Strength",
           value: team.rosterTalent,
         },
         { key: "rosterSize", label: "Roster size", value: team.rosterSize },
@@ -1362,7 +1362,7 @@ function buildMilestoneEditorialCandidates(
             : [
                 {
                   key: "playerRating",
-                  label: "Player rating",
+                  label: "Contract Value",
                   value: contract.playerRating,
                 },
               ]),
@@ -1461,7 +1461,7 @@ function buildMilestoneEditorialCandidates(
             : [
                 {
                   key: "selectedPlayerRating",
-                  label: "Selected player rating",
+                  label: "Contract Value",
                   value: pick.selectedPlayerRating,
                 },
               ]),
@@ -1490,7 +1490,7 @@ function buildMilestoneEditorialCandidates(
         teamName: ranking.teamName,
         metrics: [
           { key: "gmRank", label: "GM rank", value: ranking.rank },
-          { key: "gmRating", label: "GM rating", value: ranking.rating },
+          { key: "gmRating", label: "GM Rating", value: ranking.rating },
           {
             key: "rankChange",
             label: "Rank change",

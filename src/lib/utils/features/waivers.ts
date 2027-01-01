@@ -210,7 +210,7 @@ export function sortWaiverPlayers(
   const goalieStatIndex = (goalieCategories as readonly string[]).indexOf(sort);
   const score = (player: WaiverPlayer) => {
     if (sort === "name") return null;
-    if (sort === "overall") return player.overallRating;
+    if (sort === "overall") return player.currentRating;
     if (sort === "games") {
       const abbr = getPlayerNhlAbbreviation(player.nhlTeam)?.toUpperCase();
       return abbr ? (remainingByTeam?.get(abbr) ?? 0) : null;
@@ -249,8 +249,8 @@ export function sortWaiverPlayers(
         return sign * (a.value - b.value);
       if (sort === "games") {
         const talent =
-          (b.player.overallRating ?? -Infinity) -
-          (a.player.overallRating ?? -Infinity);
+          (b.player.currentRating ?? -Infinity) -
+          (a.player.currentRating ?? -Infinity);
         if (talent) return talent;
       }
       const name =

@@ -7,6 +7,7 @@ import { NHLLogo } from "@gshl-components/player/NHLLogo";
 import { PlayerInjuryBadge } from "@gshl-components/player/PlayerInjuryBadge";
 import { PlayerTradeBlockBadge } from "@gshl-components/player/PlayerTradeBlockBadge";
 import type { Contract, NHLTeam, Player } from "@gshl-types";
+import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 import {
   cn,
   ContractStatus,
@@ -43,9 +44,9 @@ export function RosterPlayerCard({
   const shouldShowSalaryBadge =
     showSalaries && player.isSignable && playerSalary > 0;
   const ratingValue =
-    typeof player.overallRating === "number" &&
-    Number.isFinite(player.overallRating)
-      ? formatNumber(player.overallRating, 2)
+    typeof player.currentRating === "number" &&
+    Number.isFinite(player.currentRating)
+      ? formatNumber(player.currentRating, 2)
       : "--";
 
   return (
@@ -75,8 +76,9 @@ export function RosterPlayerCard({
       <div
         className={cn(
           "max-w-fit place-self-center rounded-lg px-2 text-2xs",
-          getRosterRatingClass(player.overallRk),
+          getRosterRatingClass(player.currentRk),
         )}
+        title={RATING_NAMES.overall.description}
       >
         OVR {ratingValue}
       </div>

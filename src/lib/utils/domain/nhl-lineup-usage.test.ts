@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { NhlTalentForecastDataset } from "../../types/nhl-contract-talent-forecast";
+import type { NhlSeasonCohorts } from "../../types/nhl-season-cohort";
 import {
   fitNhlLineupUsage,
   nhlLineupUsageFeatures,
@@ -8,7 +8,7 @@ import {
   predictNhlLineupUsage,
 } from "./nhl-lineup-usage";
 
-function fixture(): NhlTalentForecastDataset {
+function fixture(): NhlSeasonCohorts {
   return {
     seasons: Array.from({ length: 11 }, (_, i) => ({
       year: 2014 + i,

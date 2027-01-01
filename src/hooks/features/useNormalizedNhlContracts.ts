@@ -1,28 +1,21 @@
 "use client";
-import { nhlSeasonStartYear } from "@gshl-utils/core/league-day";
-import { useNightlyTalent } from "../main/useNightlyTalent";
-import { recordedContractSeasons } from "../../lib/utils/domain/nhl-recorded-war";
-
 import { useMemo, useState } from "react";
 import { useNhlContractAnalytics } from "../main/useNhlContractAnalytics";
+import {
+  useFinishedHockeySeasons,
+  useHockeyRatings,
+} from "../main/useHockeyRatings";
 import { rankNormalizedContracts } from "../../lib/utils/domain/normalized-nhl-contracts";
-import { useNhlContractTalent } from "../main/useNhlContractTalent";
-import { buildNhlContractTalentViews } from "../../lib/utils/domain/nhl-contract-talent-view";
-import { parseNhlTalentForecastArtifact } from "../../lib/utils/domain/nhl-contract-talent-forecast";
-import forecastJson from "../../lib/data/nhl-contract-talent-forecast.json";
-import type {
-  NhlContractTalentView,
-  NhlContractSort,
-} from "../../lib/types/nhl-contract-talent-view";
-
-const forecastReference = parseNhlTalentForecastArtifact(forecastJson);
+import { contractHockeyRatings } from "../../lib/utils/domain/hockey-value";
+import type { HockeyContractSort } from "../../lib/types/hockey-value";
 
 const PAGE_SIZE = 50;
 
 export function useNormalizedNhlContracts() {
   const data = useNhlContractAnalytics();
-  const [sortBy, setSortBy] = useState<NhlContractSort>("salary");
-  const snapshot = useNightlyTalent();
+  const [sortBy, setSortBy] = useState<HockeyContractSort>("salary");
+  const current = useHockeyRatings();
+  const finished = useFinishedHockeySeasons();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -46,51 +39,46 @@ export function useNormalizedNhlContracts() {
         .toLowerCase()
         .includes(term);
   }, [search]);
-  // Salary order is known before loading WAR. Global WAR sorts still need every candidate.
-  const scope = useMemo(() => {
-    if (data.isLoading) return [];
-    if (sortBy !== "salary") return salaryRanked;
-    const visible = salaryRanked.filter(matches);
-    const start =
-      Math.min(page, Math.max(0, Math.ceil(visible.length / PAGE_SIZE) - 1)) *
-      PAGE_SIZE;
-    return visible.slice(start, start + PAGE_SIZE);
-  }, [data.isLoading, sortBy, salaryRanked, matches, page]);
-  const talent = useNhlContractTalent(scope, snapshot.seasonStartYear);
-  const talentViews = useMemo(() => {
-    if (talent.isLoading || talent.error)
-      return new Map<string, NhlContractTalentView>();
-    const current =
-      talent.populations[0]?.currentSeasonStartYear ?? nhlSeasonStartYear();
-    return buildNhlContractTalentViews(
-      scope,
-      recordedContractSeasons(talent.populations, scope, snapshot),
-      forecastReference,
-      current,
+  const ratings = useMemo(() => {
+    const past = new Map(
+      [...(finished.data ?? [])].map(([year, rows]) => [
+        year,
+        new Map(rows.map((r) => [r.nhlPlayerId, r.season!.rating])),
+      ]),
     );
-  }, [snapshot, scope, talent.isLoading, talent.error, talent.populations]);
+    const now = current.data && {
+      seasonStartYear: current.data.season - 1,
+      byId: new Map(current.data.rows.map((r) => [r.nhlPlayerId, r])),
+    };
+    return new Map(
+      now && finished.data
+        ? salaryRanked.map((row) => [
+            row.id,
+            contractHockeyRatings(row, past, now),
+          ])
+        : [],
+    );
+  }, [finished.data, current.data, salaryRanked]);
   const ranked = useMemo(
     () =>
       salaryRanked
         .map((row) => {
-          const scores = talentViews.get(row.id);
+          const hockey = ratings.get(row.id);
           return {
             ...row,
-            talent: scores,
-            actualTalent: scores?.actual?.completedYearsGar82Average ?? null,
-            forecastTalent: scores?.forecast.averageGar82 ?? null,
+            hockey,
+            season: hockey?.average ?? null,
+            talent: hockey?.talent ?? null,
           };
         })
-        .sort((a, b) => {
-          if (sortBy === "salary") return 0;
-          const field = sortBy === "actual" ? "actualTalent" : "forecastTalent";
-          return (
-            (b[field] ?? -Infinity) - (a[field] ?? -Infinity) ||
-            a.playerName.localeCompare(b.playerName) ||
-            a.id.localeCompare(b.id)
-          );
-        }),
-    [salaryRanked, talentViews, sortBy],
+        .sort((a, b) =>
+          sortBy === "salary"
+            ? 0
+            : (b[sortBy] ?? -Infinity) - (a[sortBy] ?? -Infinity) ||
+              a.playerName.localeCompare(b.playerName) ||
+              a.id.localeCompare(b.id),
+        ),
+    [salaryRanked, ratings, sortBy],
   );
   const rankedRows = useMemo(() => {
     let previous: number | null = null,
@@ -98,7 +86,7 @@ export function useNormalizedNhlContracts() {
     return ranked.map((row, index) => {
       if (sortBy === "salary")
         return { ...row, rank: row.normalizedAav === null ? null : index + 1 };
-      const score = sortBy === "actual" ? row.actualTalent : row.forecastTalent;
+      const score = row[sortBy];
       if (score !== null && score !== previous) lastRank = index + 1;
       previous = score;
       return { ...row, rank: score === null ? null : lastRank };
@@ -156,21 +144,26 @@ export function useNormalizedNhlContracts() {
       );
     }
   };
+  const ratingsFailed =
+    finished.failed || (Boolean(current.error) && !current.data);
+  const ratingsLoading =
+    !ratingsFailed && (finished.isLoading || current.isLoading);
   return {
-    isLoading: data.isLoading || (sortBy !== "salary" && talent.isLoading),
+    isLoading: data.isLoading || (sortBy !== "salary" && ratingsLoading),
     loaded: data.contracts.length,
     total: ranked.length,
     rankedCount: rankedRows.filter((row) => row.rank !== null).length,
     sortBy,
-    setSortBy: (value: NhlContractSort) => {
+    setSortBy: (value: HockeyContractSort) => {
       setSortBy(value);
       setPage(0);
     },
-    talentLoading: talent.isLoading,
-    talentError: talent.error,
-    talentLoadedSeasons: talent.loadedSeasons,
-    talentTotalSeasons: talent.totalSeasons,
-    forecastOriginYear: forecastReference.cutoffYear,
+    ratingsLoading,
+    ratingsFailed,
+    retryRatings: () => {
+      current.retry();
+      finished.retry();
+    },
     rows: filtered.slice(
       currentPage * PAGE_SIZE,
       (currentPage + 1) * PAGE_SIZE,

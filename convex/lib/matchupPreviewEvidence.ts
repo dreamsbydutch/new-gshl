@@ -164,7 +164,7 @@ async function teamEvidence(ctx: QueryCtx, team: Doc<"teams">, now: number) {
         name: player.fullName,
         positions: player.nhlPos,
         nhlTeams: player.nhlTeam,
-        overallRank: number(player.overallRk),
+        overallRank: number(player.currentRk),
         rosterStatus: player.lineupPos ?? "Not recorded",
         recentSevenDays: summarize(true),
         precedingSevenDays: summarize(false),

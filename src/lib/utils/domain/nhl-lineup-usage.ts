@@ -1,5 +1,5 @@
 import { NHL_HOCKEY_OVERALL_VERSION } from "./rating-versions";
-import type { NhlTalentForecastDataset } from "../../types/nhl-contract-talent-forecast";
+import type { NhlSeasonCohorts } from "../../types/nhl-season-cohort";
 import type {
   NhlLineupUsageArtifact,
   NhlLineupUsageCandidate,
@@ -201,7 +201,7 @@ function metrics(
   };
 }
 export function fitNhlLineupUsage(
-  input: NhlTalentForecastDataset,
+  input: NhlSeasonCohorts,
   cutoffYear: number,
   sourceSha256: string,
 ) {
@@ -233,8 +233,7 @@ export function fitNhlLineupUsage(
     if (s.year > cutoffYear || !s.seasonComplete || !s.officialCohortComplete)
       continue;
     insist(
-      s.modelVersion === NHL_HOCKEY_OVERALL_VERSION &&
-        arrayValid(s.players),
+      s.modelVersion === NHL_HOCKEY_OVERALL_VERSION && arrayValid(s.players),
       "Unverified NHL usage population",
     );
     const ids = new Set<number>();

@@ -115,12 +115,24 @@ test("full NHL cohort, no current-grade leakage, ties, missing evidence and sala
   }
   const changes = keeperChanges(s);
   assert.deepEqual(
-    changes.map((c) => c.next),
+    changes.map(({ next: { salary, overallRating, overallRk } }) => ({
+      salary,
+      overallRating,
+      overallRk,
+    })),
     first.map(({ salary, overallRating, overallRk }) => ({
       salary,
       overallRating,
       overallRk,
     })),
+  );
+  // Overall is published beside the price for exactly the same players.
+  assert.ok(
+    changes.every(
+      ({ next }) =>
+        (next.currentRating === null) === (next.overallRating === null) &&
+        (next.currentRk === null) === (next.currentRating === null),
+    ),
   );
   assert.ok(s.lines.every((x) => x.salary === 5e6));
   s.lines.push(s.lines[0]);

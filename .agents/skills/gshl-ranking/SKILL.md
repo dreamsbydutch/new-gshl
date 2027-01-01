@@ -22,10 +22,11 @@ the exact field in question before reading theory or changing a weight.
 | Signed contribution | `scripts/src/integrations/ranking/uniform-impact.ts` | Uniform GSHL category contribution | `scripts/src/domains/ranking/uniform-impact.test.ts` |
 | Team day, week, season | `scripts/src/domains/ranking/team-period-grades.ts` | Published team ratings | `scripts/src/domains/ranking/team-period-grades.test.ts` |
 | Weekly and preseason power | `scripts/src/domains/power/team-power.ts` | Entering-week power | `scripts/src/domains/power/team-power.test.ts` |
-| Keeper overall and salary | `scripts/src/runtime/keeper-talent.ts` | Keeper overall and annual base salary | `scripts/src/runtime/keeper-talent.test.ts` |
+| Player Overall (`currentRating`) | `scripts/src/runtime/player-overall.ts` | Player Overall | `scripts/src/runtime/player-overall.test.ts` |
+| Contract Value (`overallRating`) and salary | `scripts/src/runtime/keeper-talent.ts` | Keeper overall and annual base salary | `scripts/src/runtime/keeper-talent.test.ts` |
 | Draft and trade points | `scripts/src/runtime/draft-pick-values.ts` | Contract-era draft and trade points | `src/lib/utils/features/draft-pick-values.test.ts` |
 | NHL season, scored in GSHL categories (`seasonRating`) | `positionalNhlRating` in `scripts/src/domains/ranking/period-grades.ts` | Current fantasy performance scale | `scripts/src/domains/ranking/nhl-fantasy-impact.test.ts` |
-| NHL hockey value and WAR (`hockeyRating`) | `scripts/src/commands/ratings/rebuild-nhl-hockey-overall.ts`; policy in `docs/product/nhl-hockey-overall-production-policy.md` | Independent NHL Season Value | `scripts/src/domains/ranking/nhl-overall-rating.test.ts` |
+| Stored NHL season value, no longer shown (`hockeyRating`) | `scripts/src/commands/ratings/rebuild-nhl-hockey-overall.ts`; policy in `docs/product/nhl-hockey-overall-production-policy.md` | Independent NHL Season Value | `scripts/src/domains/ranking/nhl-overall-rating.test.ts` |
 | Owner ladder | `src/lib/utils/features/owner-rankings.ts` | Published team ratings | `src/lib/utils/features/owner-rankings.test.ts` |
 
 `scripts/src/runtime/RankingEngine/` (`config.js` and the `*-pure.js` files) is

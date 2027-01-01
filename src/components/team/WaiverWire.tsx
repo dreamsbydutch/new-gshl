@@ -1,5 +1,6 @@
 "use client";
 
+import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 import { displayPositions } from "@gshl-utils/domain/player-positions";
 import { marketPolicy } from "@gshl-lib/config/market";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -305,7 +306,7 @@ export function WaiverWireTable({
     <div ref={scrollArea} className={t.wrapper}>
       <table className="w-full min-w-[740px] border-collapse text-left text-xs">
         <caption className="sr-only">
-          Available waiver players with talent, performance stats, weekly
+          Available waiver players with Overall, Period Grade, stats, weekly
           schedule, and add actions
         </caption>
         <thead className={t.thead}>
@@ -316,8 +317,8 @@ export function WaiverWireTable({
               label="Player"
               className="min-w-[124px] border-l-0 bg-slate-100 sm:sticky sm:left-0 sm:z-10 sm:min-w-[170px]"
             />
-            <SortHeader {...sorting} column="overall" label="Talent" />
-            <SortHeader {...sorting} column="season" label="Performance" />
+            <SortHeader {...sorting} column="overall" label={RATING_NAMES.overall.label} />
+            <SortHeader {...sorting} column="season" label="Period Grade" />
             {columns.map((column) => (
               <SortHeader
                 key={column}
@@ -367,7 +368,7 @@ export function WaiverWireTable({
             const playerNhlAbbr = getPlayerNhlAbbreviation(
               player.nhlTeam,
             )?.toUpperCase();
-            const talentTier = playerRatingTier(player.overallRank, "overall");
+            const talentTier = playerRatingTier(player.currentRank, "overall");
             const metric = seasonRatings?.(
               player.playerId,
               player.nhlApiId,
@@ -443,16 +444,16 @@ export function WaiverWireTable({
                       title={
                         talentTier?.range
                           ? `Overall talent · ${talentTier.range}`
-                          : "Overall rating"
+                          : RATING_NAMES.overall.description
                       }
                       className={`${t.ratingBadge} ${talentTier?.class ?? "bg-slate-100 text-slate-800"}`}
                     >
-                      {player.overallRating != null
-                        ? formatNumber(player.overallRating, 2)
+                      {player.currentRating != null
+                        ? formatNumber(player.currentRating, 2)
                         : "--"}
                     </span>
-                    {player.overallRank != null && (
-                      <span className={t.rankLabel}>#{player.overallRank}</span>
+                    {player.currentRank != null && (
+                      <span className={t.rankLabel}>#{player.currentRank}</span>
                     )}
                   </div>
                 </td>
@@ -461,8 +462,8 @@ export function WaiverWireTable({
                     <span
                       title={
                         perfTier?.range
-                          ? `${periodLabel} performance · ${perfTier.range}`
-                          : `${periodLabel} performance rating`
+                          ? `${periodLabel} grade · ${perfTier.range}`
+                          : `${periodLabel} grade`
                       }
                       className={`${t.perfBlock} ${perfTier ? `${perfTier.accent} ${perfTier.subtle}` : "border-slate-300 bg-slate-50"}`}
                     >

@@ -1,5 +1,6 @@
 "use client";
 
+import { RATING_NAMES } from "@gshl-utils/domain/rating-names";
 import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { normalizeDateOnlyValue } from "@gshl-utils/core/date";
 import { formatMoney } from "@gshl-utils/core/format";
@@ -153,7 +154,7 @@ function StatsTable({
               </th>
             ))}
             <th data-stat-group="rating" scope="col" className="p-3">
-              Rating
+              GSHL Grade
             </th>
           </tr>
         </thead>
@@ -370,7 +371,7 @@ export function PlayerProfileContent({
                               Period
                             </th>
                             <th data-stat-group="rating" scope="col">
-                              Rating
+                              Grade
                             </th>
                             {showRanks && (
                               <th scope="col">{nhlSnapshot.position} rank</th>
@@ -558,7 +559,11 @@ export function PlayerProfileContent({
                   salary={formatMoney(player.salary)}
                   details={[
                     [
-                      "Overall rating",
+                      RATING_NAMES.overall.label,
+                      formatPlayerProfileStat(player.currentRating, 1),
+                    ],
+                    [
+                      RATING_NAMES.contractValue.label,
                       formatPlayerProfileStat(player.overallRating, 1),
                     ],
                   ]}

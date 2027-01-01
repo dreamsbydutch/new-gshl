@@ -56,7 +56,7 @@ function RosterPlayer({
         muted ? "bg-slate-200/60" : "bg-white shadow-sm",
       )}
       style={backgroundColor ? { backgroundColor } : undefined}
-      title={`${abbreviatePlayerName(player.fullName)} · ${displayPositions(player).join("/")} · ${rating}`}
+      title={`${abbreviatePlayerName(player.fullName)} · ${displayPositions(player).join("/")} · Season Grade ${rating}`}
     >
       <p
         aria-label={player.fullName}
@@ -178,10 +178,10 @@ export function TeamRosterCard({
           </div>
           <div
             className="ml-auto shrink-0 text-right"
-            title="Live talent rating across 15 weighted roster slots. Empty slots count as zero; primary starters count most, followed by secondary starters and goalie, utility, then bench."
+            title="The players' Contract Values across 15 weighted roster slots. Empty slots count as zero; primary starters count most, followed by secondary starters and goalie, utility, then bench."
           >
             <p className="text-[0.68em] font-medium uppercase tracking-wide text-slate-600">
-              Talent
+              Roster Strength
             </p>
             <p
               className={cn(

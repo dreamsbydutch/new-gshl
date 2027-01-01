@@ -8,7 +8,8 @@ earlier year. Each answers a different question.
 | --- | --- | --- |
 | How valuable was this NHL season? | [positionalNhlRating](../scripts/src/domains/ranking/period-grades.ts) | Full NHL line against same-position replacement, scored with current league categories in every year |
 | How valuable was this GSHL day, week or season? | [Day grades](../scripts/src/integrations/ranking/current-day-grade.ts), [period grades](../scripts/src/domains/ranking/period-grades.ts) and [aggregation](../scripts/src/integrations/ranking/uniform-impact.ts) | Counted fantasy production under that season’s rules. The first two seasons exclude points. |
-| What is this player worth now and over a short contract? | [keeperBoard](../scripts/src/runtime/keeper-talent.ts) | NHL production, age, workload and current eligibility. Individual GSHL starts never enter the forecast. |
+| What does this player give a GSHL team right now (Overall)? | [overallBoard](../scripts/src/runtime/player-overall.ts) | Present per-game rates over a healthy season. No age, forecast or contract. |
+| What is this player worth over a short contract (Contract Value)? | [keeperBoard](../scripts/src/runtime/keeper-talent.ts) | NHL production, age, workload and current eligibility. Individual GSHL starts never enter the forecast. |
 | What is the annual base price? | [Salary curve](../scripts/src/runtime/relaunch-salary-curve.ts) and [publication](../scripts/src/commands/ratings/publish-keepers.ts) | League-wide keeper rank, with a common price for all terms. Existing signed contracts stay intact. |
 
 The behavior references are [fantasy performance](RANKING.md#current-fantasy-performance-scale)
@@ -73,8 +74,8 @@ uses the season **ending in 2027**, with 25–30 games per club. It covered
 lines and four unrated players. 424 base prices changed. These are dated
 observations. A later snapshot will give different results.
 
-The reviewed operator updates `players.overallRating`, `overallRk` and
-`salary`, plus current `playerNhlStatLines.overallRating` and `salary`.
+The reviewed operator updates `players.overallRating`, `overallRk`,
+`salary`, `currentRating` and `currentRk`, plus current `playerNhlStatLines.overallRating` and `salary`.
 The nightly season refresh leaves the price snapshot alone. See
 [keeper publication](../scripts/README.md#keeper-price-publication) and
 [market migration limits](../scripts/README.md#market-ratings-and-legacy-rebuilds).

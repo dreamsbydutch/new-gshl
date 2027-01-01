@@ -13,11 +13,12 @@ import type {
 } from "@gshl-types";
 import { extractSurname, formatMoney } from "../core/format";
 import { contractOutlook } from "./contract-outlook";
+import { RATING_NAMES } from "../domain/rating-names";
 import { matchesMarketPositions } from "./team-market-snapshot";
 
 export const playerSortOptions = {
-  overall: "Overall rating",
-  season: "Season rating",
+  overall: RATING_NAMES.overall.label,
+  season: RATING_NAMES.seasonGrade.label,
   alpha: "Last name A–Z",
   position: "Position groups",
 } as const;
@@ -256,7 +257,7 @@ export function sortTradePlayers(
       const raw =
         sort === "season"
           ? ratings?.(player.playerId, player.nhlApiId, player.fullName)?.value
-          : player.overallRating;
+          : player.currentRating;
       return {
         player,
         group: sort === "position" ? tradePositionIndex(player) : 0,
@@ -350,10 +351,10 @@ export function summarizeTradeScope(
       } else {
         players += 1;
         if (
-          asset.overallRating != null &&
-          Number.isFinite(asset.overallRating)
+          asset.currentRating != null &&
+          Number.isFinite(asset.currentRating)
         ) {
-          ratingSum += asset.overallRating;
+          ratingSum += asset.currentRating;
           ratingCount += 1;
         }
       }

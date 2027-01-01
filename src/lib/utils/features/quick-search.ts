@@ -203,8 +203,8 @@ export function rankQuickSearchMatches(
     .filter((entry) => entry.score > 0)
     .sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
-      const rankA = a.player.overallRk ?? Number.POSITIVE_INFINITY;
-      const rankB = b.player.overallRk ?? Number.POSITIVE_INFINITY;
+      const rankA = a.player.currentRk ?? Number.POSITIVE_INFINITY;
+      const rankB = b.player.currentRk ?? Number.POSITIVE_INFINITY;
       if (rankA !== rankB) return rankA - rankB;
       return (a.player.fullName ?? "").localeCompare(b.player.fullName ?? "");
     })
@@ -217,7 +217,7 @@ export function rankQuickSearchMatches(
       gshlTeamName: player.ownerId
         ? (teamNameByOwner.get(String(player.ownerId)) ?? null)
         : null,
-      overallRk: player.overallRk,
+      currentRk: player.currentRk,
     }));
 
   const matchedDestinations = QUICK_SEARCH_DESTINATIONS.map((destination) => {

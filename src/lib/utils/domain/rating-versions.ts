@@ -197,6 +197,9 @@ export function requireRatingVersions(
     );
 }
 
+// Player Overall on profiles. See scripts/src/runtime/player-overall.ts.
+export const PLAYER_OVERALL_VERSION = "nhl-player-overall-v1";
+
 // NHL season models. Research artifacts keep their own versions.
 export const NHL_SEASON_VALUE_V1 = "nhl-season-value-v1";
 export const NHL_SEASON_VALUE_VERSION = "nhl-season-value-v3";

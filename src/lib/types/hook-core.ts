@@ -67,7 +67,7 @@ export interface UsePlayerPagesOptions {
   limit?: number;
 }
 
-export type PlayerRankField = "overallRk" | "seasonRk" | "preDraftRk";
+export type PlayerRankField = "currentRk" | "overallRk" | "seasonRk" | "preDraftRk";
 
 export interface UseRosterPlayersOptions
   extends Omit<UsePlayersOptions, "ownerId"> {

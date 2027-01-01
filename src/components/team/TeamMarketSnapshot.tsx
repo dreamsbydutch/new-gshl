@@ -171,7 +171,7 @@ export function TeamMarketSnapshot({
             const style = POSITION_STATUS_STYLES[pos.status];
             const isSelected = Boolean(selectedPositions?.includes(pos.slot));
             const interactive = Boolean(onTogglePosition);
-            const title = `${pos.label}: ${style.label} · ${pos.playerCount} rostered, ${pos.ratedStarters} of ${pos.targetStarters} starter slots rated${pos.averageStarterRating != null ? ` · starter avg ${formatNumber(pos.averageStarterRating, 1)}` : ""}${interactive ? " · Click to toggle filter" : ""}`;
+            const title = `${pos.label}: ${style.label} · ${pos.playerCount} rostered, ${pos.ratedStarters} of ${pos.targetStarters} starter slots rated${pos.averageStarterRating != null ? ` · average starter Overall ${formatNumber(pos.averageStarterRating, 1)}` : ""}${interactive ? " · Click to toggle filter" : ""}`;
 
             const inner = (
               <>
@@ -329,7 +329,7 @@ export function TeamMarketSnapshot({
                   {pos.players.length > 0 ? (
                     pos.players.map((player) => {
                       const tier = playerRatingTier(
-                        player.overallRank,
+                        player.currentRank,
                         "overall",
                       );
                       return (

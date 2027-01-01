@@ -118,7 +118,7 @@ function StarPodiumCard({
         <div className="text-xs font-semibold tabular-nums text-slate-900 sm:mt-1 sm:text-sm">
           {formatStatValue(star.numericRating, 2)}
           <span className="ml-1 text-[10px] font-medium uppercase text-slate-600">
-            {period} rating / 100
+            {period} grade / 100
           </span>
         </div>
         <div className="contents sm:mt-0.5 sm:flex sm:flex-wrap sm:justify-center sm:gap-x-2 sm:gap-y-0.5">

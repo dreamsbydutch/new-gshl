@@ -95,7 +95,7 @@ export function PlayerGameLog({
                 "Date",
                 "Opponent",
                 ...displayColumns.map((column) => column.label),
-                "Rating",
+                "Game Grade",
               ].map((label) => (
                 <th
                   data-stat-group={statGroup(label)}

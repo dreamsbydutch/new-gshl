@@ -1,18 +1,15 @@
-import { nhlSeasonStartYear } from "../src/lib/utils/core/league-day";
 import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { query, mutation, internalMutation } from "./_generated/server";
 import { requireActiveUser, requireCommissioner } from "./lib/auth";
 import { NHL_SALARY_CAP_BY_START_YEAR } from "../src/lib/utils/domain/nhl-salary-caps";
-import { nhlProfileContract } from "./lib/nhlProfileContract";
+import {
+  nhlContractPlayerId,
+  nhlProfileContract,
+} from "./lib/nhlProfileContract";
 import { writeNhlContracts } from "./nhlContracts";
 import type { Doc } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
-import talentReferences from "./lib/nhlContractTalentSeasonReferences.json";
-import {
-  nhlContractPlayerId,
-  projectNhlContractTalentSeason,
-} from "./lib/nhlContractTalent";
 
 async function rosterPlayer(
   ctx: QueryCtx,
@@ -301,100 +298,6 @@ export const page = query({
       }),
     );
     return { ...result, page };
-  },
-});
-
-export const talentSeason = query({
-  args: { seasonId: v.id("seasons"), includePlayers: v.optional(v.boolean()) },
-  handler: async (ctx, args) => {
-    await requireActiveUser(ctx);
-    const season = await ctx.db.get(args.seasonId);
-    const seasonStartYear = Number(season?.year) - 1;
-    if (
-      !season ||
-      !Number.isInteger(seasonStartYear) ||
-      seasonStartYear < 1900 ||
-      seasonStartYear > 2200
-    )
-      throw Error("Invalid NHL talent season");
-    const rows = await ctx.db
-      .query("playerNhlStatLines")
-      .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
-      .take(1201);
-    if (rows.length > 1200)
-      throw Error(
-        "NHL talent cohort exceeds its bounded read; review before increasing it",
-      );
-    const sourceIds = [
-      ...new Set(
-        rows.flatMap((row) =>
-          row.hockeyRating?.qualification === "ranked" &&
-          row.hockeyRating.sourceId
-            ? [row.hockeyRating.sourceId]
-            : [],
-        ),
-      ),
-    ];
-    const sources = new Map<string, Doc<"nhlSeasonValues">>();
-    await Promise.all(
-      sourceIds.map(async (id) => {
-        const row = await ctx.db.get(id);
-        if (row) sources.set(id, row);
-      }),
-    );
-    const currentSeasonStartYear = Math.max(
-      nhlSeasonStartYear(),
-      ...Object.keys(talentReferences.seasons).map((year) => Number(year) + 1),
-    );
-    const reference =
-      talentReferences.seasons[
-        String(seasonStartYear) as keyof typeof talentReferences.seasons
-      ];
-    const population = await projectNhlContractTalentSeason({
-      rows,
-      sources,
-      seasonStartYear,
-      currentSeasonStartYear,
-      reference,
-    });
-    return {
-      currentSeasonStartYear,
-      ...population,
-      // Keep source verification above. Only live observations need the nightly binding.
-      observations: population.observations.map((row) => ({
-        playerId: row.playerId,
-        nhlPlayerId: row.nhlPlayerId,
-        seasonStartYear,
-        games: row.games,
-        minutes: row.minutes,
-        position: row.position,
-        goalsAboveReplacement: row.goalsAboveReplacement,
-        winsAboveReplacement: row.winsAboveReplacement,
-        qualification: row.qualification,
-        complete: row.complete,
-        teamGames: row.teamGames,
-        modelVersion: row.modelVersion,
-        ...(seasonStartYear === currentSeasonStartYear
-          ? {
-              sourceHash: row.sourceHash,
-              sourceFetchedAt: row.sourceFetchedAt,
-            }
-          : {}),
-      })),
-      players: args.includePlayers
-        ? await Promise.all(
-            rows.map(async (row) => {
-              const id = ctx.db.normalizeId("players", row.playerId);
-              const player = id ? await ctx.db.get(id) : null;
-              return {
-                playerId: row.playerId,
-                name: player?.fullName ?? "Unknown player",
-                teams: row.nhlTeam ?? [],
-              };
-            }),
-          )
-        : undefined,
-    };
   },
 });
 

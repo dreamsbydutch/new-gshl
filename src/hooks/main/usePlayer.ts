@@ -85,7 +85,7 @@ export function useRosterPlayers(options: UseRosterPlayersOptions = {}) {
   const {
     ownerId,
     includeInactive = false,
-    rankField = "overallRk",
+    rankField = "currentRk",
     limit,
     minimumRosterSize,
     enabled = true,

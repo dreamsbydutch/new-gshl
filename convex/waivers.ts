@@ -56,8 +56,8 @@ export const pool = query({
       .map(projectMarketPlayer)
       .sort(
         (left, right) =>
-          (right.overallRating ?? -Infinity) -
-            (left.overallRating ?? -Infinity) ||
+          (right.currentRating ?? -Infinity) -
+            (left.currentRating ?? -Infinity) ||
           left.fullName.localeCompare(right.fullName),
       );
 

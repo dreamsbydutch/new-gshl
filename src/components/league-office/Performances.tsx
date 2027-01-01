@@ -12,13 +12,13 @@ import type {
 const controlClass =
   "w-full rounded-md border border-gray-300 min-h-11 bg-white px-2 py-2 text-sm text-gray-900";
 const labels: Record<string, string> = {
-  Rating: "Rating",
-  powerRating: "Power rating",
-  formRating: "Form rating",
-  talentRating: "Talent rating",
+  Rating: "GSHL Grade",
+  powerRating: "Power Rating",
+  formRating: "Recent Form",
+  talentRating: "Roster Strength",
   ADD: "Adds",
-  seasonRating: "Season rating",
-  overallRating: "Overall rating",
+  seasonRating: "Season Grade",
+  overallRating: "Contract Value",
   PM: "+/−",
   SVP: "SV%",
   IRplus: "IR+",
@@ -204,7 +204,7 @@ export function Performances() {
       <p className="text-xs text-gray-600">
         Game statistics require games played and a recorded value; availability
         statistics can include non-playing days. Goalie categories include
-        goalies only in player tables. NHL season ratings rank players with at
+        goalies only in player tables. Season Grades rank players with at
         least a quarter of the most games played at their position. Other
         statistics need one game. Ties use a stable order.
       </p>

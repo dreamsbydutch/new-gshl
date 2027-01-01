@@ -1,5 +1,7 @@
 # Holistic NHL contract talent
 
+> Retired January 1, 2027. The app now uses [hockey talent](hockey-v35.md) and the [hockey season rating](hockey-season.md). This page is kept as a research record; the code and data files it names were removed from the repository.
+
 Contract analytics now provides independent salary, delivered-hockey and
 remaining-hockey rankings. Salary-cap normalization retains its existing
 calculation. The hockey scores never use salary, cap hit, contract AAV or

@@ -122,7 +122,7 @@ void test("contribution-backed editorial performances show 0–100 ratings witho
   );
   assert.equal(candidate?.importance, 70);
   assert.match(candidate?.summary ?? "", /rating \/ 100/);
-  assert.equal(candidate?.metrics[0]?.label, "Rating / 100");
+  assert.equal(candidate?.metrics[0]?.label, "Grade / 100");
   const legacy = buildWeeklyEditionFactPacket({
     ...base,
     performances: [{ ...performance, ratingVersion: undefined, rating: 95 }],

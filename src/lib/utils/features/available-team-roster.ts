@@ -26,7 +26,7 @@ export function buildAvailableTeamRoster(
       eligible.map((player) => ({
         id: player.id,
         nhlPos: player.nhlPos,
-        overallRating: player.overallRating,
+        overallRating: player.currentRating,
         // The optimizer preserves saved IR/IR+ slots by default. Current feed status
         // owns this display, and IR+ players must remain eligible for active slots.
         lineupPos: null,

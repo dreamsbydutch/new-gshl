@@ -21,7 +21,7 @@ const SKATER_CATEGORIES: readonly {
   { stat: "SOG", label: "Shots on Goal" },
   { stat: "HIT", label: "Hits" },
   { stat: "BLK", label: "Blocked Shots" },
-  { stat: "Rating", label: "GSHL Rating" },
+  { stat: "Rating", label: "GSHL Grade" },
 ];
 
 const GOALIE_CATEGORIES: readonly {
@@ -31,7 +31,7 @@ const GOALIE_CATEGORIES: readonly {
   { stat: "W", label: "Wins" },
   { stat: "GAA", label: "Goals Against Avg" },
   { stat: "SVP", label: "Save %" },
-  { stat: "Rating", label: "GSHL Rating" },
+  { stat: "Rating", label: "GSHL Grade" },
 ];
 
 const TEAM_CATEGORIES: readonly {
@@ -48,7 +48,7 @@ const TEAM_CATEGORIES: readonly {
   { stat: "W", label: "Goalie Wins" },
   { stat: "GAA", label: "Goals Against Avg" },
   { stat: "SVP", label: "Save %" },
-  { stat: "Rating", label: "Team Rating" },
+  { stat: "Rating", label: "Team Grade" },
 ];
 
 function parseNumeric(value: string | number | null | undefined): number | null {

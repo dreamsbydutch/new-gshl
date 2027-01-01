@@ -1,51 +1,66 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { callConvex } from "@gshl-lib/data/convex-store";
-import type { NhlTalentProfile } from "../lib/types/nhl-current-talent";
+import type { Doc } from "../../convex/_generated/dataModel";
 import { getNhlOrganizations } from "./nhl";
-import { parseConditionalNhlTalentArtifact } from "../lib/utils/domain/nhl-conditional-talent";
+import {
+  HOCKEY_RATINGS_URL,
+  hockeyRatingsSchema,
+} from "../lib/utils/domain/hockey-ratings";
+import {
+  buildHockeyLineups,
+  hockeyRates,
+} from "../lib/utils/domain/hockey-value";
 import { parseNhlGoalieUsageArtifact } from "../lib/utils/domain/nhl-goalie-usage";
 import { parseNhlLineupUsageArtifact } from "../lib/utils/domain/nhl-lineup-usage";
-import {
-  buildProjectedNhlLineupGar,
-  indexProjectedNhlLineupGar,
-} from "../lib/utils/domain/nhl-projected-lineup-gar";
-import { supportsNhlWar2 } from "../lib/utils/domain/nhl-war2";
-import rateJson from "../lib/data/nhl-conditional-talent.json";
 import usageJson from "../lib/data/nhl-lineup-usage.json";
 import goalieJson from "../lib/data/nhl-goalie-usage.json";
 
-const rate = parseConditionalNhlTalentArtifact(rateJson);
 const usage = parseNhlLineupUsageArtifact(usageJson);
 const goalie = parseNhlGoalieUsageArtifact(goalieJson);
+
+async function loadHockeyRatings() {
+  const response = await fetch(HOCKEY_RATINGS_URL, { cache: "no-store" });
+  if (!response.ok) throw Error("Hockey ratings are unavailable");
+  return hockeyRatingsSchema.parse(await response.json());
+}
 
 // Only cache the shared player pool. Authentication happens on every request.
 export const getInternationalRosterPool = unstable_cache(
   async (year: number) => {
+    const ratings = await loadHockeyRatings();
+    const rates = hockeyRates(ratings);
     if (
-      !supportsNhlWar2(rate) ||
-      [rate, usage, goalie].some((model) => model.cutoffYear !== year)
+      ratings.season !== year + 1 ||
+      !rates.size ||
+      [usage, goalie].some((model) => model.cutoffYear !== year)
     )
       return { stale: true, players: [] };
     const [organizations, players, nationalities] = await Promise.all([
       getNhlOrganizations(year * 10000 + year + 1),
-      callConvex<Omit<NhlTalentProfile, "overallRating">[]>(
-        "query",
-        "data:list",
-        {
-          table: "players",
-          where: { isActive: true },
-          fields: [
-            "nhlApiId",
-            "fullName",
-            "nhlTeam",
-            "posGroup",
-            "handedness",
-            "nhlPos",
-          ],
-          take: 3001,
-        },
-      ),
+      callConvex<
+        (Pick<
+          Doc<"players">,
+          | "nhlApiId"
+          | "fullName"
+          | "nhlTeam"
+          | "posGroup"
+          | "handedness"
+          | "nhlPos"
+        > & { id: string })[]
+      >("query", "data:list", {
+        table: "players",
+        where: { isActive: true },
+        fields: [
+          "nhlApiId",
+          "fullName",
+          "nhlTeam",
+          "posGroup",
+          "handedness",
+          "nhlPos",
+        ],
+        take: 3001,
+      }),
       callConvex<
         {
           playerId: string;
@@ -63,15 +78,10 @@ export const getInternationalRosterPool = unstable_cache(
     if (nationalities.length > 5000 || byPlayer.size !== nationalities.length)
       throw Error("Invalid hockey nationality directory");
     if (players.length > 3000) throw Error("Active player limit exceeded");
-    const projections = indexProjectedNhlLineupGar(
-      buildProjectedNhlLineupGar(
-        organizations,
-        rate,
-        usage,
-        year + 1,
-        "projected",
-        goalie,
-        "war2",
+    // Only players with a place in their club's lineup have ice time to value.
+    const lineups = new Map(
+      buildHockeyLineups(organizations, rates, usage, goalie, year + 1).flatMap(
+        (team) => team.selected.map((p) => [p.nhlPlayerId, p] as const),
       ),
     );
     const seen = new Set<number>();
@@ -79,7 +89,7 @@ export const getInternationalRosterPool = unstable_cache(
       stale: false,
       players: players.flatMap((p) => {
         const nhlPlayerId = Number(p.nhlApiId);
-        const projection = projections.get(nhlPlayerId);
+        const projection = lineups.get(nhlPlayerId);
         const nhlTeam = p.nhlTeam?.filter((t) => t.trim());
         if (
           projection?.position !== p.posGroup ||
@@ -112,6 +122,6 @@ export const getInternationalRosterPool = unstable_cache(
       }),
     };
   },
-  ["international-roster-pool-v3"],
+  ["international-roster-pool-v4"],
   { revalidate: 1800 },
 );

@@ -17,7 +17,7 @@ const label = (stat: string) =>
     : stat === "SVP"
       ? "SV%"
       : stat === "Rating"
-        ? "Rating /100"
+        ? "GSHL Grade / 100"
         : stat;
 const value = (number: number | null | undefined, stat: string) =>
   number == null

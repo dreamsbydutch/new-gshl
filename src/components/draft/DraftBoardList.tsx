@@ -79,18 +79,20 @@ function MockDraftPickCard({
             </div>
             <div className="ml-auto flex shrink-0 flex-col items-end gap-0.5 text-[10px]">
               <span className="whitespace-nowrap">
-                24-25{" "}
-                {(+formatNumber(projectedPlayer.seasonRating ?? 0, 2)).toFixed(
-                  2,
-                )}{" "}
-                (#{projectedPlayer.seasonRk})
+                Season Grade{" "}
+                {projectedPlayer.seasonRating == null
+                  ? "\u2014"
+                  : formatNumber(projectedPlayer.seasonRating, 2)}
+                {projectedPlayer.seasonRk != null &&
+                  ` (#${projectedPlayer.seasonRk})`}
               </span>
               <span className="whitespace-nowrap">
-                Ovr{" "}
-                {(+formatNumber(projectedPlayer.overallRating ?? 0, 2)).toFixed(
-                  2,
-                )}{" "}
-                (#{projectedPlayer.overallRk})
+                Contract Value{" "}
+                {projectedPlayer.overallRating == null
+                  ? "\u2014"
+                  : formatNumber(projectedPlayer.overallRating, 2)}
+                {projectedPlayer.overallRk != null &&
+                  ` (#${projectedPlayer.overallRk})`}
               </span>
             </div>
           </div>

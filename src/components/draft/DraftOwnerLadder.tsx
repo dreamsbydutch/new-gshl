@@ -50,7 +50,7 @@ export function DraftOwnerLadder({ teams }: { teams: DraftRosterTeamView[] }) {
                   scope="col"
                   className="px-1 py-1 text-right font-medium"
                 >
-                  Rating
+                  GM Rating
                 </th>
                 <th scope="col" className="px-1 py-1 text-right font-medium">
                   W-L-T

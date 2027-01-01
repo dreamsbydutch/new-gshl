@@ -111,8 +111,8 @@ export function useUfaOverview(
           salary,
           nextContractExpiryStatus,
           seasonRating: Number(player.seasonRating ?? 0),
-          overallRank: Number(player.overallRk),
-          overallRating: Number(player.overallRating ?? 0),
+          currentRank: Number(player.currentRk),
+          currentRating: Number(player.currentRating ?? 0),
           stats: latestNhlStatsByPlayer.get(String(player.id)) ?? null,
           affordableTerms,
           existingOffer: mine

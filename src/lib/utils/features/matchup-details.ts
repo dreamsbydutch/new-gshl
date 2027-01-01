@@ -278,7 +278,7 @@ const PLAYER_STAT_CONTEXT_COLUMNS: ReadonlyArray<
   { key: "days", label: "Days" },
   { key: "GP", label: "GP" },
   { key: "GS", label: "GS" },
-  { key: "Rating", label: "Rating" },
+  { key: "Rating", label: "GSHL Grade" },
 ];
 
 const PLAYER_STAT_TRAILING_COLUMNS: ReadonlyArray<

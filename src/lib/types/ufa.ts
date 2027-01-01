@@ -42,8 +42,8 @@ export interface UfaFreeAgentView {
   salary: number;
   nextContractExpiryStatus: "RFA" | "UFA";
   seasonRating: number;
-  overallRating: number;
-  overallRank?: number;
+  currentRating: number;
+  currentRank?: number;
   stats: UfaStatView | null;
   affordableTerms: ContractLength[];
   existingOffer: { years: number; status: string } | null;
