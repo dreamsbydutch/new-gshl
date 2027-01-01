@@ -847,6 +847,7 @@ async function deleteAllRows(ctx: { db: any }, table: string): Promise<number> {
 }
 
 async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
+  if (args.table === "matchups" && args.keyColumns.includes("id")) throw Error("Use canonical matchup patches by ID");
   const deleteMissingFilter =
     args.deleteMissing && typeof args.deleteMissing === "object"
       ? normalizeWhere(args.table, args.deleteMissing.filter)
@@ -900,8 +901,7 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
     );
     await power.prepare(existing, row);
     if (existing) {
-      if (args.table === "matchups")
-        await checkMatchupPreview(ctx.db, existing, row);
+
       const patch = {
         ...((args.merge ?? true)
           ? {}
@@ -911,8 +911,13 @@ async function applyUpsertByCompositeKey(ctx: { db: any }, args: UpsertArgs) {
         ...row,
         updatedAt: row.updatedAt ?? now,
       };
+      if (args.table === "matchups") {
+        await checkMatchupPreview(ctx.db, existing, patch);
+        if (row.isComplete === false && existing.performanceRating != null)
+          Object.assign(patch, { performanceRating: null });
+      }
       const changed = Object.entries(patch).some(([field, value]) => {
-        if (field === "_id" || field === "_creationTime") return false;
+        if (field === "_id" || field === "_creationTime" || (field === "updatedAt" && row.updatedAt == null)) return false;
         return !equals(existing[field], value);
       });
       if (!changed) {
@@ -1377,6 +1382,11 @@ export const updateById = mutationGeneric({
       normalizeDoc(args.table, args.data),
       ratingSeason(ctx.db),
     );
+    if (args.table === "matchups") {
+      await checkMatchupPreview(ctx.db, row, patch);
+      if (patch.isComplete === false && row.performanceRating != null)
+        patch.performanceRating = null;
+    }
     const power = powerWrites(ctx.db, args.table);
     await power.prepare(row, patch);
     const next = { ...row, ...patch };

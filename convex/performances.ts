@@ -311,7 +311,8 @@ export const rank = internalQuery({
         const lines = await readSnapshot(ctx, filters, season);
         if (!lines) return { missing: [seasonId], rows: [] };
         const weeks =
-          filters.kind.endsWith("Week") && filters.seasonType
+          (filters.kind.endsWith("Week") || filters.kind === "teamDay") &&
+          filters.seasonType
             ? await ctx.db
                 .query("weeks")
                 .withIndex("by_seasonId", (q) => q.eq("seasonId", seasonId))

@@ -113,6 +113,31 @@ void test("a future season refresh grades the live week without moving earlier s
   );
 });
 
+void test("a provisional week has no grade and cannot move the completed season", () => {
+  const input = fixture();
+  input.weeks[0]!.isComplete = true;
+  input.weeks[1]!.isComplete = false;
+  rateTeamPeriods(input);
+  const before = structuredClone(input.seasons);
+  const live = input.teamWeeks.filter((row) => row.weekId === "w2");
+  for (const row of live) {
+    assert.equal(row.performanceRating, null);
+    assert.equal(row.performanceImpact, null);
+    row.G = 30;
+  }
+  rateTeamPeriods(input);
+  assert.deepEqual(input.seasons, before);
+
+  input.weeks[1]!.isComplete = true;
+  for (const row of [...input.seasons, ...input.splits]) row.GS = 2;
+  rateTeamPeriods(input);
+  assert(live.every((row) => Number.isFinite(row.performanceRating)));
+  assert.notEqual(
+    input.seasons[0]!.performanceRating,
+    before[0]!.performanceRating,
+  );
+});
+
 void test("Vezina combines full-precision weekly shares before weighting", () => {
   const input = fixture();
   const stats = { W: 2, GA: 7, TOI: 180, SV: 81, SA: 88 };

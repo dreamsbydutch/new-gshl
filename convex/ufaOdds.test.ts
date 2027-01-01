@@ -23,6 +23,7 @@ type QueryBuilder = {
     index: string,
     applyRange: (range: IndexRange) => IndexRange,
   ) => QueryBuilder;
+  unique: () => Promise<Row | null>;
   collect: () => Promise<Row[]>;
   take: (limit: number) => Promise<Row[]>;
 };
@@ -31,7 +32,7 @@ const INDEX_REQUIREMENTS: Record<string, { index: string; field: string }> = {
   contracts: { index: "by_ownerId", field: "ownerId" },
   teams: { index: "by_seasonId", field: "seasonId" },
   matchups: { index: "by_seasonId", field: "seasonId" },
-  teamAwards: { index: "by_seasonId", field: "seasonId" },
+  rankingSnapshots: { index: "by_key", field: "key" },
   draftPicks: { index: "by_seasonId", field: "seasonId" },
   playerNhlStatLines: { index: "by_seasonId", field: "seasonId" },
 };
@@ -70,6 +71,9 @@ function createStrictFakeDb(tables: Record<string, Row[]>) {
           };
           applyRange(range);
           return builder;
+        },
+        async unique() {
+          return (await builder.collect())[0] ?? null;
         },
         async take(limit) {
           return (await builder.collect()).slice(0, limit);
@@ -209,11 +213,6 @@ void test("loads shared UFA odds inputs once and narrows selective reads", async
     { _id: "matchup-2025", seasonId: "season-2025" },
     { _id: "matchup-future", seasonId: "season-2026" },
   ];
-  const teamAwards: Row[] = [
-    { _id: "award-2024", seasonId: "season-2024" },
-    { _id: "award-2025", seasonId: "season-2025" },
-    { _id: "award-future", seasonId: "season-2026" },
-  ];
   const draftPicks: Row[] = [
     { _id: "pick-2026", seasonId: "season-2026" },
     { _id: "pick-2027", seasonId: "season-2027" },
@@ -242,7 +241,15 @@ void test("loads shared UFA odds inputs once and narrows selective reads", async
       { _id: "franchise-b", ownerId: "owner-b" },
     ],
     matchups,
-    teamAwards,
+    rankingSnapshots: [
+      {
+        _id: "published",
+        key: "owners",
+        payload: {
+          rankings: [{ owner: { id: "owner-a" }, gmLadderRating: 410 }],
+        },
+      },
+    ],
     draftPicks,
     playerNhlStatLines,
   });
@@ -266,25 +273,11 @@ void test("loads shared UFA odds inputs once and narrows selective reads", async
     "season-2026",
     "season-2027",
     "season-2028",
-    "season-2029",
   ]);
-  assert.deepEqual(idsReadFor(fake.reads, "matchups"), [
-    "season-2024",
-    "season-2025",
-    "season-2026",
-    "season-2027",
-    "season-2028",
-    "season-2029",
-  ]);
-  assert.deepEqual(idsReadFor(fake.reads, "teamAwards"), [
-    "season-2024",
-    "season-2025",
-    "season-2026",
-    "season-2027",
-    "season-2028",
-    "season-2029",
-  ]);
-  for (const table of ["teams", "matchups", "teamAwards"]) {
+  assert.deepEqual(idsReadFor(fake.reads, "matchups"), ["season-2024"]);
+  assert.deepEqual(idsReadFor(fake.reads, "rankingSnapshots"), ["owners"]);
+  assert.equal(data.ladderByOwner.get("owner-a"), 410);
+  for (const table of ["teams", "matchups"]) {
     assert.ok(
       fake.reads
         .filter((read) => read.table === table)
@@ -310,11 +303,7 @@ void test("loads shared UFA odds inputs once and narrows selective reads", async
   );
   assert.deepEqual(
     data.matchups.map((row) => row._id),
-    ["matchup-2024", "matchup-2025", "matchup-future"],
-  );
-  assert.deepEqual(
-    data.teamAwards.map((row) => row._id),
-    ["award-2024", "award-2025", "award-future"],
+    ["matchup-2024"],
   );
 
   const signingSeasonId = "season-2025" as Id<"seasons">;
@@ -413,7 +402,7 @@ void test("shared odds data preserves the existing full-player probability formu
       ["inactive-peer", inactivePeer],
     ]),
     players: [player, inactivePeer],
-    teamAwards: [],
+    ladderByOwner: new Map(),
     teams: [],
   } as unknown as UfaOddsData;
 
@@ -438,5 +427,29 @@ void test("shared odds data preserves the existing full-player probability formu
   );
   assert.ok(
     Math.abs((probability("offer-three") ?? 0) - 0.6612608292578537) < 1e-12,
+  );
+  assert.equal(
+    (result.factors.get("offer-one") as { ladder: number }).ladder,
+    0.5,
+  );
+  const published = await calculateOddsForGroup(group, offers, {
+    ...oddsData,
+    teams: oddsData.franchises.map((f) => ({
+      seasonId: "signing",
+      franchiseId: f._id,
+    })) as Doc<"teams">[],
+    ladderByOwner: new Map([
+      ["owner-one", 500],
+      ["owner-three", 250],
+      ["inactive", 600],
+    ]),
+  });
+  assert.equal(
+    (published.factors.get("offer-one") as { ladder: number }).ladder,
+    1,
+  );
+  assert.equal(
+    (published.factors.get("offer-three") as { ladder: number }).ladder,
+    0,
   );
 });

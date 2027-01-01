@@ -1,4 +1,4 @@
-import { matchupRatings } from "./matchup-rating";
+import { compareMatchupRatings } from "./matchup-rating";
 import { leagueDay } from "../core/league-day";
 /**
  * Schedule Domain Utilities
@@ -329,12 +329,12 @@ export function sortMatchups(
   const directionFactor = direction === "desc" ? -1 : 1;
 
   if (by === "rating") {
-    return [...matchups].sort(
-      (left, right) =>
-        ((matchupRatings(left).rating ?? 0) -
-          (matchupRatings(right).rating ?? 0)) *
-        directionFactor,
-    );
+    return [...matchups].sort((left, right) => {
+      return (
+        compareMatchupRatings(left, right, direction) ||
+        left.id.localeCompare(right.id)
+      );
+    });
   }
 
   const weekNumById = new Map(weeks.map((week) => [week.id, week.weekNum]));

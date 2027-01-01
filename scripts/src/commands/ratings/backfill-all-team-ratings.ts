@@ -1,3 +1,7 @@
+import {
+  matchupChanges,
+  matchupPerformance,
+} from "../../domains/power/team-power";
 import { teamSourceDays } from "../../integrations/ranking/team-publication";
 import { TEAM_WEEK_POWER_FIELDS } from "../../../../src/lib/utils/domain/team-power";
 import { ratingOutputFields } from "../../domains/ranking/rating-output-fields";
@@ -30,6 +34,8 @@ import {
   fetchModel,
   fetchSeasonModel,
   fetchWeekScopedModel,
+  publishTeamRatingRows,
+  refreshOwnerLadder,
   rebuildTeamSeason,
   updateRowsById,
 } from "@gshl-lib/data/convex-store";
@@ -113,13 +119,6 @@ function normalizeNullableNumbers(
   }
   return normalized;
 }
-
-const MATCHUP_POWER_NUMBER_FIELDS = [
-  "homeRank",
-  "awayRank",
-  "previewRating",
-  "performanceRating",
-] as const;
 
 const HELP_TEXT = `
 Usage:
@@ -245,6 +244,7 @@ async function executeSeason(
   seasonId: string,
   seasons: DatabaseRecord[],
   weeks: DatabaseRecord[],
+  ladderCorrections: Set<string>,
 ): Promise<TeamRatingSeasonSummary> {
   const models = getSelectedModels(options);
   const summaries: TeamRatingModelSummary[] = [];
@@ -314,6 +314,42 @@ async function executeSeason(
   }
 
   let powerRefresh: TeamRatingSeasonSummary["powerRefresh"] = null;
+  if (options.includeTeamWeeks && options.weekIds.length) {
+    const games = await fetchWeekScopedModel<DatabaseRecord>(
+      "Matchup",
+      seasonId,
+      options.weekIds,
+    );
+    const categories = seasons.find((row) => row.id === seasonId)!
+      .categories as string[];
+    const grades = new Map(
+      sets.teamWeekStatLines!.map((row) => [
+        String(row.weekId) + "|" + String(row.gshlTeamId),
+        !teams.size || teams.has(String(row.gshlTeamId))
+          ? row
+          : originals.get(row)!,
+      ]),
+    );
+    const updates = games
+      .filter(
+        (game) =>
+          !teams.size ||
+          teams.has(String(game.homeTeamId)) ||
+          teams.has(String(game.awayTeamId)),
+      )
+      .map((game) => ({
+        id: game.id,
+        performanceRating: matchupPerformance(
+          game,
+          categories,
+          grades.get(String(game.weekId) + "|" + String(game.homeTeamId)),
+          grades.get(String(game.weekId) + "|" + String(game.awayTeamId)),
+        ),
+      }));
+    const changes = matchupChanges(games, updates);
+    if (options.apply) await publishTeamRatingRows("Matchup", changes);
+    log(options, "Scoped matchup corrections: " + changes.length);
+  }
   if (options.includeTeamWeeks && options.weekIds.length === 0) {
     const reads = createPowerReads();
     const powerResult = await runLocalPowerRankingsSeason(seasonId, {
@@ -355,10 +391,6 @@ async function executeSeason(
           String(row.id ?? ""),
         ]),
       );
-      const matchupIdSet = new Set(
-        existingMatchups.map((row) => String(row.id ?? "")),
-      );
-
       const weekPatches = weekUpdates.map((row) => {
         const id = weekIdByKey.get(
           `${String(row.seasonId)}|${String(row.weekId)}|${String(row.gshlTeamId)}`,
@@ -395,17 +427,6 @@ async function executeSeason(
           },
         };
       });
-      const matchupPatches = matchupUpdates.map((row) => {
-        const id = String(row.id ?? "").trim();
-        if (!id || !matchupIdSet.has(id)) {
-          throw new Error("[ratings:rebuild-team] Missing power Matchup row.");
-        }
-        const { id: _id, ...data } = normalizeNullableNumbers(
-          row,
-          MATCHUP_POWER_NUMBER_FIELDS,
-        );
-        return { id, data: { ...data, updatedAt: new Date() } };
-      });
       function changed(
         existing: DatabaseRecord[],
         patches: { id: string; data: DatabaseRecord }[],
@@ -416,17 +437,26 @@ async function executeSeason(
             hasAggregateRowChanges(byId.get(id)!, fields),
         );
       }
-      await updateRowsById(
-        "TeamWeekStatLine",
-        changed(existingWeeks, weekPatches),
+      const changedWeeks = changed(existingWeeks, weekPatches);
+      await updateRowsById("TeamWeekStatLine", changedWeeks);
+      const priorRanks = new Map(
+        existingWeeks.map((row) => [String(row.id), row.powerRk]),
       );
+      if (
+        changedWeeks.some(
+          ({ id, data }) =>
+            "powerRk" in data &&
+            (data.powerRk ?? null) !== (priorRanks.get(id) ?? null),
+        )
+      )
+        ladderCorrections.add(seasonId);
       await updateRowsById(
         "TeamSeasonStatLine",
         changed(existingSeasons, seasonPatches),
       );
-      await updateRowsById(
+      await publishTeamRatingRows(
         "Matchup",
-        changed(existingMatchups, matchupPatches),
+        matchupChanges(existingMatchups, matchupUpdates),
       );
     }
 
@@ -539,6 +569,7 @@ async function main(): Promise<void> {
     `Starting ${options.apply ? "apply" : "dry-run"} across ${options.seasonIds.length} season(s) for ${selectedModels.join(", ")}.`,
   );
 
+  const ladderCorrections = new Set<string>();
   const seasons: TeamRatingSeasonSummary[] = [];
   const failures: Array<{ seasonId: string; message: string }> = [];
 
@@ -550,6 +581,7 @@ async function main(): Promise<void> {
         seasonId,
         seasonRows,
         weekRows,
+        ladderCorrections,
       );
       seasons.push(season);
       log(
@@ -569,6 +601,7 @@ async function main(): Promise<void> {
     }
   }
 
+  if (ladderCorrections.size) await refreshOwnerLadder();
   const summary: TeamRatingRebuildSummary = {
     apply: options.apply,
     seasonIds: options.seasonIds,

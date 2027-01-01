@@ -136,3 +136,15 @@ export function normalizeStandingsGameContext<
 
   return game;
 }
+
+/** Explicit live status takes precedence over stale flags. Imported games may have only a result. */
+export function hasOfficialResult(game: {
+  isComplete?: unknown;
+  homeWin?: unknown;
+  awayWin?: unknown;
+  tie?: unknown;
+}): boolean {
+  return game.isComplete == null
+    ? game.homeWin === true || game.awayWin === true || game.tie === true
+    : game.isComplete === true;
+}

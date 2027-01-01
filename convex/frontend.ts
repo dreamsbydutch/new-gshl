@@ -6,7 +6,6 @@ import {
 } from "../src/lib/utils/domain/award-rankings";
 import type { AwardTotal, AwardPlayer } from "../src/lib/types/awards-ui";
 import {
-  matchupRatings,
   hasFinalScores,
 } from "../src/lib/utils/domain/matchup-rating";
 import { nextProjectedDraft } from "../src/lib/utils/domain/trade-draft-window";
@@ -284,6 +283,7 @@ async function rows<T extends TableNames>(
 /** Index prefixes a browser may read a stat table by, and the most rows one
  * request may examine. Anything broader belongs in a purpose-built query. */
 const STAT_SCOPES: Record<string, readonly string[]> = {
+  matchups: ["seasonId", "weekId", "homeTeamId", "awayTeamId"],
   playerDayStatLines: ["weekId", "seasonId+playerId", "seasonId+date"],
   playerDayHighlights: ["seasonId"],
   playerWeekStatLines: ["weekId", "playerId"],
@@ -386,7 +386,27 @@ function list<T extends TableNames>(table: T) {
         return result.map(nhlDisplayRow) as ListRow<T>[];
       if (table === "matchups")
         return result.map(
-          (row): OpenRow => ({ ...row, ...matchupRatings(row) }),
+          (row): OpenRow =>
+            pickDefinedFields(row, [
+              "id",
+              "seasonId",
+              "weekId",
+              "gameType",
+              "homeTeamId",
+              "awayTeamId",
+              "homeScore",
+              "awayScore",
+              "homeRank",
+              "awayRank",
+              "homeWin",
+              "awayWin",
+              "tie",
+              "isComplete",
+              "previewRating",
+              "performanceRating",
+              "createdAt",
+              "updatedAt",
+            ]),
         ) as ListRow<T>[];
       if (period === "teamWeekStatLines")
         return result.map((source): OpenRow => {

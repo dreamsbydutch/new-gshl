@@ -159,9 +159,11 @@ export function HomeScoreboard({
                                   (entry) =>
                                     entry.id === matchup[`${side}TeamId`],
                                 );
-                                const rank = powerRankings?.entries.find(
-                                  (entry) => entry.team.id === team?.id,
-                                )?.rank;
+                                const rank =
+                                  matchup[`${side}Rank`] ??
+                                  powerRankings?.entries.find(
+                                    (entry) => entry.team.id === team?.id,
+                                  )?.rank;
                                 const score = matchup[`${side}Score`];
                                 const isLeading =
                                   hasLeader &&

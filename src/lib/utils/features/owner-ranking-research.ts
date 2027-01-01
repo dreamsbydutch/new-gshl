@@ -1,3 +1,4 @@
+import { OWNER_LADDER_PROVISIONAL_GAMES } from "./owner-rankings";
 import type { OwnerRankingMatchupComparison } from "../../types/owner-ranking-research";
 import type { WeeklyEditionResearch } from "../../types/weekly-edition";
 
@@ -50,7 +51,7 @@ export function buildOwnerRankingMatchupComparison({
       const games =
         owner.ranking!.gamesPlayed ??
         owner.ranking!.overallWins + owner.ranking!.overallLosses;
-      return !Number.isFinite(games) || games < 10;
+      return !Number.isFinite(games) || games < OWNER_LADDER_PROVISIONAL_GAMES;
     })
   )
     return undefined;

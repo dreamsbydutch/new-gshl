@@ -190,7 +190,7 @@ void test("weekly scores survive UTC midnight and delayed matchup finalization",
     assert.deepEqual(strip, [{ weekId: args.weekId, ...summary }]);
     assert.deepEqual(
       teamStats?.find((row) => row.gshlTeamId === "team0"),
-      { gshlTeamId: "team0", Rating: 88, ADD: 2 },
+      { gshlTeamId: "team0", ADD: 2 },
     );
     assert.equal(result.matchups[0]?.homeScore, 2, instant);
     assert.equal(result.matchups[0]?.awayScore, 1, instant);
@@ -204,8 +204,8 @@ void test("weekly scores survive UTC midnight and delayed matchup finalization",
   });
   const final = await handler(weeklySchedule)(f.ctx, args);
   assert.equal(
-    final.teamStats?.find((row) => row.gshlTeamId === "team0")?.Rating,
-    88,
+    final.teamStats?.find((row) => row.gshlTeamId === "team0")?.ADD,
+    2,
   );
   assert.equal(final.matchups[0]?.homeScore, 1);
   assert.equal(final.matchups[0]?.awayScore, 2);

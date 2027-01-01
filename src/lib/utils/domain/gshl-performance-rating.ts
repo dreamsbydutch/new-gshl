@@ -18,6 +18,7 @@ import {
   supportsRatingPeriod,
   TEAM_DAY_PERCENTILE_VERSION,
   teamDayImpactName,
+  teamRatingFormat,
   type GshlRatingPeriod,
   type TeamDayFormat,
   type TeamDayImpactVersion,
@@ -37,17 +38,7 @@ const teamDayFormats = {
 } as const satisfies Record<TeamDayFormat, readonly [number, number]>;
 
 export function teamDayImpactVersion(year: number): TeamDayImpactVersion {
-  const first =
-    year >= 2025
-      ? 2025
-      : year >= 2021
-        ? 2021
-        : year >= 2017
-          ? 2017
-          : year === 2016
-            ? 2016
-            : 2015;
-  return teamDayImpactName(3, first);
+  return teamDayImpactName(3, teamRatingFormat(year));
 }
 
 // Signed hundredths of an expected win at a 90 grade. Replacement is 50.
@@ -280,7 +271,9 @@ export function gshlPerformanceRating(
       const impact = numeric(row.categoryImpact);
       return impact === null ? null : teamDayGrade(impact);
     }
-    return value >= 0 && value <= 100 ? value : null;
+    return value >= 0 && (period.startsWith("team") || value <= 100)
+      ? value
+      : null;
   }
   if (
     !isContributionVersion(row.ratingVersion) ||

@@ -4,7 +4,7 @@ import {
   resolveMatchupCategories,
   resolveMatchupScore,
 } from "../../src/lib/utils/features/matchup-details";
-import { matchupRatings } from "../../src/lib/utils/domain/matchup-rating";
+import { compareMatchupRatings } from "../../src/lib/utils/domain/matchup-rating";
 import { projectMatchupTeamWeekStats } from "./matchupProjection";
 import { projectMatchupOutcome } from "./publicProjection";
 
@@ -53,8 +53,7 @@ export function projectWeeklyScheduleMatchups(
   return [...rows]
     .sort(
       (left, right) =>
-        (matchupRatings(right).rating ?? 0) -
-        (matchupRatings(left).rating ?? 0),
+        compareMatchupRatings(left, right) || left._id.localeCompare(right._id),
     )
     .map((row) => {
       const outcome = projectMatchupOutcome(row);

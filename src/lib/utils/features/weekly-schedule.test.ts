@@ -5,7 +5,7 @@ import {
 } from "./weekly-schedule";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { weeklySchedulePeriod, sortWeeklyGames } from "./weekly-schedule";
+import { weeklySchedulePeriod, needsMatchupRanks } from "./weekly-schedule";
 
 void test("current weeks use yesterday across a month boundary; final and upcoming weeks do not request daily stars", () => {
   const period = (today: string) =>
@@ -23,23 +23,10 @@ void test("current weeks use yesterday across a month boundary; final and upcomi
     yesterday: null,
   });
 });
-void test("games sort by the sum of both team ratings; unrated games come last", () => {
-  const games = [
-    { awayTeamId: "a", homeTeamId: "b" },
-    { awayTeamId: "c", homeTeamId: "d" },
-    { awayTeamId: "e", homeTeamId: "f" },
-  ];
-  const weekly = new Map([
-    ["a", 99],
-    ["b", 2],
-    ["c", 60],
-    ["d", 60],
-  ]);
-  assert.deepEqual(sortWeeklyGames(games, weekly), [
-    games[1],
-    games[0],
-    games[2],
-  ]);
+void test("rank fallback is needed only for missing snapshots", () => {
+  assert.equal(needsMatchupRanks([]), false);
+  assert.equal(needsMatchupRanks([{ homeRank: 1, awayRank: 2 }]), false);
+  assert.equal(needsMatchupRanks([{ homeRank: 1, awayRank: null }]), true);
 });
 
 void test("goalie masks apply on the weekend and after the week, only below two goalie starts", () => {

@@ -2,6 +2,7 @@ import type {
   CategoryImpactRatingFields,
   TeamPeriodRatingFields,
   TeamWeekRatingFields,
+  MatchupRatingFields,
 } from "./stat-rating";
 export type { CategoryImpactRatingFields } from "./stat-rating";
 // Core database model types
@@ -62,7 +63,7 @@ export interface Week {
   updatedAt: Date;
 }
 
-export interface Matchup {
+export interface Matchup extends MatchupRatingFields {
   id: string;
   seasonId: string;
   weekId: string;
@@ -77,14 +78,11 @@ export interface Matchup {
   awayWin?: boolean | null;
   tie?: boolean | null;
   isComplete: boolean;
-  rating?: number | null;
-  previewRating?: number | null;
-  performanceRating?: number | null;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface MatchupMetadata {
+export interface MatchupMetadata extends MatchupRatingFields {
   id: string;
   seasonId: string;
   weekId: string;
@@ -93,9 +91,6 @@ export interface MatchupMetadata {
   gameType: MatchupType;
   homeRank?: number | null;
   awayRank?: number | null;
-  rating?: number | null;
-  previewRating?: number | null;
-  performanceRating?: number | null;
   createdAt: Date;
 }
 

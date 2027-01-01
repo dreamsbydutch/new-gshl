@@ -45,3 +45,24 @@ void test("editorial scores use game type and distinct official categories", () 
   );
   assert.equal(matchupCompetitiveness({}, categories), null);
 });
+
+void test("reopened games ignore stale grades and impossible scores never earn closeness", () => {
+  assert.deepEqual(
+    matchupRatings({
+      isComplete: false,
+      previewRating: 0,
+      performanceRating: 90,
+    }),
+    { previewRating: 0, performanceRating: null, rating: 0 },
+  );
+  for (const [homeScore, awayScore] of [
+    [-1, -1],
+    [1.5, 0],
+    [2, 2],
+  ]) {
+    assert.equal(
+      matchupCompetitiveness({ homeScore, awayScore }, ["G", "A", "W"]),
+      null,
+    );
+  }
+});

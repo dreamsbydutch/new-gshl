@@ -1,3 +1,4 @@
+import { ratePowerUpdates } from "./team-power";
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { DatabaseRecord } from "@gshl-lib/data/records";
@@ -751,4 +752,58 @@ void test("unchanged inputs replay deterministically", async () => {
   });
 
   assert.equal(JSON.stringify(second), JSON.stringify(first));
+});
+
+void test("engine eligibility feeds the published grades without legacy rating fields", async () => {
+  const data = fixture(9, 5);
+  const categories = [
+    "G",
+    "A",
+    "P",
+    "PPP",
+    "SOG",
+    "HIT",
+    "BLK",
+    "W",
+    "GAA",
+    "SVP",
+    "SO",
+  ];
+  const season = { ...data.seasons[0]!, categories };
+  const projections = data.teams.map((team, i) => ({
+    teamId: String(team.id),
+    rosterScore: i,
+    ownerScore: i,
+  }));
+  const teamWeeks = data.teamWeeks!.map((row) => ({
+    ...row,
+    performanceRating: 60,
+    performanceImpact: 0.5,
+  }));
+  const matchups = data.matchups!.map((game) => ({
+    ...game,
+    previewRating: 42,
+  }));
+  const todayDate = "2026-07-21";
+  const result = await runLegacyPowerDiagnosticsFixture(
+    seasonId,
+    { ...data, seasons: [season], teamWeeks, matchups },
+    { todayDate },
+  );
+  const rated = ratePowerUpdates(result, {
+    ...data,
+    season,
+    teamWeeks,
+    matchups,
+    projections,
+    todayDate,
+    afterWeekId: "week-2",
+  });
+  const games = rated.matchupUpdates!;
+  assert.equal(games.length, 3);
+  assert.equal(games[0]!.previewRating, 42);
+  assert.equal(games[0]!.performanceRating, 39 + 35 * (1 - 5 / 11));
+  assert.equal(games[2]!.performanceRating, null);
+  assert.notEqual(games[2]!.previewRating, 42);
+  assert.ok(games.every((game) => !("ratingPre" in game || "rating" in game)));
 });

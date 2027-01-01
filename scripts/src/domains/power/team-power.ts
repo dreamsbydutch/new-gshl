@@ -1,15 +1,16 @@
 import { weeklyTalent } from "../../../../src/lib/utils/domain/team-week-power";
 import { projectAdaptivePower } from "../../../../src/lib/utils/domain/early-power";
 import type { DatabaseRecord as Row } from "../../integrations/data/records";
-import { seasonCategoryKey } from "../../../../src/lib/utils/domain/season-category";
 import { leagueDay } from "../../../../src/lib/utils/core/league-day";
 import {
   matchupRatings,
   matchupImportance,
+  matchupCloseness,
+  realizedMatchupRating,
+  matchupMerit,
 } from "../../../../src/lib/utils/domain/matchup-rating";
 import { openingSignals } from "../ranking/team-publication";
 import { projectTeamPower } from "../../../../src/lib/utils/domain/team-power";
-import { matchupMerit } from "../ranking/team-rating-study";
 import { impactDate, impactId } from "../ranking/uniform-impact";
 import type { PowerRankingEngineResult } from "./power-engine";
 
@@ -34,28 +35,47 @@ export function completed(game: Row) {
   );
 }
 
-function officialMargin(game: Row, categories: number) {
-  const score = (value: unknown) => {
-    if (
-      (typeof value !== "number" && typeof value !== "string") ||
-      !String(value).trim() ||
-      !Number.isSafeInteger(Number(value)) ||
-      Number(value) < 0
-    )
-      throw Error("Invalid official matchup score");
-    return Number(value);
-  };
-  const home = score(game.homeScore),
-    away = score(game.awayScore);
-  if (home + away > categories)
-    throw Error("Official matchup scores exceed available categories");
-  return home - away;
+export function matchupPerformance(
+  game: Row,
+  categories: readonly string[],
+  home?: Row,
+  away?: Row,
+) {
+  if (!completed(game)) return null;
+  const closeness = matchupCloseness(game, categories);
+  if (closeness === null) throw Error("Invalid official matchup score");
+  const a = home?.performanceRating,
+    b = away?.performanceRating;
+  if (typeof a !== "number" || typeof b !== "number") {
+    if ((home?.GS === 0 && a == null) || (away?.GS === 0 && b == null))
+      return null;
+    throw Error("Missing completed team week grade");
+  }
+  return realizedMatchupRating(a, b, closeness);
+}
+
+/** Build only changed canonical patches. The publisher verifies each source row again. */
+export function matchupChanges(games: readonly Row[], updates: readonly Row[]) {
+  const byId = new Map(games.map((game) => [impactId(game), game]));
+  return updates.flatMap(({ id, ...fields }) => {
+    const expected = byId.get(String(id));
+    if (!expected) throw Error("Unknown matchup in rating publication");
+    const next = Object.fromEntries(
+      Object.entries(fields).filter(
+        ([key, value]) =>
+          value !== undefined && (expected[key] ?? null) !== value,
+      ),
+    );
+    return Object.keys(next).length ? [{ id: String(id), expected, next }] : [];
+  });
 }
 
 /** Keep the runtime's eligible weeks. Diagnostic inputs stay internal. Compute
  * every published forecast using only evidence available entering that week. */
 export function createPowerPublisher(source: {
   todayDate?: string | null;
+  /** The week whose rollover may reconcile the next opening-day preview. */
+  afterWeekId?: string | undefined;
   season: Row;
   weeks: Row[];
   teams: Row[];
@@ -64,9 +84,7 @@ export function createPowerPublisher(source: {
   projections: Parameters<typeof openingSignals>[1];
 }) {
   const { season, teams, teamWeeks, matchups, projections } = source;
-  const ids = teams.map(impactId),
-    categories = new Set((season.categories as string[]).map(seasonCategoryKey))
-      .size;
+  const ids = teams.map(impactId);
   const today = source.todayDate ?? leagueDay();
   const history = new Map(ids.map((id) => [id, [] as (number | null)[]]));
   const latest = new Map<string, number>();
@@ -162,34 +180,35 @@ export function createPowerPublisher(source: {
           home = get(m.homeTeamId),
           away = get(m.awayTeamId);
         const importance = matchupImportance(m.gameType);
-        const actual = (id: string) => {
-          const grade = row(id)?.performanceRating;
-          if (typeof grade !== "number")
-            throw Error("Missing completed team week grade");
-          return grade;
-        };
-        const outcome = completed(m)
-          ? {
-              homeGrade: actual(home.id),
-              awayGrade: actual(away.id),
-              margin: officialMargin(m, categories),
-              categories,
-            }
-          : undefined;
+        const performanceRating = matchupPerformance(
+          m,
+          season.categories as string[],
+          row(home.id),
+          row(away.id),
+        );
         const g = matchupMerit(
           home.percentile,
           away.percentile,
           importance,
-          outcome,
+          undefined,
           impactDate(week.startDate),
         );
-        const frozen = completed(m) || impactDate(week.startDate) <= today;
+        const previous =
+          source.afterWeekId &&
+          source.weeks.find((w) => impactId(w) === source.afterWeekId);
+        const start = impactDate(week.startDate);
+        const rollover =
+          previous &&
+          !previous.weeklyRefreshCompletedAt &&
+          start === today &&
+          Number(previous.weekNum) + 1 === Number(week.weekNum);
+        const frozen = completed(m) || (start <= today && !rollover);
         const preview = frozen ? matchupRatings(m).previewRating : null;
         Object.assign(patch, {
           homeRank: home.rank,
           awayRank: away.rank,
           previewRating: preview ?? g.pre,
-          performanceRating: g.realized,
+          performanceRating,
         });
       }
     }

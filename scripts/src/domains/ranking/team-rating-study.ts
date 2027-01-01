@@ -1,4 +1,4 @@
-﻿import { finalMatchupRating } from "../../../../src/lib/utils/domain/matchup-rating";
+import { finalMatchupRating } from "../../../../src/lib/utils/domain/matchup-rating";
 export { finalMatchupRating };
 import {
   DRAFT_GM_WEIGHT,
@@ -114,47 +114,4 @@ export function teamAwardCandidates(teams: readonly AwardEvidence[]) {
     };
   });
 }
-
-/** Use entering power percentiles before display scaling for previews and
- * completed games. Realized quality uses the two actual weekly grades. */
-export function matchupMerit(
-  home: number,
-  away: number,
-  importance: number,
-  result?: {
-    homeGrade: number;
-    awayGrade: number;
-    margin: number;
-    categories: number;
-  },
-  weekStart?: string,
-) {
-  if (![home, away, importance].every(Number.isFinite))
-    throw Error("Invalid matchup preview");
-  const close = Math.max(0, 100 - Math.abs(home - away));
-  // Week 14 was live at migration. Keep its published previews through
-  // finalization and replay. Closed history uses the recalibrated weights.
-  const legacy = weekStart === "2026-12-28";
-  const pre =
-    ((legacy ? 0.55 : 0.6) * (home + away)) / 2 +
-    (legacy ? 0.3 : 0.25) * close +
-    0.15 * importance;
-  if (!result) return { pre, realized: null, grade: pre, competitive: close };
-  const { homeGrade, awayGrade, margin, categories } = result;
-  if (
-    ![homeGrade, awayGrade, margin].every(Number.isFinite) ||
-    !Number.isInteger(categories) ||
-    categories < 1 ||
-    Math.abs(margin) > categories
-  )
-    throw Error("Invalid matchup result");
-  const closeness = 1 - Math.abs(margin) / categories;
-  const realized =
-    (0.65 * (homeGrade + awayGrade)) / 2 + 0.35 * 100 * closeness;
-  return {
-    pre,
-    realized,
-    grade: finalMatchupRating(pre, realized),
-    competitive: 100 * closeness,
-  };
-}
+export { matchupMerit } from "../../../../src/lib/utils/domain/matchup-rating";

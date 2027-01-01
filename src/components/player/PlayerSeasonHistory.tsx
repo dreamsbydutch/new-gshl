@@ -40,7 +40,9 @@ export function PlayerSeasonHistory({
     ...(goalie
       ? ["W", "GA", "GAA", "SV", "SA", "SVP", "SO"]
       : ["G", "A", "P", "PPP", "SOG", "HIT", "BLK", "PM", "PIM"]),
-    "Rating",
+    ...(league === "GSHL"
+      ? ["Rating"]
+      : phase === "RS" ? ["Rating"] : []),
   ], (key) => key);
   const labels: Record<string, string> = {
     Rating: league === "NHL" ? "Season Grade" : "GSHL Grade",

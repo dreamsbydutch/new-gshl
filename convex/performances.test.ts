@@ -616,13 +616,16 @@ void test("season rating leaders apply the sample floor of the whole season", as
   assert.deepEqual(await leaders(1), ["short", "star", "regular"]);
 });
 
-void test("team days filter dates inside the snapshot", async () => {
+void test("team days filter dates and season types inside the snapshot", async () => {
   const f = league();
+  f.put("weeks", "regular-week", { seasonId: "new", weekType: "RS" });
+  f.put("weeks", "playoff-week", { seasonId: "new", weekType: "PO" });
   for (const date of ["2026-01-01", "2026-01-02", "2026-01-03"])
     f.put("teamDayStatLines", date, {
       seasonId: "new",
       gshlTeamId: "t1",
       date,
+      weekId: date === "2026-01-03" ? "playoff-week" : "regular-week",
       GP: 1,
       G: 1,
     });
@@ -635,6 +638,8 @@ void test("team days filter dates inside the snapshot", async () => {
     result.rows.map((row) => row.period),
     ["2026-01-02"],
   );
+  const playoffs = await f.read({ kind: "teamDay", seasonType: "PO" });
+  assert.deepEqual(playoffs.rows.map((row) => row.period), ["2026-01-03"]);
 });
 
 void test("signed-out users cannot trigger a snapshot build", async () => {

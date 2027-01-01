@@ -967,6 +967,7 @@ const teamRatingFields: Record<string, readonly string[]> = {
  * Replaying a committed batch is safe even after an interrupted run. */
 export const publishTeamBatch = mutationGeneric({
   args: {
+    afterWeekId: v.optional(v.id("weeks")),
     rebuildSeasonId: v.optional(v.id("seasons")),
     serverSecret: v.string(),
     table: v.string(),
@@ -1034,7 +1035,13 @@ export const publishTeamBatch = mutationGeneric({
     }[] = [];
     for (const { id, expected, next } of args.rows) {
       expectedIdentity(expected, id);
-      if (rebuild) requireRatingVersions(args.table, next);
+      requireRatingVersions(args.table, next);
+      if ("performanceRating" in next && next.performanceRating !== null &&
+        !(typeof next.performanceRating === "number" && Number.isFinite(next.performanceRating) && next.performanceRating >= 0))
+        throw Error("Invalid team performance grade");
+      if ("ratingAppearances" in next &&
+        !(typeof next.ratingAppearances === "number" && Number.isSafeInteger(next.ratingAppearances) && next.ratingAppearances >= 0))
+        throw Error("Invalid team rating appearances");
       if (
         args.table === "teamWeekStatLines" &&
         ("performanceRating" in next || "performanceImpact" in next) &&
@@ -1080,7 +1087,12 @@ export const publishTeamBatch = mutationGeneric({
       }
       if (!equal(current, expected)) throw Error("Team rating source changed");
       if (args.table === "matchups")
-        await checkMatchupPreview(ctx.db as DatabaseReader, expected, next);
+        await checkMatchupPreview(
+          ctx.db as DatabaseReader,
+          expected,
+          next,
+          args.afterWeekId,
+        );
       changes.push({
         id,
         patch: { ...next },

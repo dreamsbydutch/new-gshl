@@ -12,6 +12,7 @@ import {
   buildSeasonStatLines,
   prepareSeasonAggregateWriteRow,
   replaceModelRowsForSeason,
+  isAggregationWeekComplete,
 } from "./season-stat-aggregation";
 import type { RosterMetadata } from "../yahoo/daily-roster";
 import { normalizeDateOnlyValue } from "../../utils/date";
@@ -203,6 +204,11 @@ export async function refreshDailySeasonAggregates(
     );
   const teamIds = new Set(teams.map((t) => t._id ?? t.id));
   const weekIds = new Set(weeks.map((w) => w._id ?? w.id));
+  const completed = new Set(
+    weeks
+      .filter((week) => isAggregationWeekComplete(week))
+      .map((week) => String(week._id ?? week.id)),
+  );
   if (
     days.some(
       (d) =>
@@ -281,7 +287,7 @@ export async function refreshDailySeasonAggregates(
       if (table === "teamWeekStatLines") {
         const { performanceRating, performanceImpact } = row;
         if (
-          Number(row.GS) > 0
+          Number(row.GS) > 0 && completed.has(String(row.weekId))
             ? !Number.isFinite(performanceRating) ||
               !Number.isFinite(performanceImpact)
             : performanceRating !== null || performanceImpact !== null

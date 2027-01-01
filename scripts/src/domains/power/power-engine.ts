@@ -47,6 +47,7 @@ export type PowerRankingRunOptions = {
   logToConsole?: boolean;
   returnRows?: boolean;
   todayDate?: string;
+  afterWeekId?: string | undefined;
   reads?: PowerReads;
   inputOverrides?: PowerRankingInputOverrides;
 };
@@ -81,6 +82,7 @@ export type PowerRankingFixtureData = {
 };
 
 export type PowerRankingEngineResult = {
+  source?: { matchups: DatabaseRecord[] };
   updatedWeekRows: number;
   updatedSeasonRows: number;
   updatedMatchupRows: number;
@@ -416,6 +418,7 @@ async function loadPowerRankingsAlgo(
   seasonId: string,
   modelCache: ModelCache,
   todayDate: string,
+  afterWeekId?: string,
 ): Promise<PowerRankingsAlgoApi> {
   const source = await readPowerEngineSource();
   const context = createPowerEngineContext(modelCache, seasonId, todayDate);
@@ -431,6 +434,7 @@ async function loadPowerRankingsAlgo(
     updatePowerRankingsForSeason(id, opts) {
       const publisher = createPowerPublisher({
         todayDate,
+        afterWeekId,
         season: modelCache.get("Season")!.find((t) => t.id === id)!,
         weeks: scoped("Week"),
         teams: scoped("Team"),
@@ -467,7 +471,7 @@ async function loadPowerRankingsAlgo(
         delete rated.weekUpdates;
         delete rated.seasonUpdates;
         delete rated.matchupUpdates;
-      }
+      } else rated.source = { matchups: scoped("Matchup") };
       return rated;
     },
   };
@@ -504,6 +508,7 @@ export async function runPowerRankingsFixture(
     seasonId,
     buildFixtureModelCache(seasonId, data),
     options.todayDate ?? leagueDay(),
+    options.afterWeekId,
   );
   return api.updatePowerRankingsForSeason(seasonId, {
     ...options,
@@ -559,6 +564,7 @@ export async function runLocalPowerRankingsSeason(
       options.reads,
     ),
     options.todayDate ?? leagueDay(),
+    options.afterWeekId,
   );
   return api.updatePowerRankingsForSeason(normalizedSeasonId, {
     weekTypes: options.weekTypes ?? null,

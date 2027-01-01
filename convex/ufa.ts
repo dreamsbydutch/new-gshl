@@ -162,7 +162,7 @@ export async function calculateOddsForGroup(
     orderedSeasons,
     playerById,
     players,
-    teamAwards,
+    ladderByOwner,
     teams,
   } = oddsData;
   const signingIndex = orderedSeasons.findIndex(
@@ -184,67 +184,20 @@ export async function calculateOddsForGroup(
   const playerPercentile = percentile(player ? rating(player) : 0, peerRatings);
   const ratingPopulation = players.map(rating);
 
-  const franchiseById = new Map<string, any>(
-    franchises.map((franchise: any) => [String(franchise._id), franchise]),
+  const currentTeams = new Set(
+    teams
+      .filter((t) => t.seasonId === group.seasonId)
+      .map((t) => t.franchiseId),
   );
-  const ownerByTeamId = new Map<string, string>(
-    teams.map((team: any) => [
-      String(team._id),
-      String(franchiseById.get(String(team.franchiseId))?.ownerId ?? ""),
-    ]),
+  const currentOwners = new Set(
+    franchises
+      .filter((f) => currentTeams.has(f._id))
+      .map((f) => String(f.ownerId)),
   );
-  const ladderByOwner = new Map<string, number>(
-    franchises.map((franchise: any) => [String(franchise.ownerId), 250]),
-  );
-  const chronologicalMatches = [...matchups].sort((a: any, b: any) =>
-    String(a.createdAt ?? a._creationTime).localeCompare(
-      String(b.createdAt ?? b._creationTime),
-    ),
-  );
-  for (const matchup of chronologicalMatches) {
-    const homeOwner = ownerByTeamId.get(String(matchup.homeTeamId));
-    const awayOwner = ownerByTeamId.get(String(matchup.awayTeamId));
-    const homeScore = num(matchup.homeScore, Number.NaN);
-    const awayScore = num(matchup.awayScore, Number.NaN);
-    if (
-      !homeOwner ||
-      !awayOwner ||
-      homeOwner === awayOwner ||
-      !Number.isFinite(homeScore) ||
-      !Number.isFinite(awayScore)
-    )
-      continue;
-    const homeRating = ladderByOwner.get(homeOwner) ?? 250;
-    const awayRating = ladderByOwner.get(awayOwner) ?? 250;
-    const expected = 1 / (1 + 10 ** ((awayRating - homeRating) / 400));
-    const actual =
-      homeScore === awayScore ? 0.5 : homeScore > awayScore ? 1 : 0;
-    const type = String(matchup.gameType);
-    const k = type === "F" ? 40 : type === "SF" ? 34 : type === "QF" ? 28 : 20;
-    const delta = k * (actual - expected);
-    ladderByOwner.set(homeOwner, homeRating + delta);
-    ladderByOwner.set(awayOwner, awayRating - delta);
-  }
-  for (const award of teamAwards) {
-    const ownerId = String(award.ownerId ?? "");
-    if (!ownerId || !ladderByOwner.has(ownerId)) continue;
-    const name = String(award.award);
-    const bonus =
-      name === "gshlCup"
-        ? 40
-        : name === "gmoy" || name === "jackAdams"
-          ? 20
-          : name === "brophy"
-            ? -10
-            : 5;
-    ladderByOwner.set(ownerId, (ladderByOwner.get(ownerId) ?? 250) + bonus);
-  }
-  const ownerWinScores = [...ladderByOwner.entries()].map(
-    ([ownerId, value]) => ({ ownerId, value }),
-  );
-  const ladderPopulation = ownerWinScores.map(
-    (entry: { value: number }) => entry.value,
-  );
+  const ladderPopulation = [...currentOwners].flatMap((id) => {
+    const rating = ladderByOwner.get(id);
+    return rating === undefined ? [] : [rating];
+  });
 
   const draftRawByFranchise = new Map<string, number>();
   for (const franchise of franchises) {
@@ -320,11 +273,9 @@ export async function calculateOddsForGroup(
     const franchise = franchises.find(
       (candidate: any) => candidate._id === offer.franchiseId,
     );
-    const ownerWin =
-      ownerWinScores.find(
-        (entry: { ownerId: string; value: number }) =>
-          entry.ownerId === String(offer.ownerId),
-      )?.value ?? 0.5;
+    const ownerRating = currentOwners.has(String(offer.ownerId))
+      ? ladderByOwner.get(String(offer.ownerId))
+      : undefined;
     const performance = percentile(
       performanceRawByFranchise.get(String(offer.franchiseId)) ?? 0.5,
       performancePopulation,
@@ -353,7 +304,10 @@ export async function calculateOddsForGroup(
       (candidate: any) => String(candidate.posGroup ?? "F") === position,
     ).length;
     const opportunity = samePosition === 0 ? 1 : samePosition === 1 ? 0.5 : 0;
-    const ladder = percentile(ownerWin, ladderPopulation);
+    const ladder =
+      ownerRating === undefined
+        ? 0.5
+        : percentile(ownerRating, ladderPopulation);
     const draft = percentile(
       draftRawByFranchise.get(String(franchise?._id)) ?? 0,
       draftPopulation,

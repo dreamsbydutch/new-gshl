@@ -23,7 +23,7 @@ export const PERFORMANCE_KINDS: { value: PerformanceKind; label: string }[] = [
   { value: "teamWeek", label: "Team weeks" },
   { value: "teamSeason", label: "Team seasons" },
   { value: "playerCareer", label: "Player careers" },
-  { value: "teamCareer", label: "Franchise careers" },
+  { value: "teamCareer", label: "Owner careers" },
 ];
 const hockeyStats = [
   "GP",

@@ -59,11 +59,7 @@ export function useHomeScoreboard(seasonId: string, ownerTeamId?: string) {
         return [
           {
             powerRankings,
-            matchups: orderHomeMatchups(
-              data.matchups,
-              powerRankings?.entries ?? [],
-              ownerTeamId,
-            ),
+            matchups: orderHomeMatchups(data.matchups, ownerTeamId),
             week: matchupWeek,
             weekLabel: formatWeekLabel(matchupWeek, weeks.data),
             teams: data.teams,

@@ -440,7 +440,7 @@ function source(): BuildWeeklyEditionFactPacketInput {
         awayScore: 5,
         homeRank: 8,
         awayRank: 2,
-        competitiveRating: 4,
+        competitiveRating: 20,
         winnerTeamId: undefined,
         winnerTeamName: undefined,
         loserTeamId: undefined,
@@ -457,7 +457,7 @@ function source(): BuildWeeklyEditionFactPacketInput {
         awayScore: 5,
         homeRank: 3,
         awayRank: 4,
-        competitiveRating: 10,
+        competitiveRating: 50,
         winnerTeamId: undefined,
         winnerTeamName: undefined,
         loserTeamId: undefined,
@@ -2448,4 +2448,18 @@ void test("weekly editions preserve projected team grades including exceptional 
     )?.metrics[0]?.value,
     103.4,
   );
+});
+
+void test("competitive games earn proportional editorial credit across the whole scale", () => {
+  const base = source();
+  const scores = [20, 80, 100].map((competitiveRating) => {
+    const packet = buildWeeklyEditionFactPacket({
+      ...base,
+      matchups: [{ ...base.matchups[1]!, competitiveRating }],
+    });
+    return packet.editorialCandidates.find((c) => c.kind === "matchup")!
+      .importance;
+  });
+  assert.equal(scores[1]! - scores[0]!, 12);
+  assert.equal(scores[2]! - scores[1]!, 4);
 });

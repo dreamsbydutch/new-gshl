@@ -4,6 +4,7 @@ import { useLayoutEffect } from "react";
 import { useConvex, useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Matchup, UseMatchupsOptions } from "@gshl-types";
+import { matchupRatings } from "@gshl-utils/domain/matchup-rating";
 import { normalizePlayoffMatchupOutcome } from "@gshl-utils/domain/matchup";
 
 const seasonOrder = { seasonId: "asc" } as const;
@@ -14,8 +15,9 @@ export function useMatchups(options: UseMatchupsOptions = {}) {
     weekId,
     seasonId,
     orderBy = seasonOrder,
-    enabled = true,
+    enabled: requested = true,
   } = options;
+  const enabled = requested && [matchupId, weekId, seasonId].some(Boolean);
   const where: Record<string, unknown> = {};
   if (matchupId) where.id = String(matchupId);
   if (weekId) where.weekId = String(weekId);
@@ -42,8 +44,8 @@ export function useMatchups(options: UseMatchupsOptions = {}) {
       });
     };
   }, [client, retainSeasonList, seasonId]);
-  const data = ((result ?? []) as unknown as Matchup[]).map(
-    normalizePlayoffMatchupOutcome,
+  const data = ((result ?? []) as unknown as Matchup[]).map((row) =>
+    normalizePlayoffMatchupOutcome({ ...row, ...matchupRatings(row) }),
   );
   return {
     data,

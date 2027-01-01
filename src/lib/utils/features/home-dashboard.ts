@@ -113,11 +113,9 @@ export function buildHomeOwnerAttention(options: {
     season: season.id,
   });
 
-  const capWindow = calculateContractCapSpaceWindow(
-    [...contracts],
-    season,
-    [...seasons],
-  );
+  const capWindow = calculateContractCapSpaceWindow([...contracts], season, [
+    ...seasons,
+  ]);
   const primaryCap = capWindow[0];
   let reservedForPrimary = 0;
   if (primaryCap) {
@@ -135,7 +133,10 @@ export function buildHomeOwnerAttention(options: {
   const expiryCutoff = nowMs + 30 * 86_400_000;
   const latestExpiryByPlayer = new Map<string, string>();
   for (const contract of contracts) {
-    if (contract.expiryStatus === "Buyout" || contract.expiryStatus === "Retired")
+    if (
+      contract.expiryStatus === "Buyout" ||
+      contract.expiryStatus === "Retired"
+    )
       continue;
     const expiry = normalizeDateOnlyValue(
       contract.capHitEndDate ?? contract.expiryDate,
@@ -205,30 +206,18 @@ export function prioritizeHomeActivity(
   return groupLeagueActivity(sorted);
 }
 
-/** Keep games with incomplete ratings in schedule order after rated games. */
+/** Pin the owner?s game while preserving the server?s matchup quality order. */
 export function orderHomeMatchups<
   T extends { homeTeamId: string; awayTeamId: string },
->(
-  matchups: readonly T[],
-  entries: readonly { team: { id: string }; rating: number | null }[],
-  ownerTeamId?: string,
-) {
-  const ratings = new Map(entries.map(({ team, rating }) => [team.id, rating]));
+>(matchups: readonly T[], ownerTeamId?: string) {
   return matchups
     .map((matchup) => {
-      const home = ratings.get(matchup.homeTeamId);
-      const away = ratings.get(matchup.awayTeamId);
       return {
         matchup,
         isOwn:
           matchup.homeTeamId === ownerTeamId ||
           matchup.awayTeamId === ownerTeamId,
-        combined: home != null && away != null ? home + away : -Infinity,
       };
     })
-    .sort(
-      (a, b) =>
-        Number(b.isOwn) - Number(a.isOwn) ||
-        (a.combined === b.combined ? 0 : b.combined - a.combined),
-    );
+    .sort((a, b) => Number(b.isOwn) - Number(a.isOwn));
 }

@@ -20,6 +20,7 @@ import { ConvexError, convexToJson, v } from "convex/values";
 import { normalizeTimestampFields } from "./lib/timestamps";
 
 const TABLES = new Set([
+  "matchups",
   "playerDayStatLines",
   "playerWeekStatLines",
   "teamDayStatLines",
@@ -47,8 +48,8 @@ export const historicalSeasonRows = query({
     if (rows.length > 4000) return { oversized: true as const };
     const projected = table === "playerNhlStatLines"
       ? rows.map((row) => {
-          const { _id, playerId, age, posGroup, nhlTeam, GP, G, A, P, PPP, SOG, HIT, BLK, TOI, GA, SA, SV, W, seasonRating, overallRating, salary } = row as Doc<"playerNhlStatLines">;
-          return { _id, playerId, seasonId, age, posGroup, nhlTeam, GP, G, A, P, PPP, SOG, HIT, BLK, TOI, GA, SA, SV, W, seasonRating, overallRating, salary };
+          const { _id, playerId, age, posGroup, nhlPos, nhlTeam, GP, G, A, P, PM, PIM, SO, PPP, SOG, HIT, BLK, TOI, GA, SA, SV, W, seasonRating, overallRating, salary } = row as Doc<"playerNhlStatLines">;
+          return { _id, playerId, seasonId, age, posGroup, nhlPos, nhlTeam, GP, G, A, P, PM, PIM, SO, PPP, SOG, HIT, BLK, TOI, GA, SA, SV, W, seasonRating, overallRating, salary };
         })
       : rows.map((row) => ({ ...row, id: row._id }));
     const payload = JSON.stringify(convexToJson(projected));
@@ -219,7 +220,10 @@ export const listWeekRows = queryGeneric({
   },
   handler: async (ctx, args) => {
     requireServerSecret(args.serverSecret);
-    if (!TABLES.has(args.table)) {
+    if (
+      !TABLES.has(args.table) ||
+      (args.table === "matchups" && args.gshlTeamId)
+    ) {
       throw new Error(`Unsupported maintenance scope table: ${args.table}`);
     }
     const base = ctx.db.query(args.table as never);
@@ -632,8 +636,11 @@ export const patchRowsById = mutationGeneric({
       }
       const patch = { ...entry.data };
       requireRatingVersions(args.table, patch);
-      if (args.table === "matchups")
+      if (args.table === "matchups") {
         await checkMatchupPreview(ctx.db, existing, patch);
+        if (patch.isComplete === false && existing.performanceRating != null)
+          patch.performanceRating = null;
+      }
       if (args.table === "playerSplitStatLines") {
         const date: unknown = patch.lastRosterDate;
         if (

@@ -4,7 +4,8 @@ import { MatchupRankBadge } from "@gshl-components/matchup/MatchupRankBadge";
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useWeeklyScheduleSummary } from "@gshl-hooks/main/useWeeklySchedule";
+import { needsMatchupRanks } from "@gshl-utils/features/weekly-schedule";
+import { useWeekStrip } from "@gshl-hooks/main/useWeeklySchedule";
 import { usePowerRankingsPreview } from "@gshl-hooks/main/usePowerRankings";
 import { useHorizontalScrollAffordance } from "@gshl-hooks/features/useHorizontalScrollAffordance";
 import { HorizontalScrollAffordance } from "@gshl-ui";
@@ -19,8 +20,12 @@ export function WeekMatchupScroller({
   weekId: string;
   matchupId: string;
 }) {
-  const { data, isLoading } = useWeeklyScheduleSummary({ seasonId, weekId });
-  const { data: powerRankings } = usePowerRankingsPreview(seasonId, 8, weekId);
+  const { data, isLoading } = useWeekStrip(seasonId, weekId);
+  const { data: powerRankings } = usePowerRankingsPreview(
+    needsMatchupRanks(data.matchups) ? seasonId : undefined,
+    16,
+    weekId,
+  );
   const track = useRef<HTMLUListElement>(null);
   const selected = useRef<HTMLLIElement>(null);
   const { canScrollLeft, canScrollRight, scrollByDirection } =
@@ -67,9 +72,11 @@ export function WeekMatchupScroller({
                   const team = data.teams.find(
                     (team) => team.id === matchup[`${side}TeamId`],
                   );
-                  const rank = powerRankings?.entries.find(
-                    (entry) => entry.team.id === team?.id,
-                  )?.rank;
+                  const rank =
+                    matchup[`${side}Rank`] ??
+                    powerRankings?.entries.find(
+                      (entry) => entry.team.id === team?.id,
+                    )?.rank;
                   return (
                     <div
                       key={side}

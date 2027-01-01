@@ -13,8 +13,6 @@ function editionPerformanceRating(
 ): number {
   const raw = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(raw)) return 0;
-  if (version === GSHL_PERFORMANCE_RATING_VERSION && period.startsWith("team"))
-    return raw;
   if (isVersionedRating(version))
     return (
       gshlPerformanceRating(
@@ -27,6 +25,12 @@ function editionPerformanceRating(
       ) ?? 0
     );
   return Math.max(0, Math.min(100, raw));
+}
+
+function isRawCategoryImpact(version: string | undefined): boolean {
+  return (
+    version !== GSHL_PERFORMANCE_RATING_VERSION && isVersionedRating(version)
+  );
 }
 import { z } from "zod";
 import { selectResearchEvidence } from "./weekly-edition-research";
@@ -765,7 +769,7 @@ export function buildWeeklyEditionEditorialCandidates(
       candidateImportance(
         58 +
           matchup.rankUpset * 5 +
-          Math.min(matchup.competitiveRating ?? 0, 20),
+          0.2 * (matchup.competitiveRating ?? 0),
       ),
     );
     candidates.push({
@@ -849,13 +853,13 @@ export function buildWeeklyEditionEditorialCandidates(
           left.playerName.localeCompare(right.playerName),
       )
       .filter((performance, index) =>
-        isVersionedRating(performance.ratingVersion)
+        isRawCategoryImpact(performance.ratingVersion)
           ? index < 3
           : performance.rating >= 85 || index < 3,
       ),
   );
   for (const performance of performances) {
-    const categoryImpact = isVersionedRating(performance.ratingVersion);
+    const categoryImpact = isRawCategoryImpact(performance.ratingVersion);
     const period =
       performance.entityType === "player"
         ? performance.scope === "day"

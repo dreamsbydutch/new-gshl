@@ -10,6 +10,7 @@ import {
   patchLineupDays,
   deleteAggregateRows,
   historicalSeasonRows,
+  listWeekRows,
   patchRowsById,
   patchPlayerDays,
   upsertAggregateRows,
@@ -575,6 +576,30 @@ void test("lineup queries project the requested scope and reject stale or pendin
     await assert.rejects(apply(page.items[0]), /changed/);
     f.put(table, "day", { ...row, lineupAccountingFinalized: false });
     await assert.rejects(apply((await read()).items[0]), /pending/);
+  } finally {
+    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
+    else process.env.CONVEX_SERVER_SECRET = previous;
+  }
+});
+
+void test("matchup correction reads only the requested week and retains canonical identity", async () => {
+  const previous = process.env.CONVEX_SERVER_SECRET;
+  const serverSecret = (process.env.CONVEX_SERVER_SECRET = crypto.randomUUID());
+  try {
+    const f = mutationFixture();
+    f.put("matchups", "m", { seasonId: "s", weekId: "w" });
+    f.put("matchups", "other", { seasonId: "s", weekId: "w2" });
+    const result = await invokeMutation(listWeekRows, f.ctx, {
+      serverSecret,
+      table: "matchups",
+      seasonId: "s",
+      weekId: "w",
+      cursor: null,
+    });
+    assert.deepEqual(
+      result.items.map((row) => row.id),
+      ["m"],
+    );
   } finally {
     if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
     else process.env.CONVEX_SERVER_SECRET = previous;

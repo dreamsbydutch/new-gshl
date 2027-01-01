@@ -44,6 +44,9 @@ and the talent model remain attached to the entering snapshot.
 
 The owner ladder publication updates `owners.gmLadderRating` and the owner
 leaderboard together. The career score belongs to the person across teams.
+UFA takes the published score percentile among signing-season owners, with a
+neutral 0.5 for missing scores. It does not replay games or awards.
+
 The preseason model continues to use its own dated owner evidence.
 
 Weekly owner ladder updates can resume from the end of the prior season.
@@ -52,9 +55,16 @@ owner ladder rebuild to refresh the checkpoint. Weekly updates detect
 changes to team ownership and awards but do not reread historical games
 when the checkpoint matches.
 
+The provisional label lasts for the first ten regular-season and playoff
+games combined and does not affect scoring or UFA. The rating detail uses
+the same record and award calculations as publication. Only the ranked-week
+count is added to each public row. Older rows show Elo and power together.
+
 Team seasons publish only `performanceRating` alongside separate award scores
 and ranks. The category-impact writer skips team weeks and seasons. A null
-grade records an ungraded period.
+grade records an ungraded period. In-progress weeks retain native statistics
+and receive a grade after completion. Season grades and related awards use
+completed weeks while native season totals include live results.
 
 The reviewed team publication uses `team-period-grades.ts` and
 `team-rating-study.ts` under `scripts/src/domains/ranking`. Its fixed
@@ -70,12 +80,19 @@ talent. The opening estimate gives equal weight to roster and owner and carries
 half a week of weight. Most displayed scores fall between 20 and 80.
 Official results control matchup ratings. Category replays are diagnostic.
 
-Matchups store `previewRating` and `performanceRating`. The league-day cutoff
-at the start of the week freezes an existing preview. Completion also freezes
-the preview. Rollover carries forward the original preview, including a
-legacy `ratingPre`. Schedule sorting derives the combined rating on read.
-Weekly editions use game type and official scores to derive importance and
-competitiveness. Historical rows with only a combined score remain sortable.
+Matchups store `previewRating` and `performanceRating`. The Toronto league
+day begins at 03:00. Existing previews freeze at the start of the week or
+on completion. On opening day only, the preceding week's rollover can
+reconcile an incomplete game's preview until that previous week has its
+final refresh marker. Week 1 has no such exception. Current-week results
+never enter the preview. Reopening a game removes its realized grade.
+A completed team with zero starts and no grade leaves the game preview-only.
+
+The shared matchup utility derives the combined rating. Weekly schedules,
+the matchup strip and home use that order, with owner games pinned on home.
+Equal grades use canonical game ID order and unrated games follow a real
+zero. Weekly Editions scales official closeness to 0–20 editorial points.
+Keep full precision and the team model's upper tail when grading.
 
 Matchup previews measure the expected quality of a game. The preview gives
 60% to the mean entering power
@@ -87,6 +104,15 @@ ensure that improving either team raises the preview. In a retrospective
 comparison of 2,129 completed games from 2014–15 through Week 13 of 2026–27,
 mean absolute error against realized quality fell from 13.87 to 13.77 points.
 The same games informed the choice of weights.
+
+The [offline matchup audit](../tools/matchup-audit.mts) replayed 1,921
+regular-season games using official scores, rebuilt weekly grades and
+entering power. The snapshot lacks dated talent estimates, so the replay
+uses the neutral fallback. For 60/25/15, 55/30/15 and 65/20/15 respectively,
+mean absolute errors were 13.46, 13.55 and 13.51 across 1,436 games in
+seasons ending 2015–2023, then 13.85, 14.04 and 13.80 across 485 games
+in 2024–2026. Keep 60/25/15. The alternative's small later gain reversed
+in earlier seasons. These seasons overlap the original calibration sample.
 
 Realized quality gives 65% to the mean of the two team-week grades and 35%
 to closeness based on the official margin divided by the number of distinct
@@ -130,7 +156,7 @@ The legacy runtime supplies diagnostics and eligible periods.
 ### Rating purpose and comparison contract
 
 Every player, team and franchise stat line must have a performance rating on a
-**0–100 scale**, with exceptional team days allowed above 100. Its purpose
+**0–100 scale**, with extrapolated team grades allowed above 100. Its purpose
 is to express both how much the complete
 stat line contributed to the team's results over its recorded time span and
 how good that performance was compared with peer stat lines for the same kind
@@ -2240,32 +2266,6 @@ and affected cohorts. Keep tuning within the responsible profile and preserve
 the entering-week invariant. Run `npm run ranking-engine:check` after focused
 tests.
 
-## Keeper overall and annual base salary
-
-`scripts/src/runtime/keeper-talent.ts` estimates player value from up to five
-calendar years of NHL production. Expected wins
-above replacement, scored from each historical NHL line, supply the training
-outcomes. Published season grades never enter, because they are scaled within
-each position. Goalie outcomes count at 55%, the share of NHL value GSHL
-teams [actually realize](RATINGS-VALIDATION.md#keeper-training-target). No individual fantasy appearances, contracts or current
-overall grades enter the forecast. Rates pool counts with declining weights
-and small-sample shrinkage. Games played relative to the schedule and ice
-time provide availability evidence without assigning a reason for absences.
-Workload uses season-equivalent games, while rates use actual sample sizes.
-Multi-club lines use league-average elapsed games because stint dates are unavailable.
-
-Separate forward, defense and goalie models forecast three seasons. Only
-completed outcomes enter training. Departures contribute zero and the two
-pandemic-shortened seasons are excluded as targets. The annual price uses
-75%, 18% and 7% of those forecasts with a floor of 90% of first-year value
-before ranking. This protects immediate production in the common price for
-all contract terms. It does not guarantee a dollar floor relative to a
-previous quote.
-
-Forward scarcity compares the next 14 eligible options at C, LW and RW
-after the top 126 forwards, capped at ±3%. A paired lineup simulation
-measures additional starts over the best single position, including utility.
-The bonus caps are 5% for center and wing, 3% for both wings and 7% for all
 ## Player Overall
 
 `scripts/src/runtime/player-overall.ts` answers what a player gives a GSHL team
@@ -2296,11 +2296,37 @@ Contract Value is what the keeper forecast expects to change.
 Publication travels with the keeper batch below. The optional pair leaves
 older nightly copies valid, and they leave Overall unchanged.
 
-three. Future seasons retain 75% and 55% of the bonus. A position can become
-more or less scarce with each new pool.
+## Keeper overall and annual base salary
+
 Owners see this rating as **Contract Value**. The stored fields are still
 `overallRating` and `overallRk`.
 
+`scripts/src/runtime/keeper-talent.ts` estimates player value from up to five
+calendar years of NHL production. Expected wins
+above replacement, scored from each historical NHL line, supply the training
+outcomes. Published season grades never enter, because they are scaled within
+each position. Goalie outcomes count at 55%, the share of NHL value GSHL
+teams [actually realize](RATINGS-VALIDATION.md#keeper-training-target). No individual fantasy appearances, contracts or current
+overall grades enter the forecast. Rates pool counts with declining weights
+and small-sample shrinkage. Games played relative to the schedule and ice
+time provide availability evidence without assigning a reason for absences.
+Workload uses season-equivalent games, while rates use actual sample sizes.
+Multi-club lines use league-average elapsed games because stint dates are unavailable.
+
+Separate forward, defense and goalie models forecast three seasons. Only
+completed outcomes enter training. Departures contribute zero and the two
+pandemic-shortened seasons are excluded as targets. The annual price uses
+75%, 18% and 7% of those forecasts with a floor of 90% of first-year value
+before ranking. This protects immediate production in the common price for
+all contract terms. It does not guarantee a dollar floor relative to a
+previous quote.
+
+Forward scarcity compares the next 14 eligible options at C, LW and RW
+after the top 126 forwards, capped at ±3%. A paired lineup simulation
+measures additional starts over the best single position, including utility.
+The bonus caps are 5% for center and wing, 3% for both wings and 7% for all
+three. Future seasons retain 75% and 55% of the bonus. A position can become
+more or less scarce with each new pool.
 
 Players share ranks at equal published grades. The relaunch salary curve
 prices those ranks in $50,000 increments from $1M to $10M. Profiles without

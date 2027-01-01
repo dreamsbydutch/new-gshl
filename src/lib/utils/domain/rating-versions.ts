@@ -74,6 +74,12 @@ export const PLAYOFF_RATING_VERSION =
   "gshl-category-impact-v3-market-playoff-v1";
 export const TEAM_DAY_FORMATS = [2015, 2016, 2017, 2021, 2025] as const;
 export type TeamDayFormat = (typeof TEAM_DAY_FORMATS)[number];
+export function teamRatingFormat(year: number): TeamDayFormat {
+  return TEAM_DAY_FORMATS.reduce<TeamDayFormat>(
+    (format, start) => (year >= start ? start : format),
+    TEAM_DAY_FORMATS[0],
+  );
+}
 export type TeamDayImpactVersion =
   `gshl-category-impact-v3-team-day-v${1 | 2 | 3}-${TeamDayFormat}`;
 export type MarketImpactVersion =
