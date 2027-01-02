@@ -177,6 +177,23 @@ class SpecialTeamsTest(unittest.TestCase):
         self.assertEqual(engine.rated(s, engine.SCALE).pp.notna().tolist(), [False, True])
 
 
+class PenaltyTest(unittest.TestCase):
+    def test_penalties_count_in_part_drawn_on_offense_and_taken_on_defense(self):
+        table = np.zeros((3, len(engine.SKATER)))
+        table[:, engine.SKATER.index("discipline")] = [0, .1, -.1]
+        table[:, engine.SKATER.index("ev_share")] = [1, .7, .8]     # special-team time must not lower the other ratings
+        own = pd.DataFrame(dict(pos=["F"]*3, attack=.1, defense=.1, power=0., kill=0.))
+        ice = pd.DataFrame(dict(ice_five=[13.]*3, ice_pp=0., ice_pk=0.))
+        e = dict(ids=range(3), table=dict(own={1: table}), credit=dict(own={1: own}, shared={1: own}), played=1.,
+                 saved={1: np.zeros((2, 3))})
+        with patch.object(engine, "ice_time", return_value=ice):
+            s = engine.sides(e, 1, bonus=False)
+        part = .1*engine.PENALTIES
+        np.testing.assert_allclose(s.offense, [.1, .1+part, .1])
+        np.testing.assert_allclose(s.defense, [.1, .1, .1-part])
+        self.assertLess(engine.PENALTIES, .5)
+
+
 class BonusTest(unittest.TestCase):
     def paid(self, pos, attack, defense, sure=1.):
         own = pd.DataFrame(dict(pos=[pos], attack=.1, defense=.1))
@@ -184,10 +201,21 @@ class BonusTest(unittest.TestCase):
         return f.attack-.1, f.defense-.1, f.bonus
 
     def test_a_defenseman_earns_half_for_attack_and_in_full_for_defense(self):
-        half, whole = engine.rising(.05), engine.rising(.1)
+        def due(pos, side, gain):
+            usual, best = engine.SCALE["sides"][side][pos]
+            return engine.rising(gain, engine.SLOWS*(best-usual)/(engine.BEST[pos][side]-50))
+        half, stop, whole = due("D", "offense", .05), due("D", "defense", .1), due("F", "offense", .1)
         np.testing.assert_allclose(self.paid("D", .1, 0), [half, 0, half], atol=1e-12)
-        np.testing.assert_allclose(self.paid("D", 0, .1), [0, whole, whole], atol=1e-12)
+        np.testing.assert_allclose(self.paid("D", 0, .1), [0, stop, stop], atol=1e-12)
         np.testing.assert_allclose(self.paid("F", .1, 0), [whole, 0, whole], atol=1e-12)
+
+    def test_a_huge_gain_stays_a_small_bonus_on_every_rating(self):
+        for pos in "FD":
+            for side, k in (("offense", 0), ("defense", 1)):
+                usual, best = engine.SCALE["sides"][side][pos]
+                point = (best-usual)/(engine.BEST[pos][side]-50)
+                gain = 30*point/(engine.SCORING if (pos, k) == ("D", 0) else 1)
+                self.assertAlmostEqual(self.paid(pos, *((gain, 0) if k == 0 else (0, gain)))[k]/point, 5*np.log(7), places=6)
 
     def test_no_side_is_ever_lowered(self):
         for pos in "FD":
@@ -203,7 +231,7 @@ class BonusTest(unittest.TestCase):
 
     def test_it_has_no_ceiling_but_slows_down(self):
         gain = np.array([0, .05, .1, .2, .4, 2.])
-        paid = engine.rising(gain)
+        paid = engine.rising(gain, .1)
         self.assertTrue((np.diff(paid) > 0).all() and (np.diff(np.diff(paid)/np.diff(gain)) < 0).all())
 
 
