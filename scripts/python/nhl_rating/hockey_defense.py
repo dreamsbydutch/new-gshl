@@ -8,8 +8,9 @@ import pandas as pd
 from scipy import sparse
 from threadpoolctl import threadpool_limits
 
-from hockey_attribution import BLOCKS, comparisons, fit, indicators
-from hockey_talent import lineup_matrix, ballot
+from hockey_attribution import BLOCKS, comparisons, fit
+from hockey_state import group_ids, indicators, lineup_matrix
+from hockey_talent import ballot
 
 GROUPS = {
     "assignments": ["zone", "opponents", "support", "lead"],
@@ -42,14 +43,6 @@ def assignments(stints, players):
         "opponents": (us.T @ (hours*(them @ players.attack.to_numpy())))/(5*(exposure+3)),
         "support": peers/(4*(exposure+3)),
     },index=players.index)
-
-
-def group_ids(ids, index):
-    loc = index.get_indexer(ids.astype(int).ravel())
-    if (loc<0).any():
-        raise ValueError("Unknown player on special teams")
-    return sparse.csr_matrix((np.ones(len(loc)),loc,np.arange(0,len(loc)+1,ids.shape[1])),
-                             shape=(len(ids),len(index)))
 
 
 def kill_fit(pk, players, goalies):

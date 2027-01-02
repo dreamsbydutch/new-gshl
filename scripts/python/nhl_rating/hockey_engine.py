@@ -1,0 +1,518 @@
+"""Hockey Talent: how good every NHL player is right now, from NHL games alone.
+
+One path, in this order. Each step uses only what the step before it produced.
+
+  1 evidence  what each player did and what happened with him on the ice. Every game since 2016-17 counts,
+              and each one counts a little less every day
+  2 credit    what that evidence has been worth in later games: attack and defense at five-on-five, play on
+              the power play and penalty kill, and goals saved. Learned from results, never set by hand
+  3 bonus     extra credit when a player's club clearly declines without him. It can only help
+  4 ratings   offense, defense, power play and penalty kill, each against regulars at the same position
+  5 overall   those four ratings, ice time and nothing else. In each phase, how good
+              a player is there times how much he plays there
+  6 scale     positions lined up with each other, then the scale people see
+
+Steps 1 to 3 are worked out at two levels of detail. `shared` evidence splits on-ice results among teammates.
+`own` evidence is simply how the club did with the player on. The rating starts from `own`, and the bonus
+is the only way `shared` can add to it.
+
+learned() does steps 1 and 2 for every month since 2017-18 and today() does the rest after the last game.
+hockey_nightly.py calls both, and nothing is saved in between. hockey_fit.py works out SCALE and tests forecasts.
+"""
+from datetime import date
+
+import numpy as np
+import pandas as pd
+from scipy import sparse
+
+from hockey_games import FIRST, NOW
+from hockey_state import SKATER, fade, group_ids, lineup_matrix, load, player_days, positions, states
+
+# 1 evidence
+HALF = 730.                                     # days until a game counts half as evidence of skill
+BEGIN = 7                                       # first month with a full season behind it
+ATTACK = ["creation", "scoring", "ixg", "goals", "a1", "a2", "pp_play"]
+INPUTS = dict(attack=ATTACK, defense=["chances", "usage"],
+              power=[*ATTACK, "usage", "pp_share"], kill=["chances", "usage", "pk_role"])
+CREDIT = ["creation", "scoring", "chances"]     # the on-ice results, the only inputs that `own` and `shared` disagree on
+HOURS = 12.                                     # hours of average play mixed into them
+# 2 credit
+HOLD = dict(five=.55, special=.58)              # how firmly a weight is held at zero, per hour of evidence
+TIE = 8.                                        # how strongly forwards and defensemen share one formula. 1: not at all
+CHANCES = .25                                   # share of each lesson taken from scoring chances, the rest from goals
+LUCK = 2.7                                      # variance of a goalie's goals against, per hour
+# 3 bonus
+NOISE = 1.91                                    # variance of a club's goal and chance margin, per hour
+LOW, HIGH = 1., 3.                              # a decline starts to count at LOW usual errors and counts fully at HIGH
+SLOWS = .1                                      # net goals an hour at which a bonus is already paid at half speed
+SCORING = .5                                    # share of a defenseman's attacking gain that counts
+# 5 overall
+ICE = 90.                                       # days until a game counts half toward expected ice time
+NEWCOMER = 3.                                   # games at the lower quarter of the position mixed into ice time
+JOB = dict(F=.7, D=.4)                          # offense's part of five-on-five for a player equally good at both sides
+TILT = 25.                                      # how many rating points between the two sides move the split 2.7 to 1
+LEAST = .2                                      # the least either side can count for
+WORTH = dict(five=1., pp=.13, pk=.075)          # what a phase is worth next to five-on-five
+EXTRA = dict(F=.8, D=.45, G=.7)                 # how much minutes past the norm count. 1: in full, 0: not at all
+TRUST, BACKUP = 75., -.056                      # recent hours for a full goalie rating, and where the rest sits
+# 6 scale
+DISPLAY = dict(anchor_x=80., anchor_y=92., low=.45, high=1.45, knee=83., width=10.)
+SIDES = ("offense", "defense", "pp", "pk")
+# Set once by hockey_fit.py from the seasons ending 2019-26, so a rating never changes because others did.
+SCALE = dict(
+    # raw credit of the average regular and the usual best one. They become 50 and 100, and nothing later uses credit
+    sides=dict(
+        offense=dict(F=(0.0745, 0.5758), D=(0.0206, 0.1779)),
+        defense=dict(F=(0.0109, 0.1794), D=(-0.0029, 0.1783)),
+        pp=dict(F=(0.391, 1.378), D=(0.2479, 0.6208)),
+        pk=dict(F=(0.165, 0.5679), D=(0.1149, 0.4738)),
+        saving=dict(G=(-0.0128, 0.2478))),
+    # minutes a game: where time in a phase starts to count, and the average regular's
+    start=dict(five=0.0, pp=0.9446, pk=0.9403),
+    ice=dict(five=dict(F=13.0857, D=17.1655, G=26.6314), pp=dict(F=2.2378, D=2.1662), pk=dict(F=1.6363, D=1.9926)),
+    # the rating from which playing more starts to help. At five-on-five that is a player below the regulars
+    base=dict(five=dict(F=36.1027, D=34.8624, G=40.9771), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
+    typical=19.6417,                  # what all this adds up to for the average regular skater
+    # each position on the league-wide scale: where that lands, and the slope below and above it
+    curves=dict(F=(52.2687, 0.7648, 0.7648), D=(43.5643, 0.4125, 0.8162), G=(60.6067, 1.1557, 0.4188)))
+
+
+# ---------------------------------------------------------------- 1 evidence
+
+
+def gather(root):
+    """Every game on file, and the facts about players that need no judgment."""
+    seasons, ids = load(root, range(FIRST, NOW+1))
+    when = pd.concat([s["games"].groupby("month").day.agg(first="min").assign(year=y) for y, s in seasons.items()])
+    pos, skaters, goalies = positions(seasons, ids), [], []
+    last, names = np.zeros((len(when)+1, len(ids))), {}
+    for y, s in seasons.items():
+        r, g = s["rows"][s["rows"].time > 0], s["games"]
+        t = pd.DataFrame(dict(who=ids.get_indexer(r.id), game=r.game.to_numpy(), side=r.side.to_numpy(), year=y,
+                              month=g.month.reindex(r.game).to_numpy(), day=g.day.reindex(r.game).to_numpy(),
+                              club=np.where(r.side == 1, g.home.reindex(r.game), g.away.reindex(r.game)),
+                              minutes=r.time.to_numpy()/60,
+                              **{k: r[k].to_numpy() for k in ("pos", "pp", "pk", "xga", "allowed")}))
+        seen = t.groupby(["month", "who"]).day.max()
+        last[seen.index.get_level_values(0)+1, seen.index.get_level_values(1)] = seen.to_numpy()
+        goalies.append(t[t.pos == 2])
+        t = t[t.pos.isin([0, 1])].copy()
+        for k, n in (("pp", 5), ("pk", 4)):     # five skate on a power play and four kill one
+            t["club_"+k] = t.groupby(["game", "side"])[k].transform("sum")/n
+        skaters.append(t)
+        for i, name in zip(s["ids"].tolist(), s["names"].tolist()):
+            names.setdefault(i, []).append(name)
+    # Recent reports shorten first names, and "B. Horvat" is as long as "Bo Horvat".
+    names = {i: max(k, key=lambda x: (x[1:3] != ". ", len(x))) for i, k in names.items()}
+    return dict(root=root, seasons=seasons, ids=ids, when=when, pos=pos, names=names,
+                last=np.maximum.accumulate(last, axis=0), skaters=pd.concat(skaters, ignore_index=True),
+                goalies=pd.concat(goalies, ignore_index=True))
+
+
+def season(e, m):
+    return int(e["when"].year.iloc[min(m, len(e["when"])-1)])
+
+
+def opening(e, m):
+    """The day a month's ratings are made. One past the last month is the day after the last game."""
+    return e["when"]["first"][m] if m < len(e["when"]) else e["last"].max()+1
+
+
+def place(e, m):
+    """Everyone's position, and who played in the past year."""
+    return e["pos"][season(e, m)].to_numpy(), e["last"][m] >= opening(e, m)-365
+
+
+def inputs(table, pos, active, fields):
+    """Evidence in spreads from the average active player at the position. Unknown players are average."""
+    f = table[:, [SKATER.index(k) for k in fields]].astype(float)
+    known, out = np.nan_to_num(table[:, SKATER.index("hours")]) > 0, np.zeros(f.shape)
+    f = np.nan_to_num(f)
+    for p in "FD":
+        q = known & (pos == p)
+        if (q & active).any():
+            out[q] = f[q]-f[q & active].mean(axis=0)
+    spread = out[known & active & np.isin(pos, ["F", "D"])].std(axis=0, ddof=1)
+    return np.clip(out/np.maximum(spread, 1e-6), -4, 4)
+
+
+def results(c):
+    """Chances and goals for each attacking side of some shifts, against the league's usual rate."""
+    hours, y = np.tile(c[:, 10]/3600, 2), np.vstack([c[:, [13, 15]], c[:, [14, 16]]])
+    return hours, y-hours[:, None]*(y.sum(axis=0)/hours.sum())
+
+
+def month_rows(s, m, name="shifts"):
+    game = s["context"][:, 0] if name == "shifts" else s["kills"][:, 0]
+    return s[name][np.isin(game, s["games"].index[s["games"].month == m])]
+
+
+def on_ice(e, rated):
+    """Plain results with each player on the ice, faded daily: chances and goals for, and chances prevented.
+
+    Home ice, the start of the shift, the score and the five opponents are allowed for. Teammates are not.
+    `rated` holds each month's ratings from earlier games. Months without any skip the opponents.
+    """
+    ids, when = e["ids"], e["when"]
+    n, out = len(ids), {}
+    total, hours, left, right = np.zeros((n, 3)), np.zeros(n), np.zeros((3, 3)), np.zeros((3, 2))
+    for m in range(len(when)+1):
+        if m >= BEGIN:
+            out[m] = total/(hours[:, None]+HOURS)
+        if m == len(when):
+            return out
+        s, today, then = e["seasons"][when.year[m]], opening(e, m), opening(e, m+1)
+        c, q = month_rows(s, m), np.isin(s["context"][:, 0], s["games"].index[s["games"].month == m])
+        x, (h, y) = lineup_matrix(c, ids), results(c)
+        ours, theirs, game = x[:, :n], x[:, n:2*n], x[:, 2*n:].toarray()
+        left, right = left+game.T @ (game*h[:, None]), right+game.T @ y
+        y = y-h[:, None]*(game @ np.linalg.solve(left, right))
+        stopped = threat = 0.
+        if m in rated:
+            stopped, threat = h*(theirs @ rated[m].defense.to_numpy()), h*(ours @ rated[m].attack.to_numpy())
+        older = fade(today, then, HALF)
+        w = fade(np.tile(s["games"].day.reindex(s["context"][q, 0]), 2), then, HALF)
+        total = older*total+np.column_stack([*(ours.T @ (w*(k+stopped)) for k in y.T),
+                                             -(theirs.T @ (w*(y[:, 0]-threat)))])
+        hours = older*hours+ours.T @ (w*h)
+
+
+def with_without(s, ids, year):
+    """Every club game while a player belonged to the club, split into time with and without him.
+
+    A player belongs from the first game for a club until playing for another or the season ends, so missed
+    games count as time without. The margin is half goals and half expected goals.
+    """
+    c, g, n, games = s["shifts"], s["games"], len(ids), len(s["games"])
+    at, h = g.index.get_indexer(s["context"][:, 0]), c[:, 10]/3600
+    y = (c[:, 15]-c[:, 16]+c[:, 13]-c[:, 14])/2
+    who = np.r_[ids.get_indexer(c[:, :5].astype(int).ravel()), ids.get_indexer(c[:, 5:10].astype(int).ravel())]
+    row = np.r_[np.repeat(at, 5), np.repeat(at+games, 5)]
+    hours, margin = (sparse.csr_matrix((np.r_[np.repeat(v, 5), np.repeat(sign*v, 5)], (row, who)), (2*games, n))
+                     for v, sign in ((h, 1), (y, -1)))
+    club = pd.DataFrame(dict(row=np.arange(2*games), club=np.r_[g.home, g.away], day=np.tile(g.day, 2).astype(float),
+                             month=np.tile(g.month, 2), hours=np.tile(np.bincount(at, h, games), 2),
+                             margin=np.r_[np.bincount(at, y, games), -np.bincount(at, y, games)]))
+    played = hours.tocoo()
+    t = pd.DataFrame(dict(who=played.col, club=club.club.to_numpy()[played.row], day=club.day.to_numpy()[played.row]))
+    t = t.groupby(["who", "club"]).day.min().reset_index().sort_values(["who", "day"])
+    t["until"] = t.groupby("who").day.shift(-1).fillna(np.inf)
+    t = t.rename(columns=dict(day="since")).merge(club, on="club")
+    t = t[(t.day >= t.since) & (t.day < t.until)]
+    for k, x in (("hours", hours), ("margin", margin)):
+        mine = np.asarray(x[t.row.to_numpy(), t.who.to_numpy()]).ravel()
+        t[k+"_on"], t[k+"_off"] = mine, t[k]-mine
+    return t.assign(year=year)
+
+
+def decline(t, count):
+    """How much worse each club did an hour without the player, and the usual error of that difference.
+
+    Each stay is judged against the same club in the same season. `w` is the weight of each game.
+    """
+    sums = {f"{k}_{p}": t.w*t[f"{k}_{p}"] for p in ("on", "off") for k in ("hours", "margin")}
+    sums.update({f"square_{p}": t.w**2*t[f"hours_{p}"] for p in ("on", "off")})
+    s = pd.DataFrame(sums).groupby([t.who, t.club, t.year]).sum()
+    s = s[(s.hours_on > 0) & (s.hours_off > 1e-9)]
+    sure = 1/(s.square_on/s.hours_on**2+s.square_off/s.hours_off**2)
+    gap = s.margin_on/s.hours_on-s.margin_off/s.hours_off
+    who = s.index.get_level_values(0)
+    sure, gap = np.bincount(who, sure, count), np.bincount(who, sure*gap, count)
+    seen = sure > 0
+    return np.column_stack([np.divide(gap, sure, out=np.zeros(count), where=seen),
+                            np.sqrt(np.divide(NOISE, sure, out=np.full(count, np.inf), where=seen))])
+
+
+# ---------------------------------------------------------------- 2 credit
+
+NEW, START = ("new_F", "new_D"), ("level", "zone", "score")
+COLUMNS_OF = dict(
+    five=[(k, f, p) for k in ("attack", "defense") for f in INPUTS[k] for p in "FD"]+[
+        (k, f, "") for k in ("attack", "defense") for f in NEW]+[("game", f, "") for f in START],
+    special=[(k, f, p) for k in ("power", "kill") for f in INPUTS[k] for p in "FD"]+[
+        ("game", f, "") for f in ("shooters_D", "killers_D", "zone", "level")])
+
+
+def lessons(e, tables, year):
+    """What a season's shifts say about the inputs, as totals that add up. Inputs are from before each month."""
+    s, ids, out = e["seasons"][year], e["ids"], {}
+    n = len(ids)
+
+    def each(x, pos):                           # the same input twice, for forwards and for defensemen
+        return np.stack([x*(pos == p)[:, None] for p in "FD"], axis=2).reshape(n, -1)
+    for m in np.unique(s["games"].month):
+        if m < BEGIN:
+            continue
+        pos, active = place(e, m)
+        a, d, w, k = (each(inputs(tables[m], pos, active, INPUTS[f]), pos) for f in INPUTS)
+        new = np.column_stack([(e["last"][m] == 0) & (pos == p) for p in "FD"]).astype(float)
+        c, blue = month_rows(s, m), (pos == "D").astype(float)
+        x, (h, y) = lineup_matrix(c, ids), results(c)
+        ours, theirs = x[:, :n], x[:, n:2*n]
+        z = np.hstack([ours @ a, -(theirs @ d), ours @ new, -(theirs @ new), x[:, 2*n:].toarray()])
+        pk = month_rows(s, m, "kills")
+        shooters, killers, t = group_ids(pk[:, 7:12], ids), group_ids(pk[:, 3:7], ids), pk[:, 13]/3600
+        v = np.hstack([shooters @ w, -(killers @ k), (shooters @ blue)[:, None], (killers @ blue)[:, None],
+                       pk[:, 16:17], np.ones((len(pk), 1))])
+        out[int(m)] = dict(five_hours=h.sum(), five_gram=z.T @ (z*h[:, None]), five_rhs=z.T @ y,
+                           special_hours=t.sum(), special_gram=v.T @ (v*t[:, None]), special_rhs=v.T @ pk[:, 14:16])
+    return out
+
+
+def learn(blocks, kind):
+    """What each input is worth at the start of every month, learned from earlier months only."""
+    want, hold = COLUMNS_OF[kind], HOLD[kind]
+    prior = np.diag([hold/10 if f in NEW else hold/1000 for _, f, _ in want])
+    for i in range(0, sum(p != "" for *_, p in want), 2):
+        prior[i:i+2, i:i+2] = hold/2*np.array([[1+TIE, 1-TIE], [1-TIE, 1+TIE]])
+    left, right, seen, out = 0., 0., 0., {}
+    for m in [*sorted(blocks), max(blocks)+1]:
+        if seen:
+            out[m] = pd.Series(np.linalg.solve(left+prior*seen, right), index=pd.MultiIndex.from_tuples(want))
+        if m in blocks:
+            b = blocks[m]
+            left, seen = left+b[kind+"_gram"], seen+b[kind+"_hours"]
+            right = right+b[kind+"_rhs"] @ [CHANCES, 1-CHANCES]
+    return out
+
+
+def credit(e, m, table, five, special):
+    """Raw credit for each player on one day, in each job he could be given. Only its order and spacing matter."""
+    pos, active = place(e, m)
+
+    def total(part, w):
+        x = inputs(table, pos, active, INPUTS[part])
+        out = sum((pos == p)*(x @ w[part].xs(p, level=1)[INPUTS[part]].to_numpy()) for p in "FD")
+        if part in ("attack", "defense"):
+            out = out+sum(((e["last"][m] == 0) & (pos == p))*w[part, "new_"+p, ""] for p in "FD")
+        return out
+    return pd.DataFrame(dict(pos=pos, attack=total("attack", five), defense=total("defense", five),
+                             power=total("power", special), kill=total("kill", special)), index=e["ids"])
+
+
+def formula(e, tables):
+    """What the inputs are worth on the first day of every month and after the last game."""
+    blocks = {m: b for y in e["seasons"] for m, b in lessons(e, tables, y).items()}
+    five, special = learn(blocks, "five"), learn(blocks, "special")
+    return {m: (five[m], special[m]) for m in five}
+
+
+def credits(e, tables, weights):
+    return {m: credit(e, m, tables[m], *w) for m, w in weights.items()}
+
+
+def goalie_evidence(games, today, count):
+    """Goals saved an hour beyond chance quality, pulled toward average by luck, and recent work."""
+    g = games[games.day < today]
+    # Each season's expected goals are matched to its goals so far.
+    ratio = g.groupby("year").allowed.sum()/g.groupby("year").xga.sum()
+    xga, w = g.xga*g.year.map(ratio), fade(g.day, today, HALF)
+    t = pd.DataFrame(dict(x=xga, a=g.allowed)).groupby([g.who, g.year]).sum()
+    spread = max(0., ((t.x-t.a)**2-t.a).sum()/(t.x**2).sum())      # between goalies, beyond shot luck
+
+    def total(k):
+        return np.bincount(g.who, k, count)
+    expected, hours, recent = total(w*xga), total(w*g.minutes/60), total(g.minutes*(g.day >= today-365))
+    rate = np.divide(expected-total(w*g.allowed), hours, out=np.zeros(count), where=hours > 0)
+    return np.column_stack([rate*spread*expected/(1+spread*expected), recent/max(recent.sum(), 1e-9)*32,
+                            total(g.minutes) == 0, np.ones(count)]), hours
+
+
+def saved(e):
+    """Goals saved an hour for every month, learned from earlier months, and held back for goalies with few games."""
+    games, count = e["goalies"], len(e["ids"])
+    left, right, out = np.diag(LUCK/np.array([.5, .1, .1, .1])**2), np.zeros(4), {}
+    for m in range(BEGIN, len(e["when"])+1):
+        x, recent = goalie_evidence(games, opening(e, m), count)
+        known = np.minimum(recent/TRUST, 1)
+        out[m] = known*(x @ (np.linalg.solve(left, right)+[1, 0, 0, 0]))+(1-known)*BACKUP
+        g = games[games.month == m]
+        if len(g):
+            xga, allowed, hours = (np.bincount(g.who, k, count) for k in (g.xga, g.allowed, g.minutes/60))
+            did = np.divide(xga*allowed.sum()/xga.sum()-allowed, hours, out=np.zeros(count), where=hours > 0)
+            left, right = left+x.T @ (x*hours[:, None]), right+x.T @ (hours*(did-x[:, 0]))
+    return out
+
+
+def learned(root):
+    """Steps 1 and 2 for every month, from the games on file. Takes about a minute and a half."""
+    e = gather(root)
+    days, when = player_days(e["seasons"], e["ids"], e["pos"])
+    shared = {m: t.to_numpy() for m, t in states(e["seasons"], e["ids"], e["pos"], days, when, HALF, BEGIN).items()}
+    weights = dict(shared=formula(e, shared))
+    credited = credits(e, shared, weights["shared"])
+    # The same evidence, with plain on-ice results where `shared` has each player's split of them.
+    at, own = [SKATER.index(k) for k in CREDIT], {m: t.copy() for m, t in shared.items()}
+    for m, x in on_ice(e, credited).items():
+        own[m][:, at] = x
+    weights["own"] = formula(e, own)
+    t = pd.concat([with_without(s, e["ids"], y) for y, s in e["seasons"].items()], ignore_index=True)
+    without = {m: decline(q.assign(w=fade(q.day, opening(e, m), HALF)), len(e["ids"]))
+               for m in own for q in [t[t.month < m]]}
+    return {**e, "table": dict(shared=shared, own=own), "weights": weights, "without": without, "saved": saved(e),
+            "credit": dict(shared=credited, own=credits(e, own, weights["own"]))}
+
+
+# ---------------------------------------------------------------- 3 bonus
+
+
+def clear(drop, error):
+    """0 for no decline or one that could be luck, rising to 1 for an obvious one."""
+    return np.clip((np.divide(drop, error, out=np.zeros(len(drop)), where=np.isfinite(error))-LOW)/(HIGH-LOW), 0, 1)
+
+
+def rising(gain):
+    """No ceiling on the bonus. Injuries and luck swell the big ones, so each extra step counts less."""
+    return SLOWS*np.log1p(gain/SLOWS)
+
+
+def with_bonus(own, shared, sure):
+    """Own credit, plus what teammates do not explain when the club clearly declined. No side is ever lowered.
+
+    Later shifts repaid the defensive part of a defenseman's bonus well and the attacking part poorly.
+    """
+    gain = pd.DataFrame({k: shared[k]-own[k] for k in ("attack", "defense")})
+    gain["attack"] = gain.attack.where((own.pos != "D") | (gain.attack < 0), SCORING*gain.attack)
+    bonus, up = rising(sure*gain.sum(axis=1).clip(lower=0)), gain.clip(lower=0)
+    part = up.div(up.sum(axis=1).where(bonus > 0), axis=0).fillna(0)
+    return own.assign(**{k: own[k]+bonus*part[k] for k in part}, bonus=bonus)
+
+
+# ---------------------------------------------------------------- 4 ratings
+
+
+def sides(e, m, bonus=True):
+    """Raw credit behind each of the four ratings, and expected ice time in each phase.
+
+    Penalties drawn beyond those taken are offense, and the reverse is a cost on defense.
+    """
+    own, table = e["credit"]["own"][m], pd.DataFrame(e["table"]["own"][m], e["ids"], SKATER).astype(float)
+    f = with_bonus(own, e["credit"]["shared"][m], clear(*e["without"][m].T) if bonus else 0.)
+    even = table.ev_share.fillna(table.ev_share.groupby(f.pos).transform("mean")).fillna(0)
+    drawn, skater = table.discipline.fillna(0), f.pos.isin(["F", "D"])
+    out = pd.DataFrame(dict(offense=even*f.attack+drawn.clip(lower=0), defense=even*f.defense+drawn.clip(upper=0),
+                            pp=f.power, pk=f.kill)).where(skater)
+    return out.assign(pos=f.pos, saving=np.where(f.pos == "G", e["saved"][m], np.nan)).join(ice_time(e, m))
+
+
+def rated(s, scale):
+    """The four ratings, and saving for goalies. 50 is the average regular at the position and 100 the usual best.
+
+    Special teams are rated only for players who get a real share of them.
+    """
+    def one(k):
+        low, high = (s.pos.map({p: x[i] for p, x in scale["sides"][k].items()}) for i in range(2))
+        x = 50+50*(s[k]-low)/(high-low)
+        return x.where(s["ice_"+k] >= scale["start"][k]) if k in WORTH else x
+    return pd.DataFrame({k: one(k) for k in scale["sides"]})
+
+
+# ---------------------------------------------------------------- 5 overall
+
+
+def ice_time(e, m):
+    """Expected minutes a game in each phase when healthy: recent games count most, and missed games for nothing.
+
+    A short record pulls a skater toward the lower quarter of the position. An absence does not.
+    A goalie's is his recent share of the net, and few games pull it toward a backup's.
+    """
+    today, n, pos = opening(e, m), len(e["ids"]), e["pos"][season(e, m)]
+    p = e["skaters"][e["skaters"].day < today]
+    w, record = fade(p.day, today, ICE), np.bincount(p.who, fade(p.day, today, HALF), n)
+    spent = dict(five=p.minutes-(p.pp+p.pk)/60, pp=p.pp/60, pk=p.pk/60)
+    games = pd.Series(np.bincount(p.who, w, n), pos.index).replace(0, np.nan)
+    usual = pd.DataFrame({k: np.bincount(p.who, w*x, n) for k, x in spent.items()}, pos.index).div(games, axis=0)
+    low = usual.groupby(pos).transform(lambda x: x.quantile(.25)).fillna(0)
+    out = (usual.fillna(0).mul(record, axis=0)+NEWCOMER*low).div(record+NEWCOMER, axis=0)
+    # A month with no work for a goalie says nothing about his share of the net.
+    g = e["goalies"][e["goalies"].day < today].groupby(["who", "month", "club"]).agg(
+        day=("day", "mean"), minutes=("minutes", "sum")).reset_index()
+    g["net"] = g.groupby(["month", "club"]).minutes.transform("sum")
+    w = fade(g.day, today, ICE)/60
+    mine, net = (np.bincount(g.who, w*g[k], n) for k in ("minutes", "net"))
+    return out.assign(five=np.where(pos == "G", 60*(mine+.35*NEWCOMER)/(net+NEWCOMER), out.five)).add_prefix("ice_")
+
+
+def five_on_five(r, pos):
+    """Offense and defense as one rating. Goalies have only their saving.
+
+    An even player is split by JOB. The better a player is at one side, the more it counts, smoothly. Everyone plays at
+    both ends, so each side keeps at least LEAST of the total.
+    """
+    job = (pos.map(JOB).fillna(.5)-LEAST)/(1-2*LEAST)
+    with np.errstate(invalid="ignore"):         # players without a rating stay without one
+        best = TILT*np.logaddexp(np.log(job)+r.offense/TILT, np.log(1-job)+r.defense/TILT)
+    return (LEAST*(r.offense+r.defense)+(1-2*LEAST)*best).where(pos != "G", r.saving)
+
+
+def relative(s, k, scale):
+    """Ice time in a phase against the norm for the position: 1 is the average regular, and minutes past it count less
+    and less. They count least for defensemen, who get big minutes more easily, so those say less about the player.
+    """
+    start = scale["start"][k]
+    return ((s["ice_"+k]-start)/(s.pos.map(scale["ice"][k])-start)).clip(lower=0)**s.pos.map(EXTRA)
+
+
+def points(r, s, scale):
+    """Everything about a player in one sum: in each phase, how good he is there times how much he plays there.
+
+    Special-team time goes to better and more trusted players, so it only ever adds.
+    """
+    out, quality = 0., dict(five=five_on_five(r, s.pos), pp=r.pp, pk=r.pk)
+    for k, worth in WORTH.items():
+        gain = worth*(quality[k]-s.pos.map(scale["base"][k]))*relative(s, k, scale)
+        out = out+(gain if k == "five" else gain.clip(lower=0).fillna(0))
+    return out
+
+
+def lined_up(x, pos, curves):
+    """Points beyond the typical regular's, on the league-wide scale: a level, and a slope on either side of it."""
+    level, below, above = (pos.map({p: c[i] for p, c in curves.items()}) for i in range(3))
+    return level+below*x.clip(upper=0)+above*x.clip(lower=0)
+
+
+def overall(r, s, scale):
+    """The four ratings, ice time in each phase and position in, one number out."""
+    return lined_up(points(r, s, scale)-scale["typical"], s.pos, scale["curves"])
+
+
+# ---------------------------------------------------------------- 6 scale
+
+
+def softplus(z):
+    with np.errstate(invalid="ignore"):         # players without a rating stay without one
+        return np.logaddexp(0., z)
+
+
+def display(x, spec=None):
+    """The scale people see: 80 reads 92, an average regular about 73, and the top is open. No rank changes."""
+    k = spec or DISPLAY
+
+    def rise(v):
+        v = v-k["knee"]
+        return k["low"]*v+(k["high"]-k["low"])*k["width"]*softplus(v/k["width"])
+    return k["anchor_y"]+rise(x)-rise(k["anchor_x"])
+
+
+def rate(e, m, scale=None, bonus=True):
+    """All five ratings on one day, as displayed, with what went into them."""
+    scale, s = scale or SCALE, sides(e, m, bonus)
+    r = rated(s, scale)
+    return display(r[list(SIDES)].assign(rating=overall(r, s, scale))).join(s[["pos", "ice_five", "ice_pp", "ice_pk"]])
+
+
+def today(e):
+    """Ratings after the last game, overall on opening day and what the bonus adds."""
+    when = e["when"]
+    m, start = len(when), int(when.index[when.year == NOW][0])
+    out = rate(e, m)
+    last = pd.Series(e["last"][m], out.index)
+    active = last >= when["first"][start]
+    out = out.assign(name=[e["names"][i] for i in e["ids"]], opening_rating=rate(e, start).rating,
+                     bonus_points=out.rating-rate(e, m, bonus=False).rating,
+                     overall_rank=out.rating[active].rank(ascending=False, method="min"),
+                     rank=out.rating[active].groupby(out.pos).rank(ascending=False, method="min"),
+                     last_day=[date.fromordinal(int(d)).isoformat() if d else "" for d in last])
+    front = ["name", "pos", "rating", *SIDES, "overall_rank", "rank", "opening_rating", "bonus_points",
+             "ice_five", "ice_pp", "ice_pk", "last_day"]
+    return out[last > 0][front].rename_axis("id").sort_values("rating", ascending=False)

@@ -20,8 +20,8 @@ def ratings(shift=0., count=40):
     x = 100.-np.arange(count)+shift
     rank = pd.Series(x, ids).rank(ascending=False)
     now = pd.DataFrame(dict(name=[f"Player {i}" for i in ids], pos="F", rating=x, offense=60., defense=40., pp=np.nan,
-                            pk=55.5, overall_rank=rank, rank=rank, minutes=20., last_day="2026-12-30"), ids)
-    return now, now.assign(games=30)
+                            pk=55.5, overall_rank=rank, rank=rank, last_day="2026-12-30"), ids)
+    return now, pd.DataFrame(dict(games=30, club="TOR"), ids)
 
 
 def report(games=100, through="2026-12-30", bad=2, archive="a"):
@@ -50,10 +50,9 @@ class Folder(unittest.TestCase):
         """One run with the download and the rebuild replaced."""
         now, year = ratings(shift, count)
         found = dict(side_effect=audit) if isinstance(audit, Exception) else dict(return_value=audit)
-        club = pd.Series("TOR", now.index)
         with (patch.object(nightly, "export", **found) as self.export, patch.object(nightly, "build") as self.build,
-              patch.object(nightly, "talent", return_value=now), patch.object(nightly, "season", return_value=year),
-              patch.object(nightly, "clubs", return_value=club), redirect_stdout(io.StringIO()),
+              patch.object(nightly, "talent", return_value=now), patch.object(nightly, "played", return_value=year),
+              redirect_stdout(io.StringIO()),
               patch.object(nightly, "share", side_effect=more.get("sharing")) as self.share):
             return nightly.nightly(self.home, self.out, day, False, more.get("accept", False), more.get("repo"))
 
@@ -64,7 +63,7 @@ class Nights(Folder):
         self.assertTrue(self.night("2027-01-01", report(108, "2026-12-31", archive="b"), .2))
         s = self.status()
         self.assertEqual((s["through"], s["games"], s["problem"], s["checked"]), ("2026-12-31", 108, None, "2027-01-01"))
-        self.assertEqual(s["most_moved"], dict(talent=.2, season=.2))
+        self.assertEqual(s["most_moved"], .2)
         self.assertEqual(pd.read_csv(self.out/"talent.csv").rating.max(), 100.2)
         self.assertEqual(sorted(p.name for p in (self.out/"daily").iterdir()), ["2026-12-30.csv", "2026-12-31.csv"])
         self.assertEqual(list(self.out.glob("*.new")), [])
@@ -94,7 +93,7 @@ class Nights(Folder):
         self.night("2026-12-31", report())
         late = report(108, "2026-12-31", archive="b")
         self.assertFalse(self.night("2027-01-01", late, 30))
-        self.assertIn("1 in 20 talent ratings moved 30.0 points", self.status()["problem"])
+        self.assertIn("1 in 20 ratings moved 30.0 points", self.status()["problem"])
         self.assertEqual(pd.read_csv(self.out/"talent.csv").rating.max(), 100)
         self.assertEqual(self.status()["games"], 100)
         self.assertTrue(self.night("2027-01-01", late, 30, accept=True))
@@ -177,8 +176,8 @@ class Nights(Folder):
 
 class Checks(unittest.TestCase):
     def found(self, audit, shift=0., count=40, new=None):
-        old, last = nightly.together(*ratings()), dict(through="2026-12-30", games=100, eligible=98)
-        return nightly.problems(nightly.together(*ratings(shift, count)) if new is None else new, audit, old, last)
+        old, last = nightly.publish(*ratings()), dict(through="2026-12-30", games=100, eligible=98)
+        return nightly.problems(nightly.publish(*ratings(shift, count)) if new is None else new, audit, old, last)
 
     def test_an_ordinary_night_passes(self):
         self.assertEqual(self.found(report(108, "2026-12-31", 3), .3, 41), [])
@@ -194,22 +193,22 @@ class Checks(unittest.TestCase):
         self.assertEqual(self.found(report(103, "2026-12-31", 4)), [])
 
     def test_more_movement_is_allowed_after_missed_nights(self):
-        self.assertEqual(len(self.found(report(150, "2026-12-31"), 6)), 2)
+        self.assertEqual(len(self.found(report(150, "2026-12-31"), 6)), 1)
         self.assertEqual(self.found(report(150, "2027-01-05"), 6), [])
 
     def test_one_player_going_wrong(self):
         now, year = ratings(count=60)
         now.loc[3, "rating"] += 50
-        new = nightly.together(now, year)
-        old, last = nightly.together(*ratings(count=60)), dict(through="2026-12-30", games=100, eligible=98)
+        new = nightly.publish(now, year)
+        old, last = nightly.publish(*ratings(count=60)), dict(through="2026-12-30", games=100, eligible=98)
         self.assertEqual(nightly.problems(new, report(108, "2026-12-31"), old, last),
-                         ["Player 3 moved 50.0 points for talent in 1 days"])
+                         ["Player 3 moved 50.0 points in 1 days"])
         old["games"] = 5                        # a newcomer can move a long way
         self.assertEqual(nightly.problems(new, report(108, "2026-12-31"), old, last), [])
 
     def test_missing_ratings(self):
-        t = nightly.together(*ratings())
-        t.loc[3, "season"] = np.nan
+        t = nightly.publish(*ratings())
+        t.loc[3, "talent"] = np.nan
         self.assertIn("missing a rating", self.found(report(108), new=t)[0])
 
 
@@ -217,24 +216,27 @@ class App(unittest.TestCase):
     def test_rows(self):
         now, year = ratings(count=4)
         now.loc[2, "last_day"], now.loc[3, "last_day"] = "2026-04-10", "2024-04-10"
-        club = pd.Series({1: "VAN/MIN", 4: "TOR"})
-        data = json.loads(nightly.for_app(now, year.loc[[1, 4]], club, report()))
+        year = year.loc[[1, 4]]
+        year.loc[1, "club"] = "VAN/MIN"
+        data = json.loads(nightly.for_app(now, year, report()))
         self.assertEqual((data["season"], data["through"], data["games"]), (nightly.NOW, "2026-12-30", 100))
         sides = [60, 40, None, 55.5]
-        self.assertEqual(data["players"], [[1, "Player 1", "F", "VAN/MIN", 100, 100, 30, 20, sides],
+        self.assertEqual(data["players"], [[1, "Player 1", "F", "VAN/MIN", 100, None, 30, None, sides],
                                            [2, "Player 2", "F", "", 99, None, 0, None, sides],        # out all season
-                                           [4, "Player 4", "F", "TOR", 97, 97, 30, 20, sides]])       # 3 has retired
+                                           [4, "Player 4", "F", "TOR", 97, None, 30, None, sides]])       # 3 has retired
         now.loc[1, "rating"] = np.nan
         with self.assertRaises(ValueError):
-            nightly.for_app(now, year.loc[[1, 4]], club, report())
+            nightly.for_app(now, year, report())
 
-    def test_clubs_in_order(self):
+    def test_games_and_clubs_in_order(self):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder)/"hockey-evidence/games").mkdir(parents=True)
             np.savez(Path(folder)/"hockey-evidence/games/2027.npz",
                      games=[[1, 10, 23, 30, 0], [2, 20, 10, 23, 0], [3, 15, 30, 10, 0]],
                      rows=[[2, 7, 1, 0, 60.], [1, 7, 1, 0, 60.], [3, 7, 1, 0, 0.], [1, 8, -1, 0, 60.]])
-            self.assertEqual(nightly.clubs(Path(folder), 2027).to_dict(), {7: "VAN/TOR", 8: "MIN"})
+            found = nightly.played(Path(folder), 2027)
+            self.assertEqual(found.club.to_dict(), {7: "VAN/TOR", 8: "MIN"})
+            self.assertEqual(found.games.to_dict(), {7: 2, 8: 1})
 
     def test_sharing_reads_back_what_it_wrote(self):
         text, calls, kept = nightly.compact(dict(through="2026-12-31")), [], {}
@@ -259,21 +261,9 @@ class App(unittest.TestCase):
 
 
 class Install(unittest.TestCase):
-    def test_finished_months_then_the_current_ones(self):
-        with tempfile.TemporaryDirectory() as folder:
-            a, b = Path(folder)/"a.npz", Path(folder)/"b.npz"
-            np.savez_compressed(a, **{"gram-7": [7.], "gram-8": [8.], "gram-9": [9.]}, months=[7, 8, 9])
-            nightly.finished_months(a, b, 9)
-            with self.assertRaises(ValueError):
-                nightly.add_months(b, {8: dict(gram=np.array([1.]))})
-            nightly.add_months(b, {9: dict(gram=np.array([2.])), 10: dict(gram=np.array([3.]))})
-            with np.load(b) as z:
-                self.assertEqual(z["months"].tolist(), [7, 8, 9, 10])
-                self.assertEqual([float(z[f"gram-{m}"][0]) for m in (7, 8, 9, 10)], [7, 8, 2, 3])
-
     def test_every_needed_module_is_copied(self):
         found = nightly.modules(nightly.HERE, "hockey_nightly")
-        for k in ("hockey_v35", "hockey_v36", "hockey_season", "hockey_state", "hockey_archive"):
+        for k in ("hockey_engine", "hockey_state", "hockey_archive"):
             self.assertIn(k, found)
         self.assertNotIn("numpy", found)
 

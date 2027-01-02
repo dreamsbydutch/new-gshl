@@ -9,15 +9,43 @@ import numpy as np
 import pandas as pd
 from scipy import linalg, sparse
 
-from hockey_attribution import indicators
 from hockey_games import COLUMNS, STATS
 from hockey_role import game_lines
-from hockey_talent import lineup_matrix
 
 SKATER = ["creation", "scoring", "chances", "goals", "ixg", "a1", "a2", "pp_play", "discipline", "usage",
           "pk_role", "ev_share", "pp_share", "line", "club_scoring", "club_prevention", "hours"]
 SUMS = [*STATS, "gp", "ev", "pp_play", "discipline", "line", "lines", "club_scoring", "club_prevention"]
 SMALL = 60                     # a month with fewer games joins its neighbor
+
+
+def lineup_matrix(s, ids):
+    # One row per attacking side per stint. Last columns describe the start.
+    n = len(ids)
+    home = ids.get_indexer(s[:,:5].astype(int).ravel()).reshape(-1,5)
+    away = ids.get_indexer(s[:,5:10].astype(int).ravel()).reshape(-1,5)
+    if min(home.min(),away.min()) < 0 or (s[:,10] <= 0).any():
+        raise ValueError("Missing skater or invalid duration")
+    rows = np.vstack([np.c_[home,away+n], np.c_[away,home+n]])
+    x = sparse.csr_matrix((np.ones(rows.size), rows.ravel(), np.arange(0,rows.size+1,10)),
+                          shape=(len(rows), 2*n))
+    context = np.c_[np.ones(len(s)), s[:,11:13]]
+    return sparse.hstack([x, sparse.csr_matrix(np.vstack([context,-context]))], format="csr")
+
+
+def indicators(values, ids):
+    index = ids.get_indexer(values)
+    if (index < 0).any():
+        raise ValueError("Missing NHL identity")
+    return sparse.csr_matrix((np.ones(len(index)), (np.arange(len(index)), index)),
+                             shape=(len(index), len(ids)))
+
+
+def group_ids(ids, index):
+    loc = index.get_indexer(ids.astype(int).ravel())
+    if (loc<0).any():
+        raise ValueError("Unknown player on special teams")
+    return sparse.csr_matrix((np.ones(len(loc)),loc,np.arange(0,len(loc)+1,ids.shape[1])),
+                             shape=(len(ids),len(index)))
 
 
 def months(days):

@@ -1,7 +1,7 @@
-"""Nightly update of both hockey ratings: talent, version 3.6, and the season in progress.
+"""Nightly update of Hockey Talent.
 
 install  build the nightly folder: a fixed copy of the code and of every finished season
-run      download the latest games, rebuild both ratings, check them and publish
+run      download the latest games, rebuild the ratings, check them and publish
 
 The nightly folder is separate from the working tree, so edits there change nothing until the next
 install. Every file in it has a fingerprint that is checked before each run. A run starts from the
@@ -15,7 +15,6 @@ is done.
 """
 import argparse
 import base64
-from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 import ctypes
 from datetime import date, datetime, timedelta
@@ -34,28 +33,20 @@ import time
 import numpy as np
 import pandas as pd
 
+import hockey_engine
 import hockey_games
-import hockey_season
-import hockey_v3 as v3
-import hockey_v31 as v31
-import hockey_v32 as v32
-import hockey_v34 as v34
-import hockey_v36 as v36
 from hockey_games import FIRST, NOW
-from hockey_state import load
-from hockey_v3 import HALF
 
 HERE = Path(__file__).resolve().parent
 EXPORT = "commands/ratings/export-hockey-season.mts"
 SHOTS = "domains/nhl/shot-model.json"            # the frozen shot model, read from beside the exporter
-BLOCKS = ("blocks31", "blocks32", "blocks34")
 NODE = ["node"]
 # Lets the exporter load libraries written for older Node.
 REQUIRE = "import{createRequire}from'node:module';const require=createRequire(import.meta.url);"
 # The most ratings may move a night, in points: 19 of 20 players, and anyone with this many games before it.
-# Ordinary nights in December 2026 on the internal 50/100 scale reached .9 and 1.8 for the first, and
-# 4.4 and 9.1 for the second. On the display scale (slope up to 1.45 at the top), ANYONE allows 30.
-MOST, ANYONE, ESTABLISHED = dict(talent=3., season=5.), dict(talent=30., season=30.), 20
+# Ordinary nights in December 2026 on the internal 50/100 scale reached .9 for the first and 4.4 for the second.
+# The display scale stretches that by up to 1.45 at the top.
+MOST, ANYONE, ESTABLISHED = 3., 30., 20
 SHARED = "contents/nhl-hockey-ratings.json"      # on the ratings-data branch
 CLUBS = dict(zip([*range(1, 11), *range(12, 27), 28, 29, 30, 52, 53, 54, 55, 59, 68], (
     "NJD NYI NYR PHI PIT BOS BUF MTL OTT TOR CAR FLA TBL WSH CHI DET NSH STL CGY COL EDM VAN ANA DAL LAK SJS CBJ MIN "
@@ -78,24 +69,6 @@ def modules(folder, name):
     return sorted(found)
 
 
-def finished_months(path, out, start):
-    """A copy of saved monthly totals without the season in progress."""
-    with np.load(path) as z:
-        kept = {k: z[k] for k in z.files if k != "months" and int(k.rsplit("-", 1)[1]) < start}
-        np.savez_compressed(out, **kept, months=[m for m in z["months"] if m < start])
-
-
-def add_months(path, months):
-    """Put the season in progress after the finished ones."""
-    with np.load(path) as z:
-        out = {k: z[k] for k in z.files if k != "months"}
-        known = z["months"].tolist()
-    if known and min(months) <= max(known):
-        raise ValueError("The season in progress overlaps a finished one")
-    out.update({f"{k}-{m}": x for m, b in months.items() for k, x in b.items()})
-    np.savez_compressed(path, **out, months=[*known, *sorted(months)])
-
-
 def fingerprints(home):
     return {p.relative_to(home).as_posix(): digest(p) for k in ("code", "base")
             for p in sorted((home/k).rglob("*")) if p.is_file() and "__pycache__" not in p.parts}
@@ -112,8 +85,8 @@ def install(source, home):
         for k in ("code", "base"):
             if (home/k).exists():
                 shutil.rmtree(home/k)
-        code, games, seasons = home/"code", home/"base/hockey-evidence/games", home/"base/hockey-evidence/season"
-        for folder in (code, games, seasons, home/"cache"):
+        code, games = home/"code", home/"base/hockey-evidence/games"
+        for folder in (code, games, home/"cache"):
             folder.mkdir(parents=True, exist_ok=True)
         for k in modules(HERE, Path(__file__).stem):
             shutil.copyfile(HERE/f"{k}.py", code/f"{k}.py")
@@ -127,12 +100,6 @@ def install(source, home):
         data = source/"hockey-evidence"
         for y in range(FIRST, NOW):
             shutil.copyfile(data/f"games/{y}.npz", games/f"{y}.npz")
-            shutil.copyfile(data/f"season/{y}.npz", seasons/f"{y}.npz")
-        start = int(load(home/"base", range(FIRST, NOW))[0][NOW-1]["games"].month.max())+1
-        for k in BLOCKS:
-            finished_months(data/f"games/{k}.npz", games/f"{k}.npz", start)
-        # Version 3's own totals are always loaded, but only older versions use them.
-        np.savez_compressed(games/"blocks.npz", columns="[]", kill_columns="[]", months=np.array([], int))
         (home/"manifest.json").write_text(json.dumps(dict(season=NOW, files=fingerprints(home)), indent=1))
     print("installed", home)
 
@@ -167,68 +134,50 @@ def export(home, out, today, offline):
 
 
 def build(root, cache, source):
-    """Everything both ratings need from the season in progress, on top of the finished ones."""
+    """The season in progress, next to the finished ones."""
     hockey_games.collect((root, NOW, cache, source))
-    games = root/"hockey-evidence/games"
-    with ProcessPoolExecutor(2) as pool:
-        season = pool.submit(hockey_season.collect, (root, NOW))
-        pool.submit(v3.save_states, (root, float(HALF))).result()
-        older = {k: pool.submit(v.project, (root, NOW)) for k, v in (("blocks31", v31), ("blocks32", v32))}
-        for k, x in older.items():
-            add_months(games/f"{k}.npz", x.result())
-        season.result()
-    v34.save_evidence(root)
-    with ProcessPoolExecutor(1) as pool:        # this step changes which table its process reads
-        add_months(games/"blocks34.npz", pool.submit(v34.project, (root, NOW)).result())
 
 
 def talent(root):
-    """Version 3.6 as of the day after the last game."""
-    return v36.today(v34.gather(root), root)
+    """Hockey Talent as of the day after the last game, straight from every game on file."""
+    return hockey_engine.today(hockey_engine.learned(root))
 
 
-def season(root):
-    folder = root/"hockey-evidence/season"
-    hockey_season.history(root, folder)
-    return pd.read_csv(folder/"this-season.csv", index_col="id").drop(columns="season")
-
-
-def together(now, year):
-    """Both ratings side by side for everyone who has played this season."""
-    t = year[["name", "pos", "games"]].join(
-        now[["rating", "overall_rank", "rank"]].rename(columns=dict(rating="talent", overall_rank="talent_rank",
-                                                                    rank="talent_position_rank")))
-    both = year[["rating", "overall_rank", "rank"]].rename(columns=dict(rating="season", overall_rank="season_rank",
-                                                                        rank="season_position_rank"))
-    return t.join(both).sort_values("talent", ascending=False)
-
-
-def clubs(root, year):
-    """Every club each player appeared for in a season, in order."""
+def played(root, year):
+    """Games and clubs, in order, of everyone who played in a season."""
     with np.load(root/f"hockey-evidence/games/{year}.npz") as z:
         rows = pd.DataFrame(z["rows"][:, :5], columns=["game", "id", "side", "pos", "time"])
         games = pd.DataFrame(z["games"], columns=["game", "day", "home", "away", "margin"])
     t = rows[(rows.time > 0) & (rows.side != 0)].merge(games, on="game").sort_values(["day", "game"])
     t["club"] = np.where(t.side > 0, t.home, t.away)
-    return t.drop_duplicates(["id", "club"]).groupby("id").club.agg(lambda x: "/".join(CLUBS[int(k)] for k in x))
+    each = t.drop_duplicates(["id", "club"]).groupby("id").club
+    return pd.DataFrame(dict(games=t.groupby("id").game.nunique(),
+                             club=each.agg(lambda x: "/".join(CLUBS[int(k)] for k in x)))).rename_axis("id")
+
+
+def publish(now, year):
+    """Hockey Talent for everyone who has played this season."""
+    t = now[["name", "pos", "rating", "overall_rank", "rank"]].set_axis(
+        ["name", "pos", "talent", "talent_rank", "talent_position_rank"], axis=1)
+    return year[["games"]].join(t)[["name", "pos", "games", *t.columns[2:]]].sort_values("talent", ascending=False)
 
 
 def compact(data):
     return json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)+"\n"
 
 
-def for_app(now, year, club, audit):
+def for_app(now, year, audit):
     """What the app shows, as compact rows, best talent first. Anyone out all season keeps a talent rating.
 
-    Each row ends with offense, defense, power play and penalty kill, empty where a player is not rated.
+    Each row ends with offense, defense, power play and penalty kill, empty where a player is not rated. The two
+    empty columns held a season rating and its minutes, and keep the layout that released app versions read.
     """
     start = date(NOW-2, 9, 1).isoformat()       # the summer before last season
     t = now[(now.last_day >= start) | now.index.isin(year.index)]
-    t = t.join(year[["rating", "games", "minutes"]].add_prefix("season_")).join(club.rename("club")).fillna(dict(club=""))
-    players = [[int(x.Index), x.name, x.pos, x.club, round(x.rating, 2), *(
-        (round(x.season_rating, 2), int(x.season_games), round(x.season_minutes, 1)) if x.season_games > 0
-        else (None, 0, None)), [round(x, 2) if np.isfinite(x) else None for x in (x.offense, x.defense, x.pp, x.pk)]]
-        for x in t.itertuples()]
+    t = t.join(year).fillna(dict(club="", games=0))
+    players = [[int(x.Index), x.name, x.pos, x.club, round(x.rating, 2), None, int(x.games), None,
+                [round(x, 2) if np.isfinite(x) else None for x in (x.offense, x.defense, x.pp, x.pk)]]
+               for x in t.itertuples()]
     return compact(dict(version="hockey-ratings-v1", season=NOW, through=audit["through"], games=audit["games"],
                         players=players))
 
@@ -266,13 +215,13 @@ def share(text, repo):
 
 def moves(new, old):
     """How far everyone's ratings moved."""
-    return (new[list(MOST)]-old[list(MOST)]).abs().dropna()
+    return (new.talent-old.talent).abs().dropna()
 
 
 def problems(new, audit, old, last):
     """Reasons not to publish. `old` and `last` are the published ratings and their status, if any."""
     out = []
-    if new.index.has_duplicates or not np.isfinite(new[["talent", "season"]].to_numpy(float)).all():
+    if new.index.has_duplicates or not np.isfinite(new.talent.to_numpy(float)).all():
         out.append("a player is missing a rating or listed twice")
     if audit["games"] != audit["expectedGames"]:
         out.append("some finished games are missing")
@@ -289,13 +238,11 @@ def problems(new, audit, old, last):
     nights = max(1, (date.fromisoformat(audit["through"])-date.fromisoformat(last["through"])).days)
     far = moves(new, old)
     known = far[old.games.reindex(far.index) >= ESTABLISHED]
-    for k in MOST:
-        most = far[k].quantile(.95)
-        if not most <= MOST[k]*nights:
-            out.append(f"1 in 20 {k} ratings moved {most:.1f} points or more in {nights} days")
-        wild = known[k][known[k] > ANYONE[k]*nights]
-        if len(wild):
-            out.append(f"{old.name[wild.idxmax()]} moved {wild.max():.1f} points for {k} in {nights} days")
+    most, wild = far.quantile(.95), known[known > ANYONE*nights]
+    if not most <= MOST*nights:
+        out.append(f"1 in 20 ratings moved {most:.1f} points or more in {nights} days")
+    if len(wild):
+        out.append(f"{old.name[wild.idxmax()]} moved {wild.max():.1f} points in {nights} days")
     return out
 
 
@@ -335,26 +282,24 @@ def run(home, out, today, offline=False, accept=False):
             return f"no new games after {last['through']}"
         shutil.copytree(home/"base", root)
         build(root, home/"cache", source)
-        now, year = talent(root), season(root)
-        app = for_app(now, year, clubs(root, NOW), audit)
-    both = together(now, year)
+        now, year = talent(root), played(root, NOW)
+    app, new = for_app(now, year, audit), publish(now, year)
     known = out/f"daily/{last.get('through')}.csv"
     old = pd.read_csv(known, index_col="id") if known.exists() else None
-    found = problems(both, audit, old, last)
+    found = problems(new, audit, old, last)
     if found and not accept:
         raise RuntimeError("Held: "+"; ".join(found))
-    moved = None if old is None else moves(both, old).quantile(.95).round(2).to_dict()
-    replace(out/f"daily/{audit['through']}.csv", both.round(3).to_csv(lineterminator="\n"))
+    moved = None if old is None else round(float(moves(new, old).quantile(.95)), 2)
+    replace(out/f"daily/{audit['through']}.csv", new.round(3).to_csv(lineterminator="\n"))
     replace(out/"talent.csv", now.round(3).to_csv(lineterminator="\n"))
-    replace(out/"season.csv", year.round(3).to_csv(lineterminator="\n"))
     replace(out/"app.json", app)
     replace(file, json.dumps(dict(
-        **done, through=audit["through"], games=audit["games"], eligible=audit["eligible"], players=len(both),
+        **done, through=audit["through"], games=audit["games"], eligible=audit["eligible"], players=len(new),
         most_moved=moved, shared=last.get("shared"), source=facts,
         published=datetime.now().astimezone().isoformat(timespec="seconds")),
         indent=1))
-    best = [f"{k} "+", ".join(f"{a} {b:.0f}" for a, b in both.nlargest(3, k)[["name", k]].to_numpy()) for k in MOST]
-    return f"published {audit['games']} games through {audit['through']}. "+". ".join(best)
+    best = ", ".join(f"{a} {b:.0f}" for a, b in new.nlargest(3, "talent")[["name", "talent"]].to_numpy())
+    return f"published {audit['games']} games through {audit['through']}. {best}"
 
 
 def update_app(out, repo):
