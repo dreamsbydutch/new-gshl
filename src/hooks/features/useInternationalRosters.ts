@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { useHockeyRatings } from "../main/useHockeyRatings";
 import { useInternationalRosterPool } from "../main/useInternationalRosterPool";
 import {
   internationalProjections,
@@ -11,6 +12,7 @@ import {
 
 export function useInternationalRosters() {
   const { data, isLoading, error, retry } = useInternationalRosterPool();
+  const { data: liveRatings } = useHockeyRatings();
   const [selected, select] = useState("Canada");
   const [includeEstimates, setIncludeEstimates] = useState(true);
   const [view, setView] = useState("Overview");
@@ -25,6 +27,9 @@ export function useInternationalRosters() {
   const [limit, setLimit] = useState(50);
 
   const { teams, overview, players } = useMemo(() => {
+    const liveByPlayer = new Map(
+      (liveRatings?.rows ?? []).map((row) => [row.nhlPlayerId, row]),
+    );
     const result = new Map<string, Candidate[]>();
     for (const player of data?.players ?? []) {
       const { country, estimatedCountry } = projectedCountry(
@@ -33,16 +38,20 @@ export function useInternationalRosters() {
         player.provisional,
       );
       if (!country || (!includeEstimates && estimatedCountry)) continue;
+      const live = liveByPlayer.get(player.nhlPlayerId);
+      const liveMatch = live?.position === player.position ? live : undefined;
       const pool = result.get(country) ?? [];
       pool.push({
         ...player,
+        rating: liveMatch ? liveMatch.talent.rating : player.rating,
+        sides: liveMatch ? liveMatch.sides : player.sides,
         country,
         estimatedCountry,
       });
       result.set(country, pool);
     }
     return internationalProjections(result);
-  }, [data, includeEstimates]);
+  }, [data, liveRatings, includeEstimates]);
   const countries = [...teams.keys()].sort();
   const country = teams.has(selected) ? selected : countries[0];
   const rosters = teams.get(country ?? "") ?? [];

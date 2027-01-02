@@ -15,15 +15,9 @@ async function loadHockeyRatings() {
   return hockeyRatingsSchema.parse(await response.json());
 }
 
-// Only cache the shared player pool. Authentication happens on every request.
-export const getInternationalRosterPool = unstable_cache(
+// Cache only the slow-changing roster/nationality directory. Ratings are always fetched fresh.
+const getInternationalDirectory = unstable_cache(
   async (year: number) => {
-    const ratings = await loadHockeyRatings();
-    const talents = talentRatings(ratings);
-    const sidesByPlayer = new Map(
-      ratings.rows.map((row) => [row.nhlPlayerId, row.sides]),
-    );
-    if (ratings.season !== year + 1) return { stale: true, players: [] };
     const [organizations, players, nationalities] = await Promise.all([
       getNhlOrganizations(year * 10000 + year + 1),
       callConvex<
@@ -73,43 +67,62 @@ export const getInternationalRosterPool = unstable_cache(
       ),
     );
     const seen = new Set<number>();
-    return {
-      stale: false,
-      players: players.flatMap((p) => {
-        const nhlPlayerId = Number(p.nhlApiId);
-        const talent = talents.get(nhlPlayerId);
-        const nhlTeam = p.nhlTeam?.filter((t) => t.trim());
-        if (
-          talent?.position !== p.posGroup ||
-          signed.get(nhlPlayerId) !== p.posGroup ||
-          !nhlTeam?.length ||
-          seen.has(nhlPlayerId)
-        )
-          return [];
-        seen.add(nhlPlayerId);
-        const linked = byPlayer.get(p.id);
-        const nationality =
-          linked?.nhlApiId && linked.nhlApiId !== p.nhlApiId
-            ? undefined
-            : linked;
-        return [
-          {
-            id: p.id,
-            nhlPlayerId,
-            playerName: p.fullName,
-            nhlTeam,
-            position: p.posGroup,
-            positions: p.nhlPos ?? [],
-            hand: p.handedness,
-            hockeyNationality: nationality?.hockeyNationality,
-            provisional: nationality?.event === "dual-primary",
-            rating: talent.rating,
-            sides: sidesByPlayer.get(nhlPlayerId) ?? null,
-          },
-        ];
-      }),
-    };
+    return players.flatMap((p) => {
+      const nhlPlayerId = Number(p.nhlApiId);
+      const nhlTeam = p.nhlTeam?.filter((t) => t.trim());
+      if (
+        signed.get(nhlPlayerId) !== p.posGroup ||
+        !nhlTeam?.length ||
+        seen.has(nhlPlayerId)
+      )
+        return [];
+      seen.add(nhlPlayerId);
+      const linked = byPlayer.get(p.id);
+      const nationality =
+        linked?.nhlApiId && linked.nhlApiId !== p.nhlApiId
+          ? undefined
+          : linked;
+      return [
+        {
+          id: p.id,
+          nhlPlayerId,
+          playerName: p.fullName,
+          nhlTeam,
+          position: p.posGroup,
+          positions: p.nhlPos ?? [],
+          hand: p.handedness,
+          hockeyNationality: nationality?.hockeyNationality,
+          provisional: nationality?.event === "dual-primary",
+        },
+      ];
+    });
   },
-  ["international-roster-pool-v8"],
+  ["international-roster-directory-v1"],
   { revalidate: 1800 },
 );
+
+export async function getInternationalRosterPool(year: number) {
+  const [ratings, directory] = await Promise.all([
+    loadHockeyRatings(),
+    getInternationalDirectory(year),
+  ]);
+  if (ratings.season !== year + 1) return { stale: true, players: [] };
+  const talents = talentRatings(ratings);
+  const sidesByPlayer = new Map(
+    ratings.rows.map((row) => [row.nhlPlayerId, row.sides]),
+  );
+  return {
+    stale: false,
+    players: directory.flatMap((p) => {
+      const talent = talents.get(p.nhlPlayerId);
+      if (talent?.position !== p.position) return [];
+      return [
+        {
+          ...p,
+          rating: talent.rating,
+          sides: sidesByPlayer.get(p.nhlPlayerId) ?? null,
+        },
+      ];
+    }),
+  };
+}
