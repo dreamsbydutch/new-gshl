@@ -4,7 +4,6 @@ import type {
   PlayerStatRow,
 } from "@gshl-types";
 import type { PlayerInjury } from "@gshl-lib/types/injuries";
-import type { NHLGame } from "@gshl-lib/types/nhl";
 import {
   countScheduledStarters,
   formatMatchupPlayerName,
@@ -132,7 +131,7 @@ export function selectSwingCategories(
 
 function summarizeTodaySide(
   rows: ReadonlyArray<{
-    game: NHLGame;
+    game: { gameState: string };
     players: readonly PlayerStatRow[];
   }>,
   injuries: readonly PlayerInjury[],
@@ -187,7 +186,7 @@ export function buildMatchupPulse(input: {
   isActive: boolean;
   isUpcoming: boolean;
   todayRows: ReadonlyArray<{
-    game: NHLGame;
+    game: { gameState: string };
     awayPlayers: readonly PlayerStatRow[];
     homePlayers: readonly PlayerStatRow[];
   }>;
