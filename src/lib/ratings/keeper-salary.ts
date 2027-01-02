@@ -2,7 +2,7 @@ import { relaunchAnnualSalary } from "./relaunch-salary-curve";
 import { nhlSeasonValue, seasonAnchor } from "./fantasy-market";
 import { nhlSeasonGames as length, rating } from "./nhl-fantasy-impact";
 
-export const keeperVersion = "nhl-keeper-v4";
+export const keeperVersion = "nhl-keeper-v5";
 // Pool-wide goalie share used by Player Overall. Keeper outcomes below use
 // goalieRealizedShare so workhorse #1 starters earn credit for occupying the
 // single active GSHL goalie slot more often than backups and tandems.
@@ -322,7 +322,9 @@ export function forwardMarket(input: Forward[]) {
 
 export function goalieRealizedShare(gp: number, year: number) {
   const workloadShare = clip(gp / (length(year) * 0.72), 0, 1);
-  return 0.5 + 0.35 * workloadShare;
+  // Tandem goalies compete for the single slot on busy nights. Give
+  // regular starters more of those starts as their role solidifies.
+  return 0.35 + 0.5 * workloadShare ** 1.5;
 }
 
 export function outcome(row?: KeeperLine) {
@@ -330,7 +332,7 @@ export function outcome(row?: KeeperLine) {
   // Score the raw line. Published season grades are scaled within a position,
   // so converting them back would distort values between positions.
   // Stat-line tuning must not reprice the historical keeper training set.
-  const value = Math.max(0, nhlSeasonValue(row, row.year, "keeper"));
+  const value = Math.max(0, nhlSeasonValue(row, row.year, "keeperTraining"));
   return row.posGroup === "G"
     ? goalieRealizedShare(row.GP, row.year) * value
     : value;

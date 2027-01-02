@@ -139,6 +139,34 @@ test("full NHL cohort, no current-grade leakage, ties, missing evidence and sala
   assert.throws(() => keeperBoard(s), /Duplicate/);
 });
 
+test("salary training allows for gaps in defensive replacement starts", () => {
+  const row = {
+    ...example().lines[0],
+    year: 2026,
+    posGroup: "D" as const,
+    GP: 78,
+    G: 6,
+    A: 18,
+    P: 24,
+    PPP: 3,
+    HIT: 110,
+    BLK: 145,
+    SOG: 115,
+  };
+  const present = nhlSeasonValue(row, row.year, "keeper");
+  assert.ok(outcome(row) > present);
+  assert.ok(Math.abs(outcome(row) - 0.13511737588497877) < 1e-12);
+  assert.equal(outcome({ ...row, GP: 0 }), 0);
+});
+
+test("goalie slot competition fades at a starter workload", () => {
+  const share = goalieRealizedShare(30, 2026);
+  assert.ok(Math.abs(share - (0.35 + 0.5 * (30 / 59.04) ** 1.5)) < 1e-12);
+  assert.ok(share < goalieRealizedShare(45, 2026));
+  assert.equal(goalieRealizedShare(41, 2021), 0.85);
+  assert.equal(goalieRealizedShare(60, 2026), 0.85);
+});
+
 test("training targets follow NHL production and discount only goalies", () => {
   const row = { ...example().lines[0], G: 40, A: 45, P: 85, SOG: 260 };
   const value = nhlSeasonValue(row, row.year, "keeper");

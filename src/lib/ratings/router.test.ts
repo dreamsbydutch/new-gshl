@@ -147,7 +147,7 @@ void test("routes team-power projections through the consolidated intake", () =>
   assert.ok((projected[0]?.grade ?? 0) > (projected[1]?.grade ?? 0));
 });
 
-void test("exposes updated nhl-keeper-v4 metadata and goalie realized share", () => {
-  assert.equal(keeperVersion, "nhl-keeper-v4");
+void test("exposes updated nhl-keeper-v5 metadata and goalie realized share", () => {
+  assert.equal(keeperVersion, "nhl-keeper-v5");
   assert.ok(goalieRealizedShare(60, 2026) > goalieRealizedShare(25, 2026));
 });

@@ -21,7 +21,7 @@ re-exported from `src/lib/ratings/index.ts`) dispatches by `kind` (`player-day`,
 - `src/lib/ratings/player-day.ts` (daily stat line grades)
 - `src/lib/ratings/player-period.ts` (weekly, split, total, career & positional NHL season grades)
 - `src/lib/ratings/player-overall.ts` (Player Overall `currentRating`/`currentRk`)
-- `src/lib/ratings/keeper-salary.ts` & `relaunch-salary-curve.ts` (Contract Value & GSHL base salary, `nhl-keeper-v4`)
+- `src/lib/ratings/keeper-salary.ts` & `relaunch-salary-curve.ts` (Contract Value & GSHL base salary, `nhl-keeper-v5`)
 - `src/lib/ratings/team-period.ts` (team day/week/season impact)
 - `src/lib/ratings/hockey-talent.ts` (Hockey Talent adapter for the Python NHL engine feed)
 
@@ -1499,10 +1499,14 @@ calendar years of NHL production. Expected wins
 above replacement, scored from each historical NHL line, supply the training
 outcomes. Published season grades never enter, because they are scaled within
 each position. Goalie outcomes are scaled by realized GSHL start share
-(`0.50` base rising smoothly with NHL games played to `0.85` for workhorse
-starters around 72% of team games), reflecting that a team's #1 starter
-occupies the single active GSHL goalie slot on nearly every NHL start while
-backups and tandems sit on conflict nights. No individual fantasy appearances,
+(`0.35 + 0.50 * workload^1.5`, where workload is the fraction of a 72%
+starter schedule, capped at one). This discounts backups and tandems on
+conflict nights while retaining the 85% ceiling for workhorses. For defense,
+the training comparison assumes waiver pickups cover 98% of games, roughly
+two missed starts per full season. This reduces replacement production
+before weekly category margins are scored. Both are modeling assumptions
+specific to salary training. Neither uses a positional rank cutoff.
+No individual fantasy appearances,
 contracts or current overall grades enter the forecast. Rates pool counts with
 declining weights and small-sample shrinkage. Games played relative to the
 schedule and ice time provide availability evidence without assigning a reason
