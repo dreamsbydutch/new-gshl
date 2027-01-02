@@ -56,9 +56,9 @@ SLOWS = .1                                      # net goals an hour at which a b
 SCORING = .5                                    # share of a defenseman's attacking gain that counts
 # 4 ratings
 # What the usual best regular at a position reads. The average reads 50, and nobody below it is affected. The best forwards
-# climb faster than the best defensemen: a little with the puck, and a lot in defense and killing penalties. Goalies climb
-# slowest, because they differ so widely that the best would tower over every skater.
-BEST = dict(F=dict(offense=105., defense=105., pp=100., pk=115.), D=dict(offense=95., defense=85., pp=95., pk=85.),
+# climb faster than the best defensemen, most of all in defense and killing penalties. Goalies are held back too, because
+# they differ so widely that the best would tower over every skater.
+BEST = dict(F=dict(offense=105., defense=105., pp=100., pk=115.), D=dict(offense=85., defense=75., pp=91., pk=81.),
             G=dict(defense=80., pk=75.))
 # 5 overall
 ICE = 90.                                       # days until a game counts half toward expected ice time
@@ -87,7 +87,8 @@ SCALE = dict(
     # the rating from which playing more starts to help. At five-on-five that is a player below the regulars
     base=dict(five=dict(F=36.2038, D=34.5889, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
     typical=19.5102,                  # what all this adds up to for the average regular skater
-    # each position on the league-wide scale: where that lands, and the slope below and above it
+    # each position on the league-wide scale: where that lands, and the slope below and above it. Fitting D again would
+    # stretch the best defensemen back out and undo BEST
     curves=dict(F=(52.5863, 0.7015, 0.7015), D=(41.9044, 0.3727, 0.9747), G=(62.1819, 1.2638, 0.6392)))
 
 
