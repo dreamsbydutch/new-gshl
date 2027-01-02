@@ -38,7 +38,7 @@ import { canShareOwnerContent } from "@gshl-utils/features/whatsapp-share";
 import { latestMatchupStatsUpdatedAt } from "@gshl-utils/features/matchup-details";
 import { buildMatchupWhatsAppShareMessage } from "@gshl-utils/features/whatsapp-messages";
 import { StarsCard } from "./StarsCard";
-import { MatchupJerseysCard } from "./MatchupJerseysCard";
+import { MatchupHeroHeader } from "./MatchupHeroHeader";
 import { WeekMatchupScroller } from "./WeekMatchupScroller";
 import { PlayerStatsTable } from "./PlayerStatsTable";
 import { MatchupNHLGames } from "./MatchupNHLGames";
@@ -244,7 +244,10 @@ function CategoryResultsCard({
               const team = details.teams[side];
               return (
                 <tr key={side} className="border-t border-slate-200">
-                  <th scope="row" className="px-3 py-2 text-left">
+                  <th
+                    scope="row"
+                    className="min-w-[10.5rem] px-3 py-2 text-left"
+                  >
                     <div className="flex items-center gap-2">
                       {team?.logoUrl && (
                         <MatchupRankBadge teamId={team.id}>
@@ -257,7 +260,9 @@ function CategoryResultsCard({
                           />
                         </MatchupRankBadge>
                       )}
-                      <span>{team?.name ?? side}</span>
+                      <span className="leading-tight">
+                        {team?.name ?? side}
+                      </span>
                     </div>
                   </th>
                   {categories.map((category) => (
@@ -560,40 +565,50 @@ export function MatchupDetailsContent({
         </div>
 
         {details ? (
-          <MatchupSummaryLayout
-            details={details}
-            categoryPanel={
-              <div className="space-y-2 sm:space-y-4">
-                <CategoryResultsCard
-                  records={records}
-                  details={details}
-                  title="Matchup Breakdown"
-                  scores={matchupScore}
-                  updatedAt={latestMatchupStatsUpdatedAt(
-                    details.teamStatsUpdatedAt,
-                  )}
-                  categories={categoryResults}
-                  homeTeam={homeTeam}
-                  awayTeam={awayTeam}
-                />
-                <MatchupJerseysCard awayTeam={awayTeam} homeTeam={homeTeam} />
-                {isComplete ? (
-                  <StarsCard
-                    stars={stars}
-                    profileContext={
-                      details
-                        ? {
-                            seasonId: details.matchup.seasonId,
-                            weekId: details.matchup.weekId,
-                            weekLabel: `Week ${details.week?.weekNum ?? "?"}`,
-                          }
-                        : undefined
-                    }
+          <>
+            <MatchupHeroHeader
+              details={details}
+              categories={categoryResults}
+              scores={matchupScore}
+              isComplete={isComplete}
+              updatedAt={latestMatchupStatsUpdatedAt(
+                details.teamStatsUpdatedAt,
+              )}
+            />
+            <MatchupSummaryLayout
+              details={details}
+              categoryPanel={
+                <div className="space-y-2 sm:space-y-4">
+                  <CategoryResultsCard
+                    records={records}
+                    details={details}
+                    title="Matchup Breakdown"
+                    scores={matchupScore}
+                    updatedAt={latestMatchupStatsUpdatedAt(
+                      details.teamStatsUpdatedAt,
+                    )}
+                    categories={categoryResults}
+                    homeTeam={homeTeam}
+                    awayTeam={awayTeam}
                   />
-                ) : null}
-              </div>
-            }
-          />
+                  {isComplete ? (
+                    <StarsCard
+                      stars={stars}
+                      profileContext={
+                        details
+                          ? {
+                              seasonId: details.matchup.seasonId,
+                              weekId: details.matchup.weekId,
+                              weekLabel: `Week ${details.week?.weekNum ?? "?"}`,
+                            }
+                          : undefined
+                      }
+                    />
+                  ) : null}
+                </div>
+              }
+            />
+          </>
         ) : (
           <div className="space-y-2 sm:space-y-4">
             {isComplete ? <StarsCard stars={stars} /> : null}

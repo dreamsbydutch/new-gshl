@@ -33,9 +33,12 @@ export interface MatchupSummaryLayoutProps {
   categoryPanel: ReactNode;
 }
 
-export interface MatchupJerseysCardProps {
-  awayTeam: MatchupDetailsTeam | null;
-  homeTeam: MatchupDetailsTeam | null;
+export interface MatchupHeroHeaderProps {
+  details: MatchupDetailsPayload;
+  categories: CategoryResult[];
+  scores: { away: number; home: number };
+  isComplete: boolean;
+  updatedAt: number | null;
 }
 
 export interface GameTeamLogoProps {
