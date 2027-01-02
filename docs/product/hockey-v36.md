@@ -35,6 +35,8 @@ Two safeguards go with it. Credit grows from nothing at 20% to full at 30%, so n
 
 **The bonus has no ceiling.** When a club clearly declines without a player, he is credited for it. Version 3.4 stopped at a limit. Now it keeps growing, but each step is worth less. With no slowdown at all, Adam Fox reached 100 with 27 points of bonus, which is too much for something injuries and luck can swell.
 
+**A defenseman's bonus counts half for attack and in full for defense.** It also never lowers either side of a player. See [the change](#the-change-to-the-bonus).
+
 **Goalies need games.** A full rating takes 75 recent hours, where an hour counts half after two years. Short of that, the rating is pulled toward a typical backup in proportion, whatever the results so far. A bigger share of the club's starts also still raises a goalie.
 
 Age is not used. Skaters past 30 did do somewhat worse than their ratings afterward, and allowing for it improved game forecasts a little. It was tried and left out as the owner's choice.
@@ -47,13 +49,55 @@ Age is not used. Skaters past 30 did do somewhat worse than their ratings afterw
 | And the bonus paid in full | +.0008 [−.0011, .0028] |
 | And half of a weakness covered | +.0004 [−.0018, .0026] |
 
-The last two rows each add one rule to the first. Forecasting games from overall alone gives .2871, against .2891 for version 3.5. The difference of −.0021 [−.0058, .0019] could be chance. None of these rules makes forecasts clearly better or worse, so they are choices and not findings.
+The last two rows each add one rule to the first. Forecasting games from overall alone gives .2872, against .2891 for version 3.5. The difference of −.0019 [−.0056, .0019] could be chance. None of these rules makes forecasts clearly better or worse, so they are choices and not findings.
 
 For goalies, 75 hours leaves the forecast error where it was. Longer requirements made it slightly worse.
 
-The position curves and the scale were fitted again with version 3.5's method. Distance from the position mix is .47, where 1 is ordinary counting noise.
+The position curves and the scale were fitted again with version 3.5's method. Distance from the position mix is .44, where 1 is ordinary counting noise.
+
+## The change to the bonus
+
+This was decided on January 1, 2027, after version 3.6 was first published. The bonus was inflating some defensemen. The same bonus is worth about twice as many points to a top defenseman as to a top forward, mostly because of the position curve (45% of the difference), ice time (32%) and the stretch (18%).
+
+Later shifts show which part was earned. A player's own rating scores about 1.1 to 1.4 on this measure. These are seasons 2019–20 to 2025–26, counting goals three times as much as chances, with 90% ranges.
+
+| Part of the bonus | Defensemen | Forwards |
+| --- | ---: | ---: |
+| Attacking | .6 [−.7, 1.7] | 1.9 [1.1, 2.6] |
+| Defensive | 4.4 [3.3, 5.6] | 2.0 [1.1, 2.7] |
+
+For defensemen the defensive part did better in every one of those seasons, and in 2026–27 too. The attacking part is weak but not shown to be worthless, so it counts half. Dropping it forecast games equally well. That was the other choice, and the owner preferred half.
+
+| Rule, curves refitted each time | Change in correlation with goal margin |
+| --- | ---: |
+| **Half the attacking part** | +.0001 [−.0003, .0006] |
+| None of it | +.0002 [−.0004, .0008] |
+| A defenseman's bonus priced like a forward's | −.0002 [−.0006, .0003] |
+| Every bonus halved | −.0010 [−.0017, −.0003] |
+
+About a dozen rules were tried, so only future games are a clean test.
+
+The bonus also used to move credit from one side of a player to the other. That lowered a side for 56 of 151 players, and gave Dougie Hamilton 5 points for almost no gain. Now it goes only to the sides that gained.
+
+Stars with a clear club decline and no bonus, such as Nathan MacKinnon, are not being missed. Players like them did no better later than their own ratings said.
+
+| Overall, games through December 30 | Before | After |
+| --- | ---: | ---: |
+| Quinn Hughes, D | 107 | 104 |
+| Cale Makar, D | 94 | 95 |
+| Lane Hutson, D | 89 | 88 |
+| Adam Fox, D | 88 | 86 |
+| Moritz Seider, D | 82 | 82 |
+| Matthew Schaefer, D | 82 | 79 |
+| Zach Werenski, D | 81 | 78 |
+| Dougie Hamilton, D | 58 | 53 |
+
+The [season rating](hockey-season.md) still uses version 3.4's bonus.
 
 ## What changed for players
+
+These are the ratings as first published, before the change to the bonus.
+
 
 | Player | Overall before | Overall now | Offense | Defense | Power play | Penalty kill |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

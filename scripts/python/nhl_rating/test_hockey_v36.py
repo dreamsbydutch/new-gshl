@@ -72,6 +72,33 @@ class PlayTest(unittest.TestCase):
         self.assertLess(v34.capped(2.), v34.LIMIT*1.001)
 
 
+class BonusTest(unittest.TestCase):
+    def paid(self, pos, attack, defense, sure=1.):
+        own = pd.DataFrame(dict(pos=[pos], attack=.1, defense=.1))
+        f = v.combine(own, own.assign(attack=.1+attack, defense=.1+defense), np.array([sure])).iloc[0]
+        return f.attack-.1, f.defense-.1, f.bonus
+
+    def test_a_defenseman_earns_half_for_attack_and_in_full_for_defense(self):
+        np.testing.assert_allclose(self.paid("D", .1, 0), [v.rising(.05), 0, v.rising(.05)], atol=1e-12)
+        np.testing.assert_allclose(self.paid("D", 0, .1), [0, v.rising(.1), v.rising(.1)], atol=1e-12)
+        np.testing.assert_allclose(self.paid("F", .1, 0), [v.rising(.1), 0, v.rising(.1)], atol=1e-12)
+
+    def test_no_side_is_ever_lowered(self):
+        for pos in "FD":
+            for attack in (-.2, -.05, 0, .05, .2):
+                for defense in (-.2, -.05, 0, .05, .2):
+                    a, d, bonus = self.paid(pos, attack, defense)
+                    self.assertGreaterEqual(min(a, d, bonus), -1e-12)
+                    self.assertAlmostEqual(a+d, bonus)
+
+    def test_a_loss_counts_in_full_and_a_tiny_gain_pays_a_tiny_bonus(self):
+        self.assertEqual(self.paid("D", .1, -.06)[2], 0)            # half of .1 does not cover the loss
+        self.assertLess(self.paid("F", .085, -.08)[0], .006)
+
+    def test_nothing_without_a_clear_decline(self):
+        self.assertEqual(self.paid("F", .1, .1, 0.), (0, 0, 0))
+
+
 class GoalieTest(unittest.TestCase):
     def test_few_games_sit_near_a_backup_whatever_the_results(self):
         games = pd.DataFrame(dict(who=[0]*10+[1]*200, day=[DAY-1]*210, hours=1.))
