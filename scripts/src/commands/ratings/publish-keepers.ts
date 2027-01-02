@@ -6,7 +6,7 @@ import {
   keeperChanges,
   publishKeepers,
 } from "../../integrations/data/keeper-publication";
-import { keeperVersion, type KeeperSource } from "../../runtime/keeper-talent";
+import { keeperVersion, type KeeperSource } from "../../../../src/lib/ratings";
 import { PLAYER_OVERALL_VERSION } from "../../../../src/lib/utils/domain/rating-versions";
 import { createNightlyNhlClient } from "../../integrations/nhl/nightly-season-refresh";
 

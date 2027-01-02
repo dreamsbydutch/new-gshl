@@ -209,13 +209,60 @@ test("forward Overall uses the present-rate fringe and bench start share monoton
   }
   // Replacement fringe (#127-#140 overall F) sits near 50 on the present-rate pool.
   const rankedF = [...board.entries()]
-    .filter(([id, v]) => v.currentRating !== null && s.players.find((p) => p._id === id)?.posGroup === "F")
+    .filter(
+      ([id, v]) =>
+        v.currentRating !== null &&
+        s.players.find((p) => p._id === id)?.posGroup === "F",
+    )
     .map(([, v]) => v.currentRating!)
     .sort((a, b) => b - a);
-  const fringeAvg =
-    rankedF.slice(126, 140).reduce((sum, g) => sum + g, 0) / 14;
+  const fringeAvg = rankedF.slice(126, 140).reduce((sum, g) => sum + g, 0) / 14;
   assert.ok(
     fringeAvg >= 48 && fringeAvg <= 53,
     `expected present-rate fringe near 50, got ${fringeAvg.toFixed(2)}`,
+  );
+});
+
+test("defense Overall evaluates against the active-slot present-rate fringe (#50-#63)", () => {
+  const s = source();
+  for (let i = 40; i < 80; i++) {
+    const id = "d" + i;
+    s.players.push({ _id: id, isActive: true, posGroup: "D", nhlPos: ["D"] });
+    for (let season = 2014; season <= year; season++) {
+      s.lines.push({
+        W: 0,
+        SA: 0,
+        SV: 0,
+        GA: 0,
+        TOI: 1000,
+        age: 27,
+        nhlTeam: ["T0"],
+        ...skater(
+          season === year ? 40 : 50,
+          0.15 + (i % 60) / 100,
+          season,
+          "D",
+        ),
+        _id: season + id,
+        playerId: id,
+        posGroup: "D",
+        year: season,
+        seasonId: season === year ? "now" : String(season),
+      } as KeeperLine);
+    }
+  }
+  const board = overallBoard(s);
+  const rankedD = [...board.entries()]
+    .filter(
+      ([id, v]) =>
+        v.currentRating !== null &&
+        s.players.find((p) => p._id === id)?.posGroup === "D",
+    )
+    .map(([, v]) => v.currentRating!)
+    .sort((a, b) => b - a);
+  const fringeAvg = rankedD.slice(49, 63).reduce((sum, g) => sum + g, 0) / 14;
+  assert.ok(
+    fringeAvg >= 48.5 && fringeAvg <= 51.5,
+    `expected present-rate D fringe near 50, got ${fringeAvg.toFixed(2)}`,
   );
 });

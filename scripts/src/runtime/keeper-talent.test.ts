@@ -8,7 +8,7 @@ import {
   skaterStarts,
   forwardMarket,
   outcome,
-  goalieValueShare,
+  goalieRealizedShare,
   type KeeperSource,
 } from "./keeper-talent";
 import { nhlSeasonValue } from "./fantasy-market";
@@ -160,7 +160,12 @@ test("training targets follow NHL production and discount only goalies", () => {
   };
   assert.equal(
     outcome(goalie),
-    goalieValueShare * nhlSeasonValue(goalie, goalie.year, "keeper"),
+    goalieRealizedShare(goalie.GP, goalie.year) *
+      nhlSeasonValue(goalie, goalie.year, "keeper"),
   );
+  // Workhorse starters realize a higher share of their NHL value in GSHL's
+  // single active goalie slot than low-volume backups.
+  assert.ok(goalieRealizedShare(60, 2026) > goalieRealizedShare(25, 2026));
+  assert.ok(Math.abs(goalieRealizedShare(60, 2026) - 0.85) < 1e-12);
   assert.throws(() => outcome({ ...row, SOG: null }), /Missing or invalid/);
 });
