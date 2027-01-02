@@ -7,10 +7,8 @@ import { env } from "@gshl-env";
 import { callConvex } from "@gshl-lib/data/convex-store";
 import { NHL_SCHEDULE_REFRESH_SECONDS } from "@gshl-utils/features/nhl";
 import { getNHLGame } from "./nhl";
-import {
-  loadNHLMatchupRoster,
-  type NHLMatchupReader,
-} from "./nhl-matchup-data";
+import { loadNHLMatchupRoster } from "./nhl-matchup-data";
+import type { NHLMatchupReader } from "@gshl-lib/types/nhl-matchup-reader";
 
 const cachedRoster = unstable_cache(
   async (gameId: string, refreshWindow: number) => {

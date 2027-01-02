@@ -34,7 +34,7 @@ for (const [enabled, scheduling] of [
       { name: string; schedule: Record<string, number | string> }
     >;
     const shouldRegister = enabled === "true" && scheduling !== "false";
-    assert.equal(Object.keys(jobs).length, shouldRegister ? 12 : 0);
+    assert.equal(Object.keys(jobs).length, shouldRegister ? 14 : 0);
     if (shouldRegister) {
       // The admin health page watches every registered cron at its interval.
       assert.deepEqual(
@@ -59,9 +59,10 @@ for (const [enabled, scheduling] of [
         minutes: 5,
         type: "interval",
       });
-      // Exact timers do this work. Hourly runs only recover missed ones.
+      // Exact timers or triggers do this work. Hourly runs recover missed ones.
       for (const name of [
         "resolve due UFA offer groups",
+        "refresh open UFA offer odds",
         "publish due GSHL Weekly editions",
       ])
         assert.deepEqual(jobs[name]?.schedule, { hours: 1, type: "interval" });

@@ -5,7 +5,7 @@ import type {
   DraftRosterTeamView,
   Franchise,
   GSHLTeam,
-  Player,
+  PlayerDirectoryEntry,
   RosterPosition as RosterPositionType,
   Season,
 } from "@gshl-types";
@@ -200,7 +200,7 @@ export function selectLatestActiveFranchiseTeams(
 
 export function groupDraftRosterTeamsByConference(
   teams: readonly GSHLTeam[],
-  players: readonly Player[],
+  players: readonly PlayerDirectoryEntry[],
 ): DraftRosterConferenceView[] {
   const conferences = new Map<string, DraftRosterConferenceView>();
 

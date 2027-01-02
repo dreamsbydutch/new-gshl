@@ -14,6 +14,19 @@ import {
   hasFlag,
   toBoolean,
 } from "@gshl-lib/ranking/player-rating-support";
+import {
+  cleanWhitespace,
+  createPlayerNameMatcher,
+  normalizeName,
+} from "@gshl-lib/utils/core/player-names";
+
+const { buildNameKeys } = createPlayerNameMatcher([
+  ["janisjerome", "jj"],
+  ["johnjason", "jj"],
+  ["mike", "michael"],
+  ["nick", "nicholas"],
+  ["tom", "thomas"],
+]);
 
 type PrimitiveCellValue = string | number | boolean | null;
 
@@ -169,38 +182,6 @@ const NHL_TEAM_ALIASES: Record<string, string> = {
   WIN: "WPG",
 };
 
-const FIRST_NAME_ALIAS_FAMILIES = [
-  ["alexei", "alexey"],
-  ["ben", "benjamin"],
-  ["cam", "cameron"],
-  ["dan", "daniel"],
-  ["egor", "yegor"],
-  ["fedor", "fyodor"],
-  ["jake", "jacob"],
-  ["janisjerome", "jj"],
-  ["joe", "joseph"],
-  ["johnjason", "jj"],
-  ["josh", "joshua"],
-  ["matt", "mathew", "matthew", "matty"],
-  ["mike", "michael"],
-  ["nick", "nicholas"],
-  ["sam", "samuel"],
-  ["tom", "thomas"],
-  ["will", "william"],
-  ["zach", "zachary", "zack"],
-] as const;
-
-const FULL_NAME_ALIAS_FAMILIES = [
-  ["Michael Anderson", "Mikey Anderson"],
-  ["Nicholas Merkley", "Nick Merkley"],
-  ["Gabriel Perreault", "Gabe Perreault"],
-  ["Danil But", "Daniil But"],
-  ["Danil Tarasov", "Daniil Tarasov"],
-] as const;
-
-const FIRST_NAME_ALIAS_MAP = buildFirstNameAliasMap(FIRST_NAME_ALIAS_FAMILIES);
-const FULL_NAME_ALIAS_MAP = buildFullNameAliasMap(FULL_NAME_ALIAS_FAMILIES);
-
 function log(
   options: Pick<YahooPlayerIdBackfillOptions, "logToConsole">,
   message: string,
@@ -208,128 +189,6 @@ function log(
   if (options.logToConsole) {
     console.log(`[player-bios:backfill-yahoo-ids] ${message}`);
   }
-}
-
-function cleanWhitespace(value: unknown): string {
-  return String(value ?? "")
-    .replace(/\u00a0/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function normalizeNamePart(value: unknown): string {
-  return cleanWhitespace(value)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z]/g, "");
-}
-
-function normalizeName(value: unknown): string {
-  return normalizeNamePart(value);
-}
-
-function tokenizeName(value: unknown): string[] {
-  const cleaned = cleanWhitespace(value)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[.'’`-]/g, " ")
-    .replace(/[^A-Za-z\s]/g, " ")
-    .toLowerCase();
-  return cleaned ? cleaned.split(/\s+/).filter(Boolean) : [];
-}
-
-function trimSuffixTokens(tokens: string[]): string[] {
-  const suffixes = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
-  const next = [...tokens];
-  while (next.length > 0 && suffixes.has(next[next.length - 1] ?? "")) {
-    next.pop();
-  }
-  return next;
-}
-
-function buildFirstNameAliasMap(
-  families: readonly (readonly string[])[],
-): Record<string, string[]> {
-  const map: Record<string, Set<string>> = {};
-  for (const family of families) {
-    for (const name of family) {
-      const normalized = normalizeNamePart(name);
-      if (!normalized) continue;
-      map[normalized] ??= new Set<string>();
-      for (const sibling of family) {
-        const normalizedSibling = normalizeNamePart(sibling);
-        if (normalizedSibling && normalizedSibling !== normalized) {
-          map[normalized].add(normalizedSibling);
-        }
-      }
-    }
-  }
-
-  return Object.fromEntries(
-    Object.entries(map).map(([key, value]) => [key, Array.from(value)]),
-  );
-}
-
-function buildFullNameAliasMap(
-  families: readonly (readonly string[])[],
-): Record<string, string[]> {
-  const map: Record<string, Set<string>> = {};
-  for (const family of families) {
-    for (const fullName of family) {
-      const normalized = normalizeName(fullName);
-      if (!normalized) continue;
-      map[normalized] ??= new Set<string>();
-      for (const sibling of family) {
-        const normalizedSibling = normalizeName(sibling);
-        if (normalizedSibling && normalizedSibling !== normalized) {
-          map[normalized].add(normalizedSibling);
-        }
-      }
-    }
-  }
-
-  return Object.fromEntries(
-    Object.entries(map).map(([key, value]) => [key, Array.from(value)]),
-  );
-}
-
-function buildNameKeys(value: unknown): string[] {
-  const raw = cleanWhitespace(value);
-  if (!raw) return [];
-
-  const keys = new Set<string>();
-  const normalizedRaw = normalizeName(raw);
-  const tokens = trimSuffixTokens(tokenizeName(raw));
-  const first = tokens[0] ?? "";
-  const last = tokens[tokens.length - 1] ?? "";
-  const aliasFirsts = new Set([first, ...(FIRST_NAME_ALIAS_MAP[first] ?? [])]);
-  const fullNameAliases = new Set([
-    normalizedRaw,
-    ...(FULL_NAME_ALIAS_MAP[normalizedRaw] ?? []),
-  ]);
-
-  const pushKey = (candidate: string): void => {
-    const normalized = normalizeName(candidate);
-    if (normalized) {
-      keys.add(normalized);
-    }
-  };
-
-  pushKey(raw);
-  if (tokens.length > 0) {
-    pushKey(tokens.join(" "));
-  }
-  if (first && last) {
-    for (const aliasFirst of aliasFirsts) {
-      pushKey(`${aliasFirst} ${last}`);
-    }
-  }
-  for (const alias of fullNameAliases) {
-    keys.add(alias);
-  }
-
-  return Array.from(keys);
 }
 
 function normalizeYahooTeamAbbr(value: unknown): string {

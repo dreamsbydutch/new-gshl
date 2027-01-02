@@ -2,7 +2,7 @@
 
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
-import type { UfaCatalog, UfaOverviewMode } from "@gshl-types";
+import type { UfaOverviewMode } from "@gshl-types";
 import { useAppMutation } from "./useAppMutation";
 
 export function useUfaPublicState(enabled = true) {
@@ -23,9 +23,7 @@ export function useUfaCatalog(mode: UfaOverviewMode, enabled = true) {
     api.frontend.ufaHomeCatalog,
     enabled && mode === "home" ? {} : "skip",
   );
-  const catalog = (mode === "home" ? home : full) as unknown as
-    | UfaCatalog
-    | undefined;
+  const catalog = mode === "home" ? home : full;
   return {
     state,
     catalog,

@@ -2,7 +2,7 @@ import type {
   DraftHubPickView,
   DraftPick,
   GSHLTeam,
-  Player,
+  PlayerDirectoryEntry,
 } from "@gshl-types";
 import { orderDraftPicks, serializeDraftHubPick } from "./draft-hub";
 
@@ -35,7 +35,7 @@ export function formatDraftPickLabel(
 export function buildDraftTvPicks(
   picks: readonly DraftPick[],
   teams: readonly GSHLTeam[],
-  players: readonly Player[],
+  players: readonly PlayerDirectoryEntry[],
 ): DraftHubPickView[] {
   const teamById = new Map(teams.map((team) => [team.id, team]));
   const playerById = new Map(players.map((player) => [player.id, player]));

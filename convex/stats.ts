@@ -10,6 +10,7 @@ import {
   statsColumns,
 } from "../src/lib/utils/features/stats-browser";
 import { performanceDisplayStats } from "../src/lib/utils/features/performances";
+import { memoizeById } from "../src/lib/utils/core/memo";
 
 /** Public hockey statistics only; owner offers and other private data never enter this projection. */
 export const browse = query({
@@ -109,17 +110,9 @@ export const browse = query({
       throw new ConvexError(
         "This selection is too large. Choose a team or a single week.",
       );
-    const memo = <K extends string, T>(read: (id: K) => Promise<T>) => {
-      const values = new Map<K, Promise<T>>();
-      return (id: K) => {
-        const value = values.get(id) ?? read(id);
-        values.set(id, value);
-        return value;
-      };
-    };
-    const playerOf = memo((id: Id<"players">) => ctx.db.get(id));
-    const franchiseOf = memo((id: Id<"franchises">) => ctx.db.get(id));
-    const teamOf = memo(async (id: Id<"teams">) => {
+    const playerOf = memoizeById((id: Id<"players">) => ctx.db.get(id));
+    const franchiseOf = memoizeById((id: Id<"franchises">) => ctx.db.get(id));
+    const teamOf = memoizeById(async (id: Id<"teams">) => {
       const team = await ctx.db.get(id);
       if (!team) return null;
       const franchise = await franchiseOf(team.franchiseId);

@@ -20,7 +20,7 @@ import {
   useFranchises,
   useNHLTeams,
   useLatestPlayerNhlStats,
-  usePlayers,
+  usePlayerDirectory,
   useTeams,
 } from "@gshl-hooks";
 
@@ -34,7 +34,7 @@ export function useDraftRosterBoard({
   } = useDraftSeason({ autoSelect: false });
   const teamsQuery = useTeams();
   const franchisesQuery = useFranchises({ isActive: true });
-  const playersQuery = usePlayers({ isActive: true });
+  const playersQuery = usePlayerDirectory();
   const contractsQuery = useDraftContracts(season?.id);
   const nhlTeamsQuery = useNHLTeams();
   const nhlSeasonId = includeNhlStats ? toNHLSeasonId(season?.year) : undefined;

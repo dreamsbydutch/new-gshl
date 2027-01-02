@@ -5,8 +5,6 @@ import {
   internalMutation,
   internalQuery,
   query,
-  type QueryCtx,
-  type MutationCtx,
 } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
@@ -35,21 +33,7 @@ import {
   buildMatchupPreviewConversationRequest,
   parseMatchupPreviewConversation,
 } from "../src/lib/utils/features/matchup-preview-conversation";
-
-async function windowFor(
-  ctx: QueryCtx | MutationCtx,
-  matchupId: Id<"matchups">,
-) {
-  const matchup = await ctx.db.get(matchupId);
-  if (!matchup) return null;
-  const week = await ctx.db.get(matchup.weekId);
-  const date = utcTimestampToDateKey(week?.startDate);
-  const startsAt = matchupPreviewStartsAt(date);
-  const expiresAt = matchupPreviewExpiresAt(date);
-  return startsAt === null || expiresAt === null
-    ? null
-    : { matchup, startsAt, expiresAt };
-}
+import { removeIfExpired, windowFor } from "./lib/matchupPreviewSchedule";
 
 /** Public copy only. Expired articles stay hidden even if cleanup is delayed. */
 export const forMatchup = query({
@@ -86,31 +70,6 @@ export const forMatchup = query({
     );
   },
 });
-
-async function removeIfExpired(ctx: MutationCtx, id: Id<"matchupPreviews">) {
-  const row = await ctx.db.get(id);
-  if (!row) return;
-  const window = await windowFor(ctx, row.matchupId);
-  if (
-    !window ||
-    window.expiresAt <= Date.now() ||
-    ![window.matchup.homeTeamId, window.matchup.awayTeamId].includes(row.teamId)
-  ) {
-    await ctx.db.delete(id);
-    return;
-  }
-  // Also upgrades legacy rows when their old start-time expiry job runs.
-  await ctx.db.patch(id, {
-    startsAt: window.startsAt,
-    expiresAt: window.expiresAt,
-  });
-  await scheduleAfter(
-    ctx,
-    window.expiresAt - Date.now(),
-    internal.matchupPreviews.expire,
-    { id },
-  );
-}
 
 export const expire = internalMutation({
   args: { id: v.id("matchupPreviews") },

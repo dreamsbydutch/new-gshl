@@ -1,4 +1,4 @@
-# Complete NHL season statistics and both ratings
+# Complete NHL season statistics
 
 The reviewed cleanup replaces the incomplete NHL stat-line population with one
 canonical player-season for every official positive-GP NHL player. Production has
@@ -73,23 +73,15 @@ plus goals against differs from shots against; no inferred arithmetic correction
 is substituted for those published counts.
 
 Every desired row receives a fresh GSHL category `seasonRating` from the existing
-PlayerNHL engine, using the complete corrected season comparison pool. Its
-`hockeyRating` uses the unchanged reviewed model's signed goals above the
-same-position replacement reference. Production contains 10,029 qualified
-hockey contributions, 3,861 provisional assessments and 25 assessments with an
-insufficient replacement reference. The latter two groups total 3,886 null
-unsupported scores. These are qualified model ranks across positions, not official NHL
-rankings. The hockey model is not refitted and its contribution values do not
-change through this stat cleanup; only explicitly reviewed canonical links may
-change on authoritative model records.
+PlayerNHL engine, using the complete corrected season comparison pool.
 
 ## Operator and verification
 
-`repair-nhl-season-stats.ts` owns this explicit repair in separate identity and
-season phases. It defaults to dry-run, binds reviewed source/code/operation
-hashes and an independently stored before snapshot, compares the complete live
-inventory, and preflights every batch before writes. Deletes require exact
-before rows and explicit batch authorization. It does not schedule refreshes.
+The repair command ran in separate identity and season phases. It was removed on
+January 1, 2027 and is in Git history. It defaulted to dry-run, bound reviewed source/code/operation
+hashes and an independently stored before snapshot, compared the complete live
+inventory, and preflighted every batch before writes. Deletes required exact
+before rows and explicit batch authorization.
 Independent production readback verified all 13,915 rows and all 40,233
 authoritative model records. Model records differ only in 14 explicitly reviewed
 canonical player links. All 2,893 player records exactly match the snapshot after
@@ -105,9 +97,7 @@ numerical engine changes were needed for this cleanup. Audit inputs and plans ar
 `.local-data/nhl-rating/season-cleanup-20261019/`; the before backup is outside the
 workspace and OneDrive under
 `C:/Users/choug/gshl-backups/nhl-season-cleanup-20261019/`. Source manifests preserve
-native, realtime, bios and per-game start proofs separately. The
-[earlier dual-rating rollout](nhl-dual-season-ratings.md) records the preceding
-association-only operation; its old population counts are historical.
+native, realtime, bios and per-game start proofs separately.
 
 The completion evidence is `final-proof.json`, binding the applied snapshot,
 independent all-row proof, global table scan, zero-change replay and zero-drift

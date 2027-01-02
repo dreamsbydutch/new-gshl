@@ -391,7 +391,7 @@ def test(root, out):
     rows = pd.concat(rows)
     rows.to_csv(out/"test.csv", index=False)
     print(rows.round(3).to_string(index=False))
-    votes, hits = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv"), []
+    votes, hits = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv"), []
     after = pd.read_csv(root/"hockey-evidence/v35/history.csv")
     for y in TESTS:
         t = table(seasons[y], weights[NOW])

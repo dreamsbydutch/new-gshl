@@ -29,8 +29,6 @@ function player(
 ): DraftBoardPlayer {
   return {
     id,
-    firstName: id,
-    lastName: "Player",
     fullName: `${id} Player`,
     nhlPos,
     posGroup: nhlPos.includes("G") ? "G" : nhlPos.includes("D") ? "D" : "F",
@@ -40,8 +38,6 @@ function player(
     isResignable: null,
     overallRating,
     overallRk: overallRating,
-    createdAt: timestamp,
-    updatedAt: timestamp,
     ...fields,
   };
 }

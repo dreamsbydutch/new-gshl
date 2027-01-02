@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 import { env } from "../../env";
 import * as store from "../../integrations/data/convex-store";
-import { calculateTeamAwards } from "../../../../convex/awardCalculations";
+import { calculateTeamAwards } from "../../../../convex/lib/awardCalculations";
 
 type Row = Record<string, unknown>;
 const help = `Reconcile completed-season Calder winners and nominees to stored Calder rankings.

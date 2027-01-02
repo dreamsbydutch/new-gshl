@@ -8,20 +8,7 @@ import {
   recordWindow,
   recordWeekCategory,
 } from "../lib/utils/features/performance-records";
-export type RecordRow = Record<string, unknown> & { id: string };
-export interface RecordReader {
-  matchup(id: string): Promise<RecordRow[]>;
-  calendar(): Promise<{ seasons: RecordRow[]; weeks: RecordRow[] }>;
-  week(
-    seasonId: string,
-    weekId: string,
-    finalizedAt?: number,
-  ): Promise<{
-    teams: RecordRow[];
-    players: RecordRow[];
-    matchups: RecordRow[];
-  }>;
-}
+import type { RecordReader, RecordRow } from "../lib/types/performance-records";
 function isFinal(row: RecordRow) {
   return (
     row.isComplete === true ||

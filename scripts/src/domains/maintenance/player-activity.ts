@@ -1,4 +1,5 @@
 import { toText } from "../../utils/data";
+import { dateOnly } from "../../utils/date";
 export type ActivityPlayer = Record<string, unknown> & {
   id: string;
 };
@@ -43,11 +44,6 @@ function toNumber(value: unknown): number | null {
 function toBoolean(value: unknown): boolean {
   if (typeof value === "boolean") return value;
   return ["1", "true", "yes"].includes(toText(value).toLowerCase());
-}
-
-function dateOnly(value: unknown): string {
-  const match = /^(\d{4}-\d{2}-\d{2})/.exec(toText(value));
-  return match?.[1] ?? "";
 }
 
 function seasonYear(season: ActivitySeason): number | null {

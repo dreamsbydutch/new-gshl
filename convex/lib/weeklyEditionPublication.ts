@@ -1,4 +1,4 @@
-import type { Doc, Id } from "../_generated/dataModel";
+import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import type { WeeklyEditionFactPacket } from "../../src/lib/types";
 import {
@@ -8,29 +8,12 @@ import {
   validateWeeklyEditionImport,
 } from "../../src/lib/utils/features/weekly-edition";
 import { toUtcTimestamp } from "./timestamps";
-
-type Edition = Doc<"weeklyEditions">;
-type Editor = Id<"authUsers"> | undefined;
-export type EditionPublicationSource = Pick<
+import type {
   Edition,
-  | "seasonId"
-  | "weekId"
-  | "editionKey"
-  | "issueType"
-  | "issueLabel"
-  | "seasonName"
-  | "weekNum"
-> & {
-  startDate: number | null;
-  endDate: number | null;
-  scheduledFor: number | null;
-  facts: WeeklyEditionFactPacket;
-};
-export type TemplatePublicationOptions = {
-  editedBy?: Id<"authUsers">;
-  refreshSource?: boolean;
-  replaceEditorial?: boolean;
-};
+  Editor,
+  EditionPublicationSource,
+  TemplatePublicationOptions,
+} from "./types/weeklyEditionPublication";
 
 async function findEdition(
   ctx: MutationCtx,

@@ -5,7 +5,26 @@
 import "./src/env.js";
 import type { NextConfig } from "next";
 
+// Stop other sites from framing the app, browsers from guessing file types and
+// outbound links from carrying private page addresses.
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  {
+    key: "Content-Security-Policy",
+    value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'",
+  },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), payment=()",
+  },
+];
+
 const config: NextConfig = {
+  poweredByHeader: false,
+  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
   // Production validates app/backend code; repository tests and tooling remain
   // covered by the broader root tsconfig used by `npm run typecheck`.
   typescript: { tsconfigPath: "tsconfig.build.json" },

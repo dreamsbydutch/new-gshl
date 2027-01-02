@@ -312,7 +312,7 @@ def movers(e, tables):
 
 def ballots(e, past, tables, weights, out):
     # Outside check only. "After" also knows the season being voted on.
-    votes, when, rows = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv"), e["when"], []
+    votes, when, rows = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv"), e["when"], []
     for y in TESTS:
         first, after = (int(when.index[when.year == k][0]) for k in (y, y+1))
         flat = past[y-1]["frame"].groupby("pos").hours.quantile(.75)

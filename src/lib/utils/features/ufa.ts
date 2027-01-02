@@ -246,7 +246,7 @@ export function formatUfaStat(
 }
 
 // All candidates share the same commitments and pending offers.
-function ufaTermSelector(options: UfaCapOptions) {
+export function ufaTermSelector(options: UfaCapOptions) {
   const { ownerId, signingSeason, seasons, contracts, groups, offers } =
     options;
   if (!ownerId || !signingSeason) return () => [];

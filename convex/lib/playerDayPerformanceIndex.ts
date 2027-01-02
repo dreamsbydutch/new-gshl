@@ -41,7 +41,6 @@ export const PLAYER_DAY_SCORES = [
   "BS",
 ] as const;
 export type PlayerDayScore = (typeof PLAYER_DAY_SCORES)[number];
-export type PlayerDaySource = "playerDayStatLines" | "playerDayHighlights";
 
 export function playerDayScores(
   row: Record<string, unknown>,

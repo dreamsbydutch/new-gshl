@@ -151,7 +151,8 @@ export function supportsRatingPeriod(
   )
     return marketVersion(period) === version;
   if (isPlayerDayGradeVersion(version)) return period === "playerDayStatLines";
-  if (version === GOALIE_WEEK_GRADE_VERSION) return period === "playerWeekStatLines";
+  if (version === GOALIE_WEEK_GRADE_VERSION)
+    return period === "playerWeekStatLines";
   if (version === PLAYER_PERIOD_GRADE_VERSION)
     return period.startsWith("player") && period !== "playerDayStatLines";
   return (
@@ -205,8 +206,3 @@ export function requireRatingVersions(
 
 // Player Overall on profiles. See scripts/src/runtime/player-overall.ts.
 export const PLAYER_OVERALL_VERSION = "nhl-player-overall-v1";
-
-// NHL season models. Research artifacts keep their own versions.
-export const NHL_SEASON_VALUE_V1 = "nhl-season-value-v1";
-export const NHL_SEASON_VALUE_VERSION = "nhl-season-value-v3";
-export const NHL_HOCKEY_OVERALL_VERSION = "nhl-hockey-overall-reviewed-v1";

@@ -10,13 +10,6 @@ import {
 export const CALLBACK_PATH = "/yahoo/callback";
 export const LEAGUES_PATH = "users;use_login=1/games;game_codes=nhl/leagues";
 
-export type YahooTokens = {
-  accessToken: string;
-  refreshToken: string;
-  expiresAt: number;
-};
-export type YahooLeague = { key: string; name: string; season: string | null };
-
 export function randomToken() {
   return randomBytes(32).toString("base64url");
 }
@@ -80,6 +73,7 @@ export function decryptTokens(value: string, secret: string): YahooTokens {
 }
 
 import { isRecord } from "../../src/lib/utils/core/data";
+import type { YahooTokens, YahooLeague } from "./types/yahooOAuth";
 export { isRecord };
 
 export function parseTokens(
@@ -233,4 +227,21 @@ export function extractLeagues(value: unknown): YahooLeague[] {
       (b.season ?? "").localeCompare(a.season ?? "") ||
       a.key.localeCompare(b.key),
   );
+}
+
+/** The Yahoo app settings, or a clear error when they are missing. */
+export function yahooConfig() {
+  const clientId = process.env.YAHOO_CLIENT_ID;
+  const secret = process.env.YAHOO_CLIENT_SECRET;
+  const siteUrl = process.env.CONVEX_SITE_URL;
+  if (!clientId || !secret || !siteUrl)
+    throw new Error(
+      "Configure YAHOO_CLIENT_ID and YAHOO_CLIENT_SECRET in this Convex deployment.",
+    );
+  return {
+    clientId,
+    secret,
+    siteUrl,
+    redirectUri: `${siteUrl}${CALLBACK_PATH}`,
+  };
 }

@@ -273,7 +273,7 @@ class Install(unittest.TestCase):
 
     def test_every_needed_module_is_copied(self):
         found = nightly.modules(nightly.HERE, "hockey_nightly")
-        for k in ("hockey_v35", "hockey_v36", "hockey_season", "hockey_state", "war2_events"):
+        for k in ("hockey_v35", "hockey_v36", "hockey_season", "hockey_state", "hockey_archive"):
             self.assertIn(k, found)
         self.assertNotIn("numpy", found)
 

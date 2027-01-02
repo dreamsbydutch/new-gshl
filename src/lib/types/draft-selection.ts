@@ -1,4 +1,10 @@
-import type { DraftContract, GSHLTeam, NHLTeam, Player, Season } from "./database";
+import type {
+  DraftContract,
+  GSHLTeam,
+  NHLTeam,
+  PlayerDirectoryEntry,
+  Season,
+} from "./database";
 import type {
   DraftHubEligiblePlayerView,
   DraftPlayerSortDirection,
@@ -8,7 +14,7 @@ import type { UfaStatView } from "./ufa";
 import type { UseTeamDraftPickListDataResult } from "./hook-features";
 
 export interface DraftPlayerCatalogInput {
-  players: Player[];
+  players: PlayerDirectoryEntry[];
   contracts: DraftContract[];
   activeOn?: string | Date | null;
   selectedPlayerIds: readonly string[];

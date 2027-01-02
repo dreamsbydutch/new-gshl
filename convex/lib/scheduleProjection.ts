@@ -7,36 +7,12 @@ import {
 import { compareMatchupRatings } from "../../src/lib/utils/domain/matchup-rating";
 import { projectMatchupTeamWeekStats } from "./matchupProjection";
 import { projectMatchupOutcome } from "./publicProjection";
-
-type WeeklyScheduleMatchupSource = {
-  _id: string;
-  homeTeamId: string;
-  awayTeamId: string;
-  gameType: string;
-  homeRank?: number | null;
-  awayRank?: number | null;
-  homeScore?: number | null;
-  awayScore?: number | null;
-  homeWin?: boolean | null;
-  awayWin?: boolean | null;
-  tie?: boolean | null;
-  isComplete?: boolean | null;
-  previewRating?: number | null;
-  performanceRating?: number | null;
-};
-
-type WeeklyScheduleTeamSource = {
-  _id: string;
-};
-
-type WeeklyScheduleFranchiseSource = {
-  name: string;
-  logoUrl?: string | null;
-};
-
-type WeeklyScheduleConferenceSource = {
-  abbr: string;
-};
+import type {
+  WeeklyScheduleMatchupSource,
+  WeeklyScheduleTeamSource,
+  WeeklyScheduleFranchiseSource,
+  WeeklyScheduleConferenceSource,
+} from "./types/scheduleProjection";
 
 /** Sorts weekly matchups by display priority and removes non-rendered fields. */
 export function projectWeeklyScheduleMatchups(

@@ -5,11 +5,8 @@ import {
   mutationFixture,
   invokeMutation,
 } from "../tools/testing/convexMutationFixture";
-import {
-  prepareTrade,
-  playingTradeContract,
-  type TradeRequest,
-} from "./lib/tradeTransaction";
+import { prepareTrade, playingTradeContract } from "./lib/tradeTransaction";
+import type { TradeRequest } from "./lib/types/tradeTransaction";
 import {
   accept,
   cancel,

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { seasons } from "./frontend";
-import { rosterSeasons } from "./nhlContractAnalytics";
 import { builderSeasons, builderContext } from "./schedule";
 import { overview } from "./accounts";
 import { readInventory } from "./gshlImpactRatings";
@@ -10,7 +9,7 @@ import {
   invokeMutation,
 } from "../tools/testing/convexMutationFixture";
 
-void test("fantasy facades filter reference years before take; NHL-specific history remains visible", async () => {
+void test("fantasy facades filter reference years before take", async () => {
   const f = mutationFixture();
   f.put("seasons", "nhl", {
     year: "2013",
@@ -39,9 +38,6 @@ void test("fantasy facades filter reference years before take; NHL-specific hist
     await invokeMutation(seasons, f.ctx, { where: { id: "nhl" } }),
     [],
   );
-  assert.deepEqual(await invokeMutation(rosterSeasons, f.ctx, {}), [
-    { id: "nhl", seasonStartYear: 2012 },
-  ]);
   assert.deepEqual(await invokeMutation(builderSeasons, f.ctx, {}), [
     { id: "fantasy", name: "2014-15" },
   ]);

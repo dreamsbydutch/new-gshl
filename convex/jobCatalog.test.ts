@@ -10,7 +10,7 @@ import {
   buildLockKey,
   canonicalJobName,
   isExternalJob,
-} from "./jobCatalog";
+} from "./lib/jobCatalog";
 
 void test("legacy aliases resolve to one canonical job", () => {
   assert.equal(canonicalJobName("ratings:backfill"), "player-rating-rebuild");

@@ -1,5 +1,4 @@
 import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { selectSeasonScope } from "../../src/lib/utils/domain/season-scope";
 import {
   getTorontoDate,
@@ -9,19 +8,7 @@ import {
 import { tradeDraftWindow } from "../../src/lib/utils/domain/trade-draft-window";
 import { SALARY_CAP } from "../../src/lib/utils/domain/constants";
 import { toUtcTimestamp, utcTimestampToDateKey as day } from "./timestamps";
-
-export type TradeRequest = {
-  seasonId: Id<"seasons">;
-  teamAId: Id<"teams">;
-  teamBId: Id<"teams">;
-  effectiveDate: string;
-  playerIdsA: Id<"players">[];
-  playerIdsB: Id<"players">[];
-  pickIdsA: Id<"draftPicks">[];
-  pickIdsB: Id<"draftPicks">[];
-  notes: string;
-};
-type Ctx = QueryCtx | MutationCtx;
+import type { TradeRequest, Ctx } from "./types/tradeTransaction";
 export function tradeCalendar(seasons: Doc<"seasons">[]) {
   return selectSeasonScope(seasons)
     .map((s) => {

@@ -171,8 +171,6 @@ export async function fetchNightlyNhlSnapshot(
       gameType: 2,
       QS: "Starter SV/SA >= season league SV/SA OR SA<=20 and SV/SA>=.885",
       RBS: "Starter SV/SA<.85; zero-shot starts neither QS nor RBS",
-      hockey:
-        "Fresh native stats do not refit reviewed hockey values; changed source fingerprint withholds stale contribution",
       asOf: "Actual source fetch time, not a historical point-in-time snapshot",
     },
   };

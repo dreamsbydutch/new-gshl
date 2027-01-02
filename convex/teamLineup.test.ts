@@ -2,12 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Id } from "./_generated/dataModel";
 import { rebuildTeamLineup, toLineupCandidate } from "./lib/teamLineup";
-import { rebuildTeamLineup as operatorRebuild } from "./data";
 import { generateLineupAssignments } from "../src/lib/utils/features/draft-admin";
-import {
-  mutationFixture,
-  invokeMutation,
-} from "../tools/testing/convexMutationFixture";
+import { mutationFixture } from "../tools/testing/convexMutationFixture";
 
 const request = {
   ownerId: "owner" as Id<"owners">,
@@ -128,53 +124,18 @@ void test("team rebuild uses Yahoo positions without replacing GSHL labels", asy
   const f = mutationFixture();
   f.put("teams", "team", { seasonId: "season" });
   f.put("players", "p", {
-    ownerId: "owner", isActive: true, overallRating: 85, nhlPos: ["LW"],
+    ownerId: "owner",
+    isActive: true,
+    overallRating: 85,
+    nhlPos: ["LW"],
   });
   f.put("playerDayStatLines", "day", {
-    seasonId: "season", playerId: "p", date: "2026-12-30", nhlPos: ["C"],
+    seasonId: "season",
+    playerId: "p",
+    date: "2026-12-30",
+    nhlPos: ["C"],
   });
   await rebuildTeamLineup(f.ctx, { ...request, policy: "signing" });
   assert.equal(f.get("p")?.lineupPos, "C");
   assert.deepEqual(f.get("p")?.nhlPos, ["LW"]);
-});
-
-void test("operator rebuild preserves signing policy and checks owner plus server secret", async () => {
-  const previous = process.env.CONVEX_SERVER_SECRET;
-  process.env.CONVEX_SERVER_SECRET = "test-lineup-secret";
-  try {
-    const f = rosterFixture();
-    f.put("teams", "team", { franchiseId: "franchise" });
-    f.put("franchises", "franchise", { ownerId: "owner" });
-    const args = {
-      serverSecret: "test-lineup-secret",
-      ownerId: "owner",
-      teamId: "team",
-    };
-    await assert.rejects(
-      invokeMutation(operatorRebuild, f.ctx, {
-        ...args,
-        serverSecret: "wrong",
-      }),
-      /Unauthorized/,
-    );
-    await assert.rejects(
-      invokeMutation(operatorRebuild, f.ctx, {
-        ...args,
-        ownerId: "otherOwner",
-      }),
-      /does not belong/,
-    );
-    const result = await invokeMutation(operatorRebuild, f.ctx, args);
-    assert.deepEqual(result, {
-      assignments: [
-        { playerId: "both", lineupPos: "IRplus" },
-        { playerId: "owned", lineupPos: "IRplus" },
-      ],
-    });
-    assert.equal(f.get("owned")?.gshlTeamId, "team");
-    assert.equal(f.get("teamOnly")?.updatedAt, undefined);
-  } finally {
-    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
-    else process.env.CONVEX_SERVER_SECRET = previous;
-  }
 });

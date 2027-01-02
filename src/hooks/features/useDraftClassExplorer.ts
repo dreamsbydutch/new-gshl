@@ -3,7 +3,7 @@ import { useDraftContracts } from "../main/useContract";
 
 import { useMemo, useState } from "react";
 
-import { useActivePlayers, useNHLTeams, useSeasonState } from "../main";
+import { useNHLTeams, usePlayerDirectory, useSeasonState } from "../main";
 import type { DraftClassCertainty, DraftClassPosition } from "@gshl-types";
 import {
   buildDraftClassRows,
@@ -28,7 +28,7 @@ export function useDraftClassExplorer() {
     [currentSeason, defaultSeason, seasons, selectedSeason],
   );
   const draftYear = Number(draftClassSeason?.year ?? new Date().getFullYear());
-  const playersQuery = useActivePlayers();
+  const playersQuery = usePlayerDirectory();
   const contractsQuery = useDraftContracts(
     draftClassSeason?.id,
     "class",

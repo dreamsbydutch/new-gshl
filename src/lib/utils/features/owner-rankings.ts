@@ -20,9 +20,6 @@ import type {
 import { AwardsList, MatchupType } from "../domain/constants";
 import { isPlayoffMatchupType } from "@gshl-utils/domain/matchup";
 
-/** The ladder's normal reference band. These are guideposts, not hard limits. */
-export const OWNER_LADDER_REFERENCE_FLOOR = 0;
-export const OWNER_LADDER_REFERENCE_CEILING = 1000;
 export const OWNER_LADDER_BASE_RATING = 250;
 
 /**

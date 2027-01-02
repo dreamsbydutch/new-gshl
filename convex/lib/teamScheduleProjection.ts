@@ -1,27 +1,10 @@
 import { projectScheduleMatchup } from "./publicProjection";
-
-type TeamScheduleWeekSource = {
-  id: string;
-  weekNum: string | number;
-  endDate: string | null;
-};
-
-type TeamSource = {
-  [key: string]: unknown;
-  _id: string;
-};
-
-type FranchiseSource = {
-  [key: string]: unknown;
-  name: string;
-  arenaName?: string | null;
-  logoUrl?: string | null;
-};
-
-type ConferenceSource = {
-  [key: string]: unknown;
-  abbr: string;
-};
+import type {
+  TeamScheduleWeekSource,
+  TeamSource,
+  FranchiseSource,
+  ConferenceSource,
+} from "./types/teamScheduleProjection";
 
 /** Builds sorted schedule rows with only the week fields rendered by the UI. */
 export function projectTeamScheduleRows(

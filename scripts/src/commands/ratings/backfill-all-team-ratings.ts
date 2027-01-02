@@ -36,18 +36,20 @@ import {
   fetchWeekScopedModel,
   publishTeamRatingRows,
   refreshOwnerLadder,
-  rebuildTeamSeason,
   updateRowsById,
 } from "@gshl-lib/data/convex-store";
 import { rankUniformImpactSets } from "../../integrations/ranking/uniform-impact";
 import type { ImpactTable } from "../../domains/ranking/uniform-impact";
-import { isDeepStrictEqual } from "node:util";
-import { createPowerReads, runLocalPowerRankingsSeason } from "../../domains/power/power-engine";
+import {
+  createPowerReads,
+  runLocalPowerRankingsSeason,
+} from "../../domains/power/power-engine";
 import { teamRatingFields } from "../../domains/ranking/team-publication";
 import {
   getArgValue,
   hasFlag,
   toBoolean,
+  parseCsvList as parseSeasonIds,
 } from "@gshl-lib/ranking/player-rating-support";
 
 type TeamRatingRebuildOptions = {
@@ -143,13 +145,6 @@ Requirements:
   CONVEX_PROD_URL and CONVEX_SERVER_SECRET must target production.
   Unscoped team-week rebuilds trigger a power refresh; week/team-scoped runs do not.
 `.trim();
-
-function parseSeasonIds(value: string | undefined): string[] {
-  return String(value ?? "")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-}
 
 function log(
   options: Pick<TeamRatingRebuildOptions, "logToConsole">,

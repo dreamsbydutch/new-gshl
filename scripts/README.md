@@ -47,8 +47,7 @@ sidecar. See [ranking behavior](../docs/RANKING.md#uniform-gshl-category-contrib
 2008–13 NHL native cohorts. Its explicit metadata, offline identity-freeze,
 identity and native phases retain source evidence and require reviewed plans
 and independent backup readback before apply. Run `--help` for phase flags.
-It never fetches replacement sources during import or recalculates holistic NHL
-values; those use the separate reviewed hockey-value pipeline.
+It never fetches replacement sources during import.
 
 Commissioners now start and monitor managed runs from **League Office → Jobs**.
 Runs default to dry-run mode; selecting **Apply changes** is required for a
@@ -127,26 +126,7 @@ selects a smoothing setting; its later-season phase is explicitly diagnostic.
 Run `--help` for source and output paths. The original failed confirmation is
 retained. These commands perform no production writes.
 
-## Independent NHL season ratings
-
-`src/commands/ratings/reconcile-nhl-season-ratings.ts` reconciles both ratings on
-existing NHL season stat lines. It replays the current GSHL `PlayerNHL` category
-engine and associates the separately stored reviewed hockey contribution,
-including qualification and source provenance. It preserves source statistics,
-fantasy career ratings, salaries and the authoritative hockey model rows.
-Production apply requires a reviewed dry run and an independently stored exact
-before snapshot. Identity exceptions additionally require a hash-bound source
-review and verified official statistical fingerprints; missing fields remain
-unknown. Consult command `--help` for current flags and the
-[rollout report](../docs/product/nhl-dual-season-ratings.md) for coverage limits.
-
-`src/commands/ratings/repair-nhl-season-stats.ts` owns explicit, independently
-backed-up identity and complete season-stat repairs. It verifies the reviewed
-source and operation plan, preflights all batches, and requires exact before rows
-and explicit authorization for duplicate/zero-GP deletions. This is separate from
-the association-only reconciliation above. Read its current `--help` and the
-[season-stat cleanup report](../docs/product/nhl-season-stat-cleanup.md) before
-operating; neither command schedules automatic source refreshes.
+## Independent NHL source reviews
 
 `src/commands/ratings/review-unavailable-nhl-shifts.ts` reviews retained,
 unusable official shift reports for explicitly supported historical games.

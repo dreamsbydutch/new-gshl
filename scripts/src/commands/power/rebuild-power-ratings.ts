@@ -2,6 +2,7 @@ import {
   getArgValue,
   hasFlag,
   toBoolean,
+  parseCsvList as parseList,
 } from "@gshl-lib/ranking/player-rating-support";
 import { rebuildPowerRatings } from "../../domains/power/rebuild-power";
 
@@ -25,13 +26,6 @@ Options:
   --log <true|false>    Enable or disable console logging. Default: true.
   --help                Show this message and exit.
 `.trim();
-
-function parseList(value: string | undefined): string[] {
-  return String(value ?? "")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-}
 
 function log(options: RebuildPowerOptions, message: string): void {
   if (options.logToConsole) {

@@ -1,4 +1,11 @@
-import type { Contract, DraftPick, GSHLTeam, Player, Season } from "./database";
+import type {
+  Contract,
+  DraftPick,
+  GSHLTeam,
+  Player,
+  PlayerDirectoryEntry,
+  Season,
+} from "./database";
 import type { RosterPosition } from "./enums";
 import type { TeamDraftView } from "./nav";
 
@@ -9,7 +16,7 @@ export interface MockDraftProps {
 /**
  * Allow for legacy single-position string as well as current array form
  */
-export type DraftBoardPlayer = Player & {
+export type DraftBoardPlayer = PlayerDirectoryEntry & {
   nhlPos: RosterPosition[] | RosterPosition;
 };
 

@@ -16,114 +16,19 @@ import type {
   StandingsTopPlayer,
 } from "../../src/lib/types";
 import { utcTimestampToDateKey } from "./timestamps";
-
-type NumericStat = number | string | null | undefined;
-
-type StandingsTeamStatSource = {
-  gshlTeamId: string;
-  overallRk?: NumericStat;
-  powerRk?: NumericStat;
-  G?: NumericStat;
-  A?: NumericStat;
-  P?: NumericStat;
-  PM?: NumericStat;
-  PIM?: NumericStat;
-  GA?: NumericStat;
-  SV?: NumericStat;
-  SA?: NumericStat;
-  SO?: NumericStat;
-  PPP?: NumericStat;
-  SOG?: NumericStat;
-  HIT?: NumericStat;
-  BLK?: NumericStat;
-  W?: NumericStat;
-  GAA?: NumericStat;
-  SVP?: NumericStat;
-};
-
-type StandingsMatchupSource = {
-  _id: string;
-  weekId: string;
-  homeTeamId: string;
-  awayTeamId: string;
-  gameType?: string | null;
-  homeRank?: number | null;
-  awayRank?: number | null;
-  homeScore?: number | null;
-  awayScore?: number | null;
-  homeWin?: boolean | null;
-  awayWin?: boolean | null;
-  tie?: boolean | null;
-  isComplete?: boolean | null;
-};
-
-type StandingsWeekSource = {
-  startDate?: string | number | null;
-  endDate?: string | number | null;
-  _id: string;
-  weekNum: number | string;
-  weekType?: string | null;
-};
-
-type StandingsOpponentSource = {
-  id: string;
-  name: string;
-  logoUrl?: string | null;
-};
-
-type StandingsPlayerTotalSource = {
-  gshlTeamIds?: readonly string[] | null;
-  playerId: string;
-  nhlPos?: readonly string[] | null;
-  posGroup: string;
-  Rating?: NumericStat;
-  P?: NumericStat;
-  W?: NumericStat;
-};
-
-type StandingsPlayerSplitSource = {
-  seasonId: string;
-  playerId: string;
-  seasonType: string;
-};
-
-type StandingsPlayerSource = {
-  _id: string;
-  fullName: string;
-  nhlPos?: string[] | null;
-  defenseSides?: string[] | null;
-};
-
-type StandingsOwnerSource = {
-  firstName: string;
-  lastName: string;
-  nickName?: string | null;
-};
-
-type StandingsConferenceSource = {
-  name: string;
-  abbr: string;
-};
-
-type StandingsPowerWeekSource = {
-  [key: string]: unknown;
-  _id: string;
-  weekNum: number | string;
-  weekType: string;
-  startDate?: string | number | null;
-};
-
-type StandingsPowerStatSource = {
-  [key: string]: unknown;
-  gshlTeamId: string;
-  weekId: string;
-  formRating?: NumericStat;
-  talentRating?: NumericStat;
-  powerTalentModel?: string | null;
-  powerTalentDetails?: StandingsPowerHistory["weeklyStats"][number]["powerTalentDetails"];
-  powerRating?: NumericStat;
-  powerRk?: NumericStat;
-};
+import type {
+  NumericStat,
+  StandingsTeamStatSource,
+  StandingsMatchupSource,
+  StandingsWeekSource,
+  StandingsOpponentSource,
+  StandingsPlayerTotalSource,
+  StandingsPlayerSource,
+  StandingsOwnerSource,
+  StandingsConferenceSource,
+  StandingsPowerWeekSource,
+  StandingsPowerStatSource,
+} from "./types/standingsProjection";
 
 const CATEGORY_FIELDS = [
   { key: "G", label: "G", direction: "desc" },
@@ -269,48 +174,6 @@ export function selectStandingsDetailMatchups<T extends StandingsMatchupSource>(
     7,
   );
   return [...recent, ...(current ? [current] : []), ...upcoming];
-}
-
-/** Selects the same three rating-first player totals used by the snapshot. */
-export function selectStandingsTopPlayerTotals<
-  T extends StandingsPlayerTotalSource,
->(teamId: string, franchiseId: string, playerTotals: readonly T[]): T[] {
-  const acceptedTeamIds = new Set([teamId, franchiseId]);
-
-  return [...playerTotals]
-    .filter((total) =>
-      (total.gshlTeamIds ?? []).some((candidateId) =>
-        acceptedTeamIds.has(String(candidateId)),
-      ),
-    )
-    .sort((left, right) => {
-      const ratingDifference =
-        Number(right.Rating ?? 0) - Number(left.Rating ?? 0);
-      return ratingDifference !== 0
-        ? ratingDifference
-        : Number(right.P ?? 0) - Number(left.P ?? 0);
-    })
-    .slice(0, 3);
-}
-
-/**
- * Selects the distinct indexed total-stat lookups represented by one team's
- * season split rows. First-seen order stays stable for deterministic reads.
- */
-export function selectStandingsPlayerTotalLookupSplits<
-  T extends StandingsPlayerSplitSource,
->(seasonId: string, playerSplits: readonly T[]): T[] {
-  const seen = new Set<string>();
-
-  return playerSplits.filter((split) => {
-    if (String(split.seasonId) !== seasonId) return false;
-
-    const key = JSON.stringify([String(split.playerId), split.seasonType]);
-    if (seen.has(key)) return false;
-
-    seen.add(key);
-    return true;
-  });
 }
 
 function buildCategoryRanks(

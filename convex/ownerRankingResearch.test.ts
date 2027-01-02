@@ -1,4 +1,3 @@
-import { withdrawSeasonRatings } from "./lib/nhlSeasonRatings";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { getFunctionName, type FunctionReference } from "convex/server";
@@ -14,8 +13,6 @@ import {
   ownerRankings,
   publishOwnerRankings,
   rebuildRankings,
-  rosterRankings,
-  refreshFallbackGrades,
 } from "./frontend";
 import type { Doc, Id } from "./_generated/dataModel";
 import type {
@@ -284,49 +281,16 @@ void test("both matchup writers receive the same dated owner comparison", async 
   assert.ok(!fact.text.includes('"rating"'));
 });
 
-void test("published ranks preserve prior grades, ties and corrections and reject public writes", async () => {
+void test("owner ladder publication matches its preview and rejects public writes", async () => {
   const f = fixture();
-  f.put("seasons", "prior", { year: 2026 });
-  for (const [id, seasonId, playerId, overallRating] of [
-    ["a", "prior", "1", 90],
-    ["b", "season", "1", null],
-    ["c", "season", "2", 90],
-    ["d", "season", "3", 75],
-  ])
-    f.put("playerNhlStatLines", String(id), {
-      seasonId,
-      playerId,
-      overallRating,
-    });
   const args = { seasonId: "season" };
-  const read = async () =>
-    (await invokeMutation(rosterRankings, f.ctx, args)) as {
-      publishedAt: number | null;
-      grades: { overallRk: number }[];
-    };
-  const cold = await read();
-  assert.equal(cold.publishedAt, null);
-  assert.deepEqual(
-    cold.grades.map((row) => row.overallRk),
-    [1, 1, 3],
-  );
   f.signIn(null);
   await assert.rejects(invokeMutation(rebuildRankings, f.ctx, args));
   f.signIn("commissioner");
   await invokeMutation(rebuildRankings, f.ctx, args);
-  await invokeMutation(refreshFallbackGrades, f.ctx, args);
-  assert.ok((await read()).publishedAt);
-  f.get("d")!.overallRating = 95;
-  await withdrawSeasonRatings(f.ctx.db, "season" as Id<"seasons">);
-  assert.deepEqual((await read()).grades, cold.grades);
-  await invokeMutation(refreshFallbackGrades, f.ctx, args);
-  assert.deepEqual(
-    (await read()).grades.map((row) => row.overallRk),
-    [2, 2, 1],
-  );
   const before = await publish(f, true);
   assert.ok(before.rankings.length);
-  assert.equal(f.rows("rankingSnapshots").length, 1);
+  assert.equal(f.rows("rankingSnapshots").length, 0);
   assert.ok(
     f.rows("owners").every((owner) => owner.gmLadderRating === undefined),
   );
@@ -342,7 +306,7 @@ void test("published ranks preserve prior grades, ties and corrections and rejec
     {},
   )) as OwnerRankingsBrowserViewModel;
   assert.deepEqual(before.rankings, after.rankings);
-  assert.equal(f.rows("rankingSnapshots").length, 2);
+  assert.equal(f.rows("rankingSnapshots").length, 1);
 });
 
 void test("owner snapshots expose the published ladder score unchanged", async () => {

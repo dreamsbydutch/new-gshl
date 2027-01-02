@@ -5,8 +5,6 @@ import {
   type RankingEngineModelName,
 } from "@gshl-lib/ranking/ranking-engine";
 
-export type PrimitiveCellValue = string | number | boolean | null;
-
 export type SupportedPlayerRatingModelName =
   | "PlayerDayStatLine"
   | "PlayerWeekStatLine"
@@ -263,9 +261,7 @@ export async function preparePlayerRatingModelRows(
       ? await dataStore.fetchPlayerDaySeason<DatabaseRecord>(selection.seasonId)
       : await dataStore.fetchAggregateRows<DatabaseRecord>(
           modelName,
-          isCareerAggregateModel(modelName)
-            ? undefined
-            : selection.seasonId,
+          isCareerAggregateModel(modelName) ? undefined : selection.seasonId,
           { raw: modelName === "PlayerNHLStatLine" },
         );
   const loaded = { rows: records.map((record) => ({ record })) };
@@ -305,4 +301,23 @@ export async function preparePlayerRatingModelRows(
     rows: loaded.rows,
     targetRows,
   };
+}
+
+export function isWritePermissionError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+
+  const { code, status, message } = error as {
+    code?: unknown;
+    status?: unknown;
+    message?: unknown;
+  };
+
+  return (
+    code === 403 ||
+    status === 403 ||
+    (typeof message === "string" &&
+      message.toLowerCase().includes("permission"))
+  );
 }

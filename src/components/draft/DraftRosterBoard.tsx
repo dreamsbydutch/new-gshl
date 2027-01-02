@@ -27,7 +27,7 @@ import type {
   DraftRosterConferenceView,
   DraftRosterTeamView,
   NHLTeam,
-  Player,
+  PlayerDirectoryEntry,
 } from "@gshl-types";
 
 function RosterPlayer({
@@ -36,7 +36,7 @@ function RosterPlayer({
   muted = false,
   backgroundColor,
 }: {
-  player: Player;
+  player: PlayerDirectoryEntry;
   nhlTeamByAbbr: Map<string, NHLTeam>;
   muted?: boolean;
   backgroundColor?: string;
@@ -101,7 +101,7 @@ export function TeamRosterCard({
   remainingPicks,
 }: {
   team: DraftRosterTeamView;
-  players: Player[];
+  players: PlayerDirectoryEntry[];
   nhlTeamByAbbr: Map<string, NHLTeam>;
   className?: string;
   muted?: boolean;
@@ -211,7 +211,7 @@ export function TeamRosterCard({
             >
               {section.map((row, rowIndex) => {
                 const rowPlayers = row.filter(
-                  (player): player is Player => player !== null,
+                  (player): player is PlayerDirectoryEntry => player !== null,
                 );
                 if (rowPlayers.length === 0) return null;
                 return (
@@ -295,7 +295,7 @@ function ConferenceRosterCard({
   remainingPicksByFranchise,
 }: {
   conference: DraftRosterConferenceView;
-  players: Player[];
+  players: PlayerDirectoryEntry[];
   nhlTeamByAbbr: Map<string, NHLTeam>;
   shiftBottomTeams: boolean;
   remainingPicksByFranchise: Map<string, DraftPick[]>;

@@ -1,6 +1,7 @@
 import vm from "node:vm";
 import type { DatabaseRecord } from "../../integrations/data/records";
 import { readRuntimeSource } from "./runtime-source";
+import { isDayKey } from "../../utils/date";
 
 export type DayImpactPolicy = {
   ratioPrecision: { GAA: number; SVP: number };
@@ -187,15 +188,6 @@ export function isCountedPlayerDay(row: DatabaseRecord): boolean {
     : ["C", "LW", "RW", "D", "UTIL"].includes(
         String(row.dailyPos).toUpperCase(),
       );
-}
-
-function isDayKey(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    Number.isFinite(Date.parse(value)) &&
-    new Date(value).toISOString().slice(0, 10) === value
-  );
 }
 
 export type PlayerDayImpactRatingOptions = {

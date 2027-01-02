@@ -434,7 +434,7 @@ def report(e, past, tables, tests, out, name, start=0):
 
 def ballots(e, past, tables, out):
     # Outside check. Forecasts use the season's first month. "After" also knows the season itself.
-    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv")
+    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv")
     rows, when = [], e["when"]
     for y in TESTS:
         first, after = (int(when.index[when.year == k][0]) for k in (y, y+1))

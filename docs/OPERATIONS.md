@@ -313,7 +313,6 @@ Node runtime that supports that option; Node 20 does not.
 
 High-risk exceptions:
 
-- `data:clearTables` and `data:splitLegacyAwards` mutate immediately.
 - archive source deletion and replacement/conflict flags require independent
   backups and explicit confirmation.
 - `stats:aggregate-season --apply` removes stale derived rows unless told to

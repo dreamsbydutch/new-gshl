@@ -1,7 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   aggregateSeasonStats,
   isStarter,
@@ -32,6 +31,7 @@ import type { Season } from "@gshl-types";
 import { gshlPerformanceRating } from "../../../../src/lib/utils/domain/gshl-performance-rating";
 import {
   PlayerDayArchiveDatabase,
+  repositoryRoot,
   resolveArchiveDbPath,
   sha256,
   verifyPortableBackup,
@@ -125,13 +125,6 @@ const METADATA_FIELDS = new Set([
   "createdAt",
   "updatedAt",
 ]);
-
-function repoRoot(): string {
-  return path.resolve(
-    path.dirname(fileURLToPath(import.meta.url)),
-    "../../../../",
-  );
-}
 
 function toStringValue(value: unknown): string {
   return String(value ?? "").trim();
@@ -435,14 +428,14 @@ function createConvexSnapshot(target: ArchiveTarget): {
   const command = process.execPath;
   const args = [
     "--use-system-ca",
-    path.join(repoRoot(), "node_modules", "convex", "bin", "main.js"),
+    path.join(repositoryRoot(), "node_modules", "convex", "bin", "main.js"),
     "export",
     "--path",
     dir,
   ];
   if (target === "production") args.push("--prod");
   const result = spawnSync(command, args, {
-    cwd: repoRoot(),
+    cwd: repositoryRoot(),
     encoding: "utf8",
     stdio: "pipe",
   });

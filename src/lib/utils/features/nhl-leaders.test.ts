@@ -47,8 +47,7 @@ void test("draft roster joins official stats by NHL ID and preserves zeros and g
   assert.equal(result.get("goalie")?.GAA, "2.00");
   assert.equal(result.has("unlinked"), false);
 });
-
-void test("TOI displays and sorts per game while keeping total seconds for qualification", () => {
+void test("TOI displays per game without changing total seconds", () => {
   const players = [player(1, 12000, 10), player(2, 5400, 2)];
   assert.equal(
     formatNHLLeaderStat("TOI", getNHLLeaderStat(players[0]!, "TOI")),

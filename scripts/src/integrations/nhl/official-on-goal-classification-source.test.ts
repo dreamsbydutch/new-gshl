@@ -7,7 +7,6 @@ import { HockeyDataCache } from "./game-value-source";
 import {
   collectOfficialOnGoalClassification,
   replayOfficialOnGoalClassification,
-  withReviewedOnGoalClassifications,
 } from "./official-on-goal-classification-source";
 
 class EmptyReviewCache extends HockeyDataCache {
@@ -36,29 +35,6 @@ const reference = [
     minutes: 12,
   },
 ];
-
-test("absent reviewed groups preserve references and perform no source acquisition", async () => {
-  const cache = new EmptyReviewCache();
-  const result = await withReviewedOnGoalClassifications(
-    cache,
-    20092010,
-    reference,
-  );
-  assert.equal(result[0], reference[0]);
-  assert.equal(cache.sourceReads, 0);
-});
-
-test("duplicate references cannot receive source classifications", async () => {
-  const cache = new EmptyReviewCache();
-  await assert.rejects(
-    withReviewedOnGoalClassifications(cache, 20092010, [
-      ...reference,
-      ...reference,
-    ]),
-    /population differs/,
-  );
-  assert.equal(cache.sourceReads, 0);
-});
 
 test("an unreviewed collection scope fails before public or retained source access", async () => {
   const cache = new EmptyReviewCache();

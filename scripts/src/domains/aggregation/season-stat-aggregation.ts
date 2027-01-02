@@ -42,6 +42,13 @@ import {
   runLocalPowerRankingsSeason,
   type PowerRankingEngineResult,
 } from "../power/power-engine";
+import {
+  getArgValue,
+  hasFlag,
+  isWritePermissionError,
+  toBoolean,
+  toTrimmedString,
+} from "@gshl-lib/ranking/player-rating-support";
 
 const TEAM_STAT_FIELDS = [
   "GP",
@@ -305,93 +312,6 @@ Options:
   --log <true|false>  Enable or disable console logging. Default: true.
   --help              Show this message and exit.
 `.trim();
-
-export function getArgValue(
-  args: string[],
-  flagName: string,
-): string | undefined {
-  const exactIndex = args.findIndex((arg) => arg === flagName);
-  if (exactIndex >= 0) {
-    return args[exactIndex + 1];
-  }
-
-  const prefix = `${flagName}=`;
-  const match = args.find((arg) => arg.startsWith(prefix));
-  if (match) {
-    return match.slice(prefix.length);
-  }
-
-  const envKey = getNpmConfigEnvKey(flagName);
-  const envValue = envKey ? process.env[envKey] : undefined;
-  return toTrimmedString(envValue) || undefined;
-}
-
-export function hasFlag(args: string[], flagName: string): boolean {
-  if (args.includes(flagName)) {
-    return true;
-  }
-
-  if (flagName === "--apply" && looksLikeMisparsedNpmApplyFlag()) {
-    return true;
-  }
-
-  const envKey = getNpmConfigEnvKey(flagName);
-  if (!envKey) {
-    return false;
-  }
-
-  const envValue = process.env[envKey];
-  if (envValue === undefined) {
-    return false;
-  }
-
-  return toBoolean(envValue, true);
-}
-
-function toTrimmedString(value: unknown): string {
-  if (value === undefined || value === null) return "";
-  if (typeof value === "string") return value.trim();
-  if (
-    typeof value === "number" ||
-    typeof value === "boolean" ||
-    typeof value === "bigint"
-  ) {
-    return String(value).trim();
-  }
-  return "";
-}
-
-function toBoolean(value: unknown, fallback: boolean): boolean {
-  const normalized = toTrimmedString(value).toLowerCase();
-  if (!normalized) return fallback;
-  if (["1", "true", "yes", "on"].includes(normalized)) return true;
-  if (["0", "false", "no", "off"].includes(normalized)) return false;
-  return fallback;
-}
-
-function getNpmConfigEnvKey(flagName: string): string | null {
-  const normalized = toTrimmedString(flagName);
-  if (!normalized.startsWith("--")) return null;
-  const configName = normalized.slice(2).replace(/-/g, "_").trim();
-  return configName ? `npm_config_${configName}` : null;
-}
-
-function looksLikeMisparsedNpmApplyFlag(): boolean {
-  if (process.env.npm_command !== "run") {
-    return false;
-  }
-
-  if (process.env.npm_config_apply !== undefined) {
-    return false;
-  }
-
-  return (
-    toBoolean(process.env.npm_config_all, false) &&
-    toBoolean(process.env.npm_config_parseable, false) &&
-    toBoolean(process.env.npm_config_long, false) &&
-    toBoolean(process.env.npm_config_yes, false)
-  );
-}
 
 export function parseSeasonAggregationOptions(
   args: string[],
@@ -2285,25 +2205,6 @@ export async function aggregateSeasonStatsForSeasonId(
     refreshPlayerNhl: options?.refreshPlayerNhl ?? true,
     deleteStale: options?.deleteStale ?? true,
   });
-}
-
-function isWritePermissionError(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-
-  const { code, status, message } = error as {
-    code?: unknown;
-    status?: unknown;
-    message?: unknown;
-  };
-
-  return (
-    code === 403 ||
-    status === 403 ||
-    (typeof message === "string" &&
-      message.toLowerCase().includes("permission"))
-  );
 }
 
 function wrapWritePermissionError(

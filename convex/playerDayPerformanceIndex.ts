@@ -1,69 +1,11 @@
-import { performanceImpact } from "../src/lib/utils/domain/gshl-performance-rating";
 import { RATING_PROJECTION_REVISION } from "../src/lib/utils/domain/rating-versions";
 import { scheduleAfter } from "./lib/scheduling";
 import { v } from "convex/values";
-import {
-  internalMutation,
-  mutation,
-  type MutationCtx,
-} from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import { internalMutation, mutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { requireServerSecret } from "./lib/auth";
-import {
-  playerDayScores,
-  type PlayerDaySource,
-  syncPlayerDayPerformanceIndex,
-} from "./lib/playerDayPerformanceIndex";
-import { isPlayerDayGradeVersion } from "../src/lib/utils/domain/gshl-performance-rating";
-
-export const refreshGrades = mutation({
-  args: {
-    serverSecret: v.string(),
-    seasonId: v.id("seasons"),
-    ids: v.array(v.id("playerDayStatLines")),
-    apply: v.optional(v.boolean()),
-  },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    if (
-      !args.ids.length ||
-      args.ids.length > 100 ||
-      new Set(args.ids).size !== args.ids.length
-    )
-      throw Error("Expected 1–100 unique player days");
-    let changed = 0;
-    for (const id of args.ids) {
-      const row = await ctx.db.get(id);
-      if (
-        row?.seasonId !== args.seasonId ||
-        !isPlayerDayGradeVersion(row.performanceRatingVersion)
-      )
-        throw Error("Unexpected player-day grade scope");
-      const index = await ctx.db
-        .query("playerDayPerformanceIndex")
-        .withIndex("by_sourceId", (q) => q.eq("sourceId", id))
-        .unique();
-      if (
-        index?.source !== "playerDayStatLines" ||
-        index.seasonId !== args.seasonId
-      )
-        throw Error("Missing player-day index");
-      const Rating = playerDayScores(row).Rating;
-      if (!Number.isFinite(Rating)) throw Error("Invalid display grade");
-      const impact = performanceImpact(row, "playerDayStatLines") ?? undefined;
-      if (index.scores.Rating !== Rating || index.impact !== impact) {
-        if (args.apply)
-          await ctx.db.patch(index._id, {
-            impact,
-            scores: { ...index.scores, Rating },
-          });
-        changed++;
-      }
-    }
-    return { checked: args.ids.length, changed };
-  },
-});
+import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
+import { restartIndex } from "./lib/playerDayIndexState";
 
 const scope = {
   source: v.union(
@@ -72,39 +14,6 @@ const scope = {
   ),
   seasonId: v.id("seasons"),
 };
-
-/** Restart a prepared index. The leaderboard stays unavailable until it finishes. */
-export async function restartIndex(
-  ctx: MutationCtx,
-  source: PlayerDaySource,
-  seasonId: Id<"seasons">,
-) {
-  const state = await ctx.db
-    .query("playerDayPerformanceCoverage")
-    .withIndex("by_source_season", (q) =>
-      q.eq("source", source).eq("seasonId", seasonId),
-    )
-    .unique();
-  const fresh = {
-    projectionRevision: RATING_PROJECTION_REVISION,
-    ready: false,
-    indexedRows: 0,
-    cursor: null,
-    prune: "pending" as const,
-  };
-  if (state) await ctx.db.patch(state._id, fresh);
-  else
-    await ctx.db.insert("playerDayPerformanceCoverage", {
-      source,
-      seasonId,
-      ...fresh,
-    });
-  await scheduleAfter(ctx, 0, internal.playerDayPerformanceIndex.batch, {
-    source,
-    seasonId,
-    expectedCursor: null,
-  });
-}
 
 /** Operator-only index build. Never invoked by a leaderboard read. */
 export const prepare = mutation({

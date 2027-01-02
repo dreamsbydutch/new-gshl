@@ -7,6 +7,8 @@ import type {
 } from "../../src/lib/types";
 import { generateLineupAssignments } from "../../src/lib/utils/features/draft-admin";
 import { RosterPosition } from "../../src/lib/utils/domain/constants";
+import type { LineupRequest } from "./types/teamLineup";
+import { syncPlayers } from "./storedLists";
 
 function toRosterPosition(value: unknown): RosterPositionType | null {
   if (value === "IR+" || value === "IL+") return RosterPosition.IRplus;
@@ -29,15 +31,6 @@ export function toLineupCandidate(player: Doc<"players">): LineupCandidate {
     overallRating: Number.isFinite(rating) ? rating : null,
   };
 }
-
-type LineupRequest = {
-  ownerId: Id<"owners">;
-  teamId: Id<"teams">;
-  updatedAt: number;
-} & (
-  | { policy: "draft"; explicitlyIncludedPlayers?: readonly Doc<"players">[] }
-  | { policy: "signing" }
-);
 
 /** Rebuild using the workflow's roster membership and write policy. */
 export async function rebuildTeamLineup(
@@ -92,6 +85,7 @@ export async function rebuildTeamLineup(
     }),
   );
   const assignments = generateLineupAssignments(candidates);
+  const moved: Id<"players">[] = [];
   for (const assignment of assignments) {
     const player = rosterById.get(assignment.playerId);
     if (!player) continue;
@@ -106,6 +100,8 @@ export async function rebuildTeamLineup(
       lineupPos: assignment.lineupPos,
       updatedAt,
     });
+    moved.push(player._id);
   }
+  await syncPlayers(ctx, moved);
   return assignments;
 }

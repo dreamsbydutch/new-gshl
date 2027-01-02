@@ -11,7 +11,6 @@ import {
   applyBatch,
   publishKeeperBatch,
   applyMarketBatch,
-  completeSeasonTalentBatch,
   rollbackBatch,
   readScopeIds,
   readInventory,
@@ -788,10 +787,7 @@ void test("keeper publication pairs profile and current line and preserves contr
       });
     await assert.rejects(overall(81, null), /Invalid keeper grade/);
     await assert.rejects(overall(101, 4), /Invalid keeper grade/);
-    assert.equal(
-      ((await overall(81, 4)) as { updated: number }).updated,
-      1,
-    );
+    assert.equal(((await overall(81, 4)) as { updated: number }).updated, 1);
     assert.equal(f.get("p")?.currentRating, 81);
     assert.equal(f.get("p")?.currentRk, 4);
     assert.equal(f.get("p")?.overallRk, 15);
@@ -944,46 +940,6 @@ void test("season backfill compares and writes contribution and grade atomically
       ...expected,
       ...next,
     });
-  }));
-
-void test("live season talent publishes once and rejects drift and invalid ranks", async () =>
-  authenticated(async () => {
-    const table = "playerNhlStatLines";
-    const f = fixture(table);
-    f.put("seasons", "season", { year: "2027" });
-    const expected = {
-      ...f.expected,
-      GP: 20,
-      nhlStatsSourceSha256: "hash",
-      hockeyRating: {},
-    };
-    f.put(table, "line", expected);
-    const talent = {
-      seasonTalent: 88.12,
-      seasonTalentRank: 3,
-      seasonTalentLeagueRank: 9,
-      seasonTalentStatus: "live",
-    };
-    const run = (apply: boolean, patch = {}, serverSecret = secret) =>
-      invokeMutation(completeSeasonTalentBatch, f.ctx, {
-        serverSecret,
-        apply,
-        rows: [{ id: "line", expected, ...talent, ...patch }],
-      });
-    await assert.rejects(run(true, {}, "wrong"), /Unauthorized/);
-    await assert.rejects(run(true, { seasonTalentRank: 10 }), /season talent/);
-    assert.deepEqual(await run(false), {
-      total: 1,
-      already: 0,
-      updated: 0,
-      wouldUpdate: 1,
-    });
-    assert.deepEqual(f.get("line"), expected);
-    await run(true);
-    assert.deepEqual(f.get("line"), { ...expected, ...talent });
-    assert.equal(((await run(true)) as { already: number }).already, 1);
-    f.put(table, "line", { ...expected, GP: 21 });
-    await assert.rejects(run(true), /preimage changed/);
   }));
 
 void test("team season rebuild requires all members and checks every preimage before writing", async () =>

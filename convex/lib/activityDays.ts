@@ -1,6 +1,7 @@
 import type { DatabaseWriter, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { voidTenure } from "./rosterTenures";
+import type { Source } from "./types/activityDays";
 
 export function activityDay(
   db: QueryCtx["db"],
@@ -14,7 +15,6 @@ export function activityDay(
     )
     .unique();
 }
-type Source = Record<string, unknown>;
 export async function invalidateDay(
   db: DatabaseWriter,
   table: string,

@@ -20,7 +20,12 @@ import {
   toBoolean,
   toTrimmedString,
   type SupportedPlayerRatingModelName,
+  isWritePermissionError,
 } from "@gshl-lib/ranking/player-rating-support";
+import {
+  toFiniteNumber,
+  recordMatchesId as matchesRecordId,
+} from "@gshl-lib/utils/core/data";
 
 export type PlayerRatingBackfillOptions = {
   seasonId: string;
@@ -142,12 +147,6 @@ const SKATER_SAMPLE_TARGET = 82;
 const GOALIE_SAMPLE_TARGET = 50;
 const SKATER_TALENT_STABILITY_TARGET = 180;
 const GOALIE_TALENT_STABILITY_TARGET = 90;
-
-function toFiniteNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
-}
 
 function clip(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
@@ -443,25 +442,6 @@ export function getAgeMarketAdjustment(age: number | null): number {
   return -1.1;
 }
 
-function isWritePermissionError(error: unknown): boolean {
-  if (typeof error !== "object" || error === null) {
-    return false;
-  }
-
-  const { code, status, message } = error as {
-    code?: unknown;
-    status?: unknown;
-    message?: unknown;
-  };
-
-  return (
-    code === 403 ||
-    status === 403 ||
-    (typeof message === "string" &&
-      message.toLowerCase().includes("permission"))
-  );
-}
-
 function wrapWritePermissionError(
   error: unknown,
   options: PlayerRatingBackfillOptions,
@@ -471,12 +451,6 @@ function wrapWritePermissionError(
   return new Error(
     `[ratings:backfill] Convex cannot update ${modelName} for season ${options.seasonId}: ${error instanceof Error ? error.message : String(error)}`,
     { cause: error },
-  );
-}
-
-function matchesRecordId(record: DatabaseRecord, requestedId: string): boolean {
-  return [record.id, record.legacyId].some(
-    (value) => toTrimmedString(value) === requestedId,
   );
 }
 

@@ -5,51 +5,9 @@ import { gzipSync, gunzipSync } from "node:zlib";
 import { mkdtemp, writeFile, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { HockeyDataCache, fetchPenaltyShotHistory } from "./game-value-source";
+import { HockeyDataCache } from "./game-value-source";
 import { loadVerifiedGame } from "../../domains/nhl/verified-game-source";
 import { gameFixture } from "../../domains/nhl/game-value-fixtures";
-
-test("penalty-shot history follows capped pages using actual returned row counts", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "nhl-penalty-history-test-"));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  const rows = [1, 2, 3].map((playerId) => ({
-    seasonId: 20232024,
-    playerId,
-    penaltyShotAttempts: 1,
-    penaltyShotsGoals: 0,
-  }));
-  for (const start of [0, 2]) {
-    const params = new URLSearchParams({
-      isAggregate: "false",
-      isGame: "false",
-      start: String(start),
-      limit: "100",
-      sort: JSON.stringify([
-        { property: "seasonId", direction: "ASC" },
-        { property: "playerId", direction: "ASC" },
-      ]),
-      cayenneExp: "seasonId>=20192020 and seasonId<20242025 and gameTypeId=2",
-    });
-    const url = `https://api.nhle.com/stats/rest/en/skater/penaltyShots?${params}`;
-    const body = JSON.stringify({
-      total: 3,
-      data: rows.slice(start, start + 2),
-    });
-    const hash = (s: string) => createHash("sha256").update(s).digest("hex");
-    await writeFile(join(directory, hash(url) + ".bin"), body);
-    await writeFile(
-      join(directory, hash(url) + ".json"),
-      JSON.stringify({ url, sha256: hash(body) }),
-    );
-  }
-  const history = await fetchPenaltyShotHistory(
-    new HockeyDataCache(directory, true),
-    20242025,
-    2,
-  );
-  assert.deepEqual(history.rows, rows);
-  assert.equal(history.beforeSeason, 20242025);
-});
 
 test("alternate reports must fully verify or increase usable exposure without losing individual shots", async (t) => {
   for (const [originalGood, alternateGood, goalConflict] of [

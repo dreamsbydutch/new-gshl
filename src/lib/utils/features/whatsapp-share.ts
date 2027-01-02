@@ -66,7 +66,3 @@ export function resolveWhatsAppShareLink(
 export function canShareOwnerContent(role?: string | null): boolean {
   return role === "owner" || role === "commissioner";
 }
-
-export function canShareCommissionerContent(role?: string | null): boolean {
-  return role === "commissioner";
-}

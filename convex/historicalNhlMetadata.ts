@@ -1,5 +1,6 @@
 import { internalMutation } from "./_generated/server";
 import { v } from "convex/values";
+import { canonicalJson, rowsFingerprint } from "./lib/canonicalJson";
 
 const seasonFields = {
   nhlOnly: v.literal(true),
@@ -14,22 +15,6 @@ const seasonFields = {
   signingEndDate: v.null(),
   draftStartAt: v.null(),
 };
-
-function stable(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
-  if (value && typeof value === "object")
-    return `{${Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, item]) => `${JSON.stringify(key)}:${stable(item)}`)
-      .join(",")}}`;
-  return JSON.stringify(value) ?? "undefined";
-}
-
-function population(rows: readonly Record<string, unknown>[]) {
-  return stable(
-    [...rows].sort((a, b) => String(a._id).localeCompare(String(b._id))),
-  );
-}
 
 /** Authenticated operator only. All metadata additions commit in one transaction. */
 export const provision = internalMutation({
@@ -56,8 +41,8 @@ export const provision = internalMutation({
     if (
       seasons.length > 100 ||
       teams.length > 100 ||
-      population(seasons) !== population(args.expectedSeasons) ||
-      population(teams) !== population(args.expectedTeams)
+      rowsFingerprint(seasons) !== rowsFingerprint(args.expectedSeasons) ||
+      rowsFingerprint(teams) !== rowsFingerprint(args.expectedTeams)
     )
       throw Error("Historical NHL metadata inventory changed");
     if (
@@ -98,8 +83,9 @@ export const provision = internalMutation({
         (matches[0] &&
           Object.entries(document).some(
             ([key, value]) =>
-              stable(matches[0]![key as keyof (typeof matches)[number]]) !==
-              stable(value),
+              canonicalJson(
+                matches[0]![key as keyof (typeof matches)[number]],
+              ) !== canonicalJson(value),
           ))
       )
         throw Error("Conflicting historical NHL season");

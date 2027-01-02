@@ -22,8 +22,8 @@ TESTS = range(2023, NOW)                        # every public source covers the
 PULL = [0., 5., 20., 60.]                       # hours at zero added to each public rating
 
 
-def public_seasons(root, e):
-    """Per-hour public ratings by season: chance-based impact with saves above expected, and Paine's GAR."""
+def public_seasons(root):
+    """Per-hour public ratings by season: chance-based impact with saves above expected."""
     folder = root/"war40"
 
     def read(name, years):
@@ -36,15 +36,7 @@ def public_seasons(root, e):
                           hours=goalies.gsax/goalies.gsax_per_60))])
     keepers = set(goalies.player_id)                     # four goalies also have a few seconds listed as skaters
     impact = impact[~(impact.id.isin(keepers) & impact.id.isin(skaters.player_id) & (impact.hours < 1))]
-    gar = pd.read_csv(folder/"gar-audit.csv").dropna(subset="id").astype(dict(id=int))
-    # Paine's file has games, not minutes. Minutes a game come from this project's own ledger.
-    ice = pd.concat([e["skaters"], e["nets"]]).groupby(["year", "who"]).minutes.sum().rename("minutes").reset_index()
-    games = e["skaters"].groupby(["year", "who"]).size().rename("games").reset_index()
-    ice = ice.merge(games, how="left").assign(id=lambda t: e["ids"][t.who])
-    gar = gar.merge(ice, on=["year", "id"], how="inner")
-    gar["hours"] = np.where(gar.pos == "G", gar.GP, gar.GP*gar.minutes/gar.games/60)
-    gar["rate"] = gar.GAR/gar.hours
-    return dict(public_impact=impact, paine_gar=gar[["year", "id", "rate", "hours"]])
+    return dict(public_impact=impact)
 
 
 def opening_day(seasons, year, pull, ids):
@@ -69,7 +61,7 @@ def run(root, out):
     ours = v32.version(e, v32.read_blocks(root), special)[0]
     tables = dict(version32=v32.balanced(e, ours, past)[0],
                   version31=v32.balanced(e, v31.version(e, special)[0], past)[0], version3=v3.version(e, v3.make_plan())[0], role=v3.version(e, v3.ROLE)[0])
-    public, rows, keep = public_seasons(root, e), [], []
+    public, rows, keep = public_seasons(root), [], []
     for y in TESTS:
         first = int(e["when"].index[e["when"].year == y][0])
         rates = {k: t[first].rate for k, t in tables.items()}
@@ -113,17 +105,6 @@ def run(root, out):
         c, left = np.linalg.lstsq(x, t.margin, rcond=None)[:2]
         se = 1.96*np.sqrt(np.diag(np.linalg.inv(x.T @ x))*left[0]/(len(x)-3))
         print(f"together: version32 {c[0]:.2f} +- {se[0]:.2f}, {best} {c[1]:.2f} +- {se[1]:.2f}")
-    # How each splits its best players by position, averaged over the seasons both cover.
-    gar, splits = pd.read_csv(root/"war40/gar-audit.csv"), []
-    for y in range(2022, 2026):
-        m = int(e["when"].index[e["when"].year == y+1][0])
-        played = pd.Series(np.isin(np.arange(len(e["ids"])), e["skaters"].who[e["skaters"].year == y]) |
-                           np.isin(np.arange(len(e["ids"])), e["nets"].who[e["nets"].year == y]), index=e["ids"])
-        worth = v31.value(ours[m], e["minutes"][m], v32.SCALE["balance"], v32.SCALE["fringe"])[played]
-        for k, value, pos in (("version32", worth, ours[m].pos[played]), ("paine_gar", gar[gar.year == y].GAR, gar.pos)):
-            for top in (50, 100):
-                splits.append(dict(model=k, top=top, **pos.reindex(value.nlargest(top).index).value_counts()))
-    print(pd.DataFrame(splits).fillna(0).groupby(["top", "model"]).mean().round(1).to_string())
     # How alike are the lists? Regulars in the latest finished season.
     m = int(e["when"].index[e["when"].year == NOW][0])
     f = ours[m].assign(hourly=v31.rate(ours[m], v32.SCALE["balance"]))

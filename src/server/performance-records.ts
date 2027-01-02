@@ -6,10 +6,8 @@ import { unstable_cache } from "next/cache";
 import { ConvexHttpClient } from "convex/browser";
 import { makeFunctionReference } from "convex/server";
 
-import {
-  loadMatchupRecords,
-  type RecordRow as Row,
-} from "./performance-records-data";
+import { loadMatchupRecords } from "./performance-records-data";
+import type { RecordRow as Row } from "../lib/types/performance-records";
 function read(path: string, where: Record<string, Value> = {}, take = 2001) {
   const client = new ConvexHttpClient(
     env.CONVEX_URL ?? env.NEXT_PUBLIC_CONVEX_URL!,

@@ -1,11 +1,13 @@
 import { v } from "convex/values";
 
-export const nullableString = v.union(v.string(), v.null());
-export const nullableNumber = v.union(v.number(), v.null());
-export const nhlPosGroupValidator = v.union(
-  v.literal("F"),
-  v.literal("D"),
-  v.literal("G"),
+export const appRoleValidator = v.union(
+  v.literal("viewer"),
+  v.literal("owner"),
+  v.literal("commissioner"),
+);
+export const userStatusValidator = v.union(
+  v.literal("active"),
+  v.literal("disabled"),
 );
 export const orderByValidator = v.record(
   v.string(),

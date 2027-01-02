@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { startJob, cancelJob, retryJob } from "./frontend";
-import { start, cancel, retry } from "./jobs";
 import {
   prepare,
   finish,
   advancePipeline,
   createExternalTask,
 } from "./jobRunner";
-import { ACTIVE_REFRESH_STAGES, buildLockKey } from "./jobCatalog";
+import { ACTIVE_REFRESH_STAGES, buildLockKey } from "./lib/jobCatalog";
 import {
   mutationFixture,
   invokeMutation,
@@ -16,25 +15,16 @@ import {
 
 const request = { jobName: "standings-backfill", args: { seasonId: "season" } };
 
-void test("both authorized entry paths reject competing starts and retries", async (t) => {
-  const previous = process.env.CONVEX_SERVER_SECRET;
-  process.env.CONVEX_SERVER_SECRET = "local-test-only";
-  t.after(() => {
-    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
-    else process.env.CONVEX_SERVER_SECRET = previous;
-  });
-  for (const [startFn, retryFn, credentials] of [
-    [startJob, retryJob, {}],
-    [start, retry, { serverSecret: "local-test-only" }],
-  ] as const) {
+void test("the commissioner entry path rejects competing starts and retries", async () => {
+  {
     const f = mutationFixture();
-    await invokeMutation(startFn, f.ctx, { ...request, ...credentials });
+    await invokeMutation(startJob, f.ctx, request);
     const original = f.rows("jobRuns")[0]!;
     assert.equal(original.apply, false);
     assert.equal(f.rows("jobEvents").length, 1);
     assert.equal(f.scheduled.length, 1);
     await assert.rejects(
-      invokeMutation(startFn, f.ctx, { ...request, ...credentials }),
+      invokeMutation(startJob, f.ctx, request),
       /active run/,
     );
     await f.ctx.db.patch(original._id as never, {
@@ -44,9 +34,8 @@ void test("both authorized entry paths reject competing starts and retries", asy
       parentRunId: "parent" as never,
       pipelineStage: 2,
     });
-    await invokeMutation(retryFn, f.ctx, {
+    await invokeMutation(retryJob, f.ctx, {
       runId: original._id,
-      ...credentials,
     });
     const resumed = f.rows("jobRuns")[1]!;
     assert.equal(resumed.cursor, "page-2");
@@ -55,24 +44,15 @@ void test("both authorized entry paths reject competing starts and retries", asy
     assert.equal(resumed.pipelineStage, 2);
     assert.equal(resumed.attempt, 2);
     await assert.rejects(
-      invokeMutation(retryFn, f.ctx, { runId: original._id, ...credentials }),
+      invokeMutation(retryJob, f.ctx, { runId: original._id }),
       /active run/,
     );
     assert.equal(f.rows("jobRuns").length, 2);
   }
 });
 
-void test("cancellation is idempotent and late completion preserves terminal results", async (t) => {
-  const previous = process.env.CONVEX_SERVER_SECRET;
-  process.env.CONVEX_SERVER_SECRET = "local-test-only";
-  t.after(() => {
-    if (previous === undefined) delete process.env.CONVEX_SERVER_SECRET;
-    else process.env.CONVEX_SERVER_SECRET = previous;
-  });
-  for (const [cancelFn, credentials] of [
-    [cancelJob, {}],
-    [cancel, { serverSecret: "local-test-only" }],
-  ] as const) {
+void test("cancellation is idempotent and late completion preserves terminal results", async () => {
+  {
     for (const status of [
       "queued",
       "waiting_external",
@@ -84,8 +64,8 @@ void test("cancellation is idempotent and late completion preserves terminal res
     ]) {
       const f = mutationFixture();
       f.put("jobRuns", "run", { ...request, status, finishedAt: 12 });
-      const args = { runId: "run", ...credentials };
-      await invokeMutation(cancelFn, f.ctx, args);
+      const args = { runId: "run" };
+      await invokeMutation(cancelJob, f.ctx, args);
       const expected = ["queued", "waiting_external"].includes(status)
         ? "cancelled"
         : status === "running"
@@ -93,7 +73,7 @@ void test("cancellation is idempotent and late completion preserves terminal res
           : status;
       assert.equal(f.get("run")?.status, expected);
       const events = f.rows("jobEvents").length;
-      await invokeMutation(cancelFn, f.ctx, args);
+      await invokeMutation(cancelJob, f.ctx, args);
       assert.equal(f.rows("jobEvents").length, events);
       await invokeMutation(finish, f.ctx, {
         runId: "run",
@@ -111,7 +91,7 @@ void test("cancellation is idempotent and late completion preserves terminal res
   }
 });
 
-void test("authorization remains at browser and operator entry paths", async () => {
+void test("authorization remains at the browser entry path", async () => {
   const f = mutationFixture();
   f.signIn(null);
   await assert.rejects(
@@ -124,16 +104,6 @@ void test("authorization remains at browser and operator entry paths", async () 
     await assert.rejects(
       invokeMutation(fn, f.ctx, { ...request, runId: "run" }),
       /Forbidden/,
-    );
-  }
-  for (const fn of [start, cancel, retry]) {
-    await assert.rejects(
-      invokeMutation(fn, f.ctx, {
-        ...request,
-        runId: "run",
-        serverSecret: "invalid",
-      }),
-      /Unauthorized/,
     );
   }
   assert.equal(f.rows("jobRuns").length, 0);

@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  DATE_KEY_TABLE_FIELDS,
   normalizeTimestampFields,
   timestampFieldsForTable,
   toUtcTimestamp,
@@ -31,8 +30,6 @@ void test("normalizes every configured timestamp without changing date keys", ()
   assert.equal(normalized.date, "2026-09-18");
   assert.equal(normalized.createdAt, Date.UTC(2026, 8, 18, 19));
   assert.equal(normalized.updatedAt, Date.UTC(2026, 8, 18, 20));
-  assert.deepEqual(DATE_KEY_TABLE_FIELDS.playerDayStatLines, ["date"]);
-  assert.deepEqual(DATE_KEY_TABLE_FIELDS.teamDayStatLines, ["date"]);
 });
 
 void test("keeps the date-key exception out of timestamp field metadata", () => {

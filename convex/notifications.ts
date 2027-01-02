@@ -22,7 +22,9 @@ import {
   DRAFT_REMINDER_CATEGORIES,
 } from "../src/lib/utils/features/notifications";
 import { toUtcTimestamp } from "./lib/timestamps";
-import { notificationClock } from "./draft";
+import { notificationClock } from "./lib/draftRoom";
+import { boundedPage } from "./lib/requestLimits";
+import { notificationPreference } from "./lib/notificationPreference";
 
 export const settings = query({
   args: {},
@@ -100,7 +102,7 @@ export const inbox = query({
         q.eq("userId", user._id).eq("inbox", true),
       )
       .order("desc")
-      .paginate(args.paginationOpts);
+      .paginate(boundedPage(args.paginationOpts, 50));
   },
 });
 
@@ -126,12 +128,7 @@ export const savePreference = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireActiveUser(ctx);
-    const existing = await ctx.db
-      .query("notificationPreferences")
-      .withIndex("by_user_category", (q) =>
-        q.eq("userId", user._id).eq("category", args.category),
-      )
-      .unique();
+    const existing = await notificationPreference(ctx, user._id, args.category);
     const values = { ...args, updatedAt: Date.now() };
     if (existing) await ctx.db.patch(existing._id, values);
     else
@@ -147,12 +144,7 @@ export const enableDraftReminders = mutation({
   handler: async (ctx) => {
     const user = await requireActiveUser(ctx);
     for (const category of DRAFT_REMINDER_CATEGORIES) {
-      const saved = await ctx.db
-        .query("notificationPreferences")
-        .withIndex("by_user_category", (q) =>
-          q.eq("userId", user._id).eq("category", category),
-        )
-        .unique();
+      const saved = await notificationPreference(ctx, user._id, category);
       const values = { inbox: true, push: true, updatedAt: Date.now() };
       if (saved) await ctx.db.patch(saved._id, values);
       else
@@ -178,12 +170,11 @@ export const testPush = mutation({
       !process.env.WEB_PUSH_SUBJECT
     )
       throw new Error("Push notifications are not configured yet.");
-    const preference = await ctx.db
-      .query("notificationPreferences")
-      .withIndex("by_user_category", (q) =>
-        q.eq("userId", user._id).eq("category", "draft_turn"),
-      )
-      .unique();
+    const preference = await notificationPreference(
+      ctx,
+      user._id,
+      "draft_turn",
+    );
     if (!notificationChoice("draft_turn", preference ?? undefined).push)
       throw new Error("Enable on-the-clock alerts before sending a test.");
     const now = Date.now();
@@ -407,12 +398,7 @@ export const fanOut = internalMutation({
         )
         .unique();
       if (existing) continue;
-      const saved = await ctx.db
-        .query("notificationPreferences")
-        .withIndex("by_user_category", (q) =>
-          q.eq("userId", user._id).eq("category", event.category),
-        )
-        .unique();
+      const saved = await notificationPreference(ctx, user._id, event.category);
       const choice = notificationChoice(event.category, saved ?? undefined);
       const notificationId = await ctx.db.insert("notifications", {
         userId: user._id,
@@ -464,12 +450,7 @@ export const delivery = internalQuery({
       (user.ownerId !== event.ownerId || user.role === "viewer")
     )
       return null;
-    const saved = await ctx.db
-      .query("notificationPreferences")
-      .withIndex("by_user_category", (q) =>
-        q.eq("userId", user._id).eq("category", event.category),
-      )
-      .unique();
+    const saved = await notificationPreference(ctx, user._id, event.category);
     if (!notificationChoice(event.category, saved ?? undefined).push)
       return null;
     if (

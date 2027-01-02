@@ -44,35 +44,6 @@ export function spearman(
   if ([...a, ...b].some((x) => !Number.isFinite(x))) return null;
   return correlation(ranks(a), ranks(b));
 }
-export function quantile(
-  values: readonly number[],
-  fraction: number,
-): number | null {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const offset = (sorted.length - 1) * fraction,
-    lower = Math.floor(offset);
-  return (
-    sorted[lower]! +
-    (sorted[Math.ceil(offset)]! - sorted[lower]!) * (offset - lower)
-  );
-}
-export function compareRanks(
-  original: readonly number[],
-  alternate: readonly number[],
-) {
-  const a = ranks(original),
-    b = ranks(alternate);
-  const shifts = a.map((rank, i) => Math.abs(rank - b[i]!));
-  return {
-    spearman: spearman(original, alternate),
-    medianShift: quantile(shifts, 0.5),
-    p90Shift: quantile(shifts, 0.9),
-    maximumShift: Math.max(0, ...shifts),
-    top20Retained: a.filter((rank, i) => rank <= 20 && b[i]! <= 20).length,
-  };
-}
-
 export function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = [];
   let row: string[] = [],

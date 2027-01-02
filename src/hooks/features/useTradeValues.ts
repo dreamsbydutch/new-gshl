@@ -9,7 +9,7 @@ import {
   useDraftPicks,
   useTeamSeasonStats,
   useMatchups,
-  usePlayers,
+  usePlayerDirectory,
   useSeasons,
   useWeeks,
 } from "@gshl-hooks";
@@ -83,7 +83,7 @@ export function useTradeValues() {
     seasonId: rosterSeason?.id,
     enabled: Boolean(rosterSeason),
   });
-  const players = usePlayers({ isActive: true, enabled: Boolean(season) });
+  const players = usePlayerDirectory({ enabled: Boolean(season) });
   const contracts = useDraftContracts(
     season?.id ?? history[0],
     season?.id ? "trade" : "projectedTrade",

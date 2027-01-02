@@ -1,5 +1,10 @@
 import { playerRatingTier } from "./player-rating-tiers";
-import type { Contract, GSHLTeam, Player } from "@gshl-types";
+import type {
+  Contract,
+  GSHLTeam,
+  Player,
+  PlayerDirectoryEntry,
+} from "@gshl-types";
 import { ContractStatus, RosterPosition } from "../domain/constants";
 import { CAP_CEILING } from "./contract-table";
 import { isPlayingContract } from "../domain/contracts";
@@ -69,7 +74,9 @@ export function getDisplayedRosterSalary(
  * Normalizes mixed-value player fields into the shape expected by roster and
  * lineup presentation logic.
  */
-export function normalizeRosterPlayer(player: Player): Player {
+export function normalizeRosterPlayer<T extends PlayerDirectoryEntry>(
+  player: T,
+): T {
   return {
     ...player,
     nhlPos: Array.isArray(player.nhlPos)
@@ -90,10 +97,10 @@ export function normalizeRosterPlayer(player: Player): Player {
   };
 }
 
-export function buildCurrentRoster(
-  players: Player[] | undefined,
+export function buildCurrentRoster<T extends PlayerDirectoryEntry>(
+  players: T[] | undefined,
   currentTeam: GSHLTeam | undefined,
-): Player[] {
+): T[] {
   if (!players || !currentTeam?.ownerId) {
     return [];
   }
@@ -116,7 +123,9 @@ export function buildCurrentRoster(
 /**
  * Returns bench players from a normalized roster.
  */
-export function getBenchPlayers(currentRoster: Player[]): Player[] {
+export function getBenchPlayers<T extends PlayerDirectoryEntry>(
+  currentRoster: T[],
+): T[] {
   return currentRoster.filter(
     (player) => player.lineupPos === RosterPosition.BN,
   );
@@ -144,9 +153,9 @@ export function calculateTotalCapHit(
  * @param currentRoster - The current roster to use.
  * @returns The assembled team lineup.
  */
-export const buildTeamLineup = (
-  currentRoster: Player[] | undefined,
-): (Player | null)[][][] => {
+export const buildTeamLineup = <T extends PlayerDirectoryEntry>(
+  currentRoster: T[] | undefined,
+): (T | null)[][][] => {
   if (!currentRoster) return [];
 
   const isUtilDefender = !currentRoster

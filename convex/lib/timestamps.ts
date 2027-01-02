@@ -1,4 +1,4 @@
-type StorageRow = Record<string, unknown>;
+import type { StorageRow } from "./types/timestamps";
 
 function validEpochMilliseconds(value: number): number | null {
   return Number.isSafeInteger(value) &&
@@ -6,11 +6,6 @@ function validEpochMilliseconds(value: number): number | null {
     ? value
     : null;
 }
-
-export const DATE_KEY_TABLE_FIELDS = {
-  playerDayStatLines: ["date"],
-  teamDayStatLines: ["date"],
-} as const;
 
 export const UTC_TIMESTAMP_TABLE_FIELDS = {
   ownerLedgerEntries: ["effectiveAt", "createdAt", "voidedAt"],
@@ -167,21 +162,14 @@ export function normalizeTimestampFields(
   return normalized;
 }
 
-const TORONTO_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
-  timeZone: "America/Toronto",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-/** Formats a Date or epoch millisecond timestamp as a Toronto YYYY-MM-DD key. */
-export function torontoDateKey(date: Date | number = new Date()): string {
-  return TORONTO_DATE_FORMATTER.format(date);
-}
-
 export function utcTimestampToDateKey(value: unknown): string | null {
   const timestamp = toUtcTimestamp(value);
   return timestamp === null
     ? null
     : new Date(timestamp).toISOString().slice(0, 10);
+}
+
+/** A date key, or an empty string when the stored value is not a date. */
+export function dateKey(value: unknown): string {
+  return utcTimestampToDateKey(value) ?? "";
 }

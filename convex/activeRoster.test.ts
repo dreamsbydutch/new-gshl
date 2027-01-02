@@ -7,7 +7,7 @@ import {
 } from "../tools/testing/convexMutationFixture";
 import { processActiveRoster } from "./jobRunner";
 import { startJob } from "./frontend";
-import { buildLockKey } from "./jobCatalog";
+import { buildLockKey } from "./lib/jobCatalog";
 
 const time = (date: string) => Date.parse(`${date}T12:00:00Z`);
 function fixture() {

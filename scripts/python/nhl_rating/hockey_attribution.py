@@ -337,7 +337,7 @@ def run(root):
         players[k+"_rank"] = players.groupby(["year","pos"])[k+"_goals"].rank(ascending=False)
         players[k+"_def_rank"] = players.groupby(["year","pos"])[k+"_defense"].rank(ascending=False)
     players.to_csv(out/"players.csv")
-    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv")
+    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv")
     goalie_screen(players,votes,out)
     results = []
     for year in range(2022,2027):
