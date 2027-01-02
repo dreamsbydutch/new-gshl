@@ -238,45 +238,76 @@ function RosterPlayers({
 }: {
   model: ReturnType<typeof useInternationalRosters>;
 }) {
+  const filterInput =
+    "w-full rounded border border-slate-300 bg-white px-1.5 py-1 text-xs font-normal text-slate-900";
+  const sortColumns = [
+    { key: "player", label: "Player", align: "left" },
+    { key: "pos", label: "Pos", align: "left" },
+    { key: "country", label: "Country", align: "left" },
+    { key: "roster", label: "Roster", align: "left" },
+    { key: "combined", label: "Combined", align: "left" },
+    {
+      key: "rating",
+      label: RATING_NAMES.hockeyTalent.label,
+      align: "right",
+      title: RATING_NAMES.hockeyTalent.description,
+    },
+    ...cardSides.map(([key, short]) => ({
+      key,
+      label: short,
+      align: "right" as const,
+      title: RATING_NAMES[key].description,
+    })),
+  ] as const;
+
+  const minFilters = [
+    {
+      key: "rating",
+      label: "Min Hockey Talent",
+      value: m.minRating,
+      set: m.setMinRating,
+    },
+    {
+      key: "offense",
+      label: "Min Offense",
+      value: m.minOffense,
+      set: m.setMinOffense,
+    },
+    {
+      key: "defense",
+      label: "Min Defense",
+      value: m.minDefense,
+      set: m.setMinDefense,
+    },
+    {
+      key: "powerPlay",
+      label: "Min Power Play (0 for any rated)",
+      value: m.minPowerPlay,
+      set: m.setMinPowerPlay,
+    },
+    {
+      key: "penaltyKill",
+      label: "Min Penalty Kill (0 for any rated)",
+      value: m.minPenaltyKill,
+      set: m.setMinPenaltyKill,
+    },
+  ] as const;
+
   return (
     <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3">
-      <div className="flex flex-wrap items-center gap-2 text-sm">
-        <input
-          type="search"
-          aria-label="Search players"
-          placeholder="Search players"
-          className="min-h-11 min-w-0 flex-1 rounded-lg border px-3"
-          value={m.search}
-          onChange={(e) => m.setSearch(e.target.value)}
-        />
-        <select
-          aria-label="Filter by team"
-          className="min-h-11 rounded-lg border px-3"
-          value={m.filter}
-          onChange={(e) => m.setFilter(e.target.value)}
-        >
-          <option value="">All teams</option>
-          {m.countries.map((c) => (
-            <option key={c} value={c}>
-              {teamLabel(c)}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter by position"
-          className="min-h-11 rounded-lg border px-3"
-          value={m.position}
-          onChange={(e) => m.setPosition(e.target.value)}
-        >
-          <option value="">All positions</option>
-          <option value="F">Forwards</option>
-          <option value="C">Centres</option>
-          <option value="LW">Left wings</option>
-          <option value="RW">Right wings</option>
-          <option value="D">Defence</option>
-          <option value="G">Goalies</option>
-        </select>
-        <span role="status">{m.playerCount} players</span>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span role="status" className="font-medium text-slate-700">
+          {m.playerCount} players
+        </span>
+        {m.hasPlayerFilters && (
+          <button
+            type="button"
+            onClick={m.resetPlayerFilters}
+            className="text-xs font-semibold text-sky-800 hover:underline"
+          >
+            Reset filters
+          </button>
+        )}
       </div>
       <div className="overflow-x-auto">
         <table className="w-full whitespace-nowrap text-left text-xs sm:text-sm [&_td]:p-2 [&_th]:p-2">
@@ -285,31 +316,118 @@ function RosterPlayers({
           </caption>
           <thead className="bg-slate-100">
             <tr>
-              {[
-                "Player",
-                "Pos",
-                "Country",
-                "Roster",
-                "Combined",
-                RATING_NAMES.hockeyTalent.label,
-              ].map((h) => (
-                <th scope="col" key={h}>
-                  {h}
-                </th>
-              ))}
-              {cardSides.map(([key, short]) => (
-                <th
-                  scope="col"
-                  key={key}
-                  className="text-right"
-                  title={RATING_NAMES[key].description}
-                >
-                  <abbr
-                    title={RATING_NAMES[key].label}
-                    className="no-underline"
+              {sortColumns.map((col) => {
+                const active = m.playerSort === col.key;
+                return (
+                  <th
+                    scope="col"
+                    key={col.key}
+                    className={col.align === "right" ? "text-right" : ""}
+                    title={"title" in col ? col.title : undefined}
+                    aria-sort={
+                      active
+                        ? m.playerAsc
+                          ? "ascending"
+                          : "descending"
+                        : "none"
+                    }
                   >
-                    {short}
-                  </abbr>
+                    <button
+                      type="button"
+                      onClick={() => m.sortPlayersBy(col.key)}
+                      className="inline-flex items-center gap-1 font-semibold hover:text-sky-900"
+                    >
+                      {col.label}
+                      {active ? (m.playerAsc ? " ↑" : " ↓") : ""}
+                    </button>
+                  </th>
+                );
+              })}
+            </tr>
+            <tr className="border-t border-slate-200 bg-slate-50">
+              <th>
+                <input
+                  type="search"
+                  aria-label="Filter by player"
+                  placeholder="Player…"
+                  className={filterInput + " min-w-32"}
+                  value={m.search}
+                  onChange={(e) => m.setSearch(e.target.value)}
+                />
+              </th>
+              <th>
+                <select
+                  aria-label="Filter by position"
+                  className={filterInput}
+                  value={m.position}
+                  onChange={(e) => m.setPosition(e.target.value)}
+                >
+                  <option value="">All</option>
+                  <option value="F">F</option>
+                  <option value="C">C</option>
+                  <option value="LW">LW</option>
+                  <option value="RW">RW</option>
+                  <option value="D">D</option>
+                  <option value="G">G</option>
+                </select>
+              </th>
+              <th>
+                <select
+                  aria-label="Filter by country"
+                  className={filterInput}
+                  value={m.filter}
+                  onChange={(e) => m.setFilter(e.target.value)}
+                >
+                  <option value="">All</option>
+                  {m.countries.map((c) => (
+                    <option key={c} value={c}>
+                      {teamLabel(c)}
+                    </option>
+                  ))}
+                </select>
+              </th>
+              <th>
+                <select
+                  aria-label="Filter by roster"
+                  className={filterInput}
+                  value={m.rosterFilter}
+                  onChange={(e) => m.setRosterFilter(e.target.value)}
+                >
+                  <option value="">All</option>
+                  <option value="any">A or B</option>
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="none">None</option>
+                </select>
+              </th>
+              <th>
+                <select
+                  aria-label="Filter by combined team"
+                  className={filterInput}
+                  value={m.combinedFilter}
+                  onChange={(e) => m.setCombinedFilter(e.target.value)}
+                >
+                  <option value="">All</option>
+                  <option value="any">Any</option>
+                  <option value="Europe A">Europe A</option>
+                  <option value="Europe B">Europe B</option>
+                  <option value="North America A">North America A</option>
+                  <option value="North America B">North America B</option>
+                  <option value="none">None</option>
+                </select>
+              </th>
+              {minFilters.map((f) => (
+                <th key={f.key} className="text-right">
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    aria-label={f.label}
+                    title={f.label}
+                    placeholder="Min"
+                    className={filterInput + " w-16 text-right tabular-nums"}
+                    value={f.value}
+                    onChange={(e) => f.set(e.target.value)}
+                  />
                 </th>
               ))}
             </tr>
@@ -353,7 +471,7 @@ function RosterPlayers({
                     "—"
                   )}
                 </td>
-                <td className="font-semibold tabular-nums">
+                <td className="text-right font-semibold tabular-nums">
                   {formatHockeyRating(p.rating)}
                 </td>
                 {cardSides.map(([key]) => (
