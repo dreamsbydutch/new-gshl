@@ -1,0 +1,193 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 540" width="500" height="540" role="img" aria-label="Sauce Puck Away Jersey">
+  <defs>
+    <clipPath id="jerseyClip_sau_away">
+      <path d="
+    M 190 54
+    Q 250 74 310 54
+    L 378 86
+    Q 398 96 408 122
+    L 462 396
+    Q 465 412 452 418
+    L 398 430
+    Q 386 432 383 418
+    L 360 236
+    L 362 468
+    Q 362 484 344 488
+    Q 250 504 156 488
+    Q 138 484 138 468
+    L 140 236
+    L 117 418
+    Q 114 432 102 430
+    L 48 418
+    Q 35 412 38 396
+    L 92 122
+    Q 102 96 122 86
+    Z
+  " />
+    </clipPath>
+    <clipPath id="crestClip_sau_away">
+      <circle cx="250" cy="248" r="68" />
+    </clipPath>
+    <!-- Cylindrical fabric lighting -->
+    <linearGradient id="torsoShade_sau_away" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.10" />
+      <stop offset="16%" stop-color="#000000" stop-opacity="0.03" />
+      <stop offset="38%" stop-color="#FFFFFF" stop-opacity="0.08" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.12" />
+      <stop offset="62%" stop-color="#FFFFFF" stop-opacity="0.05" />
+      <stop offset="84%" stop-color="#000000" stop-opacity="0.04" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.12" />
+    </linearGradient>
+    <!-- Vertical subtle top-down light -->
+    <linearGradient id="vertShade_sau_away" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.05" />
+      <stop offset="55%" stop-color="#000000" stop-opacity="0" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.07" />
+    </linearGradient>
+    <!-- Authentic NHL Fanatics/Adidas shoulder dimple pattern -->
+    <pattern id="dimples_sau_away" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#000000" opacity="0.055" />
+      <circle cx="6" cy="6" r="1.1" fill="#000000" opacity="0.055" />
+    </pattern>
+    <!-- Drop shadows -->
+    <filter id="jerseyDrop_sau_away" x="-10%" y="-8%" width="120%" height="118%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#020617" flood-opacity="0.28" />
+    </filter>
+    <filter id="crestShadow_sau_away" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#000000" flood-opacity="0.38" />
+    </filter>
+  </defs>
+
+  <!-- Main Jersey Group -->
+  <g filter="url(#jerseyDrop_sau_away)">
+    <g clip-path="url(#jerseyClip_sau_away)">
+      <!-- Base fabric -->
+      <rect x="0" y="0" width="500" height="540" fill="#FFFFFF" />
+
+      <!-- Shoulder yoke (if present) -->
+      <path d="
+    M 80 40
+    L 420 40
+    L 430 158
+    Q 396 168 358 158
+    Q 346 146 336 146
+    L 164 146
+    Q 154 146 142 158
+    Q 104 168 70 158
+    Z
+  " fill="#F04E1A" />
+             <path d="
+    M 80 40
+    L 420 40
+    L 430 158
+    Q 396 168 358 158
+    Q 346 146 336 146
+    L 164 146
+    Q 154 146 142 158
+    Q 104 168 70 158
+    Z
+  " fill="none" stroke="#131E54" stroke-width="5" />
+
+      <!-- Shoulder dimple micro-texture -->
+      <path d="
+    M 80 40
+    L 420 40
+    L 430 158
+    Q 396 168 358 158
+    Q 346 146 336 146
+    L 164 146
+    Q 154 146 142 158
+    Q 104 168 70 158
+    Z
+  " fill="url(#dimples_sau_away)" />
+
+      <!-- Template Striping -->
+      
+      <!-- Hem block -->
+      <rect x="120" y="444" width="260" height="58" fill="#F04E1A" />
+      <rect x="120" y="432" width="260" height="10" fill="#00C2BA" />
+      <rect x="120" y="424" width="260" height="6" fill="#131E54" />
+      <!-- Left forearm block -->
+      <g transform="rotate(10.5 84 360)">
+        <rect x="15" y="348" width="125" height="95" fill="#F04E1A" />
+        <rect x="15" y="334" width="125" height="12" fill="#00C2BA" />
+        <rect x="15" y="324" width="125" height="8" fill="#131E54" />
+      </g>
+      <!-- Right forearm block -->
+      <g transform="rotate(-10.5 416 360)">
+        <rect x="360" y="348" width="125" height="95" fill="#F04E1A" />
+        <rect x="360" y="334" width="125" height="12" fill="#00C2BA" />
+        <rect x="360" y="324" width="125" height="8" fill="#131E54" />
+      </g>
+    
+
+      <!-- Armpit & torso construction seams -->
+      <path d="M 140 236 Q 154 176 168 134" fill="none" stroke="rgba(15,23,42,0.12)" stroke-width="2" />
+      <path d="M 360 236 Q 346 176 332 134" fill="none" stroke="rgba(15,23,42,0.12)" stroke-width="2" />
+
+      <!-- Subtle fabric folds near armpits & waist -->
+      <path d="M 140 234 Q 160 250 152 282" fill="none" stroke="#000000" stroke-opacity="0.06" stroke-width="5" stroke-linecap="round" />
+      <path d="M 360 234 Q 340 250 348 282" fill="none" stroke="#000000" stroke-opacity="0.06" stroke-width="5" stroke-linecap="round" />
+
+      <!-- Fabric lighting overlays -->
+      <rect x="0" y="0" width="500" height="540" fill="url(#torsoShade_sau_away)" />
+      <rect x="0" y="0" width="500" height="540" fill="url(#vertShade_sau_away)" />
+
+      <!-- Hem stitch line -->
+      <path d="M 136 476 Q 250 494 364 476" fill="none" stroke="rgba(15,23,42,0.12)" stroke-width="1.5" stroke-dasharray="4,3" />
+    </g>
+
+    <!-- Crisp outer edge outline -->
+    <path d="
+    M 190 54
+    Q 250 74 310 54
+    L 378 86
+    Q 398 96 408 122
+    L 462 396
+    Q 465 412 452 418
+    L 398 430
+    Q 386 432 383 418
+    L 360 236
+    L 362 468
+    Q 362 484 344 488
+    Q 250 504 156 488
+    Q 138 484 138 468
+    L 140 236
+    L 117 418
+    Q 114 432 102 430
+    L 48 418
+    Q 35 412 38 396
+    L 92 122
+    Q 102 96 122 86
+    Z
+  " fill="none" stroke="#CBD5E1" stroke-width="2" stroke-linejoin="round" />
+
+    <!-- Collar & GSHL neck shield -->
+    
+    <!-- Inner back neck shadow -->
+    <path d="M 192 54 Q 250 76 308 54 Q 294 92 250 102 Q 206 92 192 54 Z" fill="#1E293B" opacity="0.88" />
+    <path d="M 198 56 Q 250 74 302 56 Q 290 86 250 96 Q 210 86 198 56 Z" fill="#F04E1A" opacity="0.35" />
+    <!-- Outer collar band -->
+    <path d="M 184 55 Q 204 104 250 112 Q 296 104 316 55 L 306 53 Q 290 94 250 102 Q 210 94 194 53 Z" fill="#F04E1A" />
+    <!-- Collar inner trim -->
+    <path d="M 193 56 Q 210 95 250 103 Q 290 95 307 56" fill="none" stroke="#00C2BA" stroke-width="3.2" stroke-linecap="round" />
+    
+    <!-- Miniature GSHL collar shield -->
+    <path d="M 242 101 L 258 101 L 256 113 Q 250 117 244 113 Z" fill="#0F172A" stroke="#E2E8F0" stroke-width="1.4" />
+    <text x="250" y="110" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="4.6" font-weight="800" fill="#F8FAFC" letter-spacing="0.3">GSHL</text>
+  
+
+    <!-- Team Crest -->
+    
+      <g filter="url(#crestShadow_sau_away)">
+        <!-- Outer stitched ring -->
+        <circle cx="250" cy="248" r="75" fill="#00C2BA" />
+        <circle cx="250" cy="248" r="71.5" fill="#131E54" />
+        <circle cx="250" cy="248" r="68" fill="#F04E1A" />
+        <image href="data:image/jpeg;base64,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" x="182" y="180" width="136" height="136" preserveAspectRatio="xMidYMid slice" clip-path="url(#crestClip_sau_away)" />
+        <!-- Subtle stitched inner seam -->
+        <circle cx="250" cy="248" r="73" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="3,2.5" />
+      </g>
+    
+  </g>
+</svg>

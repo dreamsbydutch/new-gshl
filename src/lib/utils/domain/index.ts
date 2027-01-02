@@ -1,5 +1,6 @@
 export * from "./season";
 export * from "./team";
+export * from "./team-jersey";
 export * from "./player";
 export * from "./contracts";
 export * from "./constants";

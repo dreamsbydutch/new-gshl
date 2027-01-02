@@ -38,6 +38,7 @@ import { canShareOwnerContent } from "@gshl-utils/features/whatsapp-share";
 import { latestMatchupStatsUpdatedAt } from "@gshl-utils/features/matchup-details";
 import { buildMatchupWhatsAppShareMessage } from "@gshl-utils/features/whatsapp-messages";
 import { StarsCard } from "./StarsCard";
+import { MatchupJerseysCard } from "./MatchupJerseysCard";
 import { WeekMatchupScroller } from "./WeekMatchupScroller";
 import { PlayerStatsTable } from "./PlayerStatsTable";
 import { MatchupNHLGames } from "./MatchupNHLGames";
@@ -575,6 +576,7 @@ export function MatchupDetailsContent({
                   homeTeam={homeTeam}
                   awayTeam={awayTeam}
                 />
+                <MatchupJerseysCard awayTeam={awayTeam} homeTeam={homeTeam} />
                 {isComplete ? (
                   <StarsCard
                     stars={stars}

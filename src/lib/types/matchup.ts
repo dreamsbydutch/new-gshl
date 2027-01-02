@@ -41,6 +41,8 @@ export interface MatchupDetailsTeam {
   name: string | null;
   abbr: string | null;
   logoUrl: string | null;
+  homeJerseyUrl?: string | null;
+  awayJerseyUrl?: string | null;
   confAbbr: string | null;
   ownerNickname: string | null;
 }

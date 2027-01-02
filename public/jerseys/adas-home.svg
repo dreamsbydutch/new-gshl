@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 540" width="500" height="540" role="img" aria-label="Auto Draft All-Stars Home Jersey">
+  <defs>
+    <clipPath id="jerseyClip_adas_home">
+      <path d="
+    M 190 54
+    Q 250 74 310 54
+    L 378 86
+    Q 398 96 408 122
+    L 462 396
+    Q 465 412 452 418
+    L 398 430
+    Q 386 432 383 418
+    L 360 236
+    L 362 468
+    Q 362 484 344 488
+    Q 250 504 156 488
+    Q 138 484 138 468
+    L 140 236
+    L 117 418
+    Q 114 432 102 430
+    L 48 418
+    Q 35 412 38 396
+    L 92 122
+    Q 102 96 122 86
+    Z
+  " />
+    </clipPath>
+    <clipPath id="crestClip_adas_home">
+      <circle cx="250" cy="248" r="68" />
+    </clipPath>
+    <!-- Cylindrical fabric lighting -->
+    <linearGradient id="torsoShade_adas_home" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0.26" />
+      <stop offset="16%" stop-color="#000000" stop-opacity="0.08" />
+      <stop offset="38%" stop-color="#FFFFFF" stop-opacity="0.11" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.14" />
+      <stop offset="62%" stop-color="#FFFFFF" stop-opacity="0.08" />
+      <stop offset="84%" stop-color="#000000" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.28" />
+    </linearGradient>
+    <!-- Vertical subtle top-down light -->
+    <linearGradient id="vertShade_adas_home" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.09" />
+      <stop offset="55%" stop-color="#000000" stop-opacity="0" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.18" />
+    </linearGradient>
+    <!-- Authentic NHL Fanatics/Adidas shoulder dimple pattern -->
+    <pattern id="dimples_adas_home" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#FFFFFF" opacity="0.065" />
+      <circle cx="6" cy="6" r="1.1" fill="#FFFFFF" opacity="0.065" />
+    </pattern>
+    <!-- Drop shadows -->
+    <filter id="jerseyDrop_adas_home" x="-10%" y="-8%" width="120%" height="118%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#020617" flood-opacity="0.28" />
+    </filter>
+    <filter id="crestShadow_adas_home" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3.5" flood-color="#000000" flood-opacity="0.38" />
+    </filter>
+  </defs>
+
+  <!-- Main Jersey Group -->
+  <g filter="url(#jerseyDrop_adas_home)">
+    <g clip-path="url(#jerseyClip_adas_home)">
+      <!-- Base fabric -->
+      <rect x="0" y="0" width="500" height="540" fill="#6610F2" />
+
+      <!-- Shoulder yoke (if present) -->
+      
+
+      <!-- Shoulder dimple micro-texture -->
+      <path d="
+    M 80 40
+    L 420 40
+    L 430 158
+    Q 396 168 358 158
+    Q 346 146 336 146
+    L 164 146
+    Q 154 146 142 158
+    Q 104 168 70 158
+    Z
+  " fill="url(#dimples_adas_home)" />
+
+      <!-- Template Striping -->
+      
+      <!-- Hem double stripes + accent -->
+      <rect x="120" y="426" width="260" height="14" fill="#121A54" />
+      <rect x="120" y="444" width="260" height="16" fill="#FFFFFF" />
+      <rect x="120" y="464" width="260" height="12" fill="#121A54" />
+      <!-- Left sleeve -->
+      <g transform="rotate(10.5 84 330)">
+        <rect x="20" y="314" width="120" height="13" fill="#121A54" />
+        <rect x="20" y="331" width="120" height="14" fill="#FFFFFF" />
+        <rect x="20" y="349" width="120" height="10" fill="#121A54" />
+      </g>
+      <!-- Right sleeve -->
+      <g transform="rotate(-10.5 416 330)">
+        <rect x="360" y="314" width="120" height="13" fill="#121A54" />
+        <rect x="360" y="331" width="120" height="14" fill="#FFFFFF" />
+        <rect x="360" y="349" width="120" height="10" fill="#121A54" />
+      </g>
+    
+
+      <!-- Armpit & torso construction seams -->
+      <path d="M 140 236 Q 154 176 168 134" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2" />
+      <path d="M 360 236 Q 346 176 332 134" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2" />
+
+      <!-- Subtle fabric folds near armpits & waist -->
+      <path d="M 140 234 Q 160 250 152 282" fill="none" stroke="#000000" stroke-opacity="0.14" stroke-width="5" stroke-linecap="round" />
+      <path d="M 360 234 Q 340 250 348 282" fill="none" stroke="#000000" stroke-opacity="0.14" stroke-width="5" stroke-linecap="round" />
+
+      <!-- Fabric lighting overlays -->
+      <rect x="0" y="0" width="500" height="540" fill="url(#torsoShade_adas_home)" />
+      <rect x="0" y="0" width="500" height="540" fill="url(#vertShade_adas_home)" />
+
+      <!-- Hem stitch line -->
+      <path d="M 136 476 Q 250 494 364 476" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="1.5" stroke-dasharray="4,3" />
+    </g>
+
+    <!-- Crisp outer edge outline -->
+    <path d="
+    M 190 54
+    Q 250 74 310 54
+    L 378 86
+    Q 398 96 408 122
+    L 462 396
+    Q 465 412 452 418
+    L 398 430
+    Q 386 432 383 418
+    L 360 236
+    L 362 468
+    Q 362 484 344 488
+    Q 250 504 156 488
+    Q 138 484 138 468
+    L 140 236
+    L 117 418
+    Q 114 432 102 430
+    L 48 418
+    Q 35 412 38 396
+    L 92 122
+    Q 102 96 122 86
+    Z
+  " fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="2" stroke-linejoin="round" />
+
+    <!-- Collar & GSHL neck shield -->
+    
+    <!-- Inner back neck shadow -->
+    <path d="M 192 54 Q 250 76 308 54 Q 294 92 250 102 Q 206 92 192 54 Z" fill="#1E293B" opacity="0.88" />
+    <path d="M 198 56 Q 250 74 302 56 Q 290 86 250 96 Q 210 86 198 56 Z" fill="#121A54" opacity="0.35" />
+    <!-- Outer collar band -->
+    <path d="M 184 55 Q 204 104 250 112 Q 296 104 316 55 L 306 53 Q 290 94 250 102 Q 210 94 194 53 Z" fill="#121A54" />
+    <!-- Collar inner trim -->
+    <path d="M 193 56 Q 210 95 250 103 Q 290 95 307 56" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" />
+    
+    <!-- Miniature GSHL collar shield -->
+    <path d="M 242 101 L 258 101 L 256 113 Q 250 117 244 113 Z" fill="#0F172A" stroke="#E2E8F0" stroke-width="1.4" />
+    <text x="250" y="110" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="4.6" font-weight="800" fill="#F8FAFC" letter-spacing="0.3">GSHL</text>
+  
+
+    <!-- Team Crest -->
+    
+      <g filter="url(#crestShadow_adas_home)">
+        <!-- Outer stitched ring -->
+        <circle cx="250" cy="248" r="75" fill="#FFFFFF" />
+        <circle cx="250" cy="248" r="71.5" fill="#121A54" />
+        <circle cx="250" cy="248" r="68" fill="#6610F2" />
+        <image href="data:image/jpeg;base64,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" x="182" y="180" width="136" height="136" preserveAspectRatio="xMidYMid slice" clip-path="url(#crestClip_adas_home)" />
+        <!-- Subtle stitched inner seam -->
+        <circle cx="250" cy="248" r="73" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1" stroke-dasharray="3,2.5" />
+      </g>
+    
+  </g>
+</svg>

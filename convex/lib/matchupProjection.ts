@@ -1,6 +1,7 @@
 import { projectMatchupOutcome } from "./publicProjection";
 import { projectPlayerWeekRating } from "../../src/lib/utils/domain/player-week-rating";
 import { projectGshlPerformanceRating } from "../../src/lib/utils/domain/gshl-performance-rating";
+import { resolveTeamJerseyUrl } from "../../src/lib/utils/domain/team-jersey";
 import type {
   StatValue,
   MatchupSource,
@@ -55,6 +56,8 @@ export function projectMatchupDetailsTeam(
     name: franchise?.name ?? null,
     abbr: franchise?.abbr ?? null,
     logoUrl: franchise?.logoUrl ?? null,
+    homeJerseyUrl: resolveTeamJerseyUrl(franchise, "home"),
+    awayJerseyUrl: resolveTeamJerseyUrl(franchise, "away"),
     confAbbr: conference?.abbr ?? null,
     ownerNickname: owner?.nickName ?? null,
   };

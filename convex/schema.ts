@@ -739,6 +739,8 @@ export default defineSchema({
       name: stringValue,
       abbr: stringValue,
       logoUrl: optionalNullableString,
+      homeJerseyUrl: optionalNullableString,
+      awayJerseyUrl: optionalNullableString,
       confId: id("conferences"),
       beatWriter: optionalNullableString,
       isActive: boolValue,

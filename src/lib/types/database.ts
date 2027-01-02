@@ -90,6 +90,8 @@ export interface Franchise {
   name: string;
   abbr: string;
   logoUrl: string;
+  homeJerseyUrl?: string | null;
+  awayJerseyUrl?: string | null;
   confId: string;
   beatWriter?: string | null;
   isActive: boolean;
@@ -122,6 +124,8 @@ export interface GSHLTeam {
   name: string | null;
   abbr: string | null;
   logoUrl: string | null;
+  homeJerseyUrl?: string | null;
+  awayJerseyUrl?: string | null;
   isActive: boolean;
   yahooId: string | null;
   confId: string | null;

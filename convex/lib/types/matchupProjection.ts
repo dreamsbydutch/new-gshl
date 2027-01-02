@@ -26,6 +26,8 @@ export type FranchiseSource = {
   name: string;
   abbr: string;
   logoUrl?: string | null;
+  homeJerseyUrl?: string | null;
+  awayJerseyUrl?: string | null;
 };
 
 export type ConferenceSource = {

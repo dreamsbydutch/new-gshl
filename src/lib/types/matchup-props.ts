@@ -33,6 +33,11 @@ export interface MatchupSummaryLayoutProps {
   categoryPanel: ReactNode;
 }
 
+export interface MatchupJerseysCardProps {
+  awayTeam: MatchupDetailsTeam | null;
+  homeTeam: MatchupDetailsTeam | null;
+}
+
 export interface GameTeamLogoProps {
   team: MatchupDetailsTeam | null;
   size?: 20 | 24;

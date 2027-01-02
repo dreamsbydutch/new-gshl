@@ -1,6 +1,7 @@
 import type { QueryCtx } from "../_generated/server";
 import type { Team } from "../../src/lib/types";
 import type { Id } from "../_generated/dataModel";
+import { resolveTeamJerseyUrl } from "../../src/lib/utils/domain/team-jersey";
 
 export async function enrichTeamRows(
   ctx: QueryCtx,
@@ -59,6 +60,8 @@ export async function enrichTeamRows(
       arenaName: franchise?.arenaName ?? null,
       abbr: franchise?.abbr ?? null,
       logoUrl: franchise?.logoUrl ?? null,
+      homeJerseyUrl: resolveTeamJerseyUrl(franchise, "home"),
+      awayJerseyUrl: resolveTeamJerseyUrl(franchise, "away"),
       isActive: franchise?.isActive ?? false,
       confName: conference?.name ?? null,
       confAbbr: conference?.abbr ?? null,

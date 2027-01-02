@@ -66,9 +66,41 @@ void test("matchup team projection excludes private owner fields", () => {
     name: "Gem Stones",
     abbr: "GEM",
     logoUrl: "https://example.com/gem.png",
+    homeJerseyUrl: null,
+    awayJerseyUrl: null,
     confAbbr: "SV",
     ownerNickname: "The Jeweler",
   });
+});
+
+void test("matchup team projection resolves stored or default home and away jerseys", () => {
+  const withDefaults = projectMatchupDetailsTeam(
+    { _id: "team-2" },
+    {
+      name: "Dutch Rudders",
+      abbr: "RUD",
+      logoUrl: "https://example.com/rud.png",
+    },
+    { abbr: "SV" },
+    null,
+  );
+  assert.equal(withDefaults.homeJerseyUrl, "/jerseys/rud-home.svg");
+  assert.equal(withDefaults.awayJerseyUrl, "/jerseys/rud-away.svg");
+
+  const withStored = projectMatchupDetailsTeam(
+    { _id: "team-3" },
+    {
+      name: "Dutch Rudders",
+      abbr: "RUD",
+      logoUrl: "https://example.com/rud.png",
+      homeJerseyUrl: "/jerseys/custom-home.svg",
+      awayJerseyUrl: "/jerseys/custom-away.svg",
+    },
+    { abbr: "SV" },
+    null,
+  );
+  assert.equal(withStored.homeJerseyUrl, "/jerseys/custom-home.svg");
+  assert.equal(withStored.awayJerseyUrl, "/jerseys/custom-away.svg");
 });
 
 void test("player-week projection joins only display identity and scoring fields", () => {
