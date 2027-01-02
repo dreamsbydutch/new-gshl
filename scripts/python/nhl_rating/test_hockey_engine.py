@@ -177,6 +177,22 @@ class SpecialTeamsTest(unittest.TestCase):
         self.assertEqual(engine.rated(s, engine.SCALE).pp.notna().tolist(), [False, True])
 
 
+class PenaltyTest(unittest.TestCase):
+    def test_penalties_count_in_part_drawn_on_offense_and_taken_on_defense(self):
+        table = np.zeros((3, len(engine.SKATER)))
+        table[:, engine.SKATER.index("ev_share")], table[:, engine.SKATER.index("discipline")] = 1, [0, .1, -.1]
+        own = pd.DataFrame(dict(pos=["F"]*3, attack=.1, defense=.1, power=0., kill=0.))
+        ice = pd.DataFrame(dict(ice_five=[13.]*3, ice_pp=0., ice_pk=0.))
+        e = dict(ids=range(3), table=dict(own={1: table}), credit=dict(own={1: own}, shared={1: own}), played=1.,
+                 saved={1: np.zeros((2, 3))})
+        with patch.object(engine, "ice_time", return_value=ice):
+            s = engine.sides(e, 1, bonus=False)
+        part = .1*engine.PENALTIES
+        np.testing.assert_allclose(s.offense, [.1, .1+part, .1])
+        np.testing.assert_allclose(s.defense, [.1, .1, .1-part])
+        self.assertLess(engine.PENALTIES, .5)
+
+
 class BonusTest(unittest.TestCase):
     def paid(self, pos, attack, defense, sure=1.):
         own = pd.DataFrame(dict(pos=[pos], attack=.1, defense=.1))
