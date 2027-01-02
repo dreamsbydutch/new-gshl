@@ -35,6 +35,12 @@ Two safeguards go with it. Credit grows from nothing at 20% to full at 30%, so n
 
 **The bonus has no ceiling.** When a club clearly declines without a player, he is credited for it. Version 3.4 stopped at a limit. Now it keeps growing, but each step is worth less. With no slowdown at all, Adam Fox reached 100 with 27 points of bonus, which is too much for something injuries and luck can swell.
 
+**Established skaters keep more of their role after a long absence.** The original estimate gives each game half its weight after 90 days and adds one game at the lower quartile for the position. Missed games contribute no rows, but as the real games fade, that one extra game can outweigh a full season. The revised estimate blends in a 180-day half-life with the same extra game.
+
+- Count recent games with the 90-day half-life. At 10 or more, use the original estimate. Below 10, the share available to the longer estimate grows linearly from zero at 10 to 100% at zero.
+- Count experience with a 730-day half-life. At 20 or fewer weighted games, use the original estimate. From 20 to 80, the fraction of the available share earned grows linearly from zero to 100%.
+- Multiply the two shares. For example, five recent games and 50 games of experience give the longer estimate 25% of the weight. Every game still fades daily, so a very old role can still lose weight. The four per-minute ratings and goalie workloads are unchanged.
+
 **Goalies need games.** A full rating takes 75 recent hours, where an hour counts half after two years. Short of that, the rating is pulled toward a typical backup in proportion, whatever the results so far. A bigger share of the club's starts also still raises a goalie.
 
 **Final display scale.** After `overall()` and `rated()` finish on the internal 50/100 scale, `display()` applies a smooth two-slope softplus curve (`DISPLAY` in `hockey_v36.py`: slope 0.45 below stars rising smoothly to 1.45 above stars around knee 83 with width 10, pinned at `80 -> 92.0`) to overall and all four skater sides. Special-teams mixing, position curves, and forecast checks stay on the internal 50/100 scale so refitting `FIT` never alters the display rules.
@@ -53,11 +59,15 @@ The last two rows each add one rule to the first. Forecasting games from overall
 
 For goalies, 75 hours leaves the forecast error where it was. Longer requirements made it slightly worse.
 
+The ice-time revision was tested separately with the original scale held fixed. From 2021–22 through 2025–26, 67 skaters with at least 80 prior recorded games returned 73 times after gaps of at least 365 days between regular-season appearances. Mean absolute error on the first game fell from 2.79 to 2.44 minutes. For the 48 returns with five appearances in 45 days, error on the five-game average fell from 2.67 to 2.06 minutes.
+
+The gains were largest among forwards and skaters returning to the same club. In the six qualifying returns in 2026–27 through December 30, five-game error rose from 1.28 to 1.99 minutes. The 6,371-game margin correlation remained .2871.
+
 The position curves and the scale were fitted again with version 3.5's method. Distance from the position mix is .47, where 1 is ordinary counting noise.
 
 ## What changed for players
 
-The table below shows the v3.5 → v3.6 rule comparison on the internal 50/100 scale before the final `display()` transform (`80 → 92`, `50 → 73`, `111 → 128`).
+The table below shows the v3.5 → v3.6 rule comparison on the internal 50/100 scale before the final `display()` transform (`80 → 92`, `50 → 73`, `111 → 128`). These nightly results predate the ice-time revision.
 
 | Player | Overall before | Overall now | Offense | Defense | Power play | Penalty kill |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -86,7 +96,7 @@ The table below shows the v3.5 → v3.6 rule comparison on the internal 50/100 s
 
 Update version 3.4's `evidence` and `blocks` as in [version 3.4](hockey-v34.md#replay). Then run [hockey_v36.py](../../scripts/python/nhl_rating/hockey_v36.py) from the repository root with the local NHL rating root:
 
-- `fit` works out every fixed level, curve and scale. Copy its result into `FIT` after changing a rule.
+- `fit` works out every fixed level, curve and scale for a recalibration. The ice-time revision keeps the original `FIT` values.
 - `margins` repeats the forecast check.
 
 Today's ratings come only from the [nightly job](../operations/hockey-nightly.md). To see a changed formula before publishing it, install the job into a separate folder and run it with its own output folder.

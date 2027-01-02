@@ -16,6 +16,38 @@ def sides(pp=(np.nan, 0.), pk=(np.nan, 0.), main=100.):
     return float(v.mixed(pd.Series([main]), s, pd.DataFrame(dict(pp=[pp[0]], pk=[pk[0]]))).iloc[0])
 
 
+class WorkloadTest(unittest.TestCase):
+    def projection(self, count, gap, position="F", later=()):
+        # Two peers at ten minutes fix the position's lower quartile at ten.
+        rows = [(0, 0, DAY-gap-2*i, 20.) for i in range(count)]
+        rows += [(1, 0, DAY-1, 10.), (2, 0, DAY-1, 10.), *later]
+        skaters = pd.DataFrame(rows, columns=["who", "month", "day", "minutes"])
+        nets = pd.DataFrame(dict(who=[3], month=[0], day=[DAY-3], minutes=[60.], net=[180.]))
+        pos = pd.Series([position]*3+["G"])
+        base = v.v31.workload(skaters, nets, 1, DAY, pos.to_numpy())
+        e = dict(skaters=skaters, minutes={1: base}, pos={2027: pos},
+                 when=pd.DataFrame(dict(first=[DAY-900, DAY], year=[2026, 2027])))
+        return base, v.workload(e, 1)
+
+    def test_long_absence_blends_both_half_lives_and_still_fades_daily(self):
+        base, result = self.projection(160, 480)
+        self.assertAlmostEqual(base[0], 15.97533148)
+        self.assertAlmostEqual(result[0], 18.85454784)
+        self.assertAlmostEqual(self.projection(160, 570)[1][0], 18.75338572)
+        # 52.50 games on the two-year clock give partial protection.
+        self.assertAlmostEqual(self.projection(90, 480, "D")[1][0], 17.21277517)
+
+    def test_few_games_regular_workloads_and_goalies_are_unchanged(self):
+        for count, gap in [(0, 480), (15, 480), (160, 1)]:
+            base, result = self.projection(count, gap)
+            np.testing.assert_array_equal(result, base)
+
+    def test_future_games_cannot_change_a_return_forecast(self):
+        later = [(0, 1, DAY+i, 5.) for i in range(20)]
+        np.testing.assert_array_equal(self.projection(160, 480, later=later)[1],
+                                      self.projection(160, 480)[1])
+
+
 class SpecialTeamsTest(unittest.TestCase):
     def test_the_requested_weights(self):
         full = v.FULL

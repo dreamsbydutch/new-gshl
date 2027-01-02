@@ -8,6 +8,7 @@ Built on version 3.5's evidence, with new rules for putting a player together:
             Without either, overall is 95% of five-on-five play and nothing for the rest. Each phase swaps
             2.5% of five-on-five play for 5% of its own rating, so both make 90, 5 and 5. None lowers a player
   bonus     a club's clear decline without a player has no ceiling, but each extra step is worth less
+  minutes   established skaters with little recent ice time draw on a longer history of games
   goalies   few recent hours pull a goalie toward a backup, and a full rating takes TRUST hours
 
 fit      work out every fixed level, curve and scale below. Rerun only to publish new ones
@@ -42,6 +43,9 @@ ALONE, SWAP, EACH = .95, .025, .05              # five-on-five's share alone, wh
 SHARE, FULL = .2, .3                            # share of the club's time in a phase: rated from, counted in full from
 SOME = 600.                                     # seconds of club time mixed in, so one game cannot qualify anyone
 TRUST, BACKUP = 75., -.056                      # recent hours for a full goalie rating, and where the rest sits
+LONG_ICE = 180.                                 # slower half-life for skaters returning from an absence
+RECENT_GAMES = 10.                              # enough games at the usual 90-day half-life
+HISTORY_START, HISTORY_FULL = 20., 80.          # games weighted with the two-year skill half-life
 SIDES = ("offense", "defense", "pp", "pk")
 BALANCE = v34.SCALE["balance"]
 KNEE = v35.KNEE
@@ -61,6 +65,26 @@ FIT = dict(
         defense=dict(F=(0.0177, 0.2266), D=(0.0104, 0.2507)),
         pp=dict(F=(0.4222, 1.3775), D=(0.2603, 0.6191)),
         pk=dict(F=(0.1789, 0.5679), D=(0.1286, 0.4774))))
+
+
+def workload(e, m):
+    """Lean on a longer history only when an established skater has few recent games."""
+    base, today = e["minutes"][m], opening(e, m)
+    p = e["skaters"]
+    p = p[p.month < m]
+    who, n = p.who.to_numpy(), len(base)
+    recent, slow = fade(p.day, today, ICE), fade(p.day, today, LONG_ICE)
+    games = np.bincount(who, recent, n)
+    history = np.bincount(who, fade(p.day, today, float(HALF)), n)
+    known = np.clip((history-HISTORY_START)/(HISTORY_FULL-HISTORY_START), 0, 1)
+    sparse = np.clip(1-games/RECENT_GAMES, 0, 1)
+
+    # Keep the same one game at the position's lower quartile in both averages.
+    # Change only the weight of real games in the original total.
+    total = base*(games+1) + np.bincount(who, (slow-recent)*p.minutes, n)
+    longer = total/(np.bincount(who, slow, n)+1)
+    goalie = e["pos"][season(e, m)].to_numpy() == "G"
+    return np.where(goalie, base, base+known*sparse*(longer-base))
 
 
 def shares(e, seasons, m):
@@ -201,7 +225,7 @@ def season_tables(e, root, time):
         own, credited = (v32.rating(k, m, a[max(a)], b[max(b)], saving[m]) for k, (a, b) in ((e["own"], w), (e, x)))
         s = build(e, m, own, credited, time)
         hours, regular = v31.regular(e, y, s.pos.to_numpy())
-        s = s.assign(hours=hours, regular=regular, minutes=e["minutes"][m])
+        s = s.assign(hours=hours, regular=regular, minutes=workload(e, m))
         out[y] = s[(e["last"][m] >= when["first"][int(when.index[when.year == y][0])]) & (s.pos != "")]
     return out
 
@@ -239,20 +263,21 @@ def publish(root, out):
 
 
 def margins(root, out):
-    """The same games and expected minutes as the earlier tests, with overall as the only number used."""
+    """Compare overall ratings with each version's workload and the same planned game lineups."""
     e, past = v34.gather(root), load_evidence(root, range(2019, NOW))
     time = phase_time(e)
     (own, *_), (credited, *_) = formulas(e, root)
     old, versions = v34.version(e, root)[0], dict(version35={}, version36={})
     for m, t in old.items():
-        hours = np.maximum(e["minutes"][m], 10)/60*82
         s = build(e, m, own[m], credited[m], time)
-        worth = v31.value(t, np.maximum(e["minutes"][m], 10), BALANCE, v34.SCALE["fringe"])
-        new = score(v35.lined_up(together(s, np.maximum(e["minutes"][m], 10), FIT), s.pos, FIT["curves"]), FIT["scale"])
-        for k, x, scale in (("version35", v35.lined_up(worth, t.pos), v35.SCALE), ("version36", None, None)):
-            points = new if x is None else score(x, scale)
+        previous, current = np.maximum(e["minutes"][m], 10), np.maximum(workload(e, m), 10)
+        worth = v31.value(t, previous, BALANCE, v34.SCALE["fringe"])
+        before = score(v35.lined_up(worth, t.pos), v35.SCALE)
+        for k, points, minutes, saving in (("version35", before, previous, t.saving),
+                                           ("version36", overall(s, current, FIT), current, s.saving)):
+            hours = minutes/60*82
             level = points.groupby(t.pos).transform(lambda v: v[t.hours > 20].mean())
-            versions[k][m] = t.assign(rate=((points-level)*.46/hours).fillna(0), saving=s.saving if x is None else t.saving)
+            versions[k][m] = t.assign(rate=((points-level)*.46/hours).fillna(0), saving=saving)
     games = []
     for y in TESTS:
         ice, margin = v3.ledger(e, y)
@@ -268,14 +293,14 @@ def today(e, root):
     when, time = e["when"], phase_time(e)
     m, start = len(when), int(when.index[when.year == NOW][0])
     s, before, plain = (build(e, k, own[k], credited[k], time, b) for k, b in ((m, True), (start, True), (m, False)))
-    minutes, f = e["minutes"][m], own[m]
+    minutes, f = workload(e, m), own[m]
     out = pd.DataFrame(dict(name=[e["names"][i] for i in e["ids"]], pos=s.pos,
                             rating=display(overall(s, minutes, FIT))),
                        index=s.index).join(display(rated(s, FIT)))
     active = f.last_day >= when["first"][start]
     out["overall_rank"] = out.rating[active].rank(ascending=False, method="min")
     out["rank"] = out.rating[active].groupby(s.pos).rank(ascending=False, method="min")
-    out = out.assign(opening_rating=display(overall(before, e["minutes"][start], FIT)),
+    out = out.assign(opening_rating=display(overall(before, workload(e, start), FIT)),
                      bonus_points=out.rating-display(overall(plain, minutes, FIT)), minutes=minutes, pp_share=s.pp_share,
                      pk_share=s.pk_share, last_day=f.last_day)[f.hours > 0]
     out["last_day"] = [date.fromordinal(int(d)).isoformat() for d in out.last_day]
