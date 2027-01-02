@@ -67,6 +67,7 @@ The owner judged that good defensemen were rated too high in every phase, a litt
 | --- | ---: | ---: | ---: | ---: |
 | Forward | 105 | 105 | 100 | 115 |
 | Defenseman | 95 | 85 | 95 | 85 |
+| [Goalie](#goalies) | | 80 | | 75 |
 
 Overall used to be fitted to 3.5 forwards per defenseman. Kept there, the fit stretched defensemen back out and lifted the best attacking ones above where they started. At 5, the lowest of the ratios tried (4, 4.5 and 5) where no leading defenseman gains, the top 100 on January 1, 2027 holds 72 forwards, 16 defensemen and 12 goalies. It held 68, 21 and 11 before. With no fitting at all, defensemen would average 11 over eight seasons.
 
@@ -85,7 +86,9 @@ There is no offense, and no power play: a goalie sees about three goals a season
 
 Both are goals prevented against what the chances were worth. Each rests mostly on his record in that situation and partly on the other, by as much as past seasons say. The penalty kill has few chances, so luck is allowed for more there and the other record matters more: for every point of his own record the other counts about .6, against .3 at five-on-five.
 
-Goalies have their own fixed numbers, fitted to 10.5 skaters per goalie near the top. Skaters' numbers were not touched, so a new fit may differ from them by a point.
+Above average, goalies' two ratings climb slower than anyone's. At first the best read 100 before the display scale like forwards, which put Sorokin at 136 and 145 when no forward passed 108 on defense. The owner called that grossly overrated. He now reads about 102 and 98, and goalies at or below average did not change.
+
+Goalies have their own fixed numbers, fitted to 10.5 skaters per goalie near the top. When the two ratings were lowered, the goalie curve was set to keep every goalie's overall where it was, within 2 points. Skaters' numbers were not touched, so a new fit may differ from all of these by a few points.
 
 ## Goalies with few games
 
