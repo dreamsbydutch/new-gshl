@@ -80,7 +80,7 @@ The best of all positions still reads about 100 in overall, so lifting forwards'
 | Defense | Saves at five-on-five | 78% |
 | Penalty kill | Saves with his club a skater or two short | 22% |
 
-The parts match the chances goalies have faced since 2016–17. The total is then multiplied by his share of the net. Every goalie has to kill penalties, so unlike a skater he gets nothing for doing it, and a poor rating there costs him.
+The parts match the chances goalies have faced since 2016–17. The total is then multiplied by his share of the net when healthy. Too many straight games without him to be rest for a goalie with his share are read as an absence and left out, and a long absence does not make him a newcomer. Every goalie has to kill penalties, so unlike a skater he gets nothing for doing it, and a poor rating there costs him.
 
 There is no offense, and no power play: a goalie sees about three goals a season there, and the differences between goalies are no bigger than luck. Overtime, empty nets and penalty shots are left out too.
 
