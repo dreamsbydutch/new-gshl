@@ -570,3 +570,37 @@ void test("close-overall defensive/offensive wingers swap between Line 2 and shu
   assert.equal(a!.forwards[0]!.players[1]!.id, "F7");
   assert.equal(a!.forwards[0]!.players[2]!.id, "F4");
 });
+
+void test("roster requires four PK defensemen dressed while overall rating governs callups", () => {
+  const players = pool("D", 12).map((p, i) => ({
+    ...p,
+    rating: 90 - i * 2,
+    positions: [i % 2 === 0 ? "LD" : "RD"],
+    sides: {
+      offense: 65,
+      defense: 65,
+      powerPlay: null,
+      penaltyKill: null as number | null,
+    },
+  }));
+  // Only two PK defensemen in the top 7 (D0, D1).
+  players[0]!.sides.penaltyKill = 76;
+  players[1]!.sides.penaltyKill = 74;
+  // Two strong overall PK defensemen just outside the top 7 (D7, D8).
+  players[7]!.sides.penaltyKill = 72;
+  players[8]!.sides.penaltyKill = 75;
+  // Low-overall elite PK specialist (D11: rating 68, PK 99) must not jump D7/D8.
+  players[11]!.sides.penaltyKill = 99;
+
+  const [a, b] = projectRosters(players);
+  const dressedD = a!.defence.flatMap((c) => c.players.map((p) => p.id));
+  assert.equal(dressedD.length, 6);
+  assert.ok(dressedD.includes("D0"));
+  assert.ok(dressedD.includes("D1"));
+  assert.ok(dressedD.includes("D7"));
+  assert.ok(dressedD.includes("D8"));
+  assert.ok(!a!.members.some((p) => p.id === "D11"));
+  // Displaced non-PK defensemen (D5, D6) move to Roster B.
+  assert.ok(b!.members.some((p) => p.id === "D5"));
+  assert.ok(b!.members.some((p) => p.id === "D6"));
+});

@@ -278,6 +278,7 @@ export function toggleRosterLevel(selected: readonly string[], level: string) {
 }
 
 const requiredPkForwards = 4;
+const requiredPkDefenders = 4;
 
 function hasPk(p: Candidate) {
   return p.sides?.penaltyKill != null;
@@ -447,11 +448,15 @@ function optimizeBottomSix(
   };
 }
 
-function pickForwards(remaining: Candidate[], count: number) {
+function pickSkatersWithPk(
+  remaining: Candidate[],
+  count: number,
+  requiredPk: number,
+) {
   const top = remaining.slice(0, count);
   if (top.length < count) return top;
   const pkInTop = top.filter(hasPk).length;
-  if (pkInTop >= requiredPkForwards) return top;
+  if (pkInTop >= requiredPk) return top;
   const outsidePk = remaining
     .slice(count)
     .filter(hasPk)
@@ -461,7 +466,7 @@ function pickForwards(remaining: Candidate[], count: number) {
         b.rating - a.rating ||
         a.playerName.localeCompare(b.playerName),
     );
-  const need = Math.min(requiredPkForwards - pkInTop, outsidePk.length);
+  const need = Math.min(requiredPk - pkInTop, outsidePk.length);
   if (!need) return top;
   const replacements = outsidePk.slice(0, need);
   const dropped = new Set(
@@ -480,14 +485,17 @@ function pickForwards(remaining: Candidate[], count: number) {
 function selectRosters(pool: readonly Candidate[], includeDepth: boolean) {
   const sorted = selectionOrder(pool);
   const remainingF = sorted.filter((p) => p.position === "F");
-  const allD = sorted.filter((p) => p.position === "D");
+  const remainingD = sorted.filter((p) => p.position === "D");
   const allG = sorted.filter((p) => p.position === "G");
   const pickedF = new Set<string>();
+  const pickedD = new Set<string>();
   return rosterLevels.slice(0, includeDepth ? 4 : 2).map((name, tier) => {
     const availF = remainingF.filter((p) => !pickedF.has(p.id));
-    const f = pickForwards(availF, rosterSize.F);
+    const f = pickSkatersWithPk(availF, rosterSize.F, requiredPkForwards);
     for (const p of f) pickedF.add(p.id);
-    const d = allD.slice(rosterSize.D * tier, rosterSize.D * (tier + 1));
+    const availD = remainingD.filter((p) => !pickedD.has(p.id));
+    const d = pickSkatersWithPk(availD, rosterSize.D, requiredPkDefenders);
+    for (const p of d) pickedD.add(p.id);
     const g = allG.slice(rosterSize.G * tier, rosterSize.G * (tier + 1));
     const members = [...f, ...d, ...g];
     // Average over every spot, filling open spots with the non-NHL baseline so
@@ -542,14 +550,24 @@ function lineup({
   const { lines: forwards, shutdownLine } = optimizeBottomSix(
     forwardLines(f.filter((p) => p !== extraForward)),
   );
+  const pkDefCount = d.filter(hasPk).length;
+  const sparePkDef = pkDefCount > requiredPkDefenders;
+  const extraDefender =
+    d.length === 7
+      ? ([...d].reverse().find((p) => sparePkDef || !hasPk(p)) ?? d[6])
+      : undefined;
   return {
     ...roster,
     forwards,
     shutdownLine,
     pkForwards: f.filter((p) => p !== extraForward && hasPk(p)).length,
-    defence: assign(d.slice(0, 6), ["LD", "RD"], 3),
+    defence: assign(
+      d.filter((p) => p !== extraDefender),
+      ["LD", "RD"],
+      3,
+    ),
     extraForward: extraSkater(extraForward),
-    extraDefender: extraSkater(d[6]),
+    extraDefender: extraSkater(extraDefender),
     goalies: g,
   };
 }
