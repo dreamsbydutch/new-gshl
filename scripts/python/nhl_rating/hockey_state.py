@@ -16,6 +16,7 @@ SKATER = ["creation", "scoring", "chances", "goals", "ixg", "a1", "a2", "pp_play
           "pk_role", "ev_share", "pp_share", "line", "club_scoring", "club_prevention", "hours"]
 SUMS = [*STATS, "gp", "ev", "pp_play", "discipline", "line", "lines", "club_scoring", "club_prevention"]
 SMALL = 60                     # a month with fewer games joins its neighbor
+WIDTHS = dict(shifts=17, context=6, kills=17, nets=5)       # how many numbers a row of each holds
 
 
 def lineup_matrix(s, ids):
@@ -65,14 +66,48 @@ def months(days):
     return np.searchsorted(keep, label)
 
 
+def check(s, year):
+    """Stop on a season file that would be rated without complaint but wrongly. Nothing is repaired or dropped."""
+    rows, games, lineups, kills, nets = (s[k] for k in ("rows", "games", "shifts", "kills", "nets"))
+
+    def need(good, what):
+        if not good:
+            raise ValueError(f"{year} season file: {what}")
+    need(len(games) and games.index.is_unique, "no games, or a game listed twice")
+    need((games.home != games.away).all(), "a club plays itself")
+    need(all(np.isfinite(x).all() for x in (rows.to_numpy(float), lineups, kills, nets)), "a number is missing")
+    need(not rows.duplicated(["game", "id"]).any(), "a player is listed twice in a game")
+    need(not pd.DataFrame(nets[:, :3]).duplicated().any(), "a goalie's shots are counted twice")
+    played = rows[rows.time > 0]
+    need(played.side.isin([1, -1]).all() and played.pos.isin([0, 1, 2]).all(), "a player has no club or position")
+    need((rows[STATS] >= 0).all(axis=None) and all((x >= 0).all() for x in (lineups[:, 13:], kills[:, 14:16], nets[:, 3:])),
+         "a count or time is below zero")
+    need(len(lineups) == len(s["context"]) and (lineups[:, 10] > 0).all() and (kills[:, 13] > 0).all(),
+         "a shift has no length or no game")
+    need(set(s["context"][:, 0]) == set(games.index), "shifts do not match the games listed")
+    need(all(np.isin(x, games.index).all() for x in (rows.game, kills[:, 0], nets[:, 0])), "a game is not listed")
+    dressed = rows.game.to_numpy(np.int64)*10**8+rows.id.to_numpy(np.int64)
+    for who, game in ((lineups[:, :10], s["context"][:, 0]), (kills[:, 3:12], kills[:, 0])):
+        who = np.sort(who.astype(np.int64), axis=1)
+        need((np.diff(who, axis=1) > 0).all(), "a player is on the ice twice at once")
+        need(np.isin(who+game.astype(np.int64)[:, None]*10**8, dressed).all(), "a player on the ice did not dress")
+
+
 def load(root, years):
     """All seasons with one shared player index and consecutive month numbers."""
-    seasons, start = {}, 0
+    seasons, start, before = {}, 0, 0
     for y in years:
         with np.load(Path(root)/f"hockey-evidence/games/{y}.npz") as z:
             s = {k: z[k] for k in z.files}
+        if not {"rows", "games", *WIDTHS} <= set(s):
+            raise ValueError(f"{y} season file: a part is missing. Rebuild it with hockey_games.py")
+        s.update({k: s[k].reshape(-1, n) for k, n in WIDTHS.items()})       # a part with no rows was saved without a shape
         s["rows"] = pd.DataFrame(s["rows"], columns=COLUMNS).astype(dict(game=int, id=int, side=int, pos=int))
         s["games"] = pd.DataFrame(s["games"], columns=["game", "day", "home", "away", "margin"]).set_index("game")
+        check(s, y)
+        if s["games"].day.min() <= before:
+            raise ValueError(f"{y} season file: a game is from before the season")
+        before = s["games"].day.max()
         club = s["games"][["home", "away"]]
         s["games"][["home", "away"]] = club.where(~club.isin([53, 68]), 59)   # Arizona and Utah
         s["games"]["month"] = start+months(s["games"].day)
@@ -135,9 +170,10 @@ def player_days(seasons, ids, pos):
             o.loc[k, "club_scoring"] = o.ev[k]*(t.scored/t.hours-level).to_numpy()[at]
             o.loc[k, "club_prevention"] = o.ev[k]*(level-t.allowed/t.hours).to_numpy()[at]
             p = o[k].mul(skater[k], axis=0)
-            o.loc[k, "pp_play"] = sum(p[v]-p.pp*p[v].sum()/p.pp.sum() for v in ("ppx", "ppg"))/10
+            spent = max(p.pp.sum(), 1e-9)       # opening night may have no power play
+            o.loc[k, "pp_play"] = sum(p[v]-p.pp*p[v].sum()/spent for v in ("ppx", "ppg"))/10
             # Approximate goals per penalty minute, from that month's scoring.
-            cost = max(0., p.ppg.sum()*3600/p.pp.sum()-goals[now].sum()/(2*hours[now].sum()))/60
+            cost = max(0., p.ppg.sum()*3600/spent-goals[now].sum()/(2*hours[now].sum()))/60
             o.loc[k, "discipline"] = cost*(p.drawn-p.committed)
         parts.append((who, g.day.to_numpy()[game].astype(float), month[game], o[SUMS].to_numpy()))
     who, day, month, values = (np.concatenate(k) for k in zip(*parts))

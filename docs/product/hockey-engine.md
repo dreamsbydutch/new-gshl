@@ -33,13 +33,15 @@ All of it is one sum, with the same calculation for every phase and every positi
 
 | | Five-on-five | Power play | Penalty kill |
 | --- | --- | ---: | ---: |
-| Worth | 1 | .13 | .075 |
+| Worth | 1 for forwards and goalies, .70 for defensemen up to regular quality | .13 | .075 |
 | Rating | Offense and defense, [blended](#offense-against-defense) | Power play | Penalty kill |
-| Starts to help at | A player below the regulars, about 35 | 20 | 20 |
+| Starts to help at | 31.5 for forwards, 0 for defensemen, 41 for goalies | 20 | 20 |
+
+For defensemen, each point of the five-on-five blend earns .70 up to an average regular (50). Above 50, each additional point earns 72% of that amount (.504). At regular minutes, a blend of 40 earns 28 points, 50 earns 35 and 60 earns 40.04. Zero minutes earn nothing. The separate offense and defense ratings stay intact. Rank never enters the calculation.
 
 Special-team time goes to better and more trusted players, so it only ever adds.
 
-**Ice time** is what a player gets when healthy. Recent games count most, missed games cost nothing, and a short record pulls it down. In each phase it is measured against the average regular at the position, which is 1. Minutes past that count less and less, and least for defensemen: the ratio is raised to the power .8 for forwards, .45 for defensemen and .7 for goalies.
+**Ice time** is what a player gets when healthy. Recent games count most, missed games cost nothing, and a short record pulls it down. In each phase it is measured against the average regular at the position, which is 1. Minutes past that count less and less. For defensemen the model takes the cube root of the five-on-five ratio and raises the special-team ratios to the power .45. Forwards use .8 and goalies use .7.
 
 | Average regular, minutes a game | Five-on-five | Power play | Penalty kill |
 | --- | ---: | ---: | ---: |
@@ -59,7 +61,7 @@ Points of overall, before display, for a player at 65 in everything:
 | Player | Ten more: offense | Defense | Power play | Penalty kill | No power-play time | No penalty-kill time |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Forward, 15 + 3 + 2 minutes | 5.6 | 1.5 | 1.2 | .6 | −5.2 | −2.9 |
-| Defenseman, 19 + 3 + 2.5 minutes | 4.6 | 6.5 | 1.6 | .9 | −7.2 | −3.9 |
+| Defenseman, 19 + 3 + 2.5 minutes | 2.3 | 3.3 | 1.6 | .9 | −7.2 | −3.9 |
 
 ## Forwards and defensemen near the top
 
@@ -159,6 +161,19 @@ It is in the nightly files, and the app does not show it. These counts are from 
 
 One season says much less than several, especially for goalies, who are held closer to average.
 
+## What keeps it safe
+
+The engine takes season files in and gives ratings out. It saves nothing, changes nothing it was given, and the same games always give the same ratings, in whatever order they are listed.
+
+- **Before rating**, every season file is checked. A missing number, a player or game listed twice, a count below zero, a player on the ice who did not dress or a game from before the season stops the run and names the season. Nothing is repaired or dropped quietly.
+- **After rating**, every player must have overall and the ratings his position needs, or the run stops. An empty power play or penalty kill for a skater is normal: he does not play it enough.
+- **Later games never reach back.** Ratings for an earlier day use only games before it. Only his listed position comes from the whole season.
+- **Opening night works**, even with one game and no goals, power plays or penalty kills.
+
+`test_hockey_pipeline.py` proves each of these on a small made-up league that goes through the whole calculation. It also holds the ratings of six made-up players, so any change to a number fails a test until the new ones are copied in on purpose.
+
+On January 2, 2027 these checks were added and four faults on rare days were fixed: a crash and goalie season ratings of 160 after a single game, a lost power-play record if opening night had no power play, a crash on a player without a name, and time at a club counted wrongly for someone who left and came back in one season. That last one had happened to two players in ten seasons. No current rating moved.
+
 ## Limits
 
 - No single test says whether a version is right. Past results, coaches' use, the mix of positions and the players who move are all checks. None of them is what the rating measures.
@@ -171,4 +186,4 @@ One season says much less than several, especially for goalies, who are held clo
 1. Change the step that owns the idea. Do not add a correction after it.
 2. `python scripts/python/nhl_rating/hockey_fit.py .local-data/nhl-rating fit` prints new fixed numbers for `SCALE`.
 3. `backtest` in place of `fit` shows how well ratings line up with past games. Use it as one check, never as the unit of the rating.
-4. Run `test_hockey_engine.py`, then install the [nightly job](../operations/hockey-nightly.md) into a separate folder and compare before publishing.
+4. Run `test_hockey_engine.py` and `test_hockey_pipeline.py`, copy in the new numbers the second one prints, then install the [nightly job](../operations/hockey-nightly.md) into a separate folder and compare before publishing.

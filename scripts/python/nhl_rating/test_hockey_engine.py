@@ -79,6 +79,27 @@ class IceTimeTest(unittest.TestCase):
 
 
 class OverallTest(unittest.TestCase):
+    def test_defensemen_gain_more_reaching_regular_quality_than_going_beyond_it(self):
+        for pos, below, above in (("D", 7., 5.04), ("F", 10., 10.)):
+            r, s = player(pos, five=engine.SCALE["ice"]["five"][pos], pp=0.)
+            base = engine.SCALE["base"]["five"][pos]
+
+            def points(level):
+                return engine.points(r.assign(offense=level, defense=level), s, engine.SCALE).iloc[0]
+
+            self.assertAlmostEqual(points(base), 0.)
+            self.assertAlmostEqual(points(base-5.), -below/2)
+            self.assertAlmostEqual(points(50.)-points(40.), below)
+            self.assertAlmostEqual(points(60.)-points(50.), above)
+            self.assertEqual(engine.points(r, s.assign(ice_five=0.), engine.SCALE).iloc[0], 0.)
+
+    def test_defenseman_regular_and_heavy_five_on_five_minutes(self):
+        usual = engine.SCALE["ice"]["five"]["D"]
+        r, s = player("D", five=usual, pp=0.)
+        self.assertAlmostEqual(engine.points(r, s, engine.SCALE).iloc[0], 35.)
+        heavy = s.assign(ice_five=usual*1.25)
+        self.assertAlmostEqual(engine.points(r, heavy, engine.SCALE).iloc[0], 35.*1.25**(1/3))
+
     def test_nothing_but_four_ratings_ice_time_by_phase_and_position_goes_in(self):
         r, s = player(offense=80, defense=60)
         extra = s.assign(name="x", attack=9., bonus=9., discipline=9., minutes=99., pp_share=.9, pk_share=.9)
@@ -309,6 +330,11 @@ class GoalieTest(unittest.TestCase):
         self.assertGreater(five[0, 0], five[1, 0])
         self.assertGreater(kill[1, 0], kill[0, 0])
         np.testing.assert_allclose(five[:, 1], kill[:, 0])      # each sees the other one's record
+
+    def test_one_night_is_no_more_than_one_clubs_whole_net(self):
+        rows = [dict(who=w, year=2027, month=1, day=DAY-1, minutes=60., x_five=2., a_five=2., x_pk=1., a_pk=1.) for w in (0, 1)]
+        for x in engine.goalie_evidence(pd.DataFrame(rows), DAY, 3, engine.HALF, .004)[0]:
+            self.assertEqual(x[:, 2].tolist(), [1, 1, 0])
 
     def hot(self, hours, age=29.):
         """How far from a backup toward his results a goalie gets, from 0 to 1."""

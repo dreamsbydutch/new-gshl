@@ -105,8 +105,9 @@ def fit(e):
     def loose(s, r, p):
         q = ~s.regular & (s.pos == p)
         return np.average(engine.main_job(r, s.pos)[q], weights=s.hours[q])
-    scale["base"] = dict(five={p: float(np.mean([loose(s, r, p) for s, r in zip(past, ratings)])) for p in "FDG"},
+    scale["base"] = dict(five={p: float(np.mean([loose(s, r, p) for s, r in zip(past, ratings)])) for p in "FG"},
                          **{k: dict.fromkeys("FD", TRUSTED) for k in ("pp", "pk")})
+    scale["base"]["five"]["D"] = engine.D_FIVE_BASE
     worth = [engine.points(r, s, scale) for s, r in zip(past, ratings)]
     low, high = (float(np.mean([f(w[s.pos != "G"], s.regular) for w, s in zip(worth, past)]))
                  for f in (lambda w, q: w[q[w.index]].mean(), lambda w, q: w.max()))
