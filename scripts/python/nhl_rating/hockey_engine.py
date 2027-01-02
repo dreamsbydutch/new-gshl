@@ -56,12 +56,13 @@ SLOWS = .1                                      # net goals an hour at which a b
 SCORING = .5                                    # share of a defenseman's attacking gain that counts
 # 4 ratings
 # What the usual best regular at a position reads. The average reads 50, and nobody below it is affected. The best forwards
-# climb faster than the best defensemen: a little with the puck, and a lot in defense and killing penalties. Goalies climb
-# slowest, because they differ so widely that the best would tower over every skater.
-BEST = dict(F=dict(offense=105., defense=105., pp=100., pk=115.), D=dict(offense=95., defense=85., pp=95., pk=85.),
+# climb faster than the best defensemen, most of all in defense and killing penalties. Goalies are held back too, because
+# they differ so widely that the best would tower over every skater.
+BEST = dict(F=dict(offense=105., defense=105., pp=100., pk=115.), D=dict(offense=85., defense=75., pp=91., pk=81.),
             G=dict(defense=80., pk=75.))
 # 5 overall
 ICE = 90.                                       # days until a game counts half toward expected ice time
+AWAY = .01                                      # a run without a goalie this unlikely to be rest means he was away
 NEWCOMER = 3.                                   # games at the lower quarter of the position mixed into ice time
 JOB = dict(F=.7, D=.4)                          # offense's part of five-on-five for a player equally good at both sides
 TILT = 25.                                      # how many rating points between the two sides move the split 2.7 to 1
@@ -82,11 +83,12 @@ SCALE = dict(
         pk=dict(F=(0.165, 0.5679), D=(0.1149, 0.4738), G=(-0.0073, 0.0634))),
     # minutes a game: where time in a phase starts to count, and the average regular's
     start=dict(five=0.0, pp=0.9446, pk=0.9403),
-    ice=dict(five=dict(F=13.0857, D=17.1655, G=26.6314), pp=dict(F=2.2378, D=2.1662), pk=dict(F=1.6363, D=1.9926)),
+    ice=dict(five=dict(F=13.0857, D=17.1655, G=30.2583), pp=dict(F=2.2378, D=2.1662), pk=dict(F=1.6363, D=1.9926)),
     # the rating from which playing more starts to help. At five-on-five that is a player below the regulars
     base=dict(five=dict(F=36.2038, D=34.5889, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
     typical=19.5102,                  # what all this adds up to for the average regular skater
-    # each position on the league-wide scale: where that lands, and the slope below and above it
+    # each position on the league-wide scale: where that lands, and the slope below and above it. Fitting D again would
+    # stretch the best defensemen back out and undo BEST
     curves=dict(F=(52.5863, 0.7015, 0.7015), D=(41.9044, 0.3727, 0.9747), G=(62.1819, 1.2638, 0.6392)))
 
 
@@ -512,11 +514,36 @@ def rated(s, scale):
 # ---------------------------------------------------------------- 5 overall
 
 
+def nets(e, today):
+    """Each goalie's share of the net when healthy: recent games count most, and missed games for nothing.
+
+    A month without work says nothing about his share. Nor does a run of games without him that is too long to be rest
+    for someone with his share: he was hurt or away. For one season missed games earn nothing, so those runs count.
+    A short record pulls him toward a backup's share. An absence does not.
+    """
+    g, n = e["goalies"][e["goalies"].day < today], len(e["ids"])
+    games = g.groupby(["club", "year", "month", "game"], as_index=False).agg(day=("day", "first"), net=("minutes", "sum"))
+    t = g[["who", "club", "year"]].drop_duplicates().merge(games, on=["club", "year"])
+    t = t.merge(g[["who", "club", "game", "minutes"]], on=["who", "club", "game"], how="left").fillna(dict(minutes=0.))
+    t = t.sort_values(["who", "club", "year", "day", "game"], ignore_index=True)
+    played, recent, ever = t.minutes > 0, fade(t.day, today, e["ice"]), fade(t.day, today, e["half"])
+
+    def share(there):
+        mine, net, record = (np.bincount(t.who, x*there, n) for x in (recent*t.minutes, recent*t.net, ever*t.net/60))
+        return (np.divide(mine, net, out=np.zeros(n), where=net > 0)*record+.35*NEWCOMER)/(record+NEWCOMER)
+    there = played.groupby([t.who, t.club, t.month]).transform("any")
+    if np.isfinite(e["ice"]):
+        run = played.groupby([t.who, t.club, t.year]).cumsum()
+        out = (~played).groupby([t.who, t.club, t.year, run]).transform("sum")
+        there &= (1-share(there)[t.who])**out >= AWAY
+    return share(there)
+
+
 def ice_time(e, m):
     """Expected minutes a game in each phase when healthy: recent games count most, and missed games for nothing.
 
     A short record pulls a skater toward the lower quarter of the position. An absence does not.
-    A goalie's is his recent share of the net, and few games pull it toward a backup's.
+    A goalie's is his share of the net.
     """
     today, n, pos = opening(e, m), len(e["ids"]), e["pos"][season(e, m)]
     p = e["skaters"][e["skaters"].day < today]
@@ -526,13 +553,7 @@ def ice_time(e, m):
     usual = pd.DataFrame({k: np.bincount(p.who, w*x, n) for k, x in spent.items()}, pos.index).div(games, axis=0)
     low = usual.groupby(pos).transform(lambda x: x.quantile(.25)).fillna(0)
     out = (usual.fillna(0).mul(record, axis=0)+NEWCOMER*low).div(record+NEWCOMER, axis=0)
-    # A month with no work for a goalie says nothing about his share of the net.
-    g = e["goalies"][e["goalies"].day < today].groupby(["who", "month", "club"]).agg(
-        day=("day", "mean"), minutes=("minutes", "sum")).reset_index()
-    g["net"] = g.groupby(["month", "club"]).minutes.transform("sum")
-    w = fade(g.day, today, e["ice"])/60
-    mine, net = (np.bincount(g.who, w*g[k], n) for k in ("minutes", "net"))
-    return out.assign(five=np.where(pos == "G", 60*(mine+.35*NEWCOMER)/(net+NEWCOMER), out.five)).add_prefix("ice_")
+    return out.assign(five=np.where(pos == "G", 60*nets(e, today), out.five)).add_prefix("ice_")
 
 
 def main_job(r, pos):

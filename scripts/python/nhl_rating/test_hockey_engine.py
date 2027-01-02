@@ -26,7 +26,7 @@ class IceTimeTest(unittest.TestCase):
         """One skater's games as (days ago, minutes, power-play minutes), next to two peers at ten minutes."""
         rows = [(0, DAY-ago, t, 60*pp, 0.) for ago, t, pp in games]+[(w, DAY-1-i, 10., 0., 0.) for w in (1, 2) for i in range(40)]
         skaters = pd.DataFrame([*rows, *later], columns=["who", "day", "minutes", "pp", "pk"])
-        goalies = pd.DataFrame(dict(who=[3, 4], month=0, club=1, day=DAY-3, minutes=[60., 120.]))
+        goalies = pd.DataFrame(dict(who=[3, 4], year=2026, month=0, club=1, game=0, day=DAY-3, minutes=[20., 40.]))
         return engine.ice_time(dict(
             skaters=skaters, goalies=goalies, ids=range(5), half=engine.HALF, ice=engine.ICE, pos={2027: pd.Series([position]*3+["G"]*2)},
             when=pd.DataFrame(dict(first=[DAY-900, DAY], year=[2026, 2027]))), 1)
@@ -55,6 +55,27 @@ class IceTimeTest(unittest.TestCase):
     def test_a_goalie_is_judged_on_his_share_of_the_net(self):
         few, more = self.minutes([(1, 20., 0.)]).ice_five[3:]
         self.assertLess(few, more)
+
+    def share(self, starts, half=engine.HALF, ice=engine.ICE):
+        """A goalie's share of the net when he starts the games marked 1 in a club's season, a game every other day."""
+        rows = [dict(who=0 if on == "1" else 1, year=2027, month=i//13, club=1, game=i, day=i*2, minutes=60.) for i, on in enumerate(starts)]
+        return engine.nets(dict(goalies=pd.DataFrame(rows), ids=range(2), half=half, ice=ice), 2*len(starts))[0]
+
+    def test_an_injury_does_not_cost_a_goalie_his_net(self):
+        starter = "1101"*12
+        healthy = self.share(starter)
+        self.assertAlmostEqual(healthy, .73, delta=.03)
+        for hurt in (starter+"1"+"0"*33, starter+"0"*10+"1101"*2+"0"*25):
+            self.assertAlmostEqual(self.share(hurt), healthy, delta=.04)
+
+    def test_rest_and_backup_work_still_count(self):
+        backup = self.share("0001"*12)
+        self.assertLess(backup, .35)
+        self.assertLess(self.share("0001"*12+"0"*6), backup+.01)
+        self.assertLess(self.share("1101"*6+"0100"*9), .5)              # lost the net without being away
+
+    def test_missed_games_count_for_one_season(self):
+        self.assertLess(self.share("1101"*6+"0"*8+"1101", np.inf, np.inf), .6)
 
 
 class OverallTest(unittest.TestCase):
@@ -322,9 +343,10 @@ class ScaleTest(unittest.TestCase):
             self.assertTrue((rising.diff().iloc[1:] > 0).all(axis=None))
         self.assertGreater(ahead[["defense", "pk"]].iloc[-1].min(), ahead[["offense", "pp"]].iloc[-1].max())
 
-    def test_goalies_climb_slowest(self):
-        for k in engine.BEST["G"]:
-            self.assertLess(engine.BEST["G"][k], engine.BEST["D"][k])
+    def test_forwards_climb_fastest(self):
+        for p in "DG":
+            for k, best in engine.BEST[p].items():
+                self.assertLess(best, engine.BEST["F"][k])
 
     def test_lining_up_positions_never_reorders_one(self):
         x = pd.Series(np.linspace(-20, 150, 200))
