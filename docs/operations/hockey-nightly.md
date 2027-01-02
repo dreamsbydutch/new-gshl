@@ -36,6 +36,7 @@ The last good ratings stay in place, with the reason in status.json and log.txt,
 - an installed file changed
 - a finished game is missing, or there are fewer games or players than before
 - at least three new games, and more than a quarter of them, fail the report checks
+- a season file has a missing number, a player or game listed twice, or anything else [the engine refuses](../product/hockey-engine.md#what-keeps-it-safe)
 - a player has no rating
 - 1 in 20 players moved more than 3 points for talent or 5 for the season, for each day since the last update
 - anyone with 20 games moved more than 30 points, for each day since the last update
