@@ -3,50 +3,17 @@ import { requireServerSecret } from "./lib/auth";
 import { mutationGeneric, queryGeneric } from "convex/server";
 import { v } from "convex/values";
 import { syncPlayerDayPerformanceIndex } from "./lib/playerDayPerformanceIndex";
-import { restartIndex } from "./playerDayPerformanceIndex";
+import { restartIndex } from "./lib/playerDayIndexState";
 import { requireRatingVersions } from "../src/lib/utils/domain/rating-versions";
+import {
+  archiveForSeason,
+  requireCompletedSeason,
+} from "./lib/playerDayArchive";
+import { canonicalJson } from "./lib/canonicalJson";
 
 const ARCHIVE_VERSION = 1;
 const MAX_DELETE_BATCH = 20;
 const MAX_HIGHLIGHT_BATCH = 20;
-
-function canonicalValue(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(canonicalValue);
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>)
-        .filter(([, entry]) => entry !== undefined)
-        .sort(([left], [right]) => left.localeCompare(right))
-        .map(([key, entry]) => [key, canonicalValue(entry)]),
-    );
-  }
-  return value;
-}
-
-function canonicalJson(value: unknown): string {
-  return JSON.stringify(canonicalValue(value));
-}
-
-async function archiveForSeason(ctx: any, seasonId: string) {
-  return ctx.db
-    .query("seasonDataArchives")
-    .withIndex("by_seasonId", (q: any) => q.eq("seasonId", seasonId))
-    .first();
-}
-
-async function requireCompletedSeason(ctx: any, seasonId: string) {
-  const season = await ctx.db.get(seasonId);
-  if (!season) throw new Error("Season not found");
-  if (season.isActive) throw new Error("Active seasons cannot be archived");
-  const endDate =
-    typeof season.endDate === "number"
-      ? season.endDate
-      : Date.parse(String(season.endDate ?? ""));
-  if (!Number.isFinite(endDate) || endDate >= Date.now()) {
-    throw new Error("Only completed seasons can be archived");
-  }
-  return season;
-}
 
 export const getArchiveState = queryGeneric({
   args: { serverSecret: v.string(), seasonId: v.id("seasons") },

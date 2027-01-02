@@ -1,4 +1,5 @@
 import { toText } from "../../utils/data";
+import { dateOnly } from "../../utils/date";
 export type RosterSeason = Record<string, unknown> & {
   id: string;
   legacyId?: unknown;
@@ -149,11 +150,6 @@ export type RosterReconciliation = {
   updateReviews: RosterUpdateReview[];
   issues: RosterIssue[];
 };
-
-function dateOnly(value: unknown): string {
-  const match = /^(\d{4}-\d{2}-\d{2})/.exec(toText(value));
-  return match?.[1] ?? "";
-}
 
 function seasonYear(season: RosterSeason): number {
   const value = Number(toText(season.year));

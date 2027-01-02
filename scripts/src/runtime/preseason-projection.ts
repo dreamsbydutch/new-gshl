@@ -115,9 +115,6 @@ function group(row: Row): string {
   const pos = positions(row);
   return pos.includes("G") ? "G" : pos.includes("D") ? "D" : "F";
 }
-function mean(values: number[]): number {
-  return values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
-}
 export type PreseasonTeamProjection = {
   teamId: string;
   rank: number;

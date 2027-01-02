@@ -1,96 +1,11 @@
 import { convexToJson, jsonToConvex } from "convex/values";
 import { env } from "@gshl-env";
-import {
-  CONVEX_TABLE_TO_MODEL,
-  getConvexTableName,
-  type ModelName,
-} from "./model-map";
-
-type AnyRow = Record<string, unknown>;
-const UTC_DATE_FIELD_NAMES = new Set([
-  "birthday",
-  "capHitEndDate",
-  "date",
-  "endDate",
-  "expiryDate",
-  "nhlSigningDate",
-  "signingDate",
-  "signingEndDate",
-  "startDate",
-]);
-const DATE_KEY_MODELS = new Set<ModelName>([
-  "PlayerDayStatLine",
-  "TeamDayStatLine",
-]);
-
-type UpsertOptions = {
-  merge?: boolean;
-  updatedAtColumn?: string;
-  createdAtColumn?: string;
-  idColumn?: string;
-  generateId?: () => string;
-  deleteMissing?: boolean | { filter?: Record<string, unknown> };
-  diagnostics?: boolean | { maxSamples?: number; maxFieldsPerSample?: number };
-};
-
-type UpsertResult = {
-  updated: number;
-  inserted: number;
-  deleted: number;
-  duplicateDeletes: number;
-  unchanged: number;
-  total: number;
-  diagnostics?: {
-    changedColumns: Array<{ column: string; count: number }>;
-    sampleUpdates: unknown[];
-  };
-};
 
 function convexUrl(): string {
   return (env.CONVEX_URL ?? env.NEXT_PUBLIC_CONVEX_URL ?? "").replace(
     /\/$/,
     "",
   );
-}
-
-function convexHost(): string {
-  const url = convexUrl();
-  if (!url) return "unset";
-  try {
-    return new URL(url).host;
-  } catch {
-    return "invalid";
-  }
-}
-
-function describeUnknownError(error: unknown): string {
-  if (error instanceof Error) {
-    const message = error.message || String(error);
-    const cause =
-      error.cause === undefined
-        ? ""
-        : ` cause=${describeUnknownError(error.cause)}`;
-    return `${error.name}: ${message}${cause}`;
-  }
-
-  try {
-    return JSON.stringify(error);
-  } catch {
-    return String(error);
-  }
-}
-
-function summarizeArgs(args: Record<string, unknown>): string {
-  const summary = { ...args };
-  if ("serverSecret" in summary) summary.serverSecret = "[REDACTED]";
-  if (Array.isArray(summary.rows)) {
-    summary.rows = `[${summary.rows.length} rows]`;
-  }
-
-  const serialized = JSON.stringify(summary);
-  return serialized.length > 1_000
-    ? `${serialized.slice(0, 1_000)}...`
-    : serialized;
 }
 
 function toConvexSafeValue(value: unknown): unknown {
@@ -115,22 +30,6 @@ function toConvexSafeValue(value: unknown): unknown {
   return value;
 }
 
-async function runConvex<T>(
-  operation: string,
-  model: ModelName,
-  args: Record<string, unknown>,
-  run: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await run();
-  } catch (error) {
-    throw new Error(
-      `Convex ${operation} failed for ${model} (${getConvexTableName(model)}) at ${convexHost()} with args ${summarizeArgs(args)}: ${describeUnknownError(error)}`,
-      { cause: error },
-    );
-  }
-}
-
 function getConvexUrl(): string {
   const url = convexUrl();
   if (!url) {
@@ -150,6 +49,8 @@ export async function callConvex<T>(
   const url = getConvexUrl();
   const response = await fetch(`${url}/api/${kind}`, {
     method: "POST",
+    // A stalled connection must not hang sign-in or a page render.
+    signal: AbortSignal.timeout(30_000),
     headers: {
       "Content-Type": "application/json",
       "Convex-Client": "gshl-server",
@@ -206,90 +107,4 @@ export async function callConvex<T>(
   }
 
   throw new Error(`Unexpected Convex response: ${responseText}`);
-}
-
-function hydrateRow<T>(model: ModelName, row: AnyRow): T {
-  const hydrated: AnyRow = { ...row };
-  for (const [key, value] of Object.entries(hydrated)) {
-    if (
-      key.endsWith("At") &&
-      typeof value === "string" &&
-      value.trim() !== ""
-    ) {
-      const date = new Date(value);
-      hydrated[key] = Number.isNaN(date.getTime()) ? value : date;
-      continue;
-    }
-    if (key.endsWith("At") && typeof value === "number") {
-      hydrated[key] = new Date(value);
-      continue;
-    }
-    if (
-      typeof value === "number" &&
-      UTC_DATE_FIELD_NAMES.has(key) &&
-      !(key === "date" && DATE_KEY_MODELS.has(model))
-    ) {
-      hydrated[key] = new Date(value).toISOString().slice(0, 10);
-    }
-  }
-  return hydrated as T;
-}
-
-export async function fetchSnapshot<M extends readonly ModelName[]>(
-  models: M,
-): Promise<Record<M[number], AnyRow[]>> {
-  if (models.length === 0) {
-    return {} as Record<M[number], AnyRow[]>;
-  }
-
-  const tables = models.map(getConvexTableName);
-  const args = { tables };
-  const snapshot = await runConvex(
-    "query data:snapshot",
-    models[0]!,
-    args,
-    () => callConvex<Record<string, AnyRow[]>>("query", "data:snapshot", args),
-  );
-  const output: Partial<Record<ModelName, AnyRow[]>> = {};
-
-  for (const [table, rows] of Object.entries(snapshot)) {
-    const model = CONVEX_TABLE_TO_MODEL[table];
-    if (!model) continue;
-    output[model] = rows.map((row) => hydrateRow<AnyRow>(model, row));
-  }
-
-  return output as Record<M[number], AnyRow[]>;
-}
-
-export async function updateById<T extends Record<string, unknown>>(
-  model: ModelName,
-  id: string,
-  data: Partial<T>,
-): Promise<void> {
-  const args = {
-    table: getConvexTableName(model),
-    id,
-    data,
-  };
-  await runConvex("mutation data:updateById", model, args, () =>
-    callConvex<AnyRow>("mutation", "data:updateById", args),
-  );
-}
-
-export async function upsertByCompositeKey<T extends Record<string, unknown>>(
-  model: ModelName,
-  keyColumns: readonly string[],
-  rows: T[],
-  options: UpsertOptions = {},
-): Promise<UpsertResult> {
-  const args = {
-    table: getConvexTableName(model),
-    keyColumns: [...keyColumns],
-    rows,
-    merge: options.merge,
-    deleteMissing: options.deleteMissing,
-  };
-  return runConvex("mutation data:upsertByCompositeKey", model, args, () =>
-    callConvex<UpsertResult>("mutation", "data:upsertByCompositeKey", args),
-  );
 }

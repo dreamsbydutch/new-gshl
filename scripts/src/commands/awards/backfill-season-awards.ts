@@ -25,9 +25,16 @@ import {
   hasFlag,
   toBoolean,
   toTrimmedString,
+  parseCsvList as parseSeasonIds,
 } from "@gshl-lib/ranking/player-rating-support";
 import { playerAwardGrade } from "../../../../src/lib/utils/domain/award-rankings";
 import { mapTeamAwardPodiumToOwners } from "../../domains/awards/team-award-ownership";
+import {
+  compareSeasonIds,
+  toBooleanFlag,
+  toFiniteNumber,
+} from "@gshl-lib/utils/core/data";
+import { formatDateOnly } from "@gshl-lib/utils/core/date";
 
 type AwardKey =
   | "rocket"
@@ -295,65 +302,14 @@ Requirements:
   CONVEX_PROD_URL, a prod: CONVEX_DEPLOYMENT, or a production CONVEX_DEPLOY_KEY is required.
 `.trim();
 
-function compareSeasonIds(left: string, right: string): number {
-  const leftNumber = Number(left);
-  const rightNumber = Number(right);
-  if (Number.isFinite(leftNumber) && Number.isFinite(rightNumber)) {
-    return leftNumber - rightNumber;
-  }
-  return left.localeCompare(right);
-}
-
-function parseSeasonIds(value: string | undefined): string[] {
-  return String(value ?? "")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-}
-
 function normalizeRecordId(value: unknown): string {
   return toTrimmedString(value);
-}
-
-function formatDateOnly(value: unknown): string {
-  if (!value && value !== 0) return "";
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-      return trimmed;
-    }
-  }
-  if (
-    !(
-      value instanceof Date ||
-      typeof value === "string" ||
-      typeof value === "number"
-    )
-  ) {
-    return "";
-  }
-  const date = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  const year = date.getUTCFullYear();
-  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
-  const day = String(date.getUTCDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
 }
 
 function getTodayDateString(): string {
   return new Date().toLocaleDateString("en-CA", {
     timeZone: "America/Toronto",
   });
-}
-
-function toFiniteNumber(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
-}
-
-function toNumber(value: unknown): number {
-  return toFiniteNumber(value) ?? 0;
 }
 
 function shouldDeriveArtRossPointsFromGoalsAndAssists(
@@ -383,16 +339,6 @@ function getArtRossPointsValue(
   return goals === null && assists === null
     ? null
     : (goals ?? 0) + (assists ?? 0);
-}
-
-function toBooleanFlag(value: unknown): boolean {
-  return (
-    value === true ||
-    value === "TRUE" ||
-    value === "true" ||
-    value === 1 ||
-    value === "1"
-  );
 }
 
 function normalizeSearchToken(value: unknown): string {
@@ -843,35 +789,21 @@ function buildPlayerTrophyAwardRows(
   const definitions: Array<
     [PlayerTrophyKey, { playerId: string; nomineeIds: string[] } | null]
   > = [
-    [
-      "crosby",
-      selectPlayerTrophy(regularSeasonRows, playerAwardGrade),
-    ],
+    ["crosby", selectPlayerTrophy(regularSeasonRows, playerAwardGrade)],
     [
       "lidstrom",
-      selectPlayerTrophy(
-        regularSeasonRows,
-        playerAwardGrade,
-        isDefenseman,
-      ),
+      selectPlayerTrophy(regularSeasonRows, playerAwardGrade, isDefenseman),
     ],
     [
       "brodeur",
-      selectPlayerTrophy(
-        regularSeasonRows,
-        playerAwardGrade,
-        isGoaltender,
-      ),
+      selectPlayerTrophy(regularSeasonRows, playerAwardGrade, isGoaltender),
     ],
     ["gretzky", selectPlayerTrophy(regularSeasonRows, points)],
     [
       "ovechkin",
       selectPlayerTrophy(regularSeasonRows, (row) => toFiniteNumber(row.G)),
     ],
-    [
-      "connSmythe",
-      selectPlayerTrophy(playoffRows, playerAwardGrade),
-    ],
+    ["connSmythe", selectPlayerTrophy(playoffRows, playerAwardGrade)],
   ];
 
   return definitions.flatMap(([award, podium]) =>

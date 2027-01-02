@@ -1,4 +1,4 @@
-"""Independent NHL contribution and preseason skill estimates in goals, not WAR."""
+"""Independent NHL contribution and preseason skill estimates in goals."""
 import argparse
 import json
 from pathlib import Path
@@ -217,7 +217,7 @@ def run(root):
     recent["defensive_forward_rank"] = recent.defense.where(recent.pos=="F").rank(ascending=False)
     recent.sort_values("overall_rank").to_csv(folder/"season-2026.csv",index_label="id")
     # Votes enter only after the last forecast is frozen.
-    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv")
+    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv")
     results = []
     for y in range(2022,2027):
         results += ballot(seasons[y],y,"season",votes)

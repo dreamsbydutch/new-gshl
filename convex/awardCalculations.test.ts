@@ -5,7 +5,7 @@ import {
   calculatePlayerAllStarAwards,
   calculatePlayerTrophyAwards,
   calculateTeamAwards,
-} from "./awardCalculations";
+} from "./lib/awardCalculations";
 
 const statRow = (teamId: string, rank: number, goals: number) => ({
   gshlTeamId: teamId,

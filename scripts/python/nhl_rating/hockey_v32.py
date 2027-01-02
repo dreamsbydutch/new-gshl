@@ -147,7 +147,7 @@ def balanced(e, rated, past, frozen=None):
 
 def ballots(e, tables, weights, scales, out):
     # Outside check only. "After" also knows the season being voted on.
-    votes, when, rows = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv"), e["when"], []
+    votes, when, rows = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv"), e["when"], []
     for y in TESTS:
         first, after = (int(when.index[when.year == k][0]) for k in (y, y+1))
         for m, tag, since in ((first, "", when["first"][first]-365), (after, " after", when["first"][first])):

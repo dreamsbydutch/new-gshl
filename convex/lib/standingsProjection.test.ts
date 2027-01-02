@@ -5,8 +5,6 @@ import {
   projectStandingsPowerHistory,
   projectStandingsTeamDetail,
   selectStandingsDetailMatchups,
-  selectStandingsPlayerTotalLookupSplits,
-  selectStandingsTopPlayerTotals,
 } from "./standingsProjection";
 
 void test("category ranks compare numeric strings by category, not input order", () => {
@@ -213,69 +211,6 @@ void test("standings detail selects only the rendered matchup window", () => {
       "2026-01-04",
     ).map((game) => game._id),
     ["game-1", "game-2", "game-3", "game-4", "game-5", "game-6", "game-7"],
-  );
-});
-
-void test("standings detail scopes and orders only the top three player totals", () => {
-  const totals = [
-    { playerId: "player-1", gshlTeamIds: ["team-1"], Rating: 90, P: 30 },
-    { playerId: "player-2", gshlTeamIds: ["team-1"], Rating: 91, P: 20 },
-    { playerId: "player-3", gshlTeamIds: ["team-1"], Rating: 90, P: 40 },
-    { playerId: "player-4", gshlTeamIds: ["team-1"], Rating: 80, P: 80 },
-    { playerId: "other", gshlTeamIds: ["team-2"], Rating: 100, P: 100 },
-  ].map((total) => ({ ...total, nhlPos: ["C"], posGroup: "F" }));
-
-  assert.deepEqual(
-    selectStandingsTopPlayerTotals("team-1", "franchise-1", totals).map(
-      (total) => total.playerId,
-    ),
-    ["player-2", "player-3", "player-1"],
-  );
-});
-
-void test("standings detail deduplicates team-bounded total-stat lookups", () => {
-  const splits = [
-    {
-      id: "split-1",
-      seasonId: "season-1",
-      playerId: "player-1",
-      seasonType: "RS",
-    },
-    {
-      id: "duplicate",
-      seasonId: "season-1",
-      playerId: "player-1",
-      seasonType: "RS",
-    },
-    {
-      id: "playoffs",
-      seasonId: "season-1",
-      playerId: "player-1",
-      seasonType: "PO",
-    },
-    {
-      id: "second-player",
-      seasonId: "season-1",
-      playerId: "player-2",
-      seasonType: "RS",
-    },
-    {
-      id: "other-season",
-      seasonId: "season-2",
-      playerId: "player-3",
-      seasonType: "RS",
-    },
-  ];
-
-  assert.deepEqual(
-    selectStandingsPlayerTotalLookupSplits("season-1", splits).map(
-      ({ id, playerId, seasonType }) => [id, playerId, seasonType],
-    ),
-    [
-      ["split-1", "player-1", "RS"],
-      ["playoffs", "player-1", "PO"],
-      ["second-player", "player-2", "RS"],
-    ],
   );
 });
 

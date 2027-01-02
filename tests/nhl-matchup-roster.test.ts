@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  loadNHLMatchupRoster,
-  type NHLMatchupReader,
-} from "../src/server/nhl-matchup-data";
+import { loadNHLMatchupRoster } from "../src/server/nhl-matchup-data";
 import { nhlGameResponseSchema } from "../src/lib/utils/features/nhl";
+import type { NHLMatchupReader } from "../src/lib/types/nhl-matchup-reader";
 
 const game = nhlGameResponseSchema.parse({
   id: 2025020662,

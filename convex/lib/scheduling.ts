@@ -37,3 +37,7 @@ export async function scheduleAt<Ref extends SchedulableFunctionReference>(
   requireScheduling();
   return ctx.scheduler.runAt(timestamp, reference, ...args);
 }
+
+/** Recurring league work runs only where production has opted in. */
+export const automationEnabled = () =>
+  process.env.GSHL_AUTOMATION_ENABLED === "true" && scheduledFunctionsEnabled();

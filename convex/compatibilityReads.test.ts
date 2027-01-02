@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as frontend from "./frontend";
-import { list, count, listPage, upsertByCompositeKey } from "./data";
+import { list, listPage, upsertByCompositeKey } from "./data";
 import { compatibilityIndexPlan } from "./lib/compatibilityRead";
 import { mutationFixture } from "../tools/testing/convexMutationFixture";
 import type { QueryCtx } from "./_generated/server";
@@ -163,12 +163,6 @@ void test("validated owner IDs still permit exact indexed bounded takes", async 
 void test("plain string suffixes retain a safe season prefix and residual matching", async () => {
   for (const [table, fn, field, value] of [
     [
-      "playerDayHighlights",
-      frontend.playerDayHighlights,
-      "sourcePlayerDayId",
-      "source",
-    ],
-    [
       "playerTotalStatLines",
       frontend.playerTotalStats,
       "seasonType",
@@ -242,7 +236,6 @@ void test("unrelated split awards do not suppress matching legacy award fallback
     ),
     ["legacy-a"],
   );
-  assert.equal(await invoke(count, f.ctx, operator("awards", { where })), 2);
   f.put("playerAwards", "matching-split", {
     seasonId: "s",
     playerId: "p",
@@ -274,10 +267,6 @@ void test("both adapters retain numeric and numeric-string rows, filtering and o
   assert.deepEqual(
     ids(await read(list, f.ctx, operator("draftPicks", { ...args, skip: 1 }))),
     ["later"],
-  );
-  assert.equal(
-    await invoke(count, f.ctx, operator("draftPicks", { where: args.where })),
-    2,
   );
   assert.ok(f.calls.every((call) => call.index === "by_seasonId"));
   assert.equal(f.takes(), 0);
@@ -324,10 +313,7 @@ void test("mixed legacy timestamps match and sort before each adapter's serializ
   f.put("events", "late", { seasonId: "s", date: "2026-01-02" });
   f.put("events", "epoch", { seasonId: "s", date: epoch });
   f.put("events", "legacy", { seasonId: "s", date: "2026-01-01" });
-  for (const [fn, args] of [
-    [frontend.events, {}],
-    [list, operator("events")],
-  ] as const) {
+  for (const [fn, args] of [[list, operator("events")]] as const) {
     assert.deepEqual(
       ids(
         await read(fn, f.ctx, {
@@ -350,10 +336,6 @@ void test("mixed legacy timestamps match and sort before each adapter's serializ
     );
   }
   assert.ok(f.calls.every((call) => call.index === "by_seasonId"));
-  assert.equal(
-    (await read(frontend.events, f.ctx, { where: { id: "epoch" } }))[0]?.date,
-    "2026-01-01",
-  );
   assert.equal(
     (await read(list, f.ctx, operator("events", { where: { date: epoch } })))[0]
       ?.date,
@@ -427,10 +409,6 @@ void test("award compatibility projection runs before winner filtering and limit
   const rows = await read(list, f.ctx, operator("awards", args));
   assert.deepEqual(ids(rows), ["b"]);
   assert.equal(rows[0]?.winnerId, "p");
-  assert.equal(
-    await invoke(count, f.ctx, operator("awards", { where: args.where })),
-    2,
-  );
 });
 
 void test("cursor adapter keeps bounded native pagination and safe filtering", async () => {
@@ -503,7 +481,7 @@ void test("power batches update every team without creating duplicate summaries"
   }
 });
 
-void test("translated team-award owners are filtered after projection in list and count", async () => {
+void test("translated team-award owners are filtered after projection", async () => {
   const f = fixture();
   f.put("owners", "o", { firstName: "Test", lastName: "Owner", owing: 0 });
   f.put("franchises", "f", { ownerId: "o", abbr: "T", isActive: true });
@@ -521,7 +499,6 @@ void test("translated team-award owners are filtered after projection in list an
     const rows = await read(list, f.ctx, operator(table, { where, take: 1 }));
     assert.deepEqual(ids(rows), ["legacy-team"]);
     assert.equal(rows[0]?.ownerId, "o");
-    assert.equal(await invoke(count, f.ctx, operator(table, { where })), 1);
   }
 });
 
@@ -591,7 +568,6 @@ void test("browser stat reads reject unscoped requests before querying", async (
     [frontend.playerDayStats, { date: "2026-01-02" }],
     [frontend.playerWeekStats, { seasonId: "s" }],
     [frontend.playerTotalStats, { seasonType: "RS" }],
-    [frontend.teamDayStats, { seasonId: "s" }],
   ] as const)
     await assert.rejects(
       read(fn, f.ctx, where ? { where } : {}),
@@ -602,7 +578,9 @@ void test("browser stat reads reject unscoped requests before querying", async (
 
 void test("international profile reads use the linked GSHL player index", () => {
   assert.deepEqual(
-    compatibilityIndexPlan("intlPlayerAppearances", { gshlPlayerId: "playerA" }),
+    compatibilityIndexPlan("intlPlayerAppearances", {
+      gshlPlayerId: "playerA",
+    }),
     { indexName: "by_gshlPlayerId", constrainedFields: ["gshlPlayerId"] },
   );
 });

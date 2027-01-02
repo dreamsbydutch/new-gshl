@@ -13,7 +13,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { extractShotTrainingRows } from "../../domains/nhl/game-value-input";
 import { reportGame, settledGames } from "../../domains/nhl/settled-reports";
 import { loadVerifiedGame } from "../../domains/nhl/verified-game-source";
-import { frozenPredictor } from "../../domains/nhl/war23-events";
+import { frozenPredictor } from "../../domains/nhl/shot-model";
 import {
   fetchGamePlayByPlay,
   fetchSeasonGames,

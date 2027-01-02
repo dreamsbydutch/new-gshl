@@ -16,6 +16,7 @@ import {
 } from "../../src/lib/utils/features/roster-tenure";
 import { activityRoster } from "./activityDays";
 import { utcTimestampToDateKey } from "./timestamps";
+import type { RosterDay } from "./types/rosterTenures";
 
 /** Days read per extension, well inside one mutation's read limit. */
 const EXTENSION_DAYS = 14;
@@ -116,8 +117,6 @@ export async function extendTenure(
   else await ctx.db.insert("rosterTenureProgress", { seasonId, through });
   return result;
 }
-
-type RosterDay = { teamId: string; playerId: string; date: string };
 
 /** Daily rosters through `until`, from stored runs plus the weeks since. */
 export async function teamRosterDays(

@@ -1,30 +1,3 @@
-/**
- * Usage:
- *   npm run yahoo:check-weekly-matchups
- *   npm run yahoo:check-weekly-matchups -- --season-id 12 --week-nums 1,2
- *   npm run yahoo:check-weekly-matchups -- --season-id 12 --matchup-ids 1871 --log false
- *
- * What it does:
- *   Fetches Yahoo fantasy hockey matchup totals pages, compares the displayed
- *   weekly team stats to TeamWeekStatLine for the same week/team pairs, and
- *   logs any discrepancies. This script is read-only and does not write to
- *   Convex.
- *
- * Options:
- *   --season-id <id>            Optional season id. Defaults to the active season.
- *   --week-ids <list>           Optional comma-separated week ids to check.
- *   --week-nums <list>          Optional comma-separated week numbers to check.
- *   --team-ids <list>           Optional comma-separated team ids to limit matchups.
- *   --matchup-ids <list>        Optional comma-separated matchup ids.
- *   --request-delay-ms <ms>     Minimum delay between Yahoo requests. Default: 1200.
- *   --log <true|false>          Enable or disable progress logging. Default: true.
- *   --help                      Print this message and exit.
- *
- * Requirements:
- *   Yahoo auth headers/cookies must be configured the same way as the Yahoo
- *   roster sync script when Yahoo blocks anonymous requests.
- */
-import { existsSync, readFileSync } from "node:fs";
 import { config as loadEnv } from "dotenv";
 import { load as loadHtml } from "cheerio";
 import { convexReader } from "@gshl-lib/data/reader";
@@ -44,6 +17,13 @@ import type {
   TeamWeekStatLine,
   Week,
 } from "@gshl-lib/types/database";
+import {
+  buildYahooRequestHeaders,
+  normalizeHeader,
+  resolveLeagueId,
+  shouldRetryYahooStatus,
+  sleep,
+} from "@gshl-lib/yahoo/matchup-utils";
 
 loadEnv({ path: ".env.local" });
 loadEnv();
@@ -111,25 +91,6 @@ const DEFAULT_REQUEST_DELAY_MS = 1200;
 const DEFAULT_RETRY_COUNT = 3;
 const DEFAULT_RETRY_BASE_DELAY_MS = 2000;
 const LT_MATCHUP_TYPE = "LT";
-const USER_AGENT =
-  process.env.YAHOO_USER_AGENT?.trim() ??
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36";
-const DEFAULT_ACCEPT_LANGUAGE =
-  process.env.YAHOO_ACCEPT_LANGUAGE?.trim() ?? "en-US,en;q=0.9";
-const SEASON_LEAGUE_ID_MAP: Record<string, string> = {
-  "1": "32199",
-  "2": "15588",
-  "3": "14315",
-  "4": "2537",
-  "5": "22201",
-  "6": "75888",
-  "7": "8673",
-  "8": "31325",
-  "9": "52650",
-  "10": "45850",
-  "11": "47379",
-  "12": "6989",
-};
 
 const YAHOO_HEADER_TO_TEAM_WEEK_FIELD: Record<string, string> = {
   G: "G",
@@ -167,10 +128,6 @@ function log(
   if (options.logToConsole) {
     console.log(`[yahoo:check-weekly-matchups] ${message}`);
   }
-}
-
-function normalizeHeader(value: string): string {
-  return value.replace(/\s+/g, " ").trim();
 }
 
 function parseOptions(args: string[]): YahooWeeklyMatchupCheckOptions {
@@ -257,90 +214,6 @@ function resolveSeasonYear(season: Season, seasonId: string): string {
   );
 }
 
-function resolveLeagueId(seasonId: string): string {
-  const seasonSpecific = process.env[`YAHOO_LEAGUE_ID_${seasonId}`];
-  if (seasonSpecific) return seasonSpecific.trim();
-  if (process.env.YAHOO_LEAGUE_ID) return process.env.YAHOO_LEAGUE_ID.trim();
-  return SEASON_LEAGUE_ID_MAP[seasonId] ?? "";
-}
-
-function readOptionalTextFile(pathValue: string | undefined): string {
-  const filePath = toTrimmedString(pathValue);
-  if (!filePath) return "";
-  if (!existsSync(filePath)) {
-    throw new Error(
-      `[yahoo:check-weekly-matchups] Configured file does not exist: ${filePath}`,
-    );
-  }
-  return readFileSync(filePath, "utf8").trim();
-}
-
-function resolveYahooCookie(): string {
-  const directCookie = toTrimmedString(process.env.YAHOO_COOKIE);
-  const cookie =
-    directCookie || readOptionalTextFile(process.env.YAHOO_COOKIE_FILE);
-  if (!cookie) return "";
-
-  for (let index = 0; index < cookie.length; index += 1) {
-    const codePoint = cookie.charCodeAt(index);
-    if (codePoint > 255) {
-      throw new Error(
-        `[yahoo:check-weekly-matchups] YAHOO_COOKIE contains a non-ASCII character at index ${index}. Paste the exact raw Cookie request header without shortening it.`,
-      );
-    }
-  }
-
-  return cookie;
-}
-
-function resolveYahooExtraHeaders(): Record<string, string> {
-  const fromJson = toTrimmedString(process.env.YAHOO_HEADERS_JSON);
-  const fromFile = readOptionalTextFile(process.env.YAHOO_HEADERS_FILE);
-  const rawJson = fromJson || fromFile;
-  if (!rawJson) return {};
-
-  const parsed = JSON.parse(rawJson) as unknown;
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error(
-      "[yahoo:check-weekly-matchups] Yahoo headers JSON must be an object of header names to values.",
-    );
-  }
-
-  return Object.fromEntries(
-    Object.entries(parsed).flatMap(([key, value]) => {
-      const headerName = toTrimmedString(key);
-      const headerValue = toTrimmedString(value);
-      return headerName && headerValue ? [[headerName, headerValue]] : [];
-    }),
-  );
-}
-
-function buildYahooRequestHeaders(url: string): Record<string, string> {
-  const cookie = resolveYahooCookie();
-  const extraHeaders = resolveYahooExtraHeaders();
-  const headers: Record<string, string> = {
-    Accept:
-      "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-    "Accept-Language": DEFAULT_ACCEPT_LANGUAGE,
-    "Cache-Control": "no-cache",
-    Pragma: "no-cache",
-    Referer: url,
-    "Sec-Fetch-Dest": "document",
-    "Sec-Fetch-Mode": "navigate",
-    "Sec-Fetch-Site": "same-origin",
-    "Sec-Fetch-User": "?1",
-    "Upgrade-Insecure-Requests": "1",
-    "User-Agent": USER_AGENT,
-    ...extraHeaders,
-  };
-
-  if (cookie && !headers.Cookie) {
-    headers.Cookie = cookie;
-  }
-
-  return headers;
-}
-
 function getRetryCount(): number {
   return parsePositiveInteger(
     process.env.YAHOO_RETRY_COUNT,
@@ -353,14 +226,6 @@ function getRetryBaseDelayMs(): number {
     process.env.YAHOO_RETRY_DELAY_MS,
     DEFAULT_RETRY_BASE_DELAY_MS,
   );
-}
-
-function shouldRetryYahooStatus(status: number): boolean {
-  return status === 999 || status === 429 || status === 503;
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function waitForYahooRequestSlot(minGapMs: number): Promise<void> {

@@ -63,8 +63,8 @@ export function PlayerHockeyRatings({ nhlPlayerId }: PlayerHockeyRatingsProps) {
           </div>
           {row.sides && <Sides ratings={row.sides} />}
           <p className="text-xs text-slate-500">
-            100 is the usual best player in the league and 50 an average
-            regular.
+            About 73 is an average NHL regular, 92 a top star, and 114 the usual
+            best player in the league. The scale is uncapped.
             {row.sides &&
               " The four smaller ratings compare players at the same position. Power play and penalty kill need a fifth of the team's time there."}
             {view.through && ` Games through ${view.through}.`}

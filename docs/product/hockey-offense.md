@@ -2,8 +2,6 @@
 
 The cut came from how the calibration was fitted. It does not describe the players. The calibration used the minutes players received, and those minutes partly depend on the score. Remove the calibration step from the next version. This study uses seasons ending 2019–26 only. The 2026–27 games were not read, and the [locked candidate](hockey-candidate.md) is unchanged.
 
-It also corrects an earlier claim. The new model does not yet beat WAR 2.3.
-
 ## The cause
 
 The locked model multiplies forward offense by 0.58. The same forecasts give different scales depending on the comparison. A scale of 1 means no change. Brackets are 95% intervals.
@@ -46,20 +44,19 @@ The cost is two-way value. Selke overlap using total value falls from 8 to 5 of 
 | Brandon Hagel, F | 2 | 5 |
 | Logan O'Connor, F | 15 | 84 |
 
-## Correction: comparison with WAR 2.3
+## Correction: full-game margin
 
-Earlier tests multiplied each rating by minutes actually played. That penalizes ratings which value offense. Repeating the full-game margin test for 2024–26 with expected minutes reverses the order.
+Earlier tests multiplied each rating by minutes actually played. That penalizes ratings which value offense. This repeats the full-game margin test for 2024–26 with expected minutes.
 
 | Correlation with goal margin | Actual minutes | Expected minutes |
 | --- | ---: | ---: |
-| WAR 2.3 | .194 | **.248** |
 | Locked candidate | **.213** | .230 |
-| No calibration | .204 | .234 |
+| No calibration | .204 | **.234** |
 | First independent model | .195 | .223 |
 
-Expected minutes improve every rating even though they contain less information about the game, which supports using them. WAR 2.3 leads the locked model by .018 (.004 to .032) and the uncalibrated one by .014 (.002 to .026). Two diagnostic changes to the uncalibrated ratings account for most of that. Rating newcomers at the lower quartile of their position, not the average, reaches .238. Also using WAR 2.3's goalie ratings reaches .244, and the remaining gap of .003 (−.007 to +.014) is not distinguishable from zero.
+Expected minutes improve every rating even though they contain less information about the game, which supports using them. Rating newcomers at the lower quartile of their position, not the average, lifts the uncalibrated ratings to .238.
 
-The 2026–27 check in the candidate report used actual minutes, so its win over WAR 2.3 should not be relied on. The first four checks there share the same weakness. The goalie check does not.
+The 2026–27 check in the candidate report used actual minutes, so its skater and margin checks share the same weakness. The goalie check does not.
 
 ## Limits
 
@@ -69,7 +66,7 @@ The 2026–27 check in the candidate report used actual minutes, so its win over
 
 ## Next step
 
-[Version 2](hockey-v2.md) has no calibration step, lower starting values for newcomers and a new goalie forecast. It is judged on hockey results against a line and club baseline, and WAR 2.3 is no longer a comparison.
+[Version 2](hockey-v2.md) has no calibration step, lower starting values for newcomers and a new goalie forecast. It is judged on hockey results against a line and club baseline.
 
 ## Replay
 

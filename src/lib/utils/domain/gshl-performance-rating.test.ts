@@ -4,7 +4,6 @@ import test from "node:test";
 import reference from "./gshl-performance-rating-reference.json";
 import teamDays from "./team-day-rating-reference.json";
 import {
-  compactGshlPerformanceRating,
   gshlPerformanceRating,
   MARKET_RATING_VERSION,
   PLAYER_PERIOD_GRADE_VERSION,
@@ -50,10 +49,6 @@ void test("regular-season totals and splits use the GSHL calendar without changi
         period,
       ),
       period === "playerSplitStatLines" ? 53.98 : 50.85,
-    );
-    assert.equal(
-      compactGshlPerformanceRating(row.Rating, row.ratingVersion, period),
-      90.29,
     );
   }
   assert.equal(

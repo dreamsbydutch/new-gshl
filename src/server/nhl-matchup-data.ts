@@ -1,38 +1,16 @@
 import { leagueDay } from "../lib/utils/core/league-day";
-import type { GSHLTeam, Player, PlayerDayStatLine } from "@gshl-types";
+import type { PlayerDayStatLine } from "@gshl-types";
 import type { NHLGame } from "@gshl-lib/types/nhl";
 import {
   buildNHLMatchupPlayers,
   nhlMatchupRosterSchema,
 } from "@gshl-utils/features/nhl-matchup";
 import { getPlayerNhlAbbreviations } from "@gshl-utils/domain/player";
-
-type RosterPlayer = Parameters<
-  typeof buildNHLMatchupPlayers
->[0]["players"][number];
-type RosterDay = Parameters<typeof buildNHLMatchupPlayers>[0]["days"][number];
-type RosterTeam = Parameters<
-  typeof buildNHLMatchupPlayers
->[0]["teams"][number] &
-  Pick<GSHLTeam, "ownerId">;
-
-export interface NHLMatchupReader {
-  seasons(endingYear: number): Promise<{ id: string; categories?: string[] }[]>;
-  teams(seasonId: string): Promise<RosterTeam[]>;
-  datePage(
-    seasonId: string,
-    date: string,
-    cursor: string | null,
-  ): Promise<{
-    items: RosterDay[];
-    nextCursor: string | null;
-    hasMore: boolean;
-  }>;
-  playersByIds(ids: string[]): Promise<RosterPlayer[]>;
-  playersByOwner(
-    ownerId: string,
-  ): Promise<(RosterPlayer & Pick<Player, "ownerId">)[]>;
-}
+import type {
+  NHLMatchupReader,
+  RosterDay,
+  RosterPlayer,
+} from "@gshl-lib/types/nhl-matchup-reader";
 
 /** Read only one indexed date, never the generic season-wide stats list. */
 export async function loadNHLMatchupRoster(

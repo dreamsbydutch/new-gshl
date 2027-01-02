@@ -1,84 +1,27 @@
-import { NHL_HOCKEY_OVERALL_VERSION as MODEL } from "../src/lib/utils/domain/rating-versions";
 import { mutation, query } from "./_generated/server";
-import { seasonLink } from "./lib/nhlSeasonLink";
-import { v, type Infer } from "convex/values";
-import { requireServerSecret } from "./lib/auth";
-import {
-  nightlyPlayerFields,
-  nightlyTeamFields,
-} from "./lib/nightlyNhlStatFields";
-import { type nhlStatLineHockeyRating } from "./lib/nhlSeasonValueFields";
+import { v } from "convex/values";
+import { nightlyTeamFields } from "./lib/nightlyNhlStatFields";
 import {
   invalidatePerformanceSnapshot,
   sourceRevision,
 } from "./lib/performanceSnapshots";
-import { validateSeasonValue } from "./nhlSeasonValues";
 import { NIGHTLY_NHL_ATOMIC_LIMIT } from "../src/lib/utils/domain/nightly-nhl-refresh";
 
 import {
   planOfficialNhlIdentity,
   planHistoricalNhlIdentityBatch,
 } from "./lib/nhlIdentity";
-
-type Row = Record<string, unknown>;
-const playerFields = v.object({
-  ...nightlyPlayerFields,
-  seasonTalent: v.optional(v.number()),
-  seasonTalentRank: v.optional(v.number()),
-  seasonTalentLeagueRank: v.optional(v.number()),
-  seasonTalentStatus: v.optional(
-    v.union(v.literal("live"), v.literal("live-native"), v.literal("no-shots")),
-  ),
-});
-function authorize(secret: string) {
-  requireServerSecret(secret, "Unauthorized NHL refresh");
-}
-function stable(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
-  if (value && typeof value === "object")
-    return `{${Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([k, x]) => `${JSON.stringify(k)}:${stable(x)}`)
-      .join(",")}}`;
-  return JSON.stringify(value) ?? "undefined";
-}
-function population(rows: readonly Row[]) {
-  return stable(
-    [...rows].sort((a, b) => String(a._id).localeCompare(String(b._id))),
-  );
-}
-
-// Compare the complete snapshot without sorting and serializing every nested
-// field twice per batch. Object key order is irrelevant, array order matters.
-function sameValue(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
-  if (Array.isArray(a))
-    return (
-      Array.isArray(b) &&
-      a.length === b.length &&
-      a.every((value: unknown, index) => sameValue(value, b[index]))
-    );
-  if (Array.isArray(b)) return false;
-  const keys = Object.keys(a);
-  if (keys.length !== Object.keys(b).length) return false;
-  for (const key of keys) {
-    if (!Object.hasOwn(b, key) || !sameValue((a as Row)[key], (b as Row)[key]))
-      return false;
-  }
-  return true;
-}
-
-function sameStatsPopulation(current: Row[], expected: unknown[]) {
-  if (current.length !== expected.length) return false;
-  const remaining = new Map(current.map((row) => [row._id, row]));
-  for (const row of expected) {
-    if (!row || typeof row !== "object" || !("_id" in row)) return false;
-    if (!sameValue(remaining.get(row._id), row)) return false;
-    remaining.delete(row._id);
-  }
-  return remaining.size === 0;
-}
+import type { Row } from "./lib/types/nightlyNhlValidation";
+import {
+  authorize,
+  playerFields,
+  sameStatsPopulation,
+  validatePlayer,
+} from "./lib/nightlyNhlValidation";
+import { deepEqual } from "../src/lib/utils/core/data";
+import { canonicalJson, rowsFingerprint } from "./lib/canonicalJson";
+import type { Id } from "./_generated/dataModel";
+import { syncPlayers } from "./lib/storedLists";
 
 const officialIdentity = v.object({
   nhlPlayerId: v.number(),
@@ -139,7 +82,8 @@ export const provisionIdentity = mutation({
     if (
       players.length > 5000 ||
       args.expectedPlayerPopulation.length > 5000 ||
-      population(minimal) !== population(args.expectedPlayerPopulation)
+      rowsFingerprint(minimal) !==
+        rowsFingerprint(args.expectedPlayerPopulation)
     )
       throw Error("Canonical NHL identity population snapshot changed");
     const plan = planOfficialNhlIdentity(
@@ -155,10 +99,11 @@ export const provisionIdentity = mutation({
         apply: args.apply ?? false,
       };
     if (plan.action === "link") {
-      if (args.apply)
-        await ctx.db.patch(plan.playerId as (typeof players)[number]["_id"], {
-          nhlApiId: plan.token,
-        });
+      if (args.apply) {
+        const id = plan.playerId as (typeof players)[number]["_id"];
+        await ctx.db.patch(id, { nhlApiId: plan.token });
+        await syncPlayers(ctx, [id]);
+      }
       return {
         action: plan.action,
         playerId: plan.playerId,
@@ -172,6 +117,7 @@ export const provisionIdentity = mutation({
     const playerId = args.apply
       ? await ctx.db.insert("players", plan.document)
       : null;
+    if (playerId) await syncPlayers(ctx, [playerId]);
     return {
       action: plan.action,
       playerId,
@@ -213,7 +159,8 @@ export const provisionHistoricalIdentities = mutation({
     if (
       players.length > 5000 ||
       args.expectedPlayerPopulation.length > 5000 ||
-      population(minimal) !== population(args.expectedPlayerPopulation)
+      rowsFingerprint(minimal) !==
+        rowsFingerprint(args.expectedPlayerPopulation)
     )
       throw Error("Canonical NHL identity population snapshot changed");
     const plans = planHistoricalNhlIdentityBatch(args.officials, players);
@@ -232,6 +179,13 @@ export const provisionHistoricalIdentities = mutation({
         playerId,
       });
     }
+    if (args.apply)
+      await syncPlayers(
+        ctx,
+        rows.flatMap(({ action, playerId }) =>
+          action !== "existing" && playerId ? [playerId as Id<"players">] : [],
+        ),
+      );
     return {
       apply: args.apply ?? false,
       matched: plans.length,
@@ -242,60 +196,6 @@ export const provisionHistoricalIdentities = mutation({
     };
   },
 });
-function validatePlayer(fields: Infer<typeof playerFields>) {
-  const required =
-    fields.posGroup === "G"
-      ? ["GP", "GS", "W", "GA", "GAA", "SV", "SA", "SO", "QS", "RBS", "TOI"]
-      : ["GP", "G", "A", "P", "PM", "PIM", "PPP", "SOG", "HIT", "BLK", "TOI"];
-  if (
-    Object.keys(fields).some((k) => !Object.hasOwn(playerFields.fields, k)) ||
-    Object.keys(nightlyPlayerFields).some((k) => !Object.hasOwn(fields, k))
-  )
-    throw Error("Complete native fields required; protected fields forbidden");
-  for (const [key, value] of Object.entries(fields)) {
-    if (["posGroup", "nhlPos", "nhlTeam", "seasonTalentStatus"].includes(key))
-      continue;
-    if (value === null && !required.includes(key)) continue;
-    if (
-      typeof value !== "number" ||
-      !Number.isFinite(value) ||
-      (key !== "PM" && value < 0) ||
-      (!["TOI", "GAA", "SVP", "seasonRating", "seasonTalent"].includes(key) &&
-        !Number.isSafeInteger(value))
-    )
-      throw Error("Invalid or incomplete native NHL statistic");
-  }
-  if (
-    !fields.GP ||
-    !["F", "D", "G"].includes(fields.posGroup) ||
-    !fields.nhlPos.length ||
-    !fields.nhlTeam.length
-  )
-    throw Error("Positive games and explicit NHL role/team required");
-  if (
-    fields.seasonRating === null &&
-    !(fields.posGroup === "G" && (fields.TOI === 0 || fields.SA === 0))
-  )
-    throw Error("Invalid or incomplete native NHL statistic");
-  if (fields.posGroup === "G") {
-    if (
-      fields.GS! > fields.GP ||
-      fields.W! > fields.GP ||
-      fields.SO! > fields.GP ||
-      fields.QS! + fields.RBS! > fields.GS! ||
-      fields.SV! > fields.SA! ||
-      (fields.SVP === null
-        ? fields.SA !== 0 || fields.SV !== 0
-        : fields.SVP > 1)
-    )
-      throw Error("Invalid goalie exposure or save percentage");
-  } else if (
-    fields.P !== fields.G! + fields.A! ||
-    fields.PPP! > fields.P ||
-    fields.G! > fields.SOG!
-  )
-    throw Error("Skater totals do not reconcile");
-}
 
 export const snapshot = query({
   args: { seasonId: v.id("seasons"), serverSecret: v.string() },
@@ -387,7 +287,7 @@ export const refreshBatch = mutation({
     )
       throw Error("Invalid NHL refresh row count or duplicate identities");
     const season = await ctx.db.get(args.seasonId);
-    if (!season || stable(season) !== stable(args.expectedSeason))
+    if (!season || canonicalJson(season) !== canonicalJson(args.expectedSeason))
       throw Error("Canonical season snapshot changed");
     const revision = await sourceRevision(
       ctx.db,
@@ -482,102 +382,17 @@ export const refreshBatch = mutation({
       if (existing === null)
         throw Error("Duplicate canonical NHL season stat line");
       const row = existing ?? null;
-      if (!args.completeSeason && !sameValue(row, entry.expectedRow))
+      if (!args.completeSeason && !deepEqual(row, entry.expectedRow))
         throw Error("NHL player row snapshot changed");
       if (
         row?.nhlStatsSourceFetchedAt &&
         row.nhlStatsSourceFetchedAt > args.sourceFetchedAt
       )
         throw Error("Older NHL player source refused");
-      const sources = await ctx.db
-        .query("nhlSeasonValues")
-        .withIndex("by_identity", (q) =>
-          q
-            .eq("seasonId", args.seasonId)
-            .eq("gameType", 2)
-            .eq("profile", "core")
-            .eq("modelVersion", MODEL)
-            .eq("nhlPlayerId", entry.nhlPlayerId),
-        )
-        .take(2);
-      if (sources.length > 1) throw Error("Ambiguous reviewed hockey source");
-      const source = sources[0];
-      let hockeyRating: Infer<typeof nhlStatLineHockeyRating> = {
-        modelVersion: MODEL,
-        units: "goals-above-same-position-reference",
-        nhlPlayerId: entry.nhlPlayerId,
-        identityResolution: "canonical",
-        seasonValue: null,
-        rank: null,
-        qualification: "missing-source",
-        reasons: [
-          "stale-nhl-hockey-source: No matching reviewed source for this official native-stat snapshot.",
-        ],
-      };
-      if (source) {
-        validateSeasonValue(source, MODEL);
-        if (
-          source.playerId !== entry.playerId ||
-          source.nhlSeason !==
-            Number(`${Number(season.year) - 1}${season.year}`)
-        )
-          throw Error("Reviewed hockey source identity or season mismatch");
-        // Native TOI is recorded to two decimal minutes. A source's official-minute
-        // coverage must reproduce that same value; uncertain exposure is withheld.
-        const officialMinutes =
-          Math.round(
-            source.minutes *
-              source.hockeyOverall!.coverage.officialMinutes *
-              100,
-          ) / 100;
-        const unchanged =
-          row !== null &&
-          Object.keys(nightlyPlayerFields)
-            .filter((k) => !["seasonRating", "nhlTeam", "nhlPos"].includes(k))
-            .every(
-              (k) =>
-                stable(row[k as keyof typeof row]) ===
-                stable(entry.fields[k as keyof typeof entry.fields]),
-            );
-        const existingAssociation = row?.hockeyRating;
-        const matchesSource =
-          unchanged &&
-          existingAssociation?.sourceId === source._id &&
-          ![
-            "missing-source",
-            "source-stat-mismatch",
-            "unresolved-player",
-          ].includes(existingAssociation.qualification) &&
-          source.games === entry.fields.GP &&
-          source.position === entry.fields.posGroup &&
-          officialMinutes === Math.round(entry.fields.TOI! * 100) / 100;
-        hockeyRating = seasonLink(
-          {
-            ...hockeyRating,
-            sourceId: source._id,
-            sourceFetchedAt: source.sourceFetchedAt,
-            sourceGames: source.games,
-            sourcePosition: source.position,
-            ...(matchesSource
-              ? {
-                  seasonValue: source.seasonValue,
-                  rank: source.rank,
-                  qualification: source.hockeyOverall!.qualification,
-                  reasons: [
-                    ...source.missing,
-                    ...source.hockeyOverall!.warnings,
-                  ],
-                }
-              : {}),
-          },
-          source.sourceHash,
-        );
-      }
       const stats = {
         ...entry.fields,
         seasonId: args.seasonId,
         playerId: entry.playerId,
-        hockeyRating,
       };
       const fields = {
         ...stats,
@@ -587,7 +402,7 @@ export const refreshBatch = mutation({
       const invalidate =
         !row ||
         Object.entries(stats).some(
-          ([key, value]) => !sameValue(row[key as keyof typeof row], value),
+          ([key, value]) => !deepEqual(row[key as keyof typeof row], value),
         );
       const changed =
         invalidate ||
@@ -636,7 +451,7 @@ export const refreshBatch = mutation({
       if (matches.length > 1)
         throw Error("Duplicate NHL team season stat line");
       const row = matches[0] ?? null;
-      if (stable(row) !== stable(entry.expectedRow))
+      if (canonicalJson(row) !== canonicalJson(entry.expectedRow))
         throw Error("NHL team row snapshot changed");
       if (row && row.sourceFetchedAt > args.sourceFetchedAt)
         throw Error("Older NHL team source refused");
@@ -650,7 +465,8 @@ export const refreshBatch = mutation({
       const changed =
         !row ||
         Object.entries(fields).some(
-          ([k, x]) => stable(row[k as keyof typeof row]) !== stable(x),
+          ([k, x]) =>
+            canonicalJson(row[k as keyof typeof row]) !== canonicalJson(x),
         );
       plans.push({
         table: "nhlTeamSeasonStatLines",

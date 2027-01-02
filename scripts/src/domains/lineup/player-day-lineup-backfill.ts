@@ -13,6 +13,7 @@ import {
 } from "@gshl-lib/stats/player-day-flags";
 import { normalizeDateOnlyValue } from "@gshl-lib/utils/core/date";
 import { getLineupBuilder } from "@gshl-lib/lineup/lineup-builder";
+import { recordMatchesId } from "@gshl-lib/utils/core/data";
 
 export type PlayerDayLineupBackfillOptions = {
   seasonId: string;
@@ -60,12 +61,6 @@ function normalizeOptionalDate(value: unknown): string | undefined {
   const normalized = normalizeDateKey(value);
   if (value && !normalized) throw Error("Invalid lineup date filter");
   return normalized || undefined;
-}
-
-function recordMatchesId(record: DatabaseRecord, requestedId: string): boolean {
-  return [record.id, record.legacyId].some(
-    (value) => toTrimmedString(value) === requestedId,
-  );
 }
 
 function resolveIds(

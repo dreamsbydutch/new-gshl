@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { DatabaseReader } from "../_generated/server";
-import { loadLatestNhlStats, loadUfaCatalog } from "./ufaCatalog";
+import {
+  loadLatestNhlStats,
+  loadUfaLeague,
+  loadUfaMarket,
+  loadUfaSeasons,
+} from "./ufaCatalog";
 
 type Row = Record<string, unknown> & { _id: string };
 type Equality = { field: string; value: unknown };
@@ -156,7 +161,14 @@ void test("loads the UFA catalog with bounded season-scoped reads", async () => 
     ],
   });
 
-  const result = await loadUfaCatalog(fake.db as unknown as DatabaseReader);
+  const db = fake.db as unknown as DatabaseReader;
+  const seasons = await loadUfaSeasons(db);
+  const { allOrderedSeasons, signingSeason } = seasons;
+  const result = {
+    ...(await loadUfaMarket(db)),
+    ...(await loadUfaLeague(db, signingSeason)),
+    nhlStats: await loadLatestNhlStats(db, allOrderedSeasons, signingSeason),
+  };
 
   assert.deepEqual(
     readsFor(fake.reads, "players").map((read) => [read.index, read.equality]),
@@ -197,10 +209,6 @@ void test("loads the UFA catalog with bounded season-scoped reads", async () => 
     ),
   );
   assert.deepEqual(fake.gets, []);
-  fake.reads.length = 0;
-  const db = fake.db as unknown as DatabaseReader;
-  const home = await loadUfaCatalog(db, true);
-  assert.deepEqual(readsFor(fake.reads, "playerNhlStatLines"), []);
   for (const [playerId, expected] of [
     ["player-active", ["nhl-stat-latest"]],
     ["absent", []],
@@ -208,8 +216,8 @@ void test("loads the UFA catalog with bounded season-scoped reads", async () => 
     fake.reads.length = 0;
     const stats = await loadLatestNhlStats(
       db,
-      home.allOrderedSeasons,
-      home.signingSeason,
+      allOrderedSeasons,
+      signingSeason,
       [playerId],
     );
     assert.deepEqual(

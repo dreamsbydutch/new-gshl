@@ -8,10 +8,7 @@ import {
   projectStandingsTeamDetail,
   selectStandingsDetailMatchups,
 } from "./lib/standingsProjection";
-
-function present<T>(value: T | null): value is T {
-  return value !== null;
-}
+import { isDefined } from "../src/lib/utils/core/data";
 
 /** Warm existing seasons explicitly, or refresh the active preseason daily. */
 export const refreshPower = internalMutation({
@@ -112,7 +109,7 @@ export const teamDetail = query({
       .withIndex("by_seasonId", (q) => q.eq("seasonId", args.seasonId))
       .collect();
     const today = args.today ?? leagueDay();
-    const weeks = weekRows.filter(present);
+    const weeks = weekRows.filter(isDefined);
     const selectedMatchups = selectStandingsDetailMatchups(
       String(team._id),
       matchupRows,
@@ -132,7 +129,7 @@ export const teamDetail = query({
       franchise ? ctx.db.get(franchise.ownerId) : Promise.resolve(null),
       Promise.all(opponentTeamIds.map((teamId) => ctx.db.get(teamId))),
     ]);
-    const presentOpponentTeams = opponentTeams.filter(present);
+    const presentOpponentTeams = opponentTeams.filter(isDefined);
     const opponentFranchiseIds = [
       ...new Set(presentOpponentTeams.map((row) => row.franchiseId)),
     ];
@@ -140,7 +137,7 @@ export const teamDetail = query({
       await Promise.all(
         opponentFranchiseIds.map((franchiseId) => ctx.db.get(franchiseId)),
       )
-    ).filter(present);
+    ).filter(isDefined);
     const opponentFranchiseById = new Map(
       opponentFranchises.map((row) => [row._id, row] as const),
     );

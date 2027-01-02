@@ -9,10 +9,7 @@ import {
   projectConferenceContestBrowserView,
 } from "../src/lib/utils/features/conference-contest";
 import type { GSHLTeam, Matchup, Season, TeamAward } from "../src/lib/types";
-
-function present<T>(value: T | null): value is T {
-  return value !== null;
-}
+import { isDefined } from "../src/lib/utils/core/data";
 
 /**
  * Builds the complete Conference Contest browser view on the server. Historical
@@ -85,12 +82,12 @@ export const view = query({
       ]);
     const franchisesById = new Map(
       franchiseDocs
-        .filter(present)
+        .filter(isDefined)
         .map((franchise) => [franchise._id, franchise] as const),
     );
     const conferencesById = new Map(
       conferenceDocs
-        .filter(present)
+        .filter(isDefined)
         .map((conference) => [conference._id, conference] as const),
     );
     const teams = teamDocs.map((team) => {

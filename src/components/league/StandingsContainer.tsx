@@ -369,6 +369,3 @@ export function StandingsTable({
     </div>
   );
 }
-
-// Backward-compatible export for older imports.
-export const StandingsComponent = StandingsGroupTable;

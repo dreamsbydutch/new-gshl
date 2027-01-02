@@ -1,6 +1,6 @@
 # Defensive assignments, penalty killing and possession
 
-This offline extension of [defensive attribution](hockey-attribution.md) tests new evidence against future NHL results. No previous WAR rating, salary, manually collected scouting grade or award vote enters a fit. The analysis uses official NHL play-by-play, shifts, the frozen expected-goal model and the independent replay. It does not update live ratings.
+This offline extension of [defensive attribution](hockey-attribution.md) tests new evidence against future NHL results. No previous rating, salary, manually collected scouting grade or award vote enters a fit. The analysis uses official NHL play-by-play, shifts, the frozen expected-goal model and the independent replay. It does not update live ratings.
 
 ## Findings
 

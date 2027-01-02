@@ -3,11 +3,6 @@ import { defineSchema, defineTable, type TableDefinition } from "convex/server";
 import { v, type GenericValidator } from "convex/values";
 import { nightlyTeamFields } from "./lib/nightlyNhlStatFields";
 import {
-  nhlSeasonValueMetadata,
-  nhlSeasonValueResult,
-  nhlStatLineHockeyRating,
-} from "./lib/nhlSeasonValueFields";
-import {
   nhlContractFields,
   nhlContractSeasonFields,
   nhlContractSource,
@@ -33,55 +28,12 @@ import {
   notificationCategory,
   notificationSubject,
 } from "./lib/notificationValidators";
-
-type TableShape = Record<string, GenericValidator>;
-type IndexSpec = string | readonly string[];
-type IndexIdentifier<Name extends string> =
-  Name extends `${infer Left}.${infer Right}`
-    ? `${Left}_${IndexIdentifier<Right>}`
-    : Name;
-type JoinIndexFields<Fields extends readonly string[]> =
-  Fields extends readonly []
-    ? ""
-    : Fields extends readonly [infer Field extends string]
-      ? Field
-      : Fields extends readonly [
-            infer Field extends string,
-            ...infer Rest extends readonly string[],
-          ]
-        ? `${Field}_${JoinIndexFields<Rest>}`
-        : string;
-type IndexName<Spec extends IndexSpec> = Spec extends string
-  ? `by_${Spec}`
-  : Spec extends readonly string[]
-    ? `by_${IndexIdentifier<JoinIndexFields<Spec>>}`
-    : never;
-type IndexFields<Spec extends IndexSpec> = Spec extends string
-  ? [Spec, "_creationTime"]
-  : Spec extends readonly string[]
-    ? [...Spec, "_creationTime"]
-    : never;
-type IndexNames<Indexes extends readonly IndexSpec[]> =
-  Indexes[number] extends infer Spec extends IndexSpec
-    ? IndexName<Spec>
-    : never;
-type MatchingIndexSpec<
-  Spec extends IndexSpec,
-  Name extends string,
-> = Spec extends IndexSpec
-  ? Name extends IndexName<Spec>
-    ? Spec
-    : never
-  : never;
-type IndexSpecForName<
-  Indexes extends readonly IndexSpec[],
-  Name extends string,
-> = MatchingIndexSpec<Indexes[number], Name>;
-type TableIndexes<Indexes extends readonly IndexSpec[]> = {
-  by_legacyId: ["legacyId", "_creationTime"];
-} & {
-  [Name in IndexNames<Indexes>]: IndexFields<IndexSpecForName<Indexes, Name>>;
-};
+import { appRoleValidator, userStatusValidator } from "./lib/validators";
+import type { TableShape, IndexSpec, TableIndexes } from "./lib/types/schema";
+import {
+  playerDirectoryFields,
+  playerDirectoryRow,
+} from "./lib/playerDirectoryFields";
 
 const id = <TableName extends string>(tableName: TableName) => v.id(tableName);
 const nullable = <T extends GenericValidator>(validator: T) =>
@@ -712,13 +664,9 @@ export default defineSchema({
     email: v.string(),
     name: v.optional(v.string()),
     image: v.optional(v.string()),
-    role: v.union(
-      v.literal("viewer"),
-      v.literal("owner"),
-      v.literal("commissioner"),
-    ),
+    role: appRoleValidator,
     ownerId: v.optional(id("owners")),
-    status: v.union(v.literal("active"), v.literal("disabled")),
+    status: userStatusValidator,
     createdAt: requiredTimestampValue,
     updatedAt: requiredTimestampValue,
     lastLoginAt: requiredTimestampValue,
@@ -816,46 +764,18 @@ export default defineSchema({
 
   players: table(
     {
+      // The fields the stored player directory also copies.
+      ...playerDirectoryFields,
       yahooId: optionalNullableString,
       firstName: stringValue,
       lastName: stringValue,
-      fullName: stringValue,
-      nhlPos: optionalNullableStringArray,
-      // Display only: LD and RD, main side first. Roster slots use D.
-      defenseSides: optionalNullableStringArray,
-      posGroup: stringValue,
-      nhlTeam: optionalNullableStringArray,
-      isActive: boolValue,
-      isSignable: boolValue,
-      isResignable: v.union(v.boolean(), v.string(), v.null()),
-      preDraftRk: statValue,
-      yahooDraftRk: statValue,
       otherDraftRk: statValue,
-      dailyFaceoffRk: statValue,
-      nhlRk: statValue,
-      // Season Grade: the NHL season so far in GSHL categories.
-      seasonRk: statValue,
-      seasonRating: statValue,
-      // Overall: what the player gives a GSHL team right now.
-      currentRk: statValue,
-      currentRating: statValue,
-      // The salary rating, not Overall: the forecast that sets base salaries.
-      // Never show it. Owners see currentRating.
-      overallRk: statValue,
-      overallRating: statValue,
-      salary: statValue,
-      age: statValue,
       birthday: dateOnlyValue,
       country: optionalNullableString,
       handedness: optionalNullableString,
       jerseyNum: optional(v.union(v.number(), v.string(), v.null())),
       weight: optional(v.union(v.number(), v.string(), v.null())),
       height: optionalNullableString,
-      lineupPos: optionalNullableString,
-      ownerId: optionalNullable(id("owners")),
-      // Current season team assignment. ownerId remains the stable owner link
-      // used by roster views that span season-specific team rows.
-      gshlTeamId: optionalNullable(id("teams")),
       nhlContractStatus: optionalNullableString,
       nhlContractLength: optionalNullableString,
       nhlSalary: statValue,
@@ -870,7 +790,6 @@ export default defineSchema({
       nhlExpiryStatus: optionalNullableString,
       createdAt: timestampValue,
       updatedAt: timestampValue,
-      nhlApiId: optionalNullableString,
     },
     [
       "ownerId",
@@ -885,6 +804,29 @@ export default defineSchema({
       ["isActive", "isSignable", "isResignable"],
     ],
   ),
+
+  // Small copies for screens that list every active player or free agent.
+  // storedLists.ts rebuilds them; the players and contracts tables own the data.
+  playerDirectory: defineTable(playerDirectoryRow).index("by_playerId", [
+    "playerId",
+  ]),
+  freeAgents: defineTable({
+    playerId: v.id("players"),
+    player: v.record(v.string(), v.any()),
+    stats: v.union(v.record(v.string(), v.any()), v.null()),
+    contracts: v.array(v.record(v.string(), v.any())),
+  }),
+  storedLists: defineTable({
+    key: v.union(
+      v.literal("playerDirectory"),
+      v.literal("freeAgents"),
+      v.literal("freeAgentsQueue"),
+    ),
+    // The signing season a free agent list was built for.
+    seasonId: v.optional(v.id("seasons")),
+    // When the waiting refresh is due.
+    queuedFor: v.optional(v.number()),
+  }).index("by_key", ["key"]),
 
   playerNhlSalaries: table(
     {
@@ -1112,6 +1054,8 @@ export default defineSchema({
     contractLength: v.number(),
     salary: v.number(),
     status: v.union(v.literal("pending"), v.literal("won"), v.literal("lost")),
+    // Chance of winning, 0 to 1. Kept current until the group settles.
+    odds: v.optional(v.number()),
     factorSnapshot: v.optional(v.string()),
     submittedAt: v.number(),
     updatedAt: v.number(),
@@ -1510,24 +1454,6 @@ export default defineSchema({
     ["playerId", "seasonType", ["playerId", "seasonType"]],
   ),
 
-  nhlSeasonValues: defineTable({
-    seasonId: id("seasons"),
-    playerId: v.optional(id("players")),
-    ...nhlSeasonValueMetadata,
-    ...nhlSeasonValueResult.fields,
-    createdAt: v.number(),
-    updatedAt: v.number(),
-  })
-    .index("by_seasonId", ["seasonId"])
-    .index("by_playerId", ["playerId"])
-    .index("by_identity", [
-      "seasonId",
-      "gameType",
-      "profile",
-      "modelVersion",
-      "nhlPlayerId",
-    ]),
-
   playerNhlStatLines: table(
     {
       seasonId: id("seasons"),
@@ -1555,7 +1481,6 @@ export default defineSchema({
           v.literal("live-native"),
         ),
       ),
-      hockeyRating: v.optional(nhlStatLineHockeyRating),
       nhlStatsSourceFetchedAt: optionalNullableNumber,
       nhlStatsSourceSha256: optionalNullableString,
       overallRating: optionalNullableNumber,

@@ -1,20 +1,12 @@
 import type { GenericDatabaseReader, GenericDataModel } from "convex/server";
 import { ConvexError } from "convex/values";
 import { timestampFieldsForTable, toUtcTimestamp } from "./timestamps";
-type Row = Record<string, unknown>;
-export type CompatibilityRow = Row & { _id: string; _creationTime: number };
-export interface ReadOptions {
-  where?: Record<string, unknown>;
-  orderBy?: Record<string, "asc" | "desc">;
-  skip?: number;
-  take?: number;
-  /** Fail instead of reading more candidate rows than this. */
-  maxRows?: number;
-}
-export interface CompatibilityIndexPlan {
-  indexName: string;
-  constrainedFields: string[];
-}
+import type {
+  CompatibilityRow,
+  ReadOptions,
+  CompatibilityIndexPlan,
+} from "./types/compatibilityRead";
+import type { Row } from "./types/rows";
 
 /**
  * Selects the index whose leading fields are most fully constrained by a

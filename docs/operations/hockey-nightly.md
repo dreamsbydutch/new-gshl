@@ -38,9 +38,9 @@ The last good ratings stay in place, with the reason in status.json and log.txt,
 - at least three new games, and more than a quarter of them, fail the report checks
 - a player has no rating
 - 1 in 20 players moved more than 3 points for talent or 5 for the season, for each day since the last update
-- anyone with 20 games moved more than 20 points, for each day since the last update
+- anyone with 20 games moved more than 30 points, for each day since the last update
 
-The movement limits come from replaying eight nights in December 2026. On the busiest, 1 in 20 players moved more than 0.9 points for talent and 1.8 for the season, and the furthest anyone with 20 games moved was 4.4 and 9.1.
+The movement limits come from replaying eight nights in December 2026 (on the internal 50/100 scale, the busiest night moved 1 in 20 players by 0.9 points for talent and 1.8 for the season, and the furthest anyone with 20 games moved was 4.4 and 9.1; on the display scale, top-end slope reaches 1.45×, so the single-player limit is 30).
 
 The task tries again every hour until 12:15. After the first success the later tries stop immediately. A missed start runs when the computer is next available, and the next success catches up on every missed day.
 

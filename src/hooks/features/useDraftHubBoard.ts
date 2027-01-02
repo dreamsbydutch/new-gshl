@@ -37,7 +37,7 @@ import {
   useDraftHubState,
   useNHLTeams,
   useLatestPlayerNhlStats,
-  usePlayers,
+  usePlayerDirectory,
   useSubmitDraftPick,
   useTeams,
   useToast,
@@ -94,8 +94,7 @@ export function useDraftHubBoard(showValues = true): DraftHubBoardViewModel {
     null,
   );
   const [now, setNow] = useState(() => Date.now());
-  const allPlayersQuery = usePlayers({
-    isActive: true,
+  const allPlayersQuery = usePlayerDirectory({
     enabled: Boolean(season?.id),
   });
   const stateQuery = useDraftHubState(

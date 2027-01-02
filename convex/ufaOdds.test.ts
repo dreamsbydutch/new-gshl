@@ -3,8 +3,9 @@ import test from "node:test";
 
 import type { Doc, Id } from "./_generated/dataModel";
 import type { DatabaseReader } from "./_generated/server";
-import { calculateOddsForGroup } from "./ufa";
-import { loadUfaOddsData, type UfaOddsData } from "./ufaOdds";
+import { calculateOddsForGroup } from "./lib/ufaResolution";
+import { loadUfaOddsData } from "./lib/ufaOddsData";
+import type { UfaOddsData } from "./lib/types/ufaOddsData";
 
 type Row = Record<string, unknown> & { _id: string };
 type Equality = { field: string; value: unknown };

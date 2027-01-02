@@ -48,6 +48,26 @@ import {
   toTrimmedString,
 } from "@gshl-lib/ranking/player-rating-support";
 import { runSeasonStatsAggregation } from "@gshl-lib/stats/season-stat-aggregation";
+import {
+  buildPlayerFullName,
+  cleanWhitespace,
+  createPlayerNameMatcher,
+  getComparableNameParts,
+  isPositionallyDynamicPlayerName,
+} from "@gshl-lib/utils/core/player-names";
+import {
+  inferPosGroup,
+  normalizePosToken,
+  splitPosTokens,
+} from "@gshl-lib/utils/core/player-positions";
+import { recordMatchesId as recordMatchesRequestedId } from "@gshl-lib/utils/core/data";
+
+const {
+  areFirstNamesCompatible,
+  areFullNamesCompatible,
+  buildNameKeys,
+  buildPlayersByName,
+} = createPlayerNameMatcher();
 
 const HELP_TEXT = `
 Usage:
@@ -145,38 +165,6 @@ const NHL_TEAM_ALIASES: Record<string, string> = {
   WAS: "WSH",
 };
 
-const FIRST_NAME_ALIAS_FAMILIES = [
-  ["alexei", "alexey"],
-  ["ben", "benjamin"],
-  ["cam", "cameron"],
-  ["dan", "daniel"],
-  ["egor", "yegor"],
-  ["fedor", "fyodor"],
-  ["jake", "jacob"],
-  ["joe", "joseph"],
-  ["josh", "joshua"],
-  ["matt", "mathew", "matthew", "matty"],
-  ["sam", "samuel"],
-  ["will", "william"],
-  ["zach", "zachary", "zack"],
-] as const;
-
-const FULL_NAME_ALIAS_FAMILIES = [
-  ["Michael Anderson", "Mikey Anderson"],
-  ["Nicholas Merkley", "Nick Merkley"],
-  ["Gabriel Perreault", "Gabe Perreault"],
-  ["Danil But", "Daniil But"],
-  ["Danil Tarasov", "Daniil Tarasov"],
-] as const;
-
-const POSITIONALLY_DYNAMIC_PLAYER_NAMES = new Set([
-  "kurtismacdermid",
-  "brentburns",
-]);
-
-const FIRST_NAME_ALIAS_MAP = buildFirstNameAliasMap(FIRST_NAME_ALIAS_FAMILIES);
-const FULL_NAME_ALIAS_MAP = buildFullNameAliasMap(FULL_NAME_ALIAS_FAMILIES);
-
 export type DailyNhlPlayerStatSyncOptions = {
   seasonId?: string;
   weekIds: string[];
@@ -255,50 +243,6 @@ type PlayerMatchProfile = {
   posGroup: string;
 };
 
-function buildFirstNameAliasMap(
-  families: readonly (readonly string[])[],
-): Record<string, string[]> {
-  const map: Record<string, Set<string>> = {};
-  for (const family of families) {
-    for (const name of family) {
-      const normalized = normalizeNamePart(name);
-      if (!normalized) continue;
-      map[normalized] ??= new Set<string>();
-      for (const sibling of family) {
-        const normalizedSibling = normalizeNamePart(sibling);
-        if (normalizedSibling && normalizedSibling !== normalized) {
-          map[normalized].add(normalizedSibling);
-        }
-      }
-    }
-  }
-  return Object.fromEntries(
-    Object.entries(map).map(([key, value]) => [key, Array.from(value)]),
-  );
-}
-
-function buildFullNameAliasMap(
-  families: readonly (readonly string[])[],
-): Record<string, string[]> {
-  const map: Record<string, Set<string>> = {};
-  for (const family of families) {
-    for (const fullName of family) {
-      const normalized = normalizeName(fullName);
-      if (!normalized) continue;
-      map[normalized] ??= new Set<string>();
-      for (const sibling of family) {
-        const normalizedSibling = normalizeName(sibling);
-        if (normalizedSibling && normalizedSibling !== normalized) {
-          map[normalized].add(normalizedSibling);
-        }
-      }
-    }
-  }
-  return Object.fromEntries(
-    Object.entries(map).map(([key, value]) => [key, Array.from(value)]),
-  );
-}
-
 function normalizeDateKey(value: unknown): string {
   return normalizeDateOnlyValue(value) ?? toTrimmedString(value);
 }
@@ -334,138 +278,6 @@ function resolveNhlSeasonTokenFromSeason(season: Season): string {
   );
 }
 
-function cleanWhitespace(value: unknown): string {
-  return toTrimmedString(value).replace(/\s+/g, " ").trim();
-}
-
-function normalizeNamePart(value: unknown): string {
-  return cleanWhitespace(value)
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z]/g, "")
-    .trim();
-}
-
-function normalizeName(value: unknown): string {
-  return normalizeNamePart(cleanWhitespace(value));
-}
-
-function tokenizeName(value: unknown): string[] {
-  const cleaned = cleanWhitespace(String(value ?? ""))
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[.'’\-]/g, " ")
-    .replace(/[^A-Za-z\s]/g, " ")
-    .toLowerCase();
-  return cleaned ? cleaned.split(/\s+/).filter(Boolean) : [];
-}
-
-function trimSuffixTokens(tokens: string[]): string[] {
-  const suffixes = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
-  const next = [...tokens];
-  while (next.length > 0 && suffixes.has(next[next.length - 1] ?? "")) {
-    next.pop();
-  }
-  return next;
-}
-
-function buildNameKeys(value: unknown): string[] {
-  const raw = cleanWhitespace(value);
-  if (!raw) return [];
-
-  const keys = new Set<string>();
-  const normalizedRaw = normalizeName(raw);
-  const tokens = trimSuffixTokens(tokenizeName(raw));
-  const first = tokens[0] ?? "";
-  const last = tokens[tokens.length - 1] ?? "";
-  const aliasFirsts = new Set([first, ...(FIRST_NAME_ALIAS_MAP[first] ?? [])]);
-  const fullNameAliases = new Set([
-    normalizedRaw,
-    ...(FULL_NAME_ALIAS_MAP[normalizedRaw] ?? []),
-  ]);
-
-  const pushKey = (candidate: string): void => {
-    const normalized = normalizeName(candidate);
-    if (normalized) {
-      keys.add(normalized);
-    }
-  };
-
-  pushKey(raw);
-  if (tokens.length > 0) {
-    pushKey(tokens.join(" "));
-  }
-  if (first && last) {
-    for (const aliasFirst of aliasFirsts) {
-      pushKey(`${aliasFirst} ${last}`);
-    }
-  }
-  for (const alias of fullNameAliases) {
-    keys.add(alias);
-  }
-
-  return Array.from(keys);
-}
-
-function getComparableNameParts(value: unknown): {
-  first: string;
-  last: string;
-} {
-  const tokens = trimSuffixTokens(tokenizeName(value));
-  return {
-    first: tokens[0] ?? "",
-    last: tokens[tokens.length - 1] ?? "",
-  };
-}
-
-function isNamePrefixMatch(left: string, right: string): boolean {
-  if (!left || !right) return false;
-  if (left === right) return true;
-  if (
-    left.startsWith(right.charAt(0)) &&
-    right.startsWith(left.charAt(0)) &&
-    (left.length >= 3 || right.length >= 3)
-  ) {
-    return left.startsWith(right) || right.startsWith(left);
-  }
-  return false;
-}
-
-function areFirstNamesCompatible(left: string, right: string): boolean {
-  if (!left || !right) return false;
-  if (left === right || isNamePrefixMatch(left, right)) return true;
-  const leftAliases = new Set([left, ...(FIRST_NAME_ALIAS_MAP[left] ?? [])]);
-  const rightAliases = new Set([right, ...(FIRST_NAME_ALIAS_MAP[right] ?? [])]);
-  for (const alias of leftAliases) {
-    if (rightAliases.has(alias)) return true;
-  }
-  return false;
-}
-
-function areFullNamesCompatible(left: unknown, right: unknown): boolean {
-  const leftNormalized = normalizeName(left);
-  const rightNormalized = normalizeName(right);
-  if (!leftNormalized || !rightNormalized) return false;
-  if (leftNormalized === rightNormalized) return true;
-  const leftAliases = new Set([
-    leftNormalized,
-    ...(FULL_NAME_ALIAS_MAP[leftNormalized] ?? []),
-  ]);
-  const rightAliases = new Set([
-    rightNormalized,
-    ...(FULL_NAME_ALIAS_MAP[rightNormalized] ?? []),
-  ]);
-  for (const alias of leftAliases) {
-    if (rightAliases.has(alias)) return true;
-  }
-  return false;
-}
-
-function isPositionallyDynamicPlayerName(value: unknown): boolean {
-  return POSITIONALLY_DYNAMIC_PLAYER_NAMES.has(normalizeName(value));
-}
-
 function normalizeTeamAbbr(value: unknown): string {
   const raw = toTrimmedString(value)
     .toUpperCase()
@@ -486,45 +298,8 @@ function getPrimaryTeamAbbr(value: unknown): string {
   return normalizeTeamAbbr(serialized || value);
 }
 
-function normalizePosToken(value: unknown): string {
-  const raw = toTrimmedString(value)
-    .toUpperCase()
-    .replace(/[^A-Z+]/g, "")
-    .trim();
-  if (!raw) return "";
-  if (raw === "L" || raw === "LW" || raw === "LEFTWING") return "LW";
-  if (raw === "R" || raw === "RW" || raw === "RIGHTWING") return "RW";
-  if (raw === "C" || raw === "CENTER") return "C";
-  if (raw === "D" || raw === "DEFENSE" || raw === "DEFENCE") return "D";
-  if (raw === "G" || raw === "GOALIE" || raw === "GOALTENDER") return "G";
-  return raw;
-}
-
-function splitPosTokens(value: unknown): string[] {
-  if (Array.isArray(value)) {
-    return value.map((entry) => normalizePosToken(entry)).filter(Boolean);
-  }
-  return toTrimmedString(value)
-    .split(/[ ,/|]+/)
-    .map((entry) => normalizePosToken(entry))
-    .filter(Boolean);
-}
-
 function toRosterPositions(value: unknown): RosterPosition[] {
   return splitPosTokens(value) as RosterPosition[];
-}
-
-function inferPosGroup(posTokens: unknown, fallback?: unknown): string {
-  const tokens = splitPosTokens(posTokens);
-  if (tokens.includes("G") || normalizePosToken(fallback) === "G") return "G";
-  if (tokens.includes("D") || normalizePosToken(fallback) === "D") return "D";
-  return "F";
-}
-
-function buildPlayerFullName(player: Player): string {
-  const fullName = cleanWhitespace(player.fullName);
-  if (fullName) return fullName;
-  return cleanWhitespace(`${player.firstName} ${player.lastName}`);
 }
 
 function allowPosGroupMismatch(
@@ -569,20 +344,6 @@ function getLatestPlayerDayProfiles(
     });
   }
   return profiles;
-}
-
-function buildPlayersByName(players: Player[]): Map<string, Player[]> {
-  const index = new Map<string, Player[]>();
-  for (const player of players) {
-    for (const key of buildNameKeys(buildPlayerFullName(player))) {
-      const existing = index.get(key) ?? [];
-      if (!existing.some((entry) => String(entry.id) === String(player.id))) {
-        existing.push(player);
-        index.set(key, existing);
-      }
-    }
-  }
-  return index;
 }
 
 function buildPlayersByNhlApiId(players: Player[]): Map<string, Player[]> {
@@ -1395,16 +1156,6 @@ function normalizeTargetRows(rows: DatabaseRecord[]): PlayerDayStatLine[] {
           .map((entry) => entry.trim())
           .filter(Boolean) as RosterPosition[]),
   }));
-}
-
-function recordMatchesRequestedId(
-  record: object,
-  requestedId: string,
-): boolean {
-  const row = record as Record<string, unknown>;
-  return [row.id, row.legacyId].some(
-    (value) => toTrimmedString(value) === requestedId,
-  );
 }
 
 function resolveRequestedRecordIds<T extends object>(

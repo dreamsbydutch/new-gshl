@@ -4,6 +4,7 @@ import type {
   GSHLTeam,
   NHLTeam,
   Player,
+  PlayerDirectoryEntry,
   Season,
 } from "./database";
 import type { CapSpaceEntry } from "./contracts";
@@ -109,7 +110,7 @@ export interface DraftPlayerProjection {
   projectedImpact: number;
 }
 
-export interface DraftHubEligiblePlayerView extends Player {
+export interface DraftHubEligiblePlayerView extends PlayerDirectoryEntry {
   draftCompositeRank?: number;
   projection?: DraftPlayerProjection | null;
   nhlTeamLogoUrl: string | null;
@@ -244,7 +245,7 @@ export interface DraftRosterBoardViewModel {
   season: Season | undefined;
   conferences: DraftRosterConferenceView[];
   remainingPicksByFranchise: Map<string, DraftPick[]>;
-  players: Player[];
+  players: PlayerDirectoryEntry[];
   availablePlayers: DraftHubEligiblePlayerView[];
   nhlTeams: NHLTeam[];
   isLoading: boolean;

@@ -2,9 +2,10 @@ import { readMarketRows } from "./marketPlayer";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { rebuildTeamLineup } from "./teamLineup";
-import type { prepareTrade, TradeRequest } from "./tradeTransaction";
-
-type PreparedTrade = Awaited<ReturnType<typeof prepareTrade>>;
+import type { TradeRequest } from "./types/tradeTransaction";
+import type { PreparedTrade } from "./types/tradeExecution";
+import { queueOddsRefresh } from "./ufaBidOdds";
+import { queueFreeAgentRefresh, syncPlayers } from "./storedLists";
 
 /**
  * Atomically executes a validated trade plan: records the permanent `trades`
@@ -174,5 +175,11 @@ export async function executePreparedTrade(
       });
     }
   }
+  await syncPlayers(
+    ctx,
+    plan.transferredPlayers.map(({ player }) => player._id),
+  );
+  await queueFreeAgentRefresh(ctx);
+  await queueOddsRefresh(ctx);
   return id;
 }

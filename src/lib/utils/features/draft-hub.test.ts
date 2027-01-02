@@ -72,8 +72,6 @@ function eligiblePlayer(
 ): DraftHubEligiblePlayerView {
   return {
     id,
-    firstName: id,
-    lastName: "Player",
     fullName: `${id} Player`,
     nhlPos: ["C"],
     posGroup: "F",
@@ -81,8 +79,6 @@ function eligiblePlayer(
     isActive: true,
     isSignable: true,
     isResignable: null,
-    createdAt: new Date(start),
-    updatedAt: new Date(start),
     nhlTeamLogoUrl: null,
     stats: null,
     ...fields,

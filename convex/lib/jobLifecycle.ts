@@ -2,7 +2,8 @@ import { scheduleAfter } from "./scheduling";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
-import { buildLockKey, canonicalJobName } from "../jobCatalog";
+import { buildLockKey, canonicalJobName } from "./jobCatalog";
+import type { RunRequest } from "./types/jobLifecycle";
 
 export const ACTIVE_JOB_STATUSES = [
   "queued",
@@ -23,16 +24,6 @@ export const emptyJobProgress = () => ({
   unchanged: 0,
   skipped: 0,
 });
-
-type RunRequest = {
-  jobName: string;
-  args: Record<string, unknown>;
-  apply: boolean;
-  mode: Doc<"jobRuns">["mode"];
-  requestedBy?: string;
-  parentRunId?: Id<"jobRuns">;
-  pipelineStage?: number;
-};
 
 async function scopeIsBusy(ctx: MutationCtx, lockKey: string) {
   // Bound reads by both scope and status, not the scope's entire run history.

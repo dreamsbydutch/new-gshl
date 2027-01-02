@@ -23,7 +23,7 @@ def overlap(pool, votes, year, model):
 def run(root):
     seasons = evidence(root, range(2019, TARGET))
     _, forecasts, past = replay(seasons)
-    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv")
+    votes = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv")
     rows = []
     for year in range(2024, TARGET):
         slopes = calibrate(past[past.year < year])

@@ -56,8 +56,7 @@ configuration before writing in the same transaction. Larger cohorts use
 bounded batches with a separate preflight and full population checks.
 Older source timestamps are
 rejected. Applied rows are reread and checked against the plan. Salaries,
-overall ratings, legacy IDs, timestamps and authoritative `nhlSeasonValues`
-are outside the managed field set. A failure between batches can leave a partial
+overall ratings, legacy IDs and timestamps are outside the managed field set. A failure between batches can leave a partial
 refresh for those larger cohorts. The job remains incomplete and a fresh run rebuilds its plan from the
 current database state. Current-season snapshots are labeled by actual fetch
 time. After verification the refresh requests publication of the season's

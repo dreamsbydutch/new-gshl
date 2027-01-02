@@ -1,6 +1,6 @@
 # Hockey season rating
 
-The season rating says how good one player's season was. The [talent rating](hockey-v36.md) says how good the player is now. Both use the same scale: 100 is the usual best in the league, 50 an average regular, and nothing is capped. Ratings here run through December 30, 2026. Production ratings are unchanged. A [nightly job](../operations/hockey-nightly.md) keeps this season's ratings current.
+The season rating says how good one player's season was. The [talent rating](hockey-v36.md) says how good the player is now. Both share the same final display scale via `hockey_v36.display()`: internally fitted with 50 as an average regular and 100 as the usual best, then smoothly mapped at output so ~73 is an average regular, 92 is an internal 80, ~114 is the usual best, and nothing is capped (the historical tables below show the pre-display 50/100 snapshot through December 30, 2026). Production ratings are unchanged. A [nightly job](../operations/hockey-nightly.md) keeps this season's ratings current.
 
 | | Talent rating | Season rating |
 | --- | --- | --- |

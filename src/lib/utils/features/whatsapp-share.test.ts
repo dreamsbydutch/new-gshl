@@ -5,7 +5,6 @@ import {
   appendWhatsAppShareLink,
   buildWhatsAppShareMessage,
   buildWhatsAppShareUrl,
-  canShareCommissionerContent,
   canShareOwnerContent,
   resolveWhatsAppShareLink,
 } from "./whatsapp-share";
@@ -78,9 +77,7 @@ void test("resolves explicit app paths and otherwise keeps the current page", ()
   );
 });
 
-void test("keeps commissioner and owner sharing permissions distinct", () => {
-  assert.equal(canShareCommissionerContent("commissioner"), true);
-  assert.equal(canShareCommissionerContent("owner"), false);
+void test("lets owners and commissioners share, but not viewers", () => {
   assert.equal(canShareOwnerContent("commissioner"), true);
   assert.equal(canShareOwnerContent("owner"), true);
   assert.equal(canShareOwnerContent("viewer"), false);

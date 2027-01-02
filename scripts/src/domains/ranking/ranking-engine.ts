@@ -333,18 +333,6 @@ export async function rankRowsWithRankingEngine(
   });
 }
 
-export async function rankPerformanceWithRankingEngine(
-  row: RankingEngineRow,
-  options: {
-    dataModelName: string;
-  },
-): Promise<Record<string, unknown>> {
-  const engine = await getRankingEngine();
-  return engine.rankPerformance(row, {
-    dataModelName: normalizeRankingEngineModelName(options.dataModelName),
-  });
-}
-
 export async function getPerformanceGrade(score: unknown): Promise<string> {
   const engine = await getRankingEngine();
   return engine.getPerformanceGrade(score);

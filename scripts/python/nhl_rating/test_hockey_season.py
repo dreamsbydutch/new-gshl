@@ -150,6 +150,10 @@ class RatingTest(SeasonTest):
             self.assertTrue((np.diff(v.rating(t, t.value)) > 0).all())
         t = pd.DataFrame(dict(pos=list("FDG"), value=0.))
         self.assertEqual(v.rating(t, t.value).nunique(), 1)
+        # Uses the same display transform as hockey_v36 (internal 80 -> 92.0).
+        at_80 = v.SCALE["average"]+(v.SCALE["best"]-v.SCALE["average"])*(80.-50.)/50.
+        row = pd.DataFrame(dict(pos=["F"], value=[at_80*v.AVERAGE/v.v35.KNEE]))
+        self.assertAlmostEqual(float(v.rating(row, row.value).iloc[0]), 92., places=5)
 
     def test_every_game_rating_only_fills_in_missed_games(self):
         t = v.table(self.d, self.weights)

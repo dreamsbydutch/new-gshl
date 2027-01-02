@@ -39,13 +39,13 @@ import {
   hasPlusMinusForSeason,
   isYahooPlaceholderPlayerName,
   LT_MATCHUP_TYPE,
-  normalizeYahooMatchupPlayerName,
   parseYahooDailyMatchupPage,
   parseYahooMatchupTotals,
   resolvePlayerFromYahooReference,
   type YahooFetchProgressEvent,
   type YahooDailyMatchupPlayerRow,
 } from "@gshl-lib/yahoo/matchup-utils";
+import { recordMatchesId } from "@gshl-lib/utils/core/data";
 
 type DatabaseRecord = Record<string, unknown>;
 
@@ -148,16 +148,6 @@ const PLAYER_DAY_MODEL = "PlayerDayStatLine";
 const PLAYER_DAY_COMPOSITE_KEY = ["seasonId", "playerId", "date"] as const;
 const CONVEX_WRITE_BATCH_SIZE = 100;
 const CONVEX_UPDATE_CONCURRENCY = 10;
-const SUPPORTED_SKATER_FIELDS = [
-  "G",
-  "A",
-  "P",
-  "PPP",
-  "SOG",
-  "HIT",
-  "BLK",
-] as const;
-const SUPPORTED_GOALIE_FIELDS = ["W", "GAA", "SVP"] as const;
 const YAHOO_HEADER_TO_TEAM_WEEK_FIELD: Record<string, keyof TeamWeekStatLine> =
   {
     G: "G",
@@ -249,13 +239,6 @@ async function loadPlayerDayRowsWithNumbers(
         },
       };
     });
-}
-
-function recordMatchesId(record: object, requestedId: string): boolean {
-  const row = record as Record<string, unknown>;
-  return [row.id, row.legacyId].some(
-    (value) => toTrimmedString(value) === requestedId,
-  );
 }
 
 function resolveRequestedIds<T extends object>(
@@ -644,41 +627,6 @@ function buildTargetDatesForWeek(
   return dates;
 }
 
-function getIdentityKeysForPlayer(player: Player): string[] {
-  return [
-    ...new Set(
-      [
-        normalizeYahooMatchupPlayerName(player.fullName),
-        normalizeYahooMatchupPlayerName(
-          `${player.firstName} ${player.lastName}`,
-        ),
-      ].filter(Boolean),
-    ),
-  ];
-}
-
-function sameExistingPlayer(
-  existingPlayer: Player | undefined,
-  yahooRow: YahooDailyMatchupPlayerRow,
-): boolean {
-  if (!existingPlayer) return false;
-  const yahooId = toTrimmedString(yahooRow.yahooId);
-  if (yahooId && yahooId === toTrimmedString(existingPlayer.yahooId)) {
-    return true;
-  }
-  const rowKeys = new Set(
-    [
-      normalizeYahooMatchupPlayerName(yahooRow.playerName),
-      ...[yahooRow.playerName].flatMap((value) =>
-        value ? [normalizeYahooMatchupPlayerName(value)] : [],
-      ),
-    ].filter(Boolean),
-  );
-  return getIdentityKeysForPlayer(existingPlayer).some((key) =>
-    rowKeys.has(key),
-  );
-}
-
 function buildFallbackPlayerId(playerName: unknown): string {
   const normalized = toTrimmedString(playerName);
   return isYahooPlaceholderPlayerName(normalized) ? "" : normalized;
@@ -722,36 +670,6 @@ function inferFallbackNhlPos(
   }
 
   return [];
-}
-
-function sameExistingRow(
-  existing: PlayerDayStatLine,
-  existingPlayer: Player | undefined,
-  yahooRow: YahooDailyMatchupPlayerRow,
-  resolvedPlayerId: string,
-): boolean {
-  if (existingPlayer && sameExistingPlayer(existingPlayer, yahooRow)) {
-    return true;
-  }
-
-  const existingPlayerId = toTrimmedString(existing.playerId);
-  if (existingPlayerId && existingPlayerId === resolvedPlayerId) {
-    return true;
-  }
-
-  const fallbackPlayerId = buildFallbackPlayerId(yahooRow.playerName);
-  if (
-    existingPlayerId &&
-    fallbackPlayerId &&
-    existingPlayerId === fallbackPlayerId
-  ) {
-    return true;
-  }
-
-  return (
-    normalizeYahooMatchupPlayerName(existingPlayerId) ===
-    normalizeYahooMatchupPlayerName(yahooRow.playerName)
-  );
 }
 
 function buildDailyUpdatePayload(

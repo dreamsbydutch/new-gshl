@@ -45,6 +45,7 @@ void test("small NHL samples keep their grade without a rank", () => {
     group: "F",
   });
 });
+
 void test("NHL ranks use played same-position season lines independently of GSHL starts", () => {
   const season = { id: "s", categories: ["G"] } as Season;
   const row = (playerId: string, extra: Partial<PlayerNHLStatLine> = {}) =>

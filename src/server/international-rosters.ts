@@ -110,6 +110,6 @@ export const getInternationalRosterPool = unstable_cache(
       }),
     };
   },
-  ["international-roster-pool-v7"],
+  ["international-roster-pool-v8"],
   { revalidate: 1800 },
 );

@@ -7,11 +7,6 @@ Official NHL season reports supply the complete player population and totals.
 Historical identity provisioning requires official NHL IDs, birth dates and
 positions; newly created historical players are inactive.
 
-The reviewed hockey method remains fixed by
-[the production policy](nhl-hockey-overall-production-policy.md). Source recovery
-does not change the shot features, whole-game folds, learner, impact model,
-replacement references or qualification gates.
-
 For older feeds that omit shot metadata or events, an explicitly collected
 supplement may recover raw details from the
 [MoneyPuck historical shot archive](https://moneypuck.com/data.htm). Credit:

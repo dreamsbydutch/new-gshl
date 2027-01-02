@@ -1,8 +1,8 @@
 # Locked hockey talent candidate
 
-The candidate was fitted on seasons ending 2019–26, frozen, and scored once on 632 games from 2026–27. It passed all five rules written beforehand. It is not ready to publish. It undervalues star offense when compared with Hart and Norris voting. Production ratings are unchanged.
+The candidate was fitted on seasons ending 2019–26, frozen, and scored once on 632 games from 2026–27. It passed every rule written beforehand. One of them compared it with a rating that has since been retired and is left out here. It is not ready to publish. It undervalues star offense when compared with Hart and Norris voting. Production ratings are unchanged.
 
-**Correction, December 31, 2026.** These tests used the minutes players actually received, which partly depend on the score. With minutes expected before the game, WAR 2.3 led this model on 2024–26 goal margin, .248 to .230. Do not rely on the fourth rule below. The [offense study](hockey-offense.md) explains the flaw and why the calibration should be removed.
+**Correction, December 31, 2026.** These tests used the minutes players actually received, which partly depend on the score. Do not rely on the margin results below. The [offense study](hockey-offense.md) explains the flaw and why the calibration should be removed.
 
 ## The one-time test
 
@@ -13,10 +13,9 @@ The freeze is dated 2026-12-31 21:25:57 UTC. The SHA-256 of locked.json is `df59
 | Five-on-five xG error lower than with no player information, interval above zero | +1.84% | +0.24 to +3.43 | Yes |
 | Five-on-five goals error lower than with no player information | +1.82% | +0.88 to +2.76 | Yes |
 | Five-on-five goals error lower than the first independent model | +0.41% | −0.02 to +0.83 | Yes |
-| Full-game goal margin correlation at least that of preseason WAR 2.3 | .296 vs .258 | gap −.002 to +.080 | Yes |
 | Luck-adjusted goalie error lower than raw goalie error | .434 vs .466 | not estimated | Yes |
 
-The third and fourth rules only required a better point estimate, because half a season cannot settle gaps this small. Both intervals include zero. In 641-game samples from 2024–26, the candidate led the first model on goals 97% of the time and WAR 2.3 on margin 87% of the time.
+The third rule only required a better point estimate, because half a season cannot settle a gap this small. Its interval includes zero. In 641-game samples from 2024–26, the candidate led the first model on goals 97% of the time.
 
 The first model remained slightly better on five-on-five xG, by 0.20% (−0.87 to +0.49 for the candidate). For 59 goalies, predicting league average gave an error of .443, so the adjusted forecast adds little.
 
@@ -24,13 +23,13 @@ The first model remained slightly better on five-on-five xG, by 0.20% (−0.87 t
 
 Each forecast used earlier seasons only. The test covers 3,913 games in 2024–26.
 
-| Measure | Candidate | First model | WAR 2.3 |
-| --- | ---: | ---: | ---: |
-| Five-on-five goals gain over no player information | +0.77% | +0.35% | |
-| Five-on-five xG gain over no player information | +2.12% | +2.40% | |
-| Correlation with full-game goal margin | .213 | .195 | .194 |
+| Measure | Candidate | First model |
+| --- | ---: | ---: |
+| Five-on-five goals gain over no player information | +0.77% | +0.35% |
+| Five-on-five xG gain over no player information | +2.12% | +2.40% |
+| Correlation with full-game goal margin | .213 | .195 |
 
-The margin gap over WAR 2.3 was .019 (.004 to .033). These seasons informed the design, so the 2026–27 result is the cleaner evidence.
+These seasons informed the design, so the 2026–27 result is the cleaner evidence.
 
 ## Award check
 

@@ -16,14 +16,46 @@ def sides(pp=(np.nan, 0.), pk=(np.nan, 0.), main=100.):
     return float(v.mixed(pd.Series([main]), s, pd.DataFrame(dict(pp=[pp[0]], pk=[pk[0]]))).iloc[0])
 
 
+class WorkloadTest(unittest.TestCase):
+    def projection(self, count, gap, position="F", later=()):
+        # Two peers at ten minutes fix the position's lower quartile at ten.
+        rows = [(0, 0, DAY-gap-2*i, 20.) for i in range(count)]
+        rows += [(1, 0, DAY-1, 10.), (2, 0, DAY-1, 10.), *later]
+        skaters = pd.DataFrame(rows, columns=["who", "month", "day", "minutes"])
+        nets = pd.DataFrame(dict(who=[3], month=[0], day=[DAY-3], minutes=[60.], net=[180.]))
+        pos = pd.Series([position]*3+["G"])
+        base = v.v31.workload(skaters, nets, 1, DAY, pos.to_numpy())
+        e = dict(skaters=skaters, minutes={1: base}, pos={2027: pos},
+                 when=pd.DataFrame(dict(first=[DAY-900, DAY], year=[2026, 2027])))
+        return base, v.workload(e, 1)
+
+    def test_long_absence_blends_both_half_lives_and_still_fades_daily(self):
+        base, result = self.projection(160, 480)
+        self.assertAlmostEqual(base[0], 15.97533148)
+        self.assertAlmostEqual(result[0], 18.85454784)
+        self.assertAlmostEqual(self.projection(160, 570)[1][0], 18.75338572)
+        # 52.50 games on the two-year clock give partial protection.
+        self.assertAlmostEqual(self.projection(90, 480, "D")[1][0], 17.21277517)
+
+    def test_few_games_regular_workloads_and_goalies_are_unchanged(self):
+        for count, gap in [(0, 480), (15, 480), (160, 1)]:
+            base, result = self.projection(count, gap)
+            np.testing.assert_array_equal(result, base)
+
+    def test_future_games_cannot_change_a_return_forecast(self):
+        later = [(0, 1, DAY+i, 5.) for i in range(20)]
+        np.testing.assert_array_equal(self.projection(160, 480, later=later)[1],
+                                      self.projection(160, 480)[1])
+
+
 class SpecialTeamsTest(unittest.TestCase):
     def test_the_requested_weights(self):
         full = v.FULL
-        self.assertAlmostEqual(sides(), 95)
-        self.assertAlmostEqual(sides(pp=(80., full)), 92.5+4)
-        self.assertAlmostEqual(sides(pk=(80., full)), 92.5+4)
-        self.assertAlmostEqual(sides(pp=(80., full), pk=(60., full)), 90+4+3)
-        self.assertAlmostEqual(sides(pp=(100., full), pk=(100., full)), 100)
+        self.assertAlmostEqual(sides(), 92.5)
+        self.assertAlmostEqual(sides(pp=(80., full)), 87.5+10)
+        self.assertAlmostEqual(sides(pk=(80., full)), 87.5+8)
+        self.assertAlmostEqual(sides(pp=(80., full), pk=(60., full)), 82.5+12+6)
+        self.assertAlmostEqual(sides(pp=(100., full), pk=(100., full)), 107.5)
 
     def test_playing_a_phase_never_lowers_anyone(self):
         for main in (-10., 20., 60., 110.):
@@ -33,10 +65,19 @@ class SpecialTeamsTest(unittest.TestCase):
                 self.assertGreaterEqual(one, alone-1e-9)
                 self.assertGreaterEqual(sides(pk=(rating, .5), pp=(-20., .5), main=main), one-1e-9)
 
-    def test_credit_starts_from_nothing_at_the_threshold(self):
-        self.assertAlmostEqual(sides(pp=(90., v.SHARE)), sides())
-        half = sides(pp=(90., (v.SHARE+v.FULL)/2))
-        self.assertTrue(sides() < half < sides(pp=(90., v.FULL)))
+    def test_the_extra_power_play_weight_ramps_with_both_shares(self):
+        self.assertAlmostEqual(sides(pp=(90., .20), pk=(80., .20)), sides())
+        self.assertAlmostEqual(sides(pp=(80., .30), pk=(80., .20)), 97.5)
+        self.assertAlmostEqual(sides(pp=(80., .25), pk=(80., .30)), (95.5+102.5)/2)
+        self.assertAlmostEqual(sides(pp=(80., .30), pk=(80., .25)), (97.5+102.5)/2)
+        self.assertAlmostEqual(sides(pp=(80., .25), pk=(80., .25)), (92.5+97.5+95.5+102.5)/4)
+
+    def test_missing_penalty_kill_rating_keeps_the_power_play_only_weight(self):
+        self.assertAlmostEqual(sides(pp=(80., .50), pk=(np.nan, .50)), 87.5+10)
+
+    def test_a_weak_phase_leaves_the_other_credit_intact(self):
+        self.assertAlmostEqual(sides(pp=(80., .50), pk=(20., .50)), sides(pp=(80., .50)))
+        self.assertAlmostEqual(sides(pp=(30., .50), pk=(80., .50)), sides(pk=(80., .50)))
 
     def test_shares_come_from_recent_games_and_one_game_is_not_enough(self):
         rows = pd.DataFrame(dict(who=[0]*20+[1], pp=[60.]*20+[120.], pk=0., club_pp=240., club_pk=240.))
@@ -116,6 +157,28 @@ class ScaleTest(unittest.TestCase):
             for i, want in enumerate((50, 100)):
                 s = pd.DataFrame({"pos": [p], **{k: [v.FIT["sides"][k][p][i]] for k in v.SIDES}})
                 np.testing.assert_allclose(v.rated(s, v.FIT), want)
+
+    def test_display_scale_is_smooth_strictly_increasing_and_hits_anchors(self):
+        grid = np.linspace(-50., 160., 1000)
+        mapped = v.display(grid)
+        slopes = np.diff(mapped)/np.diff(grid)
+        self.assertTrue((slopes > v.DISPLAY["low"]-1e-6).all())
+        self.assertTrue((slopes < v.DISPLAY["high"]+1e-6).all())
+        self.assertAlmostEqual(v.display(80.), 92., places=6)
+        self.assertTrue(72.5 < v.display(50.) < 74.)
+        self.assertTrue(113. < v.display(100.) < 115.)
+        self.assertGreater(v.display(126.), 150.)
+
+    def test_display_preserves_nans_and_pandas_containers(self):
+        frame = pd.DataFrame(dict(offense=[50., 80.], pp=[np.nan, 100.]), index=[10, 20])
+        out = v.display(frame)
+        self.assertIsInstance(out, pd.DataFrame)
+        self.assertEqual(out.index.tolist(), [10, 20])
+        self.assertTrue(np.isnan(out.loc[10, "pp"]))
+        self.assertAlmostEqual(out.loc[20, "offense"], 92., places=6)
+        series = v.display(frame["offense"])
+        self.assertIsInstance(series, pd.Series)
+        np.testing.assert_allclose(series.to_numpy(), out["offense"].to_numpy())
 
 
 if __name__ == "__main__":

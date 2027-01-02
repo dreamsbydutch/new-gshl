@@ -6,7 +6,7 @@ import {
   useDraftPickPages,
   useDraftPicks,
   usePlayerPages,
-  usePlayers,
+  usePlayerDirectory,
   useNHLTeams,
   useSeasons,
   useTeams,
@@ -69,10 +69,7 @@ export function useDraftBoardData(options: UseDraftBoardDataOptions) {
     positionGroup,
     enabled: !isMockDraft,
   });
-  const allPlayersQuery = usePlayers({
-    isActive: true,
-    enabled: isMockDraft,
-  });
+  const allPlayersQuery = usePlayerDirectory({ enabled: isMockDraft });
   const { hasMore, loadMore, isLoadingMore } = playerPages;
   const players = isMockDraft ? allPlayersQuery.data : playerPages.data;
   const playersLoading = isMockDraft

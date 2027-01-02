@@ -47,14 +47,15 @@ from hockey_v3 import HALF
 
 HERE = Path(__file__).resolve().parent
 EXPORT = "commands/ratings/export-hockey-season.mts"
-SHOTS = "domains/nhl/war23-frozen.json"         # the frozen shot model, read from beside the exporter
+SHOTS = "domains/nhl/shot-model.json"            # the frozen shot model, read from beside the exporter
 BLOCKS = ("blocks31", "blocks32", "blocks34")
 NODE = ["node"]
 # Lets the exporter load libraries written for older Node.
 REQUIRE = "import{createRequire}from'node:module';const require=createRequire(import.meta.url);"
 # The most ratings may move a night, in points: 19 of 20 players, and anyone with this many games before it.
-# Ordinary nights in December 2026 reached .9 and 1.8 for the first, and 4.4 and 9.1 for the second.
-MOST, ANYONE, ESTABLISHED = dict(talent=3., season=5.), dict(talent=20., season=20.), 20
+# Ordinary nights in December 2026 on the internal 50/100 scale reached .9 and 1.8 for the first, and
+# 4.4 and 9.1 for the second. On the display scale (slope up to 1.45 at the top), ANYONE allows 30.
+MOST, ANYONE, ESTABLISHED = dict(talent=3., season=5.), dict(talent=30., season=30.), 20
 SHARED = "contents/nhl-hockey-ratings.json"      # on the ratings-data branch
 CLUBS = dict(zip([*range(1, 11), *range(12, 27), 28, 29, 30, 52, 53, 54, 55, 59, 68], (
     "NJD NYI NYR PHI PIT BOS BUF MTL OTT TOR CAR FLA TBL WSH CHI DET NSH STL CGY COL EDM VAN ANA DAL LAK SJS CBJ MIN "

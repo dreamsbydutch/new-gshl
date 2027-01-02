@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useActivePlayers, useSeasonState, useTeams } from "@gshl-hooks";
+import { usePlayerDirectory, useSeasonState, useTeams } from "@gshl-hooks";
 import { rankQuickSearchMatches } from "@gshl-utils/features/quick-search";
 
 export const OPEN_QUICK_SEARCH_EVENT = "gshl:open-quick-search";
@@ -23,7 +23,7 @@ export function useGlobalQuickSearch() {
   const seasonId =
     seasonState.currentSeason?.id ?? seasonState.defaultSeason?.id ?? null;
 
-  const playersQuery = useActivePlayers({ enabled: open });
+  const playersQuery = usePlayerDirectory({ enabled: open });
   const teamsQuery = useTeams({
     seasonId: seasonId ?? undefined,
     enabled: open && Boolean(seasonId),

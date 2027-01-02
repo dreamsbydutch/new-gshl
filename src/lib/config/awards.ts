@@ -3,7 +3,6 @@ import type {
   AwardGroupKey,
   AwardsList as AwardsListType,
   GSHLTeam,
-  PlayerAward,
   TeamAward,
 } from "@gshl-types";
 import { AwardsList } from "@gshl-utils/domain/constants";
@@ -237,16 +236,4 @@ export function getTeamAwardNomineeTeams(
       String(team.seasonId) === String(award.seasonId) &&
       nomineeOwnerIds.has(String(team.ownerId ?? "")),
   );
-}
-
-export function getAwardTeamId(
-  award: PlayerAward | TeamAward,
-  teams: readonly GSHLTeam[] = [],
-): string {
-  if (!("ownerId" in award)) return "";
-  return String(getTeamAwardTeam(award, teams)?.id ?? "");
-}
-
-export function getPlayerAwardPlayerId(award: PlayerAward): string {
-  return String(award.playerId);
 }

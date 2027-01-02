@@ -4,7 +4,7 @@
 
 Version 3 uses every usable game, from October 2016 through the latest one played. Each game counts a little less every day. It can be updated after any night of games. The ratings here run through December 30, 2026. Production ratings are unchanged, and no nightly job runs this yet.
 
-No earlier WAR, salary or award vote is used. The yardsticks are later NHL games and the [line and club baseline](hockey-v2.md).
+No earlier rating, salary or award vote is used. The yardsticks are later NHL games and the [line and club baseline](hockey-v2.md).
 
 ## How games fade
 

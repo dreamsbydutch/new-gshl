@@ -1,4 +1,4 @@
-"""Locked hockey talent candidate for 2026-27. No earlier WAR, salary or vote enters a fit.
+"""Locked hockey talent candidate for 2026-27. No earlier rating, salary or vote enters a fit.
 
 backtest  compare the candidate on completed seasons (ending 2024-26)
 freeze    fit once on seasons through 2025-26 and write the forecast with its digest
@@ -261,12 +261,6 @@ def first_model(root, year):
     return pd.read_csv(root/"hockey-evidence/skills.csv").query("year==@year").set_index("id")
 
 
-def war23(root, year):
-    # Comparison only. Preseason WAR 2.3, read when a completed forecast is scored.
-    prior = json.loads((root/f"war-direct/verified/hybrid-fits/prior-{year}.json").read_bytes())
-    return pd.DataFrame(prior["rows"]).set_index("id").live.astype(float)
-
-
 def evidence(root, years):
     folder = root/"hockey-evidence"
     with ProcessPoolExecutor(4) as pool:
@@ -373,16 +367,12 @@ def backtest(root):
     for y, ice, margin in ledgers:
         slopes = calibrate(past[past.year < y])
         frames.append(margins(ice, margin, dict(candidate=rate(forecasts[y][0], slopes),
-                                                first_model=first_model(root, y).skill_rate,
-                                                war23=war23(root, y))).assign(year=y))
+                                                first_model=first_model(root, y).skill_rate)).assign(year=y))
     games = pd.concat(frames)
     for label, g in [*games.groupby("year"), ("all", games)]:
-        t = margin_scores(g, ["candidate", "first_model", "war23"])
+        t = margin_scores(g, ["candidate", "first_model"])
         print(label, t.round(3).to_string())
-    margin_scores(games, ["candidate", "first_model", "war23"]).to_csv(out/"backtest-margin.csv", index=False)
-    ahead = [t.r[0] > t.r[2] for t in (margin_scores(games.iloc[rng.integers(len(games), size=641)],
-             ["candidate", "first_model", "war23"], draws=2) for _ in range(1000))]
-    print("641 games margin, candidate ahead of WAR 2.3", np.mean(ahead))
+    margin_scores(games, ["candidate", "first_model"]).to_csv(out/"backtest-margin.csv", index=False)
     goalies = goalie_errors(seasons, histories, range(FIRST, TARGET))
     goalies.to_csv(out/"backtest-goalies.csv", index=False)
     print(np.sqrt(goalies.groupby("model").loss.sum()/goalies.groupby("model").hours.sum()))
@@ -394,7 +384,6 @@ RULES = {
     "chances": "Candidate beats no player information on five-on-five xG, with its 95% interval above zero",
     "goals": "Candidate beats no player information on five-on-five goals",
     "upgrade": "Candidate beats the first independent model on five-on-five goals",
-    "overall": "Candidate correlates with full-game goal margin at least as well as preseason WAR 2.3",
     "goalies": "Luck-adjusted goalie rates have less error than raw goalie rates",
 }
 
@@ -414,7 +403,7 @@ def freeze(root):
     hours = seasons[TARGET-1]["frame"].groupby("pos").hours.quantile(.75)
     inputs = [root/"hockey-evidence"/k for y in range(2019, TARGET)
               for k in (f"{y}.json", f"{y}.npy", f"context-{y}.npy")]
-    inputs += [root/"hockey-evidence/skills.csv", root/f"war-direct/verified/hybrid-fits/prior-{TARGET}.json"]
+    inputs += [root/"hockey-evidence/skills.csv"]
     locked = dict(
         target=TARGET, frozenAt=datetime.now(timezone.utc).isoformat(timespec="seconds"), rules=RULES,
         attack=dict(zip(ATTACK, coef)), defense=dict(zip(DEFEND, coef[len(ATTACK):])),
@@ -456,20 +445,18 @@ def score(root, digest_expected, archive):
     z = matchup(now, f)
     value = dict(no_players=0*z.G, first_model=first_value(now, first), candidate=offset(z, locked["slopes"]))
     sides = comparisons(side_scores(z, value, locked["environment"]), CHECKS)
-    games = margins(ice, margin, dict(candidate=f.rate, first_model=first.skill_rate,
-                                       war23=war23(root, TARGET)))
-    overall = margin_scores(games, ["candidate", "first_model", "war23"])
+    games = margins(ice, margin, dict(candidate=f.rate, first_model=first.skill_rate))
+    overall = margin_scores(games, ["candidate", "first_model"])
     g = now["frame"].query("pos=='G'")[["season_goals", "hours"]].join(
         f[["past_season_goals", "past_hours", "saving"]], how="inner").query("hours>=5 and past_hours>=10")
     errors = {k: float(np.sqrt(((g.season_goals/g.hours-v)**2*g.hours).sum()/g.hours.sum()))
               for k, v in dict(average=0, raw=g.past_season_goals/g.past_hours, adjusted=g.saving).items()}
     gain = sides.set_index(["target", "control", "trial"])
-    r = overall.set_index("model").r
     verdict = dict(
         chances=gain.low["xg", "no_players", "candidate"] > 0,
         goals=gain.gain["goals", "no_players", "candidate"] > 0,
         upgrade=gain.gain["goals", "first_model", "candidate"] > 0,
-        overall=r.candidate >= r.war23, goalies=errors["adjusted"] < errors["raw"])
+        goalies=errors["adjusted"] < errors["raw"])
     # Descriptive only. Does the locked defense rating match chance prevention this season?
     sk = now["frame"].query("pos!='G' and ev>=5").join(f[["defense"]].add_prefix("locked_"))
     sk = sk.join(first[["defense_rate"]]).dropna(subset=["relative_xg", "locked_defense", "defense_rate"])

@@ -38,6 +38,7 @@ from hockey_v2 import TESTS
 from hockey_v3 import ALL_ATTACK, ALL_DEFENSE, ALL_POWER, HALF, HOLD, NEW, SHIFT, inputs
 from hockey_v31 import MIX, REGULARS, TIE, by_position, groups, score
 from hockey_v34 import CREDIT, HOURS, clear, combine, decline, with_without
+from hockey_v36 import display
 
 FOLDS = 5
 FULL = FOLDS                                    # the last description of a season uses all of its games
@@ -329,8 +330,8 @@ def table(d, weights, real=None, fringe=None):
 
 
 def rating(t, value):
-    """A value on the uncapped scale, with positions lined up to the league-wide mix."""
-    return score(v35.lined_up(value*v35.KNEE/AVERAGE, t.pos, CURVES), SCALE)
+    """A value on the uncapped display scale, with positions lined up to the league-wide mix."""
+    return display(score(v35.lined_up(value*v35.KNEE/AVERAGE, t.pos, CURVES), SCALE))
 
 
 def planned(h, d, k, ids):
@@ -391,7 +392,7 @@ def test(root, out):
     rows = pd.concat(rows)
     rows.to_csv(out/"test.csv", index=False)
     print(rows.round(3).to_string(index=False))
-    votes, hits = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/war31-votes.csv"), []
+    votes, hits = pd.read_csv(Path(__file__).resolve().parents[3]/"docs/product/award-votes.csv"), []
     after = pd.read_csv(root/"hockey-evidence/v35/history.csv")
     for y in TESTS:
         t = table(seasons[y], weights[NOW])

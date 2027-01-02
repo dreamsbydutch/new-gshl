@@ -1,58 +1,10 @@
 import { toUtcTimestamp, utcTimestampToDateKey } from "./timestamps";
-
-export type NhlApiBioRecord = {
-  nhlApiId: string;
-  teamAbbr: string | null;
-  jerseyNum: number | null;
-  height: string | null;
-  weight: number | null;
-  handedness: "L" | "R" | null;
-  country: string | null;
-  birthDate: string | null;
-  onActiveRoster: boolean;
-};
-
-export type ExistingPlayerBio = {
-  _id: string;
-  nhlApiId?: string | null;
-  nhlTeam?: string[] | null;
-  jerseyNum?: number | string | null;
-  height?: string | null;
-  weight?: number | string | null;
-  handedness?: string | null;
-  country?: string | null;
-  birthday?: number | string | null;
-  age?: number | string | null;
-  isActive?: boolean | null;
-};
-
-export type NhlRosterApiPlayer = {
-  id?: unknown;
-  sweaterNumber?: unknown;
-  shootsCatches?: unknown;
-  heightInInches?: unknown;
-  weightInPounds?: unknown;
-  birthDate?: unknown;
-  birthCountry?: unknown;
-};
-
-export type NhlRosterApiResponse = {
-  forwards?: NhlRosterApiPlayer[];
-  defensemen?: NhlRosterApiPlayer[];
-  goalies?: NhlRosterApiPlayer[];
-};
-
-export type NhlLandingApiResponse = {
-  playerId?: unknown;
-  isActive?: unknown;
-  currentTeamAbbrev?: unknown;
-  sweaterNumber?: unknown;
-  shootsCatches?: unknown;
-  heightInInches?: unknown;
-  weightInPounds?: unknown;
-  birthDate?: unknown;
-  birthCountry?: unknown;
-};
+import type {
+  NhlApiBioRecord,
+  ExistingPlayerBio,
+  NhlRosterApiResponse,
+  NhlLandingApiResponse,
+} from "./types/nhlPlayerBioSync";
 
 function normalizeTeamAbbr(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -99,7 +51,8 @@ function normalizeBirthDate(value: unknown): string | null {
   const trimmed = value.trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null;
   const ms = Date.parse(`${trimmed}T00:00:00.000Z`);
-  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === trimmed
+  return Number.isFinite(ms) &&
+    new Date(ms).toISOString().slice(0, 10) === trimmed
     ? trimmed
     : null;
 }
@@ -287,10 +240,19 @@ export function needsLandingBioFallback(
   const teams = Array.isArray(player.nhlTeam) ? player.nhlTeam : [];
   if (teams.length === 0) return true;
   if (latestStatTeam && !teams.includes(latestStatTeam)) return true;
-  if (player.jerseyNum === null || player.jerseyNum === undefined || player.jerseyNum === "") {
+  if (
+    player.jerseyNum === null ||
+    player.jerseyNum === undefined ||
+    player.jerseyNum === ""
+  ) {
     return true;
   }
-  if (!player.height || !player.weight || !player.handedness || !player.country) {
+  if (
+    !player.height ||
+    !player.weight ||
+    !player.handedness ||
+    !player.country
+  ) {
     return true;
   }
   return false;

@@ -37,6 +37,10 @@ the command reference; do not reproduce them in documentation.
   feature folders.
 - Preserve accessibility, mobile layout, loading/error/empty states, and
   immutable inputs. Clone before sorting query results or props.
+- `convex/*.ts` files hold only registered functions and their validators. Put
+  helpers in `convex/lib/` and types in `convex/lib/types/`, or in
+  `src/lib/utils` and `src/lib/types` when the web app shares them. Call outside
+  feeds through `src/lib/utils/core/http.ts`.
 - Every sensitive Convex function enforces authorization on the server. UI
   visibility is presentation, not security.
 - Scope large reads with indexes and bounded season/week/team/player/date

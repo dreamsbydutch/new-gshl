@@ -7,7 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
-from war2_events import verified_games
+from hockey_archive import verified_games
 
 
 def events(game, plays, players):

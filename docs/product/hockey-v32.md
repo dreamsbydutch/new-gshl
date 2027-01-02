@@ -63,8 +63,6 @@ The evidence leaves room for defensemen to count 6% to 12% more. That would add 
 - **Forwards gain more on the power play.**
 - **Defense is changing.** Today's formula puts 5 to 9 defensemen in the top 50 in each season before 2025–26, and 12 in that season, when the spread among defensemen jumped from .136 to .155.
 
-Neil Paine's ratings averaged 11 defensemen in the top 50 over 2021–22 to 2024–25. Version 3.2, as it would have stood at the time, averaged 4. His goalies also take about 10 places. Those are single-season results, while these ratings hold back whatever has not been shown to last.
-
 ## Forecasts
 
 The tests are version 3.1's own. The change was meant to fix the balance, and it neither helps nor hurts forecasts.

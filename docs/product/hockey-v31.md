@@ -4,7 +4,7 @@
 
 Version 3.1 gives every NHL player one number on an uncapped 0–100 scale. It keeps [version 3](hockey-v3.md)'s evidence, so every usable game since October 2016 counts, and each counts a little less every day. Ratings here run through December 30, 2026. Production ratings are unchanged, and no nightly job runs this yet.
 
-No earlier WAR, salary, award vote or public rating is used.
+No earlier rating, salary, award vote or public rating is used.
 
 ## Reading the number
 
@@ -69,17 +69,17 @@ The xG lead over version 3 held up, +0.30% [0.06, 0.53]. The other gaps to versi
 
 Every rating was frozen on opening day and forecast the same 5,185 games in 2022–23 to 2025–26 with the same expected minutes. The public ratings were averaged over earlier seasons with our fade and given their best of four settings, which favors them. The first three rows use skaters only. Higher is better.
 
-| Correlation with | Version 3.1 | Public impact | Paine GAR | Line and club |
-| --- | ---: | ---: | ---: | ---: |
-| Full-game goal margin | **.253** | .230 | .226 | .233 |
-| Five-on-five goals | **.177** | .166 | .159 | .161 |
-| Five-on-five xG | **.306** | .303 | .261 | .269 |
-| Full-game goal margin, with goalies | **.256** | .218 | .232 | .231 |
+| Correlation with | Version 3.1 | Public impact | Line and club |
+| --- | ---: | ---: | ---: |
+| Full-game goal margin | **.253** | .230 | .233 |
+| Five-on-five goals | **.177** | .166 | .161 |
+| Five-on-five xG | **.306** | .303 | .269 |
+| Full-game goal margin, with goalies | **.256** | .218 | .231 |
 
-- Public impact is SportsDataverse's chance-based player impact, with its goals saved above expected for goalies. Paine GAR is Neil Paine's goals above replacement.
-- Version 3.1's leads on full-game margin are clear against both. Its lead on xG over public impact is not, nor is its lead on five-on-five goals.
-- Once version 3.1 is known, neither public rating adds a clear improvement.
-- Goalies are too close to separate. Over 404 goalie seasons the correlations are .15 for version 3.1, .17 for public impact and .18 for Paine.
+- Public impact is SportsDataverse's chance-based player impact, with its goals saved above expected for goalies.
+- Version 3.1's leads on full-game margin are clear. Its lead on xG is not, nor is its lead on five-on-five goals.
+- Once version 3.1 is known, public impact adds no clear improvement.
+- Goalies are too close to separate. Over 404 goalie seasons the correlations are .15 for version 3.1 and .17 for public impact.
 - Regulars rank similarly in public impact and version 3.1: .82 for defensemen and .76 for forwards.
 - Public impact starts in 2020–21 here. Paid models such as Evolving-Hockey were not tested.
 

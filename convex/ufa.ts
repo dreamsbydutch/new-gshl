@@ -1,9 +1,5 @@
-import {
-  calculateUfaFitScore,
-  calculateUfaProbabilities,
-} from "../src/lib/utils/domain/ufa-odds";
 import { selectSeasonScope } from "../src/lib/utils/domain/season-scope";
-import { scheduleAfter, scheduleAt } from "./lib/scheduling";
+import { scheduleAt } from "./lib/scheduling";
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-return, @typescript-eslint/prefer-optional-chain */
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
@@ -20,20 +16,27 @@ import {
   isUfaOfferWindowOpen,
   resolveUfaSigningSeason,
 } from "../src/lib/utils/features/ufa-deadline";
+import { finiteNumber } from "../src/lib/utils/core/data";
 import {
   activeOwnerFranchise,
+  optionalActiveUser,
   requireMarketOwner,
-  requireServerSecret as requireSharedServerSecret,
+  requireServerSecret,
 } from "./lib/auth";
-import { utcTimestampToDateKey } from "./lib/timestamps";
 import { signContract } from "./lib/contractSigningTransaction";
-import { loadDueUfaOfferGroups } from "./lib/ufaReconciliation";
-import { loadUfaOddsData, type UfaOddsData } from "./ufaOdds";
 import { SALARY_CAP } from "../src/lib/utils/domain/constants";
+import { isDraftBoundAfterSecondContract } from "../src/lib/utils/domain/contracts";
 import {
-  isDraftBoundAfterSecondContract,
-  isPlayingContract,
-} from "../src/lib/utils/domain/contracts";
+  calculateOdds,
+  contractAffectsSeason,
+  coveredSeasonIds,
+  isUnsignedAfterSigningDeadline,
+  queueDueGroups,
+  resolveUfaPlayer,
+} from "./lib/ufaResolution";
+import { utcTimestampToDateKey } from "./lib/timestamps";
+import { unresolvedUfaOfferGroups } from "./lib/ufaReconciliation";
+import { readOddsByGroup, storeBidOdds } from "./lib/ufaBidOdds";
 
 const CAP = SALARY_CAP;
 const resolutionOddsValidator = v.array(
@@ -49,389 +52,15 @@ const factorSnapshotsValidator = v.array(
   }),
 );
 
-function requireServerSecret(secret: string) {
-  requireSharedServerSecret(secret, "Unauthorized");
-}
-
-const num = (value: unknown, fallback = 0) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-};
-
-function percentile(value: number, population: number[]) {
-  if (!Number.isFinite(value)) return 0.5;
-  let count = 0,
-    below = 0,
-    equal = 0;
-  for (const candidate of population) {
-    if (!Number.isFinite(candidate)) continue;
-    count++;
-    if (candidate < value) below++;
-    else if (candidate === value) equal++;
-  }
-  return count < 2
-    ? 0.5
-    : Math.max(0, Math.min(1, (below + (equal - 1) / 2) / (count - 1)));
-}
-
-function coveredSeasonIds(contract: any, seasons: any[]) {
-  const index = seasons.findIndex((season) => season._id === contract.seasonId);
-  const length = num(contract.contractLength);
-  return index < 0 || length < 1
-    ? []
-    : seasons.slice(index + 1, index + 1 + length).map((season) => season._id);
-}
-
-const normalizeDateOnly = utcTimestampToDateKey;
-
-function contractAffectsSeason(contract: any, season: any, seasons: any[]) {
-  const seasonStart = normalizeDateOnly(season.startDate);
-  const seasonEnd = normalizeDateOnly(season.endDate);
-  const contractStart = normalizeDateOnly(contract.startDate);
-  const contractEnd = normalizeDateOnly(
-    contract.capHitEndDate ?? contract.expiryDate,
-  );
-
-  if (seasonStart && seasonEnd && contractStart && contractEnd) {
-    return contractStart <= seasonEnd && contractEnd >= seasonStart;
-  }
-
-  return coveredSeasonIds(contract, seasons).includes(season._id);
-}
-
-async function resolveUfaPlayer(db: any, playerId: string) {
-  try {
-    const direct = await db.get(playerId);
-    if (direct && "fullName" in direct && "isActive" in direct) return direct;
-  } catch {
-    // Legacy ids are not valid Convex document ids.
-  }
-
-  return db
-    .query("players")
-    .withIndex("by_legacyId", (q: any) => q.eq("legacyId", playerId))
-    .first();
-}
-
-function isUnsignedAfterSigningDeadline(
-  playerId: any,
-  signingSeasonId: any,
-  contracts: any[],
-  seasons: any[],
-) {
-  const signingSeason = seasons.find(
-    (season) => season._id === signingSeasonId,
-  );
-  const signingEndDate = normalizeDateOnly(signingSeason?.signingEndDate);
-  if (signingEndDate) {
-    return !contracts.some((contract) => {
-      if (contract.playerId !== playerId) return false;
-      if (!isPlayingContract(contract)) return false;
-      const expiryDate = normalizeDateOnly(contract.expiryDate);
-      return Boolean(expiryDate && expiryDate > signingEndDate);
-    });
-  }
-
-  const signingIndex = seasons.findIndex(
-    (season) => season._id === signingSeasonId,
-  );
-  const contractSeason = seasons[signingIndex + 1];
-  if (!contractSeason) return false;
-  return !contracts.some(
-    (contract) =>
-      contract.playerId === playerId &&
-      isPlayingContract(contract) &&
-      coveredSeasonIds(contract, seasons).includes(contractSeason._id),
-  );
-}
-
-export async function calculateOddsForGroup(
-  group: any,
-  offers: any[],
-  oddsData: UfaOddsData,
-) {
-  const pending = offers.filter(
-    (offer: any) => offer.groupId === group._id && offer.status === "pending",
-  );
-  if (!pending.length) return { odds: [], factors: new Map<string, unknown>() };
-
-  const {
-    contracts,
-    franchises,
-    matchups,
-    orderedSeasons,
-    playerById,
-    players,
-    ladderByOwner,
-    teams,
-  } = oddsData;
-  const signingIndex = orderedSeasons.findIndex(
-    (season) => season._id === group.seasonId,
-  );
-  const { nhlStats, picks } = await oddsData.loadSigningWindow(group.seasonId);
-  const player = playerById.get(String(group.playerId));
-  const position = String(player?.posGroup ?? "F");
-  // loadSigningWindow already selects the latest populated season at or before signing.
-  const statByPlayer = new Map(nhlStats.map((row) => [row.playerId, row]));
-  const rating = (candidate: Doc<"players">) =>
-    num(
-      statByPlayer.get(candidate._id)?.overallRating,
-      num(candidate.overallRating),
-    );
-  const peerRatings = players
-    .filter((candidate) => (candidate.posGroup ?? "F") === position)
-    .map(rating);
-  const playerPercentile = percentile(player ? rating(player) : 0, peerRatings);
-  const ratingPopulation = players.map(rating);
-
-  const currentTeams = new Set(
-    teams
-      .filter((t) => t.seasonId === group.seasonId)
-      .map((t) => t.franchiseId),
-  );
-  const currentOwners = new Set(
-    franchises
-      .filter((f) => currentTeams.has(f._id))
-      .map((f) => String(f.ownerId)),
-  );
-  const ladderPopulation = [...currentOwners].flatMap((id) => {
-    const rating = ladderByOwner.get(id);
-    return rating === undefined ? [] : [rating];
-  });
-
-  const draftRawByFranchise = new Map<string, number>();
-  for (const franchise of franchises) {
-    let raw = 0;
-    [1, 2, 3].forEach((offset, idx) => {
-      const season = orderedSeasons[signingIndex + offset];
-      if (!season) return;
-      const seasonTeamIds = new Set(
-        teams
-          .filter(
-            (team: any) =>
-              team.franchiseId === franchise._id &&
-              team.seasonId === season._id,
-          )
-          .map((team: any) => String(team._id)),
-      );
-      const multiplier = [1, 0.7, 0.5][idx] ?? 0;
-      picks
-        .filter(
-          (pick: any) =>
-            pick.seasonId === season._id &&
-            !pick.playerId &&
-            seasonTeamIds.has(String(pick.gshlTeamId)),
-        )
-        .forEach((pick: any) => {
-          raw += (Math.max(1, 16 - num(pick.round, 15)) / 15) * multiplier;
-        });
-    });
-    draftRawByFranchise.set(String(franchise._id), raw);
-  }
-  const draftPopulation = [...draftRawByFranchise.values()];
-  const performanceRawByFranchise = new Map<string, number>();
-  for (const franchise of franchises) {
-    const priorSeason = orderedSeasons[Math.max(0, signingIndex - 1)];
-    const priorTeam = teams.find(
-      (team: any) =>
-        team.franchiseId === franchise._id &&
-        team.seasonId === priorSeason?._id,
-    );
-    const priorMatches = priorTeam
-      ? matchups.filter(
-          (matchup: any) =>
-            matchup.seasonId === priorTeam.seasonId &&
-            (matchup.homeTeamId === priorTeam._id ||
-              matchup.awayTeamId === priorTeam._id),
-        )
-      : [];
-    let points = 0;
-    let games = 0;
-    let playoff = 0.2;
-    for (const matchup of priorMatches) {
-      const hs = num(matchup.homeScore, Number.NaN);
-      const as = num(matchup.awayScore, Number.NaN);
-      if (!Number.isFinite(hs) || !Number.isFinite(as)) continue;
-      const home = matchup.homeTeamId === priorTeam?._id;
-      const won = (home && hs > as) || (!home && as > hs);
-      const type = String(matchup.gameType);
-      if (type === "CC" || type === "NC") {
-        games += 1;
-        points += hs === as ? 0.5 : won ? 1 : 0;
-      } else if (type === "F") playoff = Math.max(playoff, won ? 1 : 0.8);
-      else if (type === "SF") playoff = Math.max(playoff, 0.6);
-      else if (type === "QF") playoff = Math.max(playoff, 0.4);
-    }
-    performanceRawByFranchise.set(
-      String(franchise._id),
-      0.7 * (games ? points / games : 0.5) + 0.3 * playoff,
-    );
-  }
-  const performancePopulation = [...performanceRawByFranchise.values()];
-  const factors = new Map<string, unknown>();
-  const scores = pending.map((offer: any) => {
-    const franchise = franchises.find(
-      (candidate: any) => candidate._id === offer.franchiseId,
-    );
-    const ownerRating = currentOwners.has(String(offer.ownerId))
-      ? ladderByOwner.get(String(offer.ownerId))
-      : undefined;
-    const performance = percentile(
-      performanceRawByFranchise.get(String(offer.franchiseId)) ?? 0.5,
-      performancePopulation,
-    );
-    const nextSeasonId = orderedSeasons[signingIndex + 1]?._id;
-    const ownerContracts = contracts.filter(
-      (contract: any) =>
-        contract.ownerId === offer.ownerId &&
-        Boolean(
-          nextSeasonId &&
-            coveredSeasonIds(contract, orderedSeasons).includes(nextSeasonId),
-        ),
-    );
-    const contractedPlayers = ownerContracts
-      .map((contract: any) => playerById.get(String(contract.playerId)))
-      .filter((candidate): candidate is Doc<"players"> => !!candidate);
-    const qualityValues = contractedPlayers
-      .map((candidate) => percentile(rating(candidate), ratingPopulation))
-      .sort((a, b) => b - a)
-      .slice(0, 3);
-    const quality = qualityValues.length
-      ? qualityValues.reduce((sum: number, value: number) => sum + value, 0) /
-        qualityValues.length
-      : 0.5;
-    const samePosition = contractedPlayers.filter(
-      (candidate: any) => String(candidate.posGroup ?? "F") === position,
-    ).length;
-    const opportunity = samePosition === 0 ? 1 : samePosition === 1 ? 0.5 : 0;
-    const ladder =
-      ownerRating === undefined
-        ? 0.5
-        : percentile(ownerRating, ladderPopulation);
-    const draft = percentile(
-      draftRawByFranchise.get(String(franchise?._id)) ?? 0,
-      draftPopulation,
-    );
-    const term = (num(offer.contractLength) - 1) / 2;
-    const { score, rosterFit } = calculateUfaFitScore({
-      years: offer.contractLength,
-      franchisePerformance: performance,
-      ownerLadder: ladder,
-      draftCapital: draft,
-      playerPerformance: playerPercentile,
-      rosterQuality: quality,
-      positionalOpportunity: opportunity,
-    });
-    factors.set(String(offer._id), {
-      term,
-      performance,
-      ladder,
-      draft,
-      playerPerformance: playerPercentile,
-      quality,
-      opportunity,
-      rosterFit,
-      score,
-    });
-    return { id: String(offer._id), score };
-  });
-  return {
-    odds: calculateUfaProbabilities(scores).map(({ id, probability }) => ({
-      offerId: id,
-      probability,
-    })),
-    factors,
-  };
-}
-
-async function calculateOdds(ctx: any, groupId: any) {
-  const db: any = ctx.db;
-  const [group, offers] = await Promise.all([
-    db.get(groupId),
-    db
-      .query("ufaOffers")
-      .withIndex("by_group", (q: any) => q.eq("groupId", groupId))
-      .collect(),
-  ]);
-  if (!group || !offers.some((offer: any) => offer.status === "pending")) {
-    return { odds: [], factors: new Map<string, unknown>() };
-  }
-  const oddsData = await loadUfaOddsData(db, [group], offers);
-  return calculateOddsForGroup(group, offers, oddsData);
-}
-
-async function calculateOddsEntries(ctx: any, groups: any[], offers: any[]) {
-  const openGroups = groups.filter((group: any) => group.status === "open");
-  if (!openGroups.length) return [];
-  const oddsData = await loadUfaOddsData(ctx.db, openGroups, offers);
-  const offersByGroup = new Map<string, any[]>();
-  for (const offer of offers) {
-    const groupId = String(offer.groupId);
-    const current = offersByGroup.get(groupId) ?? [];
-    current.push(offer);
-    offersByGroup.set(groupId, current);
-  }
-  return Promise.all(
-    openGroups.map(async (group: any) => [
-      String(group._id),
-      (
-        await calculateOddsForGroup(
-          group,
-          offersByGroup.get(String(group._id)) ?? [],
-          oddsData,
-        )
-      ).odds,
-    ]),
-  );
-}
-
-export const pendingOfferCount = query({
-  args: {},
-  handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity();
-    const id = identity && ctx.db.normalizeId("authUsers", identity.subject);
-    const user = id ? await ctx.db.get(id) : null;
-    if (user?.status !== "active" || !user.ownerId) return 0;
-    const ownerId = user.ownerId;
-    const offers = await ctx.db
-      .query("ufaOffers")
-      .withIndex("by_owner_status", (q) =>
-        q.eq("ownerId", ownerId).eq("status", "pending"),
-      )
-      .collect();
-    const groups = await Promise.all(
-      offers.map((offer) => ctx.db.get(offer.groupId)),
-    );
-    return groups.filter(
-      (group) =>
-        group && ["open", "failed", "resolving"].includes(group.status),
-    ).length;
-  },
-});
-
 export const publicState = query({
   args: {},
   handler: async (ctx) => {
     const db: any = ctx.db;
-    const identity = await ctx.auth.getUserIdentity();
-    const userId =
-      identity && ctx.db.normalizeId("authUsers", identity.subject);
-    const rawUser = userId ? await db.get(userId) : null;
-    const currentUser = rawUser?.status === "active" ? rawUser : null;
-    const groupPages = await Promise.all(
-      ["open", "failed", "resolving"].map((status) =>
-        db
-          .query("ufaOfferGroups")
-          .withIndex("by_status_deadline", (q: any) => q.eq("status", status))
-          .collect(),
-      ),
+    const currentUser = await optionalActiveUser(ctx);
+    const groups = (await unresolvedUfaOfferGroups(ctx)).sort(
+      (left: any, right: any) =>
+        finiteNumber(left._creationTime) - finiteNumber(right._creationTime),
     );
-    const groups = groupPages
-      .flat()
-      .sort(
-        (left: any, right: any) =>
-          num(left._creationTime) - num(right._creationTime),
-      );
     const offerPages = await Promise.all(
       groups.map((group: any) =>
         db
@@ -444,9 +73,9 @@ export const publicState = query({
       .flat()
       .sort(
         (left: any, right: any) =>
-          num(left._creationTime) - num(right._creationTime),
+          finiteNumber(left._creationTime) - finiteNumber(right._creationTime),
       );
-    const oddsEntries = await calculateOddsEntries(ctx, groups, offers);
+    const oddsByGroup = await readOddsByGroup(ctx, groups, offers);
     return {
       groups: groups.map((group: any) => ({
         id: group._id,
@@ -464,7 +93,7 @@ export const publicState = query({
         status: offer.status,
         isMine: currentUser?.ownerId === offer.ownerId,
       })),
-      oddsByGroup: Object.fromEntries(oddsEntries),
+      oddsByGroup,
     };
   },
 });
@@ -500,7 +129,7 @@ export const submitOffer = mutation({
     if (!player || !player.isActive)
       throw new Error("This player is no longer an eligible UFA.");
     const orderedSeasons = selectSeasonScope<Doc<"seasons">>(seasons).sort(
-      (a, b) => num(a.year) - num(b.year),
+      (a, b) => finiteNumber(a.year) - finiteNumber(b.year),
     );
     const signingSeason = resolveUfaSigningSeason(seasons as Doc<"seasons">[]);
     if (!signingSeason) throw new Error("There is no active signing season.");
@@ -508,7 +137,7 @@ export const submitOffer = mutation({
       orderedSeasons[orderedSeasons.indexOf(signingSeason) + 1];
     if (
       !isUfaOfferWindowOpen(
-        normalizeDateOnly(signingSeason.signingEndDate),
+        utcTimestampToDateKey(signingSeason.signingEndDate),
         upcomingSeason?.draftStartAt,
         now,
       )
@@ -563,7 +192,7 @@ export const submitOffer = mutation({
       throw new Error(
         "Your franchise does not have a team in the signing season.",
       );
-    const salary = Math.round(num(player.salary, 0) * 1.25);
+    const salary = Math.round(finiteNumber(player.salary, 0) * 1.25);
     if (salary <= 0)
       throw new Error("This player does not have a valid salary.");
 
@@ -631,7 +260,11 @@ export const submitOffer = mutation({
         )
         .reduce(
           (sum: number, contract: any) =>
-            sum + num(contract.capHit, num(contract.contractSalary)),
+            sum +
+            finiteNumber(
+              contract.capHit,
+              finiteNumber(contract.contractSalary),
+            ),
           0,
         );
       const reserved = pendingOffers
@@ -640,10 +273,16 @@ export const submitOffer = mutation({
             (item: any) => item._id === offer.seasonId,
           );
           return orderedSeasons
-            .slice(offerIndex + 1, offerIndex + 1 + num(offer.contractLength))
+            .slice(
+              offerIndex + 1,
+              offerIndex + 1 + finiteNumber(offer.contractLength),
+            )
             .some((item: any) => item._id === season._id);
         })
-        .reduce((sum: number, offer: any) => sum + num(offer.salary), 0);
+        .reduce(
+          (sum: number, offer: any) => sum + finiteNumber(offer.salary),
+          0,
+        );
       if (committed + reserved + salary > CAP) {
         throw new Error(
           `Your franchise does not have enough cap space for ${season.name ?? season.year}.`,
@@ -680,6 +319,12 @@ export const submitOffer = mutation({
       submittedAt: now,
       updatedAt: now,
     });
+    try {
+      await storeBidOdds(ctx, [group]);
+    } catch (error) {
+      // The offer still stands; readers work the odds out until the next refresh.
+      console.error("UFA odds could not be stored", error);
+    }
     return { offerId, groupId: group._id, deadlineAt: group.deadlineAt };
   },
 });
@@ -774,14 +419,14 @@ export const finalizeGroup = internalMutation({
     const player = await db.get(group.playerId);
     const seasons = selectSeasonScope<Doc<"seasons">>(
       await db.query("seasons").collect(),
-    ).sort((a, b) => num(a.year) - num(b.year));
+    ).sort((a, b) => finiteNumber(a.year) - finiteNumber(b.year));
     const signingIndex = seasons.findIndex(
       (season: any) => season._id === group.seasonId,
     );
     const startSeason = seasons[signingIndex + 1];
     if (
       !isUfaOfferWindowOpen(
-        normalizeDateOnly(seasons[signingIndex]?.signingEndDate),
+        utcTimestampToDateKey(seasons[signingIndex]?.signingEndDate),
         startSeason?.draftStartAt,
       )
     ) {
@@ -801,7 +446,7 @@ export const finalizeGroup = internalMutation({
       return;
     }
     const expirySeason =
-      seasons[signingIndex + num(winningOffer?.contractLength)];
+      seasons[signingIndex + finiteNumber(winningOffer?.contractLength)];
     const priorContracts = player
       ? await db
           .query("contracts")
@@ -855,6 +500,9 @@ export const finalizeGroup = internalMutation({
       startDate: startSeason.startDate,
       expiryDate: expirySeason.endDate,
     });
+    const finalOdds = new Map(
+      args.odds.map((entry) => [entry.offerId, entry.probability]),
+    );
     const factorByOfferId = new Map(
       args.factorSnapshots.map((entry) => [entry.offerId, entry.snapshot]),
     );
@@ -862,6 +510,7 @@ export const finalizeGroup = internalMutation({
     for (const offer of offers) {
       await db.patch(offer._id, {
         status: offer._id === winningOffer._id ? "won" : "lost",
+        odds: finalOdds.get(String(offer._id)) ?? offer.odds,
         factorSnapshot: factorByOfferId.get(String(offer._id)) ?? "{}",
         updatedAt: now,
       });
@@ -878,34 +527,15 @@ export const finalizeGroup = internalMutation({
   },
 });
 
-async function queueDueGroups(ctx: any) {
-  const db: any = ctx.db;
-  const now = Date.now();
-  const due = await loadDueUfaOfferGroups(db, now);
-  for (const group of due) {
-    if (group.status !== "open") {
-      await db.patch(group._id, {
-        status: "open",
-        failureReason: undefined,
-        updatedAt: now,
-      });
-    }
-    await scheduleAfter(ctx, 0, internal.ufa.resolveGroup, {
-      groupId: group._id,
-    });
-  }
-  return { queued: due.length };
-}
+/** Bring every open bid's odds up to date. Costs one small read when no bids
+ * are open. */
+export const refreshOdds = internalMutation({
+  args: {},
+  handler: async (ctx) =>
+    storeBidOdds(ctx, await unresolvedUfaOfferGroups(ctx)),
+});
 
 export const reconcileDueGroups = internalMutation({
   args: {},
   handler: queueDueGroups,
-});
-
-export const reconcile = mutation({
-  args: { serverSecret: v.string() },
-  handler: async (ctx, args) => {
-    requireServerSecret(args.serverSecret);
-    return queueDueGroups(ctx);
-  },
 });

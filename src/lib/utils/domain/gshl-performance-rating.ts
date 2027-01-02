@@ -397,26 +397,3 @@ export function projectGshlPerformanceRating<T extends RatingSource>(
   delete result.averageRating;
   return result;
 }
-
-/** Compact facts omit workload; nonzero signed contribution proves an appearance. */
-export function compactGshlPerformanceRating(
-  value: unknown,
-  version: unknown,
-  period: GshlRatingPeriod,
-) {
-  const contribution = numeric(value);
-  return gshlPerformanceRating(
-    {
-      Rating: contribution,
-      seasonType: "RS",
-      ratingVersion: version,
-      ratingAppearances: contribution !== null && contribution !== 0 ? 1 : 0,
-    },
-    // The synthetic appearance cannot establish a one-start stint.
-    period === "playerSplitStatLines" &&
-      (version === MARKET_RATING_VERSION ||
-        version === PLAYER_SEASON_MARKET_VERSION)
-      ? "playerTotalStatLines"
-      : period,
-  );
-}

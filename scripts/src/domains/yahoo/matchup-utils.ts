@@ -6,9 +6,13 @@ import { stdin as input, stdout as output } from "node:process";
 import { load as loadHtml } from "cheerio";
 import puppeteer from "puppeteer-core";
 import type { Browser, Page } from "puppeteer-core";
-import type { Player, Season, Week } from "@gshl-lib/types/database";
+import type { Player, Season } from "@gshl-lib/types/database";
 import { normalizeDateOnlyValue } from "@gshl-lib/utils/core/date";
-import { extractYahooLineupSlotFromCell, normalizeYahooLineupPosition } from "./lineup-slot";
+import {
+  extractYahooLineupSlotFromCell,
+  normalizeYahooLineupPosition,
+} from "./lineup-slot";
+import { toBoolean } from "@gshl-lib/utils/core/data";
 
 export { extractYahooLineupSlotFromCell, normalizeYahooLineupPosition };
 
@@ -32,23 +36,6 @@ export type YahooDailyMatchupPlayerRow = {
   posGroup: YahooPlayerGroup;
   GP: string;
   GS: string;
-  G: string;
-  A: string;
-  P: string;
-  PM: string;
-  PPP: string;
-  SOG: string;
-  HIT: string;
-  BLK: string;
-  W: string;
-  GAA: string;
-  SVP: string;
-};
-
-export type YahooWeeklyMatchupPlayerRow = {
-  yahooId: string;
-  playerName: string;
-  posGroup: YahooPlayerGroup;
   G: string;
   A: string;
   P: string;
@@ -112,17 +99,6 @@ export type DebugYahooDailyMatchupPageReport = {
   parseError: string | null;
 };
 
-export type ParsedYahooWeeklyPlayers = {
-  home: {
-    skaters: YahooWeeklyMatchupPlayerRow[];
-    goalies: YahooWeeklyMatchupPlayerRow[];
-  };
-  away: {
-    skaters: YahooWeeklyMatchupPlayerRow[];
-    goalies: YahooWeeklyMatchupPlayerRow[];
-  };
-};
-
 export const LT_MATCHUP_TYPE = "LT";
 export const DEFAULT_REQUEST_DELAY_MS = 3500;
 
@@ -132,10 +108,10 @@ const DEFAULT_REQUEST_JITTER_MS = 1500;
 const DEFAULT_REQUEST_DENIED_COOLDOWN_MS = 8 * 60 * 1000;
 const DEFAULT_BROWSER_WAIT_MS = 180000;
 const STARTING_POSITIONS = new Set(["C", "LW", "RW", "D", "G", "Util"]);
-const USER_AGENT =
+const userAgent = () =>
   process.env.YAHOO_USER_AGENT?.trim() ??
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36";
-const DEFAULT_ACCEPT_LANGUAGE =
+const acceptLanguage = () =>
   process.env.YAHOO_ACCEPT_LANGUAGE?.trim() ?? "en-US,en;q=0.9";
 
 const SEASON_LEAGUE_ID_MAP: Record<string, string> = {
@@ -223,14 +199,6 @@ export function toTrimmedString(value: unknown): string {
   return String(value).trim();
 }
 
-function toBoolean(value: unknown, fallback: boolean): boolean {
-  const normalized = toTrimmedString(value).toLowerCase();
-  if (!normalized) return fallback;
-  if (["1", "true", "yes", "on"].includes(normalized)) return true;
-  if (["0", "false", "no", "off"].includes(normalized)) return false;
-  return fallback;
-}
-
 function toPositiveInteger(value: unknown, fallback: number): number {
   const parsed = Number(toTrimmedString(value));
   return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : fallback;
@@ -250,23 +218,14 @@ function getCliArgValue(args: readonly string[], ...names: string[]): string {
 
 export function applyYahooBrowserArgOverrides(args: readonly string[]): void {
   const overrides: Array<[string, string]> = [
-    [
-      "YAHOO_BROWSER_FALLBACK",
-      getCliArgValue(args, "--browser-fallback"),
-    ],
-    [
-      "YAHOO_BROWSER_HEADLESS",
-      getCliArgValue(args, "--browser-headless"),
-    ],
+    ["YAHOO_BROWSER_FALLBACK", getCliArgValue(args, "--browser-fallback")],
+    ["YAHOO_BROWSER_HEADLESS", getCliArgValue(args, "--browser-headless")],
     ["YAHOO_BROWSER_PATH", getCliArgValue(args, "--browser-path")],
     [
       "YAHOO_BROWSER_USER_DATA_DIR",
       getCliArgValue(args, "--browser-user-data-dir"),
     ],
-    [
-      "YAHOO_BROWSER_WAIT_MS",
-      getCliArgValue(args, "--browser-wait-ms"),
-    ],
+    ["YAHOO_BROWSER_WAIT_MS", getCliArgValue(args, "--browser-wait-ms")],
     [
       "YAHOO_BROWSER_IMPORT_COOKIE",
       getCliArgValue(args, "--browser-import-cookie"),
@@ -381,7 +340,11 @@ export function buildPlayersByNormalizedName(
 ): Map<string, Player> {
   const map = new Map<string, Player>();
   for (const player of players) {
-    for (const candidate of [player.fullName, player.firstName, player.lastName]) {
+    for (const candidate of [
+      player.fullName,
+      player.firstName,
+      player.lastName,
+    ]) {
       for (const key of getYahooMatchupNameKeys(candidate)) {
         if (!map.has(key)) {
           map.set(key, player);
@@ -532,7 +495,10 @@ function shouldImportYahooCookieIntoBrowser(): boolean {
 }
 
 function resolveYahooBrowserWaitMs(): number {
-  return toPositiveInteger(process.env.YAHOO_BROWSER_WAIT_MS, DEFAULT_BROWSER_WAIT_MS);
+  return toPositiveInteger(
+    process.env.YAHOO_BROWSER_WAIT_MS,
+    DEFAULT_BROWSER_WAIT_MS,
+  );
 }
 
 function resolveYahooBrowserUserDataDir(): string {
@@ -591,8 +557,7 @@ function inspectYahooHtml(html: string): YahooHtmlProbe {
       /Enable JavaScript and cookies to continue/i.test(html) ||
       /guce\.yahoo\.com/i.test(html),
     hasLoginMarker:
-      /login\.yahoo\.com/i.test(html) ||
-      /Sign in to Yahoo/i.test(html),
+      /login\.yahoo\.com/i.test(html) || /Sign in to Yahoo/i.test(html),
     hasNextShell: /self\.__next_f\.push/i.test(html),
     hasRequestDeniedMarker:
       /Request denied/i.test(html) || /Access Denied/i.test(html),
@@ -627,11 +592,13 @@ async function applyYahooBrowserCookies(page: Page): Promise<void> {
   const cookieHeader = resolveYahooCookie();
   if (!cookieHeader) return;
 
-  const cookies = parseCookieHeaderPairs(cookieHeader).flatMap(({ name, value }) => [
-    { name, value, url: "https://hockey.fantasysports.yahoo.com/" },
-    { name, value, url: "https://login.yahoo.com/" },
-    { name, value, url: "https://sports.yahoo.com/" },
-  ]);
+  const cookies = parseCookieHeaderPairs(cookieHeader).flatMap(
+    ({ name, value }) => [
+      { name, value, url: "https://hockey.fantasysports.yahoo.com/" },
+      { name, value, url: "https://login.yahoo.com/" },
+      { name, value, url: "https://sports.yahoo.com/" },
+    ],
+  );
 
   if (!cookies.length) return;
   await page.setCookie(...cookies);
@@ -679,9 +646,9 @@ async function getYahooBrowserSession(): Promise<YahooBrowserSession> {
         ],
       });
       const page = await browser.newPage();
-      await page.setUserAgent(USER_AGENT);
+      await page.setUserAgent(userAgent());
       await page.setExtraHTTPHeaders({
-        "Accept-Language": DEFAULT_ACCEPT_LANGUAGE,
+        "Accept-Language": acceptLanguage(),
       });
       if (shouldImportYahooCookieIntoBrowser()) {
         await applyYahooBrowserCookies(page);
@@ -727,7 +694,9 @@ async function readYahooBrowserPageState(page: Page): Promise<{
   const url = page.url();
   const tableCount = await page.$$eval("table", (elements) => elements.length);
   const bodyText = await page
-    .$eval("body", (element) => (element.textContent ?? "").replace(/\s+/g, " ").trim())
+    .$eval("body", (element) =>
+      (element.textContent ?? "").replace(/\s+/g, " ").trim(),
+    )
     .catch(() => "");
 
   return {
@@ -738,7 +707,9 @@ async function readYahooBrowserPageState(page: Page): Promise<{
   };
 }
 
-async function fetchYahooMatchupPageThroughBrowser(url: string): Promise<string> {
+async function fetchYahooMatchupPageThroughBrowser(
+  url: string,
+): Promise<string> {
   return runWithYahooBrowserSlot(async () => {
     const session = await getYahooBrowserSession();
     const { page, headless, userDataDir } = session;
@@ -807,13 +778,13 @@ async function fetchYahooMatchupPageThroughBrowser(url: string): Promise<string>
   });
 }
 
-function buildYahooRequestHeaders(url: string): Record<string, string> {
+export function buildYahooRequestHeaders(url: string): Record<string, string> {
   const cookie = resolveYahooCookie();
   const extraHeaders = resolveYahooExtraHeaders();
   const headers: Record<string, string> = {
     Accept:
       "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-    "Accept-Language": DEFAULT_ACCEPT_LANGUAGE,
+    "Accept-Language": acceptLanguage(),
     "Cache-Control": "no-cache",
     Pragma: "no-cache",
     Referer: url,
@@ -822,7 +793,7 @@ function buildYahooRequestHeaders(url: string): Record<string, string> {
     "Sec-Fetch-Site": "same-origin",
     "Sec-Fetch-User": "?1",
     "Upgrade-Insecure-Requests": "1",
-    "User-Agent": USER_AGENT,
+    "User-Agent": userAgent(),
     ...extraHeaders,
   };
 
@@ -859,7 +830,7 @@ function getRequestDeniedCooldownMs(): number {
     : DEFAULT_REQUEST_DENIED_COOLDOWN_MS;
 }
 
-function shouldRetryYahooStatus(status: number): boolean {
+export function shouldRetryYahooStatus(status: number): boolean {
   return status === 999 || status === 429 || status === 503;
 }
 
@@ -867,7 +838,7 @@ function shouldUseYahooCooldownForStatus(status: number): boolean {
   return status === 429 || status === 999;
 }
 
-function sleep(ms: number): Promise<void> {
+export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
@@ -1046,7 +1017,11 @@ export function buildYahooMatchupUrl(params: {
   const normalizedWeekNum = toTrimmedString(yahooWeekNum);
   const normalizedHomeYahooTeamId = toTrimmedString(homeYahooTeamId);
   const normalizedAwayYahooTeamId = toTrimmedString(awayYahooTeamId);
-  if (!normalizedWeekNum || !normalizedHomeYahooTeamId || !normalizedAwayYahooTeamId) {
+  if (
+    !normalizedWeekNum ||
+    !normalizedHomeYahooTeamId ||
+    !normalizedAwayYahooTeamId
+  ) {
     throw new Error(
       `[yahoo:matchup-utils] Yahoo matchup URL requires yahooWeekNum, homeYahooTeamId, and awayYahooTeamId. Received week=${normalizedWeekNum || "(missing)"} mid1=${normalizedHomeYahooTeamId || "(missing)"} mid2=${normalizedAwayYahooTeamId || "(missing)"}.`,
     );
@@ -1061,7 +1036,7 @@ export function buildYahooMatchupUrl(params: {
   return url;
 }
 
-function normalizeHeader(value: string): string {
+export function normalizeHeader(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
@@ -1140,30 +1115,7 @@ function extractPlayerReferenceFromCell(cell: HtmlCell): {
   };
 }
 
-function hasYahooPlayerMarkup(cell: HtmlCell): boolean {
-  const $ = loadHtml(`<root>${cell.html || cell.text}</root>`);
-  const root = $("root");
-  return (
-    root.find("a[data-ys-playerid]").length > 0 ||
-    root.find(".ysf-player-name a").length > 0 ||
-    root.find('a[href*="/players/"]').length > 0
-  );
-}
-
 function buildDailyStatHeaderMap(
-  headers: string[],
-  statCells: HtmlCell[],
-): Map<string, string> {
-  const map = new Map<string, string>();
-  headers.forEach((header, index) => {
-    const normalizedHeader = normalizeHeader(header);
-    if (!normalizedHeader) return;
-    map.set(normalizedHeader, normalizeStatValue(statCells[index]?.text ?? ""));
-  });
-  return map;
-}
-
-function buildWeeklyStatHeaderMap(
   headers: string[],
   statCells: HtmlCell[],
 ): Map<string, string> {
@@ -1187,34 +1139,6 @@ function getMappedDailyStat(
     }
   }
   return "";
-}
-
-function getMappedWeeklyStat(
-  statsByHeader: ReadonlyMap<string, string>,
-  ...headerNames: string[]
-): string {
-  for (const headerName of headerNames) {
-    const normalizedHeader = normalizeHeader(headerName);
-    if (statsByHeader.has(normalizedHeader)) {
-      return statsByHeader.get(normalizedHeader) ?? "";
-    }
-  }
-  return "";
-}
-
-function deriveWeeklyPoints(
-  statsByHeader: ReadonlyMap<string, string>,
-): string {
-  const explicit = getMappedWeeklyStat(statsByHeader, "P");
-  if (explicit) return explicit;
-
-  const goals = parseFloat(getMappedWeeklyStat(statsByHeader, "G") || "0");
-  const assists = parseFloat(getMappedWeeklyStat(statsByHeader, "A") || "0");
-  if (!Number.isFinite(goals) || !Number.isFinite(assists)) {
-    return "";
-  }
-
-  return String(goals + assists);
 }
 
 function parseDailyPlayerRow(
@@ -1246,7 +1170,9 @@ function parseDailyPlayerRow(
     A: posGroup === "goalie" ? "" : getMappedDailyStat(statsByHeader, "A"),
     P: posGroup === "goalie" ? "" : getMappedDailyStat(statsByHeader, "P"),
     PM:
-      posGroup === "goalie" ? "" : getMappedDailyStat(statsByHeader, "+/-", "PM"),
+      posGroup === "goalie"
+        ? ""
+        : getMappedDailyStat(statsByHeader, "+/-", "PM"),
     PPP: posGroup === "goalie" ? "" : getMappedDailyStat(statsByHeader, "PPP"),
     SOG: posGroup === "goalie" ? "" : getMappedDailyStat(statsByHeader, "SOG"),
     HIT: posGroup === "goalie" ? "" : getMappedDailyStat(statsByHeader, "HIT"),
@@ -1268,23 +1194,6 @@ function parseDailyPlayerRow(
   return row;
 }
 
-function sliceDailyRowCells(
-  row: HtmlCell[],
-  startIndex: number,
-  length: number,
-): HtmlCell[] | null {
-  const slice: HtmlCell[] = [];
-  for (let index = 0; index < length; index += 1) {
-    slice.push(
-      row[startIndex + index] ?? {
-        text: "",
-        html: "",
-      },
-    );
-  }
-  return slice;
-}
-
 function padCellsFromEnd(cells: HtmlCell[], length: number): HtmlCell[] {
   if (length <= 0) return [];
   const slice = cells.slice(Math.max(0, cells.length - length));
@@ -1292,9 +1201,9 @@ function padCellsFromEnd(cells: HtmlCell[], length: number): HtmlCell[] {
     return slice;
   }
 
-  return Array.from({ length: length - slice.length }, () => createEmptyHtmlCell()).concat(
-    slice,
-  );
+  return Array.from({ length: length - slice.length }, () =>
+    createEmptyHtmlCell(),
+  ).concat(slice);
 }
 
 function getFixedDailySideCells(
@@ -1404,80 +1313,6 @@ function parseDailyAwayGoalieRow(
   return parseDailySideRow(awayCells, statHeaders, "goalie", "away");
 }
 
-function parseWeeklyPlayerRow(
-  playerCell: HtmlCell,
-  statHeaders: string[],
-  statCells: HtmlCell[],
-  posGroup: YahooPlayerGroup,
-  hasPM: boolean,
-): YahooWeeklyMatchupPlayerRow | null {
-  const playerRef = extractPlayerReferenceFromCell(playerCell);
-  const normalizedPlayerName = cleanCellText(playerRef.playerName);
-  if (isYahooPlaceholderPlayerName(normalizedPlayerName)) return null;
-
-  const statsByHeader = buildWeeklyStatHeaderMap(statHeaders, statCells);
-
-  return {
-    yahooId: playerRef.yahooId,
-    playerName: normalizedPlayerName,
-    posGroup,
-    G: posGroup === "goalie" ? "" : getMappedWeeklyStat(statsByHeader, "G"),
-    A: posGroup === "goalie" ? "" : getMappedWeeklyStat(statsByHeader, "A"),
-    P: posGroup === "goalie" ? "" : deriveWeeklyPoints(statsByHeader),
-    PM:
-      posGroup === "goalie" || !hasPM
-        ? ""
-        : getMappedWeeklyStat(statsByHeader, "+/-", "PM"),
-    PPP: posGroup === "goalie" ? "" : getMappedWeeklyStat(statsByHeader, "PPP"),
-    SOG: posGroup === "goalie" ? "" : getMappedWeeklyStat(statsByHeader, "SOG"),
-    HIT: posGroup === "goalie" ? "" : getMappedWeeklyStat(statsByHeader, "HIT"),
-    BLK: posGroup === "goalie" ? "" : getMappedWeeklyStat(statsByHeader, "BLK"),
-    W: posGroup === "goalie" ? getMappedWeeklyStat(statsByHeader, "W") : "",
-    GAA: posGroup === "goalie" ? getMappedWeeklyStat(statsByHeader, "GAA") : "",
-    SVP:
-      posGroup === "goalie"
-        ? getMappedWeeklyStat(statsByHeader, "SV%", "SVP")
-        : "",
-  };
-}
-
-function sliceWeeklyRowCells(
-  row: HtmlCell[],
-  startIndex: number,
-  length: number,
-): HtmlCell[] | null {
-  const slice = row.slice(startIndex, startIndex + length);
-  return slice.length >= length ? slice : null;
-}
-
-function parseWeeklyHomePlayerRow(
-  row: HtmlCell[],
-  statHeaders: string[],
-  posGroup: YahooPlayerGroup,
-  hasPM: boolean,
-): YahooWeeklyMatchupPlayerRow | null {
-  const playerCell = row[1];
-  if (!playerCell) return null;
-  const statCells = sliceWeeklyRowCells(row, 2, statHeaders.length);
-  if (!statCells) return null;
-  return parseWeeklyPlayerRow(playerCell, statHeaders, statCells, posGroup, hasPM);
-}
-
-function parseWeeklyAwayPlayerRow(
-  row: HtmlCell[],
-  separatorIndex: number,
-  statHeaders: string[],
-  posGroup: YahooPlayerGroup,
-  hasPM: boolean,
-): YahooWeeklyMatchupPlayerRow | null {
-  const playerCell = row[separatorIndex + 3];
-  if (!playerCell) return null;
-  const statStart = separatorIndex + 4;
-  const statCells = sliceWeeklyRowCells(row, statStart, statHeaders.length);
-  if (!statCells) return null;
-  return parseWeeklyPlayerRow(playerCell, statHeaders, statCells, posGroup, hasPM);
-}
-
 function toTeamRows(
   rows: HtmlCell[][],
   leadIndex: number,
@@ -1493,7 +1328,9 @@ function toTeamRows(
 }
 
 function findDailySeparatorIndex(headers: string[]): number {
-  return headers.findIndex((header, index) => index > 1 && !normalizeHeader(header));
+  return headers.findIndex(
+    (header, index) => index > 1 && !normalizeHeader(header),
+  );
 }
 
 function scoreDailyPlayerTable(
@@ -1537,9 +1374,7 @@ function scoreDailyPlayerTable(
   return score;
 }
 
-function selectDailyPlayerTables(
-  candidateTables: HtmlTable[],
-): {
+function selectDailyPlayerTables(candidateTables: HtmlTable[]): {
   skaterTable: HtmlTable;
   goalieTable: HtmlTable;
 } {
@@ -1607,12 +1442,18 @@ export function parseYahooDailyMatchupPage(
   )
     ? 0
     : 1;
-  const homeSkaterStatHeaders = skaterTable.headers.slice(2, skaterSeparatorIndex);
+  const homeSkaterStatHeaders = skaterTable.headers.slice(
+    2,
+    skaterSeparatorIndex,
+  );
   const awaySkaterStatHeaders = skaterTable.headers.slice(
     skaterSeparatorIndex + 4,
     skaterTable.headers.length - skaterTrailingBlankCount,
   );
-  const homeGoalieStatHeaders = goalieTable.headers.slice(2, goalieSeparatorIndex);
+  const homeGoalieStatHeaders = goalieTable.headers.slice(
+    2,
+    goalieSeparatorIndex,
+  );
   const awayGoalieStatHeaders = goalieTable.headers.slice(
     goalieSeparatorIndex + 4,
     goalieTable.headers.length - goalieTrailingBlankCount,
@@ -1752,114 +1593,9 @@ export function debugYahooDailyMatchupPage(
   };
 }
 
-export function parseYahooWeeklyMatchupPlayers(
+export function parseYahooMatchupTotals(
   html: string,
-  hasPM: boolean,
-): ParsedYahooWeeklyPlayers {
-  const candidateTables = extractParsedHtmlTables(html).filter(
-    (table) => table.rows.length > 0,
-  );
-  if (candidateTables.length < 3) {
-    throw new Error(
-      `[yahoo:matchup-utils] Could not find the expected weekly matchup player tables. tableCount=${candidateTables.length}`,
-    );
-  }
-
-  const playerTables = candidateTables.slice(
-    candidateTables.length - 3,
-    candidateTables.length - 1,
-  );
-  const [skaterTable, goalieTable] = playerTables;
-  if (!skaterTable || !goalieTable) {
-    throw new Error(
-      `[yahoo:matchup-utils] Weekly matchup player table layout was incomplete. selectedCount=${playerTables.length}`,
-    );
-  }
-
-  const skaterSeparatorIndex = skaterTable.headers.findIndex(
-    (header, index) => index > 1 && !normalizeHeader(header),
-  );
-  const goalieSeparatorIndex = goalieTable.headers.findIndex(
-    (header, index) => index > 1 && !normalizeHeader(header),
-  );
-  if (skaterSeparatorIndex < 0 || goalieSeparatorIndex < 0) {
-    throw new Error(
-      `[yahoo:matchup-utils] Could not resolve weekly matchup separator columns. skaterSeparator=${skaterSeparatorIndex} goalieSeparator=${goalieSeparatorIndex}`,
-    );
-  }
-
-  const skaterTrailingBlankCount = normalizeHeader(
-    skaterTable.headers[skaterTable.headers.length - 1] ?? "",
-  )
-    ? 0
-    : 1;
-  const goalieTrailingBlankCount = normalizeHeader(
-    goalieTable.headers[goalieTable.headers.length - 1] ?? "",
-  )
-    ? 0
-    : 1;
-  const homeSkaterStatHeaders = skaterTable.headers.slice(2, skaterSeparatorIndex);
-  const awaySkaterStatHeaders = skaterTable.headers.slice(
-    skaterSeparatorIndex + 4,
-    skaterTable.headers.length - skaterTrailingBlankCount,
-  );
-  const homeGoalieStatHeaders = goalieTable.headers.slice(2, goalieSeparatorIndex);
-  const awayGoalieStatHeaders = goalieTable.headers.slice(
-    goalieSeparatorIndex + 4,
-    goalieTable.headers.length - goalieTrailingBlankCount,
-  );
-
-  return {
-    home: {
-      skaters: skaterTable.rows
-        .map((row) =>
-          parseWeeklyHomePlayerRow(
-            row,
-            homeSkaterStatHeaders,
-            "skater",
-            hasPM,
-          ),
-        )
-        .filter((row): row is YahooWeeklyMatchupPlayerRow => !!row),
-      goalies: goalieTable.rows
-        .map((row) =>
-          parseWeeklyHomePlayerRow(
-            row,
-            homeGoalieStatHeaders,
-            "goalie",
-            hasPM,
-          ),
-        )
-        .filter((row): row is YahooWeeklyMatchupPlayerRow => !!row),
-    },
-    away: {
-      skaters: skaterTable.rows
-        .map((row) =>
-          parseWeeklyAwayPlayerRow(
-            row,
-            skaterSeparatorIndex,
-            awaySkaterStatHeaders,
-            "skater",
-            hasPM,
-          ),
-        )
-        .filter((row): row is YahooWeeklyMatchupPlayerRow => !!row),
-      goalies: goalieTable.rows
-        .map((row) =>
-          parseWeeklyAwayPlayerRow(
-            row,
-            goalieSeparatorIndex,
-            awayGoalieStatHeaders,
-            "goalie",
-            hasPM,
-          ),
-        )
-        .filter((row): row is YahooWeeklyMatchupPlayerRow => !!row),
-    },
-  };
-}
-
-export function parseYahooMatchupTotals(html: string): ParsedYahooMatchupTotals {
+): ParsedYahooMatchupTotals {
   const $ = loadHtml(html);
   const table = $("table")
     .toArray()
@@ -1894,7 +1630,11 @@ export function parseYahooMatchupTotals(html: string): ParsedYahooMatchupTotals 
   const extractYahooTeamIdFromCell = (cell: unknown): string => {
     if (!cell) return "";
 
-    const href = $(cell as never).find("a[href]").first().attr("href") ?? "";
+    const href =
+      $(cell as never)
+        .find("a[href]")
+        .first()
+        .attr("href") ?? "";
     const trimmedHref = href.trim();
     if (!trimmedHref) return "";
 
@@ -1930,9 +1670,7 @@ export function parseYahooMatchupTotals(html: string): ParsedYahooMatchupTotals 
     };
   };
 
-  const bodyRows = $(table)
-    .find("tbody tr")
-    .toArray();
+  const bodyRows = $(table).find("tbody tr").toArray();
   const rowCells = bodyRows
     .map((row) => $(row).find("th,td").toArray())
     .filter((cells) => cells.length > 0);
@@ -1965,10 +1703,7 @@ export function parseYahooMatchupTotals(html: string): ParsedYahooMatchupTotals 
 
   return {
     headers,
-    home: parseSide(
-      firstRowValues.slice(0, perSideCount),
-      firstRowCells[0],
-    ),
+    home: parseSide(firstRowValues.slice(0, perSideCount), firstRowCells[0]),
     away: parseSide(
       firstRowValues.slice(perSideCount),
       firstRowCells[perSideCount],

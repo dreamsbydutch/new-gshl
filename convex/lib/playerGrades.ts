@@ -5,14 +5,10 @@ import {
   isMarketImpactVersion,
   isPlayerDayGradeVersion,
   requireRatingVersions,
-  type RatingSeason,
 } from "../../src/lib/utils/domain/gshl-performance-rating";
 import { performanceNumber } from "../../src/lib/utils/features/performances";
-
-type Row = Record<string, unknown>;
-type SeasonFor = (
-  row: Row,
-) => Promise<RatingSeason | undefined> | RatingSeason | undefined;
+import type { SeasonFor } from "./types/playerGrades";
+import type { Row } from "./types/rows";
 
 // A calibrated day grade describes this line, not the market contribution.
 const DAY_GRADE_STATS = [

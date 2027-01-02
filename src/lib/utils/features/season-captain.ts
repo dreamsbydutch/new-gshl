@@ -1,19 +1,11 @@
 import type {
-  Contract,
   Player,
   PlayerSplitStatLine,
   SeasonCaptainCandidate,
   SeasonCaptainRole,
 } from "@gshl-types";
 import type { PlayerTransaction } from "@gshl-lib/types/player-history";
-import { normalizeDateOnlyValue } from "../core/date";
-import {
-  ContractStatus,
-  PositionGroup,
-  SeasonType,
-} from "../domain/constants";
-import { isPlayingContract } from "../domain/contracts";
-import { openingSigningSalary } from "./signing-value";
+import { PositionGroup, SeasonType } from "../domain/constants";
 import letters from "@gshl-lib/config/nhl-letters.json";
 
 function normalize(name: string) {
@@ -24,169 +16,8 @@ function normalize(name: string) {
     .replace(/[^A-Z]/g, "");
 }
 
-function isCaptainContract(
-  deal: Pick<Contract, "contractType"> & {
-    expiryStatus?: Contract["expiryStatus"] | null;
-  },
-) {
-  return isPlayingContract({
-    contractType: deal.contractType,
-    expiryStatus: deal.expiryStatus ?? ContractStatus.RFA,
-  });
-}
-
 function finiteOr(value: number | null | undefined, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-
-// Carry forward substantial stints only. A year away resets the streak.
-export function nextCaptainTenure(
-  rows: readonly Pick<
-    PlayerSplitStatLine,
-    "playerId" | "days" | "lastRosterDate"
-  >[],
-  previous: ReadonlyMap<string, number>,
-) {
-  const totals = new Map<string, number>();
-  let latest = "";
-  for (const row of rows) {
-    totals.set(
-      row.playerId,
-      (totals.get(row.playerId) ?? 0) + (Number(row.days) || 0),
-    );
-    if (row.lastRosterDate && row.lastRosterDate > latest)
-      latest = row.lastRosterDate;
-  }
-  const longest = Math.max(0, ...totals.values());
-  const next = new Map<string, number>();
-  for (const row of rows) {
-    const days = totals.get(row.playerId) ?? 0;
-    if (
-      days > 0 &&
-      (days === longest ||
-        (days >= longest / 2 && latest && row.lastRosterDate === latest))
-    ) {
-      next.set(
-        row.playerId,
-        Math.min(2, (previous.get(row.playerId) ?? 0) + 1),
-      );
-    }
-  }
-  return next;
-}
-
-// Use opening-day terms so a later extension cannot change past selections.
-export function captainBonuses(
-  prior: ReadonlyMap<string, number>,
-  contracts: readonly (Pick<
-    Contract,
-    | "playerId"
-    | "ownerId"
-    | "startDate"
-    | "signingDate"
-    | "expiryDate"
-    | "contractLength"
-    | "contractType"
-  > & { expiryStatus?: Contract["expiryStatus"] | null })[],
-  ownerId: string,
-  openingDay: string,
-) {
-  const bonus = new Map(prior);
-  const opening = normalizeDateOnlyValue(openingDay) ?? openingDay;
-  for (const deal of contracts) {
-    const start = normalizeDateOnlyValue(deal.startDate);
-    const signed = normalizeDateOnlyValue(deal.signingDate);
-    const expiry = normalizeDateOnlyValue(deal.expiryDate);
-    if (
-      deal.ownerId !== ownerId ||
-      !start ||
-      !signed ||
-      !expiry ||
-      start > opening ||
-      signed > opening ||
-      expiry < opening ||
-      !isCaptainContract(deal)
-    )
-      continue;
-    const term = Number(deal.contractLength);
-    if (term !== 2 && term !== 3) continue;
-    const id = deal.playerId;
-    bonus.set(
-      id,
-      Math.max(bonus.get(id) ?? 0, (prior.get(id) ?? 0) + term - 1),
-    );
-  }
-  return Object.fromEntries(bonus);
-}
-
-// Signing slots are bookkeeping, not draft choices. Use the larger signal
-// if both a real pick and a playing contract exist for the same skater.
-export function captainInvestment(
-  teamId: string,
-  ownerId: string,
-  openingDay: string,
-  draft: readonly {
-    gshlTeamId: string;
-    playerId?: string | null;
-    round: string | number;
-    isSigning: boolean;
-  }[],
-  contracts: readonly (Pick<
-    Contract,
-    | "id"
-    | "ownerId"
-    | "playerId"
-    | "startDate"
-    | "expiryDate"
-    | "signingDate"
-    | "contractSalary"
-    | "contractType"
-  > & { expiryStatus?: Contract["expiryStatus"] | null })[],
-) {
-  const points: Record<string, number> = {};
-  const rounds = [12, 10, 8, 6, 5, 4, 3, 2, 1];
-  for (const pick of draft) {
-    if (pick.gshlTeamId !== teamId || !pick.playerId || pick.isSigning)
-      continue;
-    const value = rounds[Number(pick.round) - 1] ?? 0;
-    if (value)
-      points[pick.playerId] = Math.max(points[pick.playerId] ?? 0, value);
-  }
-  const deals = contracts
-    .filter((row) => row.ownerId === ownerId && isCaptainContract(row))
-    .map((row) => ({
-      id: row.id,
-      ownerId: row.ownerId,
-      playerId: row.playerId,
-      start: row.startDate,
-      end: row.expiryDate,
-      signed: row.signingDate,
-      salary: Number(row.contractSalary),
-    }));
-  for (const id of new Set(deals.map((row) => row.playerId))) {
-    const salary = openingSigningSalary(deals, id, ownerId, openingDay);
-    if (salary)
-      points[id] = Math.max(points[id] ?? 0, Math.min(12, salary / 1_000_000));
-  }
-  return points;
-}
-
-// Give the opening roster first priority. A missing prior
-// rating is kept distinct from a player who joined later.
-export function openingTalent(
-  teamId: string,
-  opening: readonly { gshlTeamId: string; playerId: string }[],
-  draft: readonly { gshlTeamId: string; playerId?: string | null }[],
-  previous: ReadonlyMap<string, number>,
-) {
-  const starters = opening.filter((row) => row.gshlTeamId === teamId);
-  const roster = starters.length
-    ? starters
-    : draft.filter((row) => row.gshlTeamId === teamId);
-  const talent: Record<string, number | null> = {};
-  for (const { playerId } of roster)
-    if (playerId) talent[playerId] = previous.get(playerId) ?? null;
-  return talent;
 }
 
 // NHL official roster reports, first 30 regular-season games per league year.

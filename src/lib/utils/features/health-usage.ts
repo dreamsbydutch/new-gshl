@@ -57,6 +57,7 @@ export const WATCHED_CRONS = [
   { fn: "health:collect", label: "Function monitoring", every: 10 },
   { fn: "playerNews:sync", label: "RotoWire player news", every: 10 },
   { fn: "ufa:reconcileDueGroups", label: "Free agent offers", every: 60 },
+  { fn: "ufa:refreshOdds", label: "Free agent odds", every: 60 },
   {
     fn: "weeklyEditions:scanDueMilestones",
     label: "GSHL Weekly editions",
@@ -66,6 +67,11 @@ export const WATCHED_CRONS = [
   { fn: "health:check", label: "Data checks", every: 8 * 60 },
   { fn: "standings:refreshPower", label: "Preseason power", every: 24 * 60 },
   { fn: "matchupPreviews:scan", label: "Matchup previews", every: 24 * 60 },
+  {
+    fn: "storedLists:refresh",
+    label: "Player and free agent lists",
+    every: 24 * 60,
+  },
   { fn: "nhlPlayerBios:syncDaily", label: "NHL player bios", every: 24 * 60 },
 ] as const;
 

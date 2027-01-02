@@ -1,32 +1,14 @@
-import { marketPolicy, requireInAppTransactions } from "../src/lib/config/market";
+import {
+  marketPolicy,
+  requireInAppTransactions,
+} from "../src/lib/config/market";
 import { v } from "convex/values";
-
-import type { Id } from "./_generated/dataModel";
-import { mutation, query, type QueryCtx } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 import { requireMarketOwner } from "./lib/auth";
 
 import { projectMarketPlayer, readMarketRows } from "./lib/marketPlayer";
-import { utcTimestampToDateKey } from "./lib/timestamps";
-import { getTorontoDate } from "../src/lib/utils/domain/contracts";
-
-async function waiverTeam(
-  ctx: QueryCtx,
-  seasonId: Id<"seasons">,
-  franchiseId: Id<"franchises">,
-) {
-  const season = await ctx.db.get(seasonId);
-  if (!season?.isActive || season.nhlOnly) return null;
-  const today = getTorontoDate();
-  const start = utcTimestampToDateKey(season.startDate);
-  const end = utcTimestampToDateKey(season.endDate);
-  if (!start || !end || today < start || today > end) return null;
-  return ctx.db
-    .query("teams")
-    .withIndex("by_seasonId_franchiseId", (q) =>
-      q.eq("seasonId", seasonId).eq("franchiseId", franchiseId),
-    )
-    .unique();
-}
+import { waiverTeam } from "./lib/waiverTeam";
+import { syncPlayers } from "./lib/storedLists";
 
 export const pool = query({
   args: { seasonId: v.id("seasons") },
@@ -98,6 +80,7 @@ export const addPlayer = mutation({
       lineupPos: "BN",
       updatedAt: now,
     });
+    await syncPlayers(ctx, [player._id]);
 
     return {
       playerId: String(player._id),

@@ -1,23 +1,12 @@
 import { selectSeasonScope } from "../../src/lib/utils/domain/season-scope";
-import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { resolveContractSigningAssignments } from "./contractSigning";
 import { rebuildTeamLineup } from "./teamLineup";
 import { toUtcTimestamp } from "./timestamps";
 import { isUfaOfferWindowOpen } from "../../src/lib/utils/features/ufa-deadline";
-
-type SigningRequest = {
-  playerId: Id<"players">;
-  franchiseId: Id<"franchises">;
-  seasonId: Id<"seasons">;
-  contractLength: number;
-  contractSalary: Doc<"contracts">["contractSalary"];
-  contractType: Doc<"contracts">["contractType"];
-  signingStatus: Doc<"contracts">["signingStatus"];
-  expiryStatus: Doc<"contracts">["expiryStatus"];
-  startDate: unknown;
-  expiryDate: unknown;
-};
+import type { SigningRequest } from "./types/contractSigningTransaction";
+import { queueOddsRefresh } from "./ufaBidOdds";
+import { queueFreeAgentRefresh, syncPlayers } from "./storedLists";
 
 /** Called inside the caller's mutation, after its authorization and terms checks. */
 export async function signContract(ctx: MutationCtx, request: SigningRequest) {
@@ -143,5 +132,8 @@ export async function signContract(ctx: MutationCtx, request: SigningRequest) {
     teamId: firstTeam._id,
     updatedAt: now,
   });
+  await syncPlayers(ctx, [player._id]);
+  await queueFreeAgentRefresh(ctx);
+  await queueOddsRefresh(ctx);
   return contractId;
 }

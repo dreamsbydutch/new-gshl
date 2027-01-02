@@ -1,10 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  loadMatchupRecords,
-  type RecordReader,
-  type RecordRow,
-} from "./performance-records-data";
+import { loadMatchupRecords } from "./performance-records-data";
+import type { RecordRow, RecordReader } from "../lib/types/performance-records";
 const rosterSpots = [
   "C",
   "LW",

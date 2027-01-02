@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { ratingOutputFields } from "./rating-output-fields";
 
-test("rating-only writes preserve all four signed contribution fields and no hockey/salary/source fields", () => {
+test("rating-only writes preserve all four signed contribution fields and no salary/source fields", () => {
   const row = {
       Rating: -8,
       averageRating: -4,
@@ -10,7 +10,6 @@ test("rating-only writes preserve all four signed contribution fields and no hoc
       ratingAppearances: 2,
       G: 3,
       salary: 5,
-      hockeyRating: { seasonValue: 99 },
     },
     before = structuredClone(row);
   assert.deepEqual(ratingOutputFields(row), {

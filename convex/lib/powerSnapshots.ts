@@ -1,9 +1,8 @@
 import { powerDisplayFields } from "./standingsProjection";
 import type { DatabaseReader, DatabaseWriter } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
-
-type Row = Record<string, unknown>;
-type Ranking = Doc<"powerSnapshots">["rankings"][number];
+import type { Ranking } from "./types/powerSnapshots";
+import type { Row } from "./types/rows";
 
 export function readPowerSnapshot(db: DatabaseReader, seasonId: Id<"seasons">) {
   return db

@@ -1,5 +1,4 @@
 "use client";
-import { Fragment } from "react";
 import { TeamFlag } from "./TeamFlag";
 import { teamLabel } from "@gshl-utils/features/international";
 import { PlayerProfileTrigger } from "@gshl-components/player/PlayerProfileTrigger";
@@ -225,10 +224,10 @@ function RosterOverview({
       </div>
       <p className="p-3 text-xs text-slate-600">
         Ratings are the average Hockey Talent of all 23 spots, or of each
-        position&apos;s spots. Open spots count as zero. Veterans have played at
-        least one Best-on-Best tournament. Select an A or B team to see its
-        lineup. Canada, USA, Sweden, Finland and Russia also show C and D teams
-        here when they have at least 10 players each.
+        position&apos;s spots. Open spots count as 30 (a non-NHL baseline).
+        Veterans have played at least one Best-on-Best tournament. Select an A
+        or B team to see its lineup. Canada, USA, Sweden, Finland and Russia
+        also show C and D teams here when they have at least 10 players each.
       </p>
     </div>
   );
@@ -263,6 +262,20 @@ function RosterPlayers({
             </option>
           ))}
         </select>
+        <select
+          aria-label="Filter by position"
+          className="min-h-11 rounded-lg border px-3"
+          value={m.position}
+          onChange={(e) => m.setPosition(e.target.value)}
+        >
+          <option value="">All positions</option>
+          <option value="F">Forwards</option>
+          <option value="C">Centres</option>
+          <option value="LW">Left wings</option>
+          <option value="RW">Right wings</option>
+          <option value="D">Defence</option>
+          <option value="G">Goalies</option>
+        </select>
         <span role="status">{m.playerCount} players</span>
       </div>
       <div className="overflow-x-auto">
@@ -284,6 +297,21 @@ function RosterPlayers({
                   {h}
                 </th>
               ))}
+              {cardSides.map(([key, short]) => (
+                <th
+                  scope="col"
+                  key={key}
+                  className="text-right"
+                  title={RATING_NAMES[key].description}
+                >
+                  <abbr
+                    title={RATING_NAMES[key].label}
+                    className="no-underline"
+                  >
+                    {short}
+                  </abbr>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -298,7 +326,11 @@ function RosterPlayers({
                     {p.playerName}
                   </PlayerProfileTrigger>
                 </th>
-                <td>{p.position}</td>
+                <td>
+                  {p.position === "F" && p.positions.length
+                    ? p.positions.join("/")
+                    : p.position}
+                </td>
                 <td>
                   <button
                     className="hover:underline"
@@ -324,6 +356,11 @@ function RosterPlayers({
                 <td className="font-semibold tabular-nums">
                   {formatHockeyRating(p.rating)}
                 </td>
+                {cardSides.map(([key]) => (
+                  <td key={key} className="text-right tabular-nums">
+                    {formatHockeyRating(p.sides?.[key])}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>
@@ -523,24 +560,14 @@ export function ProjectedRosters() {
                             {label}
                           </div>
                         ))}
-                        {Array.from({ length: depth }, (_, i) => (
-                          <Fragment key={title + i}>
-                            {title === "Forwards" && r.shutdownLine === i && (
-                              <div className="col-span-3 mt-1 flex items-center justify-between rounded bg-slate-200/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-700">
-                                <span>Line {i + 1} · Shutdown</span>
-                                {r.pkForwards > 0 && (
-                                  <span>{r.pkForwards} PK forwards dressed</span>
-                                )}
-                              </div>
-                            )}
-                            {labels.map((label, j) => (
-                              <Player
-                                key={label + i}
-                                player={cols[j]?.players[i]}
-                              />
-                            ))}
-                          </Fragment>
-                        ))}
+                        {Array.from({ length: depth }, (_, i) =>
+                          labels.map((label, j) => (
+                            <Player
+                              key={label + i}
+                              player={cols[j]?.players[i]}
+                            />
+                          )),
+                        )}
                         {openSlot && (
                           <div
                             style={{

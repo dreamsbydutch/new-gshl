@@ -2,16 +2,15 @@ import { nextJuniorCheck } from "../src/lib/utils/features/world-junior-schedule
 import { v } from "convex/values";
 import { internalAction, internalMutation, query } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { scheduleAt, scheduledFunctionsEnabled } from "./lib/scheduling";
-import { juniorFinals, juniorsFeed, newFinals } from "./lib/worldJuniors";
+import { scheduleAt, automationEnabled } from "./lib/scheduling";
+import { fetchJuniorEvents, juniorFinals, newFinals } from "./lib/worldJuniors";
+import { optionalActiveUser } from "./lib/auth";
 
 // Only return finals missing from the viewer's initial archive.
 export const latest = query({
   args: { after: v.number() },
   handler: async (ctx, { after }) => {
-    const identity = await ctx.auth.getUserIdentity();
-    const id = identity && ctx.db.normalizeId("authUsers", identity.subject);
-    if (!id || (await ctx.db.get(id))?.status !== "active") return [];
+    if (!(await optionalActiveUser(ctx))) return [];
     const games = await ctx.db
       .query("intlGames")
       .withIndex("by_competition_year", (q) =>
@@ -65,15 +64,8 @@ export const record = internalMutation({
   },
 });
 
-async function fetchFinals() {
-  const response = await fetch(juniorsFeed, {
-    headers: { Accept: "application/json" },
-  });
-  if (!response.ok) throw Error("World Juniors feed HTTP " + response.status);
-  const text = await response.text();
-  if (text.length > 600000) throw Error("Oversize World Juniors feed");
-  return juniorFinals(JSON.parse(text));
-}
+const fetchFinals = async () => juniorFinals(await fetchJuniorEvents());
+
 export const sync = internalAction({
   args: { apply: v.optional(v.boolean()) },
   handler: async (ctx, { apply }): Promise<unknown> =>
@@ -86,11 +78,7 @@ export const sync = internalAction({
 export const tick = internalAction({
   args: { finished: v.array(v.number()) },
   handler: async (ctx, { finished }): Promise<void> => {
-    if (
-      process.env.GSHL_AUTOMATION_ENABLED !== "true" ||
-      !scheduledFunctionsEnabled()
-    )
-      return;
+    if (!automationEnabled()) return;
     const now = Date.now();
     try {
       if (nextJuniorCheck(now, finished) !== now) return;
@@ -117,11 +105,7 @@ export const tick = internalAction({
 export const start = internalMutation({
   args: { apply: v.optional(v.boolean()) },
   handler: async (ctx, { apply }): Promise<string> => {
-    if (
-      process.env.GSHL_AUTOMATION_ENABLED !== "true" ||
-      !scheduledFunctionsEnabled()
-    )
-      throw Error("Scheduling disabled");
+    if (!automationEnabled()) throw Error("Scheduling disabled");
     const pending = await ctx.db.system
       .query("_scheduled_functions")
       .filter((q) =>

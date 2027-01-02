@@ -18,7 +18,6 @@
     "start": "next start",
     "test:conference": "tsx --test src/lib/utils/features/conference-contest.test.ts",
     "test:owners": "tsx --test src/lib/utils/features/owner-rankings.test.ts",
-    "test:performance": "tsx --test src/lib/data/pagination.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

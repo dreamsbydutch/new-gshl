@@ -12,3 +12,10 @@ export function selectSeasonScope<T extends object>(
     ? [...seasons]
     : seasons.filter(isFantasySeason);
 }
+
+/** The season the league is playing now. */
+export function activeFantasySeason<T extends { isActive?: unknown }>(
+  seasons: readonly T[],
+): T | undefined {
+  return seasons.find((season) => season.isActive && isFantasySeason(season));
+}

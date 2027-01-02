@@ -61,7 +61,7 @@ void test("builds team schedule presentation from named inputs", () => {
   );
 });
 
-void test("centralizes weekly background and matchup validation", () => {
+void test("validates schedule matchups against their teams", () => {
   assert.equal(
     isValidScheduleMatchup({
       awayTeam: { id: "away" },

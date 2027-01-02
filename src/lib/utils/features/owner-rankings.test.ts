@@ -8,8 +8,6 @@ import {
   ownerLadderGames,
   OWNER_LADDER_BASE_RATING,
   OWNER_LADDER_POWER_SAMPLE_WEEKS,
-  OWNER_LADDER_REFERENCE_CEILING,
-  OWNER_LADDER_REFERENCE_FLOOR,
 } from "./owner-rankings";
 import {
   type AwardsList as AwardsListType,
@@ -490,8 +488,8 @@ void test("treats zero and 1000 as reference points rather than hard limits", ()
 
   assert.ok(dominant);
   assert.ok(struggling);
-  assert.ok(dominant.rating > OWNER_LADDER_REFERENCE_CEILING);
-  assert.ok(struggling.rating < OWNER_LADDER_REFERENCE_FLOOR);
+  assert.ok(dominant.rating > 1000);
+  assert.ok(struggling.rating < 0);
 });
 
 void test("the compact rating breakdown reconciles with the official score and supports old snapshots", () => {

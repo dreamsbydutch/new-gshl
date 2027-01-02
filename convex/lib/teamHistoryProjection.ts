@@ -1,43 +1,13 @@
+import type {
+  TeamHistoryTeamSource,
+  TeamHistoryFranchiseSource,
+  TeamHistoryConferenceSource,
+  TeamHistoryOwnerSource,
+  TeamHistoryWeekSource,
+  TeamHistorySeasonSource,
+} from "./types/teamHistoryProjection";
+
 export { projectScheduleMatchup as projectTeamHistoryMatchup } from "./publicProjection";
-
-type TeamHistoryTeamSource = {
-  [key: string]: unknown;
-  _id: string;
-};
-
-type TeamHistoryFranchiseSource = {
-  [key: string]: unknown;
-  ownerId: string;
-  name: string;
-  arenaName?: string | null;
-  logoUrl?: string | null;
-};
-
-type TeamHistoryConferenceSource = {
-  [key: string]: unknown;
-  abbr: string;
-};
-
-type TeamHistoryOwnerSource = {
-  [key: string]: unknown;
-  _id: string;
-  firstName: string;
-  lastName: string;
-};
-
-type TeamHistoryWeekSource = {
-  [key: string]: unknown;
-  _id: string;
-  weekNum: string | number;
-};
-
-type TeamHistorySeasonSource = {
-  [key: string]: unknown;
-  _id: string;
-  year: string;
-  name: string;
-  categories: string[];
-};
 
 /** Projects only the public team identity used by history filters and rows. */
 export function projectTeamHistoryTeam(

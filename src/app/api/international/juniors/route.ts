@@ -1,6 +1,6 @@
 ﻿import { unstable_cache } from "next/cache";
 import {
-  juniorsFeed,
+  fetchJuniorEvents,
   juniorFinals,
 } from "../../../../../convex/lib/worldJuniors";
 import {
@@ -12,14 +12,7 @@ import { juniorUpdates } from "@gshl-utils/features/junior-tournament";
 // Only public score data. Never cache a user's session or archive on this route.
 const scoreboard = unstable_cache(
   async (bucket: number) => {
-    const response = await fetch(juniorsFeed, {
-      cache: "no-store",
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) throw Error("Scoreboard unavailable");
-    const text = await response.text();
-    if (text.length > 600000) throw Error("Oversize scoreboard");
-    const events: unknown = JSON.parse(text);
+    const events = await fetchJuniorEvents();
     const finals = juniorFinals(events).map(
       ({ sourceRow, year, phase, teamA, teamB, ot }) => ({
         id: "wj-" + sourceRow,

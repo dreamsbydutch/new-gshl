@@ -20,6 +20,7 @@ export function useInternationalRosters() {
   const [ascending, setAscending] = useState(false);
   const [levels, setLevels] = useState<string[]>([]);
   const [filter, setFilter] = useState("");
+  const [position, setPosition] = useState("");
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(50);
 
@@ -49,6 +50,12 @@ export function useInternationalRosters() {
   const filtered = players.filter(
     (row) =>
       (!filter || row.country === filter || row.combined?.team === filter) &&
+      (!position ||
+        row.player.position === position ||
+        (row.player.position === "F" &&
+          (row.player.positions.includes(position) ||
+            ((position === "LW" || position === "RW") &&
+              row.player.positions.includes(position[0]!))))) &&
       (!query || row.player.playerName.toLowerCase().includes(query)),
   );
   return {
@@ -81,6 +88,11 @@ export function useInternationalRosters() {
     filter,
     setFilter: (value: string) => {
       setFilter(value);
+      setLimit(50);
+    },
+    position,
+    setPosition: (value: string) => {
+      setPosition(value);
       setLimit(50);
     },
     search,

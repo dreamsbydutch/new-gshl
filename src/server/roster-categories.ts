@@ -5,6 +5,7 @@ import {
   categoryReport,
   type categoryPeriods,
 } from "../lib/utils/features/roster-categories";
+import { fetchFeedJson } from "../lib/utils/core/http";
 
 const n = z.number();
 const summary = z.object({
@@ -38,14 +39,8 @@ const goalie = z.object({
   timeOnIce: n,
 });
 
-async function read(url: string): Promise<unknown> {
-  const response = await fetch(url, {
-    next: { revalidate: 300 },
-    signal: AbortSignal.timeout(10000),
-  });
-  if (!response.ok) throw Error("NHL stats unavailable");
-  return response.json();
-}
+const read = (url: string) =>
+  fetchFeedJson(url, { next: { revalidate: 300 }, label: "NHL stats" });
 
 export async function loadRosterCategories(
   season: number,

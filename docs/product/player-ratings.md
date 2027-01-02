@@ -19,18 +19,15 @@ A **Grade** scores something that already happened. **Overall** is a player's fa
 
 Hockey Talent is the only hockey rating. It appears in two places:
 
-- **Best-on-Best projected rosters** pick teams, set lines and rate each player by Hockey Talent. A team's rating is the average over its 23 spots, and open spots count as zero.
+- **Best-on-Best projected rosters** pick teams, set lines and rate each player by Hockey Talent. A team's rating is the average over its 23 spots, and open spots count as 30 (a non-NHL baseline).
 - **Player profiles** show it, with its rank, on the NHL tab. Skaters also get the four ratings behind it: Offense, Defense, Power Play and Penalty Kill. A special-teams rating needs a fifth of the club's time in that phase.
 
-WAR, goals above replacement, Goals Added and the Hockey Season rating are gone from the app, along with the commands that calculated WAR-style values. The nightly job still works out a season rating for its own files.
+The nightly job still works out a season rating for its own files, which the app ignores.
 
 The [fantasy handoff](../RATINGS-HANDOFF.md) covers the category market and the three-year keeper forecast. Each forecast uses the underlying observations. Display rounding never feeds back into a model.
 
 ## Read and write boundaries
 
-- The nightly NHL refresh, fantasy backfill and dual reconciliation publish the category grade. Player profiles read season rows. Draft cards, draft classes, roster sorting and trade calculations still consume the player-level season snapshot. It has no reliable season label on the player record. Do not infer a year from the draft date. Audit snapshot freshness before removing that field.
+- The nightly NHL refresh and fantasy backfill publish the category grade. Player profiles read season rows. Draft cards, draft classes, roster sorting and trade calculations still consume the player-level season snapshot. It has no reliable season label on the player record. Do not infer a year from the draft date. Audit snapshot freshness before removing that field.
 - Keeper publication pairs player value, rank and base price with a season snapshot of value and price. Historical snapshots support roster and draft analysis. Signed salaries, trade surplus, lineup optimization and simulated picks remain separate decisions.
 - The older `seasonTalent` fields are still accepted by the nightly and historical publication mutations. They have no role in the ratings owners see. Preserve them for compatibility until external writers can be retired. The season index is a read projection. Counted GSHL fantasy periods, awards and team power have separate populations.
-- `hockeyRating` on NHL stat lines and the `nhlSeasonValues` table still hold old goals-above-replacement values. Nothing in the app reads them. The native NHL refresh still maintains the links, so retire the fields and their writers together in a separate production change.
-
-The WAR research reports are in Git history before January 1, 2027.
