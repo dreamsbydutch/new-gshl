@@ -41,7 +41,7 @@ HOURS = 12.                                     # hours of average play mixed in
 # 2 credit
 HOLD = dict(five=.55, special=.58)              # how firmly a weight is held at zero, per hour of evidence
 TIE = 8.                                        # how strongly forwards and defensemen share one formula. 1: not at all
-CHANCES = .25                                   # share of each lesson taken from scoring chances, the rest from goals
+CHANCES = dict(five=0., special=.25)            # share of each lesson taken from scoring chances, the rest from goals
 NETS = ("five", "pk")                           # where goalies are judged: five-on-five and the penalty kill
 ELSEWHERE = .5                                  # how much a goalie's saves in one say about the other, until learned
 # Recent hours before a goalie's results count in full. A short hot run from someone who has been around proves little.
@@ -65,9 +65,9 @@ BEST = dict(F=dict(offense=105., defense=105., pp=100., pk=115.), D=dict(offense
 ICE = 90.                                       # days until a game counts half toward expected ice time
 AWAY = .01                                      # a run without a goalie this unlikely to be rest means he was away
 NEWCOMER = 3.                                   # games at the lower quarter of the position mixed into ice time
-JOB = dict(F=.7, D=.4)                          # offense's part of five-on-five for a player equally good at both sides
-TILT = 25.                                      # how many rating points between the two sides move the split 2.7 to 1
-LEAST = .2                                      # the least either side can count for
+JOB = dict(F=.8, D=.4)                          # offense's part of five-on-five for a player equally good at both sides
+TILT = 18.                                      # how many rating points between the two sides move the split 2.7 to 1
+LEAST = .15                                     # the least either side can count for
 SHORT = .22                                     # penalty kill's part of a goalie, its share of the chances goalies face
 WORTH = dict(five=1., pp=.13, pk=.075)          # what a phase is worth next to five-on-five
 EXTRA = dict(F=.8, D=.45, G=.7)                 # how much minutes past the norm count. 1: in full, 0: not at all
@@ -78,19 +78,19 @@ SIDES = ("offense", "defense", "pp", "pk")
 SCALE = dict(
     # raw credit of the average regular and the usual best one. They become 50 and BEST, and nothing later uses credit
     sides=dict(
-        offense=dict(F=(0.0747, 0.619), D=(0.0245, 0.2046)),
-        defense=dict(F=(0.022, 0.2399), D=(0.027, 0.2293), G=(-0.0058, 0.0808)),
+        offense=dict(F=(0.0824, 0.6879), D=(0.0253, 0.2132)),
+        defense=dict(F=(0.0242, 0.2474), D=(0.0305, 0.2407), G=(-0.0058, 0.0808)),
         pp=dict(F=(0.391, 1.378), D=(0.2479, 0.6208)),
         pk=dict(F=(0.165, 0.5679), D=(0.1149, 0.4738), G=(-0.0073, 0.0634))),
     # minutes a game: where time in a phase starts to count, and the average regular's
     start=dict(five=0.0, pp=0.9446, pk=0.9403),
     ice=dict(five=dict(F=13.0857, D=17.1655, G=30.2583), pp=dict(F=2.2378, D=2.1662), pk=dict(F=1.6363, D=1.9926)),
     # the rating from which playing more starts to help. At five-on-five that is a player below the regulars
-    base=dict(five=dict(F=36.3684, D=33.3208, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
-    typical=19.3091,                  # what all this adds up to for the average regular skater
+    base=dict(five=dict(F=35.8086, D=33.346, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
+    typical=19.8178,                  # what all this adds up to for the average regular skater
     # each position on the league-wide scale: where that lands, and the slope below and above it. Fitting D again would
     # stretch the best defensemen back out and undo BEST, and goalies sit 3 below their fit on purpose
-    curves=dict(F=(52.5863, 0.7015, 0.7015), D=(40.3703, 0.3727, 0.9747), G=(58.9892, 1.2638, 0.6392)))
+    curves=dict(F=(52.5863, 0.6472, 0.6472), D=(40.5648, 0.3727, 0.9747), G=(59.4765, 1.2638, 0.6392)))
 
 
 # ---------------------------------------------------------------- 1 evidence
@@ -303,7 +303,7 @@ def learn(blocks, kind):
         if m in blocks:
             b = blocks[m]
             left, seen = left+b[kind+"_gram"], seen+b[kind+"_hours"]
-            right = right+b[kind+"_rhs"] @ [CHANCES, 1-CHANCES]
+            right = right+b[kind+"_rhs"] @ [CHANCES[kind], 1-CHANCES[kind]]
     return out
 
 
