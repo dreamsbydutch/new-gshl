@@ -18,8 +18,9 @@ TESTS = range(2022, NOW)
 SHARE = .2                                      # share of a club's time in a phase that makes it a real job
 TRUSTED = 20.                                   # special-team rating from which playing there helps
 REGULARS = dict(F=12, D=6, G=2)                 # per club. Everyone after them is fringe
-# The owner's baseline mix, never a quota. Forwards per defenseman and skaters per goalie, near the top and at the end.
-FORWARDS, SKATERS = (3.5, 1.), (9.25, 11.)
+# A rough baseline mix, never a quota. Forwards per defenseman and skaters per goalie, near the top and at the end.
+# Move it when it pulls overall away from what the four ratings say.
+FORWARDS, SKATERS = (5., 1.), (10.5, 11.)
 TURN, END = 100, 1000                           # the mix holds to TURN, then shifts evenly to END
 DEPTHS = np.unique(np.geomspace(10, 900, 60).round().astype(int))
 
@@ -75,7 +76,11 @@ def season_sides(e, year):
     m = int(when.index[when.year == year+1][0]) if year < NOW else len(when)
     worth = {k: e["weights"][k][max(e["weights"][k])] for k in e["table"]}
     now = {k: {m: engine.credit(e, m, t[m], *worth[k])} for k, t in e["table"].items()}
-    s = engine.sides({**e, "credit": now}, m)
+    saves, spread = e["weights"]["saved"][max(e["weights"]["saved"])]
+    day = engine.opening(e, m)
+    x, known, _ = engine.goalie_evidence(e["goalies"], day, len(e["ids"]), e["half"], spread)
+    saved = engine.saving(x, known, saves, engine.proof(e["born"], day))
+    s = engine.sides({**e, "credit": now, "saved": {m: saved}}, m)
     hours, regular = regulars(e, year, s.pos)
     began = when["first"][int(when.index[when.year == year][0])]
     return s.assign(hours=hours, regular=regular)[(e["last"][m] >= began) & (s.pos != "")]
@@ -85,23 +90,23 @@ def fit(e):
     """Averages over eight finished seasons: the average regular, the usual best, fringe play and position curves."""
     club = e["skaters"][e["skaters"].year.isin(PAST)]
     scale = dict(start=dict(five=0., **{k: float(SHARE*club["club_"+k].mean()/60) for k in ("pp", "pk")}))
-    past = [s.assign(**{k: s[k].where(s["ice_"+k] >= scale["start"][k]) for k in ("pp", "pk")})
+    past = [s.assign(**{k: s[k].where((s.pos == "G") | (s["ice_"+k] >= scale["start"][k])) for k in ("pp", "pk")})
             for s in (season_sides(e, y) for y in PAST)]
 
     def over(f):
         return float(np.mean([f(s) for s in past]))
     scale["sides"] = {k: {p: (over(lambda s: s[k][s.regular & (s.pos == p)].mean()),
-                              over(lambda s: s[k][s.regular & (s.pos == p)].max())) for p in q} for k, q in
-                      [*((k, "FD") for k in engine.SIDES), ("saving", "G")]}
+                              over(lambda s: s[k][s.regular & (s.pos == p)].max())) for p in "FDG" if k in engine.BEST[p]}
+                      for k in engine.SIDES}
     scale["ice"] = {k: {p: over(lambda s: s["ice_"+k][s.regular & (s.pos == p) & (k == "five" or s[k].notna())].mean())
                         for p in q} for k, q in (("five", "FDG"), ("pp", "FD"), ("pk", "FD"))}
     ratings = [engine.rated(s, scale) for s in past]
 
     def loose(s, r, p):
         q = ~s.regular & (s.pos == p)
-        return np.average(engine.five_on_five(r, s.pos)[q], weights=s.hours[q])
+        return np.average(engine.main_job(r, s.pos)[q], weights=s.hours[q])
     scale["base"] = dict(five={p: float(np.mean([loose(s, r, p) for s, r in zip(past, ratings)])) for p in "FDG"},
-                         pp=dict(F=TRUSTED, D=TRUSTED), pk=dict(F=TRUSTED, D=TRUSTED))
+                         **{k: dict.fromkeys("FD", TRUSTED) for k in ("pp", "pk")})
     worth = [engine.points(r, s, scale) for s, r in zip(past, ratings)]
     low, high = (float(np.mean([f(w[s.pos != "G"], s.regular) for w, s in zip(worth, past)]))
                  for f in (lambda w, q: w[q[w.index]].mean(), lambda w, q: w.max()))

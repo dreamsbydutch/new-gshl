@@ -74,3 +74,9 @@ export const RATING_NAMES = {
       "Projected impact above a typical final-round pick at the same position.",
   },
 } as const;
+
+/** What the two smaller Hockey Talent ratings mean for a goalie. */
+export const GOALIE_SIDE_DESCRIPTIONS = {
+  defense: "Saves at five-on-five, against regular goalies.",
+  penaltyKill: "Saves when the team is short-handed, against regular goalies.",
+} as const;

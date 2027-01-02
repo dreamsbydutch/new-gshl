@@ -266,6 +266,17 @@ class Install(unittest.TestCase):
             self.assertIn(k, found)
         self.assertNotIn("numpy", found)
 
+    def test_birth_dates_reach_the_engine(self):
+        with tempfile.TemporaryDirectory() as folder, patch.object(nightly.hockey_games, "collect"):
+            root = Path(folder)
+            (root/"hockey-evidence").mkdir()
+            (root/f"stints-{nightly.NOW}-audit.json").write_text(json.dumps(dict(births={"1": "2005-01-02"})))
+            nightly.build(root, root, root)
+            born = nightly.hockey_engine.births(root, [1, 2, 8478009])
+        self.assertEqual(born[0], nightly.date(2005, 1, 2).toordinal())
+        self.assertTrue(np.isnan(born[1]))
+        self.assertEqual(born[2], nightly.date(1995, 8, 4).toordinal())
+
 
 if __name__ == "__main__":
     unittest.main()

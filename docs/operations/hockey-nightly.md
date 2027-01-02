@@ -21,7 +21,7 @@ The job itself is in the `GSHL-hockey-nightly` folder of the Windows user profil
 
 1. Stop at once if today is already done with the installed code.
 2. Check every installed file against its fingerprint.
-3. Download all 32 club schedules, and every report for games less than three days old when last downloaded. The NHL still corrects those. Older reports are reused. Games the shift feed gets wrong are rebuilt from the NHL's official shift reports when those agree with the box score.
+3. Download all 32 club schedules, and every report for games less than three days old when last downloaded. The NHL still corrects those. Older reports are reused. It also gets the birth date of any goalie it has not seen before. Games the shift feed gets wrong are rebuilt from the NHL's official shift reports when those agree with the box score.
 4. Stop if nothing changed since the last published ratings.
 5. Rebuild the season from its first game and the ratings from scratch. Nothing is carried over from the night before, so a bad night cannot linger.
 6. Check the result, then replace the files.
@@ -69,7 +69,7 @@ After changing any rating code, test it, then install again from the repository 
 python scripts\python\nhl_rating\hockey_nightly.py install --source .local-data\nhl-rating --home $nightly
 ```
 
-Install also needs the finished seasons' files in `.local-data/nhl-rating/hockey-evidence`, which the product pages explain how to build.
+Install also needs the finished seasons' files in `.local-data/nhl-rating/hockey-evidence`, which the product pages explain how to build. Season files from before January 2, 2027 lack goalies' saves by situation (`nets`). Rebuild them with `hockey_games.py` first.
 
 ## The scheduled task
 

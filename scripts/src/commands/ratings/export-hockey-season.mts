@@ -74,7 +74,10 @@ async function refresh(directory: string, today: string) {
     for (const kind of [".json", ".bin"])
       rmSync(join(directory, stem + kind), { force: true });
   };
-  for (const r of reports) if (r.game === undefined) drop(r.stem);
+  // Birth dates do not change, so player pages are kept.
+  for (const r of reports)
+    if (r.game === undefined && !/\/player\/\d+\/landing$/.test(r.url))
+      drop(r.stem);
   const counts = new Map<string, number>();
   const games = await fetchSeasonGames(cache, season, 2, { today, counts });
   if (counts.size !== 32) throw Error("Expected 32 club schedules");
@@ -158,6 +161,14 @@ if (verify) {
 } else if (out) {
   mkdirSync(out, { recursive: true });
   const body = gzipSync(JSON.stringify(games));
+  const births: Record<string, string> = {};
+  const goalies = new Set(games.flatMap((g) => g.shots.map((s) => s.goalie)));
+  for (const id of goalies) {
+    if (!id) continue;
+    const url = `https://api-web.nhle.com/v1/player/${id}/landing`;
+    const { birthDate } = await cache.json<{ birthDate?: string }>(url);
+    if (birthDate) births[id] = birthDate;
+  }
   const audit = {
     year,
     expectedGames: schedule.length,
@@ -167,6 +178,7 @@ if (verify) {
     scheduleSha256: digest(JSON.stringify(schedule)),
     outputGzipSha256: digest(body),
     assists,
+    births,
     excluded: games
       .filter((g) => !g.eligible)
       .map((g) => ({ gameId: g.gameId, issues: g.issues })),
@@ -182,6 +194,7 @@ if (verify) {
       ...audit,
       excluded: audit.excluded.length,
       assists: Object.keys(assists).length,
+      births: Object.keys(births).length,
     }),
   );
 }

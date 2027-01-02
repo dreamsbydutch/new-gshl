@@ -144,4 +144,5 @@ export interface PlayerTransactionListProps {
 
 export interface HockeySidesProps {
   ratings: HockeySides;
+  goalie: boolean;
 }

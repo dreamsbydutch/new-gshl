@@ -1,6 +1,6 @@
 # How Hockey Talent works
 
-Hockey Talent says how good an NHL player is right now. NHL games go in at one end. Five numbers come out at the other: **offense, defense, power play, penalty kill and overall**. Goalies get only overall.
+Hockey Talent says how good an NHL player is right now. NHL games go in at one end. Five numbers come out at the other: **offense, defense, power play, penalty kill and overall**. Goalies get defense, penalty kill and overall.
 
 Everything runs in one pass through [hockey_engine.py](../../scripts/python/nhl_rating/hockey_engine.py), about a minute and a half for ten finished seasons plus this one. The [season rating](#the-season-rating) comes from the same pass. Nothing is stored between steps. [Versions 2 to 3.6](hockey-v36.md) explain how each rule was chosen, and their pages are history.
 
@@ -21,7 +21,7 @@ Everything runs in one pass through [hockey_engine.py](../../scripts/python/nhl_
 
 **3. Bonus.** Ratings start from the plain reading. If a club clearly declines without a player and the shared reading gives him more, he gets some of the difference. It is never a penalty. Each extra step is worth less, and the attacking part counts half for defensemen.
 
-**4. Ratings.** On each one, 50 is an average regular at the position and 100 is the usual best, before the display scale. Penalties drawn beyond those taken count as offense, and the reverse costs defense. Special teams are rated from about 57 seconds a game, which is 20% of an average club's time in that phase.
+**4. Ratings.** On each one, 50 is an average regular at the position and the usual best reads about 100, before the display scale. [How fast a rating climbs above average](#forwards-and-defensemen-near-the-top) depends on the position. Penalties drawn beyond those taken count as offense, and the reverse costs defense. Special teams are rated from about 57 seconds a game, which is 20% of an average club's time in that phase.
 
 **5. Overall.** Only these go in, and a test enforces it: the four ratings, ice time at five-on-five, on the power play and on the penalty kill, the average regular's ice time in each, and position. In every phase it is how good a player is there times how much he plays there.
 
@@ -46,9 +46,9 @@ Special-team time goes to better and more trusted players, so it only ever adds.
 
 Big minutes say less about a defenseman. Among teammates, from 2018–19 to 2026–27, opening-day offense and defense explained 54% of the differences in forwards' five-on-five minutes over the coming season, and 30% for defensemen.
 
-Special-team averages are over regulars who get a real share. Goalies have only their saving and their share of the net.
+Special-team averages are over regulars who get a real share. [Goalies](#goalies) have only defense, penalty kill and their share of the net.
 
-**6. Scale.** Each position has one curve, set over eight seasons together so that the mix near the top is about 3.5 forwards per defenseman and 9.25 skaters per goalie. It is a baseline, not a quota. The display scale then puts an average regular near 73, stars in the 90s and the best above 100, with no top.
+**6. Scale.** Each position has one curve, set over eight seasons together so that the mix near the top is about 5 forwards per defenseman and 10.5 skaters per goalie. It is a rough baseline, not a quota, and should move when it pulls overall away from the four ratings. The display scale then puts an average regular near 73, stars in the 90s and the best above 100, with no top.
 
 ## What moves overall
 
@@ -56,8 +56,54 @@ Points of overall, before display, for a player at 65 in everything:
 
 | Player | Ten more: offense | Defense | Power play | Penalty kill | No power-play time | No penalty-kill time |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Forward, 15 + 3 + 2 minutes | 6.1 | 2.7 | 1.4 | .8 | −6.5 | −3.6 |
-| Defenseman, 19 + 3 + 2.5 minutes | 3.7 | 5.3 | 1.3 | .7 | −6.0 | −3.3 |
+| Forward, 15 + 3 + 2 minutes | 5.6 | 2.5 | 1.3 | .7 | −5.9 | −3.3 |
+| Defenseman, 19 + 3 + 2.5 minutes | 4.4 | 6.4 | 1.6 | .9 | −7.2 | −3.9 |
+
+## Forwards and defensemen near the top
+
+The owner judged that good defensemen were rated too high in every phase, a little on offense and the power play and by a wide margin on defense and the penalty kill. Good forwards were a little low on offense and defense, clearly low on the penalty kill, and right on the power play. Average and weaker players were right. So only ratings above an average regular changed, and the change grows the better the player is. `BEST` in the engine holds the numbers. They are a judgment, not a measurement. Order within a position and phase never changes.
+
+| The usual best, before the display scale | Offense | Defense | Power play | Penalty kill |
+| --- | ---: | ---: | ---: | ---: |
+| Forward | 105 | 105 | 100 | 115 |
+| Defenseman | 95 | 85 | 95 | 85 |
+
+Overall used to be fitted to 3.5 forwards per defenseman. Kept there, the fit stretched defensemen back out and lifted the best attacking ones above where they started. At 5, the lowest of the ratios tried (4, 4.5 and 5) where no leading defenseman gains, the top 100 on January 1, 2027 holds 72 forwards, 16 defensemen and 12 goalies. It held 68, 21 and 11 before. With no fitting at all, defensemen would average 11 over eight seasons.
+
+The best of all positions still reads about 100 in overall, so lifting forwards' phases changes their order and not their level.
+
+## Goalies
+
+| Rating | What it covers | Part of overall |
+| --- | --- | ---: |
+| Defense | Saves at five-on-five | 78% |
+| Penalty kill | Saves with his club a skater or two short | 22% |
+
+The parts match the chances goalies have faced since 2016–17. The total is then multiplied by his share of the net. Every goalie has to kill penalties, so unlike a skater he gets nothing for doing it, and a poor rating there costs him.
+
+There is no offense, and no power play: a goalie sees about three goals a season there, and the differences between goalies are no bigger than luck. Overtime, empty nets and penalty shots are left out too.
+
+Both are goals prevented against what the chances were worth. Each rests mostly on his record in that situation and partly on the other, by as much as past seasons say. The penalty kill has few chances, so luck is allowed for more there and the other record matters more: for every point of his own record the other counts about .6, against .3 at five-on-five.
+
+Goalies have their own fixed numbers, fitted to 10.5 skaters per goalie near the top. Skaters' numbers were not touched, so a new fit may differ from them by a point.
+
+## Goalies with few games
+
+Both ratings count in full only once a goalie has the games to back them up. Until then he sits near a backup's level, about 68. Both what counts and how fast depend on recent hours, where a game counts half after two years, and on age.
+
+| Share of his own results that counts | 10 games | 20 | 35 | 60 | 80 | 100 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Under 23 | 7% | 26% | 62% | 100% | 100% | 100% |
+| 25 | 4% | 16% | 41% | 84% | 100% | 100% |
+| 27 and older | 3% | 10% | 28% | 65% | 90% | 100% |
+
+Before this he got the same credit for every game up to 75, whatever his age, so 20 good games already earned 27%. That came on top of the allowance for luck in step 2, which still applies and depends on shots faced and not only on a rate.
+
+Since 2017–18, goalies with fewer than 20 recent hours went on to allow about .07 goals an hour more than chance quality says, and the engine expected .03. So the harder hold fits. The faster path for young goalies is the owner's judgment: too few of them have played to test it.
+
+Birth dates come from the NHL's player pages. `goalie-births.json` holds everyone through December 2026 and the nightly job adds newer ones. Without one, a goalie is treated as 27.
+
+The baseline mix was 9.25 skaters per goalie. Kept there, the fit lifted the proven goalies to fill the places the unproven ones left. The season rating ignores history and age, and uses 75 hours for everyone.
 
 ## Offense against defense
 
@@ -65,10 +111,10 @@ A player equally good at both is split 70% offense for forwards and 60% defense 
 
 | | Most defensive 5% | Middle player | Most offensive 5% |
 | --- | ---: | ---: | ---: |
-| Forwards | 53% or less | 70% | 77% or more |
-| Defensemen | 25% or less | 35% | 58% or more |
+| Forwards | 49% or less | 70% | 77% or more |
+| Defensemen | 28% or less | 43% | 59% or more |
 
-Noah Cates (48%) is the one forward in that group who is mostly defense. Makar (63%) and Cole Hutson (69%) are among the defensemen who are mostly offense.
+Noah Cates (46%) is one of the few forwards in that group who are mostly defense. Makar (64%) and Cole Hutson (67%) are among the defensemen who are mostly offense.
 
 The 60% for defensemen is the owner's figure. The 70% for forwards is a judgment between the owner's 60% and what coaches do. Among teammates, ratings on opening day were compared with five-on-five minutes over the coming season, 2018–19 to 2026–27. Coaches' minutes followed offense almost alone for forwards, and about 60% offense for defensemen, where anything from 40% to 80% matched almost as well. Coaches' minutes are not the same as talent, so this guided the choice and did not make it.
 
@@ -84,7 +130,7 @@ Version 3.6 was correct but ran through seven earlier versions, each patching th
 | Ice time as evidence of offense | **Removed.** Ice time already counts in overall |
 | Defenseman stretch from version 3.3, light-use correction from version 3.2 | **Removed.** The position curves do this |
 | Group weights from version 3.4 | **Removed.** Left over from a different formula |
-| Club-decline bonus, ice time as evidence of defense, holding back goalies with few games | Kept |
+| Club-decline bonus, ice time as evidence of defense, holding back goalies with few games ([now harder](#goalies-with-few-games)) | Kept |
 
 Two more repairs:
 
@@ -104,7 +150,7 @@ How good a player's season has been, from that season alone. It is the same calc
 
 A goalie's games reach him through his share of the net. A season in progress reads as a full one at the same pace.
 
-It is in the nightly files, and the app does not show it. Through December 31, 2026, the top five were McDavid 115, Quinn Hughes 101, Draisaitl 99, Jackson Blake 98 and Makar 95. The top 100 held 68 forwards, 24 defensemen and 8 goalies, and the seasons ending 2019 to 2027 average 69, 22 and 9. Among players with more than 25 games it correlates .95 with the season rating it replaces and .85 with talent.
+It is in the nightly files, and the app does not show it. Through December 31, 2026, the top five were McDavid 115, Jackson Blake 100, Draisaitl 99, Quinn Hughes 97 and Kaprizov 96. The top 100 held 72 forwards, 19 defensemen and 9 goalies, and the seasons ending 2019 to 2027 average 72, 17 and 11. Before [forwards and defensemen were moved](#forwards-and-defensemen-near-the-top), among players with more than 25 games it correlated .95 with the season rating it replaces and .85 with talent.
 
 One season says much less than several, especially for goalies, who are held closer to average.
 
