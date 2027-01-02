@@ -52,7 +52,7 @@ BIRTHS = "goalie-births.json"                   # beside this file, and newer go
 # 3 bonus
 NOISE = 1.91                                    # variance of a club's goal and chance margin, per hour
 LOW, HIGH = 1., 3.                              # a decline starts to count at LOW usual errors and counts fully at HIGH
-SLOWS = .1                                      # net goals an hour at which a bonus is already paid at half speed
+SLOWS = 5.                                      # points on a rating at which its bonus is already paid at half speed
 SCORING = .5                                    # share of a defenseman's attacking gain that counts
 # 4 ratings
 # What the usual best regular at a position reads. The average reads 50, and nobody below it is affected. The best forwards
@@ -461,21 +461,25 @@ def clear(drop, error):
     return np.clip((np.divide(drop, error, out=np.zeros(len(drop)), where=np.isfinite(error))-LOW)/(HIGH-LOW), 0, 1)
 
 
-def rising(gain):
+def rising(gain, slows):
     """No ceiling on the bonus. Injuries and luck swell the big ones, so each extra step counts less."""
-    return SLOWS*np.log1p(gain/SLOWS)
+    return slows*np.log1p(gain/slows)
 
 
 def with_bonus(own, shared, sure):
     """Own credit, plus what teammates do not explain when the club clearly declined. No side is ever lowered.
 
-    Later shifts repaid the defensive part of a defenseman's bonus well and the attacking part poorly.
+    A side slows after the same number of rating points wherever they come from. Forwards differ little in defense, so
+    credit that is a small step on offense is a huge one there. Later shifts repaid the defensive part of a
+    defenseman's bonus well and the attacking part poorly.
     """
     gain = pd.DataFrame({k: shared[k]-own[k] for k in ("attack", "defense")})
     gain["attack"] = gain.attack.where((own.pos != "D") | (gain.attack < 0), SCORING*gain.attack)
-    bonus, up = rising(sure*gain.sum(axis=1).clip(lower=0)), gain.clip(lower=0)
-    part = up.div(up.sum(axis=1).where(bonus > 0), axis=0).fillna(0)
-    return own.assign(**{k: own[k]+bonus*part[k] for k in part}, bonus=bonus)
+    due, up, paid = sure*gain.sum(axis=1).clip(lower=0), gain.clip(lower=0), {}
+    for k, side in (("attack", "offense"), ("defense", "defense")):
+        point = {p: (best-usual)/(BEST[p][side]-50) for p, (usual, best) in SCALE["sides"][side].items() if p != "G"}
+        paid[k] = rising(due*(up[k]/up.sum(axis=1).where(due > 0)).fillna(0), SLOWS*own.pos.map(point)).fillna(0)
+    return own.assign(**{k: own[k]+x for k, x in paid.items()}, bonus=paid["attack"]+paid["defense"])
 
 
 # ---------------------------------------------------------------- 4 ratings

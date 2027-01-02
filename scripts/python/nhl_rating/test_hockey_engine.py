@@ -184,10 +184,21 @@ class BonusTest(unittest.TestCase):
         return f.attack-.1, f.defense-.1, f.bonus
 
     def test_a_defenseman_earns_half_for_attack_and_in_full_for_defense(self):
-        half, whole = engine.rising(.05), engine.rising(.1)
+        def due(pos, side, gain):
+            usual, best = engine.SCALE["sides"][side][pos]
+            return engine.rising(gain, engine.SLOWS*(best-usual)/(engine.BEST[pos][side]-50))
+        half, stop, whole = due("D", "offense", .05), due("D", "defense", .1), due("F", "offense", .1)
         np.testing.assert_allclose(self.paid("D", .1, 0), [half, 0, half], atol=1e-12)
-        np.testing.assert_allclose(self.paid("D", 0, .1), [0, whole, whole], atol=1e-12)
+        np.testing.assert_allclose(self.paid("D", 0, .1), [0, stop, stop], atol=1e-12)
         np.testing.assert_allclose(self.paid("F", .1, 0), [whole, 0, whole], atol=1e-12)
+
+    def test_a_huge_gain_stays_a_small_bonus_on_every_rating(self):
+        for pos in "FD":
+            for side, k in (("offense", 0), ("defense", 1)):
+                usual, best = engine.SCALE["sides"][side][pos]
+                point = (best-usual)/(engine.BEST[pos][side]-50)
+                gain = 30*point/(engine.SCORING if (pos, k) == ("D", 0) else 1)
+                self.assertAlmostEqual(self.paid(pos, *((gain, 0) if k == 0 else (0, gain)))[k]/point, 5*np.log(7), places=6)
 
     def test_no_side_is_ever_lowered(self):
         for pos in "FD":
@@ -203,7 +214,7 @@ class BonusTest(unittest.TestCase):
 
     def test_it_has_no_ceiling_but_slows_down(self):
         gain = np.array([0, .05, .1, .2, .4, 2.])
-        paid = engine.rising(gain)
+        paid = engine.rising(gain, .1)
         self.assertTrue((np.diff(paid) > 0).all() and (np.diff(np.diff(paid)/np.diff(gain)) < 0).all())
 
 
