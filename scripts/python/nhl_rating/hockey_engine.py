@@ -88,8 +88,8 @@ SCALE = dict(
     base=dict(five=dict(F=36.2038, D=34.5889, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
     typical=19.5102,                  # what all this adds up to for the average regular skater
     # each position on the league-wide scale: where that lands, and the slope below and above it. Fitting D again would
-    # stretch the best defensemen back out and undo BEST
-    curves=dict(F=(52.5863, 0.7015, 0.7015), D=(41.9044, 0.3727, 0.9747), G=(62.1819, 1.2638, 0.6392)))
+    # stretch the best defensemen back out and undo BEST, and goalies sit 3 below their fit on purpose
+    curves=dict(F=(52.5863, 0.7015, 0.7015), D=(41.9044, 0.3727, 0.9747), G=(59.1819, 1.2638, 0.6392)))
 
 
 # ---------------------------------------------------------------- 1 evidence
