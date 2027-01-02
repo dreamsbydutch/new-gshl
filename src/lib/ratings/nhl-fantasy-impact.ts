@@ -365,17 +365,27 @@ export function evaluate(
   sample: Context[],
   adjust = true,
   weeks = policy.weeks,
-  scope: "playerSeason" | "keeper" = "playerSeason",
+  scope: "playerSeason" | "keeper" | "keeperTraining" = "playerSeason",
 ) {
   if (x.posGroup === "G")
     return goalieImpact(x, model.G, sample, undefined, weeks);
   // Weekly margins use the weeks played. skaterImpact always totals a
   // standard season, so shortened seasons share the full-season scale.
+  // Allow for roughly two unfilled starts per full defensive slot
+  // when piecing together waiver replacements over a contract season.
+  const replacementGames =
+    scope === "keeperTraining" && x.posGroup === "D" ? 0.98 * x.GP : x.GP;
   const delta = skaterKeys.map(
-    (k, i) => (x[k] - model[x.posGroup][i]! * x.GP) / weeks,
+    (k, i) => (x[k] - model[x.posGroup][i]! * replacementGames) / weeks,
   );
   return skaterImpact(
-    adjust ? adjustForSpotStarts(delta, model.spotStarts, scope) : delta,
+    adjust
+      ? adjustForSpotStarts(
+          delta,
+          model.spotStarts,
+          scope === "keeperTraining" ? "keeper" : scope,
+        )
+      : delta,
     sample,
   );
 }

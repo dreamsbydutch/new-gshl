@@ -48,7 +48,9 @@ Older research sections in that file include experiments that never shipped.
   Missed time provides evidence about availability, with no diagnosis inferred.
 - **Projection.** Separate forward, defense and goalie regressions learn from
   completed future NHL seasons scored as positive impact above replacement.
-  [Goalies count at 55%](RATINGS-VALIDATION.md#keeper-training-target). A missing future season counts as zero. The current season’s
+  [Salary training](RANKING.md#keeper-overall-and-annual-base-salary)
+  uses a workload-based goalie share of 35% to 85% and 98% replacement
+  coverage for defense. A missing future season counts as zero. The current season’s
   raw NHL stats enter the features. It is excluded as a training outcome.
   Changing published season grades does not move a forecast. Changing
   `nhlSeasonValue` or the category references does.

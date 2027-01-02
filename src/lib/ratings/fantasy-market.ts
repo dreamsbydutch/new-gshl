@@ -105,7 +105,7 @@ type Goalie = Extract<Line, { posGroup: "G" }>;
 export function nhlSeasonValue(
   row: DatabaseRecord,
   year: number,
-  scope: "playerSeason" | "keeper" = "playerSeason",
+  scope: "playerSeason" | "keeper" | "keeperTraining" = "playerSeason",
 ) {
   const GP = Number(row.GP ?? 0);
   if (GP === 0) return 0;
