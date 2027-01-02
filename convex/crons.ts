@@ -110,6 +110,14 @@ if (automationEnabled())
     {},
   );
 
+if (automationEnabled())
+  crons.interval(
+    "sync hockey talent ratings to players",
+    { minutes: 15 },
+    internal.hockeyRatings.sync,
+    {},
+  );
+
 if (automationEnabled()) {
   crons.interval(
     "record function health",

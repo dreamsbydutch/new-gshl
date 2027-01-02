@@ -166,6 +166,16 @@ export interface Player {
   overallRk?: number | null;
   /** The salary rating, not Overall. It sets base salaries and is never shown. */
   overallRating?: number | null;
+  /** Hockey Talent overall rating. */
+  hockeyRating?: number | null;
+  /** Hockey Talent 5v5 offense rating. */
+  hockeyOffense?: number | null;
+  /** Hockey Talent 5v5 defense rating. */
+  hockeyDefense?: number | null;
+  /** Hockey Talent power-play rating. */
+  hockeyPowerPlay?: number | null;
+  /** Hockey Talent penalty-kill rating. */
+  hockeyPenaltyKill?: number | null;
   salary?: number | null;
   age?: number | null;
   birthday?: string | null;
@@ -216,6 +226,11 @@ export type PlayerDirectoryEntry = Pick<
   | "currentRating"
   | "overallRk"
   | "overallRating"
+  | "hockeyRating"
+  | "hockeyOffense"
+  | "hockeyDefense"
+  | "hockeyPowerPlay"
+  | "hockeyPenaltyKill"
   | "salary"
   | "age"
   | "lineupPos"

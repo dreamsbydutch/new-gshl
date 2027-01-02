@@ -31,6 +31,12 @@ export const playerDirectoryFields = {
   // Never show it. Owners see currentRating.
   overallRk: stat,
   overallRating: stat,
+  // Hockey Talent ratings synced from nhl-hockey-ratings.json.
+  hockeyRating: stat,
+  hockeyOffense: stat,
+  hockeyDefense: stat,
+  hockeyPowerPlay: stat,
+  hockeyPenaltyKill: stat,
   salary: stat,
   age: stat,
   lineupPos: text,

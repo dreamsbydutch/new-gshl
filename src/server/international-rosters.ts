@@ -2,47 +2,33 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { callConvex } from "@gshl-lib/data/convex-store";
 import type { Doc } from "../../convex/_generated/dataModel";
+import type { HockeySides } from "../lib/types/hockey-ratings";
 import { getNhlOrganizations } from "./nhl";
-import {
-  HOCKEY_RATINGS_URL,
-  hockeyRatingsSchema,
-} from "../lib/utils/domain/hockey-ratings";
-import { talentRatings } from "../lib/utils/domain/hockey-value";
 
-async function loadHockeyRatings() {
-  const response = await fetch(HOCKEY_RATINGS_URL, { cache: "no-store" });
-  if (!response.ok) throw Error("Hockey ratings are unavailable");
-  return hockeyRatingsSchema.parse(await response.json());
+function asNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-// Cache only the slow-changing roster/nationality directory. Ratings are always fetched fresh.
-const getInternationalDirectory = unstable_cache(
+function toSides(
+  offense: unknown,
+  defense: unknown,
+  powerPlay: unknown,
+  penaltyKill: unknown,
+): HockeySides | null {
+  const o = asNumber(offense);
+  const d = asNumber(defense);
+  const pp = asNumber(powerPlay);
+  const pk = asNumber(penaltyKill);
+  if (o == null && d == null && pp == null && pk == null) return null;
+  return { offense: o, defense: d, powerPlay: pp, penaltyKill: pk };
+}
+
+// Cache only the slow-changing NHL organization roster & nationality directory.
+// Player ratings are always read directly from the Convex players table.
+const getExternalContext = unstable_cache(
   async (year: number) => {
-    const [organizations, players, nationalities] = await Promise.all([
+    const [organizations, nationalities] = await Promise.all([
       getNhlOrganizations(year * 10000 + year + 1),
-      callConvex<
-        (Pick<
-          Doc<"players">,
-          | "nhlApiId"
-          | "fullName"
-          | "nhlTeam"
-          | "posGroup"
-          | "handedness"
-          | "nhlPos"
-        > & { id: string })[]
-      >("query", "data:list", {
-        table: "players",
-        where: { isActive: true },
-        fields: [
-          "nhlApiId",
-          "fullName",
-          "nhlTeam",
-          "posGroup",
-          "handedness",
-          "nhlPos",
-        ],
-        take: 3001,
-      }),
       callConvex<
         {
           playerId: string;
@@ -56,73 +42,97 @@ const getInternationalDirectory = unstable_cache(
         take: 5001,
       }),
     ]);
-    const byPlayer = new Map(nationalities.map((row) => [row.playerId, row]));
-    if (nationalities.length > 5000 || byPlayer.size !== nationalities.length)
+    if (nationalities.length > 5000)
       throw Error("Invalid hockey nationality directory");
-    if (players.length > 3000) throw Error("Active player limit exceeded");
-    // Anyone an NHL club holds can be picked, whatever their ice time.
-    const signed = new Map(
-      organizations.teams.flatMap((team) =>
-        team.roster.map((p) => [p.nhlPlayerId, p.position] as const),
-      ),
+    const signedEntries = organizations.teams.flatMap((team) =>
+      team.roster.map((p) => [p.nhlPlayerId, p.position] as const),
     );
-    const seen = new Set<number>();
-    return players.flatMap((p) => {
-      const nhlPlayerId = Number(p.nhlApiId);
-      const nhlTeam = p.nhlTeam?.filter((t) => t.trim());
-      if (
-        signed.get(nhlPlayerId) !== p.posGroup ||
-        !nhlTeam?.length ||
-        seen.has(nhlPlayerId)
-      )
-        return [];
-      seen.add(nhlPlayerId);
-      const linked = byPlayer.get(p.id);
-      const nationality =
-        linked?.nhlApiId && linked.nhlApiId !== p.nhlApiId
-          ? undefined
-          : linked;
-      return [
-        {
-          id: p.id,
-          nhlPlayerId,
-          playerName: p.fullName,
-          nhlTeam,
-          position: p.posGroup,
-          positions: p.nhlPos ?? [],
-          hand: p.handedness,
-          hockeyNationality: nationality?.hockeyNationality,
-          provisional: nationality?.event === "dual-primary",
-        },
-      ];
-    });
+    return { signedEntries, nationalities };
   },
-  ["international-roster-directory-v1"],
+  ["international-roster-context-v1"],
   { revalidate: 1800 },
 );
 
 export async function getInternationalRosterPool(year: number) {
-  const [ratings, directory] = await Promise.all([
-    loadHockeyRatings(),
-    getInternationalDirectory(year),
-  ]);
-  if (ratings.season !== year + 1) return { stale: true, players: [] };
-  const talents = talentRatings(ratings);
-  const sidesByPlayer = new Map(
-    ratings.rows.map((row) => [row.nhlPlayerId, row.sides]),
-  );
-  return {
-    stale: false,
-    players: directory.flatMap((p) => {
-      const talent = talents.get(p.nhlPlayerId);
-      if (talent?.position !== p.position) return [];
-      return [
-        {
-          ...p,
-          rating: talent.rating,
-          sides: sidesByPlayer.get(p.nhlPlayerId) ?? null,
-        },
-      ];
+  const [{ signedEntries, nationalities }, players] = await Promise.all([
+    getExternalContext(year),
+    callConvex<
+      (Pick<
+        Doc<"players">,
+        | "nhlApiId"
+        | "fullName"
+        | "nhlTeam"
+        | "posGroup"
+        | "handedness"
+        | "nhlPos"
+        | "hockeyRating"
+        | "hockeyOffense"
+        | "hockeyDefense"
+        | "hockeyPowerPlay"
+        | "hockeyPenaltyKill"
+      > & { id: string })[]
+    >("query", "data:list", {
+      table: "players",
+      where: { isActive: true },
+      fields: [
+        "nhlApiId",
+        "fullName",
+        "nhlTeam",
+        "posGroup",
+        "handedness",
+        "nhlPos",
+        "hockeyRating",
+        "hockeyOffense",
+        "hockeyDefense",
+        "hockeyPowerPlay",
+        "hockeyPenaltyKill",
+      ],
+      take: 3001,
     }),
-  };
+  ]);
+  if (players.length > 3000) throw Error("Active player limit exceeded");
+  const byPlayer = new Map(nationalities.map((row) => [row.playerId, row]));
+  if (byPlayer.size !== nationalities.length)
+    throw Error("Invalid hockey nationality directory");
+  const signed = new Map(signedEntries);
+  const seen = new Set<number>();
+
+  const rated = players.flatMap((p) => {
+    const nhlPlayerId = Number(p.nhlApiId);
+    const rating = asNumber(p.hockeyRating);
+    const nhlTeam = p.nhlTeam?.filter((t) => t.trim());
+    if (
+      rating == null ||
+      signed.get(nhlPlayerId) !== p.posGroup ||
+      !nhlTeam?.length ||
+      seen.has(nhlPlayerId)
+    )
+      return [];
+    seen.add(nhlPlayerId);
+    const linked = byPlayer.get(p.id);
+    const nationality =
+      linked?.nhlApiId && linked.nhlApiId !== p.nhlApiId ? undefined : linked;
+    return [
+      {
+        id: p.id,
+        nhlPlayerId,
+        playerName: p.fullName,
+        nhlTeam,
+        position: p.posGroup,
+        positions: p.nhlPos ?? [],
+        hand: p.handedness,
+        hockeyNationality: nationality?.hockeyNationality,
+        provisional: nationality?.event === "dual-primary",
+        rating,
+        sides: toSides(
+          p.hockeyOffense,
+          p.hockeyDefense,
+          p.hockeyPowerPlay,
+          p.hockeyPenaltyKill,
+        ),
+      },
+    ];
+  });
+
+  return { stale: rated.length === 0, players: rated };
 }

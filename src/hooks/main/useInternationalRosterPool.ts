@@ -28,5 +28,5 @@ const schema = z.object({
   ),
 });
 export function useInternationalRosterPool() {
-  return useNHLResource("/api/international/rosters", schema, 300);
+  return useNHLResource("/api/international/rosters", schema, 60);
 }

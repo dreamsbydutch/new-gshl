@@ -19,6 +19,7 @@ import type * as frontend from "../frontend.js";
 import type * as gshlImpactRatings from "../gshlImpactRatings.js";
 import type * as health from "../health.js";
 import type * as historicalNhlMetadata from "../historicalNhlMetadata.js";
+import type * as hockeyRatings from "../hockeyRatings.js";
 import type * as http from "../http.js";
 import type * as jobRunner from "../jobRunner.js";
 import type * as lib_accountLedger from "../lib/accountLedger.js";
@@ -234,6 +235,7 @@ declare const fullApi: ApiFromModules<{
   gshlImpactRatings: typeof gshlImpactRatings;
   health: typeof health;
   historicalNhlMetadata: typeof historicalNhlMetadata;
+  hockeyRatings: typeof hockeyRatings;
   http: typeof http;
   jobRunner: typeof jobRunner;
   "lib/accountLedger": typeof lib_accountLedger;
