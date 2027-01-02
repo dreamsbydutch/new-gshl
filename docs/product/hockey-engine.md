@@ -15,9 +15,11 @@ Everything runs in one pass through [hockey_engine.py](../../scripts/python/nhl_
 | 5. Overall | The four ratings and ice time | One number per player |
 | 6. Scale | That number | Positions lined up, then the scale people see |
 
-**1. Evidence.** A game counts half after two years and fades a little every day. Shifts are judged against the opponents, the score and where play started. There are two readings of a player's shifts. The plain one is how the club did with him on the ice. The shared one splits that among the five teammates.
+**1. Evidence.** A game counts half after 500 days, or two years for what goalies save, and fades a little every day. Skaters were at two years until January 2, 2027. The shorter time forecasts better and follows players on the rise. Goalies keep two years, because their results take longer to show and a faster fade cost injured starters several points. Shifts are judged against the opponents, the score and where play started. There are two readings of a player's shifts. The plain one is how the club did with him on the ice. The shared one splits that among the five teammates.
 
-**2. Credit.** Nobody decides by hand that an assist is worth so much. For every month since 2017–18, the engine checks which evidence went with better results in later games, and weighs it that way. At five-on-five, results there mean goals alone. On special teams they mean goals for three quarters of each lesson and scoring chances for the rest, because goals there are few. Until January 2, 2027 five-on-five used the same mix, which gave too much to forwards who are on the ice for many chances and too little to those who produce goals. Credit has no meaning as a number: step 4 turns it into rating points, and nothing after that is in goals or wins. Goals and everything related to them are evidence here, never the unit of a rating.
+**2. Credit.** Nobody decides by hand that an assist is worth so much. For every month since 2017–18, the engine checks which evidence went with better results in later games, and weighs it that way. At five-on-five, results there mean goals alone. On special teams they mean goals for three quarters of each lesson and scoring chances for the rest, because goals there are few. Until January 2, 2027 five-on-five used the same mix, which gave too much to forwards who are on the ice for many chances and too little to those who produce goals. For the same reason chances created with a player on the ice no longer count toward offense at five-on-five, and goals scored with him on the ice are held four times as firmly as his own goals and assists. Linemates share those. Together with the shorter memory this left game forecasts level (.2880 before, .2877 after).
+
+A skater whose surroundings outdo him is being carried. When the chances and goals around him stand further above average than his own goals and assists, the gap costs him offense (`CARRIED`). Producing more than his surroundings earns nothing extra. The owner asked for this. Forecasts cannot show it, and fall to about .285, because such players mostly keep their linemates. In 2019–26, 25 forwards with a wide gap changed clubs: next season goals around them fell about .14 an hour further, and their own points about .2, than for other forwards who moved. That is a small group, and it set the size of the cost. Credit has no meaning as a number: step 4 turns it into rating points, and nothing after that is in goals or wins. Goals and everything related to them are evidence here, never the unit of a rating.
 
 **3. Bonus.** Ratings start from the plain reading. If a club clearly declines without a player and the shared reading gives him more, he gets some of the difference. It is never a penalty. Each extra step is worth less, and the attacking part counts half for defensemen. From January 2, 2027 the slowing is set in rating points, 5 on every rating, instead of in goals. Forwards differ little in defense, so the same credit used to move that rating three times as far as offense: Luke Evangelista's defense got 18 points from the bonus, and now gets 7. Game forecasts barely changed (correlation .2851, was .2855).
 
@@ -56,7 +58,7 @@ Points of overall, before display, for a player at 65 in everything:
 
 | Player | Ten more: offense | Defense | Power play | Penalty kill | No power-play time | No penalty-kill time |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Forward, 15 + 3 + 2 minutes | 5.9 | 1.6 | 1.2 | .7 | −5.5 | −3.1 |
+| Forward, 15 + 3 + 2 minutes | 5.7 | 1.5 | 1.2 | .7 | −5.3 | −3.0 |
 | Defenseman, 19 + 3 + 2.5 minutes | 4.6 | 6.5 | 1.6 | .9 | −7.2 | −3.9 |
 
 ## Forwards and defensemen near the top
@@ -116,8 +118,8 @@ A player equally good at both is split 80% offense for forwards and 60% defense 
 
 | | Most defensive 5% | Middle player | Most offensive 5% |
 | --- | ---: | ---: | ---: |
-| Forwards | 66% or less | 82% | 84% or more |
-| Defensemen | 25% or less | 45% | 66% or more |
+| Forwards | 65% or less | 82% | 84% or more |
+| Defensemen | 27% or less | 46% | 66% or more |
 
 The 60% for defensemen is the owner's figure. Forwards were at 70%, a judgment between the owner's 60% and what coaches do, until January 2, 2027. The owner then found scorers such as Kyle Connor and Cutter Gauthier too low and checkers such as Shane Pinto and Blake Coleman too high. At 80%, learning from goals alone, game forecasts improved from .2863 to .2880, and the split follows a player's strengths faster, so a clearly defensive forward is still mostly defense. The forward curve was lowered so the very best stay where they were. Among teammates, ratings on opening day were compared with five-on-five minutes over the coming season, 2018–19 to 2026–27. Coaches' minutes followed offense almost alone for forwards, and about 60% offense for defensemen, where anything from 40% to 80% matched almost as well. Coaches' minutes are not the same as talent, so this guided the choice and did not make it.
 

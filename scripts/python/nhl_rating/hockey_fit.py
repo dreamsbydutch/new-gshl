@@ -78,7 +78,7 @@ def season_sides(e, year):
     now = {k: {m: engine.credit(e, m, t[m], *worth[k])} for k, t in e["table"].items()}
     saves, spread = e["weights"]["saved"][max(e["weights"]["saved"])]
     day = engine.opening(e, m)
-    x, known, _ = engine.goalie_evidence(e["goalies"], day, len(e["ids"]), e["half"], spread)
+    x, known, _ = engine.goalie_evidence(e["goalies"], day, len(e["ids"]), e["net_half"], spread)
     saved = engine.saving(x, known, saves, engine.proof(e["born"], day))
     s = engine.sides({**e, "credit": now, "saved": {m: saved}}, m)
     hours, regular = regulars(e, year, s.pos)

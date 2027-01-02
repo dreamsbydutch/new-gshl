@@ -31,15 +31,17 @@ from hockey_games import FIRST, NOW
 from hockey_state import SKATER, fade, group_ids, lineup_matrix, load, player_days, positions, states
 
 # 1 evidence
-HALF = 730.                                     # days until a game counts half as evidence of skill
+HALF = 500.                                     # days until a game counts half as evidence of skill
+NET_HALF = 730.                                 # the same for what goalies save, which takes longer to show
 BEGIN = 7                                       # first month with a full season behind it
 ATTACK = ["creation", "scoring", "ixg", "goals", "a1", "a2", "pp_play"]
-INPUTS = dict(attack=ATTACK, defense=["chances", "usage"],
+INPUTS = dict(attack=ATTACK[1:], defense=["chances", "usage"],
               power=[*ATTACK, "usage", "pp_share"], kill=["chances", "usage", "pk_role"])
 CREDIT = ["creation", "scoring", "chances"]     # the on-ice results, the only inputs that `own` and `shared` disagree on
 HOURS = 12.                                     # hours of average play mixed into them
 # 2 credit
 HOLD = dict(five=.55, special=.58)              # how firmly a weight is held at zero, per hour of evidence
+FIRM = {("attack", "scoring"): 4.}              # goals with him on the ice are also his linemates', so they are held firmer
 TIE = 8.                                        # how strongly forwards and defensemen share one formula. 1: not at all
 CHANCES = dict(five=0., special=.25)            # share of each lesson taken from scoring chances, the rest from goals
 NETS = ("five", "pk")                           # where goalies are judged: five-on-five and the penalty kill
@@ -50,6 +52,7 @@ YOUNG, SETTLED = 23., 27.                       # ages between which the first t
 BACKUP = -.021                                  # where a goalie sits until then, per goal expected
 BIRTHS = "goalie-births.json"                   # beside this file, and newer goalies beside the games
 PENALTIES = .35                                 # how much of what penalties drawn and taken are worth counts
+CARRIED = .04                                   # offense lost for each spread by which play around a skater outdoes his own
 # 3 bonus
 NOISE = 1.91                                    # variance of a club's goal and chance margin, per hour
 LOW, HIGH = 1., 3.                              # a decline starts to count at LOW usual errors and counts fully at HIGH
@@ -78,19 +81,19 @@ SIDES = ("offense", "defense", "pp", "pk")
 SCALE = dict(
     # raw credit of the average regular and the usual best one. They become 50 and BEST, and nothing later uses credit
     sides=dict(
-        offense=dict(F=(0.0824, 0.6879), D=(0.0253, 0.2132)),
-        defense=dict(F=(0.0242, 0.2474), D=(0.0305, 0.2407), G=(-0.0058, 0.0808)),
+        offense=dict(F=(0.085, 0.6126), D=(0.0192, 0.2399)),
+        defense=dict(F=(0.0275, 0.2572), D=(0.0348, 0.2497), G=(-0.0058, 0.0808)),
         pp=dict(F=(0.391, 1.378), D=(0.2479, 0.6208)),
         pk=dict(F=(0.165, 0.5679), D=(0.1149, 0.4738), G=(-0.0073, 0.0634))),
     # minutes a game: where time in a phase starts to count, and the average regular's
     start=dict(five=0.0, pp=0.9446, pk=0.9403),
     ice=dict(five=dict(F=13.0857, D=17.1655, G=30.2583), pp=dict(F=2.2378, D=2.1662), pk=dict(F=1.6363, D=1.9926)),
     # the rating from which playing more starts to help. At five-on-five that is a player below the regulars
-    base=dict(five=dict(F=35.8086, D=33.346, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
-    typical=19.8178,                  # what all this adds up to for the average regular skater
+    base=dict(five=dict(F=31.982, D=32.9638, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
+    typical=22.5043,                  # what all this adds up to for the average regular skater
     # each position on the league-wide scale: where that lands, and the slope below and above it. Fitting D again would
     # stretch the best defensemen back out and undo BEST, and goalies sit 3 below their fit on purpose
-    curves=dict(F=(52.5863, 0.6472, 0.6472), D=(40.5648, 0.3727, 0.9747), G=(59.4765, 1.2638, 0.6392)))
+    curves=dict(F=(52.5863, 0.6238, 0.6238), D=(43.6514, 0.3727, 0.9747), G=(62.1845, 1.2638, 0.6392)))
 
 
 # ---------------------------------------------------------------- 1 evidence
@@ -128,7 +131,7 @@ def gather(root):
     names = {i: max(k, key=lambda x: (x[1:3] != ". ", len(x))) for i, k in names.items()}
     return dict(root=root, seasons=seasons, ids=ids, when=when, pos=pos, names=names, born=births(root, ids),
                 last=np.maximum.accumulate(last, axis=0), skaters=pd.concat(skaters, ignore_index=True),
-                goalies=pd.concat(goalies, ignore_index=True), half=HALF, ice=ICE, played=1.)
+                goalies=pd.concat(goalies, ignore_index=True), half=HALF, net_half=NET_HALF, ice=ICE, played=1.)
 
 
 def births(root, ids):
@@ -156,7 +159,7 @@ def place(e, m):
 
 def inputs(table, pos, active, fields):
     """Evidence in spreads from the average active player at the position. Unknown players are average."""
-    f = table[:, [SKATER.index(k) for k in fields]].astype(float)
+    f = table[:, [[*SKATER, "points"].index(k) for k in fields]].astype(float)
     known, out = np.nan_to_num(table[:, SKATER.index("hours")]) > 0, np.zeros(f.shape)
     f = np.nan_to_num(f)
     for p in "FD":
@@ -295,7 +298,7 @@ def learn(blocks, kind):
     want, hold = COLUMNS_OF[kind], HOLD[kind]
     prior = np.diag([hold/10 if f in NEW else hold/1000 for _, f, _ in want])
     for i in range(0, sum(p != "" for *_, p in want), 2):
-        prior[i:i+2, i:i+2] = hold/2*np.array([[1+TIE, 1-TIE], [1-TIE, 1+TIE]])
+        prior[i:i+2, i:i+2] = FIRM.get(want[i][:2], 1)*hold/2*np.array([[1+TIE, 1-TIE], [1-TIE, 1+TIE]])
     left, right, seen, out = 0., 0., 0., {}
     for m in [*sorted(blocks), max(blocks)+1]:
         if seen:
@@ -385,7 +388,7 @@ def saved(e):
     start = np.array([1, ELSEWHERE, 0, 0, 0])
     left, right, out, worth = np.array([held]*2), np.zeros((2, 5)), {}, {}
     for m in range(BEGIN, len(e["when"])+1):
-        x, recent, spread = goalie_evidence(games, opening(e, m), count, e["half"])
+        x, recent, spread = goalie_evidence(games, opening(e, m), count, e["net_half"])
         worth[m] = np.array([np.linalg.solve(a, b) for a, b in zip(left, right)])+start, spread
         out[m] = saving(x, recent, worth[m][0], proof(e["born"], opening(e, m)))
         g = games[games.month == m]
@@ -486,6 +489,16 @@ def with_bonus(own, shared, sure):
 # ---------------------------------------------------------------- 4 ratings
 
 
+def carried(table, pos, active):
+    """How far the chances and goals around a skater outdo his own goals and assists, in spreads at his position.
+
+    Linemates who do the producing lift him, so it counts against him. Producing more than that earns nothing extra.
+    """
+    table = np.column_stack([table, table[:, [SKATER.index(k) for k in ("goals", "a1", "a2")]].sum(axis=1)])
+    around = inputs(table, pos, active, ["creation", "scoring"]).mean(axis=1)
+    return np.clip(around-inputs(table, pos, active, ["points"])[:, 0], 0, None)
+
+
 def sides(e, m, bonus=True):
     """Raw credit behind each of the four ratings, and expected ice time in each phase.
 
@@ -496,7 +509,8 @@ def sides(e, m, bonus=True):
     own, table = e["credit"]["own"][m], pd.DataFrame(e["table"]["own"][m], e["ids"], SKATER).astype(float)
     f = with_bonus(own, e["credit"]["shared"][m], clear(*e["without"][m].T) if bonus else 0.)
     drawn, skater = PENALTIES*table.discipline.fillna(0), f.pos.isin(["F", "D"])
-    out = pd.DataFrame(dict(offense=f.attack+drawn.clip(lower=0), defense=f.defense+drawn.clip(upper=0),
+    lifted = CARRIED*carried(e["table"]["own"][m], *place(e, m))
+    out = pd.DataFrame(dict(offense=f.attack+drawn.clip(lower=0)-lifted, defense=f.defense+drawn.clip(upper=0),
                             pp=f.power, pk=f.kill)).where(skater)
     five, pk = e["saved"][m]
     return out.assign(pos=f.pos, played=e["played"], defense=out.defense.where(f.pos != "G", five),

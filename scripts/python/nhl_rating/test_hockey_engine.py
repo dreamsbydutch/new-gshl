@@ -180,18 +180,34 @@ class SpecialTeamsTest(unittest.TestCase):
 class PenaltyTest(unittest.TestCase):
     def test_penalties_count_in_part_drawn_on_offense_and_taken_on_defense(self):
         table = np.zeros((3, len(engine.SKATER)))
-        table[:, engine.SKATER.index("discipline")] = [0, .1, -.1]
+        table[:, engine.SKATER.index("hours")], table[:, engine.SKATER.index("discipline")] = 30, [0, .1, -.1]
         table[:, engine.SKATER.index("ev_share")] = [1, .7, .8]     # special-team time must not lower the other ratings
         own = pd.DataFrame(dict(pos=["F"]*3, attack=.1, defense=.1, power=0., kill=0.))
         ice = pd.DataFrame(dict(ice_five=[13.]*3, ice_pp=0., ice_pk=0.))
         e = dict(ids=range(3), table=dict(own={1: table}), credit=dict(own={1: own}, shared={1: own}), played=1.,
                  saved={1: np.zeros((2, 3))})
-        with patch.object(engine, "ice_time", return_value=ice):
+        here = (np.array(["F"]*3), np.ones(3, bool))
+        with patch.object(engine, "ice_time", return_value=ice), patch.object(engine, "place", return_value=here):
             s = engine.sides(e, 1, bonus=False)
         part = .1*engine.PENALTIES
         np.testing.assert_allclose(s.offense, [.1, .1+part, .1])
         np.testing.assert_allclose(s.defense, [.1, .1, .1-part])
         self.assertLess(engine.PENALTIES, .5)
+
+
+class CarriedTest(unittest.TestCase):
+    def test_more_around_a_skater_than_from_him_costs_offense_and_the_reverse_earns_nothing(self):
+        table = np.zeros((40, len(engine.SKATER)))
+        table[:, engine.SKATER.index("hours")] = 30
+        at = [engine.SKATER.index(k) for k in ("creation", "scoring", "goals", "a1", "a2")]
+        table[:, at] = np.random.default_rng(2).normal(size=(40, 1))         # everyone produces what happens around him
+        pos, active = np.array(["F"]*40), np.ones(40, bool)
+        even = engine.carried(table, pos, active)
+        np.testing.assert_allclose(even, 0, atol=1e-9)
+        table[0, at], table[1, at] = [2, 2, 0, 0, 0], [0, 0, 2, 2, 2]
+        lifted = engine.carried(table, pos, active)
+        self.assertGreater(lifted[0], 1)
+        self.assertEqual(lifted[1], 0)
 
 
 class BonusTest(unittest.TestCase):
@@ -247,6 +263,13 @@ class CreditTest(unittest.TestCase):
         self.assertGreater(w[8]["attack", "goals", "F"], .05)
         self.assertLess(w[8].drop(("attack", "goals")).abs().max(), .01)
 
+    def test_goals_around_a_player_count_less_than_his_own(self):
+        want = engine.COLUMNS_OF["five"]                            # the same evidence for both inputs
+        block = dict(five_hours=100., five_gram=np.eye(len(want))*40, five_rhs=np.full((len(want), 2), 2.))
+        w = engine.learn({7: block}, "five")[8]
+        self.assertGreater(w["attack", "goals", "F"], w["attack", "scoring", "F"])
+        self.assertNotIn("creation", engine.INPUTS["attack"])
+
     def test_unknown_players_are_average_and_outliers_are_held(self):
         table = np.zeros((6, len(engine.SKATER)))
         table[:5, engine.SKATER.index("hours")] = 10
@@ -263,7 +286,7 @@ class GoalieTest(unittest.TestCase):
                          x_pk=.6, a_pk=.2*allowed)]*count
         e = dict(goalies=pd.DataFrame(games(0, 6, 2.)+games(1, 200, 2.5)+games(2, 200, 3.6)), ids=range(4),
                  when=pd.DataFrame(dict(first=[DAY-200+20*i for i in range(7)]+[DAY], year=[2026]*8)),
-                 last=np.full((9, 4), DAY-1), half=engine.HALF, born=np.full(4, DAY-29*365.25))
+                 last=np.full((9, 4), DAY-1), net_half=engine.NET_HALF, born=np.full(4, DAY-29*365.25))
         for hot, good, poor, new in engine.saved(e)[1][7]:      # at five-on-five, then on the penalty kill
             self.assertLess(hot, 0)
             self.assertGreater(good, hot)
