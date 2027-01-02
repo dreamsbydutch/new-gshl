@@ -1,12 +1,9 @@
 "use client";
 
-import { statGroup, groupStats } from "@gshl-utils/features/stat-sections";
 import { MatchupRankBadge, MatchupRanksContext } from "./MatchupRankBadge";
 import { usePowerRankingsPreview } from "@gshl-hooks/main/usePowerRankings";
-import { useTeams } from "@gshl-hooks/main/useTeam";
 import { useMatchupRecords } from "@gshl-hooks/main/useMatchupRecords";
 
-import { PerformanceRecordBadge } from "./PerformanceRecordBadge";
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -42,313 +39,7 @@ import { MatchupHeroHeader } from "./MatchupHeroHeader";
 import { WeekMatchupScroller } from "./WeekMatchupScroller";
 import { PlayerStatsTable } from "./PlayerStatsTable";
 import { MatchupNHLGames } from "./MatchupNHLGames";
-import { useMatchupActivity } from "@gshl-hooks/features/useMatchupActivity";
-import { useMatchupNHLGames } from "@gshl-hooks/features/useMatchupNHLGames";
-import { MatchupTodayValue } from "./MatchupTodaySummary";
-import { MatchupPlayersToWatch } from "./MatchupPlayersToWatch";
 import { ArrowLeftIcon, Columns2 } from "lucide-react";
-import type {
-  CategoryResultsCardProps,
-  MatchupSummaryLayoutProps,
-} from "@gshl-lib/types/matchup-props";
-
-function CategoryResultsCard({
-  records,
-  title,
-  scores,
-  updatedAt,
-  categories: sourceCategories,
-  homeTeam,
-  awayTeam,
-  details,
-}: CategoryResultsCardProps) {
-  const categories = groupStats(sourceCategories, (c) => c.label);
-  const activity = useMatchupActivity(details);
-  const { data: hosts, isLoading: venueLoading } = useTeams({
-    teamId: details.matchup.homeTeamId,
-    enabled: Boolean(details.matchup.homeTeamId),
-  });
-  const host = hosts[0];
-  const hostName = host?.name ?? homeTeam?.name;
-  const venue =
-    host?.arenaName ?? (hostName ? hostName + " Arena" : "Venue TBD");
-
-  const awayLabel = awayTeam?.abbr ?? awayTeam?.name ?? "Away";
-  const homeLabel = homeTeam?.abbr ?? homeTeam?.name ?? "Home";
-  const outcomeFor = (
-    category: CategoryResult,
-    side: "away" | "home",
-  ): "Win" | "Loss" | "Tie" => {
-    if (category.winner === "tie") return "Tie";
-    return category.winner === side ? "Win" : "Loss";
-  };
-  const valueClassFor = (category: CategoryResult, side: "away" | "home") => {
-    const outcome = outcomeFor(category, side);
-    if (outcome === "Win") return "font-semibold text-emerald-700";
-    if (outcome === "Tie") return "font-medium text-slate-700";
-    return "text-slate-500";
-  };
-
-  const categoryValue = (category: CategoryResult, side: "away" | "home") => {
-    const value = side === "away" ? category.awayValue : category.homeValue;
-    return (
-      <>
-        {value}
-        <MatchupTodayValue
-          activity={activity}
-          categories={details.season?.categories}
-          stat={category.key}
-          side={side}
-        />
-        <PerformanceRecordBadge
-          records={records}
-          entityId={details.teams[side]?.id ?? ""}
-          value={value}
-          stat={category.key}
-        />
-        <span className="sr-only">, {outcomeFor(category, side)}</span>
-      </>
-    );
-  };
-
-  return (
-    <section className="rounded-lg border border-slate-200 bg-white p-2.5 shadow-sm sm:rounded-2xl sm:p-4 lg:mx-auto lg:w-full lg:max-w-5xl lg:p-2">
-      <h2 className="sr-only">{title}</h2>
-      <div className="overflow-hidden lg:hidden">
-        <table className="w-full table-fixed border-collapse text-xs sm:text-sm">
-          <caption className="sr-only">
-            {awayLabel} (away) and {homeLabel} (home) matchup category
-            comparison
-          </caption>
-          <colgroup>
-            <col className="w-2/5" />
-            <col className="w-1/5" />
-            <col className="w-2/5" />
-          </colgroup>
-          <thead className="bg-slate-50">
-            <tr>
-              {(["away", "category", "home"] as const).map((side) => {
-                if (side === "category") {
-                  return (
-                    <th key={side} scope="col">
-                      <span
-                        aria-hidden="true"
-                        className="font-oswald text-lg font-normal text-slate-800 sm:text-2xl"
-                      >
-                        @
-                      </span>
-                      <span className="sr-only">Category</span>
-                    </th>
-                  );
-                }
-                const team = side === "away" ? awayTeam : homeTeam;
-                const label = side === "away" ? awayLabel : homeLabel;
-                return (
-                  <th key={side} scope="col" className="px-2 py-2 text-center">
-                    <div
-                      className={`flex min-h-[69px] min-w-0 items-center justify-center gap-1.5 sm:min-h-[79px] sm:gap-2 ${side === "home" ? "flex-row-reverse" : ""}`}
-                    >
-                      {team?.logoUrl ? (
-                        <MatchupRankBadge teamId={team.id}>
-                          <Image
-                            src={team.logoUrl}
-                            alt=""
-                            width={64}
-                            height={64}
-                            className="h-12 w-12 shrink-0 object-contain sm:h-16 sm:w-16"
-                          />
-                        </MatchupRankBadge>
-                      ) : null}
-                      <div className="min-w-0">
-                        <div
-                          className="truncate font-semibold text-slate-700"
-                          title={team?.name ?? label}
-                        >
-                          {label}
-                        </div>
-                        <div className="mt-1 font-oswald text-2xl font-normal leading-none text-slate-900 sm:text-3xl">
-                          {scores[side]}
-                        </div>
-                      </div>
-                    </div>
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {categories.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={3}
-                  className="px-4 py-6 text-center text-sm text-slate-500"
-                >
-                  No category data available yet.
-                </td>
-              </tr>
-            ) : null}
-            {categories.map((category) => (
-              <tr
-                data-stat-group={statGroup(category.label)}
-                key={category.key}
-                className="border-b border-slate-100 last:border-0 odd:bg-white even:bg-slate-50/50"
-              >
-                <td
-                  className={`px-2 py-1.5 text-center tabular-nums ${valueClassFor(category, "away")}`}
-                >
-                  {categoryValue(category, "away")}
-                </td>
-                <th
-                  scope="row"
-                  className="px-1 py-1.5 text-center text-[10px] font-semibold text-slate-600 sm:text-xs"
-                >
-                  <span className="inline-block rounded bg-slate-100 px-2 py-1">
-                    {category.label}
-                  </span>
-                </th>
-                <td
-                  className={`px-2 py-1.5 text-center tabular-nums ${valueClassFor(category, "home")}`}
-                >
-                  {categoryValue(category, "home")}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="hidden overflow-x-auto lg:block">
-        <table className="w-full border-collapse text-center text-sm tabular-nums">
-          <caption className="sr-only">{title}</caption>
-          <thead className="bg-slate-50 text-xs text-slate-600">
-            <tr>
-              <th scope="col" className="px-3 py-2 text-left">
-                Team
-              </th>
-              {categories.map((category) => (
-                <th
-                  data-stat-group={statGroup(category.label)}
-                  key={category.key}
-                  scope="col"
-                  className="px-3 py-2"
-                >
-                  {category.label}
-                </th>
-              ))}
-              <th data-stat-group="game" scope="col" className="px-3 py-2">
-                Score
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {(["away", "home"] as const).map((side) => {
-              const team = details.teams[side];
-              return (
-                <tr key={side} className="border-t border-slate-200">
-                  <th
-                    scope="row"
-                    className="min-w-[10.5rem] px-3 py-2 text-left"
-                  >
-                    <div className="flex items-center gap-2">
-                      {team?.logoUrl && (
-                        <MatchupRankBadge teamId={team.id}>
-                          <Image
-                            src={team.logoUrl}
-                            alt=""
-                            width={28}
-                            height={28}
-                            className="h-7 w-7 shrink-0 object-contain"
-                          />
-                        </MatchupRankBadge>
-                      )}
-                      <span className="leading-tight">
-                        {team?.name ?? side}
-                      </span>
-                    </div>
-                  </th>
-                  {categories.map((category) => (
-                    <td
-                      data-stat-group={statGroup(category.label)}
-                      key={category.key}
-                      className={
-                        category.winner === side
-                          ? "bg-sky-50 px-3 py-2 font-bold text-slate-900"
-                          : "px-3 py-2 text-slate-600"
-                      }
-                    >
-                      {categoryValue(category, side)}
-                    </td>
-                  ))}
-                  <td
-                    data-stat-group="game"
-                    className="bg-slate-50 px-3 py-2 text-lg font-bold"
-                  >
-                    {scores[side]}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {!categories.length && (
-          <p className="py-2 text-center text-sm text-slate-500">
-            No category data available yet.
-          </p>
-        )}
-      </div>
-      <div className="border-t border-slate-200 px-2 py-1 text-center text-xs text-slate-600">
-        {!venueLoading && (
-          <span className="inline-block font-medium text-slate-700">
-            <span className="sr-only">Venue: </span>
-            {venue}
-          </span>
-        )}
-        {updatedAt ? (
-          <span className="mt-1 block text-[10px] font-normal normal-case tracking-normal text-slate-500">
-            Data last updated{" "}
-            {new Intl.DateTimeFormat("en-CA", {
-              month: "short",
-              day: "numeric",
-              hour: "numeric",
-              minute: "2-digit",
-              timeZone: "America/Toronto",
-              timeZoneName: "short",
-            }).format(updatedAt)}
-          </span>
-        ) : null}
-      </div>
-    </section>
-  );
-}
-
-function MatchupSummaryLayout({
-  details,
-  categoryPanel,
-}: MatchupSummaryLayoutProps) {
-  const games = useMatchupNHLGames(details);
-
-  if (!games.isActive) {
-    return (
-      <>
-        {categoryPanel}
-        <div className="mt-3 sm:mt-6">
-          <MatchupNHLGames details={details} />
-        </div>
-      </>
-    );
-  }
-
-  return (
-    <div className="grid gap-3 sm:gap-6 md:grid-cols-[minmax(0,1fr)_min(42%,24rem)] md:items-start md:gap-4">
-      {categoryPanel}
-      <MatchupNHLGames details={details} showActivePreview={false} />
-      <MatchupPlayersToWatch
-        details={details}
-        previewOnly
-        className="md:col-span-2"
-      />
-    </div>
-  );
-}
 
 export function MatchupDetailsContent({
   matchupId,
@@ -565,9 +256,10 @@ export function MatchupDetailsContent({
         </div>
 
         {details ? (
-          <>
+          <div className="space-y-3 sm:space-y-4">
             <MatchupHeroHeader
               details={details}
+              records={records}
               categories={categoryResults}
               scores={matchupScore}
               isComplete={isComplete}
@@ -575,40 +267,18 @@ export function MatchupDetailsContent({
                 details.teamStatsUpdatedAt,
               )}
             />
-            <MatchupSummaryLayout
-              details={details}
-              categoryPanel={
-                <div className="space-y-2 sm:space-y-4">
-                  <CategoryResultsCard
-                    records={records}
-                    details={details}
-                    title="Matchup Breakdown"
-                    scores={matchupScore}
-                    updatedAt={latestMatchupStatsUpdatedAt(
-                      details.teamStatsUpdatedAt,
-                    )}
-                    categories={categoryResults}
-                    homeTeam={homeTeam}
-                    awayTeam={awayTeam}
-                  />
-                  {isComplete ? (
-                    <StarsCard
-                      stars={stars}
-                      profileContext={
-                        details
-                          ? {
-                              seasonId: details.matchup.seasonId,
-                              weekId: details.matchup.weekId,
-                              weekLabel: `Week ${details.week?.weekNum ?? "?"}`,
-                            }
-                          : undefined
-                      }
-                    />
-                  ) : null}
-                </div>
-              }
-            />
-          </>
+            {isComplete ? (
+              <StarsCard
+                stars={stars}
+                profileContext={{
+                  seasonId: details.matchup.seasonId,
+                  weekId: details.matchup.weekId,
+                  weekLabel: `Week ${details.week?.weekNum ?? "?"}`,
+                }}
+              />
+            ) : null}
+            <MatchupNHLGames details={details} />
+          </div>
         ) : (
           <div className="space-y-2 sm:space-y-4">
             {isComplete ? <StarsCard stars={stars} /> : null}

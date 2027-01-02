@@ -1,22 +1,29 @@
 "use client";
 
 import Image from "next/image";
+import { useMatchupActivity } from "@gshl-hooks/features/useMatchupActivity";
 import { useMatchupNHLGames } from "@gshl-hooks/features/useMatchupNHLGames";
 import { useInjuryReport } from "@gshl-hooks/main/useInjuryReport";
 import { useTeams } from "@gshl-hooks/main/useTeam";
+import type { CategoryResult } from "@gshl-types";
 import type { MatchupHeroHeaderProps } from "@gshl-lib/types/matchup-props";
 import { resolveTeamJerseyUrl } from "@gshl-utils";
 import { buildMatchupPulse } from "@gshl-utils/features/matchup-pulse";
+import { groupStats, statGroup } from "@gshl-utils/features/stat-sections";
 import { MatchupRankBadge } from "./MatchupRankBadge";
+import { MatchupTodayValue } from "./MatchupTodaySummary";
+import { PerformanceRecordBadge } from "./PerformanceRecordBadge";
 
 export function MatchupHeroHeader({
   details,
-  categories,
+  records,
+  categories: sourceCategories,
   scores,
   isComplete,
   updatedAt,
 }: MatchupHeroHeaderProps) {
   const schedule = useMatchupNHLGames(details);
+  const activity = useMatchupActivity(details);
   const injuryReport = useInjuryReport();
   const injuries = injuryReport.data?.injuries ?? [];
 
@@ -25,16 +32,19 @@ export function MatchupHeroHeader({
     enabled: Boolean(details.matchup.homeTeamId),
   });
 
+  const categories = groupStats(sourceCategories, (c) => c.label);
   const awayTeam = details.teams.away;
   const homeTeam = details.teams.home;
+  const awayLabel = awayTeam?.abbr ?? awayTeam?.name ?? "Away";
+  const homeLabel = homeTeam?.abbr ?? homeTeam?.name ?? "Home";
+
   const host = hosts[0];
   const venue =
-    host?.arenaName ??
-    (homeTeam?.name ? `${homeTeam.name} Arena` : null);
+    host?.arenaName ?? (homeTeam?.name ? `${homeTeam.name} Arena` : null);
 
   const pulse = buildMatchupPulse({
     details,
-    categories,
+    categories: sourceCategories,
     scores,
     isComplete,
     isActive: schedule.isActive,
@@ -65,6 +75,43 @@ export function MatchupHeroHeader({
     })),
   ];
 
+  const outcomeFor = (
+    category: CategoryResult,
+    side: "away" | "home",
+  ): "Win" | "Loss" | "Tie" => {
+    if (category.winner === "tie") return "Tie";
+    return category.winner === side ? "Win" : "Loss";
+  };
+
+  const valueClassFor = (category: CategoryResult, side: "away" | "home") => {
+    const outcome = outcomeFor(category, side);
+    if (outcome === "Win") return "font-semibold text-emerald-700";
+    if (outcome === "Tie") return "font-medium text-slate-700";
+    return "text-slate-500";
+  };
+
+  const categoryValue = (category: CategoryResult, side: "away" | "home") => {
+    const value = side === "away" ? category.awayValue : category.homeValue;
+    return (
+      <>
+        {value}
+        <MatchupTodayValue
+          activity={activity}
+          categories={details.season?.categories}
+          stat={category.key}
+          side={side}
+        />
+        <PerformanceRecordBadge
+          records={records}
+          entityId={details.teams[side]?.id ?? ""}
+          value={value}
+          stat={category.key}
+        />
+        <span className="sr-only">, {outcomeFor(category, side)}</span>
+      </>
+    );
+  };
+
   const sides = [
     {
       side: "away" as const,
@@ -93,7 +140,7 @@ export function MatchupHeroHeader({
   return (
     <section
       aria-labelledby="matchup-hero-heading"
-      className="mb-3 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:mb-5 sm:rounded-2xl"
+      className="mb-3 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm sm:mb-4 sm:rounded-2xl"
     >
       {/* Top status & venue strip */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-2 text-xs sm:px-5">
@@ -121,7 +168,9 @@ export function MatchupHeroHeader({
           ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-          {venue ? <span className="font-medium text-slate-600">{venue}</span> : null}
+          {venue ? (
+            <span className="font-medium text-slate-600">{venue}</span>
+          ) : null}
           {updatedAt ? (
             <span className="hidden sm:inline">
               &bull; Updated{" "}
@@ -138,7 +187,7 @@ export function MatchupHeroHeader({
         </div>
       </div>
 
-      {/* Main scoreboard + integrated away/home jerseys */}
+      {/* Main scoreboard + symmetrical away/home jerseys */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 py-3 sm:gap-5 sm:px-6 sm:py-4">
         {sides.map(
           (
@@ -177,8 +226,12 @@ export function MatchupHeroHeader({
                     isHome ? "flex-row-reverse text-right" : "text-left"
                   }`}
                 >
-                  {/* Jersey / Logo visual */}
-                  <div className="flex min-w-0 items-center gap-2.5 sm:gap-3.5">
+                  {/* Jersey / Logo + Team Identity (mirrored on Home side) */}
+                  <div
+                    className={`flex min-w-0 items-center gap-2.5 sm:gap-3.5 ${
+                      isHome ? "flex-row-reverse" : ""
+                    }`}
+                  >
                     <div
                       className={`relative hidden shrink-0 items-center justify-center rounded-xl border px-2 pb-1.5 pt-4 sm:flex ${backdropClass}`}
                     >
@@ -193,9 +246,9 @@ export function MatchupHeroHeader({
                             <Image
                               src={jerseyUrl}
                               alt={`${teamName} ${side} jersey`}
-                              width={88}
-                              height={95}
-                              className="h-20 w-auto object-contain lg:h-24"
+                              width={84}
+                              height={91}
+                              className="h-20 w-auto object-contain lg:h-22"
                             />
                           ) : team.logoUrl ? (
                             <Image
@@ -214,7 +267,6 @@ export function MatchupHeroHeader({
                       ) : null}
                     </div>
 
-                    {/* Compact mobile jersey + team identity */}
                     <div
                       className={`flex min-w-0 flex-col ${
                         isHome ? "items-end" : "items-start"
@@ -232,9 +284,9 @@ export function MatchupHeroHeader({
                             <Image
                               src={jerseyUrl}
                               alt={`${teamName} ${side} jersey`}
-                              width={44}
-                              height={48}
-                              className="h-11 w-auto object-contain"
+                              width={40}
+                              height={44}
+                              className="h-10 w-auto object-contain"
                             />
                           </div>
                         ) : team?.logoUrl ? (
@@ -295,7 +347,7 @@ export function MatchupHeroHeader({
         )}
       </div>
 
-      {/* Cohesive Matchup Pulse & Today's Swing bar */}
+      {/* Matchup Pulse & Today's Swing bar */}
       <div className="border-t border-slate-100 bg-slate-50/75 px-3 py-2.5 sm:px-5 sm:py-3">
         <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
@@ -310,7 +362,6 @@ export function MatchupHeroHeader({
             </p>
           </div>
 
-          {/* Tight / Swing categories */}
           {!schedule.isUpcoming && pulse.swingCategories.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
@@ -325,7 +376,7 @@ export function MatchupHeroHeader({
                   <span
                     key={pill.key}
                     className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium tabular-nums ${tone}`}
-                    title={`${pill.label}: ${awayTeam?.abbr ?? "Away"} ${pill.awayValue} vs ${homeTeam?.abbr ?? "Home"} ${pill.homeValue}`}
+                    title={`${pill.label}: ${awayLabel} ${pill.awayValue} vs ${homeLabel} ${pill.homeValue}`}
                   >
                     <span className="font-bold">{pill.label}</span>
                     <span className="text-slate-500">{pill.marginLabel}</span>
@@ -336,7 +387,6 @@ export function MatchupHeroHeader({
           ) : null}
         </div>
 
-        {/* Today's active impact line (goalies & live games) */}
         {schedule.isActive &&
         (goaliesInPlay.length > 0 ||
           pulse.liveGamesCount > 0 ||
@@ -370,6 +420,134 @@ export function MatchupHeroHeader({
           </div>
         ) : null}
       </div>
+
+      {/* Integrated Category Breakdown */}
+      {!schedule.isUpcoming ? (
+        <div className="border-t border-slate-200 bg-white">
+          {/* Mobile 3-column category comparison */}
+          <div className="overflow-hidden lg:hidden">
+            <table className="w-full table-fixed border-collapse text-xs sm:text-sm">
+              <caption className="sr-only">
+                {awayLabel} (away) and {homeLabel} (home) matchup category
+                comparison
+              </caption>
+              <colgroup>
+                <col className="w-2/5" />
+                <col className="w-1/5" />
+                <col className="w-2/5" />
+              </colgroup>
+              <tbody>
+                {categories.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      className="px-4 py-4 text-center text-sm text-slate-500"
+                    >
+                      No category data available yet.
+                    </td>
+                  </tr>
+                ) : null}
+                {categories.map((category) => (
+                  <tr
+                    data-stat-group={statGroup(category.label)}
+                    key={category.key}
+                    className="border-b border-slate-100 last:border-0 odd:bg-white even:bg-slate-50/50"
+                  >
+                    <td
+                      className={`px-2 py-1.5 text-center tabular-nums ${valueClassFor(category, "away")}`}
+                    >
+                      {categoryValue(category, "away")}
+                    </td>
+                    <th
+                      scope="row"
+                      className="px-1 py-1.5 text-center text-[10px] font-semibold text-slate-600 sm:text-xs"
+                    >
+                      <span className="inline-block rounded bg-slate-100 px-2 py-0.5">
+                        {category.label}
+                      </span>
+                    </th>
+                    <td
+                      className={`px-2 py-1.5 text-center tabular-nums ${valueClassFor(category, "home")}`}
+                    >
+                      {categoryValue(category, "home")}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Desktop full-width 2-row category table */}
+          <div className="hidden overflow-x-auto lg:block">
+            <table className="w-full border-collapse text-center text-sm tabular-nums">
+              <caption className="sr-only">Matchup Breakdown</caption>
+              <thead className="bg-slate-50/80 text-xs text-slate-500">
+                <tr>
+                  <th scope="col" className="min-w-[11rem] px-4 py-2 text-left">
+                    Team
+                  </th>
+                  {categories.map((category) => (
+                    <th
+                      data-stat-group={statGroup(category.label)}
+                      key={category.key}
+                      scope="col"
+                      className="px-3 py-2 font-semibold"
+                    >
+                      {category.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {(["away", "home"] as const).map((side) => {
+                  const team = details.teams[side];
+                  return (
+                    <tr key={side} className="border-t border-slate-100">
+                      <th
+                        scope="row"
+                        className="min-w-[11rem] px-4 py-2 text-left"
+                      >
+                        <div className="flex items-center gap-2">
+                          {team?.logoUrl ? (
+                            <Image
+                              src={team.logoUrl}
+                              alt=""
+                              width={22}
+                              height={22}
+                              className="h-5.5 w-5.5 shrink-0 object-contain"
+                            />
+                          ) : null}
+                          <span className="font-semibold text-slate-800">
+                            {team?.name ?? side}
+                          </span>
+                        </div>
+                      </th>
+                      {categories.map((category) => (
+                        <td
+                          data-stat-group={statGroup(category.label)}
+                          key={category.key}
+                          className={
+                            category.winner === side
+                              ? "bg-sky-50/80 px-3 py-2 font-bold text-slate-900"
+                              : "px-3 py-2 text-slate-600"
+                          }
+                        >
+                          {categoryValue(category, side)}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {!categories.length ? (
+              <p className="py-3 text-center text-sm text-slate-500">
+                No category data available yet.
+              </p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </section>
   );
 }

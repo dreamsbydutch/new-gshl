@@ -35,6 +35,7 @@ export interface MatchupSummaryLayoutProps {
 
 export interface MatchupHeroHeaderProps {
   details: MatchupDetailsPayload;
+  records: MatchupRecords | null;
   categories: CategoryResult[];
   scores: { away: number; home: number };
   isComplete: boolean;
