@@ -1,8 +1,9 @@
 import {
+  calculateRating,
   periodScorer,
   periodGrade,
   type Observation,
-} from "../../runtime/player-period-grade";
+} from "../../../../src/lib/ratings";
 import type { DatabaseRecord as Stats } from "../../integrations/data/records";
 import { careerImpactKey, impactId } from "./uniform-impact";
 import {
@@ -96,14 +97,11 @@ export function createPeriodGrader(seasons: Stats[], weeks: Stats[]) {
 
 /** NHL seasons share the position curves and are never ranked against each other.
  * Null means there is nothing to grade, which is not the same as a zero grade. */
-const nhlScorers = new Map<number, ReturnType<typeof periodScorer>>();
 export function positionalNhlRating(row: Stats, year: number) {
-  if (row.posGroup === "G" && !(Number(row.TOI) > 0 && Number(row.SA) > 0))
-    return null;
-  let score = nhlScorers.get(year);
-  if (!score) {
-    score = periodScorer(year);
-    nhlScorers.set(year, score);
-  }
-  return periodGrade(score(row, "nhl"), "nhl");
+  return calculateRating({
+    kind: "nhl-season",
+    year,
+    row,
+    mode: "positional",
+  }).grade;
 }

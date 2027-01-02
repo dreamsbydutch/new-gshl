@@ -9,19 +9,27 @@ For the published fantasy and keeper models, see the
 
 ## Source and runtime
 
-The local calculation files live under
-`scripts/src/runtime/`:
+The consolidated, runtime-pure GSHL rating engine lives under `src/lib/ratings/`
+and is shared directly by the Next.js app, Convex, and `scripts/`. Its unified
+intake function `calculateRating(request)` (`src/lib/ratings/router.ts`,
+re-exported from `src/lib/ratings/index.ts`) dispatches by `kind` (`player-day`,
+`player-week`, `player-period`, `player-career`, `nhl-season`, `team-day`,
+`team-week`, `team-season`, `player-overall`, `keeper-salary`, `team-power`,
+`owner-ladder`, and `hockey-talent`) to each dedicated algorithm module:
 
-- `RankingEngine/config.js`
-- `RankingEngine/player-pure.js`
-- `RankingEngine/team-pure.js`
-- `RankingEngine/index.js`
-- `RankingEngine/player-day-impact.js` (explicit player-day impact profile)
-- `PowerRankingsAlgo.js`
+- `src/lib/ratings/nhl-fantasy-impact.ts` & `fantasy-market.ts` (market simulation & frozen references)
+- `src/lib/ratings/player-day.ts` (daily stat line grades)
+- `src/lib/ratings/player-period.ts` (weekly, split, total, career & positional NHL season grades)
+- `src/lib/ratings/player-overall.ts` (Player Overall `currentRating`/`currentRk`)
+- `src/lib/ratings/keeper-salary.ts` & `relaunch-salary-curve.ts` (Contract Value & GSHL base salary, `nhl-keeper-v4`)
+- `src/lib/ratings/team-period.ts` (team day/week/season impact)
+- `src/lib/ratings/hockey-talent.ts` (Hockey Talent adapter for the Python NHL engine feed)
 
-Local TypeScript commands load these runtimes into a Node `vm` with supplied
-record data. Calculations do not perform storage writes. Convex persistence
-belongs to the calling operator workflow.
+Legacy paths under `scripts/src/runtime/` re-export from `src/lib/ratings/` for
+compatibility. The legacy JS profile (`scripts/src/runtime/RankingEngine/` and
+`PowerRankingsAlgo.js`) remains under `scripts/src/runtime/` for legacy adapters
+and power replay. Calculations do not perform storage writes; Convex persistence
+belongs to the calling operator workflow or mutation.
 
 `src/lib/utils/domain/rating-versions.ts` registers every rating version and the
 periods it may describe. Add a new version there first. Readers leave an
@@ -1461,11 +1469,13 @@ Contract Value is what the keeper forecast expects to change.
   the three before it, plus eight games at a newcomer's usual rates. Goalies use
   1, 0.5, 0.275 and 0.15 with 800 league-average shots and 20 average games.
   [How they were fitted](RATINGS-VALIDATION.md#player-overall-rates).
-- **Forward replacement and lineup starts.** Forward Overall evaluates regressed
-  present rates against the present-rate fringe (#127–#140 on the board) rather
-  than a single unregressed historical season, and scales evaluated games by a
-  smooth GSHL lineup start share (from 7/9 active forward-slot capacity for
-  bench/depth forwards up to full-season starts for locked-in starters).
+- **Skater replacement and lineup starts.** Skater Overall evaluates regressed
+  present rates against each group's present-rate fringe (#127–#140 for
+  forwards; #50–#63 for defensemen, matching 14 teams × 3.5 active defense
+  slots) rather than a single unregressed historical season. Forward Overall
+  also scales evaluated games by a smooth GSHL lineup start share (from 7/9
+  active forward-slot capacity for bench/depth forwards up to full-season starts
+  for locked-in starters).
 - **Goalie starts.** Value depends on the share of club games started, blended
   with 15 games at last season's share. The 55% goalie share applies.
 - **Not playing.** A skater with a game this season is assumed healthy,
@@ -1488,21 +1498,30 @@ It is stored in `overallRating` and `overallRk` and the app never shows it.
 calendar years of NHL production. Expected wins
 above replacement, scored from each historical NHL line, supply the training
 outcomes. Published season grades never enter, because they are scaled within
-each position. Goalie outcomes count at 55%, the share of NHL value GSHL
-teams [actually realize](RATINGS-VALIDATION.md#keeper-training-target). No individual fantasy appearances, contracts or current
-overall grades enter the forecast. Rates pool counts with declining weights
-and small-sample shrinkage. Games played relative to the schedule and ice
-time provide availability evidence without assigning a reason for absences.
-Workload uses season-equivalent games, while rates use actual sample sizes.
-Multi-club lines use league-average elapsed games because stint dates are unavailable.
+each position. Goalie outcomes are scaled by realized GSHL start share
+(`0.50` base rising smoothly with NHL games played to `0.85` for workhorse
+starters around 72% of team games), reflecting that a team's #1 starter
+occupies the single active GSHL goalie slot on nearly every NHL start while
+backups and tandems sit on conflict nights. No individual fantasy appearances,
+contracts or current overall grades enter the forecast. Rates pool counts with
+declining weights and small-sample shrinkage. Games played relative to the
+schedule and ice time provide availability evidence without assigning a reason
+for absences. Workload uses season-equivalent games, while rates use actual
+sample sizes. Multi-club lines use league-average elapsed games because stint
+dates are unavailable.
 
-Separate forward, defense and goalie models forecast three seasons. Only
-completed outcomes enter training. Departures contribute zero and the two
-pandemic-shortened seasons are excluded as targets. The annual price uses
-75%, 18% and 7% of those forecasts with a floor of 90% of first-year value
-before ranking. This protects immediate production in the common price for
-all contract terms. It does not guarantee a dollar floor relative to a
-previous quote.
+Separate forward, defense and goalie ridge regressions forecast three seasons
+using sample-size-scaled regularization (`0.025 × N`) so the smaller goalie
+training pool is not shrunk harder than skaters. Forward features retain
+quadratic scoring terms (`P²`, `recent P²`) for generational scoring ceilings;
+defense features keep scoring linear to avoid top-tail over-extrapolation;
+goalie features pair centered saves above average (`(SV% - 0.908) × GP%`) and
+expected wins (`W/GP × GP%`) with workload. Only completed outcomes enter
+training. Departures contribute zero and the two pandemic-shortened seasons are
+excluded as targets. The annual price uses 75%, 18% and 7% of those forecasts
+with a floor of 90% of first-year value before ranking. This protects immediate
+production in the common price for all contract terms. It does not guarantee a
+dollar floor relative to a previous quote.
 
 Forward scarcity compares the next 14 eligible options at C, LW and RW
 after the top 126 forwards, capped at ±3%. A paired lineup simulation

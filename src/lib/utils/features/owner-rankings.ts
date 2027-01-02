@@ -18,7 +18,7 @@ import type {
   Week,
 } from "@gshl-types";
 import { AwardsList, MatchupType } from "../domain/constants";
-import { isPlayoffMatchupType } from "@gshl-utils/domain/matchup";
+import { isPlayoffMatchupType } from "../domain/matchup";
 
 export const OWNER_LADDER_BASE_RATING = 250;
 

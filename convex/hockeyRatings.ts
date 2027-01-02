@@ -2,10 +2,7 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
 import { internalAction, internalMutation } from "./_generated/server";
-import {
-  HOCKEY_RATINGS_URL,
-  hockeyRatingsSchema,
-} from "../src/lib/utils/domain/hockey-ratings";
+import { HOCKEY_RATINGS_URL, calculateRating } from "../src/lib/ratings";
 import { syncPlayers } from "./lib/storedLists";
 
 const nullableNumber = v.union(v.number(), v.null());
@@ -81,7 +78,10 @@ export const sync = internalAction({
     if (!response.ok) {
       throw new Error(`Hockey ratings fetch failed: HTTP ${response.status}`);
     }
-    const parsed = hockeyRatingsSchema.parse(await response.json());
+    const parsed = calculateRating({
+      kind: "hockey-talent",
+      feed: (await response.json()) as unknown,
+    });
     const entries = parsed.rows.map((row) => ({
       nhlPlayerId: row.nhlPlayerId,
       position: row.position,
