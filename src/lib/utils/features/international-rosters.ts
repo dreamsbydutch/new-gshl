@@ -1,6 +1,10 @@
 import nationalTeams from "../../data/international-national-teams.json";
 import experience from "../../data/international-experience.json";
 import type { HockeySides } from "../../types/hockey-ratings";
+import {
+  AVERAGE_HOCKEY_RATING,
+  OPEN_ROSTER_SPOT_RATING,
+} from "../domain/hockey-ratings";
 
 // 2026 archive snapshot keyed by NHL ID via linked intlPlayers. Use the
 // latest national roster, preferring senior teams within a year and ignoring
@@ -280,20 +284,20 @@ function hasPk(p: Candidate) {
 }
 
 function pkCallupScore(p: Candidate) {
-  const pk = p.sides?.penaltyKill ?? 50;
-  return p.rating + 0.15 * (pk - 50);
+  const pk = p.sides?.penaltyKill ?? AVERAGE_HOCKEY_RATING;
+  return p.rating + 0.15 * (pk - AVERAGE_HOCKEY_RATING);
 }
 
 function defScore(p: Candidate) {
-  const def = p.sides?.defense ?? 50;
+  const def = p.sides?.defense ?? AVERAGE_HOCKEY_RATING;
   const pk = p.sides?.penaltyKill;
-  return def + (pk != null ? 0.35 * (pk - 50) : 0);
+  return def + (pk != null ? 0.35 * (pk - AVERAGE_HOCKEY_RATING) : 0);
 }
 
 function offScore(p: Candidate) {
-  const off = p.sides?.offense ?? 50;
+  const off = p.sides?.offense ?? AVERAGE_HOCKEY_RATING;
   const pp = p.sides?.powerPlay;
-  return off + (pp != null ? 0.25 * (pp - 50) : 0);
+  return off + (pp != null ? 0.25 * (pp - AVERAGE_HOCKEY_RATING) : 0);
 }
 
 function defBias(p: Candidate) {
@@ -303,7 +307,7 @@ function defBias(p: Candidate) {
 function wingFitPenalty(p: Candidate, slot: "LW" | "RW") {
   if (p.nhlPlayerId === marnerId && slot !== "RW") return 10000;
   if (fits(p, slot)) return 0;
-  return pureCentre(p) ? 10 : 40;
+  return pureCentre(p) ? 7 : 28;
 }
 
 function optimizeBottomSix(
@@ -335,7 +339,7 @@ function optimizeBottomSix(
   });
 
   // If a Line 2 winger is defensively skewed and a bottom-six winger on the same
-  // side has a nearly identical overall rating (within 3 pts) with much stronger
+  // side has a nearly identical overall rating (within 2 pts) with much stronger
   // offense, swap them before optimizing the bottom six so the defensive winger
   // can anchor the shutdown line.
   for (const [col, slot] of [
@@ -344,10 +348,10 @@ function optimizeBottomSix(
   ] as const) {
     const topW = col[1]!;
     let bestSwapIdx: 2 | 3 | null = null;
-    let bestGain = 10;
+    let bestGain = 7;
     for (const idx of [2, 3] as const) {
       const botW = col[idx]!;
-      if (Math.abs(topW.rating - botW.rating) > 3) continue;
+      if (Math.abs(topW.rating - botW.rating) > 2) continue;
       if (
         wingFitPenalty(botW, slot) + wingFitPenalty(topW, slot) >
         wingFitPenalty(topW, slot) + wingFitPenalty(botW, slot)
@@ -486,9 +490,12 @@ function selectRosters(pool: readonly Candidate[], includeDepth: boolean) {
     const d = allD.slice(rosterSize.D * tier, rosterSize.D * (tier + 1));
     const g = allG.slice(rosterSize.G * tier, rosterSize.G * (tier + 1));
     const members = [...f, ...d, ...g];
-    // Average over every spot, so a short roster cannot beat a full one.
+    // Average over every spot, filling open spots with the non-NHL baseline so
+    // a short roster cannot beat a full one.
     const average = (players: Candidate[], spots: number) =>
-      players.reduce((total, p) => total + p.rating, 0) / spots;
+      (players.reduce((total, p) => total + p.rating, 0) +
+        (spots - players.length) * OPEN_ROSTER_SPOT_RATING) /
+      spots;
     return {
       name,
       f,

@@ -19,7 +19,7 @@ A **Grade** scores something that already happened. **Overall** is a player's fa
 
 Hockey Talent is the only hockey rating. It appears in two places:
 
-- **Best-on-Best projected rosters** pick teams, set lines and rate each player by Hockey Talent. A team's rating is the average over its 23 spots, and open spots count as zero.
+- **Best-on-Best projected rosters** pick teams, set lines and rate each player by Hockey Talent. A team's rating is the average over its 23 spots, and open spots count as 30 (a non-NHL baseline).
 - **Player profiles** show it, with its rank, on the NHL tab. Skaters also get the four ratings behind it: Offense, Defense, Power Play and Penalty Kill. A special-teams rating needs a fifth of the club's time in that phase.
 
 The nightly job still works out a season rating for its own files, which the app ignores.

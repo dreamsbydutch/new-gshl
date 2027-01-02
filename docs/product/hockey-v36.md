@@ -1,6 +1,6 @@
 # Hockey talent, version 3.6
 
-Version 3.6 gives every skater five ratings: **offense, defense, power play, penalty kill and overall**. It uses [version 3.5](hockey-v35.md)'s evidence with new rules for putting a player together. On every scale 50 is an average regular and 100 the usual best. Ratings here come from the nightly job and run through December 31, 2026.
+Version 3.6 gives every skater five ratings: **offense, defense, power play, penalty kill and overall**. It uses [version 3.5](hockey-v35.md)'s evidence with new rules for putting a player together. Internally every rating is fitted on the 50/100 scale (50 for an average regular, 100 for the usual best), then mapped at final output through a smooth, strictly increasing display curve (`display()` in [hockey_v36.py](../../scripts/python/nhl_rating/hockey_v36.py)) that never changes any rank: **~73 is an average NHL regular, 92 is an internal 80 star, ~114 is the usual best, and the top stays uncapped with room toward 150**. Ratings here come from the nightly job and run through December 31, 2026.
 
 The rules came from a review of Team Canada on January 1, 2027.
 
@@ -37,6 +37,8 @@ Two safeguards go with it. Credit grows from nothing at 20% to full at 30%, so n
 
 **Goalies need games.** A full rating takes 75 recent hours, where an hour counts half after two years. Short of that, the rating is pulled toward a typical backup in proportion, whatever the results so far. A bigger share of the club's starts also still raises a goalie.
 
+**Final display scale.** After `overall()` and `rated()` finish on the internal 50/100 scale, `display()` applies a smooth two-slope softplus curve (`DISPLAY` in `hockey_v36.py`: slope 0.45 below stars rising smoothly to 1.45 above stars around knee 83 with width 10, pinned at `80 -> 92.0`) to overall and all four skater sides. Special-teams mixing, position curves, and forecast checks stay on the internal 50/100 scale so refitting `FIT` never alters the display rules.
+
 Age is not used. Skaters past 30 did do somewhat worse than their ratings afterward, and allowing for it improved game forecasts a little. It was tried and left out as the owner's choice.
 
 ## Does it cost anything?
@@ -54,6 +56,8 @@ For goalies, 75 hours leaves the forecast error where it was. Longer requirement
 The position curves and the scale were fitted again with version 3.5's method. Distance from the position mix is .47, where 1 is ordinary counting noise.
 
 ## What changed for players
+
+The table below shows the v3.5 → v3.6 rule comparison on the internal 50/100 scale before the final `display()` transform (`80 → 92`, `50 → 73`, `111 → 128`).
 
 | Player | Overall before | Overall now | Offense | Defense | Power play | Penalty kill |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

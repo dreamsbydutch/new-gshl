@@ -225,10 +225,10 @@ function RosterOverview({
       </div>
       <p className="p-3 text-xs text-slate-600">
         Ratings are the average Hockey Talent of all 23 spots, or of each
-        position&apos;s spots. Open spots count as zero. Veterans have played at
-        least one Best-on-Best tournament. Select an A or B team to see its
-        lineup. Canada, USA, Sweden, Finland and Russia also show C and D teams
-        here when they have at least 10 players each.
+        position&apos;s spots. Open spots count as 30 (a non-NHL baseline).
+        Veterans have played at least one Best-on-Best tournament. Select an A
+        or B team to see its lineup. Canada, USA, Sweden, Finland and Russia
+        also show C and D teams here when they have at least 10 players each.
       </p>
     </div>
   );

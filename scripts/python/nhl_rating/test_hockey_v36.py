@@ -90,6 +90,28 @@ class ScaleTest(unittest.TestCase):
                 s = pd.DataFrame({"pos": [p], **{k: [v.FIT["sides"][k][p][i]] for k in v.SIDES}})
                 np.testing.assert_allclose(v.rated(s, v.FIT), want)
 
+    def test_display_scale_is_smooth_strictly_increasing_and_hits_anchors(self):
+        grid = np.linspace(-50., 160., 1000)
+        mapped = v.display(grid)
+        slopes = np.diff(mapped)/np.diff(grid)
+        self.assertTrue((slopes > v.DISPLAY["low"]-1e-6).all())
+        self.assertTrue((slopes < v.DISPLAY["high"]+1e-6).all())
+        self.assertAlmostEqual(v.display(80.), 92., places=6)
+        self.assertTrue(72.5 < v.display(50.) < 74.)
+        self.assertTrue(113. < v.display(100.) < 115.)
+        self.assertGreater(v.display(126.), 150.)
+
+    def test_display_preserves_nans_and_pandas_containers(self):
+        frame = pd.DataFrame(dict(offense=[50., 80.], pp=[np.nan, 100.]), index=[10, 20])
+        out = v.display(frame)
+        self.assertIsInstance(out, pd.DataFrame)
+        self.assertEqual(out.index.tolist(), [10, 20])
+        self.assertTrue(np.isnan(out.loc[10, "pp"]))
+        self.assertAlmostEqual(out.loc[20, "offense"], 92., places=6)
+        series = v.display(frame["offense"])
+        self.assertIsInstance(series, pd.Series)
+        np.testing.assert_allclose(series.to_numpy(), out["offense"].to_numpy())
+
 
 if __name__ == "__main__":
     unittest.main()

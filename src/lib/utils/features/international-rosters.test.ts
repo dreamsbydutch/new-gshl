@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { OPEN_ROSTER_SPOT_RATING } from "../domain/hockey-ratings";
 import {
   internationalProjections,
   projectRosters,
@@ -194,11 +195,20 @@ void test("team ratings average all 23 spots, with no experience bonus", () => {
   ] as const)
     assert.ok(Math.abs(a[key] / RATING_UNIT - expected) < 1e-9);
   assert.equal(a.veterans, 1);
-  // Open spots count as zero.
+  // Open spots count as the non-NHL baseline (30).
   const short = internationalProjections(
     new Map([["Canada", candidates.slice(0, 1)]]),
   ).overview[0]!;
-  assert.equal(short.total, RATING_UNIT / 23);
+  assert.equal(
+    short.total,
+    (RATING_UNIT + 22 * OPEN_ROSTER_SPOT_RATING) / 23,
+  );
+  assert.equal(
+    short.forward,
+    (RATING_UNIT + 12 * OPEN_ROSTER_SPOT_RATING) / 13,
+  );
+  assert.equal(short.defence, OPEN_ROSTER_SPOT_RATING);
+  assert.equal(short.goalie, OPEN_ROSTER_SPOT_RATING);
 });
 
 void test("even a tiny talent lead beats veteran status at every positional cutoff", () => {

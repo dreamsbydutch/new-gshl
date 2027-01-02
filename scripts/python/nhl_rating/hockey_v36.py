@@ -45,6 +45,10 @@ TRUST, BACKUP = 75., -.056                      # recent hours for a full goalie
 SIDES = ("offense", "defense", "pp", "pk")
 BALANCE = v34.SCALE["balance"]
 KNEE = v35.KNEE
+# Final display scale (smooth two-slope softplus), applied only at output so internal mixing,
+# position curves and forecasts stay on the 50/100 scale. Easy to refit via these anchors/slopes:
+# internal 80 -> 92.0, 50 (avg regular) -> ~73.3, 100 (usual best) -> ~114.1, uncapped toward 150.
+DISPLAY = dict(anchor_x=80., anchor_y=92., low=.45, high=1.45, knee=83., width=10.)
 # Set once from the seasons ending 2019-26, so a rating never changes because the pool of players did.
 FIT = dict(
     level=dict(offense=dict(F=0.0881, D=0.0249), defense=dict(F=0.0177, D=0.0104)),
@@ -155,6 +159,25 @@ def overall(s, minutes, fit):
     return score(v35.lined_up(together(s, minutes, fit), s.pos, fit["curves"]), fit["scale"])
 
 
+def _softplus(z):
+    z = np.asarray(z, dtype=float)
+    safe = np.where(z > 30., 0., z)
+    return np.where(z > 30., z, np.log1p(np.exp(safe)))
+
+
+def display(values, spec=DISPLAY):
+    """Map internal 50/100 ratings to the uncapped display scale without changing any rank."""
+    x0, w, lo, hi = spec["knee"], spec["width"], spec["low"], spec["high"]
+    shift = spec["anchor_y"]-(lo*(spec["anchor_x"]-x0)+(hi-lo)*w*float(_softplus((spec["anchor_x"]-x0)/w)))
+    if isinstance(values, pd.DataFrame):
+        return values.apply(lambda col: display(col, spec))
+    x = values.to_numpy(dtype=float) if isinstance(values, pd.Series) else np.asarray(values, dtype=float)
+    out = shift+lo*(x-x0)+(hi-lo)*w*_softplus((x-x0)/w)
+    if isinstance(values, pd.Series):
+        return pd.Series(out, index=values.index, name=values.name)
+    return float(out) if np.ndim(values) == 0 else out
+
+
 def formulas(e, root):
     return (v32.version(e["own"], e["own_blocks"], e["own_blocks"], DEFEND),
             v32.version(e, v32.read_blocks(root), v31.read_blocks(root), DEFEND))
@@ -246,13 +269,14 @@ def today(e, root):
     m, start = len(when), int(when.index[when.year == NOW][0])
     s, before, plain = (build(e, k, own[k], credited[k], time, b) for k, b in ((m, True), (start, True), (m, False)))
     minutes, f = e["minutes"][m], own[m]
-    out = pd.DataFrame(dict(name=[e["names"][i] for i in e["ids"]], pos=s.pos, rating=overall(s, minutes, FIT)),
-                       index=s.index).join(rated(s, FIT))
+    out = pd.DataFrame(dict(name=[e["names"][i] for i in e["ids"]], pos=s.pos,
+                            rating=display(overall(s, minutes, FIT))),
+                       index=s.index).join(display(rated(s, FIT)))
     active = f.last_day >= when["first"][start]
     out["overall_rank"] = out.rating[active].rank(ascending=False, method="min")
     out["rank"] = out.rating[active].groupby(s.pos).rank(ascending=False, method="min")
-    out = out.assign(opening_rating=overall(before, e["minutes"][start], FIT),
-                     bonus_points=out.rating-overall(plain, minutes, FIT), minutes=minutes, pp_share=s.pp_share,
+    out = out.assign(opening_rating=display(overall(before, e["minutes"][start], FIT)),
+                     bonus_points=out.rating-display(overall(plain, minutes, FIT)), minutes=minutes, pp_share=s.pp_share,
                      pk_share=s.pk_share, last_day=f.last_day)[f.hours > 0]
     out["last_day"] = [date.fromordinal(int(d)).isoformat() for d in out.last_day]
     return out.rename_axis("id").sort_values("rating", ascending=False)
