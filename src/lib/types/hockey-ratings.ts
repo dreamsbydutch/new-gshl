@@ -1,6 +1,6 @@
 export type HockeyPosition = "F" | "D" | "G";
 
-/** Each against regulars at the same position, on the Hockey Talent scale. */
+/** Each against regulars at the same position, on the Hockey Talent scale. Goalies have only defense and penalty kill. */
 export interface HockeySides {
   offense: number | null;
   defense: number | null;
@@ -22,7 +22,7 @@ export interface HockeyRatingRow {
     rank: number | null;
     positionRank: number | null;
   };
-  /** Missing for goalies and in files written before the sides existed. */
+  /** Missing in files written before the sides existed, and for goalies in files before theirs did. */
   sides: HockeySides | null;
 }
 

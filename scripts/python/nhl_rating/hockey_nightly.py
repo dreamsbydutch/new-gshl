@@ -90,6 +90,7 @@ def install(source, home):
             folder.mkdir(parents=True, exist_ok=True)
         for k in modules(HERE, Path(__file__).stem):
             shutil.copyfile(HERE/f"{k}.py", code/f"{k}.py")
+        shutil.copyfile(HERE/hockey_engine.BIRTHS, code/hockey_engine.BIRTHS)
         subprocess.run([*NODE, scripts.parents[1]/"node_modules/esbuild/bin/esbuild", scripts/EXPORT, "--bundle",
                         "--platform=node", "--format=esm", "--log-level=error", f"--banner:js={REQUIRE}",
                         f"--outfile={code/'export.mjs'}"], check=True)
@@ -136,6 +137,8 @@ def export(home, out, today, offline):
 def build(root, cache, source):
     """The season in progress, next to the finished ones."""
     hockey_games.collect((root, NOW, cache, source))
+    found = json.loads((source/f"stints-{NOW}-audit.json").read_text("utf8"))["births"]
+    (root/"hockey-evidence"/hockey_engine.BIRTHS).write_text(json.dumps(found), "utf8")
 
 
 def ratings(root):

@@ -76,6 +76,26 @@ def player_games(g, plays, people):
     return rows, shifts, context, [g["gameId"], day, g["homeTeam"], g["awayTeam"], margin]
 
 
+def net_rows(g):
+    """Chance quality and goals each goalie faced, with both nets guarded: 0 at five-on-five, 1 a skater or two short.
+
+    Shots against a power play are left out. A goalie sees about three goals a season that way, which is only luck.
+    """
+    faced = defaultdict(lambda: [0., 0])
+    for s in g["shots"]:
+        strength, _, nets = s["situation"].partition(":")
+        if not s["goalie"] or nets != "GG" or s["attribution"] != "lineup":
+            continue
+        home, away = map(int, strength.split("v"))
+        own, other = (away, home) if s["home"] else (home, away)
+        if own > other or own == other != 5:
+            continue
+        t = faced[s["goalie"], int(own < other)]
+        t[0] += s["xg"]
+        t[1] += s["kind"] == "GOAL"
+    return [[g["gameId"], who, k, *t] for (who, k), t in faced.items()]
+
+
 def season_files(out, year, rows, shifts, context, people):
     # The season in progress in the layout the version 2 tests read.
     t = pd.DataFrame(rows, columns=COLUMNS)
@@ -93,7 +113,7 @@ def collect(args):
     root, year, cache, archive = args
     folder = root/"hockey-evidence"
     source = current_games(archive, cache, year) if year == NOW else verified_games(root, year)
-    people, rows, shifts, context, games, kills = {}, [], [], [], [], []
+    people, rows, shifts, context, games, kills, nets = {}, [], [], [], [], [], []
     for g, pbp in source:
         if not g["eligible"]:
             continue
@@ -103,6 +123,7 @@ def collect(args):
         context += c
         games.append(game)
         kills += kill_rows(g)
+        nets += net_rows(g)
     rows, shifts, context = np.array(rows, float), np.array(shifts, float), np.array(context, np.int64)
     known = folder/"candidate" if year == NOW else folder
     if (known/f"{year}.json").exists():
@@ -118,7 +139,7 @@ def collect(args):
     if year == NOW:
         season_files(folder/"games", year, rows, shifts, context, people)
     np.savez_compressed(folder/f"games/{year}.npz", rows=rows, shifts=shifts, context=context,
-                        games=np.array(games, np.int64), kills=np.array(kills, float),
+                        games=np.array(games, np.int64), kills=np.array(kills, float), nets=np.array(nets, float),
                         ids=np.array(list(people)), names=np.array(list(people.values())))
     return year, len(games), len(rows), len(shifts), len(kills), (known/f"{year}.json").exists()
 

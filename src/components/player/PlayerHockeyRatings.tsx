@@ -4,7 +4,10 @@ import { Button } from "@gshl-ui";
 import { usePlayerHockeyTalent } from "../../hooks/features/usePlayerHockeyTalent";
 import type { HockeyPosition } from "../../lib/types/hockey-ratings";
 import { formatHockeyRating } from "../../lib/utils/domain/hockey-ratings";
-import { RATING_NAMES } from "../../lib/utils/domain/rating-names";
+import {
+  GOALIE_SIDE_DESCRIPTIONS,
+  RATING_NAMES,
+} from "../../lib/utils/domain/rating-names";
 import type {
   HockeySidesProps,
   PlayerHockeyRatingsProps,
@@ -17,15 +20,22 @@ const people: Record<HockeyPosition, string> = {
 };
 
 const sides = ["offense", "defense", "powerPlay", "penaltyKill"] as const;
+const goalieSides = ["defense", "penaltyKill"] as const;
 
-function Sides({ ratings }: HockeySidesProps) {
+function Sides({ ratings, goalie }: HockeySidesProps) {
   return (
-    <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {sides.map((side) => (
+    <dl
+      className={`grid grid-cols-2 gap-2 ${goalie ? "" : "sm:grid-cols-4"}`}
+    >
+      {(goalie ? goalieSides : sides).map((side) => (
         <div
           key={side}
           className="rounded-xl border p-3"
-          title={RATING_NAMES[side].description}
+          title={
+            goalie
+              ? GOALIE_SIDE_DESCRIPTIONS[side as "defense" | "penaltyKill"]
+              : RATING_NAMES[side].description
+          }
         >
           <dt className="text-xs text-slate-500">{RATING_NAMES[side].label}</dt>
           <dd className="text-xl font-bold tabular-nums">
@@ -61,12 +71,16 @@ export function PlayerHockeyRatings({ nhlPlayerId }: PlayerHockeyRatingsProps) {
                 : "Unranked until the first game this season"}
             </p>
           </div>
-          {row.sides && <Sides ratings={row.sides} />}
+          {row.sides && (
+            <Sides ratings={row.sides} goalie={row.position === "G"} />
+          )}
           <p className="text-xs text-slate-500">
             About 73 is an average NHL regular, 92 a top star, and 114 the usual
             best player in the league. The scale is uncapped.
             {row.sides &&
-              " The four smaller ratings compare players at the same position. Power play and penalty kill need a fifth of the team's time there."}
+              (row.position === "G"
+                ? " The two smaller ratings compare goalies: defense is five-on-five, and penalty kill is when the team is short-handed."
+                : " The four smaller ratings compare players at the same position. Power play and penalty kill need a fifth of the team's time there.")}
             {view.through && ` Games through ${view.through}.`}
           </p>
         </>

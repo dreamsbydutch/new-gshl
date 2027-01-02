@@ -6,13 +6,14 @@ import pandas as pd
 
 import hockey_engine as engine
 import hockey_fit
+from hockey_games import net_rows
 
 DAY = 740000
 
 
-def player(pos="F", five=14., pp=2.5, pk=0., saving=np.nan, **ratings):
+def player(pos="F", five=14., pp=2.5, pk=0., **ratings):
     """One player's ratings and minutes a game in each phase."""
-    r = pd.DataFrame({k: [float(ratings.get(k, 50.))] for k in engine.SIDES}).assign(saving=saving)
+    r = pd.DataFrame({k: [float(ratings.get(k, 50.))] for k in engine.SIDES})
     return r, pd.DataFrame(dict(pos=[pos], ice_five=five, ice_pp=pp, ice_pk=pk, played=1.))
 
 
@@ -74,33 +75,41 @@ class OverallTest(unittest.TestCase):
     def test_each_side_always_counts_for_its_least(self):
         for p in "FD":
             for offense, defense in ((150., 0.), (0., 150.)):
-                r = pd.DataFrame(dict(offense=[offense, offense+1, offense], defense=[defense, defense, defense+1], saving=np.nan))
-                x = engine.five_on_five(r, pd.Series(p, r.index))
+                r = pd.DataFrame(dict(offense=[offense, offense+1, offense], defense=[defense, defense, defense+1], pk=np.nan))
+                x = engine.main_job(r, pd.Series(p, r.index))
                 self.assertGreaterEqual(min(x[1], x[2])-x[0], engine.LEAST-1e-9)
 
     def test_an_even_player_keeps_his_rating_and_a_step_up_never_hurts(self):
         for p in "FD":
             for level in (-20., 50., 130.):
-                r = pd.DataFrame(dict(offense=[level, level+5, level], defense=[level, level, level+5], saving=np.nan))
-                even, offense, defense = engine.five_on_five(r, pd.Series(p, r.index))
+                r = pd.DataFrame(dict(offense=[level, level+5, level], defense=[level, level, level+5], pk=np.nan))
+                even, offense, defense = engine.main_job(r, pd.Series(p, r.index))
                 self.assertAlmostEqual(even, level)
                 self.assertEqual(offense > defense, p == "F")
                 self.assertGreater(min(offense, defense), even)
 
     def test_the_split_follows_the_player_past_his_position(self):
         def offense_part(p, offense, defense):
-            r = pd.DataFrame(dict(offense=[offense, offense+.01], defense=defense, saving=np.nan))
-            return np.diff(engine.five_on_five(r, pd.Series(p, r.index)))[0]/.01
+            r = pd.DataFrame(dict(offense=[offense, offense+.01], defense=defense, pk=np.nan))
+            return np.diff(engine.main_job(r, pd.Series(p, r.index)))[0]/.01
         self.assertGreater(offense_part("F", 100., 60.), .75)
         self.assertLess(offense_part("F", 40., 90.), .5)            # a defensive forward is mostly defense
         self.assertGreater(offense_part("D", 110., 70.), .5)        # an attacking defenseman is mostly offense
         self.assertLess(offense_part("D", 50., 100.), .25)
 
-    def test_goalies_have_only_their_saving(self):
-        r, s = player("G", 40., pp=0., saving=60.)
-        better = engine.overall(r.assign(saving=80.), s, engine.SCALE)
-        self.assertGreater(better.iloc[0], engine.overall(r, s, engine.SCALE).iloc[0])
-        np.testing.assert_array_equal(engine.overall(r.assign(**dict.fromkeys(engine.SIDES, np.nan)), s, engine.SCALE), engine.overall(r, s, engine.SCALE))
+    def test_goalies_have_only_defense_and_penalty_kill(self):
+        r, s = player("G", 40., pp=0., defense=60.)
+        base = engine.overall(r, s, engine.SCALE).iloc[0]
+        gain = {k: engine.overall(r.assign(**{k: r[k]+20}), s, engine.SCALE).iloc[0]-base for k in ("defense", "pk")}
+        self.assertGreater(gain["defense"], gain["pk"])
+        self.assertGreater(gain["pk"], 0)
+        np.testing.assert_array_equal(engine.overall(r.assign(pp=99., offense=99.), s, engine.SCALE), base)
+
+    def test_goalies_earn_nothing_for_being_on_the_penalty_kill(self):
+        r, s = player("G", 40., pp=0., defense=60.)
+        base = engine.overall(r, s, engine.SCALE).iloc[0]
+        self.assertEqual(engine.overall(r, s.assign(ice_pp=5., ice_pk=5.), engine.SCALE).iloc[0], base)
+        self.assertLess(engine.overall(r.assign(pk=0.), s, engine.SCALE).iloc[0], base)     # a poor one costs him
 
 
 class SpecialTeamsTest(unittest.TestCase):
@@ -142,7 +151,7 @@ class SpecialTeamsTest(unittest.TestCase):
 
     def test_a_phase_is_rated_from_a_real_share_of_it(self):
         start = engine.SCALE["start"]["pp"]
-        s = pd.DataFrame(dict(pos=["F", "F"], offense=0., defense=0., pp=.5, pk=0., saving=np.nan, ice_five=12.,
+        s = pd.DataFrame(dict(pos=["F", "F"], offense=0., defense=0., pp=.5, pk=0., ice_five=12.,
                               ice_pp=[start-.01, start+.01], ice_pk=0.))
         self.assertEqual(engine.rated(s, engine.SCALE).pp.notna().tolist(), [False, True])
 
@@ -201,15 +210,59 @@ class CreditTest(unittest.TestCase):
 class GoalieTest(unittest.TestCase):
     def test_few_games_sit_near_a_backup_whatever_the_results(self):
         def games(who, count, allowed):
-            return [dict(who=who, year=2026, month=5, day=DAY-1, minutes=60., xga=3., allowed=allowed)]*count
+            return [dict(who=who, year=2026, month=5, day=DAY-1, minutes=60., x_five=2.4, a_five=.8*allowed,
+                         x_pk=.6, a_pk=.2*allowed)]*count
         e = dict(goalies=pd.DataFrame(games(0, 6, 2.)+games(1, 200, 2.5)+games(2, 200, 3.6)), ids=range(4),
                  when=pd.DataFrame(dict(first=[DAY-200+20*i for i in range(7)]+[DAY], year=[2026]*8)),
-                 last=np.full((9, 4), DAY-1), half=engine.HALF)
-        hot, good, poor, new = engine.saved(e)[1][7]
-        self.assertLess(hot, 0)
-        self.assertGreater(good, hot)
-        self.assertLess(poor, good)
-        self.assertAlmostEqual(new, engine.BACKUP)
+                 last=np.full((9, 4), DAY-1), half=engine.HALF, born=np.full(4, DAY-29*365.25))
+        for hot, good, poor, new in engine.saved(e)[1][7]:      # at five-on-five, then on the penalty kill
+            self.assertLess(hot, 0)
+            self.assertGreater(good, hot)
+            self.assertLess(poor, good)
+            self.assertAlmostEqual(new, engine.BACKUP)
+
+    def test_saves_are_split_by_who_is_short(self):
+        def shot(situation, home, xg=.1, kind="SHOT", attribution="lineup"):
+            return dict(situation=situation, home=home, goalie=2 if home else 1, xg=xg, kind=kind, attribution=attribution)
+        found = net_rows(dict(gameId=9, shots=[
+            shot("5v5:GG", True), shot("5v5:GG", True, .3, "GOAL"), shot("5v4:GG", True, .2, "GOAL"), shot("3v5:GG", False, .5),
+            shot("5v4:GG", False), shot("3v3:GG", True), shot("6v5:EG", True), shot("5v5:GG", True, attribution="penalty-shot")]))
+        self.assertEqual([(g, who, k, round(x, 3), a) for g, who, k, x, a in found],
+                         [(9, 2, 0, .4, 1), (9, 2, 1, .2, 1), (9, 1, 1, .5, 0)])
+
+    def test_each_rating_follows_its_own_situation_most(self):
+        rows = [dict(who=w, year=2026, month=1, day=DAY-1, minutes=60., x_five=2., a_five=a, x_pk=2., a_pk=b)
+                for w, a, b in ((0, 1., 3.), (1, 3., 1.), (2, 2., 2.)) for _ in range(100)]
+        (five, kill), _, _ = engine.goalie_evidence(pd.DataFrame(rows), DAY, 3, engine.HALF, .004)
+        self.assertGreater(five[0, 0], five[1, 0])
+        self.assertGreater(kill[1, 0], kill[0, 0])
+        np.testing.assert_allclose(five[:, 1], kill[:, 0])      # each sees the other one's record
+
+    def hot(self, hours, age=29.):
+        """How far from a backup toward his results a goalie gets, from 0 to 1."""
+        need = engine.proof(np.array([DAY-age*365.25]), DAY)
+        return engine.saving(np.array([[[1+engine.BACKUP]]]), np.array([hours]), np.array([[1.]]), need)[0, 0]-engine.BACKUP
+
+    def test_a_short_hot_run_proves_little_for_a_veteran(self):
+        self.assertLess(self.hot(20.), .12)
+        self.assertLess(self.hot(15.), .07)
+        self.assertGreater(self.hot(60.), .6)
+        self.assertAlmostEqual(self.hot(100.), 1.)
+
+    def test_a_young_goalie_proves_himself_sooner(self):
+        for hours in (10., 20., 40.):
+            by_age = [self.hot(hours, age) for age in (20., 22.9, 24., 25., 26., 27., 35.)]
+            self.assertAlmostEqual(by_age[0], by_age[1])
+            self.assertTrue((np.diff(by_age[1:6]) < 0).all())
+            self.assertAlmostEqual(by_age[5], by_age[6])
+            self.assertGreater(by_age[0], 2*by_age[6])
+        self.assertAlmostEqual(self.hot(100., 21.), self.hot(100., 35.))
+
+    def test_more_games_never_count_less(self):
+        self.assertTrue((np.diff([self.hot(h) for h in range(0, 130, 5)]) >= 0).all())
+
+    def test_a_goalie_without_a_birth_date_is_not_young(self):
+        self.assertEqual(engine.proof(np.array([np.nan]), DAY)[0], engine.PROOF["settled"])
 
 
 class SeasonTest(unittest.TestCase):
@@ -223,19 +276,19 @@ class SeasonTest(unittest.TestCase):
             return [dict(who=who, year=year, month=month, day=day+i, club=1, game=i, minutes=15., pp=0., pk=0.)
                     for i in range(count)]
         skaters = pd.DataFrame(games(2026, 0, DAY-400, 0, 8)+games(2027, 1, DAY, 0, 4)+games(2027, 1, DAY, 1, 1))
-        goalies = pd.DataFrame([dict(who=w, year=y, month=m, day=d, club=1, minutes=60., xga=3., allowed=a)
+        goalies = pd.DataFrame([dict(who=w, year=y, month=m, day=d, club=1, minutes=60., x_five=2.4, a_five=.8*a, x_pk=.6, a_pk=.2*a)
                                 for w, y, m, d, a in ((2, 2026, 0, DAY-400, 9.), (2, 2027, 1, DAY, 3.))])
         schedule = pd.DataFrame(dict(home=[1]*4, away=[2]*4, month=1))
         e = dict(ids=range(3), pos={2027: pd.Series(["F", "F", "G"])}, skaters=skaters, goalies=goalies,
                  when=pd.DataFrame(dict(first=[DAY-400, DAY], year=[2026, 2027])), seasons={2027: dict(games=schedule)},
                  last=np.array([[0]*3, [DAY-393]*3, [DAY+3, DAY, DAY]]), credit=dict(shared={1: "known"}),
-                 weights=dict(shared={2: ()}, own={2: ()}, saved={2: (np.array([1., 0, 0, 0]), .1)}))
+                 weights=dict(shared={2: ()}, own={2: ()}, saved={2: (np.array([[1., 0, 0, 0, 0]]*2), .1)}))
         with (patch.object(engine, "player_days", return_value=(None, None)), patch.object(engine, "decline"),
               patch.object(engine, "with_without", return_value=pd.DataFrame(dict(who=[0]))), patch.object(engine, "credit"),
               patch.object(engine, "states", return_value={1: pd.DataFrame([0.])}),
               patch.object(engine, "with_plain", return_value={1: None}) as plain):
             found = engine.one_season(e, 2027)
-            worse = engine.one_season({**e, "goalies": goalies.assign(allowed=[90., 3.])}, 2027)
+            worse = engine.one_season({**e, "goalies": goalies.assign(a_five=[90., 2.4])}, 2027)
         self.assertEqual(set(found["skaters"].year), {2027})
         self.assertEqual(found["played"].tolist(), [1, .25, 1])
         self.assertEqual(plain.call_args.args[2], {0: "known"})         # opponents, by month of the season
@@ -244,13 +297,30 @@ class SeasonTest(unittest.TestCase):
 
 
 class ScaleTest(unittest.TestCase):
-    def test_average_and_best_read_50_and_100(self):
+    def test_average_reads_50_and_the_usual_best_reads_best(self):
         spread = engine.SCALE["sides"]
         for p in "FDG":
-            mine = ["saving"] if p == "G" else list(engine.SIDES)
-            for i, want in enumerate((50, 100)):
-                s = pd.DataFrame({"pos": [p], "ice_five": 15., "ice_pp": 3., "ice_pk": 3., **{k: [spread[k].get(p, (0, 1))[i]] for k in spread}})
-                np.testing.assert_allclose(engine.rated(s, engine.SCALE)[mine], want)
+            mine = list(engine.BEST[p])
+            self.assertEqual(mine, [k for k in engine.SIDES if p in spread[k]])
+            for i, want in enumerate((50, [[engine.BEST[p][k] for k in mine]])):
+                ice = 0. if p == "G" else 3.
+                s = pd.DataFrame({"pos": [p], "ice_five": 15., "ice_pp": ice, "ice_pk": ice,
+                                  **{k: [spread[k].get(p, (0, 1))[i]] for k in spread}})
+                found = engine.rated(s, engine.SCALE)
+                np.testing.assert_allclose(found[mine], want)
+                self.assertTrue(found.drop(columns=mine).isna().all(axis=None))
+
+    def test_only_ratings_above_average_depend_on_the_position(self):
+        def ratings(p, steps):                  # steps from the average regular (0) to the usual best (1)
+            s = pd.DataFrame({k: [x[p][0]+t*(x[p][1]-x[p][0]) for t in steps] for k, x in engine.SCALE["sides"].items() if p in x})
+            return engine.rated(s.assign(pos=p, ice_pp=3., ice_pk=3.), engine.SCALE)[list(engine.SIDES)]
+        steps = [-1., -.5, 0., .25, .5, 1., 1.5]
+        forward, defenseman = ratings("F", steps), ratings("D", steps)
+        ahead = forward-defenseman
+        np.testing.assert_allclose(ahead.iloc[:3], 0, atol=1e-9)
+        for rising in (forward, defenseman, ahead.iloc[2:]):
+            self.assertTrue((rising.diff().iloc[1:] > 0).all(axis=None))
+        self.assertGreater(ahead[["defense", "pk"]].iloc[-1].min(), ahead[["offense", "pp"]].iloc[-1].max())
 
     def test_lining_up_positions_never_reorders_one(self):
         x = pd.Series(np.linspace(-20, 150, 200))
@@ -268,8 +338,8 @@ class ScaleTest(unittest.TestCase):
 
     def test_the_baseline_mix(self):
         share = hockey_fit.baseline(np.array([1, 1000]))
-        np.testing.assert_allclose(share["F"]/share["D"], [3.5, 1])
-        np.testing.assert_allclose((share["F"]+share["D"])/share["G"], [9.25, 11])
+        np.testing.assert_allclose(share["F"]/share["D"], [5, 1])
+        np.testing.assert_allclose((share["F"]+share["D"])/share["G"], [10.5, 11])
 
 
 if __name__ == "__main__":
