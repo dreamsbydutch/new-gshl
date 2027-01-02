@@ -41,7 +41,9 @@ CREDIT = ["creation", "scoring", "chances"]     # the on-ice results, the only i
 HOURS = 12.                                     # hours of average play mixed into them
 # 2 credit
 HOLD = dict(five=.55, special=.58)              # how firmly a weight is held at zero, per hour of evidence
-FIRM = {("attack", "scoring"): 4.}              # goals with him on the ice are also his linemates', so they are held firmer
+# What happens with him on the ice is also his teammates' doing, so at five-on-five it is held firmer than what is his own:
+# goals and assists on attack, the minutes coaches trust him with on defense
+FIRM = {("attack", "scoring"): 4., ("defense", "chances"): 8.}
 TIE = 8.                                        # how strongly forwards and defensemen share one formula. 1: not at all
 CHANCES = dict(five=0., special=.25)            # share of each lesson taken from scoring chances, the rest from goals
 NETS = ("five", "pk")                           # where goalies are judged: five-on-five and the penalty kill
@@ -81,19 +83,19 @@ SIDES = ("offense", "defense", "pp", "pk")
 SCALE = dict(
     # raw credit of the average regular and the usual best one. They become 50 and BEST, and nothing later uses credit
     sides=dict(
-        offense=dict(F=(0.085, 0.6126), D=(0.0192, 0.2399)),
-        defense=dict(F=(0.0275, 0.2572), D=(0.0348, 0.2497), G=(-0.0058, 0.0808)),
+        offense=dict(F=(0.0827, 0.6119), D=(0.0181, 0.235)),
+        defense=dict(F=(0.0214, 0.1735), D=(0.0292, 0.1957), G=(-0.0058, 0.0808)),
         pp=dict(F=(0.391, 1.378), D=(0.2479, 0.6208)),
         pk=dict(F=(0.165, 0.5679), D=(0.1149, 0.4738), G=(-0.0073, 0.0634))),
     # minutes a game: where time in a phase starts to count, and the average regular's
     start=dict(five=0.0, pp=0.9446, pk=0.9403),
     ice=dict(five=dict(F=13.0857, D=17.1655, G=30.2583), pp=dict(F=2.2378, D=2.1662), pk=dict(F=1.6363, D=1.9926)),
     # the rating from which playing more starts to help. At five-on-five that is a player below the regulars
-    base=dict(five=dict(F=31.982, D=32.9638, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
-    typical=22.5043,                  # what all this adds up to for the average regular skater
+    base=dict(five=dict(F=31.4992, D=31.3284, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
+    typical=23.3046,                  # what all this adds up to for the average regular skater
     # each position on the league-wide scale: where that lands, and the slope below and above it. Fitting D again would
     # stretch the best defensemen back out and undo BEST, and goalies sit 3 below their fit on purpose
-    curves=dict(F=(52.5863, 0.6238, 0.6238), D=(43.6514, 0.3727, 0.9747), G=(62.1845, 1.2638, 0.6392)))
+    curves=dict(F=(52.5863, 0.6143, 0.6143), D=(42.4517, 0.3727, 0.9747), G=(62.9905, 1.2638, 0.6392)))
 
 
 # ---------------------------------------------------------------- 1 evidence
