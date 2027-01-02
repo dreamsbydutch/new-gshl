@@ -90,7 +90,7 @@ Both are goals prevented against what the chances were worth. Each rests mostly 
 
 Above average, goalies' two ratings climb slower than forwards'. At first the best read 100 before the display scale like forwards, which put Sorokin at 136 and 145 when no forward passed 108 on defense. The owner called that grossly overrated. He now reads about 102 and 98, and goalies at or below average did not change.
 
-Goalies have their own fixed numbers, fitted to 10.5 skaters per goalie near the top. When the two ratings were lowered, the goalie curve was set to keep every goalie's overall where it was, within 2 points. Skaters' numbers were not touched, so a new fit may differ from all of these by a few points.
+Goalies have their own fixed numbers, fitted to 10.5 skaters per goalie near the top. When the two ratings were lowered, the goalie curve was set to keep every goalie's overall where it was, within 2 points. On January 2, 2027 the whole group still read a touch high overall, so the goalie curve came down 3 points: about 3 as displayed for the best and 1.5 for an average starter. Their defense and penalty kill ratings did not move. Skaters' numbers were not touched, so a new fit may differ from all of these by a few points.
 
 ## Goalies with few games
 
