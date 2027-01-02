@@ -247,6 +247,13 @@ class CreditTest(unittest.TestCase):
         self.assertGreater(w[8]["attack", "goals", "F"], .05)
         self.assertLess(w[8].drop(("attack", "goals")).abs().max(), .01)
 
+    def test_goals_around_a_player_count_less_than_his_own(self):
+        want = engine.COLUMNS_OF["five"]                            # the same evidence for both inputs
+        block = dict(five_hours=100., five_gram=np.eye(len(want))*40, five_rhs=np.full((len(want), 2), 2.))
+        w = engine.learn({7: block}, "five")[8]
+        self.assertGreater(w["attack", "goals", "F"], w["attack", "scoring", "F"])
+        self.assertNotIn("creation", engine.INPUTS["attack"])
+
     def test_unknown_players_are_average_and_outliers_are_held(self):
         table = np.zeros((6, len(engine.SKATER)))
         table[:5, engine.SKATER.index("hours")] = 10
@@ -263,7 +270,7 @@ class GoalieTest(unittest.TestCase):
                          x_pk=.6, a_pk=.2*allowed)]*count
         e = dict(goalies=pd.DataFrame(games(0, 6, 2.)+games(1, 200, 2.5)+games(2, 200, 3.6)), ids=range(4),
                  when=pd.DataFrame(dict(first=[DAY-200+20*i for i in range(7)]+[DAY], year=[2026]*8)),
-                 last=np.full((9, 4), DAY-1), half=engine.HALF, born=np.full(4, DAY-29*365.25))
+                 last=np.full((9, 4), DAY-1), net_half=engine.NET_HALF, born=np.full(4, DAY-29*365.25))
         for hot, good, poor, new in engine.saved(e)[1][7]:      # at five-on-five, then on the penalty kill
             self.assertLess(hot, 0)
             self.assertGreater(good, hot)
