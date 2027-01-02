@@ -73,7 +73,8 @@ def season_sides(e, year):
     """Everyone who played in a season, rated from games through its end with what every input is worth today."""
     when = e["when"]
     m = int(when.index[when.year == year+1][0]) if year < NOW else len(when)
-    now = {k: {m: engine.credit(e, m, e["table"][k][m], *w[max(w)])} for k, w in e["weights"].items()}
+    worth = {k: e["weights"][k][max(e["weights"][k])] for k in e["table"]}
+    now = {k: {m: engine.credit(e, m, t[m], *worth[k])} for k, t in e["table"].items()}
     s = engine.sides({**e, "credit": now}, m)
     hours, regular = regulars(e, year, s.pos)
     began = when["first"][int(when.index[when.year == year][0])]

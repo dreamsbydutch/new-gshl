@@ -17,10 +17,12 @@ A **Grade** scores something that already happened. **Overall** is a player's fa
 
 **The salary rating is never shown.** It is the three-season forecast in `players.overallRating`, from `keeperBoard`, and it alone sets base salaries. Roster Strength, draft projections, the blended draft rank and trade points also read it. Older documents call it Contract Value or keeper overall. Stored field names did not change, so `currentRating` means Overall.
 
-Hockey Talent is the only hockey rating. It appears in two places:
+Hockey Talent is the only hockey rating the app shows. It appears in two places:
 
 - **Best-on-Best projected rosters** pick teams, set lines and rate each player by Hockey Talent. A team's rating is the average over its 23 spots, and open spots count as 30 (a non-NHL baseline).
 - **Player profiles** show it, with its rank, on the NHL tab. Skaters also get the four ratings behind it: Offense, Defense, Power Play and Penalty Kill. A special-teams rating needs about a minute a game in that phase.
+
+The nightly job also works out a [season rating](hockey-engine.md#the-season-rating) with the same engine for its own files. The app ignores it.
 
 The [fantasy handoff](../RATINGS-HANDOFF.md) covers the category market and the three-year keeper forecast. Each forecast uses the underlying observations. Display rounding never feeds back into a model.
 

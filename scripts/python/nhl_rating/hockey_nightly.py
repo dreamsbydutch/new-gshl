@@ -1,4 +1,4 @@
-"""Nightly update of Hockey Talent.
+"""Nightly update of Hockey Talent and the season rating.
 
 install  build the nightly folder: a fixed copy of the code and of every finished season
 run      download the latest games, rebuild the ratings, check them and publish
@@ -45,8 +45,8 @@ NODE = ["node"]
 REQUIRE = "import{createRequire}from'node:module';const require=createRequire(import.meta.url);"
 # The most ratings may move a night, in points: 19 of 20 players, and anyone with this many games before it.
 # Ordinary nights in December 2026 on the internal 50/100 scale reached .9 for the first and 4.4 for the second.
-# The display scale stretches that by up to 1.45 at the top.
-MOST, ANYONE, ESTABLISHED = 3., 30., 20
+# The display scale stretches that by up to 1.45 at the top. One game is a larger part of a season than of a career.
+MOST, ANYONE, ESTABLISHED = dict(talent=3., season=5.), 30., 20
 SHARED = "contents/nhl-hockey-ratings.json"      # on the ratings-data branch
 CLUBS = dict(zip([*range(1, 11), *range(12, 27), 28, 29, 30, 52, 53, 54, 55, 59, 68], (
     "NJD NYI NYR PHI PIT BOS BUF MTL OTT TOR CAR FLA TBL WSH CHI DET NSH STL CGY COL EDM VAN ANA DAL LAK SJS CBJ MIN "
@@ -138,28 +138,28 @@ def build(root, cache, source):
     hockey_games.collect((root, NOW, cache, source))
 
 
-def talent(root):
-    """Hockey Talent as of the day after the last game, straight from every game on file."""
-    return hockey_engine.today(hockey_engine.learned(root))
+def ratings(root):
+    """Hockey Talent as of the day after the last game, and the season in progress, from one pass over every game."""
+    e = hockey_engine.learned(root)
+    return hockey_engine.today(e), hockey_engine.this_year(e, NOW).join(clubs(root, NOW))
 
 
-def played(root, year):
-    """Games and clubs, in order, of everyone who played in a season."""
+def clubs(root, year):
+    """Every club each player appeared for in a season, in order."""
     with np.load(root/f"hockey-evidence/games/{year}.npz") as z:
         rows = pd.DataFrame(z["rows"][:, :5], columns=["game", "id", "side", "pos", "time"])
         games = pd.DataFrame(z["games"], columns=["game", "day", "home", "away", "margin"])
     t = rows[(rows.time > 0) & (rows.side != 0)].merge(games, on="game").sort_values(["day", "game"])
     t["club"] = np.where(t.side > 0, t.home, t.away)
-    each = t.drop_duplicates(["id", "club"]).groupby("id").club
-    return pd.DataFrame(dict(games=t.groupby("id").game.nunique(),
-                             club=each.agg(lambda x: "/".join(CLUBS[int(k)] for k in x)))).rename_axis("id")
+    return t.drop_duplicates(["id", "club"]).groupby("id").club.agg(lambda x: "/".join(CLUBS[int(k)] for k in x))
 
 
 def publish(now, year):
-    """Hockey Talent for everyone who has played this season."""
-    t = now[["name", "pos", "rating", "overall_rank", "rank"]].set_axis(
-        ["name", "pos", "talent", "talent_rank", "talent_position_rank"], axis=1)
-    return year[["games"]].join(t)[["name", "pos", "games", *t.columns[2:]]].sort_values("talent", ascending=False)
+    """Both ratings side by side for everyone who has played this season."""
+    def named(t, k):
+        return t[["rating", "overall_rank", "rank"]].set_axis([k, k+"_rank", k+"_position_rank"], axis=1)
+    return year[["name", "pos", "games"]].join([named(now, "talent"), named(year, "season")]).sort_values(
+        "talent", ascending=False)
 
 
 def compact(data):
@@ -169,15 +169,15 @@ def compact(data):
 def for_app(now, year, audit):
     """What the app shows, as compact rows, best talent first. Anyone out all season keeps a talent rating.
 
-    Each row ends with offense, defense, power play and penalty kill, empty where a player is not rated. The two
-    empty columns held a season rating and its minutes, and keep the layout that released app versions read.
+    Each row ends with talent for offense, defense, power play and penalty kill, empty where a player is not rated.
     """
     start = date(NOW-2, 9, 1).isoformat()       # the summer before last season
     t = now[(now.last_day >= start) | now.index.isin(year.index)]
-    t = t.join(year).fillna(dict(club="", games=0))
-    players = [[int(x.Index), x.name, x.pos, x.club, round(x.rating, 2), None, int(x.games), None,
-                [round(x, 2) if np.isfinite(x) else None for x in (x.offense, x.defense, x.pp, x.pk)]]
-               for x in t.itertuples()]
+    t = t.join(year[["rating", "games", "minutes", "club"]].rename(columns=dict(rating="season"))).fillna(
+        dict(club="", games=0))
+    players = [[int(x.Index), x.name, x.pos, x.club, round(x.rating, 2), *(
+        (round(x.season, 2), int(x.games), round(x.minutes, 1)) if x.games > 0 else (None, 0, None)),
+        [round(x, 2) if np.isfinite(x) else None for x in (x.offense, x.defense, x.pp, x.pk)]] for x in t.itertuples()]
     return compact(dict(version="hockey-ratings-v1", season=NOW, through=audit["through"], games=audit["games"],
                         players=players))
 
@@ -215,13 +215,13 @@ def share(text, repo):
 
 def moves(new, old):
     """How far everyone's ratings moved."""
-    return (new.talent-old.talent).abs().dropna()
+    return (new[list(MOST)]-old[list(MOST)]).abs().dropna()
 
 
 def problems(new, audit, old, last):
     """Reasons not to publish. `old` and `last` are the published ratings and their status, if any."""
     out = []
-    if new.index.has_duplicates or not np.isfinite(new.talent.to_numpy(float)).all():
+    if new.index.has_duplicates or not np.isfinite(new[list(MOST)].to_numpy(float)).all():
         out.append("a player is missing a rating or listed twice")
     if audit["games"] != audit["expectedGames"]:
         out.append("some finished games are missing")
@@ -238,11 +238,12 @@ def problems(new, audit, old, last):
     nights = max(1, (date.fromisoformat(audit["through"])-date.fromisoformat(last["through"])).days)
     far = moves(new, old)
     known = far[old.games.reindex(far.index) >= ESTABLISHED]
-    most, wild = far.quantile(.95), known[known > ANYONE*nights]
-    if not most <= MOST*nights:
-        out.append(f"1 in 20 ratings moved {most:.1f} points or more in {nights} days")
-    if len(wild):
-        out.append(f"{old.name[wild.idxmax()]} moved {wild.max():.1f} points in {nights} days")
+    for k in far:
+        most, wild = far[k].quantile(.95), known[k][known[k] > ANYONE*nights]
+        if not most <= MOST[k]*nights:
+            out.append(f"1 in 20 {k} ratings moved {most:.1f} points or more in {nights} days")
+        if len(wild):
+            out.append(f"{old.name[wild.idxmax()]} moved {wild.max():.1f} points for {k} in {nights} days")
     return out
 
 
@@ -282,24 +283,25 @@ def run(home, out, today, offline=False, accept=False):
             return f"no new games after {last['through']}"
         shutil.copytree(home/"base", root)
         build(root, home/"cache", source)
-        now, year = talent(root), played(root, NOW)
+        now, year = ratings(root)
     app, new = for_app(now, year, audit), publish(now, year)
     known = out/f"daily/{last.get('through')}.csv"
     old = pd.read_csv(known, index_col="id") if known.exists() else None
     found = problems(new, audit, old, last)
     if found and not accept:
         raise RuntimeError("Held: "+"; ".join(found))
-    moved = None if old is None else round(float(moves(new, old).quantile(.95)), 2)
+    moved = None if old is None else moves(new, old).quantile(.95).round(2).to_dict()
     replace(out/f"daily/{audit['through']}.csv", new.round(3).to_csv(lineterminator="\n"))
     replace(out/"talent.csv", now.round(3).to_csv(lineterminator="\n"))
+    replace(out/"season.csv", year.round(3).to_csv(lineterminator="\n"))
     replace(out/"app.json", app)
     replace(file, json.dumps(dict(
         **done, through=audit["through"], games=audit["games"], eligible=audit["eligible"], players=len(new),
         most_moved=moved, shared=last.get("shared"), source=facts,
         published=datetime.now().astimezone().isoformat(timespec="seconds")),
         indent=1))
-    best = ", ".join(f"{a} {b:.0f}" for a, b in new.nlargest(3, "talent")[["name", "talent"]].to_numpy())
-    return f"published {audit['games']} games through {audit['through']}. {best}"
+    best = [f"{k} "+", ".join(f"{a} {b:.0f}" for a, b in new.nlargest(3, k)[["name", k]].to_numpy()) for k in MOST]
+    return f"published {audit['games']} games through {audit['through']}. "+". ".join(best)
 
 
 def update_app(out, repo):

@@ -106,7 +106,7 @@ def gather(root):
     names = {i: max(k, key=lambda x: (x[1:3] != ". ", len(x))) for i, k in names.items()}
     return dict(root=root, seasons=seasons, ids=ids, when=when, pos=pos, names=names,
                 last=np.maximum.accumulate(last, axis=0), skaters=pd.concat(skaters, ignore_index=True),
-                goalies=pd.concat(goalies, ignore_index=True))
+                goalies=pd.concat(goalies, ignore_index=True), half=HALF, ice=ICE, played=1.)
 
 
 def season(e, m):
@@ -147,7 +147,7 @@ def month_rows(s, m, name="shifts"):
     return s[name][np.isin(game, s["games"].index[s["games"].month == m])]
 
 
-def on_ice(e, rated):
+def on_ice(e, rated, begin=BEGIN):
     """Plain results with each player on the ice, faded daily: chances and goals for, and chances prevented.
 
     Home ice, the start of the shift, the score and the five opponents are allowed for. Teammates are not.
@@ -157,7 +157,7 @@ def on_ice(e, rated):
     n, out = len(ids), {}
     total, hours, left, right = np.zeros((n, 3)), np.zeros(n), np.zeros((3, 3)), np.zeros((3, 2))
     for m in range(len(when)+1):
-        if m >= BEGIN:
+        if m >= begin:
             out[m] = total/(hours[:, None]+HOURS)
         if m == len(when):
             return out
@@ -170,8 +170,8 @@ def on_ice(e, rated):
         stopped = threat = 0.
         if m in rated:
             stopped, threat = h*(theirs @ rated[m].defense.to_numpy()), h*(ours @ rated[m].attack.to_numpy())
-        older = fade(today, then, HALF)
-        w = fade(np.tile(s["games"].day.reindex(s["context"][q, 0]), 2), then, HALF)
+        older = fade(today, then, e["half"])
+        w = fade(np.tile(s["games"].day.reindex(s["context"][q, 0]), 2), then, e["half"])
         total = older*total+np.column_stack([*(ours.T @ (w*(k+stopped)) for k in y.T),
                                              -(theirs.T @ (w*(y[:, 0]-threat)))])
         hours = older*hours+ours.T @ (w*h)
@@ -301,37 +301,55 @@ def credits(e, tables, weights):
     return {m: credit(e, m, tables[m], *w) for m, w in weights.items()}
 
 
-def goalie_evidence(games, today, count):
-    """Goals saved an hour beyond chance quality, pulled toward average by luck, and recent work."""
+def goalie_evidence(games, today, count, half, spread=None):
+    """Goals saved an hour beyond chance quality, pulled toward average by luck, and recent work.
+
+    `spread` is how much goalies really differ beyond shot luck. One season is too short to tell, so it can be given.
+    """
     g = games[games.day < today]
     # Each season's expected goals are matched to its goals so far.
     ratio = g.groupby("year").allowed.sum()/g.groupby("year").xga.sum()
-    xga, w = g.xga*g.year.map(ratio), fade(g.day, today, HALF)
+    xga, w = g.xga*g.year.map(ratio), fade(g.day, today, half)
     t = pd.DataFrame(dict(x=xga, a=g.allowed)).groupby([g.who, g.year]).sum()
-    spread = max(0., ((t.x-t.a)**2-t.a).sum()/(t.x**2).sum())      # between goalies, beyond shot luck
+    if spread is None:
+        spread = max(0., ((t.x-t.a)**2-t.a).sum()/(t.x**2).sum())
 
     def total(k):
         return np.bincount(g.who, k, count)
     expected, hours, recent = total(w*xga), total(w*g.minutes/60), total(g.minutes*(g.day >= today-365))
     rate = np.divide(expected-total(w*g.allowed), hours, out=np.zeros(count), where=hours > 0)
     return np.column_stack([rate*spread*expected/(1+spread*expected), recent/max(recent.sum(), 1e-9)*32,
-                            total(g.minutes) == 0, np.ones(count)]), hours
+                            total(g.minutes) == 0, np.ones(count)]), hours, spread
+
+
+def saving(x, hours, worth):
+    """Goals saved an hour, held back for goalies with few games."""
+    known = np.minimum(hours/TRUST, 1)
+    return known*(x @ worth)+(1-known)*BACKUP
 
 
 def saved(e):
-    """Goals saved an hour for every month, learned from earlier months, and held back for goalies with few games."""
+    """What goalie evidence is worth and what every goalie saves, each month, learned from earlier months."""
     games, count = e["goalies"], len(e["ids"])
-    left, right, out = np.diag(LUCK/np.array([.5, .1, .1, .1])**2), np.zeros(4), {}
+    left, right, out, worth = np.diag(LUCK/np.array([.5, .1, .1, .1])**2), np.zeros(4), {}, {}
     for m in range(BEGIN, len(e["when"])+1):
-        x, recent = goalie_evidence(games, opening(e, m), count)
-        known = np.minimum(recent/TRUST, 1)
-        out[m] = known*(x @ (np.linalg.solve(left, right)+[1, 0, 0, 0]))+(1-known)*BACKUP
+        x, recent, spread = goalie_evidence(games, opening(e, m), count, e["half"])
+        worth[m] = np.linalg.solve(left, right)+[1, 0, 0, 0], spread
+        out[m] = saving(x, recent, worth[m][0])
         g = games[games.month == m]
         if len(g):
             xga, allowed, hours = (np.bincount(g.who, k, count) for k in (g.xga, g.allowed, g.minutes/60))
             did = np.divide(xga*allowed.sum()/xga.sum()-allowed, hours, out=np.zeros(count), where=hours > 0)
             left, right = left+x.T @ (x*hours[:, None]), right+x.T @ (hours*(did-x[:, 0]))
-    return out
+    return worth, out
+
+
+def with_plain(e, shared, rated, begin=BEGIN):
+    """The same evidence, with plain on-ice results where `shared` has each player's split of them."""
+    at, own = [SKATER.index(k) for k in CREDIT], {m: t.copy() for m, t in shared.items()}
+    for m, x in on_ice(e, rated, begin).items():
+        own[m][:, at] = x
+    return own
 
 
 def learned(root):
@@ -341,16 +359,45 @@ def learned(root):
     shared = {m: t.to_numpy() for m, t in states(e["seasons"], e["ids"], e["pos"], days, when, HALF, BEGIN).items()}
     weights = dict(shared=formula(e, shared))
     credited = credits(e, shared, weights["shared"])
-    # The same evidence, with plain on-ice results where `shared` has each player's split of them.
-    at, own = [SKATER.index(k) for k in CREDIT], {m: t.copy() for m, t in shared.items()}
-    for m, x in on_ice(e, credited).items():
-        own[m][:, at] = x
+    own = with_plain(e, shared, credited)
     weights["own"] = formula(e, own)
     t = pd.concat([with_without(s, e["ids"], y) for y, s in e["seasons"].items()], ignore_index=True)
     without = {m: decline(q.assign(w=fade(q.day, opening(e, m), HALF)), len(e["ids"]))
                for m in own for q in [t[t.month < m]]}
-    return {**e, "table": dict(shared=shared, own=own), "weights": weights, "without": without, "saved": saved(e),
+    weights["saved"], kept = saved(e)
+    return {**e, "table": dict(shared=shared, own=own), "weights": weights, "without": without, "saved": kept,
             "credit": dict(shared=credited, own=credits(e, own, weights["own"]))}
+
+
+def one_season(e, year):
+    """The evidence of one season alone, every game counting the same, with what evidence is worth today.
+
+    Everything after this step is the same as for talent. The only other difference is that missed games earn nothing.
+    """
+    ids, months = e["ids"], e["when"].index[e["when"].year == year]
+    start, end, forever = months[0], len(months), np.inf
+    s = dict(e["seasons"][year])
+    s["games"] = s["games"].assign(month=s["games"].month-start)
+    last = np.where(e["last"][start:start+end+1] >= e["when"]["first"][start], e["last"][start:start+end+1], 0)
+    skaters, goalies = (e[k][e[k].year == year].assign(month=lambda t: t.month-start) for k in ("skaters", "goalies"))
+    club = s["games"][["home", "away"]].stack().value_counts()
+    games = skaters.groupby("who").size().reindex(range(len(ids)), fill_value=0).to_numpy()
+    of = skaters.sort_values("day").groupby("who").club.last().map(club).reindex(range(len(ids))).to_numpy()
+    out = {**e, "seasons": {year: s}, "when": e["when"].loc[months].reset_index(drop=True), "last": last,
+           "skaters": skaters, "goalies": goalies, "half": forever, "ice": forever,
+           "played": np.where(games > 0, np.minimum(games/np.where(games > 0, of, 1), 1), 1.)}
+    days, when = player_days(out["seasons"], ids, e["pos"])
+    shared = {m: t.to_numpy() for m, t in states(out["seasons"], ids, e["pos"], days, when, forever, end).items()}
+    # Opponents are allowed for by how good they were known to be, which takes more than one season to tell.
+    rated = {m-start: x for m, x in e["credit"]["shared"].items() if start <= m < start+end}
+    table = dict(shared=shared, own=with_plain(out, shared, rated, end))
+    worth = {k: x[max(x)] for k, x in e["weights"].items()}
+    value, spread = worth["saved"]
+    x, hours, _ = goalie_evidence(goalies, opening(out, end), len(ids), forever, spread)
+    hours = hours*82/club.mean()                # a season in progress reads as a full one at the same pace
+    return {**out, "table": table, "credit": {k: {end: credit(out, end, t[end], *worth[k])} for k, t in table.items()},
+            "without": {end: decline(with_without(s, ids, year).assign(w=1.), len(ids))},
+            "saved": {end: saving(x, hours, value)}}
 
 
 # ---------------------------------------------------------------- 3 bonus
@@ -392,7 +439,8 @@ def sides(e, m, bonus=True):
     drawn, skater = table.discipline.fillna(0), f.pos.isin(["F", "D"])
     out = pd.DataFrame(dict(offense=even*f.attack+drawn.clip(lower=0), defense=even*f.defense+drawn.clip(upper=0),
                             pp=f.power, pk=f.kill)).where(skater)
-    return out.assign(pos=f.pos, saving=np.where(f.pos == "G", e["saved"][m], np.nan)).join(ice_time(e, m))
+    return out.assign(pos=f.pos, saving=np.where(f.pos == "G", e["saved"][m], np.nan),
+                      played=e["played"]).join(ice_time(e, m))
 
 
 def rated(s, scale):
@@ -418,7 +466,7 @@ def ice_time(e, m):
     """
     today, n, pos = opening(e, m), len(e["ids"]), e["pos"][season(e, m)]
     p = e["skaters"][e["skaters"].day < today]
-    w, record = fade(p.day, today, ICE), np.bincount(p.who, fade(p.day, today, HALF), n)
+    w, record = fade(p.day, today, e["ice"]), np.bincount(p.who, fade(p.day, today, e["half"]), n)
     spent = dict(five=p.minutes-(p.pp+p.pk)/60, pp=p.pp/60, pk=p.pk/60)
     games = pd.Series(np.bincount(p.who, w, n), pos.index).replace(0, np.nan)
     usual = pd.DataFrame({k: np.bincount(p.who, w*x, n) for k, x in spent.items()}, pos.index).div(games, axis=0)
@@ -428,7 +476,7 @@ def ice_time(e, m):
     g = e["goalies"][e["goalies"].day < today].groupby(["who", "month", "club"]).agg(
         day=("day", "mean"), minutes=("minutes", "sum")).reset_index()
     g["net"] = g.groupby(["month", "club"]).minutes.transform("sum")
-    w = fade(g.day, today, ICE)/60
+    w = fade(g.day, today, e["ice"])/60
     mine, net = (np.bincount(g.who, w*g[k], n) for k in ("minutes", "net"))
     return out.assign(five=np.where(pos == "G", 60*(mine+.35*NEWCOMER)/(net+NEWCOMER), out.five)).add_prefix("ice_")
 
@@ -456,13 +504,14 @@ def relative(s, k, scale):
 def points(r, s, scale):
     """Everything about a player in one sum: in each phase, how good he is there times how much he plays there.
 
-    Special-team time goes to better and more trusted players, so it only ever adds.
+    Special-team time goes to better and more trusted players, so it only ever adds. `played` is the share of games that
+    count: all of them for talent, and only those he played for a season.
     """
     out, quality = 0., dict(five=five_on_five(r, s.pos), pp=r.pp, pk=r.pk)
     for k, worth in WORTH.items():
         gain = worth*(quality[k]-s.pos.map(scale["base"][k]))*relative(s, k, scale)
         out = out+(gain if k == "five" else gain.clip(lower=0).fillna(0))
-    return out
+    return out*s.played
 
 
 def lined_up(x, pos, curves):
@@ -516,3 +565,16 @@ def today(e):
     front = ["name", "pos", "rating", *SIDES, "overall_rank", "rank", "opening_rating", "bonus_points",
              "ice_five", "ice_pp", "ice_pk", "last_day"]
     return out[last > 0][front].rename_axis("id").sort_values("rating", ascending=False)
+
+
+def this_year(e, year=NOW):
+    """How good each player's season was: the same ratings from that season's games alone."""
+    e = one_season(e, year)
+    out = rate(e, len(e["when"]))
+    p = pd.concat([e[k] for k in ("skaters", "goalies")]).groupby("who").minutes.agg(["size", "mean"]).reindex(range(len(out)))
+    out = out.assign(name=[e["names"][i] for i in e["ids"]], games=p["size"].to_numpy(), minutes=p["mean"].to_numpy())
+    out = out[out.games > 0].astype(dict(games=int))
+    out = out.assign(overall_rank=out.rating.rank(ascending=False, method="min"),
+                     rank=out.rating.groupby(out.pos).rank(ascending=False, method="min"))
+    front = ["name", "pos", "rating", *SIDES, "overall_rank", "rank", "games", "minutes"]
+    return out[front].rename_axis("id").sort_values("rating", ascending=False)

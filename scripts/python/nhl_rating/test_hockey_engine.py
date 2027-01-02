@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -12,7 +13,7 @@ DAY = 740000
 def player(pos="F", five=14., pp=2.5, pk=0., saving=np.nan, **ratings):
     """One player's ratings and minutes a game in each phase."""
     r = pd.DataFrame({k: [float(ratings.get(k, 50.))] for k in engine.SIDES}).assign(saving=saving)
-    return r, pd.DataFrame(dict(pos=[pos], ice_five=five, ice_pp=pp, ice_pk=pk))
+    return r, pd.DataFrame(dict(pos=[pos], ice_five=five, ice_pp=pp, ice_pk=pk, played=1.))
 
 
 def score(*args, **kwargs):
@@ -26,7 +27,7 @@ class IceTimeTest(unittest.TestCase):
         skaters = pd.DataFrame([*rows, *later], columns=["who", "day", "minutes", "pp", "pk"])
         goalies = pd.DataFrame(dict(who=[3, 4], month=0, club=1, day=DAY-3, minutes=[60., 120.]))
         return engine.ice_time(dict(
-            skaters=skaters, goalies=goalies, ids=range(5), pos={2027: pd.Series([position]*3+["G"]*2)},
+            skaters=skaters, goalies=goalies, ids=range(5), half=engine.HALF, ice=engine.ICE, pos={2027: pd.Series([position]*3+["G"]*2)},
             when=pd.DataFrame(dict(first=[DAY-900, DAY], year=[2026, 2027]))), 1)
 
     def test_an_absence_costs_nothing(self):
@@ -203,12 +204,43 @@ class GoalieTest(unittest.TestCase):
             return [dict(who=who, year=2026, month=5, day=DAY-1, minutes=60., xga=3., allowed=allowed)]*count
         e = dict(goalies=pd.DataFrame(games(0, 6, 2.)+games(1, 200, 2.5)+games(2, 200, 3.6)), ids=range(4),
                  when=pd.DataFrame(dict(first=[DAY-200+20*i for i in range(7)]+[DAY], year=[2026]*8)),
-                 last=np.full((9, 4), DAY-1))
-        hot, good, poor, new = engine.saved(e)[7]
+                 last=np.full((9, 4), DAY-1), half=engine.HALF)
+        hot, good, poor, new = engine.saved(e)[1][7]
         self.assertLess(hot, 0)
         self.assertGreater(good, hot)
         self.assertLess(poor, good)
         self.assertAlmostEqual(new, engine.BACKUP)
+
+
+class SeasonTest(unittest.TestCase):
+    def test_missed_games_earn_nothing(self):
+        r, s = player(offense=80, defense=70, pk=1.5)
+        whole = engine.points(r, s, engine.SCALE)[0]
+        self.assertAlmostEqual(engine.points(r, s.assign(played=.5), engine.SCALE)[0], whole/2)
+
+    def test_only_that_season_goes_in_and_every_game_counts_the_same(self):
+        def games(year, month, day, who, count):
+            return [dict(who=who, year=year, month=month, day=day+i, club=1, game=i, minutes=15., pp=0., pk=0.)
+                    for i in range(count)]
+        skaters = pd.DataFrame(games(2026, 0, DAY-400, 0, 8)+games(2027, 1, DAY, 0, 4)+games(2027, 1, DAY, 1, 1))
+        goalies = pd.DataFrame([dict(who=w, year=y, month=m, day=d, club=1, minutes=60., xga=3., allowed=a)
+                                for w, y, m, d, a in ((2, 2026, 0, DAY-400, 9.), (2, 2027, 1, DAY, 3.))])
+        schedule = pd.DataFrame(dict(home=[1]*4, away=[2]*4, month=1))
+        e = dict(ids=range(3), pos={2027: pd.Series(["F", "F", "G"])}, skaters=skaters, goalies=goalies,
+                 when=pd.DataFrame(dict(first=[DAY-400, DAY], year=[2026, 2027])), seasons={2027: dict(games=schedule)},
+                 last=np.array([[0]*3, [DAY-393]*3, [DAY+3, DAY, DAY]]), credit=dict(shared={1: "known"}),
+                 weights=dict(shared={2: ()}, own={2: ()}, saved={2: (np.array([1., 0, 0, 0]), .1)}))
+        with (patch.object(engine, "player_days", return_value=(None, None)), patch.object(engine, "decline"),
+              patch.object(engine, "with_without", return_value=pd.DataFrame(dict(who=[0]))), patch.object(engine, "credit"),
+              patch.object(engine, "states", return_value={1: pd.DataFrame([0.])}),
+              patch.object(engine, "with_plain", return_value={1: None}) as plain):
+            found = engine.one_season(e, 2027)
+            worse = engine.one_season({**e, "goalies": goalies.assign(allowed=[90., 3.])}, 2027)
+        self.assertEqual(set(found["skaters"].year), {2027})
+        self.assertEqual(found["played"].tolist(), [1, .25, 1])
+        self.assertEqual(plain.call_args.args[2], {0: "known"})         # opponents, by month of the season
+        np.testing.assert_array_equal(found["saved"][1], worse["saved"][1])
+        self.assertEqual(engine.fade(np.array([DAY-500, DAY]), DAY, found["half"]).tolist(), [1, 1])
 
 
 class ScaleTest(unittest.TestCase):

@@ -1,6 +1,6 @@
 # Nightly hockey ratings
 
-Every morning one job downloads the latest NHL games and rebuilds [Hockey Talent](../product/hockey-engine.md), which says how good each player is now. It runs on this computer and writes only files on it, unless it is told to [share them with the app](#in-the-app). It never touches the production database or the 05:00 [production ratings job](../../scripts/README.md#nightly-2026-27-ratings).
+Every morning one job downloads the latest NHL games and rebuilds [Hockey Talent](../product/hockey-engine.md), which says how good each player is now, and the [season rating](../product/hockey-engine.md#the-season-rating), which says how good his season has been. It runs on this computer and writes only files on it, unless it is told to [share them with the app](#in-the-app). It never touches the production database or the 05:00 [production ratings job](../../scripts/README.md#nightly-2026-27-ratings).
 
 ## Where things are
 
@@ -9,7 +9,8 @@ Results are in `.local-data/nhl-rating/nightly`:
 | File                 | What it holds                                                           |
 | -------------------- | ----------------------------------------------------------------------- |
 | talent.csv           | Talent for every player, latest games included                          |
-| daily/2026-12-30.csv | The ratings as they stood after that day's games                        |
+| season.csv           | The season rating for everyone who has played this season               |
+| daily/2026-12-30.csv | Both ratings as they stood after that day's games                       |
 | app.json             | What the app shows for this season                                      |
 | status.json          | How current the ratings are, and what went wrong if the last run failed |
 | log.txt              | One line per run                                                        |
@@ -36,10 +37,10 @@ The last good ratings stay in place, with the reason in status.json and log.txt,
 - a finished game is missing, or there are fewer games or players than before
 - at least three new games, and more than a quarter of them, fail the report checks
 - a player has no rating
-- 1 in 20 players moved more than 3 points, for each day since the last update
+- 1 in 20 players moved more than 3 points for talent or 5 for the season, for each day since the last update
 - anyone with 20 games moved more than 30 points, for each day since the last update
 
-The movement limits come from replaying eight nights in December 2026 (on the internal 50/100 scale, the busiest night moved 1 in 20 players by 0.9 points, and the furthest anyone with 20 games moved was 4.4; on the display scale, top-end slope reaches 1.45×, so the single-player limit is 30).
+The movement limits come from replaying eight nights in December 2026 (on the internal 50/100 scale, the busiest night moved 1 in 20 players by 0.9 points, and the furthest anyone with 20 games moved was 4.4; on the display scale, top-end slope reaches 1.45×, so the single-player limit is 30). On the last two nights of December, 1 in 20 season ratings moved by up to 0.6 points on the display scale, and the furthest anyone with 20 games moved was 2.8.
 
 The task tries again every hour until 12:15. After the first success the later tries stop immediately. A missed start runs when the computer is next available, and the next success catches up on every missed day.
 
@@ -49,7 +50,7 @@ A new formula moves many ratings at once, so the first run after installing one 
 
 ## In the app
 
-The app shows Hockey Talent on Best-on-Best rosters and on every player's NHL tab, where skaters also get offense, defense, power play and penalty kill. Files without those four still work. App versions from before January 1, 2027 refuse files that have them, so release the app first and install the job second. It comes from `nhl-hockey-ratings.json` on the public `ratings-data` branch, which is a copy of app.json. Two columns in it are always empty. They held a season rating that was dropped on January 1, 2027, and keep the layout released app versions read. The browser checks for a newer one every hour. The job puts it there only when run with `--share dreamsbydutch/new-gshl`, using the signed-in GitHub command line. Without that option nothing leaves this computer and the app keeps showing the last shared ratings.
+The app shows Hockey Talent on Best-on-Best rosters and on every player's NHL tab, where skaters also get offense, defense, power play and penalty kill. Files without those four still work. App versions from before January 1, 2027 refuse files that have them, so release the app first and install the job second. It comes from `nhl-hockey-ratings.json` on the public `ratings-data` branch, which is a copy of app.json. It also carries the season rating, which the app ignores. The browser checks for a newer one every hour. The job puts it there only when run with `--share dreamsbydutch/new-gshl`, using the signed-in GitHub command line. Without that option nothing leaves this computer and the app keeps showing the last shared ratings.
 
 Sharing reads the file back, and refuses to replace newer ratings with older ones. If it fails, the ratings on this computer are still updated, the reason goes to log.txt and the next hourly try shares without rebuilding.
 

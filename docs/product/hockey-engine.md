@@ -2,7 +2,7 @@
 
 Hockey Talent says how good an NHL player is right now. NHL games go in at one end. Five numbers come out at the other: **offense, defense, power play, penalty kill and overall**. Goalies get only overall.
 
-Everything runs in one pass through [hockey_engine.py](../../scripts/python/nhl_rating/hockey_engine.py), about a minute and a half for ten finished seasons plus this one. Nothing is stored between steps. [Versions 2 to 3.6](hockey-v36.md) explain how each rule was chosen, and their pages are history.
+Everything runs in one pass through [hockey_engine.py](../../scripts/python/nhl_rating/hockey_engine.py), about a minute and a half for ten finished seasons plus this one. The [season rating](#the-season-rating) comes from the same pass. Nothing is stored between steps. [Versions 2 to 3.6](hockey-v36.md) explain how each rule was chosen, and their pages are history.
 
 ## The six steps
 
@@ -90,6 +90,23 @@ Two more repairs:
 
 - The opponent adjustment used version 3.2's ratings. It now uses this engine's own.
 - Overall is computed from the four ratings. Before, both were computed side by side from the same numbers.
+
+## The season rating
+
+How good a player's season has been, from that season alone. It is the same calculation on the same scale, with four differences:
+
+| | Talent | Season |
+| --- | --- | --- |
+| Games | All since 2016–17, fading | This season's only, all counting the same |
+| Missed games | Cost nothing | Earn nothing: a player's total is multiplied by his share of the club's games |
+| What evidence is worth | Learned from earlier months | The same lessons as today's talent, since one season is too short to learn from |
+| Opponents | Judged by their talent at the time | The same |
+
+A goalie's games reach him through his share of the net. A season in progress reads as a full one at the same pace.
+
+It is in the nightly files, and the app does not show it. Through December 31, 2026, the top five were McDavid 115, Quinn Hughes 101, Draisaitl 99, Jackson Blake 98 and Makar 95. The top 100 held 68 forwards, 24 defensemen and 8 goalies, and the seasons ending 2019 to 2027 average 69, 22 and 9. Among players with more than 25 games it correlates .95 with the season rating it replaces and .85 with talent.
+
+One season says much less than several, especially for goalies, who are held closer to average.
 
 ## Limits
 
