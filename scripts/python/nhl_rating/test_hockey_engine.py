@@ -186,12 +186,28 @@ class PenaltyTest(unittest.TestCase):
         ice = pd.DataFrame(dict(ice_five=[13.]*3, ice_pp=0., ice_pk=0.))
         e = dict(ids=range(3), table=dict(own={1: table}), credit=dict(own={1: own}, shared={1: own}), played=1.,
                  saved={1: np.zeros((2, 3))})
-        with patch.object(engine, "ice_time", return_value=ice):
+        here = (np.array(["F"]*3), np.ones(3, bool))
+        with patch.object(engine, "ice_time", return_value=ice), patch.object(engine, "place", return_value=here):
             s = engine.sides(e, 1, bonus=False)
         part = .1*engine.PENALTIES
         np.testing.assert_allclose(s.offense, [.1, .1+part, .1])
         np.testing.assert_allclose(s.defense, [.1, .1, .1-part])
         self.assertLess(engine.PENALTIES, .5)
+
+
+class CarriedTest(unittest.TestCase):
+    def test_more_around_a_skater_than_from_him_costs_offense_and_the_reverse_earns_nothing(self):
+        table = np.zeros((40, len(engine.SKATER)))
+        table[:, engine.SKATER.index("hours")] = 30
+        at = [engine.SKATER.index(k) for k in ("creation", "scoring", "goals", "a1", "a2")]
+        table[:, at] = np.random.default_rng(2).normal(size=(40, 1))         # everyone produces what happens around him
+        pos, active = np.array(["F"]*40), np.ones(40, bool)
+        even = engine.carried(table, pos, active)
+        np.testing.assert_allclose(even, 0, atol=1e-9)
+        table[0, at], table[1, at] = [2, 2, 0, 0, 0], [0, 0, 2, 2, 2]
+        lifted = engine.carried(table, pos, active)
+        self.assertGreater(lifted[0], 1)
+        self.assertEqual(lifted[1], 0)
 
 
 class BonusTest(unittest.TestCase):

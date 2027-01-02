@@ -52,6 +52,7 @@ YOUNG, SETTLED = 23., 27.                       # ages between which the first t
 BACKUP = -.021                                  # where a goalie sits until then, per goal expected
 BIRTHS = "goalie-births.json"                   # beside this file, and newer goalies beside the games
 PENALTIES = .35                                 # how much of what penalties drawn and taken are worth counts
+CARRIED = .04                                   # offense lost for each spread by which play around a skater outdoes his own
 # 3 bonus
 NOISE = 1.91                                    # variance of a club's goal and chance margin, per hour
 LOW, HIGH = 1., 3.                              # a decline starts to count at LOW usual errors and counts fully at HIGH
@@ -80,7 +81,7 @@ SIDES = ("offense", "defense", "pp", "pk")
 SCALE = dict(
     # raw credit of the average regular and the usual best one. They become 50 and BEST, and nothing later uses credit
     sides=dict(
-        offense=dict(F=(0.0902, 0.6126), D=(0.0278, 0.2427)),
+        offense=dict(F=(0.085, 0.6126), D=(0.0192, 0.2399)),
         defense=dict(F=(0.0275, 0.2572), D=(0.0348, 0.2497), G=(-0.0058, 0.0808)),
         pp=dict(F=(0.391, 1.378), D=(0.2479, 0.6208)),
         pk=dict(F=(0.165, 0.5679), D=(0.1149, 0.4738), G=(-0.0073, 0.0634))),
@@ -88,11 +89,11 @@ SCALE = dict(
     start=dict(five=0.0, pp=0.9446, pk=0.9403),
     ice=dict(five=dict(F=13.0857, D=17.1655, G=30.2583), pp=dict(F=2.2378, D=2.1662), pk=dict(F=1.6363, D=1.9926)),
     # the rating from which playing more starts to help. At five-on-five that is a player below the regulars
-    base=dict(five=dict(F=32.5931, D=32.7447, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
-    typical=22.1794,                  # what all this adds up to for the average regular skater
+    base=dict(five=dict(F=31.982, D=32.9638, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
+    typical=22.5043,                  # what all this adds up to for the average regular skater
     # each position on the league-wide scale: where that lands, and the slope below and above it. Fitting D again would
     # stretch the best defensemen back out and undo BEST, and goalies sit 3 below their fit on purpose
-    curves=dict(F=(52.5863, 0.6275, 0.6275), D=(42.825, 0.3727, 0.9747), G=(61.8574, 1.2638, 0.6392)))
+    curves=dict(F=(52.5863, 0.6238, 0.6238), D=(43.6514, 0.3727, 0.9747), G=(62.1845, 1.2638, 0.6392)))
 
 
 # ---------------------------------------------------------------- 1 evidence
@@ -158,7 +159,7 @@ def place(e, m):
 
 def inputs(table, pos, active, fields):
     """Evidence in spreads from the average active player at the position. Unknown players are average."""
-    f = table[:, [SKATER.index(k) for k in fields]].astype(float)
+    f = table[:, [[*SKATER, "points"].index(k) for k in fields]].astype(float)
     known, out = np.nan_to_num(table[:, SKATER.index("hours")]) > 0, np.zeros(f.shape)
     f = np.nan_to_num(f)
     for p in "FD":
@@ -488,6 +489,16 @@ def with_bonus(own, shared, sure):
 # ---------------------------------------------------------------- 4 ratings
 
 
+def carried(table, pos, active):
+    """How far the chances and goals around a skater outdo his own goals and assists, in spreads at his position.
+
+    Linemates who do the producing lift him, so it counts against him. Producing more than that earns nothing extra.
+    """
+    table = np.column_stack([table, table[:, [SKATER.index(k) for k in ("goals", "a1", "a2")]].sum(axis=1)])
+    around = inputs(table, pos, active, ["creation", "scoring"]).mean(axis=1)
+    return np.clip(around-inputs(table, pos, active, ["points"])[:, 0], 0, None)
+
+
 def sides(e, m, bonus=True):
     """Raw credit behind each of the four ratings, and expected ice time in each phase.
 
@@ -498,7 +509,8 @@ def sides(e, m, bonus=True):
     own, table = e["credit"]["own"][m], pd.DataFrame(e["table"]["own"][m], e["ids"], SKATER).astype(float)
     f = with_bonus(own, e["credit"]["shared"][m], clear(*e["without"][m].T) if bonus else 0.)
     drawn, skater = PENALTIES*table.discipline.fillna(0), f.pos.isin(["F", "D"])
-    out = pd.DataFrame(dict(offense=f.attack+drawn.clip(lower=0), defense=f.defense+drawn.clip(upper=0),
+    lifted = CARRIED*carried(e["table"]["own"][m], *place(e, m))
+    out = pd.DataFrame(dict(offense=f.attack+drawn.clip(lower=0)-lifted, defense=f.defense+drawn.clip(upper=0),
                             pp=f.power, pk=f.kill)).where(skater)
     five, pk = e["saved"][m]
     return out.assign(pos=f.pos, played=e["played"], defense=out.defense.where(f.pos != "G", five),
