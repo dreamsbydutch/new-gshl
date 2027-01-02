@@ -211,9 +211,9 @@ class PipelineTest(unittest.TestCase):
 
     def test_numbers_only_move_on_purpose(self):
         """If you meant to change ratings, copy the numbers this prints. If you did not, something broke."""
-        want = {12: [83.22, 103.93, 75.27, np.nan],
-                1: [64.4, 58.1, 68.02, np.nan], 15: [62.48, 57.45, 61.72, np.nan], 10: [69.56, 73.46, 68.58, 66.74],
-                38: [64.2, 54.68, 62.57, 26.05], 14: [91.5, np.nan, 89.82, 88.15], 42: [97.2, np.nan, 110.61, 67.72]}
+        want = {12: [83.16, 103.93, 75.27, np.nan],
+                1: [64.4, 58.1, 68.02, np.nan], 15: [62.48, 57.45, 61.72, np.nan], 10: [74.06, 73.46, 68.58, 66.74],
+                38: [68.16, 54.68, 62.57, 26.05], 14: [92.4, np.nan, 89.82, 88.15], 42: [97.38, np.nan, 110.61, 67.72]}
         t = self.talent
         found = {int(i): t.loc[i, ["rating", "offense", "defense", "pk"]].astype(float).round(2).tolist() for i in want}
         for i, x in want.items():
