@@ -7,7 +7,8 @@ Built on version 3.5's evidence, with new rules for putting a player together:
   special   power play and penalty kill are rated only for players who get SHARE of the club's time there.
             Five-on-five starts at 92.5% and gives up 5 percentage points per phase. Power play gets
             12.5% alone or 15% with penalty kill. Penalty kill gets 10%. Neither phase can lower a player
-  bonus     a club's clear decline without a player has no ceiling, but each extra step is worth less
+  bonus     a club's clear decline without a player has no ceiling, but each extra step is worth less.
+            It never lowers either side, and a defenseman's attacking part counts half
   minutes   established skaters with little recent ice time draw on a longer history of games
   goalies   few recent hours pull a goalie toward a backup, and a full rating takes TRUST hours
 
@@ -38,6 +39,7 @@ from hockey_v31 import ICE, opening, score, season
 from hockey_v33 import stretched
 
 DEFEND = ["chances", "usage"]                   # version 3.5 also counted penalty-kill use here
+SCORING = .5                                    # share of a defenseman's attacking gain that earns a bonus
 COVER = .5                                      # share of a weakness that the stronger side can make up for
 SHARE, FULL = .2, .3                            # share of the club's time in a phase: rated from, counted in full from
 SOME = 600.                                     # seconds of club time mixed in, so one game cannot qualify anyone
@@ -54,14 +56,14 @@ KNEE = v35.KNEE
 DISPLAY = dict(anchor_x=80., anchor_y=92., low=.45, high=1.45, knee=83., width=10.)
 # Set once from the seasons ending 2019-26, so a rating never changes because the pool of players did.
 FIT = dict(
-    level=dict(offense=dict(F=0.0881, D=0.0249), defense=dict(F=0.0177, D=0.0104)),
-    fringe=dict(F=-0.1027, D=-0.1211, G=-0.0648),
-    play=dict(average=4.5703, best=22.9114),
-    curves=dict(F=(0.0, 1.0, 0.0), D=(-1.1535, 0.595, 0.7327), G=(-1.4517, 2.0616, -1.4249)),
-    scale=dict(average=5.1923, best=29.633),
+    level=dict(offense=dict(F=0.0877, D=0.0231), defense=dict(F=0.0181, D=0.0108)),
+    fringe=dict(F=-0.1028, D=-0.1215, G=-0.0648),
+    play=dict(average=4.557, best=22.5211),
+    curves=dict(F=(0.0, 1.0, 0.0), D=(-1.142, 0.5741, 0.7912), G=(-1.2156, 2.016, -1.3698)),
+    scale=dict(average=5.2036, best=29.7599),
     sides=dict(
-        offense=dict(F=(0.0881, 0.6955), D=(0.0249, 0.2415)),
-        defense=dict(F=(0.0177, 0.2266), D=(0.0104, 0.2507)),
+        offense=dict(F=(0.0877, 0.661), D=(0.0231, 0.2228)),
+        defense=dict(F=(0.0181, 0.2215), D=(0.0108, 0.2439)),
         pp=dict(F=(0.4222, 1.3775), D=(0.2603, 0.6191)),
         pk=dict(F=(0.1789, 0.5679), D=(0.1286, 0.4774))))
 
@@ -125,6 +127,18 @@ def steady(saving, games, today):
 def rising(gain):
     """No ceiling on the bonus. Injuries and luck swell the big ones, so each extra step counts less."""
     return v34.LIMIT*np.log1p(gain/v34.LIMIT)
+
+
+def combine(own, credited, sure):
+    """The own rating plus the bonus, which goes only to the sides that gained.
+
+    Later shifts repaid the defensive part of a defenseman's bonus well and the attacking part poorly.
+    """
+    gain = pd.DataFrame({k: credited[k]-own[k] for k in ("attack", "defense")})
+    gain["attack"] = gain.attack.where((own.pos != "D") | (gain.attack < 0), SCORING*gain.attack)
+    bonus, up = rising(sure*gain.sum(axis=1).clip(lower=0)), gain.clip(lower=0)
+    part = up.div(up.sum(axis=1).where(bonus > 0), axis=0).fillna(0)
+    return own.assign(**{k: own[k]+bonus*part[k] for k in part}, bonus=bonus)
 
 
 def sides(f, table, share):
@@ -217,7 +231,7 @@ def formulas(e, root):
 
 def build(e, m, own, credited, time, bonus=True):
     """One day's per-hour sides from the two sets of skater ratings."""
-    f = v34.combine(own, credited, v34.clear(*e["without"][m].T) if bonus else 0., rising)
+    f = combine(own, credited, v34.clear(*e["without"][m].T) if bonus else 0.)
     f = stretched(f, v34.STRETCH)
     f = f.assign(saving=np.where(f.pos == "G", steady(f.saving.to_numpy(), e["goalies"], opening(e, m)), 0))
     return sides(f, e["own"]["states"][HALF][m], shares(e, time, m))
