@@ -322,9 +322,10 @@ class ScaleTest(unittest.TestCase):
             self.assertTrue((rising.diff().iloc[1:] > 0).all(axis=None))
         self.assertGreater(ahead[["defense", "pk"]].iloc[-1].min(), ahead[["offense", "pp"]].iloc[-1].max())
 
-    def test_goalies_climb_slowest(self):
-        for k in engine.BEST["G"]:
-            self.assertLess(engine.BEST["G"][k], engine.BEST["D"][k])
+    def test_forwards_climb_fastest(self):
+        for p in "DG":
+            for k, best in engine.BEST[p].items():
+                self.assertLess(best, engine.BEST["F"][k])
 
     def test_lining_up_positions_never_reorders_one(self):
         x = pd.Series(np.linspace(-20, 150, 200))
