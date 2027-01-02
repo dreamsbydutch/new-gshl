@@ -78,19 +78,19 @@ SIDES = ("offense", "defense", "pp", "pk")
 SCALE = dict(
     # raw credit of the average regular and the usual best one. They become 50 and BEST, and nothing later uses credit
     sides=dict(
-        offense=dict(F=(0.0573, 0.4777), D=(0.0189, 0.1558)),
-        defense=dict(F=(0.0163, 0.185), D=(0.0189, 0.1776), G=(-0.0058, 0.0808)),
+        offense=dict(F=(0.0747, 0.619), D=(0.0245, 0.2046)),
+        defense=dict(F=(0.022, 0.2399), D=(0.027, 0.2293), G=(-0.0058, 0.0808)),
         pp=dict(F=(0.391, 1.378), D=(0.2479, 0.6208)),
         pk=dict(F=(0.165, 0.5679), D=(0.1149, 0.4738), G=(-0.0073, 0.0634))),
     # minutes a game: where time in a phase starts to count, and the average regular's
     start=dict(five=0.0, pp=0.9446, pk=0.9403),
     ice=dict(five=dict(F=13.0857, D=17.1655, G=30.2583), pp=dict(F=2.2378, D=2.1662), pk=dict(F=1.6363, D=1.9926)),
     # the rating from which playing more starts to help. At five-on-five that is a player below the regulars
-    base=dict(five=dict(F=35.119, D=31.8, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
-    typical=20.7125,                  # what all this adds up to for the average regular skater
+    base=dict(five=dict(F=36.3684, D=33.3208, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
+    typical=19.3091,                  # what all this adds up to for the average regular skater
     # each position on the league-wide scale: where that lands, and the slope below and above it. Fitting D again would
     # stretch the best defensemen back out and undo BEST, and goalies sit 3 below their fit on purpose
-    curves=dict(F=(52.5863, 0.7015, 0.7015), D=(39.8998, 0.3727, 0.9747), G=(60.349, 1.2638, 0.6392)))
+    curves=dict(F=(52.5863, 0.7015, 0.7015), D=(40.3703, 0.3727, 0.9747), G=(58.9892, 1.2638, 0.6392)))
 
 
 # ---------------------------------------------------------------- 1 evidence
@@ -489,14 +489,14 @@ def with_bonus(own, shared, sure):
 def sides(e, m, bonus=True):
     """Raw credit behind each of the four ratings, and expected ice time in each phase.
 
-    Penalties drawn beyond those taken are offense, and the reverse is a cost on defense. A goalie has only
-    defense and penalty kill: what he saves at five-on-five and when his club is short-handed.
+    How much he plays in each phase is left to overall. Penalties drawn beyond those taken are offense, and the
+    reverse is a cost on defense. A goalie has only defense and penalty kill: what he saves at five-on-five and when
+    his club is short-handed.
     """
     own, table = e["credit"]["own"][m], pd.DataFrame(e["table"]["own"][m], e["ids"], SKATER).astype(float)
     f = with_bonus(own, e["credit"]["shared"][m], clear(*e["without"][m].T) if bonus else 0.)
-    even = table.ev_share.fillna(table.ev_share.groupby(f.pos).transform("mean")).fillna(0)
     drawn, skater = PENALTIES*table.discipline.fillna(0), f.pos.isin(["F", "D"])
-    out = pd.DataFrame(dict(offense=even*f.attack+drawn.clip(lower=0), defense=even*f.defense+drawn.clip(upper=0),
+    out = pd.DataFrame(dict(offense=f.attack+drawn.clip(lower=0), defense=f.defense+drawn.clip(upper=0),
                             pp=f.power, pk=f.kill)).where(skater)
     five, pk = e["saved"][m]
     return out.assign(pos=f.pos, played=e["played"], defense=out.defense.where(f.pos != "G", five),

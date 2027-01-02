@@ -180,7 +180,8 @@ class SpecialTeamsTest(unittest.TestCase):
 class PenaltyTest(unittest.TestCase):
     def test_penalties_count_in_part_drawn_on_offense_and_taken_on_defense(self):
         table = np.zeros((3, len(engine.SKATER)))
-        table[:, engine.SKATER.index("ev_share")], table[:, engine.SKATER.index("discipline")] = 1, [0, .1, -.1]
+        table[:, engine.SKATER.index("discipline")] = [0, .1, -.1]
+        table[:, engine.SKATER.index("ev_share")] = [1, .7, .8]     # special-team time must not lower the other ratings
         own = pd.DataFrame(dict(pos=["F"]*3, attack=.1, defense=.1, power=0., kill=0.))
         ice = pd.DataFrame(dict(ice_five=[13.]*3, ice_pp=0., ice_pk=0.))
         e = dict(ids=range(3), table=dict(own={1: table}), credit=dict(own={1: own}, shared={1: own}), played=1.,
