@@ -79,8 +79,8 @@ class IceTimeTest(unittest.TestCase):
 
 
 class OverallTest(unittest.TestCase):
-    def test_defensemen_gain_more_reaching_regular_quality_than_going_beyond_it(self):
-        for pos, below, above in (("D", 7., 5.04), ("F", 10., 10.)):
+    def test_a_point_of_five_on_five_is_worth_the_same_until_a_defenseman_is_elite(self):
+        for pos, worth, past in (("D", engine.D_FIVE_WORTH, engine.D_FIVE_WORTH*engine.D_PAST_ELITE), ("F", 1., 1.)):
             r, s = player(pos, five=engine.SCALE["ice"]["five"][pos], pp=0.)
             base = engine.SCALE["base"]["five"][pos]
 
@@ -88,17 +88,25 @@ class OverallTest(unittest.TestCase):
                 return engine.points(r.assign(offense=level, defense=level), s, engine.SCALE).iloc[0]
 
             self.assertAlmostEqual(points(base), 0.)
-            self.assertAlmostEqual(points(base-5.), -below/2)
-            self.assertAlmostEqual(points(50.)-points(40.), below)
-            self.assertAlmostEqual(points(60.)-points(50.), above)
+            self.assertAlmostEqual(points(base-5.), -5*worth)
+            self.assertAlmostEqual(points(50.)-points(40.), 10*worth)
+            self.assertAlmostEqual(points(65.)-points(55.), 10*worth)
+            self.assertAlmostEqual(points(80.)-points(70.), 10*past)
             self.assertEqual(engine.points(r, s.assign(ice_five=0.), engine.SCALE).iloc[0], 0.)
 
-    def test_defenseman_regular_and_heavy_five_on_five_minutes(self):
-        usual = engine.SCALE["ice"]["five"]["D"]
-        r, s = player("D", five=usual, pp=0.)
-        self.assertAlmostEqual(engine.points(r, s, engine.SCALE).iloc[0], 35.)
-        heavy = s.assign(ice_five=usual*1.25)
-        self.assertAlmostEqual(engine.points(r, heavy, engine.SCALE).iloc[0], 35.*1.25**(1/3))
+    def test_heavy_minutes_count_a_little_for_defensemen_and_goalies(self):
+        for pos, power in (("D", 1/3), ("G", engine.EXTRA["G"])):
+            usual = engine.SCALE["ice"]["five"][pos]
+            r, s = player(pos, five=usual, pp=0., offense=60., defense=60.)
+            whole, heavy = (engine.points(r, s.assign(ice_five=usual*x), engine.SCALE).iloc[0] for x in (1, 1.25))
+            self.assertAlmostEqual(heavy, whole*1.25**power)
+
+    def test_an_ordinary_power_play_earns_a_defenseman_less_and_an_elite_one_the_same(self):
+        def credit(pos, rating):
+            r, s = player(pos, pp=engine.SCALE["ice"]["pp"][pos])
+            return (engine.points(r.assign(pp=rating), s, engine.SCALE)-engine.points(r, s.assign(ice_pp=0.), engine.SCALE)).iloc[0]
+        self.assertLess(credit("D", 55.), .8*credit("F", 55.))
+        self.assertAlmostEqual(credit("D", 92.), credit("F", 92.), delta=.05)
 
     def test_nothing_but_four_ratings_ice_time_by_phase_and_position_goes_in(self):
         r, s = player(offense=80, defense=60)

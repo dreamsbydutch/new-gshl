@@ -33,15 +33,15 @@ All of it is one sum, with the same calculation for every phase and every positi
 
 | | Five-on-five | Power play | Penalty kill |
 | --- | --- | ---: | ---: |
-| Worth | 1 for forwards and goalies, .70 for defensemen up to regular quality | .13 | .075 |
+| Worth | 1 for forwards and goalies, 1.12 for defensemen up to 68 | .13 for forwards, .164 for defensemen | .075 |
 | Rating | Offense and defense, [blended](#offense-against-defense) | Power play | Penalty kill |
-| Starts to help at | 31.5 for forwards, 0 for defensemen, 41 for goalies | 20 | 20 |
+| Starts to help at | 31.5 for forwards, 28 for defensemen, 39.5 for goalies | 20 for forwards, 35 for defensemen | 20 |
 
-For defensemen, each point of the five-on-five blend earns .70 up to an average regular (50). Above 50, each additional point earns 72% of that amount (.504). At regular minutes, a blend of 40 earns 28 points, 50 earns 35 and 60 earns 40.04. Zero minutes earn nothing. The separate offense and defense ratings stay intact. Rank never enters the calculation.
+For defensemen, each point of the five-on-five blend past 28 earns 1.12, and half of that past 68, so the best two do not run away. At regular minutes, a blend of 40 earns 13.4 points, 50 earns 24.6, 60 earns 35.8 and 75 earns 48.7. Zero minutes earn nothing. The separate offense and defense ratings stay intact. Rank never enters the calculation.
 
 Special-team time goes to better and more trusted players, so it only ever adds.
 
-**Ice time** is what a player gets when healthy. Recent games count most, missed games cost nothing, and a short record pulls it down. In each phase it is measured against the average regular at the position, which is 1. Minutes past that count less and less. For defensemen the model takes the cube root of the five-on-five ratio and raises the special-team ratios to the power .45. Forwards use .8 and goalies use .7.
+**Ice time** is what a player gets when healthy. Recent games count most, missed games cost nothing, and a short record pulls it down. In each phase it is measured against the average regular at the position, which is 1. Minutes past that count less and less. For defensemen the model takes the cube root of the five-on-five ratio and raises the special-team ratios to the power .45. Forwards use .8 and goalies use .4.
 
 | Average regular, minutes a game | Five-on-five | Power play | Penalty kill |
 | --- | ---: | ---: | ---: |
@@ -61,7 +61,7 @@ Points of overall, before display, for a player at 65 in everything:
 | Player | Ten more: offense | Defense | Power play | Penalty kill | No power-play time | No penalty-kill time |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Forward, 15 + 3 + 2 minutes | 5.6 | 1.5 | 1.2 | .6 | −5.2 | −2.9 |
-| Defenseman, 19 + 3 + 2.5 minutes | 2.3 | 3.3 | 1.6 | .9 | −7.2 | −3.9 |
+| Defenseman, 19 + 3 + 2.5 minutes | 4.2 | 5.3 | 2.0 | .9 | −6.1 | −3.9 |
 
 ## Forwards and defensemen near the top
 
@@ -79,6 +79,16 @@ The best of all positions still reads about 100 in overall, so lifting forwards'
 
 Defensemen were lowered twice. The first numbers, 95, 85, 95 and 85, still left them too high. The second time the position curves were left alone, so the cut reaches overall in full: the top 100 on January 1, 2027 holds 74 forwards, 13 defensemen and 13 goalies, and eight past seasons average 9 defensemen. Fitting the curves again would undo that.
 
+On January 2, 2027 the owner found the best five defensemen a little low and most behind them too high: defensemen were a fifth of the early list and well over a third further down. The cause was inside overall. Five-on-five play earned a defenseman credit from a rating of zero, where a forward starts at 31.5, so ordinary defensemen got a great deal for being on the ice at all. Now they start at 28 and each point is worth more, and power-play work starts to help at 35 instead of 20 but then gains faster. Nothing is adjusted after the rating.
+
+| Share of defensemen | Top 50 | 100 | 200 | 300 | 400 | 500 | 600 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| January 1, 2027, before | 24% | 30% | 36% | 38% | 35% | 34% | 35% |
+| January 1, 2027, now | 24% | 20% | 22% | 23% | 24% | 23% | 26% |
+| Eight past seasons, now | 18% | 20% | 23% | 23% | 23% | 24% | 26% |
+
+It has to rise in the end, because 31% of everyone who plays is a defenseman. The top five rose about 1 as displayed, 6 to 12 held, 13 to 30 fell 2 to 3 and those behind them 3 to 4. The four ratings did not move, nor did any forward.
+
 ## Goalies
 
 | Rating | What it covers | Part of overall |
@@ -95,6 +105,8 @@ Both are goals prevented against what the chances were worth. Each rests mostly 
 Above average, goalies' two ratings climb slower than forwards'. At first the best read 100 before the display scale like forwards, which put Sorokin at 136 and 145 when no forward passed 108 on defense. The owner called that grossly overrated. He now reads about 102 and 98, and goalies at or below average did not change.
 
 Goalies have their own fixed numbers, fitted to 10.5 skaters per goalie near the top. When the two ratings were lowered, the goalie curve was set to keep every goalie's overall where it was, within 2 points. On January 2, 2027 the whole group still read a touch high overall, so the goalie curve came down 3 points: about 3 as displayed for the best and 1.5 for an average starter. Their defense and penalty kill ratings did not move. Skaters' numbers were not touched, so a new fit may differ from all of these by a few points.
+
+Later that day the owner found the top goalies still high, and wanted them further apart with the middle of the group a little higher. Overall paid too much for being a workhorse: a heavy share of the net now counts to the power .4 instead of .7, and a goalie starts to earn at 39.5 instead of 41. The top five fell 1.2 to 2.7 as displayed, the next seven about .2, and the rest rose about .5 to 1. Their defense and penalty kill ratings did not move.
 
 ## Goalies with few games
 

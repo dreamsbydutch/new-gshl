@@ -71,14 +71,18 @@ ICE = 90.                                       # days until a game counts half 
 AWAY = .01                                      # a run without a goalie this unlikely to be rest means he was away
 NEWCOMER = 3.                                   # games at the lower quarter of the position mixed into ice time
 JOB = dict(F=.8, D=.4)                          # offense's part of five-on-five for a player equally good at both sides
-D_FIVE_BASE = 0.                               # count the full five-on-five blend for defensemen
-D_FIVE_WORTH = .70                            # value of each point up to regular quality
-D_ABOVE_REGULAR = .72                         # share of that value retained above regular quality
+# Defensemen and goalies start to earn from five-on-five at these ratings, forwards where fringe play does
+D_FIVE_BASE, G_FIVE_BASE = 28., 39.5
+D_FIVE_WORTH = 1.12                             # what each point past that is worth to a defenseman. 1 for the others
+D_ELITE, D_PAST_ELITE = 68., .5                 # past this rating he keeps that share of it, so the best two do not run away
 TILT = 18.                                      # how many rating points between the two sides move the split 2.7 to 1
 LEAST = .15                                     # the least either side can count for
 SHORT = .22                                     # penalty kill's part of a goalie, its share of the chances goalies face
-WORTH = dict(five=1., pp=.13, pk=.075)          # what a phase is worth next to five-on-five
-EXTRA = dict(F=.8, D=.45, G=.7)                 # how much minutes past the norm count. 1: in full, 0: not at all
+# What a phase is worth next to five-on-five. Defensemen's power plays start to help at a higher rating and then gain
+# faster, so one who rates 92 there, among the best, gets what he would at .13 from 20 like a forward
+WORTH = dict(five=dict(F=1., D=D_FIVE_WORTH, G=1.), pp=dict(F=.13, D=.164), pk=dict(F=.075, D=.075))
+D_PP_BASE = 35.
+EXTRA = dict(F=.8, D=.45, G=.4)                 # how much minutes past the norm count. 1: in full, 0: not at all
 # 6 scale
 DISPLAY = dict(anchor_x=80., anchor_y=92., low=.45, high=1.45, knee=83., width=10.)
 SIDES = ("offense", "defense", "pp", "pk")
@@ -94,7 +98,7 @@ SCALE = dict(
     start=dict(five=0.0, pp=0.9446, pk=0.9403),
     ice=dict(five=dict(F=13.0857, D=17.1655, G=30.2583), pp=dict(F=2.2378, D=2.1662), pk=dict(F=1.6363, D=1.9926)),
     # the rating from which playing more starts to help
-    base=dict(five=dict(F=31.4992, D=D_FIVE_BASE, G=40.718), pp=dict(F=20.0, D=20.0), pk=dict(F=20.0, D=20.0)),
+    base=dict(five=dict(F=31.4992, D=D_FIVE_BASE, G=G_FIVE_BASE), pp=dict(F=20.0, D=D_PP_BASE), pk=dict(F=20.0, D=20.0)),
     typical=23.3046,                  # what all this adds up to for the average regular skater
     # each position on the league-wide scale: where that lands, and the slope below and above it. Fitting D again would
     # stretch the best defensemen back out and undo BEST, and goalies sit 3 below their fit on purpose
@@ -619,10 +623,8 @@ def points(r, s, scale):
     for k, worth in WORTH.items():
         margin = quality[k]-s.pos.map(scale["base"][k])
         if k == "five":
-            regular = 50. - scale["base"]["five"]["D"]
-            defense = margin.clip(upper=regular) + D_ABOVE_REGULAR*(margin-regular).clip(lower=0)
-            margin = margin.where(s.pos != "D", D_FIVE_WORTH*defense)
-        gain = worth*margin*relative(s, k, scale)
+            margin = margin-(1-D_PAST_ELITE)*(quality[k]-D_ELITE).clip(lower=0).where(s.pos == "D", 0)
+        gain = s.pos.map(worth)*margin*relative(s, k, scale)
         out = out+(gain if k == "five" else gain.clip(lower=0).fillna(0))
     return out*s.played
 
