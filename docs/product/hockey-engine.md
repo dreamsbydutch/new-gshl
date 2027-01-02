@@ -33,11 +33,11 @@ All of it is one sum, with the same calculation for every phase and every positi
 
 | | Five-on-five | Power play | Penalty kill |
 | --- | --- | ---: | ---: |
-| Worth | 1 for forwards, .86 for goalies, .86 for defensemen up to 68 | .13 for forwards, .164 for defensemen | .075 |
+| Worth | 1 for forwards. For defensemen and goalies .645 up to 58, then .86. For defensemen .56 past 68 | .13 for forwards, .164 for defensemen | .075 |
 | Rating | Offense and defense, [blended](#offense-against-defense) | Power play | Penalty kill |
-| Starts to help at | 31.5 for forwards, 16 for defensemen, 32 for goalies | 20 for forwards, 35 for defensemen | 20 |
+| Starts to help at | 31.5 for forwards, 2 for defensemen, 23.3 for goalies | 20 for forwards, 35 for defensemen | 20 |
 
-For defensemen, each point of the five-on-five blend past 16 earns .86, and 65% of that past 68, so the best two do not run away. At regular minutes, a blend of 40 earns 20.6 points, 50 earns 29.2, 60 earns 37.8 and 75 earns 48.6. Zero minutes earn nothing. The separate offense and defense ratings stay intact. Rank never enters the calculation.
+For defensemen, each point of the five-on-five blend past 2 earns .645, past 58 it earns .86, and past 68 .56, so the best two do not run away. At regular minutes, a blend of 40 earns 24.5 points, 50 earns 31.0, 60 earns 37.8 and 75 earns 48.6. Zero minutes earn nothing. The separate offense and defense ratings stay intact. Rank never enters the calculation.
 
 Special-team time goes to better and more trusted players, so it only ever adds.
 
@@ -81,16 +81,18 @@ Defensemen were lowered twice. The first numbers, 95, 85, 95 and 85, still left 
 
 On January 2, 2027 the owner found the best five defensemen a little low and most behind them too high: defensemen were a fifth of the early list and well over a third further down. The cause was inside overall. Five-on-five play earned a defenseman credit from a rating of zero, where a forward starts at 31.5, so ordinary defensemen got a great deal for being on the ice at all. They were moved to start at 28 with each point worth more, and power-play work starts to help at 35 instead of 20 but then gains faster. The top five rose about 1 as displayed, 6 to 12 held, 13 to 30 fell 2 to 3 and those behind them 3 to 4.
 
-That went a little too far. Later that day the owner wanted defensemen from about the 10th on slightly higher, and the weakest ones higher still. So they now start to earn at 16, and each point is worth .86 instead of 1.12. The two meet at a blend of 68, where the elite begin, so the top ten did not move. As displayed, 10 to 15 rose .4, 16 to 40 about 1, 41 to 100 about 2 and the rest 1 to 2. Nothing is adjusted after the rating.
+That went a little too far. Later that day the owner wanted defensemen from about the 10th on slightly higher, and the weakest ones higher still. So they now start to earn at 16, and each point is worth .86 instead of 1.12. The two meet at a blend of 68, where the elite begin, so the top ten did not move. As displayed, 10 to 15 rose .4, 16 to 40 about 1, 41 to 100 about 2 and the rest 1 to 2.
+
+The owner then wanted those from about the 50th on a little higher again. Below a blend of 58, about where the 40th defenseman stands, a point is now worth a quarter less, .645 against .86, so an ordinary defenseman loses less for each point he is short of a good one. Earning starts at 2 as a result. The top 40 did not move, 50 to 64 rose .3 as displayed, 65 to 100 about .7 and the rest about 1. Nothing is adjusted after the rating.
 
 | Share of defensemen | Top 50 | 100 | 200 | 300 | 400 | 500 | 600 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | January 1, 2027, before | 24% | 30% | 36% | 38% | 35% | 34% | 35% |
 | Start at 28 | 24% | 20% | 22% | 23% | 24% | 23% | 26% |
-| January 1, 2027, now | 24% | 22% | 26% | 27% | 28% | 26% | 28% |
-| Eight past seasons, now | 18% | 21% | 26% | 28% | 28% | 27% | 28% |
+| January 1, 2027, now | 24% | 22% | 26% | 30% | 30% | 29% | 30% |
+| Eight past seasons, now | 18% | 21% | 27% | 30% | 30% | 30% | 29% |
 
-It has to rise in the end, because 31% of everyone who plays is a defenseman. The four ratings did not move in either step, nor did any forward.
+It has to rise in the end, because 31% of everyone who plays is a defenseman. The four ratings did not move in any of these steps, nor did any forward.
 
 ## Goalies
 
@@ -111,7 +113,9 @@ Goalies have their own fixed numbers, fitted to 10.5 skaters per goalie near the
 
 Later that day the owner found the top goalies still high, and wanted them further apart with the middle of the group a little higher. Overall paid too much for being a workhorse: a heavy share of the net now counts to the power .4 instead of .7, and a goalie starts to earn at 39.5 instead of 41. The top five fell 1.2 to 2.7 as displayed, the next seven about .2, and the rest rose about .5 to 1. Their defense and penalty kill ratings did not move.
 
-The owner then wanted goalies from about the 10th on slightly higher, and the weakest ones higher still. A goalie now starts to earn at 32 instead of 39.5, and each point is worth .86 instead of 1. The two meet at 85, which only the very best pass. As displayed, the top three moved less than 1, 4 to 9 rose about 1, 10 to 15 about 2, 16 to 64 about 3 and the last ones 4 to 5. Over eight past seasons goalies are 9% of the top 100 and 10% of the top 200, close to the baseline mix. With the same change for defensemen, game forecasts went from .2864 to .2873.
+The owner then wanted goalies from about the 10th on slightly higher, and the weakest ones higher still. A goalie was moved to start earning at 32 instead of 39.5, with each point worth .86 instead of 1. The two meet at 85, which only the very best pass. As displayed, the top three moved less than 1, 4 to 9 rose about 1, 10 to 15 about 2, 16 to 64 about 3 and the last ones 4 to 5. With the same change for defensemen, game forecasts went from .2864 to .2873.
+
+Next the owner wanted goalies from about the 18th on higher still. They follow the same rule as defensemen: below 58 a point is worth .645 instead of .86, and earning starts at 23.3. The top 15 did not move, 18 to 22 rose .6, 23 to 32 about 1, 33 to 80 nearly 2 and the last few 4 to 5. Over eight past seasons goalies are 9% of the top 100, 11% of the top 200 and 13% of the top 500, more than the baseline mix further down. Game forecasts went from .2873 to .2883.
 
 ## Goalies with few games
 

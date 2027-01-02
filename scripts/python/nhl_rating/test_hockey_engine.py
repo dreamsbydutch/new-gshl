@@ -79,9 +79,10 @@ class IceTimeTest(unittest.TestCase):
 
 
 class OverallTest(unittest.TestCase):
-    def test_a_point_of_five_on_five_is_worth_the_same_until_a_defenseman_is_elite(self):
-        for pos, worth, past in (("D", engine.D_FIVE_WORTH, engine.D_FIVE_WORTH*engine.D_PAST_ELITE), ("F", 1., 1.),
-                                 ("G", engine.G_FIVE_WORTH, engine.G_FIVE_WORTH)):
+    def test_a_point_of_five_on_five_is_worth_more_to_good_defensemen_and_goalies_than_to_ordinary_ones(self):
+        d, g = engine.D_FIVE_WORTH, engine.G_FIVE_WORTH
+        for pos, worth, good, past in (("F", 1., 1., 1.), ("D", d, d*engine.PAST_GOOD, d*engine.D_PAST_ELITE),
+                                       ("G", g, g*engine.PAST_GOOD, g*engine.PAST_GOOD)):
             r, s = player(pos, five=engine.SCALE["ice"]["five"][pos], pp=0.)
             base = engine.SCALE["base"]["five"][pos]
 
@@ -91,7 +92,7 @@ class OverallTest(unittest.TestCase):
             self.assertAlmostEqual(points(base), 0.)
             self.assertAlmostEqual(points(base-5.), -5*worth)
             self.assertAlmostEqual(points(50.)-points(40.), 10*worth)
-            self.assertAlmostEqual(points(65.)-points(55.), 10*worth)
+            self.assertAlmostEqual(points(66.)-points(60.), 6*good)
             self.assertAlmostEqual(points(80.)-points(70.), 10*past)
             self.assertEqual(engine.points(r, s.assign(ice_five=0.), engine.SCALE).iloc[0], 0.)
 

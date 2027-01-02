@@ -73,9 +73,10 @@ NEWCOMER = 3.                                   # games at the lower quarter of 
 JOB = dict(F=.8, D=.4)                          # offense's part of five-on-five for a player equally good at both sides
 # Defensemen and goalies start to earn from five-on-five at these ratings, forwards where fringe play does. They start low
 # and each point past it is worth a little less than a forward's, so ordinary and weak ones stay closer to the best
-D_FIVE_BASE, G_FIVE_BASE = 16., 32.
-D_FIVE_WORTH, G_FIVE_WORTH = .86, .86           # what each point past that is worth. 1 for forwards
-D_ELITE, D_PAST_ELITE = 68., .65                # past this rating he keeps that share of it, so the best two do not run away
+D_FIVE_BASE, G_FIVE_BASE = 2., 23.3
+D_FIVE_WORTH, G_FIVE_WORTH = .645, .645         # what each point past that is worth. 1 for forwards
+GOOD, PAST_GOOD = 58., 4/3                      # past this rating a point is worth that much more to both of them
+D_ELITE, D_PAST_ELITE = 68., .867               # and past this one that much to a defenseman, so the best two do not run away
 TILT = 18.                                      # how many rating points between the two sides move the split 2.7 to 1
 LEAST = .15                                     # the least either side can count for
 SHORT = .22                                     # penalty kill's part of a goalie, its share of the chances goalies face
@@ -624,7 +625,8 @@ def points(r, s, scale):
     for k, worth in WORTH.items():
         margin = quality[k]-s.pos.map(scale["base"][k])
         if k == "five":
-            margin = margin-(1-D_PAST_ELITE)*(quality[k]-D_ELITE).clip(lower=0).where(s.pos == "D", 0)
+            margin = margin+(PAST_GOOD-1)*(quality[k]-GOOD).clip(lower=0).where(s.pos != "F", 0)
+            margin = margin-(PAST_GOOD-D_PAST_ELITE)*(quality[k]-D_ELITE).clip(lower=0).where(s.pos == "D", 0)
         gain = s.pos.map(worth)*margin*relative(s, k, scale)
         out = out+(gain if k == "five" else gain.clip(lower=0).fillna(0))
     return out*s.played
