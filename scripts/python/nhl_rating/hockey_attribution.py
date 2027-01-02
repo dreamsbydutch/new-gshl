@@ -7,7 +7,8 @@ import pandas as pd
 from scipy import sparse
 from threadpoolctl import threadpool_limits
 
-from hockey_talent import lineup_matrix, ballot
+from hockey_state import indicators, lineup_matrix
+from hockey_talent import ballot
 
 # The first model splits credit only among skaters. Isolate each additional control.
 VARIANTS = ["original", "goalie", "club", "chances"]
@@ -22,14 +23,6 @@ BLOCKS = {
     "role": BASE + ["save", "role_F", "role_D"],
     "mixed": BASE + ["save", "chances_F", "chances_D", "role_F", "role_D"],
 }
-
-
-def indicators(values, ids):
-    index = ids.get_indexer(values)
-    if (index < 0).any():
-        raise ValueError("Missing NHL identity")
-    return sparse.csr_matrix((np.ones(len(index)), (np.arange(len(index)), index)),
-                             shape=(len(index), len(ids)))
 
 
 def exposure(s, c, skaters, goalies):

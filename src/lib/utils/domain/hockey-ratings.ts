@@ -10,7 +10,7 @@ import type {
 export const HOCKEY_RATINGS_URL =
   "https://raw.githubusercontent.com/dreamsbydutch/new-gshl/ratings-data/nhl-hockey-ratings.json";
 export const HOCKEY_RATINGS_REFRESH_SECONDS = 3600;
-/** Display rating of an average NHL regular on the v3.6 Softplus scale. */
+/** An average NHL regular on the display scale. */
 export const AVERAGE_HOCKEY_RATING = 73;
 /** Non-NHL fill-in baseline assigned to open spots on projected rosters. */
 export const OPEN_ROSTER_SPOT_RATING = 30;

@@ -8,23 +8,11 @@ import pandas as pd
 from scipy import sparse
 from threadpoolctl import threadpool_limits
 
+from hockey_state import lineup_matrix
+
 ATTACK = ["creation", "scoring", "ixg", "goals", "a1", "a2", "pp_play", "usage"]
 DEFEND = ["prevention", "stopping", "pk_play", "usage", "pk_role"]
 AWARDS = {"Hart": None, "Norris": "D", "Vezina": "G", "Selke": "F"}
-
-
-def lineup_matrix(s, ids):
-    # One row per attacking side per stint. Last columns describe the start.
-    n = len(ids)
-    home = ids.get_indexer(s[:,:5].astype(int).ravel()).reshape(-1,5)
-    away = ids.get_indexer(s[:,5:10].astype(int).ravel()).reshape(-1,5)
-    if min(home.min(),away.min()) < 0 or (s[:,10] <= 0).any():
-        raise ValueError("Missing skater or invalid duration")
-    rows = np.vstack([np.c_[home,away+n], np.c_[away,home+n]])
-    x = sparse.csr_matrix((np.ones(rows.size), rows.ravel(), np.arange(0,rows.size+1,10)),
-                          shape=(len(rows), 2*n))
-    context = np.c_[np.ones(len(s)), s[:,11:13]]
-    return sparse.hstack([x, sparse.csr_matrix(np.vstack([context,-context]))], format="csr")
 
 
 def sufficient(s, ids):

@@ -1,6 +1,8 @@
 # Hockey talent, version 3.6
 
-Version 3.6 gives every skater five ratings: **offense, defense, power play, penalty kill and overall**. It uses [version 3.5](hockey-v35.md)'s evidence with new rules for putting a player together. Internally every rating is fitted on the 50/100 scale (50 for an average regular, 100 for the usual best), then mapped at final output through a smooth, strictly increasing display curve (`display()` in [hockey_v36.py](../../scripts/python/nhl_rating/hockey_v36.py)) that never changes any rank: **~73 is an average NHL regular, 92 is an internal 80 star, ~114 is the usual best, and the top stays uncapped with room toward 150**.
+> History. [How Hockey Talent works](hockey-engine.md) describes the current engine, which keeps these rules and replaces `hockey_v36.py`. The old file is in Git at `fc46765f`.
+
+Version 3.6 gives every skater five ratings: **offense, defense, power play, penalty kill and overall**. It uses [version 3.5](hockey-v35.md)'s evidence with new rules for putting a player together. Internally every rating is fitted on the 50/100 scale (50 for an average regular, 100 for the usual best), then mapped at final output through a smooth, strictly increasing display curve (`display()` in [hockey_v36.py](https://github.com/dreamsbydutch/new-gshl/blob/fc46765f/scripts/python/nhl_rating/hockey_v36.py)) that never changes any rank: **~73 is an average NHL regular, 92 is an internal 80 star, ~114 is the usual best, and the top stays uncapped with room toward 150**.
 
 The rules came from the Team Canada and Best-on-Best reviews on January 1, 2027.
 
@@ -114,8 +116,6 @@ These are display ratings through December 30, with the ice-time and special-tea
 | Matthew Schaefer, D | 91 | 90 | 30 | 34 |
 | Dougie Hamilton, D | 79 | 77 | 125 | 172 |
 
-The [season rating](hockey-season.md) still uses version 3.4's bonus.
-
 ## What changed with the new special-teams weights
 
 This isolated test of the special-teams rule used games through December 30, 2026, the original ice-time estimate and the internal 50/100 scale. The four individual ratings stayed the same. The refit also moved goalies on the overall scale. The top 100 went from 66 forwards, 23 defensemen and 11 goalies to 68, 21 and 11. The number qualifying for both phases rose from 37 to 42.
@@ -160,7 +160,7 @@ These nightly results through December 31, 2026 use the internal 50/100 scale be
 
 ## Replay
 
-Update version 3.4's `evidence` and `blocks` as in [version 3.4](hockey-v34.md#replay). Then run [hockey_v36.py](../../scripts/python/nhl_rating/hockey_v36.py) from the repository root with the local NHL rating root:
+Update version 3.4's `evidence` and `blocks` as in [version 3.4](hockey-v34.md#replay). Then run [hockey_v36.py](https://github.com/dreamsbydutch/new-gshl/blob/fc46765f/scripts/python/nhl_rating/hockey_v36.py) from the repository root with the local NHL rating root:
 
 - `fit` works out every fixed level, curve and scale for a recalibration. The special-teams recalibration includes the revised ice-time estimate.
 - `margins` repeats the forecast check.
