@@ -1,8 +1,8 @@
 # Hockey talent, version 3.6
 
-Version 3.6 gives every skater five ratings: **offense, defense, power play, penalty kill and overall**. It uses [version 3.5](hockey-v35.md)'s evidence with new rules for putting a player together. Internally every rating is fitted on the 50/100 scale (50 for an average regular, 100 for the usual best), then mapped at final output through a smooth, strictly increasing display curve (`display()` in [hockey_v36.py](../../scripts/python/nhl_rating/hockey_v36.py)) that never changes any rank: **~73 is an average NHL regular, 92 is an internal 80 star, ~114 is the usual best, and the top stays uncapped with room toward 150**. Ratings here come from the nightly job and run through December 31, 2026.
+Version 3.6 gives every skater five ratings: **offense, defense, power play, penalty kill and overall**. It uses [version 3.5](hockey-v35.md)'s evidence with new rules for putting a player together. Internally every rating is fitted on the 50/100 scale (50 for an average regular, 100 for the usual best), then mapped at final output through a smooth, strictly increasing display curve (`display()` in [hockey_v36.py](../../scripts/python/nhl_rating/hockey_v36.py)) that never changes any rank: **~73 is an average NHL regular, 92 is an internal 80 star, ~114 is the usual best, and the top stays uncapped with room toward 150**.
 
-The rules came from a review of Team Canada on January 1, 2027.
+The rules came from the Team Canada and Best-on-Best reviews on January 1, 2027.
 
 ## The five ratings
 
@@ -22,14 +22,18 @@ The first four are per minute played, so ice time shows only in overall. Goalies
 
 **Special teams are earned.** A phase is rated only for players who get at least 20% of their club's time in it, in recent games they played.
 
-| Plays | Five-on-five | Power play | Penalty kill | Left empty |
+| Plays | Five-on-five | Power play | Penalty kill | Total |
 | --- | ---: | ---: | ---: | ---: |
-| Neither | 95% | | | 5% |
-| Power play only | 92.5% | 5% | | 2.5% |
-| Penalty kill only | 92.5% | | 5% | 2.5% |
-| Both | 90% | 5% | 5% | |
+| Neither | 92.5% | | | 92.5% |
+| Power play only | 87.5% | 12.5% | | 100% |
+| Penalty kill only | 87.5% | | 10% | 97.5% |
+| Both | 82.5% | 15% | 10% | 107.5% |
 
-Two safeguards go with it. Credit grows from nothing at 20% to full at 30%, so nobody jumps by crossing a line. And a phase never lowers a player: a star with a weak penalty-kill rating simply gets no credit for it.
+These weights apply to the combined five-on-five score and the two special-teams ratings before position and scale adjustments. The totals stand as shown. A skater with 100 in all three earns 107.5 at full usage.
+
+Each phase earns zero credit at 20% of the club's time and full credit at 30%. The extra 2.5 percentage points for power play ramp up with both phases. For example, a full-time power-play skater who plays 25% of the penalty kill gets halfway between the power-play-only and two-phase scores.
+
+Adding a phase can never lower overall. Each single-phase score is at least as high as the score without special teams, and the two-phase score is at least as high as the better single-phase score.
 
 **Penalty-kill use no longer counts as five-on-five defense.** It was costing offensive defensemen about 4 points for a job they are not given.
 
@@ -55,7 +59,9 @@ Age is not used. Skaters past 30 did do somewhat worse than their ratings afterw
 | And the bonus paid in full | +.0008 [−.0011, .0028] |
 | And half of a weakness covered | +.0004 [−.0018, .0026] |
 
-The last two rows each add one rule to the first. Forecasting games from overall alone gives .2871, against .2891 for version 3.5. The difference of −.0021 [−.0058, .0019] could be chance. None of these rules makes forecasts clearly better or worse, so they are choices and not findings.
+The last two rows each add one rule to the first. The original version 3.6 gave each special-teams phase 5%. Its correlation with goal margin was .2871, against .2891 for version 3.5.
+
+With the revised special-teams weights and refitted position curves, correlation was .2860 on the same 6,371 games. With the updated ice-time estimate in both runs, the change was −.00103, with a 95% interval of −.00231 to +.00017 from resampling games. That small difference could be chance.
 
 For goalies, 75 hours leaves the forecast error where it was. Longer requirements made it slightly worse.
 
@@ -63,13 +69,28 @@ The ice-time revision was tested separately with the original scale held fixed. 
 
 The gains were largest among forwards and skaters returning to the same club. In the six qualifying returns in 2026–27 through December 30, five-game error rose from 1.28 to 1.99 minutes. The 6,371-game margin correlation remained .2871.
 
-The position curves and the scale were fitted again with version 3.5's method. Distance from the position mix is .47, where 1 is ordinary counting noise.
+The position curves and the scale were fitted again with version 3.5's method. Distance from the position mix is .43, where 1 is ordinary counting noise.
 
-## What changed for players
+## What changed with the new special-teams weights
 
-The table below shows the v3.5 → v3.6 rule comparison on the internal 50/100 scale before the final `display()` transform (`80 → 92`, `50 → 73`, `111 → 128`). These nightly results predate the ice-time revision.
+This isolated test of the special-teams rule used games through December 30, 2026, the original ice-time estimate and the internal 50/100 scale. The four individual ratings stayed the same. The refit also moved goalies on the overall scale. The top 100 went from 66 forwards, 23 defensemen and 11 goalies to 68, 21 and 11. The number qualifying for both phases rose from 37 to 42.
 
-| Player | Overall before | Overall now | Offense | Defense | Power play | Penalty kill |
+| Player | Original 3.6 | Revised 3.6 | Rank before | Rank after |
+| --- | ---: | ---: | ---: | ---: |
+| Cale Makar | 93.75 | 97.10 | 3 | 3 |
+| Nathan MacKinnon | 92.12 | 92.01 | 4 | 4 |
+| Leon Draisaitl | 90.96 | 91.31 | 6 | 6 |
+| Ilya Sorokin | 86.00 | 87.12 | 13 | 11 |
+| Miro Heiskanen | 85.01 | 88.56 | 14 | 8 |
+| Jack Eichel | 78.83 | 81.73 | 29 | 21 |
+| Sam Malinski | 65.48 | 60.57 | 92 | 146 |
+| Jared Spurgeon | 64.90 | 63.74 | 94 | 108 |
+
+## Earlier comparison of version 3.5 and the original version 3.6
+
+These nightly results through December 31, 2026 use the internal 50/100 scale before the ice-time and special-teams revisions.
+
+| Player | Version 3.5 | Original 3.6 | Offense | Defense | Power play | Penalty kill |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Connor McDavid, F | 114 | 111 | 98 | 60 | 103 | 56 |
 | Quinn Hughes, D | 102 | 107 | 108 | 82 | 99 | — |
@@ -96,7 +117,7 @@ The table below shows the v3.5 → v3.6 rule comparison on the internal 50/100 s
 
 Update version 3.4's `evidence` and `blocks` as in [version 3.4](hockey-v34.md#replay). Then run [hockey_v36.py](../../scripts/python/nhl_rating/hockey_v36.py) from the repository root with the local NHL rating root:
 
-- `fit` works out every fixed level, curve and scale for a recalibration. The ice-time revision keeps the original `FIT` values.
+- `fit` works out every fixed level, curve and scale for a recalibration. The special-teams recalibration includes the revised ice-time estimate.
 - `margins` repeats the forecast check.
 
 Today's ratings come only from the [nightly job](../operations/hockey-nightly.md). To see a changed formula before publishing it, install the job into a separate folder and run it with its own output folder.

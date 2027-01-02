@@ -51,11 +51,11 @@ class WorkloadTest(unittest.TestCase):
 class SpecialTeamsTest(unittest.TestCase):
     def test_the_requested_weights(self):
         full = v.FULL
-        self.assertAlmostEqual(sides(), 95)
-        self.assertAlmostEqual(sides(pp=(80., full)), 92.5+4)
-        self.assertAlmostEqual(sides(pk=(80., full)), 92.5+4)
-        self.assertAlmostEqual(sides(pp=(80., full), pk=(60., full)), 90+4+3)
-        self.assertAlmostEqual(sides(pp=(100., full), pk=(100., full)), 100)
+        self.assertAlmostEqual(sides(), 92.5)
+        self.assertAlmostEqual(sides(pp=(80., full)), 87.5+10)
+        self.assertAlmostEqual(sides(pk=(80., full)), 87.5+8)
+        self.assertAlmostEqual(sides(pp=(80., full), pk=(60., full)), 82.5+12+6)
+        self.assertAlmostEqual(sides(pp=(100., full), pk=(100., full)), 107.5)
 
     def test_playing_a_phase_never_lowers_anyone(self):
         for main in (-10., 20., 60., 110.):
@@ -65,10 +65,19 @@ class SpecialTeamsTest(unittest.TestCase):
                 self.assertGreaterEqual(one, alone-1e-9)
                 self.assertGreaterEqual(sides(pk=(rating, .5), pp=(-20., .5), main=main), one-1e-9)
 
-    def test_credit_starts_from_nothing_at_the_threshold(self):
-        self.assertAlmostEqual(sides(pp=(90., v.SHARE)), sides())
-        half = sides(pp=(90., (v.SHARE+v.FULL)/2))
-        self.assertTrue(sides() < half < sides(pp=(90., v.FULL)))
+    def test_the_extra_power_play_weight_ramps_with_both_shares(self):
+        self.assertAlmostEqual(sides(pp=(90., .20), pk=(80., .20)), sides())
+        self.assertAlmostEqual(sides(pp=(80., .30), pk=(80., .20)), 97.5)
+        self.assertAlmostEqual(sides(pp=(80., .25), pk=(80., .30)), (95.5+102.5)/2)
+        self.assertAlmostEqual(sides(pp=(80., .30), pk=(80., .25)), (97.5+102.5)/2)
+        self.assertAlmostEqual(sides(pp=(80., .25), pk=(80., .25)), (92.5+97.5+95.5+102.5)/4)
+
+    def test_missing_penalty_kill_rating_keeps_the_power_play_only_weight(self):
+        self.assertAlmostEqual(sides(pp=(80., .50), pk=(np.nan, .50)), 87.5+10)
+
+    def test_a_weak_phase_leaves_the_other_credit_intact(self):
+        self.assertAlmostEqual(sides(pp=(80., .50), pk=(20., .50)), sides(pp=(80., .50)))
+        self.assertAlmostEqual(sides(pp=(30., .50), pk=(80., .50)), sides(pk=(80., .50)))
 
     def test_shares_come_from_recent_games_and_one_game_is_not_enough(self):
         rows = pd.DataFrame(dict(who=[0]*20+[1], pp=[60.]*20+[120.], pk=0., club_pp=240., club_pk=240.))

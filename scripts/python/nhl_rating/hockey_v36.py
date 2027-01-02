@@ -5,8 +5,8 @@ Built on version 3.5's evidence, with new rules for putting a player together:
             Penalties drawn beyond those taken are offense, and the reverse is a cost on defense
   strength  a weakness counts half as far as the player's stronger side makes up for it
   special   power play and penalty kill are rated only for players who get SHARE of the club's time there.
-            Without either, overall is 95% of five-on-five play and nothing for the rest. Each phase swaps
-            2.5% of five-on-five play for 5% of its own rating, so both make 90, 5 and 5. None lowers a player
+            Five-on-five starts at 92.5% and gives up 5 percentage points per phase. Power play gets
+            12.5% alone or 15% with penalty kill. Penalty kill gets 10%. Neither phase can lower a player
   bonus     a club's clear decline without a player has no ceiling, but each extra step is worth less
   minutes   established skaters with little recent ice time draw on a longer history of games
   goalies   few recent hours pull a goalie toward a backup, and a full rating takes TRUST hours
@@ -39,7 +39,6 @@ from hockey_v33 import stretched
 
 DEFEND = ["chances", "usage"]                   # version 3.5 also counted penalty-kill use here
 COVER = .5                                      # share of a weakness that the stronger side can make up for
-ALONE, SWAP, EACH = .95, .025, .05              # five-on-five's share alone, what each phase takes from it and adds
 SHARE, FULL = .2, .3                            # share of the club's time in a phase: rated from, counted in full from
 SOME = 600.                                     # seconds of club time mixed in, so one game cannot qualify anyone
 TRUST, BACKUP = 75., -.056                      # recent hours for a full goalie rating, and where the rest sits
@@ -57,9 +56,9 @@ DISPLAY = dict(anchor_x=80., anchor_y=92., low=.45, high=1.45, knee=83., width=1
 FIT = dict(
     level=dict(offense=dict(F=0.0881, D=0.0249), defense=dict(F=0.0177, D=0.0104)),
     fringe=dict(F=-0.1027, D=-0.1211, G=-0.0648),
-    play=dict(average=4.5346, best=22.6548),
-    curves=dict(F=(0.0, 1.0, 0.0), D=(-1.4046, 0.706, 0.6785), G=(-1.0509, 1.8958, -1.3414)),
-    scale=dict(average=5.0187, best=28.1257),
+    play=dict(average=4.5703, best=22.9114),
+    curves=dict(F=(0.0, 1.0, 0.0), D=(-1.1535, 0.595, 0.7327), G=(-1.4517, 2.0616, -1.4249)),
+    scale=dict(average=5.1923, best=29.633),
     sides=dict(
         offense=dict(F=(0.0881, 0.6955), D=(0.0249, 0.2415)),
         defense=dict(F=(0.0177, 0.2266), D=(0.0104, 0.2507)),
@@ -164,12 +163,21 @@ def rated(s, fit):
 
 
 def mixed(main, s, r):
-    """Five-on-five play and special teams together. Credit grows between SHARE and FULL so nobody jumps."""
-    points = ALONE*main
-    for k in ("pp", "pk"):
-        credit = np.clip((s[k+"_share"]-SHARE)/(FULL-SHARE), 0, 1).where(r[k].notna(), 0.)
-        points += credit*(EACH*r[k].fillna(0)-SWAP*main).clip(lower=0)
-    return points
+    """Blend the four full-credit roles as each phase ramps from SHARE to FULL."""
+    def credit(k):
+        return ((s[k+"_share"]-SHARE)/(FULL-SHARE)).clip(0, 1).where(r[k].notna(), 0.)
+
+    pp, pk = r.pp.fillna(0), r.pk.fillna(0)
+    neither = .925*main
+    pp_only = np.maximum(neither, .875*main+.125*pp)
+    pk_only = np.maximum(neither, .875*main+.10*pk)
+    # The two-phase weights total 107.5%. Keep the better single role if it scores higher.
+    both = np.maximum(np.maximum(pp_only, pk_only), .825*main+.15*pp+.10*pk)
+
+    p, k = credit("pp"), credit("pk")
+    without_pk = neither+p*(pp_only-neither)
+    with_pk = pk_only+p*(both-pk_only)
+    return without_pk+k*(with_pk-without_pk)
 
 
 def together(s, minutes, fit):
