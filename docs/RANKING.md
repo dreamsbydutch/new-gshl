@@ -1461,6 +1461,11 @@ Contract Value is what the keeper forecast expects to change.
   the three before it, plus eight games at a newcomer's usual rates. Goalies use
   1, 0.5, 0.275 and 0.15 with 800 league-average shots and 20 average games.
   [How they were fitted](RATINGS-VALIDATION.md#player-overall-rates).
+- **Forward replacement and lineup starts.** Forward Overall evaluates regressed
+  present rates against the present-rate fringe (#127–#140 on the board) rather
+  than a single unregressed historical season, and scales evaluated games by a
+  smooth GSHL lineup start share (from 7/9 active forward-slot capacity for
+  bench/depth forwards up to full-season starts for locked-in starters).
 - **Goalie starts.** Value depends on the share of club games started, blended
   with 15 games at last season's share. The 55% goalie share applies.
 - **Not playing.** A skater with a game this season is assumed healthy,

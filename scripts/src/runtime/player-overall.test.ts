@@ -180,3 +180,42 @@ test("the board ranks everyone once and never reads age, prices or Contract Valu
   assert.deepEqual(overallBoard(s), board);
   assert.equal(JSON.stringify(keeperBoard(s)), before);
 });
+
+test("forward Overall uses the present-rate fringe and bench start share monotonically", () => {
+  const s = source();
+  const board = overallBoard(s);
+  const forwards = s.players
+    .filter((p) => p.posGroup === "F" && p._id.startsWith("f"))
+    .map((p) => {
+      const idx = Number(p._id.slice(1));
+      return {
+        id: p._id,
+        pts: 0.25 + (idx % 70) / 100,
+        pos: p.nhlPos![0]!,
+        grade: board.get(p._id)!.currentRating!,
+      };
+    });
+  // Within the same single position, higher scoring rate must stay strictly monotonic.
+  for (const pos of ["C", "LW", "RW"]) {
+    const samePos = forwards
+      .filter((f) => f.pos === pos)
+      .sort((a, b) => a.pts - b.pts);
+    for (let i = 1; i < samePos.length; i++) {
+      assert.ok(
+        samePos[i]!.grade >= samePos[i - 1]!.grade,
+        `${pos} monotonicity violated at ${samePos[i - 1]!.pts} -> ${samePos[i]!.pts}`,
+      );
+    }
+  }
+  // Replacement fringe (#127-#140 overall F) sits near 50 on the present-rate pool.
+  const rankedF = [...board.entries()]
+    .filter(([id, v]) => v.currentRating !== null && s.players.find((p) => p._id === id)?.posGroup === "F")
+    .map(([, v]) => v.currentRating!)
+    .sort((a, b) => b - a);
+  const fringeAvg =
+    rankedF.slice(126, 140).reduce((sum, g) => sum + g, 0) / 14;
+  assert.ok(
+    fringeAvg >= 48 && fringeAvg <= 53,
+    `expected present-rate fringe near 50, got ${fringeAvg.toFixed(2)}`,
+  );
+});

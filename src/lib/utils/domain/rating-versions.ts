@@ -205,4 +205,4 @@ export function requireRatingVersions(
 }
 
 // Player Overall on profiles. See scripts/src/runtime/player-overall.ts.
-export const PLAYER_OVERALL_VERSION = "nhl-player-overall-v1";
+export const PLAYER_OVERALL_VERSION = "nhl-player-overall-v2";
